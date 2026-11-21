@@ -553,14 +553,16 @@ describe.skipIf(!binary || !profile)("packaged Task Append", () => {
     ]);
   });
 
-  it("creates the version 3 projections in an empty database", () => {
+  it("creates the version 4 projections in an empty database", () => {
     expect(run("fresh")).toEqual({
       marker: { generation: 1, seq: 0 },
       value: [
         "op_log",
         "profiles",
+        "projects",
         "sqlite_sequence",
         "store_state",
+        "tags",
         "task_dependencies",
         "tasks",
       ].map((name) => ({ name })),
@@ -611,7 +613,7 @@ describe.skipIf(!binary || !profile)("packaged Task Append", () => {
       },
       schema: {
         identity: { application_id: 1414480975 },
-        version: { user_version: 3 },
+        version: { user_version: 4 },
         profiles: ["personal", "work"].map((id) => ({
           id,
           name: id,

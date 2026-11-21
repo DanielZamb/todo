@@ -1,5 +1,6 @@
 import type {
   DeleteReport,
+  DependencyEdge,
   DependencyRefusal,
   Instant,
   Task,
@@ -9,6 +10,7 @@ import type {
   Version,
 } from "@todo/domain";
 import type { Json } from "effect/Schema";
+import type { TaskDefinitions } from "../projection/task-definitions.ts";
 
 function storedTask({ version, ...task }: Task) {
   return { ...task, entity_version: 1, row_version: version } as const;
@@ -62,28 +64,39 @@ type DeleteEvent = Omit<EventTime, "entity_version"> &
 export type TaskEvent =
   | TransitionEvent
   | DeleteEvent
+  | TaskCreated
   | (EventTime &
       (
-        | {
-            readonly kind: "TaskCreated";
-            readonly task: StoredTask;
-            readonly series: null;
-            readonly project: null;
-            readonly tags: readonly [];
-          }
         | {
             readonly kind: "TaskEdited";
             readonly before: StoredTask;
             readonly after: StoredTask;
             readonly series_before: null;
             readonly series_after: null;
-            readonly project_before: null;
-            readonly project_after: null;
-            readonly tags_before: readonly [];
-            readonly tags_after: readonly [];
+            readonly project_before: TaskDefinitions["project"];
+            readonly project_after: TaskDefinitions["project"];
+            readonly tags_before: TaskDefinitions["tags"];
+            readonly tags_after: TaskDefinitions["tags"];
           }
         | DependencyEvent
       ));
+
+type TaskCreated = Omit<EventTime, "entity_version"> &
+  TaskDefinitions & {
+    readonly kind: "TaskCreated";
+    readonly task: StoredTask;
+    readonly series: null;
+  } & (
+    | { readonly entity_version: 1 }
+    | {
+        readonly entity_version: 2;
+        readonly dependencies: {
+          readonly added: readonly DependencyEdge[];
+          readonly removed: readonly [];
+          readonly versions: readonly [];
+        };
+      }
+  );
 
 export type TaskRefusalReason =
   | "conflict"
@@ -141,19 +154,33 @@ export type TaskAttemptRejected = EventTime & {
   ];
 };
 
-export function taskCreated(task: Task): TaskEvent {
-  return {
+export function taskCreated(
+  task: Task,
+  definitions: TaskDefinitions,
+  edges: readonly DependencyEdge[],
+): TaskCreated {
+  const facts = {
     kind: "TaskCreated",
-    entity_version: 1,
     occurred_at: task.created_at,
     task: storedTask(task),
     series: null,
-    project: null,
-    tags: [],
-  };
+    ...definitions,
+  } as const;
+  return edges.length === 0
+    ? { ...facts, entity_version: 1 }
+    : {
+        ...facts,
+        entity_version: 2,
+        dependencies: { added: edges, removed: [], versions: [] },
+      };
 }
 
-export function taskEdited(before: Task, after: Task): TaskEvent {
+export function taskEdited(
+  before: Task,
+  after: Task,
+  previous: TaskDefinitions,
+  next: TaskDefinitions,
+): TaskEvent {
   return {
     kind: "TaskEdited",
     entity_version: 1,
@@ -162,10 +189,10 @@ export function taskEdited(before: Task, after: Task): TaskEvent {
     after: storedTask(after),
     series_before: null,
     series_after: null,
-    project_before: null,
-    project_after: null,
-    tags_before: [],
-    tags_after: [],
+    project_before: previous.project,
+    project_after: next.project,
+    tags_before: previous.tags,
+    tags_after: next.tags,
   };
 }
 

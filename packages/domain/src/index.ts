@@ -60,6 +60,7 @@ export {
   type TaskStatusRefusal,
 } from "./graph/dependency.ts";
 export { dependencyOrder } from "./graph/dependency-order.ts";
+export { dependencyWarnings } from "./graph/dependency-warnings.ts";
 export {
   dependencyState,
   lightestNext,
@@ -69,6 +70,59 @@ export {
 } from "./graph/queries.ts";
 export { checkTaskStatusChange } from "./graph/status.ts";
 export { TaskGraph } from "./graph/task-graph.ts";
+export { AttachmentInput } from "./task-input/attachment.ts";
+export {
+  DescriptionInput,
+  ExternalIdInput,
+  InstantInput,
+  inputLimits,
+  limitedItems,
+  NameInput,
+  NonEmptyNameInput,
+  TagNamesInput,
+  TaskIdInput,
+  TaskIdPrefix,
+  TaskTimeInput,
+  TitleInput,
+} from "./task-input/limits.ts";
+export {
+  tagKey,
+  tagNameMatches,
+  tagNameParts,
+  tagNames,
+} from "./task-input/tag-name.ts";
+export { CreateTask, EditTask, TaskPatch } from "./task-input/task.ts";
+export {
+  EstimateFilterMinutes,
+  type FilterComparison,
+  type FilterDay,
+  FilterEnergy,
+  type FilterNumber,
+  type TaskFilter,
+  type TaskPredicate,
+} from "./task-query/filter/ast.ts";
+export {
+  type CatalogFilterGroup,
+  filterCatalogCandidates,
+  filterCatalogGroups,
+  filterListView,
+  filterTaskCandidates,
+  type ListViewFilter,
+  type TaskFilterClock,
+  type TaskFilterRead,
+} from "./task-query/filter/evaluate.ts";
+export {
+  formatTaskFilter,
+  formatTaskPredicate,
+} from "./task-query/filter/format.ts";
+export {
+  type MixedTaskQueryParse,
+  parseMixedTaskQuery,
+  parseTaskFilter,
+  type TaskFilterError,
+  type TaskFilterParse,
+  type TypedFilterWord,
+} from "./task-query/filter/parse.ts";
 export {
   matchTaskSearch,
   matchTaskSearchSteps,

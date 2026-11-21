@@ -1,6 +1,7 @@
 import {
   type DeleteReport,
   type DependencyRefusal,
+  type DependencyWarning,
   Instant,
   ProfileId,
   type Task,
@@ -10,6 +11,7 @@ import {
 } from "@todo/domain";
 import { Schema } from "effect";
 import { projectDependency } from "../projection/dependencies.ts";
+import { projectDefinitions } from "../projection/task-definitions.ts";
 import {
   insertTask,
   readVisibleTask,
@@ -82,6 +84,7 @@ export interface AppendInput {
 type Applied = {
   readonly seq: number;
   readonly task: Task;
+  readonly dependency_warnings?: readonly DependencyWarning[];
 } & (
   | (ChangedDependencyReport & { readonly dry_run?: never })
   | (DeleteReport & { readonly dry_run: false; readonly outcome?: never })
@@ -123,6 +126,7 @@ type RefusedWrite = {
   readonly seq: number | null;
   readonly reason: Exclude<TaskRefusalReason, "conflict">;
   readonly dependency_error?: DependencyError;
+  readonly message?: string;
 };
 
 type StoreAppendResult = AppendResult | RefusedWrite;
@@ -188,7 +192,11 @@ export async function append(
         profile,
       );
       const activeProfile = profileRow === undefined ? null : profile;
-      const refuse = (reason: TaskRefusalReason, witness?: DependencyError) =>
+      const refuse = (
+        reason: TaskRefusalReason,
+        witness?: DependencyError,
+        message?: string,
+      ) =>
         new Refusal(
           reason,
           currentGeneration,
@@ -197,6 +205,7 @@ export async function append(
           occurredAt,
           witness,
           stale,
+          message,
         );
 
       const decision = spans.phase<
@@ -238,7 +247,13 @@ export async function append(
           if (!validTime)
             return { kind: "refused", reason: "validation" } as const;
           if (command.kind === "CreateTask" || command.kind === "EditTask")
-            return resolveTask(writer, activeProfile, occurredAt, command);
+            return resolveTask(
+              writer,
+              activeProfile,
+              occurredAt,
+              command,
+              spans,
+            );
           if (command.kind === "TransitionTask")
             return resolveTransition(
               writer,
@@ -276,7 +291,11 @@ export async function append(
             ...(witness ? { dependency_error: witness } : {}),
           } as const;
         }
-        throw refuse(decision.reason, witness);
+        throw refuse(
+          decision.reason,
+          witness,
+          "message" in decision ? decision.message : undefined,
+        );
       }
       if (decision.kind === "Unchanged" || decision.kind === "Preview")
         return decision;
@@ -292,8 +311,14 @@ export async function append(
       const applied = spans.phase(
         "projection",
         () => {
-          if (!before) return insertTask(writer, task);
-          updateTask(writer, before, task);
+          if ("newDefinitions" in decision)
+            projectDefinitions(writer, decision.newDefinitions);
+          if (before) updateTask(writer, before, task);
+          else if (!insertTask(writer, task)) return false;
+          if (event.kind === "TaskCreated" && event.entity_version === 2) {
+            for (const edge of event.dependencies.added)
+              projectDependency(writer, "added", edge);
+          }
           if ("dependency" in decision) {
             const { edge, report } = decision.dependency;
             projectDependency(writer, report.outcome, edge);
@@ -318,6 +343,8 @@ export async function append(
           ...decision.deletion.report,
           dry_run: false as const,
         };
+      if ("dependency_warnings" in decision)
+        return { ...result, dependency_warnings: decision.dependency_warnings };
       return result;
     });
   } catch (cause) {
@@ -337,6 +364,9 @@ export async function append(
             seq,
             reason: cause.reason,
             ...(cause.witness ? { dependency_error: cause.witness } : {}),
+            ...(cause.responseMessage === undefined
+              ? {}
+              : { message: cause.responseMessage }),
           };
         const id = command.kind === "CreateTask" ? null : cause.event.task_id;
         const latest =

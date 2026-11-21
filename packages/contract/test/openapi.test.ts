@@ -1,5 +1,8 @@
+import { createHash } from "node:crypto";
 import { it } from "@effect/vitest";
+import { CONTRACT_ID, TodoApi } from "@todo/contract";
 import document from "@todo/contract/openapi.json";
+import { OpenApi } from "effect/http-api";
 import { expect } from "vitest";
 import {
   describeErrorResponse,
@@ -54,6 +57,17 @@ const operations = Object.entries(document.paths).flatMap(([path, methods]) =>
     operation,
   })),
 );
+
+it("preserves the published M2-6 OpenAPI bytes and contract ID after moving input codecs", () => {
+  const generated = `${JSON.stringify(OpenApi.fromApi(TodoApi), null, 2)}\n`;
+  expect(Buffer.byteLength(generated)).toBe(578_960);
+  expect(createHash("sha256").update(generated).digest("hex")).toBe(
+    "c8d0d3c4c10c7e6aa00f3b0b9dfa0d14ea1ad3155872448906851532cf782b9e",
+  );
+  expect(CONTRACT_ID).toBe(
+    "c526a46f0e2aa1a908662d2f9e1c566d1bf0fffac00b705ec4b925bf8331fbdb",
+  );
+});
 
 it("publishes the reviewed Methods, operation IDs and per-operation statuses", () => {
   expect(

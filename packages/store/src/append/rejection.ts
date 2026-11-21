@@ -60,6 +60,7 @@ export class Refusal extends Error {
     occurredAt: Instant,
     readonly witness?: DependencyError,
     stale = false,
+    readonly responseMessage?: string,
   ) {
     super(reason);
     const redact = stale || profile === null;

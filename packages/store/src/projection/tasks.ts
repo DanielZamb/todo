@@ -30,6 +30,22 @@ export function readProfileTasks(reader: ReadLease, profile: ProfileId) {
     .map((row) => taskRow(row).payload);
 }
 
+export function taskIdInUse(reader: ReadLease, id: TaskId) {
+  return reader.all("SELECT id FROM tasks WHERE id = ?", id).length > 0;
+}
+
+export function externalIdInUse(reader: ReadLease, task: Task) {
+  if (task.external_id == null) return false;
+  return (
+    reader.all(
+      "SELECT id FROM tasks WHERE profile_id = ? AND json_extract(payload, '$.external_id') = ? AND id <> ?",
+      task.profile_id,
+      task.external_id,
+      task.id,
+    ).length > 0
+  );
+}
+
 export function insertTask(writer: WriteLease, task: Task) {
   return (
     writer.run(
