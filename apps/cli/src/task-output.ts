@@ -154,11 +154,12 @@ export function taskView(
     created_at: iso(task.created_at),
     updated_at: iso(task.updated_at),
     ...(completed_at && { completed_at: iso(completed_at) }),
-    ...(tags.length > 0 && {
-      tags: tags
-        .map((id) => catalog?.tags.find((tag) => tag.id === id)?.name ?? id)
-        .sort(),
-    }),
+    ...(catalog &&
+      tags.length > 0 && {
+        tags: tags
+          .map((id) => catalog.tags.find((tag) => tag.id === id)?.name ?? id)
+          .sort(),
+      }),
   };
 }
 

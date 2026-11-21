@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { createServer as createHttp } from "node:http";
 import { createServer, type Socket } from "node:net";
+import { setTimeout as delay } from "node:timers/promises";
 import {
   decodeProvisioningFrame,
   encodeProvisioningFrame,
@@ -9,11 +10,22 @@ import {
   provisioningSocketPath,
 } from "@todo/contract/provisioning";
 import type { Invoke } from "./task-cli-types.ts";
+import {
+  type BootstrapFault,
+  proveWriteEnrichment,
+} from "./task-cli-write-enrichment.ts";
 
 const rule = {
   dtstart: { kind: "date", date: "2031-02-10" },
   rrule: "FREQ=DAILY;COUNT=2",
   exdate: [],
+};
+
+type EnrichmentObservation = {
+  faults: BootstrapFault[];
+  writes: number[];
+  reads: (BootstrapFault | "live")[];
+  firstRead?: number;
 };
 
 export async function proveRecurrence({
@@ -36,6 +48,7 @@ export async function proveRecurrence({
   const dispatched: { path: string; payload: unknown }[] = [];
   const errors: unknown[] = [];
   let loseReply = false;
+  let observation: EnrichmentObservation | undefined;
   const origin = `http://127.0.0.1:${port}`;
   const proxy = createHttp(async (request, reply) => {
     const cancelled = new AbortController();
@@ -44,6 +57,34 @@ export async function proveRecurrence({
       const path = request.url ?? "";
       assert(path.startsWith("/") && !path.startsWith("//"));
       const method = request.method ?? "GET";
+      if (
+        observation &&
+        method === "GET" &&
+        request.headers.accept?.includes("text/event-stream")
+      ) {
+        const fault = observation.faults.shift();
+        observation.firstRead ??= performance.now();
+        observation.reads.push(fault ?? "live");
+        if (fault === "stall") return;
+        if (fault === "empty-200") {
+          reply.writeHead(200, {
+            "Content-Type": "text/event-stream",
+            "X-Todo-Contract-Major": "1",
+          });
+          reply.end();
+          return;
+        }
+        if (fault) {
+          if (fault === "slow-503")
+            await delay(620, undefined, { signal: cancelled.signal });
+          reply.writeHead(503, {
+            "Content-Type": "application/json",
+            "X-Todo-Contract-Major": "1",
+          });
+          reply.end(JSON.stringify({ message: "Fixture read unavailable" }));
+          return;
+        }
+      }
       const chunks: Uint8Array[] = [];
       for await (const chunk of request) chunks.push(chunk);
       const body = Buffer.concat(chunks).toString("utf8");
@@ -65,6 +106,8 @@ export async function proveRecurrence({
         redirect: "error",
         signal: AbortSignal.any([cancelled.signal, AbortSignal.timeout(5000)]),
       });
+      if (method === "POST" || method === "PATCH")
+        observation?.writes.push(response.status);
       const responseHeaders = {
         "Content-Type":
           response.headers.get("Content-Type") ?? "application/json",
@@ -400,6 +443,40 @@ export async function proveRecurrence({
     assert.deepEqual(
       [entries[6].event.series_before, entries[6].event.series_after],
       [null, null],
+    );
+    await proveWriteEnrichment(
+      async (args, faults) => {
+        const capture: EnrichmentObservation = {
+          faults: [...faults],
+          writes: [],
+          reads: [],
+        };
+        observation = capture;
+        try {
+          const command = await invoke(proxied, args);
+          const result = {
+            command,
+            writes: capture.writes,
+            reads: capture.reads,
+            readMs:
+              performance.now() - (capture.firstRead ?? performance.now()),
+          };
+          console.log(
+            JSON.stringify({
+              enrichmentProbe: args[0],
+              writes: result.writes,
+              reads: result.reads,
+              readMs: result.readMs,
+            }),
+          );
+          return result;
+        } finally {
+          observation = undefined;
+        }
+      },
+      invoke,
+      database,
+      flag,
     );
     assert.deepEqual(errors, []);
   } finally {

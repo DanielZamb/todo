@@ -17,6 +17,7 @@ import {
   RequestNotSent,
   serverRequired,
   unknownWriteOutcome,
+  withHttpStatus,
 } from "./failures.ts";
 import {
   observeAsync,
@@ -124,7 +125,7 @@ export function createHttp({
         return response;
       } catch (error) {
         discardBody(response);
-        throw error;
+        throw withHttpStatus(error, response.status);
       }
     },
   };

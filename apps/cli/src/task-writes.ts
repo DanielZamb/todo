@@ -36,7 +36,13 @@ import {
   taskOptions,
 } from "./task-input.ts";
 import { dueDay, renderRemove, renderTask, taskView } from "./task-output.ts";
-import { bootstrap, scopedTask, taskCut, withCurrent } from "./task-scope.ts";
+import {
+  bootstrap,
+  scopedTask,
+  taskCut,
+  withCurrent,
+  writeReceiptCut,
+} from "./task-scope.ts";
 
 const targetOptions = {
   id: Argument.String("task-id"),
@@ -232,7 +238,7 @@ export function taskWrites(host: CommandHost) {
                 host.trace.request(),
               );
               return renderTask(
-                taskView(result, await taskCut(host, scope), "inspect"),
+                taskView(result, await writeReceiptCut(host, scope), "inspect"),
                 cfg.format,
                 dueDay(result.due_at),
                 result,
@@ -280,7 +286,7 @@ export function taskWrites(host: CommandHost) {
                   });
             }, host.trace.request());
             return renderTask(
-              taskView(result, await taskCut(host, scope)),
+              taskView(result, await writeReceiptCut(host, scope)),
               cfg.format,
               dueDay(result.due_at),
               result,

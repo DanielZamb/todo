@@ -1,5 +1,6 @@
 import {
   HttpRefusal,
+  httpFailureStatus,
   type ProfileScope,
   profileSnapshotFromBootstrap,
 } from "@todo/client-core";
@@ -12,7 +13,7 @@ import {
   Task,
   TaskConflict,
 } from "@todo/contract";
-import { Option, Schema } from "effect";
+import { Effect, Option, Schema } from "effect";
 import { type CommandHost, selectedSession } from "./command-context.ts";
 import { asCliFailure, CliFailure } from "./output.ts";
 import { dueDay, renderTask, taskView } from "./task-output.ts";
@@ -46,8 +47,15 @@ export async function taskScope(host: CommandHost, cfg: Settings) {
   return { client, scope, credential };
 }
 
-export async function bootstrap(host: CommandHost, scope: ProfileScope) {
-  const feed = scope.patches(host.trace.request(AbortSignal.timeout(5_000)));
+export async function bootstrap(
+  host: CommandHost,
+  scope: ProfileScope,
+  signal = AbortSignal.timeout(5_000),
+) {
+  const feed = scope.patches({
+    ...host.trace.request(signal),
+    requireBootstrap: true,
+  });
   try {
     const { value } = await feed.next();
     if (value?.kind === "bootstrap") return value;
@@ -61,8 +69,29 @@ export async function bootstrap(host: CommandHost, scope: ProfileScope) {
   }
 }
 
-export async function taskCut(host: CommandHost, scope: ProfileScope) {
-  return profileSnapshotFromBootstrap(await bootstrap(host, scope));
+export async function taskCut(
+  host: CommandHost,
+  scope: ProfileScope,
+  signal?: AbortSignal,
+) {
+  return profileSnapshotFromBootstrap(await bootstrap(host, scope, signal));
+}
+
+export async function writeReceiptCut(host: CommandHost, scope: ProfileScope) {
+  const signal = AbortSignal.timeout(1_000);
+  let status: number | undefined;
+  for (let attempt = 0; attempt < 2 && !signal.aborted; attempt++) {
+    try {
+      return await taskCut(host, scope, signal);
+    } catch (error) {
+      status = httpFailureStatus(error) ?? status;
+    }
+  }
+  const diagnostic = `enrichment_unavailable: recurrence omitted (server ${status ?? "unavailable"})\n`;
+  await Effect.runPromise(
+    host.write(diagnostic, process.stderr, false).pipe(Effect.ignore),
+  );
+  return undefined;
 }
 
 export function withCurrent(
@@ -103,7 +132,7 @@ export async function taskFailure(
         "occ_conflict",
         describeTaskConflict(conflict.value).message,
         latest,
-        await taskCut(host, scope),
+        await writeReceiptCut(host, scope),
       );
     }
     if (error.status === 409)

@@ -14,6 +14,7 @@ export type { ConnectOptions, StartServer } from "./discovery.ts";
 export {
   ClientFailure,
   HttpRefusal,
+  httpFailureStatus,
   RequestNotSent,
   serverRequired,
 } from "./failures.ts";

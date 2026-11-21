@@ -141,6 +141,21 @@ const rules = {
     "return command.recurrence === undefined",
     "return command.recurrence == null",
   ],
+  "enrichment-masks-receipt": [
+    "task-scope",
+    "status = httpFailureStatus(error) ?? status;",
+    "throw error;",
+  ],
+  "enrichment-attempt-limit": [
+    "task-scope",
+    "attempt < 2 && !signal.aborted",
+    "attempt < 3 && !signal.aborted",
+  ],
+  "enrichment-shared-deadline": [
+    "task-scope",
+    "return await taskCut(host, scope, signal);",
+    "return await taskCut(host, scope, AbortSignal.timeout(1_000));",
+  ],
   "purge-deferred": [
     "task-writes",
     "if (input.force)\n          return yield* Effect.fail(",
