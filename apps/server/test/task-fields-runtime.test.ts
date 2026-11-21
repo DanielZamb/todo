@@ -699,7 +699,7 @@ describe.skipIf(!binary || !profile)("packaged M2-4 Task fields", () => {
           id: "b00",
           version: 2,
           dry_run: false,
-          operation_position: { generation: "1", seq: 28 },
+          operation_position: { generation: "initial", seq: 28 },
           ...report,
         },
       },
@@ -776,7 +776,7 @@ describe.skipIf(!binary || !profile)("packaged M2-4 Task fields", () => {
   it("upgrades v3 data and guards each definition write on the pinned Engine", () => {
     expect(run("migration")).toMatchObject({
       results: {
-        schema: { user_version: 5 },
+        schema: { user_version: 6 },
         changed: { id: "old", version: 2 },
         guards: Array.from({ length: 6 }, () => "domain writes only"),
         uniqueness: [

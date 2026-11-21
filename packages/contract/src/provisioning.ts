@@ -1,0 +1,74 @@
+import { Schema } from "effect";
+
+export const provisioningHeaderBytes = 4;
+export const provisioningPayloadLimit = 8 * 1024 * 1024;
+
+export function provisioningSocketPath(resolvedDatabasePath: string): string {
+  return `${resolvedDatabasePath}.sock`;
+}
+
+export const ProvisioningRequest = Schema.Struct({
+  kind: Schema.Literal("init"),
+  profile: Schema.String,
+  passphrase: Schema.optionalKey(Schema.String),
+});
+export type ProvisioningRequest = typeof ProvisioningRequest.Type;
+
+export const ProvisioningReply = Schema.Union([
+  Schema.Struct({ kind: Schema.Literal("initialized") }),
+  Schema.Struct({
+    kind: Schema.Literal("refused"),
+    code: Schema.Literals([
+      "invalid_request",
+      "invalid_passphrase",
+      "owner_exists",
+      "storage_failed",
+      "busy",
+    ]),
+  }),
+  Schema.Struct({
+    kind: Schema.Literal("refused"),
+    code: Schema.Literal("invalid_profile"),
+    reason: Schema.Literals(["empty", "too_long"]),
+  }),
+]);
+export type ProvisioningReply = typeof ProvisioningReply.Type;
+
+export function encodeProvisioningFrame(
+  message: ProvisioningRequest | ProvisioningReply,
+): Uint8Array {
+  const payload = new TextEncoder().encode(JSON.stringify(message));
+  try {
+    if (payload.byteLength > provisioningPayloadLimit)
+      throw new Error("Provisioning payload exceeds the byte limit");
+    const frame = new Uint8Array(provisioningHeaderBytes + payload.byteLength);
+    new DataView(frame.buffer).setUint32(0, payload.byteLength);
+    frame.set(payload, provisioningHeaderBytes);
+    return frame;
+  } finally {
+    payload.fill(0);
+  }
+}
+
+export function decodeProvisioningFrame<
+  S extends Schema.ConstraintDecoder<unknown>,
+>(schema: S, frame: Uint8Array): S["Type"] {
+  if (frame.byteLength < provisioningHeaderBytes)
+    throw new Error("Incomplete provisioning header");
+  const length = new DataView(
+    frame.buffer,
+    frame.byteOffset,
+    frame.byteLength,
+  ).getUint32(0);
+  if (
+    length > provisioningPayloadLimit ||
+    frame.byteLength !== provisioningHeaderBytes + length
+  ) {
+    throw new Error("Invalid provisioning frame length");
+  }
+  const text = new TextDecoder("utf-8", { fatal: true }).decode(
+    frame.subarray(provisioningHeaderBytes),
+  );
+  const value: unknown = JSON.parse(text);
+  return Schema.decodeUnknownSync(schema, { onExcessProperty: "error" })(value);
+}

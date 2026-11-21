@@ -83,6 +83,11 @@ for (const ws of workspaces) {
     continue;
   }
   for (const file of files) {
+    if (
+      ws === "packages/domain" &&
+      /\bBun\s*\.\s*password\b/.test(readFileSync(file, "utf8"))
+    )
+      fail(domainIsPure, `${relative(root, file)} uses Bun.password`);
     for (const spec of importsOf(file)) {
       const where = relative(root, file);
       const touchesStore = spec === "@todo/store" || spec === "bun:sqlite";
@@ -99,7 +104,10 @@ for (const ws of workspaces) {
         !(spec === "bun:sqlite" && where.startsWith(PROFILER_RECORDER))
       )
         fail(onlyServerOpensSqlite, `${where} imports ${spec}`);
-      if (ws === "packages/domain" && /^(bun:|node:)/.test(spec))
+      if (
+        ws === "packages/domain" &&
+        (/^(bun:|node:)/.test(spec) || spec === "crypto" || spec === "bun")
+      )
         fail(domainIsPure, `${where} imports ${spec}`);
     }
   }

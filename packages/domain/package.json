@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./credentials": "./src/credentials/index.ts",
     "./history": "./src/history/index.ts"
   },
   "scripts": {

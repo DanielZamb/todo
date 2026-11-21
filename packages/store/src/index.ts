@@ -1,16 +1,30 @@
 export {
   type AppendInput,
   type AppendResult,
+  type AuthorizedAppendInput,
+  type AuthorizedAppendResult,
   append,
 } from "./append/append.ts";
 export type { TaskCommand } from "./append/command.ts";
 export type { AppendObserver } from "./append/observations.ts";
+export { type Authority, createAuthority } from "./authority/authority.ts";
+export { initializeOwnerAndProfile } from "./authority/initialize.ts";
+export type {
+  AuthorityOptions,
+  AuthRefusal,
+  ProfileAccess,
+} from "./authority/model.ts";
+export type { ProfileGrant } from "./authority/reads.ts";
 export { readProjects, readTags } from "./projection/task-definitions.ts";
 export { readTaskList } from "./queries/list-tasks.ts";
 export { readTaskShow } from "./queries/show-task.ts";
 export { readTaskHistory } from "./queries/task-history.ts";
 export { loadPackagedEngine } from "./sqlite/engine.ts";
 export type { EngineIdentity } from "./sqlite/engine-identity.ts";
+export {
+  type PublicPosition,
+  readPublicPosition,
+} from "./sqlite/generation.ts";
 export type {
   StorageObservation,
   StorageObserver,

@@ -23,6 +23,7 @@ export interface ReadCut<A> {
 }
 
 export interface Store {
+  readonly databasePath: string;
   readonly engine: ReturnType<typeof connect>["engine"];
   /** A cut observer receives this cut's samples after the lease ends. */
   readonly readCut: <A>(
@@ -91,6 +92,7 @@ function acquire(options: StoreOptions) {
     }
 
     const store: Store = Object.freeze({
+      databasePath: connection.path,
       engine,
       readCut<A>(
         read: SyncBody<ReadLease, A>,
