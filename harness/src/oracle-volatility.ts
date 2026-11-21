@@ -23,6 +23,8 @@ const receiptClocks = {
   conflict:
     "The CLI reads the clock when printing the rejected Edit. The latest Task carries its earlier update time.",
   done: "The CLI reads the clock when printing the Done receipt, after the Task's completion time has been assigned.",
+  quickAddRefused:
+    "The CLI samples an independent clock when it renders the Quick add refusal.",
 };
 
 const readInit = Schema.decodeUnknownOption(
@@ -117,6 +119,15 @@ const searchReceipt = Schema.decodeUnknownOption(
   }),
 );
 
+const quickAddReceipt = Schema.is(
+  Schema.Struct({
+    output: Schema.Literal("json"),
+    argv: Schema.TupleWithRest(Schema.Tuple([Schema.Literal("add")]), [
+      Schema.String,
+    ]),
+  }),
+);
+
 function cliTaskReceipt(step: ScenarioStep, scenarioId?: string) {
   if (
     step.surface !== "cli" ||
@@ -125,6 +136,18 @@ function cliTaskReceipt(step: ScenarioStep, scenarioId?: string) {
     return undefined;
   const input = taskReceipt(step.input);
   if (input._tag !== "Some") {
+    if (
+      scenarioId === "cli-m53-quick-add" &&
+      !step.bindings?.length &&
+      quickAddReceipt(step.input)
+    ) {
+      if (expectsValue(step, "/exitCode", 0)) return "add";
+      if (
+        expectsValue(step, "/exitCode", 2) &&
+        expectsValue(step, "/output/value/code", "invalid_args")
+      )
+        return "quickAddRefused";
+    }
     if (
       scenarioId === "m52-cli-legacy-search" &&
       !step.bindings?.length &&

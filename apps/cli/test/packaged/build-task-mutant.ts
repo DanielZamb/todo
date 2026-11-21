@@ -91,6 +91,51 @@ const rules = {
     "if (Option.isNone(cfg.credentialProfile) && !file.exists()) return;",
     "",
   ],
+  "quick-add-override": [
+    "task-writes",
+    "              ...changes,\n              ...(draft && {\n                tag_names:",
+    "              ...changes,\n              ...(draft && {\n                due_at: changes.due_at ?? draft.due_at,\n                scheduled_at: changes.scheduled_at ?? draft.scheduled_at,\n                tag_names:",
+  ],
+  "quick-add-tag-order": [
+    "task-writes",
+    "tag_names: [...draft.tags, ...(changes.tag_names ?? [])],",
+    "tag_names: [...(changes.tag_names ?? []), ...draft.tags],",
+  ],
+  "quick-add-parse-first": [
+    "task-writes",
+    "? prepare(await quickDraft(host, scope, source.payload))",
+    "? (taskChanges(input), prepare(await quickDraft(host, scope, source.payload)))",
+  ],
+  "quick-add-recurrence-preflight": [
+    "task-writes",
+    '            if (Option.isSome(input.recurrence) && input.recurrence.value !== "")\n              preflight();\n',
+    "",
+  ],
+  "quick-add-422": [
+    "task-writes",
+    "      throw invalidArgs(error.body.message);",
+    "      throw error;",
+  ],
+  "quick-add-read-interruption": [
+    "task-writes",
+    "      throw serverRequired();",
+    "      throw error;",
+  ],
+  "quick-add-create-retry": [
+    "task-writes",
+    "              );\n              const catalog = await taskCatalog(host, scope, [result]);",
+    "              ).catch(() => scope.request((api, profile) => api.tasks.create({ params: { profile }, payload }), host.trace.request()));\n              const catalog = await taskCatalog(host, scope, [result]);",
+  ],
+  "quick-add-clock": [
+    "task-writes",
+    "now: generatedAt(),",
+    'now: "2000-01-01T00:00:00Z",',
+  ],
+  "quick-add-zone": [
+    "task-writes",
+    "time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,",
+    'time_zone: "UTC",',
+  ],
   "recurrence-deferred": [
     "task-input",
     'if (isEdit || recurrence.value !== "") throw unavailable("recurrence");',
