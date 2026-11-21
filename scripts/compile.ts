@@ -7,7 +7,7 @@ if (!source || !output) throw new Error("Usage: compile.ts <source> <output>");
 let build = process.env.TODO_BUILD_ID;
 if (!build) {
   try {
-    build = execFileSync("git", ["rev-parse", "--short", "HEAD"], {
+    build = execFileSync("git", ["rev-parse", "HEAD"], {
       cwd: import.meta.dirname,
       encoding: "utf8",
       stdio: ["ignore", "pipe", "ignore"],
