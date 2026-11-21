@@ -1,0 +1,164 @@
+import { describe, expect, it } from "@effect/vitest";
+import { withContractMajor } from "@todo/contract";
+import { Effect } from "effect";
+import { HttpEffect, HttpServerResponse } from "effect/http";
+import { serverConfig } from "../src/config.ts";
+import { admitRequest } from "../src/http/admission.ts";
+import { boundedBody } from "../src/http/body.ts";
+import { taskFilterClock } from "../src/http/task-query.ts";
+
+function nativeRequest(path: string, headers: Record<string, string> = {}) {
+  return new Request(`http://127.0.0.1${path}`, {
+    headers: { host: "localhost:49231", ...headers },
+  });
+}
+
+describe("application HTTP admission", () => {
+  const handler = HttpEffect.toWebHandler(
+    Effect.succeed(HttpServerResponse.text("dispatched")).pipe(
+      admitRequest(new Set(["alias.example"])),
+    ),
+    withContractMajor,
+  );
+
+  it("checks Host, Origin, browser fetch site and media before dispatch", async () => {
+    for (const [headers, status, code] of [
+      [{ host: "[::1].outside.example" }, 403, "forbidden_host"],
+      [{ origin: "null" }, 403, "forbidden_origin"],
+      [{ "sec-fetch-site": "same-origin" }, 403, "forbidden_origin"],
+      [
+        { "content-length": "1", "content-type": "text/plain" },
+        415,
+        "unsupported_media_type",
+      ],
+    ] as const) {
+      const reply = await handler(nativeRequest("/health?unknown=1", headers));
+      expect(reply.status).toBe(status);
+      expect(reply.headers.get("x-todo-contract-major")).toBe("1");
+      expect(await reply.json()).toMatchObject({ code });
+    }
+    const reply = await handler(
+      nativeRequest("/health", {
+        host: "ALIAS.EXAMPLE",
+        "sec-fetch-site": "none",
+      }),
+    );
+    expect(await reply.text()).toBe("dispatched");
+  });
+
+  it("rejects a dependency flag before unknown query names, with the literal c15 bodies", async () => {
+    const path = "/profiles/work/tasks";
+    const [invalidFlag, unknown, blankTag] = await Promise.all([
+      handler(nativeRequest(`${path}?ready=true&ready=false&other=value`)),
+      handler(nativeRequest(`${path}?other=value&extra=yes`)),
+      handler(nativeRequest(`${path}?tag=%20`)),
+    ]);
+    for (const reply of [invalidFlag, unknown, blankTag])
+      expect(reply.status).toBe(400);
+    expect(await invalidFlag.json()).toEqual({
+      generated_at: expect.any(String),
+      code: "invalid_args",
+      message:
+        "ready accepts true only. Use --blocked or --status for another set of Tasks.",
+    });
+    expect(await unknown.json()).toEqual({
+      generated_at: expect.any(String),
+      exit_code: 2,
+      exit_meaning: "validation or usage",
+      code: "invalid_query",
+      message: "Unknown query parameters: other, extra",
+    });
+    expect(await blankTag.json()).toEqual({
+      generated_at: expect.any(String),
+      exit_code: 2,
+      exit_meaning: "validation or usage",
+      code: "invalid_args",
+      message: "tag needs a name; leave the parameter out to match every Tag.",
+    });
+  });
+
+  it("stops reading at the first over-budget chunk and replays exactly-limit bytes", async () => {
+    let consumed = 0;
+    let cancelled = false;
+    const oversized = new ReadableStream<Uint8Array>(
+      {
+        pull(controller) {
+          consumed++;
+          if (consumed > 3) throw new Error("Read past overflow");
+          controller.enqueue(new Uint8Array(2));
+        },
+        cancel() {
+          cancelled = true;
+        },
+      },
+      { highWaterMark: 0 },
+    );
+    expect(await boundedBody(oversized, 5)).toBeNull();
+    expect(consumed).toBe(3);
+    expect(cancelled).toBe(true);
+
+    const exact = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(Uint8Array.of(1, 2));
+        controller.enqueue(Uint8Array.of(3, 4, 5));
+        controller.close();
+      },
+    });
+    expect(await new Response(await boundedBody(exact, 5)).bytes()).toEqual(
+      Uint8Array.of(1, 2, 3, 4, 5),
+    );
+  });
+
+  it("copies sliced inputs and coalesces fragmented bytes into owned blocks", async () => {
+    const backing = Uint8Array.from({ length: 128 }, (_, index) => index);
+    const original = backing.slice();
+    const fragmented = new ReadableStream<Uint8Array>({
+      start(controller) {
+        for (let index = 0; index < backing.length; index++) {
+          controller.enqueue(backing.subarray(index, index));
+          controller.enqueue(backing.subarray(index, index + 1));
+        }
+        controller.close();
+      },
+    });
+    const replay = await boundedBody(fragmented, 128);
+    backing.fill(255);
+    const reader = replay?.getReader();
+    if (!reader) throw new Error("Expected an admitted body");
+    expect(await reader.read()).toEqual({ value: original, done: false });
+    expect(await reader.read()).toEqual({ value: undefined, done: true });
+  });
+
+  it("validates the documented native database and port configuration", () => {
+    expect(serverConfig({}).port).toBe(4311);
+    expect(serverConfig({}).database).toMatch(/\/\.todo\/todo\.db$/u);
+    expect(
+      serverConfig({ TODO_PORT: "0", TODO_DB: "/private/db" }),
+    ).toMatchObject({ port: 0, database: "/private/db" });
+    for (const port of [
+      "",
+      " 0",
+      "1.5",
+      "0x10",
+      "65536",
+      "-1",
+      "4310",
+      "14310",
+    ]) {
+      expect(() => serverConfig({ TODO_PORT: port })).toThrow(
+        "TODO_PORT must be a decimal port",
+      );
+    }
+    expect(() => serverConfig({ TODO_DB: "db" })).toThrow(
+      "TODO_DB must be absolute",
+    );
+  });
+
+  it("keeps four-digit Planning days and reads the supplied named zone", () => {
+    const now = new Date("0009-01-01T02:00:00.000Z");
+    expect(taskFilterClock(now, "UTC")).toEqual({ day: "0009-01-01" });
+    expect(taskFilterClock(now, "America/Bogota")).toEqual({
+      day: "0008-12-31",
+    });
+  });
+});

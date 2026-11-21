@@ -18,6 +18,7 @@ import {
   Unauthorized,
   ValidationHistory,
 } from "@todo/contract";
+import { Instant } from "@todo/domain";
 import { Effect, Layer, Redacted, Schema } from "effect";
 import {
   HttpApiBuilder,
@@ -204,13 +205,34 @@ export const fixtureHandlers = (fingerprint: string = CONTRACT_ID) =>
         .handle("delete", ({ params, query }) =>
           withProfile(
             params.profile,
-            query.from_version !== 2
-              ? Effect.fail(TaskConflict.make({ latest: task }))
-              : Effect.succeed({
-                  ...task,
-                  version: query.from_version,
-                  dry_run: query.dry_run ?? false,
-                }),
+            Effect.gen(function* () {
+              if (params.task === "needs-confirmation")
+                return yield* Effect.fail({
+                  code: "has_dependencies",
+                  message: "Confirm current Dependencies",
+                  generated_at: Schema.decodeUnknownSync(Instant)(instant),
+                  exit_code: 2,
+                  exit_meaning: "validation or usage",
+                  details: {
+                    task_id: params.task,
+                    dependencies: [
+                      {
+                        profile_id: params.profile,
+                        blocker_id: task.id,
+                        dependent_id: params.task,
+                      },
+                    ],
+                    flag: "--with-dependencies",
+                  },
+                } as const);
+              if (query.from_version !== 2)
+                return yield* Effect.fail(TaskConflict.make({ latest: task }));
+              return {
+                ...task,
+                version: query.from_version,
+                dry_run: query.dry_run ?? false,
+              };
+            }),
           ),
         ),
     ),

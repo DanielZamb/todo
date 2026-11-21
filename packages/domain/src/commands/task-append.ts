@@ -132,6 +132,6 @@ export type TaskWriteResult =
   | Failure;
 
 /** The server binds authorization, Generation, timestamps and wake to Append. */
-export type TaskAppend = (
+export type TaskAppend<Result = TaskWriteResult> = (
   command: TaskWriteCommand,
-) => Promise<TaskWriteResult>;
+) => Promise<Result>;

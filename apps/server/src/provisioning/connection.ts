@@ -17,8 +17,7 @@ export function reply(socket: Socket, result: ProvisioningReply) {
 
 export function acceptProvisioningFrame(
   socket: Socket,
-  initialize: (input: ProvisioningRequest) => Promise<ProvisioningReply>,
-  pending: (operation: Promise<void>) => void,
+  accept: (input: ProvisioningRequest) => void,
 ) {
   const header = Buffer.alloc(provisioningHeaderBytes);
   let frame: Buffer | undefined;
@@ -90,11 +89,6 @@ export function acceptProvisioningFrame(
     finished = true;
     clear();
     clearTimeout(deadline);
-    pending(
-      initialize(request).then(
-        (result) => reply(socket, result),
-        () => reply(socket, { kind: "refused", code: "storage_failed" }),
-      ),
-    );
+    accept(request);
   });
 }

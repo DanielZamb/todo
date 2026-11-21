@@ -3,6 +3,7 @@ import { copyFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "@effect/vitest";
 import { createScratchDirectory } from "../../../scripts/scratch-directory.ts";
+import { launchServer } from "./fixtures/packaged-process.ts";
 
 const packageDir = process.env.TODO_ENGINE_TEST_PACKAGE ?? "";
 const sidecarName = "libtodo-sqlite3.dylib";
@@ -29,26 +30,38 @@ describe.skipIf(!packageDir)("packaged server Engine", () => {
   });
 
   function startup() {
-    const result = spawnSync(server, { cwd, encoding: "utf8", timeout: 5000 });
+    const result = spawnSync(server, {
+      cwd,
+      env: {
+        HOME: scratch.path,
+        TMPDIR: cwd,
+        TODO_PORT: "0",
+        PATH: process.env.PATH,
+      },
+      encoding: "utf8",
+      timeout: 5000,
+    });
     expect(result.error).toBeUndefined();
     expect(result.signal).toBeNull();
     return result;
   }
 
-  it("opens with the pinned Engine beside the relocated server", () => {
+  it("opens with the pinned Engine beside the relocated server", async () => {
     copyFileSync(resolve(packageDir, sidecarName), sidecar);
-    const result = startup();
-    expect(result.stderr).toBe("");
-    expect(result.status).toBe(0);
-    expect(JSON.parse(result.stdout)).toMatchObject({
-      name: "todo-server",
-      state: "skeleton",
-      engine: {
-        version: "3.54.1",
-        sourceId:
-          "2026-10-16 14:45:20 555e07ef33f69a0957d24d8e555b702464a131d6f1607f4c3c1e4551e8e6ca76",
-      },
-    });
+    const process = launchServer(server, scratch.path, {}, cwd);
+    try {
+      expect(await process.ready).toMatchObject({
+        name: "todo-server",
+        state: "ready",
+        engine: {
+          version: "3.54.1",
+          sourceId:
+            "2026-10-16 14:45:20 555e07ef33f69a0957d24d8e555b702464a131d6f1607f4c3c1e4551e8e6ca76",
+        },
+      });
+    } finally {
+      expect((await process.stop()).stderr).toBe("");
+    }
   });
 
   it("refuses a missing sibling even with a valid library in the cwd", () => {

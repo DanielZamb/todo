@@ -10,6 +10,7 @@ import { join, resolve } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { CONTRACT_ID } from "@todo/contract";
 import { createScratchDirectory } from "../../../scripts/scratch-directory.ts";
+import { launchServer, type Ready } from "./fixtures/packaged-process.ts";
 
 const packageDir = process.env.TODO_RECORDER_TEST_PACKAGE ?? "";
 const processTimeoutMs = 9000;
@@ -22,7 +23,7 @@ const engine = {
 function run(home: string, name: string, ...args: string[]) {
   const result = spawnSync(resolve(packageDir, name), args, {
     cwd: home,
-    env: { ...process.env, HOME: home },
+    env: { ...process.env, HOME: home, TMPDIR: home, TODO_PORT: "0" },
     encoding: "utf8",
     timeout: processTimeoutMs,
   });
@@ -32,25 +33,37 @@ function run(home: string, name: string, ...args: string[]) {
   return result;
 }
 
+async function startAndStop(home: string) {
+  const server = launchServer(resolve(packageDir, "todo-server"), home);
+  try {
+    return await server.ready;
+  } finally {
+    await server.stop();
+  }
+}
+
 // Run the test process under the proven isolation profile. The child binaries inherit it.
 const packaged = describe.skipIf(!packageDir);
 const timeout = 5 * processTimeoutMs + 5000;
 packaged("packaged recording startup", { timeout }, () => {
-  it("reopens real startup and WAL observations and excludes them from a staged Task Snapshot", () => {
+  it("reopens real startup and WAL observations and excludes them from a staged Task Snapshot", async () => {
     const home = createScratchDirectory("todo-m28-package-");
     try {
-      const first = run(home.path, "todo-server");
-      expect(first.stderr).toBe("");
-      const startup = JSON.parse(first.stdout);
+      const startup = await startAndStop(home.path);
       expect(startup).toEqual({
         name: "todo-server",
-        state: "skeleton",
+        state: "ready",
         build: expect.stringMatching(/^[a-f0-9]{8,64}$/u),
         engine,
+        port: expect.any(Number),
       });
       const folder = join(home.path, ".todo");
       const recording = join(folder, "diagnostic-recordings");
-      expect(readdirSync(folder)).toEqual(["diagnostic-recordings"]);
+      expect(readdirSync(folder)).toEqual([
+        "diagnostic-recordings",
+        "todo.db",
+        "todo.db.owner",
+      ]);
       expect(lstatSync(recording).mode & 0o777).toBe(0o700);
       expect(lstatSync(join(recording, "recordings.db")).mode & 0o777).toBe(
         0o600,
@@ -126,21 +139,32 @@ packaged("packaged recording startup", { timeout }, () => {
     }
   });
 
-  it("keeps startup successful when foreign bytes occupy the recorder file", () => {
+  it("keeps startup successful when foreign bytes occupy the recorder file", async () => {
     const home = createScratchDirectory("todo-m28-package-");
     try {
       const path = join(home.path, ".todo", "diagnostic-recordings");
       mkdirSync(path, { recursive: true, mode: 0o700 });
       const db = join(path, "recordings.db");
       writeFileSync(db, "foreign database", { mode: 0o600 });
-      const started = run(home.path, "todo-server");
-      expect(JSON.parse(started.stdout)).toEqual({
+      const server = launchServer(
+        resolve(packageDir, "todo-server"),
+        home.path,
+      );
+      let ready: Ready;
+      try {
+        ready = await server.ready;
+      } finally {
+        expect((await server.stop()).stderr).toBe(
+          "todo-server: recording unavailable\n",
+        );
+      }
+      expect(ready).toEqual({
         name: "todo-server",
-        state: "skeleton",
+        state: "ready",
         build: expect.any(String),
         engine,
+        port: expect.any(Number),
       });
-      expect(started.stderr).toBe("todo-server: recording unavailable\n");
       expect(readFileSync(db, "utf8")).toBe("foreign database");
       expect(readdirSync(path)).toEqual(["recordings.db"]);
     } finally {
