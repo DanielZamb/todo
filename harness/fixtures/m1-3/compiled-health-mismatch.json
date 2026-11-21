@@ -1,0 +1,21 @@
+{
+  "id": "m1-3-compiled-health-mismatch",
+  "steps": [
+    {
+      "id": "http-health",
+      "surface": "http",
+      "input": "/health",
+      "expect": [
+        { "path": "/status", "value": 200 },
+        { "path": "/body/service", "value": "wrong-service" }
+      ]
+    },
+    {
+      "id": "skipped-cli-version",
+      "surface": "cli",
+      "input": ["--version"],
+      "expect": [{ "path": "/exitCode", "value": 0 }]
+    }
+  ],
+  "normalize": [{ "step": "http-health", "path": "/body/build" }]
+}
