@@ -80,7 +80,7 @@ export const removals: readonly {
   {
     name: "history-request",
     source: session,
-    marker: /const entries = await readHistory\(scope, task\);/u,
+    marker: /const entries = await readHistory\(scope, task, options\);/u,
     substitute: "const entries = [];",
     witness: "reconnect",
   },

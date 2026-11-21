@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { copyFile, readdir, readFile } from "node:fs/promises";
-import { dirname, isAbsolute, join } from "node:path";
+import { dirname, isAbsolute, join, relative } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import {
   openControlLease,
@@ -19,6 +19,7 @@ import { withScratch } from "../../../harness/src/scratch.ts";
 import { authStockCaptures } from "./auth-stock-probe.ts";
 import { authVisualCaptures } from "./auth-visual-probe.ts";
 import { object } from "./auth-window.ts";
+import { readProcessTable, watchMatches } from "./keychain-attribution.ts";
 import { rendererMutation } from "./renderer-mutations.ts";
 import {
   digest,
@@ -27,6 +28,10 @@ import {
   type ScratchCase,
   scratchApp,
 } from "./scratch-app.ts";
+import {
+  taskStockCaptures,
+  taskStockTokenCaptures,
+} from "./task-stock-probe.ts";
 
 const [runtimeArg, serverArg, requested = "shell", removeRule] =
   process.argv.slice(2);
@@ -49,13 +54,19 @@ const cases: ScratchCase[] = [
   "auth-baseline",
   "auth-stock",
   "auth-visual",
+  "task-stock",
+  "task-stock-tokens",
   "auth-controlled",
   "renderer-fixture",
   "interrupted",
 ];
 const scenario = cases.find((candidate) => candidate === requested);
 assert.ok(scenario, "Unknown scratch proof case.");
-const visual = scenario === "auth-visual";
+const taskStockTokens = scenario === "task-stock-tokens";
+const taskStock = scenario === "task-stock" || taskStockTokens;
+const allowProvisional =
+  taskStock && process.env.TODO_M46_PROVISIONAL_A6 === "1";
+const visual = scenario === "auth-visual" || taskStock;
 const authStock = scenario === "auth-stock" || visual;
 if (visual)
   assert.ok(
@@ -102,13 +113,37 @@ async function checkRuntime(phase: string) {
   }
   report("binary-identities", { phase, ...observed });
 }
+
+async function packageHashes(directory: string) {
+  const entries = await readdir(directory, {
+    recursive: true,
+    withFileTypes: true,
+  });
+  const paths = entries
+    .filter((entry) => entry.isFile())
+    .map((entry) => relative(directory, join(entry.parentPath, entry.name)))
+    .sort();
+  return Promise.all(
+    paths.map(async (path) => ({
+      path,
+      sha256: await digest(join(directory, path)),
+    })),
+  );
+}
 const interruption = new AbortController();
 const interrupted = () =>
   interruption.abort(new Error("Scratch launch interrupted."));
 process.once("SIGINT", interrupted);
 process.once("SIGTERM", interrupted);
 
+const owned = new Set([process.pid]);
+if (allowProvisional) {
+  const supervisor = readProcessTable().get(process.pid);
+  assert.ok(supervisor, "Cannot attribute the scratch supervisor's group.");
+  owned.add(supervisor.pgid);
+}
 const groupEvidence = (pgid: number, remaining: number, unreaped: number) => {
+  owned.add(pgid);
   report("group-empty", { pgid, remaining, unreaped });
   assert.equal(remaining + unreaped, 0);
 };
@@ -126,6 +161,11 @@ try {
       scenario,
       mutant ? [mutant.plugin] : [],
     );
+    const frozenPackage = taskStock
+      ? await packageHashes(appDirectory)
+      : undefined;
+    if (frozenPackage)
+      report("window-package", { phase: "before", files: frozenPackage });
     const driver = join(root, "renderer-driver.mjs");
     if (rendererCase) {
       const bundle = await Bun.build({
@@ -166,6 +206,7 @@ try {
         env: { ...env, TODO_PORT: "0", TODO_DB: join(env.HOME, "t.db") },
       },
     );
+    if (service.pgid !== undefined) owned.add(service.pgid);
     try {
       await waitFor(
         () => service.stdout.includes('"state":"ready"') || !service.running,
@@ -233,7 +274,11 @@ try {
         ],
         { cwd: root, env },
       );
-      const notification = () => /^\d{4}-\d{2}-\d{2}/mu.test(watch.stdout);
+      if (watch.pgid !== undefined) owned.add(watch.pgid);
+      const tables = new Map<string, ReturnType<typeof readProcessTable>>();
+      const classify = () =>
+        watchMatches({ stdout: watch.stdout, allowProvisional, owned, tables });
+      const notification = () => classify().notification;
       try {
         await waitFor(
           () =>
@@ -279,6 +324,7 @@ try {
           },
           streamStdin: true,
         });
+        if (app.pgid !== undefined) owned.add(app.pgid);
         const has = (kind: string) => app.stdout.includes(`"kind":"${kind}"`);
         const dead = () => !app.running || notification() || !watch.running;
         await withFinalKeychainWatch({
@@ -344,11 +390,15 @@ try {
               assert.ok(has("renderer-proof-passed"));
               assert.ok(has("window-closed"));
               if (authStock || scenario === "auth-controlled") {
-                const captures = visual
-                  ? authVisualCaptures
-                  : scenario === "auth-stock"
-                    ? authStockCaptures
-                    : ["m45-reconnect"];
+                const captures = taskStockTokens
+                  ? taskStockTokenCaptures
+                  : taskStock
+                    ? taskStockCaptures
+                    : visual
+                      ? authVisualCaptures
+                      : scenario === "auth-stock"
+                        ? authStockCaptures
+                        : ["m45-reconnect"];
                 for (const name of captures) {
                   const output = join(
                     packageDirectory,
@@ -476,13 +526,31 @@ try {
             notification: notification(),
             running: watch.running,
           }),
-          onFinal: (receipt) => report("keychain-watch", receipt),
+          onFinal: (receipt) => {
+            const { matches, excluded } = classify();
+            report("keychain-watch", {
+              ...receipt,
+              ...(taskStock && {
+                matches,
+                excluded,
+                excludedCount: excluded.length,
+                ...(receipt.verdict === "clean" &&
+                  excluded.length > 0 && {
+                    classification: "provisional-A.6",
+                  }),
+              }),
+            });
+          },
         });
       } finally {
         try {
           await stopGroup(watch.pgid, groupEvidence);
         } finally {
           await lease.close();
+          if (frozenPackage) {
+            assert.deepEqual(await packageHashes(appDirectory), frozenPackage);
+            report("window-package", { phase: "after", unchanged: true });
+          }
         }
       }
     } finally {

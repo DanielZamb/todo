@@ -16,8 +16,7 @@ import {
   inputKind,
   type ShellProfiler,
 } from "./shell/interaction.ts";
-import { Shell } from "./shell/shell.tsx";
-import { TaskIdentity } from "./shell/task-id.tsx";
+import { TaskWorkspace } from "./tasks/workspace.tsx";
 
 export type DesktopSession = ReturnType<typeof createDesktopSession>;
 
@@ -57,11 +56,17 @@ export function DesktopApp({
   const leave = (
     <Button
       className="access-secondary"
+      disabled={state.signingOut}
       onClick={(event) => signOut(event.nativeEvent)}
     >
-      Sign out
+      {state.signOutError ? "Retry sign-out" : "Sign out"}
     </Button>
   );
+  const signOutStatus = state.signingOut ? (
+    <p role="status">Signing out…</p>
+  ) : state.signOutError ? (
+    <p role="alert">{state.signOutError}</p>
+  ) : null;
   const retry = (
     <Button onClick={(event) => session.retry(source(event.nativeEvent))}>
       Retry connection
@@ -97,6 +102,7 @@ export function DesktopApp({
         return (
           <AccessPane title="Todo is unavailable">
             <p role="alert">{state.error}</p>
+            {signOutStatus}
             {retry}
             {state.canSignOut && leave}
           </AccessPane>
@@ -112,6 +118,7 @@ export function DesktopApp({
           >
             {state.loading && <p role="status">Loading Profile…</p>}
             {state.error && <p role="alert">{state.error}</p>}
+            {signOutStatus}
             {state.profiles.length > 0 ? (
               <div className="access-profiles">
                 {state.profiles.map(({ id, name }) => (
@@ -133,99 +140,16 @@ export function DesktopApp({
             {leave}
           </AccessPane>
         );
-      case "profile": {
-        const { snapshot, profiles } = state;
-        const name = snapshot.catalog.profile.name;
-        const connectionStatus = (
-          <div className="access-connection">
-            {state.reconnecting && <p role="status">Reconnecting…</p>}
-            {state.connectionError && (
-              <p role="alert">{state.connectionError}</p>
-            )}
-            {state.recovery && (
-              <>
-                <p role="status">{state.recovery.reason}</p>
-                {state.recovery.recovery.task && (
-                  <Button onClick={session.openHistory}>Open History</Button>
-                )}
-              </>
-            )}
-            {state.history?.kind === "loading" && (
-              <p role="status">Loading History…</p>
-            )}
-            {state.history?.kind === "failed" && (
-              <p role="alert">Could not load History.</p>
-            )}
-            {state.history?.kind === "loaded" && (
-              <section aria-label="History">
-                <ul>
-                  {state.history.entries.map(({ seq, event, outcome }) => (
-                    <li key={seq}>
-                      {seq} · {event.kind} · {outcome}
-                    </li>
-                  ))}
-                </ul>
-                {state.history.entries.length === 0 && (
-                  <p>No History entries.</p>
-                )}
-              </section>
-            )}
-          </div>
-        );
+      case "profile":
         return (
-          <Shell
-            focusOnMount
-            setCompact={bridge.setCompact}
+          <TaskWorkspace
+            key={state.snapshot.profile_id}
+            bridge={bridge}
+            session={session}
             profiler={profiler}
-            profile={{
-              id: snapshot.profile_id,
-              name,
-              profiles: profiles.map(({ id, name }) => ({
-                id,
-                name: profileLabel(profiles, id, name),
-                select: (event) => session.choose(id, source(event)),
-              })),
-              actions: [],
-              signOut: {
-                id: "session-sign-out",
-                name: "Sign out",
-                select: signOut,
-              },
-            }}
-            planning={(view) => ({
-              actions: (
-                <Button
-                  className="shell-control"
-                  disabled={state.reconnecting}
-                  onClick={(event) =>
-                    session.reconnect(source(event.nativeEvent))
-                  }
-                >
-                  Reconnect
-                </Button>
-              ),
-              status: connectionStatus,
-              list: snapshot.catalog.views[view]
-                .flatMap((group) => group.task_ids)
-                .map((id) => {
-                  const task = snapshot.tasks.get(id);
-                  return (
-                    task && (
-                      <article key={id} className="access-task">
-                        <h2>{task.title}</h2>
-                        <TaskIdentity
-                          id={id}
-                          copyText={bridge.copyText}
-                          profiler={profiler}
-                        />
-                      </article>
-                    )
-                  );
-                }),
-            })}
+            state={state}
           />
         );
-      }
     }
   }
   return <div ref={root}>{page()}</div>;
