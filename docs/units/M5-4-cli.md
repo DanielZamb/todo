@@ -8,6 +8,8 @@ Literal and parsed Add with a nonempty recurrence rule use `tasks.createSeries`.
 
 In independent review round 1, candidate 15 reported a missing title for `--parse p1` before checking the recurrence flag or duplicate Dependencies. The request-path proof build inherited the earlier deferral's preflight order and reported the recurrence or Dependency error first. Parsed Add now completes the Quick add read before it checks the write flags. The packaged test checks both mixed-invalid cases, plus valid parse text with duplicate Dependencies, and verifies that each has one Parse request and zero writes.
 
+The corrected request commit is `21cabf47e8947cf0a51d82b6a1fe83d4235a8a04`. L2 reran the unchanged four-case caller against candidate 15 and the corrected CLI. The four outcomes matched and the Lists stayed empty. The red receipt SHA-256 is `cd2123fc39276d9b6e26db5d0d8d880c9317093d5e62f06f4e34808a1953c28e`. The corrected receipt SHA-256 is `d9a78b5fa45bb79f252796d865c02831a920fd5b65e60ea07c25145a9923a583`. The independent rerun cleared 25 groups, two ports, and both roots.
+
 Edit with an omitted recurrence flag uses `tasks.edit`, including on an Occurrence. Any explicit recurrence flag uses `tasks.setRecurrence` with the expected Version and the full edit patch. An empty argv element sends null, even as a repeated detach. A nonempty flag must decode as a rule. The server resolves the Series associated with the selected Task, including an existing tombstoned Series. This matches candidate 15's ordinary Edit. History uses the existing raw History read. Purge remains deferred. [CLI dispatch](../../apps/cli/src/task-writes.ts)
 
 A stale write returns the current Version. A lost response after dispatch returns `write_outcome_unknown`. A following authorized Show and History establish the outcome. The CLI dispatches the write once.
@@ -21,6 +23,7 @@ The worker's receipts and rerunnable probe source are under `.scratch/evidence/M
 | Baseline compile | 0 | `base-compile.log`, `base.json` |
 | Pre-fix CLI and early typed caller | 0 | `prefixed.log`, `prefixed-public-caller.json`, `public-caller.ts` |
 | Locked `pnpm check` on the committed request path | 0 | `write-check.log` |
+| Locked `pnpm check` after the precedence fix | 0 | `precedence-check.log` |
 | Stable packaged recurrence and preflight | 0 each | `write-stable.log`, `write-deferred.log` |
 | Packaged detach-route mutant | Build 0, proof 1 | `detach-mutant-build.log`, `detach-mutant.log` |
 
@@ -30,11 +33,15 @@ The stable request test pins both Add routes and their payloads, field precedenc
 
 The mutant sends null through ordinary Edit. The test fails at the first detach because Version 5 still carries the Occurrence. The mutant binary SHA-256 was `eaff026456981966a3ccba350a46f12937c70766834a57eca2ce31da6c286e1d`. The last request-path run ended at 17:40:47 -05. Its batch census found 44 empty process groups, closed ports 51574, 51579, 51607, and 51611, and three absent scratch roots. The mutant and closed Bun temporaries were removed. See `write-stable-census.json`.
 
+The fixed precedence run exited 0. The old-order mutant built with exit 0 and failed the packaged test with exit 1 at the first mixed-invalid input. Its SHA-256 was `9610094c5707cadd6961fa626e93fe90ef2ab52b7cde0253bb53562bf1cd032c`. This round ended at 17:49:59 -05. The outside census found 27 empty groups, closed ports 53516, 53519, 53549, and 53552, and two absent roots. See `precedence-stable.log`, `precedence-mutant.log`, and `precedence-census.json`.
+
 | Stable request artifact | SHA-256 |
 | --- | --- |
 | CLI | `8cc5d60d65c05bf03aac98409fba2a8acb1df1558ddb7a1387a3bc42c055c801` |
 | Server | `3a2e7d6705c3f4cbc7e14b2e8480f61dc1cb1958fabaf0ea5b1868dd26fa579b` |
 | SQLite Engine | `30f339f1b3d751830fb5dc9c56bbf0961e32ae0e3770d32c28ad9367f5bde4ff` |
+
+The round 1 replacement CLI SHA-256 is `dc086a4aa5178f0b820d481c9cdab9d22137c3c73050bda28c26d8da5cf0cd50`. Its server SHA-256 is `364218edc5e4122ff32dbd53a5921199679e981df28e05a71b1b69ed796ba996`. The Engine bytes match the original request build.
 
 ## Stock comparison
 
