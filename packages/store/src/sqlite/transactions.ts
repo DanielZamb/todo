@@ -1,9 +1,9 @@
 import type { Database, SQLQueryBindings } from "bun:sqlite";
-import type { PointReadPhase, StorageMeasurements } from "./measurements.ts";
+import type { ReadPhase, StorageMeasurements } from "./measurements.ts";
 
 export interface ReadLease {
   all(sql: string, ...bindings: SQLQueryBindings[]): readonly unknown[];
-  measureRead<A>(phase: PointReadPhase, run: () => A): A;
+  measureRead<A>(phase: ReadPhase, run: () => A): A;
 }
 
 export interface WriteLease extends ReadLease {
@@ -53,7 +53,7 @@ export function inTransaction<A>(
     return db.prepare(sql);
   }
   const read: ReadLease = Object.freeze({
-    measureRead<A>(phase: PointReadPhase, run: () => A) {
+    measureRead<A>(phase: ReadPhase, run: () => A) {
       if (!active || !db.inTransaction)
         throw new Error("SQLite lease has ended");
       return measurements.readPhase(phase, run);

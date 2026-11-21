@@ -22,12 +22,41 @@ export type PointReadPhase =
       readonly metadata: ReadMetadata<"history">;
     };
 
-type PointReadSample = PointReadPhase & {
+type ListReadPhase =
+  | {
+      readonly stage: "database" | "task_materialization";
+      readonly metadata: {
+        readonly operation: "tasks.list";
+        readonly statement: "store.read";
+      };
+    }
+  | {
+      readonly stage: "graph";
+      readonly metadata: {
+        readonly operation: "tasks.list";
+        readonly statement: "store.graph";
+      };
+    }
+  | {
+      readonly stage: "search_preparation" | "search_evaluation";
+      readonly metadata: { readonly operation: "tasks.list" };
+    }
+  | {
+      readonly stage: "search_meter";
+      readonly metadata: {
+        readonly operation: "tasks.list";
+        readonly work_units: number;
+      };
+    };
+
+export type ReadPhase = PointReadPhase | ListReadPhase;
+
+type ReadSample = ReadPhase & {
   readonly outcome: "completed" | "failed";
   readonly start_ms: number;
   readonly duration_ms: number;
 };
-type StorageSample = WalSample | PointReadSample;
+type StorageSample = WalSample | ReadSample;
 export type StorageObservation = StorageSample & {
   readonly operation: StorageOperation;
   readonly engine: EngineMetadata;
@@ -78,10 +107,10 @@ export function storageMeasurements(
         }
       }
     },
-    readPhase<A>(phase: PointReadPhase, body: () => A): A {
+    readPhase<A>(phase: ReadPhase, body: () => A): A {
       if (!observer) return body();
       const start_ms = performance.now();
-      let outcome: PointReadSample["outcome"] = "completed";
+      let outcome: ReadSample["outcome"] = "completed";
       try {
         return body();
       } catch (error) {
