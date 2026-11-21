@@ -1,0 +1,586 @@
+{
+  "id": "m48-electron-task-history",
+  "boundary": "rewrite Electron harness test mode: stock main, preload and renderer under §5; scratch HOME/userData; in-memory credential and clipboard",
+  "normalize": [],
+  "steps": [
+    {
+      "id": "sign-in-title",
+      "surface": "electron",
+      "input": {
+        "kind": "read",
+        "role": "heading",
+        "name": "Sign in to Todo"
+      },
+      "expect": [
+        {
+          "path": "",
+          "value": {
+            "kind": "read",
+            "role": "heading",
+            "name": "Sign in to Todo",
+            "value": null
+          }
+        }
+      ]
+    },
+    {
+      "id": "passphrase",
+      "surface": "electron",
+      "input": {
+        "kind": "fill",
+        "role": "textbox",
+        "name": "Passphrase",
+        "text": "m48-Electron-scratch-only-passphrase-746"
+      },
+      "expect": [
+        {
+          "path": "",
+          "value": {
+            "kind": "fill",
+            "role": "textbox",
+            "name": "Passphrase"
+          }
+        }
+      ]
+    },
+    {
+      "id": "sign-in",
+      "surface": "electron",
+      "input": {
+        "kind": "click",
+        "role": "button",
+        "name": "Sign in"
+      },
+      "expect": [
+        {
+          "path": "",
+          "value": {
+            "kind": "click",
+            "role": "button",
+            "name": "Sign in"
+          }
+        }
+      ]
+    },
+    {
+      "id": "open-add",
+      "surface": "electron",
+      "input": {
+        "kind": "click",
+        "role": "button",
+        "name": "Add task"
+      },
+      "expect": [
+        {
+          "path": "",
+          "value": {
+            "kind": "click",
+            "role": "button",
+            "name": "Add task"
+          }
+        }
+      ]
+    },
+    {
+      "id": "add-dialog",
+      "surface": "electron",
+      "input": {
+        "kind": "read",
+        "role": "dialog",
+        "name": "Add task"
+      },
+      "expect": [
+        {
+          "path": "",
+          "value": {
+            "kind": "read",
+            "role": "dialog",
+            "name": "Add task",
+            "value": null
+          }
+        }
+      ]
+    },
+    {
+      "id": "new-title",
+      "surface": "electron",
+      "input": {
+        "kind": "fill",
+        "role": "textbox",
+        "name": "Title",
+        "text": "M48 History card fixture"
+      },
+      "expect": [
+        {
+          "path": "",
+          "value": {
+            "kind": "fill",
+            "role": "textbox",
+            "name": "Title"
+          }
+        }
+      ]
+    },
+    {
+      "id": "create",
+      "surface": "electron",
+      "input": {
+        "kind": "click",
+        "role": "button",
+        "name": "Add task"
+      },
+      "expect": [
+        {
+          "path": "",
+          "value": {
+            "kind": "click",
+            "role": "button",
+            "name": "Add task"
+          }
+        }
+      ]
+    },
+    {
+      "id": "open-task",
+      "surface": "electron",
+      "input": {
+        "kind": "click",
+        "role": "button",
+        "name": "Open M48 History card fixture"
+      },
+      "expect": [
+        {
+          "path": "",
+          "value": {
+            "kind": "click",
+            "role": "button",
+            "name": "Open M48 History card fixture"
+          }
+        }
+      ]
+    },
+    {
+      "id": "edit-title",
+      "surface": "electron",
+      "input": {
+        "kind": "fill",
+        "role": "textbox",
+        "name": "Title",
+        "text": "M48 History card edited"
+      },
+      "expect": [
+        {
+          "path": "",
+          "value": {
+            "kind": "fill",
+            "role": "textbox",
+            "name": "Title"
+          }
+        }
+      ]
+    },
+    {
+      "id": "save",
+      "surface": "electron",
+      "input": {
+        "kind": "click",
+        "role": "button",
+        "name": "Save changes"
+      },
+      "expect": [
+        {
+          "path": "",
+          "value": {
+            "kind": "click",
+            "role": "button",
+            "name": "Save changes"
+          }
+        }
+      ]
+    },
+    {
+      "id": "saved",
+      "surface": "electron",
+      "input": {
+        "kind": "editor-version",
+        "text": "open · Version 2"
+      },
+      "expect": [
+        {
+          "path": "",
+          "value": {
+            "kind": "editor-version",
+            "text": "open · Version 2"
+          }
+        }
+      ]
+    },
+    {
+      "id": "task-actions",
+      "surface": "electron",
+      "input": {
+        "kind": "click",
+        "role": "button",
+        "name": "Task actions"
+      },
+      "expect": [
+        {
+          "path": "",
+          "value": {
+            "kind": "click",
+            "role": "button",
+            "name": "Task actions"
+          }
+        }
+      ]
+    },
+    {
+      "id": "complete",
+      "surface": "electron",
+      "input": {
+        "kind": "click",
+        "role": "menuitem",
+        "name": "Complete task"
+      },
+      "expect": [
+        {
+          "path": "",
+          "value": {
+            "kind": "click",
+            "role": "menuitem",
+            "name": "Complete task"
+          }
+        }
+      ]
+    },
+    {
+      "id": "completed",
+      "surface": "electron",
+      "input": {
+        "kind": "editor-version",
+        "text": "done · Version 3"
+      },
+      "expect": [
+        {
+          "path": "",
+          "value": {
+            "kind": "editor-version",
+            "text": "done · Version 3"
+          }
+        }
+      ]
+    },
+    {
+      "id": "open-history",
+      "surface": "electron",
+      "input": {
+        "kind": "click",
+        "role": "button",
+        "name": "Open History"
+      },
+      "expect": [
+        {
+          "path": "",
+          "value": {
+            "kind": "click",
+            "role": "button",
+            "name": "Open History"
+          }
+        }
+      ]
+    },
+    {
+      "id": "history-title",
+      "surface": "electron",
+      "input": {
+        "kind": "read",
+        "role": "heading",
+        "name": "M48 History card edited"
+      },
+      "expect": [
+        {
+          "path": "",
+          "value": {
+            "kind": "read",
+            "role": "heading",
+            "name": "M48 History card edited",
+            "value": null
+          }
+        }
+      ]
+    },
+    {
+      "id": "history-entries",
+      "surface": "electron",
+      "input": {
+        "kind": "read",
+        "role": "list",
+        "name": "History entries"
+      },
+      "expect": [
+        {
+          "path": "",
+          "value": {
+            "kind": "read",
+            "role": "list",
+            "name": "History entries",
+            "value": null
+          }
+        }
+      ]
+    },
+    {
+      "id": "created-label",
+      "surface": "electron",
+      "input": {
+        "kind": "read",
+        "role": "StaticText",
+        "name": "Created"
+      },
+      "expect": [
+        {
+          "path": "",
+          "value": {
+            "kind": "read",
+            "role": "StaticText",
+            "name": "Created",
+            "value": null
+          }
+        }
+      ]
+    },
+    {
+      "id": "edited-label",
+      "surface": "electron",
+      "input": {
+        "kind": "read",
+        "role": "StaticText",
+        "name": "Edited"
+      },
+      "expect": [
+        {
+          "path": "",
+          "value": {
+            "kind": "read",
+            "role": "StaticText",
+            "name": "Edited",
+            "value": null
+          }
+        }
+      ]
+    },
+    {
+      "id": "completed-label",
+      "surface": "electron",
+      "input": {
+        "kind": "read",
+        "role": "StaticText",
+        "name": "Completed"
+      },
+      "expect": [
+        {
+          "path": "",
+          "value": {
+            "kind": "read",
+            "role": "StaticText",
+            "name": "Completed",
+            "value": null
+          }
+        }
+      ]
+    },
+    {
+      "id": "capture-wide",
+      "surface": "electron",
+      "input": {
+        "kind": "capture-history",
+        "layout": "wide"
+      },
+      "expect": [
+        {
+          "path": "",
+          "value": {
+            "kind": "capture-history",
+            "layout": "wide",
+            "labels": ["Completed", "Edited", "Created"]
+          }
+        }
+      ]
+    },
+    {
+      "id": "back-to-tasks",
+      "surface": "electron",
+      "input": {
+        "kind": "click",
+        "role": "button",
+        "name": "Back to Tasks"
+      },
+      "expect": [
+        {
+          "path": "",
+          "value": {
+            "kind": "click",
+            "role": "button",
+            "name": "Back to Tasks"
+          }
+        }
+      ]
+    },
+    {
+      "id": "compact-mode",
+      "surface": "electron",
+      "input": {
+        "kind": "click",
+        "role": "button",
+        "name": "Compact mode"
+      },
+      "expect": [
+        {
+          "path": "",
+          "value": {
+            "kind": "click",
+            "role": "button",
+            "name": "Compact mode"
+          }
+        }
+      ]
+    },
+    {
+      "id": "compact-history",
+      "surface": "electron",
+      "input": {
+        "kind": "click",
+        "role": "button",
+        "name": "History"
+      },
+      "expect": [
+        {
+          "path": "",
+          "value": {
+            "kind": "click",
+            "role": "button",
+            "name": "History"
+          }
+        }
+      ]
+    },
+    {
+      "id": "compact-history-title",
+      "surface": "electron",
+      "input": {
+        "kind": "read",
+        "role": "heading",
+        "name": "M48 History card edited"
+      },
+      "expect": [
+        {
+          "path": "",
+          "value": {
+            "kind": "read",
+            "role": "heading",
+            "name": "M48 History card edited",
+            "value": null
+          }
+        }
+      ]
+    },
+    {
+      "id": "compact-history-entries",
+      "surface": "electron",
+      "input": {
+        "kind": "read",
+        "role": "list",
+        "name": "History entries"
+      },
+      "expect": [
+        {
+          "path": "",
+          "value": {
+            "kind": "read",
+            "role": "list",
+            "name": "History entries",
+            "value": null
+          }
+        }
+      ]
+    },
+    {
+      "id": "compact-created-label",
+      "surface": "electron",
+      "input": {
+        "kind": "read",
+        "role": "StaticText",
+        "name": "Created"
+      },
+      "expect": [
+        {
+          "path": "",
+          "value": {
+            "kind": "read",
+            "role": "StaticText",
+            "name": "Created",
+            "value": null
+          }
+        }
+      ]
+    },
+    {
+      "id": "compact-edited-label",
+      "surface": "electron",
+      "input": {
+        "kind": "read",
+        "role": "StaticText",
+        "name": "Edited"
+      },
+      "expect": [
+        {
+          "path": "",
+          "value": {
+            "kind": "read",
+            "role": "StaticText",
+            "name": "Edited",
+            "value": null
+          }
+        }
+      ]
+    },
+    {
+      "id": "compact-completed-label",
+      "surface": "electron",
+      "input": {
+        "kind": "read",
+        "role": "StaticText",
+        "name": "Completed"
+      },
+      "expect": [
+        {
+          "path": "",
+          "value": {
+            "kind": "read",
+            "role": "StaticText",
+            "name": "Completed",
+            "value": null
+          }
+        }
+      ]
+    },
+    {
+      "id": "capture-compact",
+      "surface": "electron",
+      "input": {
+        "kind": "capture-history",
+        "layout": "compact"
+      },
+      "expect": [
+        {
+          "path": "",
+          "value": {
+            "kind": "capture-history",
+            "layout": "compact",
+            "labels": ["Completed", "Edited", "Created"]
+          }
+        }
+      ]
+    }
+  ]
+}

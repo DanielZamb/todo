@@ -80,7 +80,11 @@ if (mode === "inherited") {
       },
     ).trim(),
   );
-} else if (mode === "outside" || mode === "outside-electron") {
+} else if (
+  mode === "outside" ||
+  mode === "outside-cli" ||
+  mode === "outside-electron"
+) {
   const reserved = createServer((socket) => socket.end());
   const allowed = createServer((socket) => socket.end());
   const exerciseControls = async () => {
@@ -102,7 +106,7 @@ if (mode === "inherited") {
       ...protectedPaths,
       ...(futureHome ? [futureHome] : []),
     ];
-    if (mode === "outside-electron") {
+    if (mode !== "outside") {
       console.log(
         JSON.stringify({ command: process.execPath, args: [script, ...args] }),
       );
