@@ -17,6 +17,18 @@
       "citation": "docs/units/M1-1.md#compiled-candidate-15, cli-nested-help"
     }
   },
+  "cli.flag.init.password": {
+    "candidate": {
+      "scenario": "cli-init-password",
+      "citation": "docs/units/M1-1.md#local-provisioning-and-defaults, inert spelling and exact warning"
+    }
+  },
+  "cli.flag.init.password-stdin": {
+    "candidate": {
+      "scenario": "cli-init-password-stdin",
+      "citation": "docs/units/M1-1.md#local-provisioning-and-defaults, valid setup, empty stdin refusal and login"
+    }
+  },
   "cli.flag.todo.help": {
     "candidate": {
       "scenario": "ledger-c15-discovery",
@@ -27,6 +39,18 @@
     "candidate": {
       "scenario": "ledger-c15-discovery",
       "citation": "docs/units/M1-1.md#compiled-candidate-15, cli-version"
+    }
+  },
+  "cli.provisioning.conflicting-password-inputs": {
+    "candidate": {
+      "scenario": "cli-init-conflicting-password-inputs",
+      "citation": "docs/units/M1-1.md#local-provisioning-and-defaults, exact refusal followed by a successful first setup"
+    }
+  },
+  "cli.provisioning.password-history-warning": {
+    "candidate": {
+      "scenario": "cli-init-password-history-warning",
+      "citation": "docs/units/M1-1.md#local-provisioning-and-defaults, literal stderr warning line and LF"
     }
   },
   "cli.routing.conflicting-flags": {
