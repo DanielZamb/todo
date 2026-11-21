@@ -243,6 +243,7 @@ export const errorBodies: Readonly<
     409: [createConflict],
     422: [invalidTask, cycle, profileMismatch],
   },
+  "tasks.setRecurrence": { ...write, 422: [invalidTask] },
   "tasks.editSeries": { ...write, 422: [invalidTask] },
   "tasks.skipOccurrence": { ...write, 422: [invalidTask] },
   "tasks.edit": { ...write, 422: [invalidTask] },

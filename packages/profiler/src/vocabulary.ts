@@ -119,6 +119,7 @@ export const DiagnosticRouteOperation = Schema.Literals([
   "tasks.write",
   "tasks.createSeries",
   "tasks.editSeries",
+  "tasks.setRecurrence",
   "tasks.skipOccurrence",
   "tasks.depend",
   "tasks.undepend",

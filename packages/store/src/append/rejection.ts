@@ -27,6 +27,7 @@ const attemptedKind = {
   CreateSeries: "TaskCreated",
   EditTask: "TaskEdited",
   EditSeries: "TaskEdited",
+  SetRecurrence: "TaskEdited",
   SkipOccurrence: "TaskCancelled",
   DeleteTask: "TaskDeleted",
   AddDependency: "DependencyAdded",

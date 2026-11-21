@@ -1,7 +1,12 @@
 export { createTask } from "./commands/create-task.ts";
 export { deleteTask } from "./commands/delete-task.ts";
 export { editTask } from "./commands/edit-task.ts";
-export { createSeries, editSeries, skipOccurrence } from "./commands/series.ts";
+export {
+  createSeries,
+  editSeries,
+  setRecurrence,
+  skipOccurrence,
+} from "./commands/series.ts";
 export type {
   CreateSeriesCommand,
   CreateTaskCommand,
@@ -13,6 +18,7 @@ export type {
   EditSeriesCommand,
   EditTaskCommand,
   EditTaskInput,
+  SetRecurrenceCommand,
   SkipOccurrenceCommand,
   TaskAppend,
   TaskInputRefusal,
@@ -123,6 +129,7 @@ export {
   EditSeries,
   RecurrenceEditInput,
   RecurrenceInput,
+  SetRecurrence,
   SkipOccurrence,
 } from "./task-input/series.ts";
 export {

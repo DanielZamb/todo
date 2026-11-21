@@ -33,5 +33,11 @@ export const EditSeries = Schema.Struct({
 });
 export type EditSeries = typeof EditSeries.Type;
 
+export const SetRecurrence = Schema.Struct({
+  ...EditSeries.fields,
+  recurrence: Schema.NullOr(RecurrenceEditInput),
+});
+export type SetRecurrence = typeof SetRecurrence.Type;
+
 export const SkipOccurrence = Schema.Struct({ from_version: Version });
 export type SkipOccurrence = typeof SkipOccurrence.Type;

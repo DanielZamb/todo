@@ -245,6 +245,7 @@ async function commitTask(
       command?.kind !== "CreateTask" &&
       command?.kind !== "CreateSeries" &&
       command?.kind !== "EditSeries" &&
+      command?.kind !== "SetRecurrence" &&
       command?.kind !== "SkipOccurrence" &&
       command?.kind !== "EditTask" &&
       command?.kind !== "TransitionTask" &&
@@ -353,7 +354,8 @@ async function commitTask(
             command.kind === "CreateTask" ||
             command.kind === "EditTask" ||
             command.kind === "CreateSeries" ||
-            command.kind === "EditSeries"
+            command.kind === "EditSeries" ||
+            command.kind === "SetRecurrence"
           )
             return resolveTask(
               writer,

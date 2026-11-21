@@ -49,6 +49,13 @@ export type EditSeriesCommand = Omit<EditTaskCommand, "kind"> & {
   readonly kind: "EditSeries";
   readonly recurrence: Recurrence;
 };
+export type SetRecurrenceCommand = Omit<
+  EditSeriesCommand,
+  "kind" | "recurrence"
+> & {
+  readonly kind: "SetRecurrence";
+  readonly recurrence: Recurrence | null;
+};
 export type SkipOccurrenceCommand = Target & {
   readonly kind: "SkipOccurrence";
 };
@@ -56,6 +63,7 @@ export type SkipOccurrenceCommand = Target & {
 export type TaskWriteCommand =
   | CreateSeriesCommand
   | EditSeriesCommand
+  | SetRecurrenceCommand
   | SkipOccurrenceCommand
   | CreateTaskCommand
   | EditTaskCommand

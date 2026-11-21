@@ -17,6 +17,7 @@ import {
   editTask,
   Instant,
   type ProfileId,
+  setRecurrence,
   skipOccurrence,
   type TaskAppend,
   TaskId,
@@ -241,6 +242,17 @@ export function taskWriteHandlers({
           params.profile,
           (append) => editSeries(params.task, payload, append),
           "tasks.editSeries",
+        ).pipe(Effect.flatMap((result) => respond(result, params))),
+    ),
+    setRecurrence: HttpApiBuilder.handler(
+      TodoApi,
+      "tasks",
+      "setRecurrence",
+      ({ params, payload }) =>
+        append(
+          params.profile,
+          (append) => setRecurrence(params.task, payload, append),
+          "tasks.setRecurrence",
         ).pipe(Effect.flatMap((result) => respond(result, params))),
     ),
     skipOccurrence: HttpApiBuilder.handler(

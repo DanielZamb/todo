@@ -27,21 +27,25 @@ const seriesId = Schema.decodeUnknownSync(SeriesId);
 const occurrenceId = Schema.decodeUnknownSync(OccurrenceId);
 const details = Schema.decodeUnknownSync(TaskDetails);
 
+function newSeries(task: Task, recurrence: Recurrence): Series {
+  return {
+    id: seriesId(crypto.randomUUID()),
+    profile_id: task.profile_id,
+    entity_version: 1,
+    row_version: firstVersion,
+    recurrence,
+    task: details(task),
+    created_at: task.updated_at,
+    updated_at: task.updated_at,
+    deleted_at: null,
+  };
+}
+
 export function startSeries(task: Task, recurrence: Recurrence) {
   try {
     const first = nextOccurrenceTime(recurrence);
     if (!first) return null;
-    const series: Series = {
-      id: seriesId(crypto.randomUUID()),
-      profile_id: task.profile_id,
-      entity_version: 1,
-      row_version: firstVersion,
-      recurrence,
-      task: details(task),
-      created_at: task.created_at,
-      updated_at: task.updated_at,
-      deleted_at: null,
-    };
+    const series = newSeries(task, recurrence);
     return {
       task: {
         ...task,
@@ -87,24 +91,25 @@ export function canChangeSeriesKind(
 
 export function changeSeries(
   task: Task,
-  previous: Series,
+  previous: Series | null,
   recurrence: Recurrence,
+  first: TaskTime,
 ) {
   if (
     recurrence.exdate.length >
-      Math.max(inputLimits.exdates, previous.recurrence.exdate.length) ||
+      Math.max(inputLimits.exdates, previous?.recurrence.exdate.length ?? 0) ||
     task.tags.length >
-      Math.max(inputLimits.tagsPerTask, previous.task.tags.length)
+      Math.max(inputLimits.tagsPerTask, previous?.task.tags.length ?? 0)
   )
     return null;
 
   try {
-    const oldStart = previous.recurrence.dtstart;
+    const base = previous ?? newSeries(task, recurrence);
     const origin =
       task.occurrence ??
       occurrenceFields({
-        series: previous,
-        time: oldStart,
+        series: base,
+        time: previous?.recurrence.dtstart ?? first,
         id: occurrenceId(crypto.randomUUID()),
       }).occurrence;
     const { time: previousTime, ...dateOrigin } = origin;
@@ -113,11 +118,12 @@ export function changeSeries(
         ? previousTime
         : occurrenceCursor(recurrence.dtstart, dateOrigin);
     const series: Series = {
-      ...previous,
-      row_version: version(previous.row_version + 1),
+      ...base,
+      row_version: previous ? version(previous.row_version + 1) : firstVersion,
       recurrence,
       task: rebaseTaskDetails(details(task), cursor, recurrence.dtstart),
       updated_at: task.updated_at,
+      deleted_at: null,
     };
     const fields = occurrenceFields({ series, time: cursor, id: origin.id });
     return {
@@ -131,6 +137,21 @@ export function changeSeries(
   } catch {
     return null;
   }
+}
+
+export function detachSeries(task: Task, previous: Series | null) {
+  return {
+    task: { ...task, occurrence: null },
+    series:
+      previous === null
+        ? null
+        : {
+            ...previous,
+            row_version: version(previous.row_version + 1),
+            updated_at: task.updated_at,
+            deleted_at: task.updated_at,
+          },
+  };
 }
 
 function sameTime(left: TaskTime, right: TaskTime): boolean {

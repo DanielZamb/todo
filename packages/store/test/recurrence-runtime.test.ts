@@ -64,7 +64,14 @@ it.skipIf(!binary || !isolation)(
             version: 1,
             deleted_at: null,
           },
+          {
+            id: "legacy-series:retained",
+            profile_id: "work",
+            version: 1,
+            deleted_at: null,
+          },
           { id: "old-clock", profile_id: "work", version: 1, deleted_at: null },
+          { id: "redacted", profile_id: "work", version: 1, deleted_at: null },
         ],
         plan: [
           {
@@ -80,6 +87,7 @@ it.skipIf(!binary || !isolation)(
           { kind: "instant", utc: "2026-10-26T09:00:00Z", time_zone: "UTC" },
           { kind: "instant", utc: "2026-10-27T18:00:00Z", time_zone: "UTC" },
         ],
+        retainedLimits: { kept: "Committed", increased: "Refused" },
         rollback: { finish: "Failed", edit: "Failed" },
       });
     } finally {

@@ -42,6 +42,10 @@ const operationInventory = {
     "tasks.editSeries",
     "200,400,401,403,404,409,422,500",
   ],
+  "PATCH /profiles/{profile}/tasks/{task}/recurrence": [
+    "tasks.setRecurrence",
+    "200,400,401,403,404,409,422,500",
+  ],
   "POST /profiles/{profile}/tasks/{task}/skip": [
     "tasks.skipOccurrence",
     "200,400,401,403,404,409,422,500",
@@ -114,20 +118,18 @@ const operations = Object.entries(document.paths).flatMap(([path, methods]) =>
 
 it("pins the published OpenAPI bytes and contract ID", () => {
   const generated = `${JSON.stringify(OpenApi.fromApi(TodoApi), null, 2)}\n`;
-  expect(Buffer.byteLength(generated)).toBe(1_511_666);
+  expect(Buffer.byteLength(generated)).toBe(1_531_780);
   expect(createHash("sha256").update(generated).digest("hex")).toBe(
-    "556443b4375bb8cbaeb0a93c3187b77d08ca9908d634db4ee9cb314b38eb7a4d",
+    "b5102f92ed54d1cd2e584a9594f7bc030845d548d4ef626b3176f7d8d7255629",
   );
   expect(CONTRACT_ID).toBe(
-    "2572c4d0d9d45030a33f9827fa0bc74deb6db427c9362f87ac9f2209cc3b30d0",
+    "00c94193cb982b1c48d6baeaec6fea530753ea4a1dce6a823f52ce9f5c59d1f7",
   );
 });
 
-it("preserves the definitions of the 25 preceding operations and their shared components", () => {
+it("preserves the definitions of the 28 preceding operations and their shared components", () => {
   const {
-    "/profiles/{profile}/series": _createSeries,
-    "/profiles/{profile}/tasks/{task}/series": _editSeries,
-    "/profiles/{profile}/tasks/{task}/skip": _skipOccurrence,
+    "/profiles/{profile}/tasks/{task}/recurrence": _setRecurrence,
     ...paths
   } = document.paths;
   const sorted = (record: Record<string, unknown>) =>
@@ -137,7 +139,7 @@ it("preserves the definitions of the 25 preceding operations and their shared co
     sorted(document.components.schemas),
   ]);
   expect(createHash("sha256").update(definitions).digest("hex")).toBe(
-    "85df4a8de509857c0b1c73dbe5b53ab0c2ddd76b8e45b2384006b5a581daff1f",
+    "303a268d7f0c04fa43831200b320fb378f80a687e0490b0f3e69cf089e9228d9",
   );
 });
 

@@ -4,6 +4,7 @@ import {
   ProfileId,
   QuickAddDraft,
   QuickAddInput,
+  SetRecurrence,
   SkipOccurrence,
   TaskId,
 } from "@todo/domain";
@@ -107,6 +108,16 @@ export const Tasks = HttpApiGroup.make("tasks")
       {
         params: target,
         payload: EditSeries,
+        success: TaskWrite,
+        error: [...writeErrors, NotFound, TaskConflict],
+      },
+    ).middleware(ValidationHistory),
+    HttpApiEndpoint.patch(
+      "setRecurrence",
+      "/profiles/:profile/tasks/:task/recurrence",
+      {
+        params: target,
+        payload: SetRecurrence,
         success: TaskWrite,
         error: [...writeErrors, NotFound, TaskConflict],
       },

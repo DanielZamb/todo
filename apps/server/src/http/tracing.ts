@@ -19,6 +19,7 @@ export type DependencyOperation =
 export type RecurrenceOperation =
   | "tasks.createSeries"
   | "tasks.editSeries"
+  | "tasks.setRecurrence"
   | "tasks.skipOccurrence";
 
 type RequestTrace = {

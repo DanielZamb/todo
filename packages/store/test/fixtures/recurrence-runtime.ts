@@ -70,6 +70,11 @@ const createWriter =
       command,
     });
 
+const retained = {
+  ...recurrence,
+  exdate: Array.from({ length: 1001 }, () => recurrence.dtstart),
+};
+
 const log = "SELECT seq, event, outcome FROM op_log ORDER BY seq";
 createV4();
 const seeded = raw((db) => {
@@ -90,6 +95,10 @@ const seeded = raw((db) => {
     [foreign, sampleTask("foreign", { profile_id: home })],
     [deleted, sampleTask("archived")],
     [removed, sampleTask("removed")],
+    [
+      definition("legacy-series:retained", work, { recurrence: retained }),
+      sampleTask("retained"),
+    ],
     [
       definition("legacy-series:clock", work, {
         recurrence: clockRule("2026-10-26T09:00:00Z"),
@@ -188,6 +197,21 @@ const seeded = raw((db) => {
     work,
     "rejected",
   );
+  insertEvent(db, {
+    ...eventTime,
+    kind: "TaskHistoryRedacted",
+    original_kind: "TaskCreated",
+    attempted_kind: null,
+    task_ids: [],
+    replay: {
+      tasks: [],
+      series: [{ before: null, after: definition("redacted") }],
+      projects: [],
+      tags: [],
+      versions: [],
+      series_versions: [],
+    },
+  });
   return db.query(log).all();
 });
 
@@ -228,6 +252,28 @@ const completed = await useStore(async (store) => {
      ORDER BY series`,
     ),
   ).value;
+});
+
+const retainedLimits = await useStore(async (store) => {
+  const append = createWriter(store);
+  const kept = await editSeries(
+    taskId("retained"),
+    { from_version: Version.make(1), changes: {}, recurrence: retained },
+    append,
+  );
+  const increased = await editSeries(
+    taskId("retained"),
+    {
+      from_version: Version.make(2),
+      changes: {},
+      recurrence: {
+        ...retained,
+        exdate: [...retained.exdate, retained.dtstart],
+      },
+    },
+    append,
+  );
+  return { kept: kept.kind, increased: increased.kind };
 });
 
 const editedClocks = await useStore(async (store) => {
@@ -307,6 +353,7 @@ console.log(
     plan,
     completed,
     editedClocks,
+    retainedLimits,
     rollback: { finish: rollback.finish, edit: rollback.edit },
   }),
 );

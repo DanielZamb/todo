@@ -4,6 +4,7 @@ export {
   EditSeries,
   QuickAddDraft,
   QuickAddInput,
+  SetRecurrence,
   SkipOccurrence,
   Task,
   Version,

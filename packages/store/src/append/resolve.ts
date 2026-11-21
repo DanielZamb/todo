@@ -7,6 +7,7 @@ import {
   type Instant,
   inputLimits,
   type ProfileId,
+  type SetRecurrenceCommand,
   type Task,
   Version,
 } from "@todo/domain";
@@ -26,6 +27,7 @@ import {
   decodeEditTarget,
   decodeSeriesCreate,
   decodeSeriesEdit,
+  decodeSetRecurrence,
 } from "./command.ts";
 import {
   missingTaskRefusal,
@@ -42,6 +44,7 @@ import { resolveMetadata, taskDefinitions } from "./resolve-metadata.ts";
 import {
   canChangeSeriesKind,
   changeSeries,
+  detachSeries,
   firstSeriesTime,
   startSeries,
 } from "./resolve-series.ts";
@@ -105,7 +108,8 @@ export function resolveTask(
     | CreateTaskCommand
     | EditTaskCommand
     | CreateSeriesCommand
-    | EditSeriesCommand,
+    | EditSeriesCommand
+    | SetRecurrenceCommand,
   spans: AppendObservations,
 ): TaskDecision {
   return command.kind === "CreateTask" || command.kind === "CreateSeries"
@@ -210,7 +214,7 @@ function edit(
   reader: ReadLease,
   profile: ProfileId,
   occurredAt: Instant,
-  command: EditTaskCommand | EditSeriesCommand,
+  command: EditTaskCommand | EditSeriesCommand | SetRecurrenceCommand,
 ): TaskDecision {
   const seriesEdit = command.kind === "EditSeries";
   const target = decodeEditTarget({ ...command, kind: "EditTask" });
@@ -235,25 +239,38 @@ function edit(
       received: seriesEdit ? attempt : received,
     };
 
-  const parsed = seriesEdit ? decodeSeriesEdit(command) : decodeEdit(command);
+  const parsed = seriesEdit
+    ? decodeSeriesEdit(command)
+    : command.kind === "SetRecurrence"
+      ? decodeSetRecurrence(command)
+      : decodeEdit(command);
   if (parsed._tag === "None") return invalid;
   const recurrence =
-    "recurrence" in parsed.value ? parsed.value.recurrence : null;
-  const seriesBefore = recurrence ? seriesForTask(reader, before) : null;
-  if (recurrence) {
-    if (
-      !seriesBefore ||
+    "recurrence" in parsed.value ? parsed.value.recurrence : undefined;
+  const seriesBefore =
+    recurrence !== undefined ? seriesForTask(reader, before) : null;
+  const first = recurrence ? firstSeriesTime(recurrence) : null;
+  if (
+    seriesEdit &&
+    (!seriesBefore ||
       seriesBefore.deleted_at !== null ||
       before.deleted_at !== null ||
-      !firstSeriesTime(recurrence)
-    )
-      return { ...invalid, received: attempt };
-    if (
-      (before.status !== "open" && before.status !== "snoozed") ||
-      !canChangeSeriesKind(reader, before, seriesBefore, recurrence)
-    )
-      return { ...invalid, received };
-  }
+      first === null)
+  )
+    return { ...invalid, received: attempt };
+  if (
+    recurrence !== undefined &&
+    before.status !== "open" &&
+    before.status !== "snoozed"
+  )
+    return { ...invalid, received };
+  if (
+    recurrence &&
+    (!first ||
+      (seriesBefore &&
+        !canChangeSeriesKind(reader, before, seriesBefore, recurrence)))
+  )
+    return { ...invalid, received };
   const previous = taskDefinitions(reader, before);
   if (!previous) return invalid;
   const {
@@ -274,9 +291,11 @@ function edit(
   if (refusal) return refusal;
 
   const recurring =
-    recurrence && seriesBefore
-      ? changeSeries(base, seriesBefore, recurrence)
-      : undefined;
+    recurrence === null
+      ? detachSeries(base, seriesBefore)
+      : recurrence && first
+        ? changeSeries(base, seriesBefore, recurrence, first)
+        : undefined;
   if (recurring === null) return { ...invalid, received };
   const task = recurring?.task ?? base;
   return {

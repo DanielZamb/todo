@@ -206,6 +206,15 @@ export const fixtureHandlers = (fingerprint: string = CONTRACT_ID) =>
             }),
           ),
         )
+        .handle("setRecurrence", ({ params, payload }) =>
+          withProfile(
+            params.profile,
+            Effect.succeed({
+              ...task,
+              title: payload.changes.title ?? task.title,
+            }),
+          ),
+        )
         .handle("skipOccurrence", ({ params }) =>
           withProfile(
             params.profile,

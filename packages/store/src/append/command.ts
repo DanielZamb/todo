@@ -42,6 +42,12 @@ const SeriesEditCommand = Schema.Struct({
   recurrence: RecurrenceEditInput,
 });
 
+const SetRecurrenceCommand = Schema.Struct({
+  ...SeriesEditCommand.fields,
+  kind: Schema.Literal("SetRecurrence"),
+  recurrence: Schema.NullOr(RecurrenceEditInput),
+});
+
 const SkipOccurrence = Schema.Struct({
   ...editTarget.fields,
   kind: Schema.Literal("SkipOccurrence"),
@@ -90,6 +96,10 @@ export const decodeSeriesCreate = Schema.decodeUnknownOption(
 );
 export const decodeSeriesEdit = Schema.decodeUnknownOption(
   SeriesEditCommand,
+  strict,
+);
+export const decodeSetRecurrence = Schema.decodeUnknownOption(
+  SetRecurrenceCommand,
   strict,
 );
 export const decodeSkipOccurrence = Schema.decodeUnknownOption(

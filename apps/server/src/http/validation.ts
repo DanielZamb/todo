@@ -22,6 +22,7 @@ const attempts = new Map<string, Attempt["kind"]>([
   ["createSeries", "TaskCreated"],
   ["edit", "TaskEdited"],
   ["editSeries", "TaskEdited"],
+  ["setRecurrence", "TaskEdited"],
   ["skipOccurrence", "TaskCancelled"],
   ["transition", "TaskCompleted"],
   ["delete", "TaskDeleted"],
@@ -67,6 +68,8 @@ export const validationHistory = (authority: Authority, store: Store) =>
           noteTaskOperation("tasks.createSeries");
         if (endpoint.identifier === "editSeries")
           noteTaskOperation("tasks.editSeries");
+        if (endpoint.identifier === "setRecurrence")
+          noteTaskOperation("tasks.setRecurrence");
         if (endpoint.identifier === "skipOccurrence")
           noteTaskOperation("tasks.skipOccurrence");
         const attempted = attempts.get(endpoint.identifier);

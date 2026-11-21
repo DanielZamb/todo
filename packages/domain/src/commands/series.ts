@@ -2,6 +2,7 @@ import type { TaskId } from "../entities/ids.ts";
 import type {
   CreateSeries,
   EditSeries,
+  SetRecurrence,
   SkipOccurrence,
 } from "../task-input/series.ts";
 import type { TaskAppend } from "./task-append.ts";
@@ -33,4 +34,17 @@ export function skipOccurrence<Result>(
   append: TaskAppend<Result>,
 ) {
   return append({ id, kind: "SkipOccurrence", expectedVersion: from_version });
+}
+
+export function setRecurrence<Result>(
+  id: TaskId,
+  { from_version, ...input }: SetRecurrence,
+  append: TaskAppend<Result>,
+) {
+  return append({
+    ...input,
+    id,
+    kind: "SetRecurrence",
+    expectedVersion: from_version,
+  });
 }
