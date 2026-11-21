@@ -1,0 +1,125 @@
+.task-scope-status .task-history-trigger {
+  margin-inline-start: calc(-1 * var(--near));
+}
+
+.task-history-trigger[data-slot][data-drill] {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 46px;
+  margin-inline-start: 0;
+  padding-inline: var(--near);
+  border-block: 1px solid var(--border);
+  color: var(--foreground);
+  font-size: 14.5px;
+  font-weight: 600;
+}
+
+.history-drill-label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--near);
+}
+
+.history-view {
+  height: 100dvh;
+  overflow-y: auto;
+  padding: 28px clamp(24px, 4vw, 64px) var(--region);
+  background: var(--background);
+}
+
+.history-view[data-layout="compact"] {
+  padding: var(--group);
+  background: var(--card);
+}
+
+.history-view-head {
+  display: grid;
+  justify-items: start;
+  gap: var(--bound);
+  margin-block-end: var(--region);
+}
+
+.history-view-back {
+  margin-block-end: var(--group);
+  margin-inline-start: calc(-1 * var(--near));
+}
+
+.history-view-eyebrow,
+.history-stats dt {
+  color: var(--muted-foreground);
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.history-view h1 {
+  overflow-wrap: anywhere;
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 38px;
+  letter-spacing: -0.035em;
+}
+
+.history-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--apart);
+  margin-block-start: var(--group);
+}
+
+.history-stats > div {
+  display: flex;
+  flex-direction: column-reverse;
+}
+
+.history-stats dd {
+  font-size: 28px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+
+.history-records {
+  display: grid;
+  gap: var(--near);
+  max-width: 760px;
+}
+
+.history-records li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--near);
+  padding: var(--group);
+  border-radius: var(--radius-lg);
+  background: var(--surface-well);
+}
+
+.history-records li[data-rejected] {
+  border-inline-start: 2px solid var(--destructive);
+}
+
+.history-records strong {
+  overflow-wrap: anywhere;
+  font-weight: 650;
+}
+
+.history-records li > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--bound) var(--group);
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.history-view[data-layout="compact"] .history-view-head {
+  margin-block-end: var(--group);
+}
+
+.history-view[data-layout="compact"] h1 {
+  font-size: 20px;
+  line-height: 26px;
+}
