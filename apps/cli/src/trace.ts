@@ -77,13 +77,14 @@ export function cliTrace(command?: string, build = "dev") {
         outcome,
         render_stage: "stdout_drain",
       });
+      interaction?.end(outcome);
     },
     end(outcome: Result) {
       interaction?.end(outcome);
     },
     start(stage: SpanSample["stage"]) {
       const start_ms = performance.now();
-      return (outcome: "completed" | "failed") => {
+      return (outcome: Result) => {
         const result = decodeSpanSample({
           stage,
           start_ms,

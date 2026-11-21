@@ -301,7 +301,7 @@ export async function runCli(input: readonly string[], build: string) {
         format === "json" ? process.stdout : process.stderr,
       ),
     );
-    finishCommand("failed");
+    finishCommand(result);
     return failure.exitCode;
   }
 }
