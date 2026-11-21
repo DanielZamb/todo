@@ -2,6 +2,7 @@ import type {
   IntentOutcome,
   ProfileSnapshot,
   ProfileSync,
+  RequestOptions,
   SyncedProfileScope,
 } from "@todo/client-core";
 import type { InteractionCategory } from "@todo/profiler";
@@ -9,6 +10,7 @@ import type { DesktopBridge } from "../../desktop/bridge.ts";
 import type { ShellInteraction, ShellProfiler } from "../shell/interaction.ts";
 import {
   connectDesktop,
+  endDesktopSession,
   profilesCall,
   rejectedCredential,
   sessionError,
@@ -22,16 +24,18 @@ type Recovery = Extract<IntentOutcome, { kind: "unknown" }>;
 function readHistory(
   scope: SyncedProfileScope,
   task: NonNullable<Recovery["recovery"]["task"]>,
+  options?: RequestOptions,
 ) {
-  return scope.request((api, profile) =>
-    api.reads.history({ params: { profile, task } }),
+  return scope.request(
+    (api, profile) => api.reads.history({ params: { profile, task } }),
+    options,
   );
 }
 type History =
   | { kind: "loading" }
   | { kind: "loaded"; entries: Awaited<ReturnType<typeof readHistory>> }
   | { kind: "failed" };
-type View =
+type View = (
   | { kind: "starting" }
   | {
       kind: "signedOut";
@@ -54,7 +58,10 @@ type View =
       history?: History;
       reconnecting: boolean;
       connectionError?: string;
-    };
+      pending: ReturnType<ProfileSync["getPendingIntents"]>;
+      canWrite: boolean;
+    }
+) & { signingOut?: boolean; signOutError?: string };
 
 type Receipt = { interaction: ShellInteraction; failed: boolean };
 
@@ -153,6 +160,10 @@ export function createDesktopSession(
         view.snapshot.profile_id === snapshot.profile_id
           ? view
           : undefined;
+      if (selection !== snapshot.profile_id) {
+        accessVersion++;
+        recovery = undefined;
+      }
       const unknown = visibleRecovery(snapshot);
       selection = snapshot.profile_id;
       publish(
@@ -160,9 +171,14 @@ export function createDesktopSession(
           kind: "profile",
           snapshot,
           profiles,
+          pending: sync.getPendingIntents(),
+          canWrite: sync.getScope() !== null,
           reconnecting: previous?.reconnecting ?? false,
           ...(unknown && { recovery: unknown }),
           ...(previous?.history && { history: previous.history }),
+          ...(previous?.signOutError && {
+            signOutError: previous.signOutError,
+          }),
           ...(previous?.connectionError && {
             connectionError: previous.connectionError,
           }),
@@ -182,6 +198,7 @@ export function createDesktopSession(
           {
             ...view,
             reconnecting: false,
+            canWrite: false,
             connectionError: sessionError(error),
           },
           "failed",
@@ -344,6 +361,25 @@ export function createDesktopSession(
   }
 
   type Input = Parameters<typeof begin>[1];
+  type Submission = Parameters<SyncedProfileScope["submitIntent"]>;
+
+  function submitIntent(...args: Submission) {
+    if (view.kind !== "profile" || !view.canWrite || view.reconnecting) return;
+    const scope = active?.getScope();
+    if (!scope || scope.profile !== view.snapshot.profile_id) return;
+    const version = accessVersion;
+    const databaseIdentity = connection?.endpoint.databaseIdentity;
+    const intent = scope.submitIntent(...args);
+    void intent.result.then((result) => {
+      if (result.kind !== "unknown" || version !== accessVersion) return;
+      recovery = { result, profile: scope.profile, databaseIdentity };
+      if (view.kind === "profile" && !view.reconnecting) {
+        const unknown = visibleRecovery(view.snapshot);
+        if (unknown) publish({ ...view, recovery: unknown });
+      }
+    });
+    return intent;
+  }
 
   return {
     getView: () => view,
@@ -375,6 +411,7 @@ export function createDesktopSession(
       return authorize(signal, { method, value });
     },
     retry(input: Input) {
+      if (view.kind !== "unavailable" || view.signingOut) return;
       const signal = begin(
         { inventory_id: "I01", subtype: "retrySession" },
         input,
@@ -392,40 +429,67 @@ export function createDesktopSession(
       select(id);
     },
     async signOut(input: Input) {
-      if (view.kind === "signedOut" && !view.clearRequired) return;
-      const signal = begin({ inventory_id: "I02", subtype: "signOut" }, input);
+      if (view.signingOut || (view.kind === "signedOut" && !view.clearRequired))
+        return;
       const saved = session;
-      const endpoint = connection?.endpoint;
-      const closing = clearLocal();
-      if (saved && !saved.value.startsWith("tok_")) {
-        try {
-          const current = connectDesktop(
-            bridge,
-            endpoint ?? (await bridge.endpoint()),
-            profiler?.observeSpan,
-          );
-          signal.throwIfAborted();
-          const scope = current.authority.setScope({
-            credential: saved.value,
-            profile: null,
-          });
-          try {
-            await scope.request((api) => api.credentials.signOut(), {
-              signal: AbortSignal.any([signal, AbortSignal.timeout(5000)]),
-            });
-          } finally {
-            current.close();
-          }
-        } catch (error) {
-          if ((await closing) && !signal.aborted && !rejectedCredential(error))
-            publish({
-              kind: "signedOut",
-              error:
-                "Signed out here. Could not confirm that the server ended the Session.",
-            });
-        }
+      const signal = begin({ inventory_id: "I02", subtype: "signOut" }, input);
+      if (!saved || saved.value.startsWith("tok_")) {
+        await clearLocal();
+        return;
       }
-      await closing;
+
+      const before = view;
+      const endpoint = connection?.endpoint;
+      const retainedRecovery = recovery;
+      stopProfile();
+      recovery = retainedRecovery;
+      const version = accessVersion;
+      const profileView =
+        before.kind === "profile"
+          ? {
+              ...before,
+              canWrite: false,
+              pending: [],
+              reconnecting: false,
+            }
+          : before;
+      if (profileView.kind === "profile") delete profileView.history;
+      publish({ ...profileView, signingOut: true });
+      const stillCurrent = () =>
+        !signal.aborted && session === saved && accessVersion === version;
+      try {
+        const requestSignal = AbortSignal.any([
+          signal,
+          AbortSignal.timeout(5000),
+        ]);
+        await endDesktopSession(
+          bridge,
+          endpoint,
+          saved.value,
+          { ...observation?.request(requestSignal), signal: requestSignal },
+          profiler?.observeSpan,
+        );
+      } catch (error) {
+        if (!stillCurrent()) return;
+        if (rejectedCredential(error)) {
+          await clearRejected();
+          return;
+        }
+        publish(
+          { ...profileView, signOutError: "Could not sign out. Try again." },
+          "failed",
+        );
+        if (connection && selection) {
+          watch(
+            connection.data.syncProfile(
+              { profile: selection, credential: saved.value },
+              syncOptions(connection, saved.value),
+            ),
+          );
+        }
+        return;
+      }
+      if (stillCurrent()) await clearLocal();
     },
     async reconnect(input: Input) {
       if (
@@ -503,31 +567,34 @@ export function createDesktopSession(
         }
       }
     },
-    submitIntent(...args: Parameters<SyncedProfileScope["submitIntent"]>) {
-      if (view.kind !== "profile" || view.reconnecting) return;
-      const scope = active?.getScope();
-      if (!scope) return;
-      const version = accessVersion;
-      const databaseIdentity = connection?.endpoint.databaseIdentity;
-      const intent = scope.submitIntent(...args);
-      void intent.result.then((result) => {
-        if (result.kind !== "unknown" || version !== accessVersion) return;
-        recovery = { result, profile: scope.profile, databaseIdentity };
-        if (view.kind === "profile" && !view.reconnecting) {
-          const unknown = visibleRecovery(view.snapshot);
-          if (unknown) publish({ ...view, recovery: unknown });
-        }
-      });
-      return intent;
+    submitIntent,
+    submitTaskIntent(profile: ProfileId, ...args: Submission) {
+      if (
+        view.kind !== "profile" ||
+        view.snapshot.profile_id !== profile ||
+        (args[1]?.task && !view.snapshot.tasks.has(args[1].task))
+      )
+        return;
+      return submitIntent(...args);
     },
-    async openHistory() {
-      if (view.kind !== "profile" || view.reconnecting) return;
-      const task = view.recovery?.recovery.task;
+    queryTasks(
+      snapshot: ProfileSnapshot,
+      ...args: Parameters<ProfileSync["queryTasks"]>
+    ) {
+      if (active?.getSnapshot() === snapshot) return active.queryTasks(...args);
+    },
+    async openHistory(
+      selected?: Parameters<typeof readHistory>[1],
+      options?: RequestOptions,
+    ) {
+      if (view.kind !== "profile" || view.reconnecting || view.signingOut)
+        return;
+      const task = selected ?? view.recovery?.recovery.task;
       const scope = active?.getScope();
-      if (!task || !scope) return;
+      if (!task || !scope || scope.profile !== view.snapshot.profile_id) return;
       publish({ ...view, history: { kind: "loading" } });
       try {
-        const entries = await readHistory(scope, task);
+        const entries = await readHistory(scope, task, options);
         scope.commit(() => {
           if (view.kind === "profile" && !view.reconnecting)
             publish({ ...view, history: { kind: "loaded", entries } });

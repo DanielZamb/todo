@@ -13,6 +13,8 @@ import { probeAuthVisual } from "./auth-visual-probe.ts";
 import { authWindow } from "./auth-window.ts";
 import { probeRenderer } from "./renderer-probe.ts";
 
+import { probeTaskStock } from "./task-stock-probe.ts";
+
 const [executable, appDir, scenario] = process.argv.slice(2);
 assert.ok(executable && appDir && process.env.HOME);
 const child = spawn(
@@ -88,6 +90,15 @@ try {
       kind: "auth-baseline",
       heading: "All tasks",
       signInControl: false,
+    });
+  } else if (scenario === "task-stock" || scenario === "task-stock-tokens") {
+    await probeTaskStock({
+      send: pipe.send,
+      entry,
+      signal,
+      home: process.env.HOME,
+      report,
+      checkTokens: scenario === "task-stock-tokens",
     });
   } else if (scenario === "auth-stock") {
     await probeStockAuth({

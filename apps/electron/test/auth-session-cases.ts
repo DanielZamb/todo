@@ -10,6 +10,7 @@ import {
   full,
   home,
   openFeed,
+  refuse,
   task,
   unauthorized,
   work,
@@ -19,7 +20,7 @@ import { desktopHttpPipe } from "../desktop/http-pipe.ts";
 import { createDesktopSession } from "../src/session/session.ts";
 
 const token = "tok_scratch-model-credential";
-const source = { input: "keyboard", compact: false } as const;
+export const source = { input: "keyboard", compact: false } as const;
 const first = {
   origin: "http://127.0.0.1:52205",
   pin: "first",
@@ -33,24 +34,33 @@ const summary = (profile: typeof work) => ({
   inbox_task_count: 0,
 });
 
-function setup() {
+export function setup(savedCredential: string | null = null) {
   let endpoint: DesktopEndpoint = first;
   let advertised = first;
-  let saved: string | null = null;
+  let saved = savedCredential;
+  const signOutStarted = Promise.withResolvers<void>();
+  let signOutReply: (() => Promise<Response>) | undefined;
   let clearWait: Promise<void> | undefined;
   let directoryMode: "open" | "unavailable" | "rejected" = "open";
   const requests: string[] = [];
   const feeds: ReturnType<typeof openFeed>[] = [];
   const writing = Promise.withResolvers<AbortSignal>();
   const delayedWrite = Promise.withResolvers<Response>();
+  const payload = Promise.withResolvers<unknown>();
+  const replyRead = Promise.withResolvers<void>();
+  let writeId: string | undefined;
   const pipe = desktopHttpPipe(
     () => endpoint,
     async (url, init) => {
       const headers = new Headers(init.headers);
       const peer = url.origin === first.origin ? "A" : "B";
       requests.push(`${peer} ${init.method} ${url.pathname}`);
-      if (headers.get("authorization") !== `Bearer ${token}`)
+      if (headers.get("authorization") !== `Bearer ${savedCredential ?? token}`)
         return unauthorized();
+      if (url.pathname === "/auth/session" && signOutReply) {
+        signOutStarted.resolve();
+        return signOutReply();
+      }
       if (url.pathname === "/profiles") {
         if (directoryMode === "unavailable")
           throw new Error("Directory transport interrupted.");
@@ -81,6 +91,7 @@ function setup() {
       }
       if (init.method === "PATCH" && init.signal) {
         writing.resolve(init.signal);
+        payload.resolve(await new Response(init.body).json());
         return delayedWrite.promise;
       }
       if (url.pathname.endsWith("/history"))
@@ -110,8 +121,15 @@ function setup() {
     copyText: async () => {},
     setCompact: async () => {},
     http: {
-      open: pipe.open,
-      read: pipe.read,
+      open(request) {
+        if (request.method === "PATCH") writeId = request.id;
+        return pipe.open(request);
+      },
+      async read(exchange) {
+        const result = await pipe.read(exchange);
+        if (exchange.id === writeId && result === null) replyRead.resolve();
+        return result;
+      },
       cancel: async (exchange) => pipe.cancel(exchange),
     },
   };
@@ -120,6 +138,10 @@ function setup() {
     requests,
     feeds,
     writing: writing.promise,
+    payload: payload.promise,
+    replyRead: replyRead.promise,
+    release: delayedWrite.resolve,
+    interrupt: delayedWrite.reject,
     holdClear() {
       const clearing = Promise.withResolvers<void>();
       clearWait = clearing.promise;
@@ -131,11 +153,15 @@ function setup() {
     setDirectory(mode: typeof directoryMode) {
       directoryMode = mode;
     },
+    signOutStarted: signOutStarted.promise,
+    setSignOut(reply: () => Promise<Response>) {
+      signOutReply = reply;
+    },
   };
 }
 
 type Model = ReturnType<typeof createDesktopSession>;
-async function at(model: Model, cursor: string) {
+export async function at(model: Model, cursor: string) {
   for (let attempt = 0; attempt < 100; attempt++) {
     const view = model.getView();
     if (view.kind === "profile" && view.snapshot.cursor === cursor) return view;
@@ -144,7 +170,7 @@ async function at(model: Model, cursor: string) {
   assert.fail(`Expected authorized Bootstrap ${cursor}`);
 }
 
-async function signedIn(model: Model) {
+export async function signedIn(model: Model) {
   await model.restore();
   await model.signIn("token", token, source);
   const view = model.getView();
@@ -303,6 +329,106 @@ export async function desktopReconnect() {
       "Recovery reads History and sends no second write",
     );
   } finally {
+    model.close();
+  }
+}
+
+const sessionCredential = "ses_scratch-model-credential";
+const signOutSuccess = () =>
+  new Response(null, {
+    status: 204,
+    headers: { "X-Todo-Contract-Major": "1" },
+  });
+
+export async function retrySignOut() {
+  const fixture = setup(sessionCredential);
+  const model = createDesktopSession(fixture.bridge);
+  try {
+    await model.restore();
+    model.choose(work.id, source);
+    await at(model, "A-work");
+    fixture.setSignOut(async () => {
+      throw new Error("Controlled sign-out interruption");
+    });
+    await model.signOut(source);
+    assert.equal(
+      await fixture.bridge.credential.read(),
+      sessionCredential,
+      "A failed sign-out preserves the saved Session",
+    );
+    const resumed = await at(model, "A-work");
+    assert.equal(resumed.signOutError, "Could not sign out. Try again.");
+    fixture.setSignOut(async () =>
+      refuse(500, {
+        _tag: "InternalError",
+        message: "Controlled sign-out refusal",
+        exit_code: 1,
+        exit_meaning: "server or runtime failure",
+      })(),
+    );
+    await model.signOut(source);
+    assert.equal(await fixture.bridge.credential.read(), sessionCredential);
+    assert.equal(
+      (await at(model, "A-work")).signOutError,
+      "Could not sign out. Try again.",
+    );
+    fixture.setSignOut(async () => signOutSuccess());
+    await model.signOut(source);
+    assert.deepEqual(model.getView(), { kind: "signedOut" });
+    assert.equal(await fixture.bridge.credential.read(), null);
+  } finally {
+    model.close();
+  }
+}
+
+export async function lateSignOut() {
+  const fixture = setup(sessionCredential);
+  const model = createDesktopSession(fixture.bridge);
+  try {
+    await model.restore();
+    model.choose(work.id, source);
+    await at(model, "A-work");
+    const response = Promise.withResolvers<Response>();
+    const pending = model.submitIntent(editDraft, { task: target });
+    assert.ok(pending);
+    const writing = await fixture.writing;
+    fixture.setSignOut(() => response.promise);
+    const attempt = model.signOut(source);
+    await fixture.signOutStarted;
+    assert.equal(
+      writing.aborted,
+      true,
+      "Sign out retires the dispatch without waiting for a reply",
+    );
+    assert.deepEqual(await pending.result, { kind: "stale_scope" });
+    assert.equal(model.submitIntent(editDraft, { task: target }), undefined);
+    const transitions: string[] = [];
+    const unsub = model.subscribe(() => {
+      const current = model.getView();
+      if (current.kind === "profile")
+        transitions.push(current.snapshot.profile_id);
+    });
+    model.choose(home.id, source);
+    await at(model, "A-home");
+    response.resolve(signOutSuccess());
+    await attempt;
+    unsub();
+    assert.deepEqual(
+      transitions,
+      ["home"],
+      "An obsolete sign-out never republishes the former Profile",
+    );
+    assert.equal(model.getView().kind, "profile");
+    assert.equal(await fixture.bridge.credential.read(), sessionCredential);
+    fixture.setSignOut(async () => unauthorized());
+    await model.signOut(source);
+    assert.deepEqual(model.getView(), {
+      kind: "signedOut",
+      error: "The credential was rejected. Sign in again.",
+    });
+    assert.equal(await fixture.bridge.credential.read(), null);
+  } finally {
+    fixture.release(reply(12));
     model.close();
   }
 }
