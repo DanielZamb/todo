@@ -26,3 +26,7 @@ The mobile client later generates or imports from the same document.
 
 - `local.databaseProof`, `local.nudge` and `local.runCommand` (`/local/database-proof`, `/local/nudge`, `/local/commands`) are not carried. They existed only to coordinate candidate 15's direct-writing CLI with its server, and the rewrite has no second writer (ADR-0002, ADR-0017). They are absent from the OpenAPI document and answer 404. 51 of candidate 15's 54 operations are carried.
 - `GET /openapi.json` stays. It serves the server's own generated document, which lists exactly the operations the server serves.
+
+## Amendment, 2026-11-21: the Patch stream's event set is closed
+
+On `GET /profiles/{profile}/patches` the event set (`bootstrap`, `patch`, `reset`) is closed within a contract major. A client treats any other data-bearing event as a contract error, and adding a kind bumps the major. Comments and heartbeats stay ignorable. A skipped event in a stateful stream could hide a state transition. The legacy `/events` stream keeps the additive rule.
