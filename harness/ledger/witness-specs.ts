@@ -92,7 +92,7 @@ const cliJsonCommand = Schema.decodeUnknownOption(
 const taskVersionCli = (
   command: string,
   status: 0 | 4,
-  path = "/output/value/task",
+  path: string | readonly string[] = "/output/value/task",
 ) =>
   taskVersionSpec(
     (step) => {
@@ -173,6 +173,13 @@ const specs: ReadonlyMap<string, WitnessSpec> = new Map<string, WitnessSpec>([
       taskVersionCli(command, 0),
     ],
   ),
+  [
+    "cli.task-version.list.tasks.item",
+    taskVersionCli("list", 0, [
+      "/output/value/tasks/0",
+      "/output/value/tasks/1",
+    ]),
+  ],
   [
     "cli.task-error-version.edit.latest",
     taskVersionCli("edit", 4, "/output/value/details/latest"),
