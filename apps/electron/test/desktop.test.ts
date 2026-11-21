@@ -1,0 +1,163 @@
+import { mkdir, readFile, stat, symlink } from "node:fs/promises";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+import { describe, expect, it } from "@effect/vitest";
+import { withScratch } from "../../../harness/src/scratch.ts";
+import { assetPolicy } from "../desktop/asset-policy.ts";
+import {
+  encryptedCredentials,
+  memoryCredentials,
+} from "../desktop/credentials.ts";
+import { isTrustedAppFrame } from "../desktop/ipc.ts";
+import { loadDesktopWindow } from "../desktop/window-load.ts";
+
+describe("desktop boundaries", () => {
+  it("refuses title-only WebContents, foreign main frames and same-URL subframes", () => {
+    const entry = "file:///fixture/index.html";
+    const mainFrame = { url: entry };
+    const app = { mainFrame, title: "Todo" };
+    const foreign = { mainFrame, title: "Todo" };
+    const allows = (url: string) => url === entry;
+    expect(
+      isTrustedAppFrame(app, { sender: app, senderFrame: mainFrame }, allows),
+    ).toBe(true);
+    expect(
+      isTrustedAppFrame(
+        app,
+        { sender: foreign, senderFrame: mainFrame },
+        allows,
+      ),
+    ).toBe(false);
+    expect(
+      isTrustedAppFrame(
+        app,
+        { sender: app, senderFrame: { url: entry } },
+        allows,
+      ),
+    ).toBe(false);
+    expect(
+      isTrustedAppFrame(app, { sender: app, senderFrame: null }, allows),
+    ).toBe(false);
+    mainFrame.url = "https://example.invalid/";
+    expect(
+      isTrustedAppFrame(app, { sender: app, senderFrame: mainFrame }, allows),
+    ).toBe(false);
+  });
+
+  it("refuses outside files, symlink escapes, subframes and foreign network requests", async () => {
+    await withScratch("e43-assets", async (root) => {
+      const directory = join(root, "app");
+      await mkdir(directory);
+      const entry = pathToFileURL(join(directory, "index.html")).href;
+      const asset = join(directory, "assets");
+      const sibling = join(root, "assets");
+      await mkdir(asset);
+      await mkdir(sibling);
+      const symlinkPath = join(directory, "escape");
+      await symlink(sibling, symlinkPath);
+      const policy = assetPolicy(entry, () => "http://127.0.0.1:49157");
+      expect(policy.allowRequest(entry, "mainFrame")).toBe(true);
+      expect(policy.allowRequest(pathToFileURL(root).href, "image")).toBe(
+        false,
+      );
+      expect(policy.allowRequest(pathToFileURL(asset).href, "image")).toBe(
+        true,
+      );
+      expect(policy.allowRequest(pathToFileURL(sibling).href, "image")).toBe(
+        false,
+      );
+      expect(
+        policy.allowRequest(pathToFileURL(symlinkPath).href, "image"),
+      ).toBe(false);
+      expect(policy.allowRequest(entry, "subFrame")).toBe(false);
+      expect(policy.allowRequest("http://127.0.0.1:49157/health", "xhr")).toBe(
+        true,
+      );
+      expect(policy.allowRequest("http://127.0.0.1:49158/health", "xhr")).toBe(
+        false,
+      );
+      expect(
+        policy.allowRequest("http://127.0.0.1:49157/health", "mainFrame"),
+      ).toBe(false);
+      expect(policy.allowRequest("https://example.invalid/", "image")).toBe(
+        false,
+      );
+    });
+  });
+
+  it("settles a valid early window close while its load is still pending", async () => {
+    const loading = Promise.withResolvers<void>();
+    const closing = Promise.withResolvers<void>();
+    const opened = loadDesktopWindow({
+      load: () => loading.promise,
+      closed: closing.promise,
+    });
+    closing.resolve();
+    setImmediate(() => loading.resolve());
+    await expect(opened).resolves.toBe("closed");
+  });
+
+  it("surfaces a load failure when the window has not been closed", async () => {
+    const failure = new Error("controlled renderer load failure");
+    const closed = Promise.withResolvers<void>();
+    await expect(
+      loadDesktopWindow({
+        load: () => Promise.reject(failure),
+        closed: closed.promise,
+      }),
+    ).rejects.toBe(failure);
+  });
+});
+
+describe("credential adapters", () => {
+  it("holds one credential in private memory and clears it", () => {
+    const a = memoryCredentials();
+    const b = memoryCredentials();
+    a.store("first");
+    expect(b.read()).toBeNull();
+    a.store("second");
+    expect(a.read()).toBe("second");
+    a.clear();
+    expect(a.read()).toBeNull();
+  });
+
+  it("stores only ciphertext privately and preserves it when encryption fails", async () => {
+    await withScratch("e43-credential", async (root) => {
+      const path = join(root, "credential");
+      let available = true;
+      let fail = false;
+      const ciphertext = Buffer.from([12, 34, 56, 78]);
+      const crypto = {
+        isEncryptionAvailable: () => available,
+        encryptString(value: string) {
+          if (fail) throw new Error("controlled encryption failure");
+          expect(value).toBe("scratch credential");
+          return ciphertext;
+        },
+        decryptString(value: Buffer) {
+          expect(value).toEqual(ciphertext);
+          return "scratch credential";
+        },
+      };
+      const credentials = encryptedCredentials(path, crypto);
+      expect(credentials.read()).toBeNull();
+      credentials.store("scratch credential");
+      expect(await readFile(path)).toEqual(ciphertext);
+      expect((await stat(path)).mode & 0o777).toBe(0o600);
+      expect(encryptedCredentials(path, crypto).read()).toBe(
+        "scratch credential",
+      );
+      fail = true;
+      expect(() => credentials.store("unsaved")).toThrow(
+        "controlled encryption failure",
+      );
+      expect(await readFile(path)).toEqual(ciphertext);
+      available = false;
+      expect(() => credentials.read()).toThrow(
+        "Todo credential encryption is unavailable.",
+      );
+      credentials.clear();
+      expect(credentials.read()).toBeNull();
+    });
+  });
+});

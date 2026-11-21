@@ -1,0 +1,60 @@
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+export const packageDirectory = fileURLToPath(new URL("..", import.meta.url));
+
+export type ScratchCase =
+  | "shell"
+  | "stock"
+  | "controlled"
+  | "external"
+  | "interrupted";
+
+export async function digest(file: string) {
+  return createHash("sha256")
+    .update(await readFile(file))
+    .digest("hex");
+}
+
+export async function scratchApp(root: string, scenario: ScratchCase) {
+  if (scenario === "shell" || scenario === "interrupted")
+    return packageDirectory;
+  const fixture = join(root, "app");
+  const desktop = join(fixture, "dist", "desktop");
+  const renderer = join(fixture, "dist", "renderer");
+  await mkdir(desktop, { recursive: true, mode: 0o700 });
+  await mkdir(renderer, { recursive: true, mode: 0o700 });
+  for (const name of ["main.cjs", "preload.cjs"])
+    await copyFile(
+      join(packageDirectory, "dist", "desktop", name),
+      join(desktop, name),
+    );
+  await writeFile(
+    join(fixture, "package.json"),
+    JSON.stringify({
+      name: "todo-scratch-test-window",
+      main: "dist/desktop/main.cjs",
+    }),
+  );
+  await writeFile(
+    join(renderer, "index.html"),
+    `<!doctype html>
+<html lang="en" data-scenario="${scenario}">
+<head><meta charset="utf-8"><title>Todo Desktop test window</title></head>
+<body>
+<main><h1>Todo Desktop scratch test</h1><p id="result">Running preload checks.</p></main>
+<script type="module" src="./scratch-renderer.js"></script>
+</body>
+</html>`,
+  );
+  const bundle = await Bun.build({
+    entrypoints: [join(packageDirectory, "test", "scratch-renderer.ts")],
+    target: "browser",
+    outdir: renderer,
+  });
+  assert.equal(bundle.success, true, bundle.logs.join("\n"));
+  return fixture;
+}
