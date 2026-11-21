@@ -8,6 +8,7 @@ import {
 } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
+import { CONTRACT_ID } from "@todo/contract";
 import { createScratchDirectory } from "../../../scripts/scratch-directory.ts";
 
 const packageDir = process.env.TODO_RECORDER_TEST_PACKAGE ?? "";
@@ -73,7 +74,7 @@ packaged("packaged recording startup", { timeout }, () => {
               engine,
               app: "server",
               build_id: startup.build,
-              contract_id: "unknown",
+              contract_id: CONTRACT_ID,
             }),
             events: [
               expect.objectContaining({
@@ -91,7 +92,7 @@ packaged("packaged recording startup", { timeout }, () => {
           expect.objectContaining({
             kind: "page",
             next: null,
-            run: expect.objectContaining({ engine }),
+            run: expect.objectContaining({ engine, contract_id: CONTRACT_ID }),
             events: [
               expect.objectContaining({
                 name: "span.finished",

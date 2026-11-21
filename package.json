@@ -8,7 +8,7 @@
     "bun": ">=1.4.4"
   },
   "scripts": {
-    "check": "biome check . && bun scripts/check-structure.ts && pnpm typecheck && pnpm test",
+    "check": "biome check . && bun scripts/check-structure.ts && pnpm --filter @todo/contract openapi:check && pnpm typecheck && pnpm test",
     "typecheck": "pnpm -r typecheck && bun --bun node_modules/typescript/bin/tsc --noEmit -p tsconfig.scripts.json",
     "test": "pnpm -r test",
     "build": "pnpm -r build",
