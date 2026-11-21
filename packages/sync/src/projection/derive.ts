@@ -12,14 +12,15 @@ import { deriveCatalog } from "./catalog.ts";
 import { compareCatalogTasks } from "./catalog-order.ts";
 import { deriveGraphRows } from "./graph-rows.ts";
 
-export type ProfileCut = {
+export type ProfileFacts = {
   readonly profile: Profile;
   readonly tasks: readonly Task[];
   readonly projects: readonly Project[];
   readonly tags: readonly Tag[];
   readonly dependencies: readonly DependencyEdge[];
-  readonly view_clock: ViewClock;
 };
+
+export type ProfileCut = ProfileFacts & { readonly view_clock: ViewClock };
 
 export type ProfileProjection = Pick<
   Bootstrap,
