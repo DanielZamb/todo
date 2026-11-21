@@ -21,6 +21,8 @@ import {
 } from "../auth/handlers.ts";
 import { type FeedRoutes, feedRoutes } from "../feed/routes.ts";
 import { admitRequest } from "./admission.ts";
+import { catalogHandler } from "./catalog-read.ts";
+import { planningReadHandlers } from "./planning-reads.ts";
 import { profileListHandler } from "./profile-list.ts";
 import { historyHandler, taskReadHandlers } from "./task-reads.ts";
 import { taskWriteHandlers } from "./task-writes.ts";
@@ -65,6 +67,8 @@ export function todoRoutes({
     handlers.handleAll({
       history: historyHandler(authority, spans),
       profiles: profileListHandler(authority, spans),
+      ...planningReadHandlers(authority, spans),
+      catalog: catalogHandler(authority, spans),
     }),
   );
   const api = HttpApiBuilder.layer(TodoApi).pipe(

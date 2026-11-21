@@ -1,12 +1,20 @@
 import {
   listTasks,
+  type Profile,
   type ProfileId,
   showTask,
+  type TaskDay,
   type TaskFilterClock,
   type TaskId,
   type TaskListRequest,
   taskHistory,
 } from "@todo/domain";
+import { readVisibleTaskRows } from "../projection/tasks.ts";
+import { type CatalogKnown, readCatalog } from "../queries/catalog.ts";
+import {
+  readProjectSummaries,
+  readTagSummaries,
+} from "../queries/definition-counts.ts";
 import { readTaskList } from "../queries/list-tasks.ts";
 import { readTaskShow } from "../queries/show-task.ts";
 import { readTaskHistory } from "../queries/task-history.ts";
@@ -33,7 +41,17 @@ export function profileReads(
   function read<A>(
     access: ProfileAccess,
     action: "authenticate" | "read",
-    select: (reader: ReadLease, profile: ProfileId, credentialId: string) => A,
+    select: (
+      reader: ReadLease,
+      profile: ProfileId,
+      selected: {
+        readonly profile: Profile;
+        readonly credential: {
+          readonly id: string;
+          readonly profile: ProfileId | null;
+        };
+      },
+    ) => A,
     observeRead?: StorageObserver,
   ) {
     const time = now();
@@ -57,7 +75,10 @@ export function profileReads(
         return {
           kind: "read",
           profile: verified,
-          value: select(reader, verified.id, authority.credential.id),
+          value: select(reader, verified.id, {
+            profile: verified,
+            credential: authority.credential,
+          }),
         } as const;
       }, observeRead);
       if (cut.value.kind === "denied") {
@@ -72,6 +93,43 @@ export function profileReads(
   }
 
   return {
+    projects(access: ProfileAccess) {
+      return read(access, "read", readProjectSummaries);
+    },
+    tags(access: ProfileAccess) {
+      return read(access, "read", readTagSummaries);
+    },
+    catalog(
+      access: ProfileAccess,
+      day: Exclude<TaskDay, null>,
+      known: CatalogKnown | undefined,
+    ) {
+      return read(access, "read", (lease, _id, { profile, credential }) =>
+        day === "before_min" || day === "after_max"
+          ? ({ kind: "outside_calendar" } as const)
+          : ({
+              kind: "catalog",
+              value: readCatalog(
+                lease,
+                profile,
+                credential.profile,
+                day,
+                known,
+              ),
+            } as const),
+      );
+    },
+    planningView(access: ProfileAccess) {
+      return read(access, "read", (lease, profile) =>
+        lease.measureRead(
+          {
+            stage: "database",
+            metadata: { operation: "reads.view", statement: "store.read" },
+          },
+          () => readVisibleTaskRows(lease, profile),
+        ),
+      );
+    },
     listTasks(
       access: ProfileAccess,
       query: TaskListRequest,
@@ -115,8 +173,8 @@ export function profileReads(
       );
     },
     authorizeProfile(access: ProfileAccess) {
-      return read(access, "authenticate", (_reader, profile, id) =>
-        grants.issue(profile, id),
+      return read(access, "authenticate", (_reader, profile, { credential }) =>
+        grants.issue(profile, credential.id),
       );
     },
     revalidate(grant: ProfileGrant) {

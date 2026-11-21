@@ -73,11 +73,24 @@ type ProfileReadPhase = {
   };
 };
 
+type CatalogReadPhase = {
+  readonly stage: "database" | "task_materialization";
+  readonly metadata: {
+    readonly operation:
+      | "reads.projects"
+      | "reads.tags"
+      | "reads.catalog"
+      | "reads.view";
+    readonly statement: "store.read";
+  };
+};
+
 export type ReadPhase =
   | PointReadPhase
   | ListReadPhase
   | FeedReadPhase
-  | ProfileReadPhase;
+  | ProfileReadPhase
+  | CatalogReadPhase;
 
 type ReadSample = ReadPhase & {
   readonly outcome: "completed" | "failed";

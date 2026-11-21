@@ -1,6 +1,6 @@
 import type { ProfileCatalog, ViewClock } from "@todo/contract";
 import {
-  compareNames,
+  definitionSummaries,
   type Project,
   type Tag,
   type Task,
@@ -28,13 +28,6 @@ export function deriveCatalog({
   tasks,
   day,
 }: CatalogFacts): Omit<ProfileCatalog, "dependency_order" | "lightest_first"> {
-  const scopedProjects = projects.filter(
-    (row) => row.profile_id === profile.id,
-  );
-  const scopedTags = tags.filter((row) => row.profile_id === profile.id);
-  const projectCounts = new Map(scopedProjects.map(({ id }) => [id, 0]));
-  const tagCounts = new Map(scopedTags.map(({ id }) => [id, 0]));
-
   const priority = {
     P1: group("P1"),
     P2: group("P2"),
@@ -51,17 +44,6 @@ export function deriveCatalog({
   let openCount = 0;
   for (const task of tasks) {
     const membership = planningMembership(task, day);
-    if (task.project_id !== null) {
-      const count = projectCounts.get(task.project_id);
-      if (count === undefined) throw new RangeError("Inconsistent Profile cut");
-      if (membership) projectCounts.set(task.project_id, count + 1);
-    }
-    for (const tag of new Set(task.tags)) {
-      const count = tagCounts.get(tag);
-      if (count === undefined) throw new RangeError("Inconsistent Profile cut");
-      if (membership) tagCounts.set(tag, count + 1);
-    }
-
     priority[task.priority].task_ids.push(task.id);
     if (!membership) continue;
     openCount++;
@@ -72,14 +54,10 @@ export function deriveCatalog({
 
   return {
     profile,
-    projects: scopedProjects.sort(compareNames).map((project) => ({
-      ...project,
-      open_task_count: projectCounts.get(project.id) ?? 0,
-    })),
-    tags: scopedTags.sort(compareNames).map((tag) => ({
-      ...tag,
-      open_task_count: tagCounts.get(tag.id) ?? 0,
-    })),
+    projects: definitionSummaries(profile.id, projects, tasks, (task) =>
+      task.project_id === null ? [] : [task.project_id],
+    ),
+    tags: definitionSummaries(profile.id, tags, tasks, (task) => task.tags),
     counts: {
       all: openCount,
       today:
