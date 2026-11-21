@@ -61,7 +61,7 @@ it("uses nearest rank and keeps unfinished starts in both deadline denominators"
     age_ms: 400,
     count: 3,
   });
-  const [budget] = summarizeInteractions([...rendered, pending]);
+  const [budget] = summarizeInteractions([...rendered, pending], "category");
   expect(budget).toMatchObject({
     starts: 7,
     completed_samples: 4,
@@ -80,7 +80,9 @@ it("uses nearest rank and keeps unfinished starts in both deadline denominators"
 
 it("keeps missing observations out of quantiles and rejects manufactured duration", () => {
   const lost = { kind: "unfinished", outcome: "lost", age_ms: null, count: 1 };
-  expect(summarizeInteractions([observation(lost)])[0]).toMatchObject({
+  expect(
+    summarizeInteractions([observation(lost)], "category")[0],
+  ).toMatchObject({
     starts: 1,
     completed_samples: 0,
     p50_ms: null,
@@ -95,12 +97,19 @@ it("keeps missing observations out of quantiles and rejects manufactured duratio
 });
 
 it("keeps model publication and fast failures out of correctly rendered counts", () => {
-  const [budget] = summarizeInteractions([
-    observation({ ...render, duration_ms: 1, render_stage: "model_published" }),
-    observation({ ...render, duration_ms: 2, outcome: "failed" }),
-    observation({ ...render, duration_ms: 3, correct: false }),
-    observation({ ...render, duration_ms: 4, outcome: "refused" }),
-  ]);
+  const [budget] = summarizeInteractions(
+    [
+      observation({
+        ...render,
+        duration_ms: 1,
+        render_stage: "model_published",
+      }),
+      observation({ ...render, duration_ms: 2, outcome: "failed" }),
+      observation({ ...render, duration_ms: 3, correct: false }),
+      observation({ ...render, duration_ms: 4, outcome: "refused" }),
+    ],
+    "any",
+  );
   expect(budget).toMatchObject({
     p50_ms: 2,
     by_20_ms: 1,
@@ -109,22 +118,86 @@ it("keeps model publication and fast failures out of correctly rendered counts",
   });
 });
 
-it("uses stdout drain for CLI evidence and marks sparse samples", () => {
-  const cli = {
-    process_role: "cli",
-    category: { inventory_id: "C02", subtype: "list" },
+const cli = {
+  process_role: "cli",
+  category: { inventory_id: "C02", subtype: "list" },
+};
+
+it("counts CLI layout in the legacy policy and reports it as a Budget marker mismatch", () => {
+  const layoutOnly = observation({ ...render, ...cli, duration_ms: 1 });
+  const legacy = {
+    ...scope,
+    ...cli,
+    starts: 1,
+    completed_samples: 1,
+    by_outcome: {
+      completed: 1,
+      pending: 0,
+      superseded: 0,
+      refused: 0,
+      conflicted: 0,
+      failed: 0,
+      cancelled: 0,
+      unavailable: 0,
+      crashed: 0,
+      timed_out: 0,
+      lost: 0,
+    },
+    p50_ms: 1,
+    p90_ms: 1,
+    p99_ms: 1,
+    max_ms: 1,
+    by_20_ms: 1,
+    by_300_ms: 1,
+    fraction_by_20_ms: 1,
+    fraction_by_300_ms: 1,
+    oldest_incomplete_ms: null,
+    evidence: "sparse",
   };
-  const [undrained] = summarizeInteractions([
-    observation({ ...render, ...cli, duration_ms: 1 }),
+  expect(summarizeInteractions([layoutOnly], "any")).toEqual([legacy]);
+  expect(summarizeInteractions([layoutOnly], "category")).toEqual([
+    {
+      ...legacy,
+      completed_samples: 0,
+      p50_ms: null,
+      p90_ms: null,
+      p99_ms: null,
+      max_ms: null,
+      by_20_ms: 0,
+      by_300_ms: 0,
+      fraction_by_20_ms: 0,
+      fraction_by_300_ms: 0,
+      mismatched_markers: 1,
+      evidence: "unproven",
+    },
   ]);
-  expect(undrained).toMatchObject({ by_20_ms: 0, evidence: "unproven" });
-  const [drained] = summarizeInteractions([
-    observation({
-      ...render,
-      ...cli,
-      duration_ms: 1,
-      render_stage: "stdout_drain",
-    }),
-  ]);
-  expect(drained).toMatchObject({ by_20_ms: 1, evidence: "sparse" });
+});
+
+it("uses stdout drain for CLI evidence and marks sparse samples", () => {
+  const [drained] = summarizeInteractions(
+    [
+      observation({
+        ...render,
+        ...cli,
+        duration_ms: 1,
+        render_stage: "stdout_drain",
+      }),
+    ],
+    "category",
+  );
+  expect(drained).toMatchObject({
+    by_20_ms: 1,
+    mismatched_markers: 0,
+    evidence: "sparse",
+  });
+  const [renderer] = summarizeInteractions(
+    [observation({ ...render, duration_ms: 1, render_stage: "stdout_drain" })],
+    "category",
+  );
+  expect(renderer).toMatchObject({
+    starts: 1,
+    completed_samples: 0,
+    by_20_ms: 0,
+    mismatched_markers: 1,
+  });
 });
