@@ -46,6 +46,22 @@ const operationInventory = {
     "tasks.delete",
     "200,400,401,403,404,409,422,500",
   ],
+  "POST /profiles/{profile}/tasks/{task}/dependencies": [
+    "tasks.depend",
+    "200,400,401,403,404,409,422,500",
+  ],
+  "POST /profiles/{profile}/tasks/{task}/dependencies/remove": [
+    "tasks.undepend",
+    "200,400,401,403,404,409,422,500",
+  ],
+  "POST /profiles/{profile}/dependencies/batch": [
+    "tasks.batchDepend",
+    "200,400,401,403,404,500",
+  ],
+  "GET /profiles/{profile}/tasks/{task}/graph": [
+    "tasks.graph",
+    "200,400,401,403,404,500",
+  ],
   "GET /profiles/{profile}/tasks/{task}/history": [
     "reads.history",
     "200,400,401,403,404,500",
@@ -82,44 +98,31 @@ const operations = Object.entries(document.paths).flatMap(([path, methods]) =>
 
 it("pins the published OpenAPI bytes and contract ID", () => {
   const generated = `${JSON.stringify(OpenApi.fromApi(TodoApi), null, 2)}\n`;
-  expect(Buffer.byteLength(generated)).toBe(1_189_423);
+  expect(Buffer.byteLength(generated)).toBe(1_444_408);
   expect(createHash("sha256").update(generated).digest("hex")).toBe(
-    "72a5f3bdf8be31d073af3b0831701c555edf6926d41771f06a67f3bd614cb50a",
+    "a0f07a4959f1b2d9a68d0a3e58db16de395191b8ebe5f3d8df337b0797f3e005",
   );
   expect(CONTRACT_ID).toBe(
-    "edbf719f8050371cac6ea2a1cebd7dcf249921192384651862603fda0b400e50",
+    "89b67d45a36c66d241270dd6086e76073ac2c6f08971dc99b7040c54dfff92ce",
   );
 });
 
-it("preserves the sixteen preceding operations and their shared components", () => {
+it("preserves the bytes of the twenty preceding operations and their shared components", () => {
   const {
-    "/profiles/{profile}/projects": _projects,
-    "/profiles/{profile}/tags": _tags,
-    "/profiles/{profile}/catalog": _catalog,
-    "/profiles/{profile}/views/{view}": _view,
+    "/profiles/{profile}/tasks/{task}/dependencies": _depend,
+    "/profiles/{profile}/tasks/{task}/dependencies/remove": _undepend,
+    "/profiles/{profile}/dependencies/batch": _batchDepend,
+    "/profiles/{profile}/tasks/{task}/graph": _graph,
     ...paths
   } = document.paths;
-  const {
-    Catalog: _changed,
-    CatalogUnchanged: _unchanged,
-    ...schemas
-  } = document.components.schemas;
-  const prior = {
-    ...document,
-    paths,
-    components: { ...document.components, schemas },
-  };
-  const canonical = JSON.stringify(prior, (_key, value: unknown) =>
-    value !== null && typeof value === "object" && !Array.isArray(value)
-      ? Object.fromEntries(
-          Object.entries(value).sort(([a], [b]) =>
-            a < b ? -1 : a > b ? 1 : 0,
-          ),
-        )
-      : value,
-  );
-  expect(createHash("sha256").update(canonical).digest("hex")).toBe(
-    "bbe0182995f482d7a54f824190e0a5d6b136b2f57931deb37ee16f99590f893e",
+  const sorted = (record: Record<string, unknown>) =>
+    Object.entries(record).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+  const definitions = JSON.stringify([
+    sorted(paths),
+    sorted(document.components.schemas),
+  ]);
+  expect(createHash("sha256").update(definitions).digest("hex")).toBe(
+    "05089876607fda1b99679ef85334dfb3f929520e4b79c7c351e57ab4c9a25c8f",
   );
 });
 

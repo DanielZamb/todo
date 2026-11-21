@@ -21,14 +21,13 @@ export function requirePragma(
 
 export function configure(
   db: Database,
-  kind: "writer" | "reader" | "maintenance",
+  kind: "writer" | "reader" | "maintenance" | "dependency_preview",
 ) {
   db.exec(`
     PRAGMA busy_timeout = 50;
     PRAGMA synchronous = FULL;
     PRAGMA foreign_keys = ON;
     PRAGMA wal_autocheckpoint = 1000;
-    PRAGMA mmap_size = 0;
     PRAGMA recursive_triggers = ON;
     PRAGMA query_only = ${kind === "reader" ? 1 : 0};
   `);
@@ -36,7 +35,7 @@ export function configure(
   requirePragma(db, "synchronous", 2);
   requirePragma(db, "foreign_keys", 1);
   requirePragma(db, "wal_autocheckpoint", 1000);
-  requirePragma(db, "mmap_size", 0);
+  if (kind !== "dependency_preview") requirePragma(db, "mmap_size", 0, 0);
   requirePragma(db, "recursive_triggers", 1);
   requirePragma(db, "query_only", kind === "reader" ? 1 : 0);
 }

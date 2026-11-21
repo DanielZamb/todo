@@ -20,7 +20,9 @@ export type ValidationAttempt = {
     | "TaskCompleted"
     | "TaskCancelled"
     | "TaskReopened"
-    | "TaskDeleted";
+    | "TaskDeleted"
+    | "DependencyAdded"
+    | "DependencyRemoved";
   readonly task?: TaskId;
   readonly version?: Version;
 };

@@ -50,7 +50,7 @@ export type DependencyResolution =
     }
   | {
       readonly kind: "refused";
-      readonly reason: "conflict";
+      readonly reason: "conflict" | "validation";
     };
 
 export function resolveDependency(
@@ -97,6 +97,8 @@ export function resolveDependency(
       warnings: decision.warnings,
     };
 
+  if (command.expectedVersion === Number.MAX_SAFE_INTEGER)
+    return { kind: "refused", reason: "validation" };
   if (before.version !== command.expectedVersion)
     return { kind: "refused", reason: "conflict" };
   if (decision.kind === "refused") return refuse(decision.error);

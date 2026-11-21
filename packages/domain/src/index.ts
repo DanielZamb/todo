@@ -68,6 +68,7 @@ export {
   reachable,
   remainingEnergy,
 } from "./graph/queries.ts";
+export { graphReport } from "./graph/report.ts";
 export { checkTaskStatusChange, unresolved } from "./graph/status.ts";
 export { TaskGraph } from "./graph/task-graph.ts";
 export { definitionSummaries } from "./queries/definition-counts.ts";
