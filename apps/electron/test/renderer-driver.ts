@@ -12,6 +12,8 @@ import { probeStockAuth } from "./auth-stock-probe.ts";
 import { probeAuthVisual } from "./auth-visual-probe.ts";
 import { authWindow } from "./auth-window.ts";
 import { probeRenderer } from "./renderer-probe.ts";
+import { probeSearchAppearance } from "./search-appearance-probe.ts";
+import { probeSearch } from "./search-probe.ts";
 import { probeTaskDetailsStock } from "./task-details-stock-probe.ts";
 import { probeTaskStock } from "./task-stock-probe.ts";
 
@@ -97,6 +99,23 @@ try {
       entry,
       signal,
       home: process.env.HOME,
+      report,
+    });
+  } else if (scenario === "search-appearance") {
+    await probeSearchAppearance({
+      send: pipe.send,
+      entry,
+      signal,
+      home: process.env.HOME,
+      report,
+    });
+  } else if (scenario === "search-fixture" || scenario === "search-stock") {
+    await probeSearch({
+      send: pipe.send,
+      entry,
+      signal,
+      home: process.env.HOME,
+      stock: scenario === "search-stock",
       report,
     });
   } else if (scenario === "task-stock" || scenario === "task-stock-tokens") {
