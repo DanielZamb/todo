@@ -1,7 +1,7 @@
 import type { ProfileId } from "@todo/domain";
 import type { Effect } from "effect";
 import { operationLifetime } from "./cancellation.ts";
-import { invalidArgs } from "./failures.ts";
+import { invalidArgs, runtimeFailure } from "./failures.ts";
 import {
   type ClientOptions,
   createHttp,
@@ -9,17 +9,36 @@ import {
   type ScopeIdentity,
   type TodoHttpApi,
 } from "./http.ts";
+import { type ConfirmedIntent, retireConfirmation } from "./intents.ts";
 import type { RequestOptions } from "./observation.ts";
 import { type PatchFeedOptions, readPatchFeed } from "./patch-feed.ts";
-import { type ProfileSyncOptions, startProfileSync } from "./profile-sync.ts";
+import {
+  type ProfileSync,
+  type ProfileSyncOptions,
+  startProfileSync,
+} from "./profile-sync.ts";
 
 export type ProfileScope = ReturnType<typeof scoped<ProfileId>>;
+
+type Transfer = (
+  identity: ScopeIdentity<ProfileId>,
+  databaseIdentity: string | undefined,
+) => Promise<readonly ConfirmedIntent[]>;
+const transfers = new WeakMap<
+  ProfileSync,
+  {
+    readonly epoch: AbortController;
+    readonly transfer: Transfer;
+  }
+>();
 
 export function createClient(options: ClientOptions) {
   const http = createHttp(options);
   let active: AbortController | undefined;
+  let pendingReconnect: symbol | undefined;
 
   function activate() {
+    pendingReconnect = undefined;
     const previous = active;
     const epoch = new AbortController();
     active = epoch;
@@ -28,6 +47,11 @@ export function createClient(options: ClientOptions) {
   }
 
   function signOut() {
+    pendingReconnect = undefined;
+    clearActive();
+  }
+
+  function clearActive() {
     const previous = active;
     active = undefined;
     previous?.abort();
@@ -42,36 +66,94 @@ export function createClient(options: ClientOptions) {
       identity: ScopeIdentity<ProfileId>,
       syncOptions: ProfileSyncOptions = {},
     ) {
-      const epoch = activate();
-      let current: ReturnType<typeof operationLifetime> | undefined;
-      function closeScope() {
-        current?.close();
-        current = undefined;
-      }
-      epoch.signal.addEventListener("abort", closeScope, { once: true });
-      return startProfileSync({
-        profile: identity.profile,
-        openScope(profile) {
-          closeScope();
-          current = operationLifetime(epoch.signal, undefined);
-          return scoped(
-            http,
-            { credential: identity.credential, profile },
-            current.signal,
+      return syncProfile(identity, syncOptions);
+    },
+    async reconnectProfile(
+      previous: ProfileSync,
+      identity: ScopeIdentity<ProfileId>,
+      {
+        signal,
+        ...syncOptions
+      }: ProfileSyncOptions & { readonly signal?: AbortSignal } = {},
+    ) {
+      signal?.throwIfAborted();
+      const source = transfers.get(previous);
+      const opening = Symbol();
+      pendingReconnect = opening;
+      if (source?.epoch !== active) clearActive();
+      try {
+        const confirmed = await source?.transfer(
+          identity,
+          syncOptions.databaseIdentity,
+        );
+        if (pendingReconnect !== opening || signal?.aborted) {
+          for (const intent of confirmed ?? []) retireConfirmation(intent);
+          signal?.throwIfAborted();
+          throw runtimeFailure(
+            "cancelled",
+            "The Todo reconnect was superseded.",
           );
-        },
-        closeScope,
-        signal: epoch.signal,
-        stop(afterStop) {
-          if (active !== epoch) return;
-          signOut();
-          if (active === undefined) afterStop?.();
-        },
-        observe: options.observe,
-        options: syncOptions,
-      });
+        }
+        return syncProfile(identity, syncOptions, confirmed);
+      } finally {
+        if (pendingReconnect === opening) pendingReconnect = undefined;
+      }
     },
   };
+
+  function syncProfile(
+    identity: ScopeIdentity<ProfileId>,
+    syncOptions: ProfileSyncOptions,
+    confirmed?: readonly ConfirmedIntent[],
+  ) {
+    const epoch = activate();
+    let current: ReturnType<typeof operationLifetime> | undefined;
+    function closeScope() {
+      current?.close();
+      current = undefined;
+    }
+    epoch.signal.addEventListener("abort", closeScope, { once: true });
+    const { sync, transfer, currentProfile } = startProfileSync({
+      profile: identity.profile,
+      openScope(profile) {
+        closeScope();
+        current = operationLifetime(epoch.signal, undefined);
+        return scoped(
+          http,
+          { credential: identity.credential, profile },
+          current.signal,
+        );
+      },
+      closeScope,
+      signal: epoch.signal,
+      stop(afterStop) {
+        if (active !== epoch) return;
+        signOut();
+        if (active === undefined) afterStop?.();
+      },
+      observe: options.observe,
+      options: syncOptions,
+      ...(confirmed === undefined ? {} : { confirmed }),
+    });
+    transfers.set(sync, {
+      epoch,
+      async transfer(replacement, databaseIdentity) {
+        transfers.delete(sync);
+        const carried = await transfer(
+          databaseIdentity !== undefined &&
+            databaseIdentity === syncOptions.databaseIdentity &&
+            replacement.credential === identity.credential &&
+            replacement.profile === currentProfile(),
+        );
+        if (active === epoch) clearActive();
+        return carried;
+      },
+    });
+    epoch.signal.addEventListener("abort", () => transfers.delete(sync), {
+      once: true,
+    });
+    return sync;
+  }
 }
 
 function scoped<P extends ProfileId | null>(
