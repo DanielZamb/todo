@@ -10,11 +10,19 @@ import type { StorageObservation } from "@todo/store";
 import { Effect, Exit, type Schema } from "effect";
 import { HttpEffect, HttpServerResponse } from "effect/http";
 
+export type DependencyOperation =
+  | "tasks.depend"
+  | "tasks.undepend"
+  | "tasks.batchDepend"
+  | "tasks.graph";
+
 type RequestTrace = {
   readonly joins: ReturnType<typeof readTraceJoins>;
   readonly durations: { -readonly [K in keyof ObservedServerTimings]: number };
   ownerBearer: boolean;
   authentication: "unknown" | "verified" | "refused";
+  dependencyOperation?: DependencyOperation;
+  dependencyOutcome?: "refused" | "failed";
 };
 const traces = new AsyncLocalStorage<RequestTrace>();
 
@@ -34,14 +42,34 @@ export function noteBearer(credential: string) {
   if (trace) trace.ownerBearer = credential.startsWith("ses_");
 }
 
+export function noteDependencyOperation(operation: DependencyOperation) {
+  const trace = traces.getStore();
+  if (trace) trace.dependencyOperation = operation;
+}
+
+export function noteExpectedDependencyRefusal() {
+  const trace = traces.getStore();
+  if (trace) trace.dependencyOutcome = "refused";
+}
+
+export function noteDependencyFault() {
+  const trace = traces.getStore();
+  if (trace) trace.dependencyOutcome = "failed";
+}
+
 export function httpSpans(
   record?: (sample: SpanSample, joins?: RequestTrace["joins"]) => void,
 ) {
   function observe(raw: SpanSample) {
-    const decoded = decodeSpanSample(raw);
+    const trace = traces.getStore();
+    const operation = trace?.dependencyOperation;
+    const decoded = decodeSpanSample(
+      operation && !raw.stage.startsWith("wal.") && raw.stage !== "engine_load"
+        ? { ...raw, metadata: { ...raw.metadata, operation } }
+        : raw,
+    );
     if (decoded._tag === "None") return;
     const span = decoded.value;
-    const trace = traces.getStore();
     if (trace) {
       switch (span.stage) {
         case "authentication":
@@ -71,14 +99,29 @@ export function httpSpans(
     return Effect.suspend(() => {
       const start_ms = performance.now();
       return Effect.onExit(run, (exit) =>
-        Effect.sync(() =>
+        Effect.sync(() => {
+          const trace = traces.getStore();
+          let outcome: "completed" | "failed" | "conflicted" | "refused" =
+            Exit.isSuccess(exit) ? "completed" : "failed";
+          if (stage === "handler" && trace?.dependencyOperation) {
+            if (trace.dependencyOutcome) outcome = trace.dependencyOutcome;
+            else if (
+              Exit.isSuccess(exit) &&
+              HttpServerResponse.isHttpServerResponse(exit.value)
+            ) {
+              const { status } = exit.value;
+              if (status === 409) outcome = "conflicted";
+              else if (status >= 500) outcome = "failed";
+              else if (status >= 400) outcome = "refused";
+            }
+          }
           observe({
             stage,
             start_ms,
             duration_ms: performance.now() - start_ms,
-            outcome: Exit.isSuccess(exit) ? "completed" : "failed",
-          }),
-        ),
+            outcome,
+          });
+        }),
       );
     });
   }

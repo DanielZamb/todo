@@ -79,7 +79,18 @@ export {
 } from "./sync/envelopes.ts";
 export { PatchEvent } from "./sync/patch-events.ts";
 export { Cursor, GraphRow, Through, ViewClock } from "./sync/view.ts";
+export {
+  AddedDependency,
+  AdditionRefusal,
+  BatchEdgeReport,
+  BatchEdgeRequest,
+  type BatchEdgeResult,
+  DependRequest,
+  RemovalRefusal,
+  RemovedDependency,
+} from "./task/dependency-intents.ts";
 export { TaskFilters } from "./task/filters.ts";
+export { GraphNode, GraphReport } from "./task/graph.ts";
 export {
   CreateTask,
   DeleteTask,

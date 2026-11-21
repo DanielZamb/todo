@@ -1,5 +1,5 @@
 import { Effect } from "effect";
-import { connect } from "./connections.ts";
+import { connect, connectDependencyPreview } from "./connections.ts";
 import { type StorageObserver, storageMeasurements } from "./measurements.ts";
 import { copyStagedSnapshot } from "./snapshot.ts";
 import {
@@ -37,6 +37,33 @@ export interface Store {
 
 type WithWriter = <A>(write: SyncBody<WriteLease, A>) => A;
 const writers = new WeakMap<Store, WithWriter>();
+type PreviewCut = <A>(
+  check: (reader: ReadLease) => A,
+  allowed: (result: A) => boolean,
+) => ReadCut<{ readonly access: A; readonly image?: Uint8Array }>;
+const previewImages = new WeakMap<Store, PreviewCut>();
+
+export function readDependencyPreviewImage<A>(
+  store: Store,
+  check: (reader: ReadLease) => A,
+  allowed: (result: A) => boolean,
+) {
+  const read = previewImages.get(store);
+  if (!read) throw new Error("Dependency preview needs an open live Store");
+  return read(check, allowed);
+}
+
+export async function withDependencyPreview<A>(
+  image: Uint8Array,
+  run: (store: Store) => Promise<A>,
+) {
+  const preview = acquire({ path: ":memory:", walByteLimit: 1 }, image);
+  try {
+    return await run(preview.store);
+  } finally {
+    preview.close();
+  }
+}
 
 /** Access for store/append. The package entry point does not export this grant. */
 export function withWriter<A>(store: Store, write: SyncBody<WriteLease, A>): A {
@@ -45,26 +72,33 @@ export function withWriter<A>(store: Store, write: SyncBody<WriteLease, A>): A {
   return grant(write);
 }
 
-function acquire(options: StoreOptions) {
+function acquire(options: StoreOptions, preview?: Uint8Array) {
   const { path, walByteLimit, observe } = options;
   if (!Number.isSafeInteger(walByteLimit) || walByteLimit <= 0) {
     throw new Error("Expected a positive SQLite WAL byte limit");
   }
   let domainWriteAllowed = false;
-  const connection = connect(path, () => domainWriteAllowed);
+  const allowed = () => domainWriteAllowed;
+  const connection = preview
+    ? connectDependencyPreview(preview, allowed)
+    : connect(path, allowed);
   const { engine, writer, reader } = connection;
   try {
     const measurements = storageMeasurements(engine, observe);
     let closed = false;
     let writerLeased = false;
     let readerStarted: number | null = null;
-    const wal = walPolicy(
-      writer,
-      connection.path,
-      walByteLimit,
-      () => (readerStarted === null ? null : performance.now() - readerStarted),
-      measurements,
-    );
+    const wal =
+      preview === undefined
+        ? walPolicy(
+            writer,
+            connection.path,
+            walByteLimit,
+            () =>
+              readerStarted === null ? null : performance.now() - readerStarted,
+            measurements,
+          )
+        : undefined;
 
     function checkOpen() {
       if (closed) throw new Error("SQLite store scope has ended");
@@ -130,19 +164,32 @@ function acquire(options: StoreOptions) {
         }, observe);
       },
       checkpoint: (mode: CheckpointMode = "PASSIVE") =>
-        serialize("checkpoint", () => wal.checkpoint(mode, "checkpoint")),
+        serialize("checkpoint", () => {
+          if (!wal) throw new Error("Cannot checkpoint a Dependency preview");
+          return wal.checkpoint(mode, "checkpoint");
+        }),
       copySnapshot: (destination: string) =>
         serialize("snapshot", () => {
+          if (!wal) throw new Error("Cannot copy a Dependency preview");
           wal.admit("snapshot");
           measurements.phase("snapshot", "wal.body", () =>
             copyStagedSnapshot(connection.path, destination),
           );
         }),
     });
+    if (!preview)
+      previewImages.set(store, (check, allowed) =>
+        store.readCut((lease) => {
+          const access = check(lease);
+          return allowed(access)
+            ? { access, image: reader.serialize() }
+            : { access };
+        }),
+      );
 
     writers.set(store, (body) =>
       serialize("write", () => {
-        wal.admit("write");
+        wal?.admit("write");
         domainWriteAllowed = true;
         try {
           return inTransaction(writer, measurements, { mode: "write", body });
@@ -157,6 +204,7 @@ function acquire(options: StoreOptions) {
       close() {
         closed = true;
         writers.delete(store);
+        previewImages.delete(store);
         connection.close();
       },
     };

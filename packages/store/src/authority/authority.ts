@@ -2,10 +2,15 @@ import {
   type AuthorizedAppendInput,
   appendAuthorized,
 } from "../append/append.ts";
+import {
+  appendDependencyBatch,
+  type DependencyBatch,
+} from "../append/dependency-batch.ts";
+import type { AppendObserver } from "../append/observations.ts";
 import { rejectTaskValidation } from "../append/reject-validation.ts";
 import { feedReads } from "../feed/reads.ts";
 import type { Store } from "../sqlite/store.ts";
-import type { AuthorityOptions } from "./model.ts";
+import type { AuthorityOptions, ProfileAccess } from "./model.ts";
 import { ownerOperations } from "./owner.ts";
 import { profileDiscovery } from "./profile-discovery.ts";
 import { profileGrants } from "./profile-grants.ts";
@@ -43,6 +48,12 @@ export function createAuthority(store: Store, options: AuthorityOptions = {}) {
     },
     append: (input: AuthorizedAppendInput, wake?: () => void | Promise<void>) =>
       appendAuthorized(store, input, options, wake),
+    appendDependencyBatch: (
+      access: ProfileAccess,
+      input: DependencyBatch,
+      observe?: AppendObserver,
+      wake?: () => void,
+    ) => appendDependencyBatch(store, access, input, options, observe, wake),
     rejectTaskValidation: (
       access: Parameters<typeof rejectTaskValidation>[1],
       attempt: Parameters<typeof rejectTaskValidation>[2],
