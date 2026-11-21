@@ -48,3 +48,17 @@ export function projectDependency(
   if (changes !== 1)
     throw new Error("Dependency projection did not change one row");
 }
+
+export function readBlockerDependencies(
+  reader: ReadLease,
+  profile: ProfileId,
+  id: TaskId,
+) {
+  return reader
+    .all(
+      "SELECT profile_id, dependent_id, blocker_id FROM task_dependencies WHERE profile_id = ? AND dependent_id = ?",
+      profile,
+      id,
+    )
+    .map((row) => edgeRow(row));
+}

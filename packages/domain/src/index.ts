@@ -68,8 +68,15 @@ export {
   reachable,
   remainingEnergy,
 } from "./graph/queries.ts";
-export { checkTaskStatusChange } from "./graph/status.ts";
+export { checkTaskStatusChange, unresolved } from "./graph/status.ts";
 export { TaskGraph } from "./graph/task-graph.ts";
+export {
+  showTask,
+  type TaskShow,
+  type TaskShowRead,
+  taskShowFields,
+} from "./queries/show-task.ts";
+export { type TaskHistoryRead, taskHistory } from "./queries/task-history.ts";
 export { AttachmentInput } from "./task-input/attachment.ts";
 export {
   DescriptionInput,

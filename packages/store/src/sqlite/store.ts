@@ -24,7 +24,11 @@ export interface ReadCut<A> {
 
 export interface Store {
   readonly engine: ReturnType<typeof connect>["engine"];
-  readonly readCut: <A>(read: SyncBody<ReadLease, A>) => ReadCut<A>;
+  /** A cut observer receives this cut's samples after the lease ends. */
+  readonly readCut: <A>(
+    read: SyncBody<ReadLease, A>,
+    observe?: StorageObserver,
+  ) => ReadCut<A>;
   readonly checkpoint: (mode?: CheckpointMode) => Checkpoint;
   /** Copies into a new private file in an existing private staging directory. */
   readonly copySnapshot: (destination: string) => void;
@@ -88,7 +92,10 @@ function acquire(options: StoreOptions) {
 
     const store: Store = Object.freeze({
       engine,
-      readCut<A>(read: SyncBody<ReadLease, A>): ReadCut<A> {
+      readCut<A>(
+        read: SyncBody<ReadLease, A>,
+        observe?: StorageObserver,
+      ): ReadCut<A> {
         return measurements.operation(() => {
           measurements.phase("read", "wal.queue", () => {
             checkOpen();
@@ -118,7 +125,7 @@ function acquire(options: StoreOptions) {
           } finally {
             readerStarted = null;
           }
-        });
+        }, observe);
       },
       checkpoint: (mode: CheckpointMode = "PASSIVE") =>
         serialize("checkpoint", () => wal.checkpoint(mode, "checkpoint")),
