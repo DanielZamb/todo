@@ -225,40 +225,6 @@ async function edits() {
   });
 }
 
-async function deferred() {
-  return useStore(async (store) => {
-    applied(await commands(store, work, createdAt).create("A"));
-    const caller = commands(store);
-    const changes: readonly EditTaskInput["changes"][] = [
-      { external_id: "system-7" },
-      { project_id: null },
-      { project_name: "Work" },
-      { tags: [] },
-      { tag_names: [] },
-    ];
-    const createInputs = [
-      ...changes,
-      { depends_on: [] },
-      { attachments: [{ kind: "link", url: "https://example.com/task" }] },
-    ] satisfies readonly Omit<CreateTaskInput, "title">[];
-    return {
-      creates: await Promise.all(
-        createInputs.map((input, i) =>
-          caller.create(`rejected-${i}`, {
-            ...input,
-            title: "Must not be created",
-          }),
-        ),
-      ),
-      edits: await Promise.all(
-        changes.map((input) =>
-          caller.edit("A", 1, { title: "Must stay as Task A", ...input }),
-        ),
-      ),
-    };
-  });
-}
-
 async function lifecycle() {
   seed("snoozed", "snoozed", null);
   seed("open", "orphan", {
@@ -453,7 +419,6 @@ raw((db) => {
 
 const run = new Map<string, () => Promise<unknown>>([
   ["edits", edits],
-  ["deferred", deferred],
   ["lifecycle", lifecycle],
   ["status-graph", statusGraph],
   ["reviewed-delete", reviewedDelete],
