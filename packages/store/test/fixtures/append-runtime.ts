@@ -28,10 +28,10 @@ const occurredAt = Schema.decodeUnknownSync(Instant)("2026-11-21T09:04:18Z");
 const editedAt = Schema.decodeUnknownSync(Instant)("2026-11-21T09:08:39Z");
 const version = Schema.decodeUnknownSync(Version);
 const initial = { actor: "first caller", profile, generation: 1, occurredAt };
-const create: AppendInput = {
+const create = {
   ...initial,
   command: { kind: "CreateTask", id, title: "Write the store" },
-};
+} satisfies AppendInput;
 function edit(title: string, expectedVersion = version(1)): AppendInput {
   return {
     ...initial,
@@ -131,12 +131,13 @@ function installCommitFault(event: "projection" | "refusal") {
 }
 
 async function main() {
-  if (scenario === "foreign-v2") {
+  if (scenario === "foreign-v2" || scenario === "foreign-v3") {
+    const schemaVersion = scenario === "foreign-v2" ? 2 : 3;
     raw((db) =>
       db.exec(`
       CREATE TABLE foreign_data (value TEXT);
       INSERT INTO foreign_data VALUES ('kept');
-      PRAGMA user_version = 2;
+      PRAGMA user_version = ${schemaVersion};
     `),
     );
     let rejected: string | null = null;
@@ -339,7 +340,7 @@ async function main() {
       case "validation": {
         const graph: unknown = {
           ...initial,
-          command: { kind: "AddDependency", id, blocker: missing },
+          command: { kind: "ReplaceDependencies", id, blocker: missing },
         };
         const unsupported: AppendResult = await Reflect.apply(
           append,

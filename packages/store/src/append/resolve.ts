@@ -6,7 +6,7 @@ import {
   decodeCreate,
   decodeEdit,
   decodeEditTarget,
-  type TaskCommand,
+  type TaskEditCommand,
 } from "./command.ts";
 import { type TaskEvent, taskCreated, taskEdited } from "./facts.ts";
 
@@ -29,7 +29,7 @@ export function resolveTask(
   reader: ReadLease,
   profile: ProfileId,
   occurredAt: Instant,
-  command: TaskCommand,
+  command: TaskEditCommand,
 ): TaskDecision {
   switch (command.kind) {
     case "CreateTask": {
