@@ -271,6 +271,29 @@ async function versions() {
   return { ...result, wakes, reopened: await useStore(read) };
 }
 
+async function staleOpposing() {
+  const wakes: number[] = [];
+  const result = await useStore(async (store) => {
+    await create(store, a);
+    await create(store, b);
+    await append(store, {
+      ...initial,
+      command: {
+        kind: "EditTask",
+        id: a,
+        expectedVersion: version(1),
+        changes: { title: "Updated A" },
+      },
+    });
+    const wake = () => {
+      wakes.push(read(store).marker.seq);
+    };
+    await append(store, add(b, a), wake);
+    return append(store, add(a, b), wake);
+  });
+  return { result, wakes, reopened: await useStore((store) => read(store, 3)) };
+}
+
 async function scope() {
   await useStore(async (store) => {
     await create(store, a);
@@ -451,6 +474,8 @@ async function main() {
       return opposing();
     case "versions":
       return versions();
+    case "stale-opposing":
+      return staleOpposing();
     case "scope":
       return scope();
     case "warnings":

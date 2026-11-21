@@ -343,7 +343,57 @@ describe.skipIf(!binary || !profile)("packaged Dependency Append", () => {
     });
   });
 
-  it("validates input before Generation and refuses invisible endpoints before no-op or Version", () => {
+  it("returns only Conflict with the authorized latest Task when a stale real change would cycle", () => {
+    const a2 = { id: "A", version: 2, updated_at: occurredAt };
+    expect(run("stale-opposing")).toEqual({
+      result: {
+        kind: "Conflict",
+        seq: 5,
+        latest: { ...task, ...a2, title: "Updated A" },
+      },
+      wakes: [4],
+      reopened: {
+        marker: { generation: 2, seq: 5 },
+        value: {
+          tasks: [a2, b2],
+          edges: [edge],
+          history: [
+            { ...addition, seq: 4 },
+            {
+              seq: 5,
+              actor: "dependency caller",
+              profile: "work",
+              entity_version: 1,
+              from_version: 1,
+              to_version: null,
+              reason: "conflict",
+              outcome: "rejected",
+              event: {
+                ...eventTime,
+                kind: "TaskAttemptRejected",
+                attempted_kind: "DependencyAdded",
+                task_id: "A",
+                violations: [
+                  {
+                    field: "event",
+                    code: "conflict",
+                    received: {
+                      kind: "AddDependency",
+                      dependent_id: "A",
+                      blocker_id: "B",
+                      expectedVersion: 1,
+                    },
+                  },
+                ],
+              },
+            },
+          ],
+        },
+      },
+    });
+  });
+
+  it("refuses stale Generation before validation and checks visibility before no-op or Version", () => {
     const scopeError = (dependent_id: string, blocker_id: string) => ({
       ...validationExit,
       code: "dependency_profile_mismatch",
@@ -353,7 +403,7 @@ describe.skipIf(!binary || !profile)("packaged Dependency Append", () => {
     });
     expect(run("scope")).toMatchObject({
       results: [
-        { kind: "Refused", seq: 5, reason: "validation" },
+        { kind: "Refused", seq: 5, reason: "stale_generation" },
         { kind: "Refused", seq: 6, reason: "validation" },
         { kind: "Refused", seq: 7, reason: "profile_mismatch" },
         {
@@ -383,7 +433,17 @@ describe.skipIf(!binary || !profile)("packaged Dependency Append", () => {
           history: [
             {
               from_version: null,
-              event: { task_id: null, violations: [{ received: null }] },
+              to_version: null,
+              reason: "stale_generation",
+              event: {
+                ...eventTime,
+                kind: "TaskAttemptRejected",
+                attempted_kind: "DependencyRemoved",
+                task_id: null,
+                violations: [
+                  { field: "event", received: null, code: "stale_generation" },
+                ],
+              },
             },
             {
               from_version: 1,

@@ -134,6 +134,8 @@ export async function append(
       >(
         "domain",
         () => {
+          if (stale)
+            return { kind: "refused", reason: "stale_generation" } as const;
           const validTime = Schema.is(instantInput)(occurredAt);
           const dependency =
             command.kind === "AddDependency" ||
@@ -142,8 +144,6 @@ export async function append(
               : undefined;
           if (dependency && (dependency._tag === "None" || !validTime))
             return { kind: "refused", reason: "validation" } as const;
-          if (stale)
-            return { kind: "refused", reason: "stale_generation" } as const;
           if (activeProfile === null)
             return { kind: "refused", reason: "profile_mismatch" } as const;
           if (dependency?._tag === "Some")

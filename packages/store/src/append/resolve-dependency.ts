@@ -1,5 +1,6 @@
 import {
   type DependencyEdge,
+  type DependencyRefusal,
   type DependencyWarning,
   type Instant,
   type ProfileId,
@@ -67,25 +68,20 @@ export function resolveDependency(
     edges: readDependencies(reader, profile),
   });
   const intent = dependencyIntent(command);
-  const { action, dependent_id, blocker_id } = intent;
-  const before = graph.task(dependent_id);
-  // Only a visible edge that needs changing requires a matching Version.
-  if (
-    before &&
-    graph.task(blocker_id) &&
-    (action === "add") !== graph.blockers(dependent_id).includes(blocker_id) &&
-    before.version !== command.expectedVersion
-  )
-    return { kind: "refused", reason: "conflict" };
-
+  const { dependent_id, blocker_id } = intent;
   const decision = graph.checkDependencyChange(intent);
-  if (decision.kind === "refused")
-    return {
-      kind: "refused",
-      reason: decision.error.code,
-      witness: { ...decision.error, generated_at: occurredAt },
-    };
+  const refuse = (error: DependencyRefusal) => ({
+    kind: "refused" as const,
+    reason: error.code,
+    witness: { ...error, generated_at: occurredAt },
+  });
+  if (
+    decision.kind === "refused" &&
+    decision.error.code === "dependency_profile_mismatch"
+  )
+    return refuse(decision.error);
 
+  const before = graph.task(dependent_id);
   if (!before)
     throw new Error("Dependency resolved without a visible dependent");
   const report = {
@@ -103,6 +99,10 @@ export function resolveDependency(
       seq: null,
       warnings: decision.warnings,
     };
+
+  if (before.version !== command.expectedVersion)
+    return { kind: "refused", reason: "conflict" };
+  if (decision.kind === "refused") return refuse(decision.error);
 
   const to_version = version(before.version + 1);
   return {
