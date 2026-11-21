@@ -6,8 +6,10 @@ import {
   type AppendInput,
   type AppendResult,
   append,
+  initializeOwnerAndProfile,
   loadPackagedEngine,
   openStore,
+  readTaskHistory,
   type StorageObserver,
   type Store,
 } from "@todo/store";
@@ -161,6 +163,49 @@ async function main() {
         ),
       ),
     );
+  }
+  if (scenario === "stale-edit-history") {
+    const attempts = await withStore(async (store) => {
+      const initialized = await initializeOwnerAndProfile(store, { profile });
+      if (initialized.kind !== "initialized")
+        throw new Error("Scratch Profile initialization failed");
+      await append(store, create);
+      await append(store, edit("Ship the store"));
+      const small = edit("  First stale Edit  ");
+      const large = edit("Second stale Edit");
+      const refused = [
+        await append(store, {
+          ...small,
+          command: {
+            kind: "EditTask",
+            id,
+            expectedVersion: version(1),
+            changes: { title: "  First stale Edit  ", description: null },
+          },
+        }),
+        await append(store, {
+          ...large,
+          command: {
+            kind: "EditTask",
+            id,
+            expectedVersion: version(1),
+            changes: { description: "x".repeat(32_768) },
+          },
+        }),
+      ];
+      return refused.map((result) => ({
+        kind: result.kind,
+        latest: result.kind === "Conflict" ? result.latest : null,
+      }));
+    });
+    const history = await withStore(
+      (store) =>
+        store.readCut((lease) => readTaskHistory(lease, profile, id)).value,
+    );
+    return {
+      attempts,
+      history: history.filter(({ outcome }) => outcome === "rejected"),
+    };
   }
   const migration = scenario === "migration";
   seedV1(migration ? 7 : 1, migration);

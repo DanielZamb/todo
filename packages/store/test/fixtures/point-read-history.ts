@@ -1,6 +1,6 @@
 import type { Database } from "bun:sqlite";
 import { Version } from "@todo/domain";
-import { migrate } from "../../src/migrations/migrate.ts";
+import { taskHistorySchema } from "../../src/migrations/0005.ts";
 import {
   created,
   createV4,
@@ -359,7 +359,7 @@ export async function mixedHistory() {
       getHistory(store, allIds, home).value,
     ]);
   const history = await read();
-  raw((db) => migrate(db, 4));
+  raw((db) => db.transaction(() => db.exec(taskHistorySchema)).immediate());
   return {
     cases: cases.length,
     generated,

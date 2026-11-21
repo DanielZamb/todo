@@ -111,9 +111,10 @@ const conflictEntry = {
         field: "event",
         code: "conflict",
         received: {
-          kind: "EditTask",
-          id: "task-1",
-          expectedVersion: 1,
+          kind: "TaskEdited",
+          task_id: "task-1",
+          from_version: 1,
+          occurred_at: editedAt,
           changes: { title: "Rewrite the store" },
         },
       },
@@ -236,6 +237,67 @@ describe.skipIf(!binary || !profile)("packaged Task Append", () => {
         outcome("wal.body"),
         outcome("wal.commit"),
         outcome("domain", "conflicted"),
+      ],
+    });
+  });
+
+  it("reopens stale Edit refusals with the attempted event and bounded changes", () => {
+    const rejection = {
+      profile: "work",
+      from_version: 1,
+      to_version: null,
+      outcome: "rejected",
+      reason: "conflict",
+    };
+    const event = {
+      kind: "TaskAttemptRejected",
+      entity_version: 1,
+      occurred_at: "2026-11-21T09:08:39Z",
+      attempted_kind: "TaskEdited",
+      task_id: "task-1",
+    };
+    expect(run("stale-edit-history")).toEqual({
+      attempts: [
+        { kind: "Conflict", latest },
+        { kind: "Conflict", latest },
+      ],
+      history: [
+        {
+          ...rejection,
+          seq: 3,
+          actor: "  First stale Edit  ",
+          event: {
+            ...event,
+            violations: [
+              {
+                field: "event",
+                code: "conflict",
+                received: {
+                  kind: "TaskEdited",
+                  task_id: "task-1",
+                  from_version: 1,
+                  occurred_at: "2026-11-21T09:08:39Z",
+                  changes: { title: "  First stale Edit  ", description: null },
+                },
+              },
+            ],
+          },
+        },
+        {
+          ...rejection,
+          seq: 4,
+          actor: "Second stale Edit",
+          event: {
+            ...event,
+            violations: [
+              {
+                field: "event",
+                code: "conflict",
+                received: { truncated: true, characters: 32891 },
+              },
+            ],
+          },
+        },
       ],
     });
   });
@@ -553,11 +615,13 @@ describe.skipIf(!binary || !profile)("packaged Task Append", () => {
     ]);
   });
 
-  it("creates the version 5 projections in an empty database", () => {
+  it("creates the current Store schema in an empty database", () => {
     expect(run("fresh")).toEqual({
       marker: { generation: 1, seq: 0 },
       value: [
+        "credentials",
         "op_log",
+        "owner",
         "profiles",
         "projects",
         "sqlite_sequence",

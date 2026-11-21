@@ -3,6 +3,7 @@ import { Schema } from "effect";
 import { instantInput, type TaskCommand, taskIdInput } from "./command.ts";
 import {
   type DependencyError,
+  type StaleEditAttempt,
   storedWitness,
   type TaskAttemptRejected,
   type TaskRefusalReason,
@@ -32,8 +33,8 @@ const attemptedKind = {
   TaskAttemptRejected["attempted_kind"]
 >;
 
-function boundedReceived(command: TaskCommand) {
-  const text = JSON.stringify(command);
+function boundedReceived(input: object) {
+  const text = JSON.stringify(input);
   return text.length > 32_768
     ? { truncated: true, characters: text.length }
     : receivedJson(text);
@@ -61,6 +62,7 @@ export class Refusal extends Error {
     readonly witness?: DependencyError,
     stale = false,
     readonly responseMessage?: string,
+    staleEdit?: StaleEditAttempt,
   ) {
     super(reason);
     const redact = stale || profile === null;
@@ -69,13 +71,14 @@ export class Refusal extends Error {
         ? readVersion(command.expectedVersion)
         : undefined;
     this.fromVersion = expected?._tag === "Some" ? expected.value : null;
-    const received = redact ? null : boundedReceived(command);
+    const time = Schema.is(instantInput)(occurredAt)
+      ? occurredAt
+      : parseInstant(new Date().toISOString());
+    const received = redact ? null : boundedReceived(staleEdit ?? command);
     this.event = {
       kind: "TaskAttemptRejected",
       entity_version: 1,
-      occurred_at: Schema.is(instantInput)(occurredAt)
-        ? occurredAt
-        : parseInstant(new Date().toISOString()),
+      occurred_at: time,
       attempted_kind:
         command.kind === "TransitionTask"
           ? (transitionEvents[command.action] ?? "TaskCompleted")
