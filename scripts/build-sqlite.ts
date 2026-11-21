@@ -1,16 +1,9 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import {
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  renameSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import sqlite from "../vendor/sqlite/manifest.json";
+import { createScratchDirectory } from "./scratch-directory.ts";
 
 const output = process.argv[2];
 if (!output) throw new Error("Usage: build-sqlite.ts <dylib-output>");
@@ -32,9 +25,9 @@ if (sha3(source) !== sqlite.amalgamationSha3) {
 }
 
 mkdirSync(dirname(destination), { recursive: true });
-const temporary = mkdtempSync(join(tmpdir(), "todo-sqlite-"));
+const temporary = createScratchDirectory("todo-sqlite-");
 try {
-  writeFileSync(join(temporary, "sqlite3.c"), source);
+  writeFileSync(join(temporary.path, "sqlite3.c"), source);
   const library = basename(destination);
   execFileSync(
     "/usr/bin/clang",
@@ -49,9 +42,9 @@ try {
       library,
       "sqlite3.c",
     ],
-    { cwd: temporary, stdio: "inherit" },
+    { cwd: temporary.path, stdio: "inherit" },
   );
-  renameSync(join(temporary, library), destination);
+  renameSync(join(temporary.path, library), destination);
 } finally {
-  rmSync(temporary, { recursive: true, force: true });
+  temporary.remove();
 }
