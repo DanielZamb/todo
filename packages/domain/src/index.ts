@@ -72,6 +72,7 @@ export { checkTaskStatusChange, unresolved } from "./graph/status.ts";
 export { TaskGraph } from "./graph/task-graph.ts";
 export { definitionSummaries } from "./queries/definition-counts.ts";
 export {
+  enrichTaskListRows,
   evaluateTaskList,
   listTasks,
   type TaskListFacts,

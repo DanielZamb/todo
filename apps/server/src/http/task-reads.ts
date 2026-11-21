@@ -1,6 +1,7 @@
 import {
   BearerCredential,
   exitStatus,
+  listRequest,
   TaskRead,
   TodoApi,
 } from "@todo/contract";
@@ -9,7 +10,7 @@ import type { Authority } from "@todo/store";
 import { Effect, Schema } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 import { accessError, missingProfile, missingTask, storage } from "./errors.ts";
-import { listRequest, taskFilterClock } from "./task-query.ts";
+import { taskFilterClock } from "./task-query.ts";
 import type { HttpSpans } from "./tracing.ts";
 
 export function taskReadHandlers(authority: Authority, spans: HttpSpans) {
