@@ -233,12 +233,11 @@ export async function probeTaskStock({
   await missing(copy);
 
   await win.click("button", "Add task");
-  await win.find("region", "Add task");
+  await win.find("dialog", "Add task");
   await tokens("Compact create", ["Add task", "Cancel"]);
   await win.fill("Title", "Created in Compact");
   await win.key("Enter");
-  await win.find("StaticText", "Saved");
-  await win.click("button", "Cancel");
+  await win.find("StaticText", "Task added");
   await win.find("button", "Open Created in Compact");
   await win.click("button", "Navigate tasks");
   await win.click("menuitemradio", "Team 10");

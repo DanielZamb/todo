@@ -315,7 +315,11 @@ export async function desktopReconnect() {
     await model.openHistory();
     const final = model.getView();
     assert.equal(final.kind, "profile");
-    assert.deepEqual(final.history, { kind: "loaded", entries: [] });
+    assert.deepEqual(final.history, {
+      kind: "loaded",
+      task: "draft",
+      entries: [],
+    });
     assert.deepEqual(
       fixture.requests,
       [

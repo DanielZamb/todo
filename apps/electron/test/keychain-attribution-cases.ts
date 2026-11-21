@@ -87,18 +87,20 @@ export function attributionWitness() {
     assert.deepEqual(
       watchMatches({
         stdout: original,
-        allowProvisional: false,
         owned,
         tables: new Map([[original, processes]]),
       }),
-      { matches: [original], excluded: [], notification: true },
+      {
+        matches: [original],
+        excluded: [classifyKeychainMatch(original, owned, processes)],
+        notification: false,
+      },
     );
   }
   const mixed = assertion.replace("[182:", "[7001:");
   assert.deepEqual(
     watchMatches({
       stdout: [notification, mixed].join("\n"),
-      allowProvisional: true,
       owned,
       tables: new Map([
         [notification, processes],

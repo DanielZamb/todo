@@ -81,12 +81,10 @@ export function readProcessTable() {
 
 export function watchMatches({
   stdout,
-  allowProvisional,
   owned,
   tables,
 }: {
   stdout: string;
-  allowProvisional: boolean;
   owned: ReadonlySet<number>;
   tables: Map<string, ReturnType<typeof readProcessTable>>;
 }) {
@@ -94,20 +92,18 @@ export function watchMatches({
     .split("\n")
     .filter((line) => /^\d{4}-\d{2}-\d{2}/u.test(line));
   const excluded: Exclusion[] = [];
-  if (allowProvisional) {
-    for (const line of matches) {
-      let table = tables.get(line);
-      if (!table) {
-        try {
-          table = readProcessTable();
-        } catch {
-          table = new Map();
-        }
-        tables.set(line, table);
+  for (const line of matches) {
+    let table = tables.get(line);
+    if (!table) {
+      try {
+        table = readProcessTable();
+      } catch {
+        table = new Map();
       }
-      const exclusion = classifyKeychainMatch(line, owned, table);
-      if (exclusion) excluded.push(exclusion);
+      tables.set(line, table);
     }
+    const exclusion = classifyKeychainMatch(line, owned, table);
+    if (exclusion) excluded.push(exclusion);
   }
   return {
     matches,

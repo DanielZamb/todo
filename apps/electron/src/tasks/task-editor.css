@@ -27,13 +27,19 @@
   gap: var(--near);
 }
 
+.task-editor-heading-title {
+  display: flex;
+  align-items: center;
+  gap: var(--near);
+}
+
 .task-editor footer {
   justify-content: flex-end;
   margin-block-start: var(--group);
 }
 
 .task-editor [data-slot="tabs-panel"] {
-  padding: 0;
+  padding: var(--near) 0 0;
   margin-block-end: var(--near);
 }
 
@@ -77,6 +83,32 @@
 }
 
 .task-scope-status {
-  padding-inline: var(--group);
+  margin-block-start: var(--near);
   font-size: 12px;
+}
+
+.task-scope-status .task-history {
+  margin-inline-start: calc(-1 * var(--near));
+}
+
+.task-history-result {
+  margin-block-start: var(--near);
+}
+
+.task-editor .shell-control:is(:disabled, [aria-disabled="true"]),
+.quick-add-trigger[data-slot]:disabled {
+  color: var(--muted-foreground);
+  background: var(--muted);
+  opacity: 1;
+}
+
+.quick-add[data-slot="dialog-content"] {
+  width: min(var(--detail-width), calc(100% - 2 * var(--group)));
+  border-radius: var(--radius-lg);
+  background: var(--card);
+  color: var(--card-foreground);
+}
+
+.quick-add [data-slot="dialog-description"] {
+  color: var(--muted-foreground);
 }

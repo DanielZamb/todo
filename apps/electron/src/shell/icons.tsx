@@ -12,6 +12,7 @@ const paths = {
   compact: "M4 4l5 5m0-5v5H4m16 11-5-5m5 0h-5v5",
   expand: "M9 9 4 4m0 5V4h5m6 11 5 5m0-5v5h-5",
   back: "M20 12H4m7-7-7 7 7 7",
+  add: "M12 5v14M5 12h14",
   moon: "M20.4 15.2A8.5 8.5 0 0 1 8.8 3.6a8.5 8.5 0 1 0 11.6 11.6Z",
   copy: "M8 8h12v12H8zM4 16V4h12",
   folder: "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9H3V7Z",
