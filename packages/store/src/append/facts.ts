@@ -1,4 +1,10 @@
-import type { Instant, Task, TaskId } from "@todo/domain";
+import type {
+  DependencyRefusal,
+  Instant,
+  Task,
+  TaskId,
+  Version,
+} from "@todo/domain";
 import type { Json } from "effect/Schema";
 
 function storedTask({ version, ...task }: Task) {
@@ -7,6 +13,14 @@ function storedTask({ version, ...task }: Task) {
 
 type StoredTask = ReturnType<typeof storedTask>;
 type EventTime = { readonly entity_version: 1; readonly occurred_at: Instant };
+
+export type DependencyEvent = EventTime & {
+  readonly kind: "DependencyAdded" | "DependencyRemoved";
+  readonly dependent_id: TaskId;
+  readonly blocker_id: TaskId;
+  readonly from_version: Version;
+  readonly to_version: Version;
+};
 
 export type TaskEvent = EventTime &
   (
@@ -28,18 +42,44 @@ export type TaskEvent = EventTime &
         readonly tags_before: readonly [];
         readonly tags_after: readonly [];
       }
+    | DependencyEvent
   );
 
 export type TaskRefusalReason =
   | "conflict"
   | "profile_mismatch"
   | "stale_generation"
-  | "validation";
+  | "validation"
+  | DependencyRefusal["code"];
+
+export type DependencyError = DependencyRefusal & {
+  readonly generated_at: Instant;
+};
+
+function storedDependencyError(error: DependencyError) {
+  if (error.code !== "blocked") return error;
+  return {
+    ...error,
+    details: {
+      ...error.details,
+      blockers: error.details.blockers.map(storedTask),
+    },
+  };
+}
+
+export function storedWitness(error: DependencyError, received: Json) {
+  const witness = storedDependencyError(error);
+  const total = JSON.stringify(witness).length;
+  return total + JSON.stringify(received).length <= 32_768
+    ? ({ witness, total, truncated: false } as const)
+    : ({ witness: null, total, truncated: true } as const);
+}
 
 export type TaskAttemptRejected = EventTime & {
   readonly kind: "TaskAttemptRejected";
   readonly attempted_kind: TaskEvent["kind"];
   readonly task_id: TaskId | null;
+  readonly details?: ReturnType<typeof storedWitness>;
   readonly violations: readonly [
     {
       readonly field: "event";

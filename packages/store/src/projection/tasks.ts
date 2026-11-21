@@ -15,6 +15,12 @@ export function readTask(reader: ReadLease, profile: ProfileId, id: TaskId) {
   return row === undefined ? null : taskRow(row).payload;
 }
 
+export function readProfileTasks(reader: ReadLease, profile: ProfileId) {
+  return reader
+    .all("SELECT payload FROM tasks WHERE profile_id = ?", profile)
+    .map((row) => taskRow(row).payload);
+}
+
 export function insertTask(writer: WriteLease, task: Task) {
   return (
     writer.run(

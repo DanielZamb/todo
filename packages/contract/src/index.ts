@@ -1,4 +1,4 @@
-export { Task, Version } from "@todo/domain";
+export { DependencyEdge, Task, Version } from "@todo/domain";
 export { TodoApi } from "./api.ts";
 export { CONTRACT_ID } from "./contract-id.ts";
 export {
@@ -55,6 +55,15 @@ export {
   ValidationHistory,
 } from "./http/middleware.ts";
 export { Health } from "./http/system.ts";
+export { ProfileCatalog, ProjectSummary, TagSummary } from "./sync/catalog.ts";
+export {
+  Bootstrap,
+  Patch,
+  Reset,
+  ResetReason,
+  SyncEnvelope,
+} from "./sync/envelopes.ts";
+export { Cursor, GraphRow, Through, ViewClock } from "./sync/view.ts";
 export { TaskFilters } from "./task/filters.ts";
 export {
   CreateTask,

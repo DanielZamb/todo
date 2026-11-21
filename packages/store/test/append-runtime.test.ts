@@ -553,7 +553,7 @@ describe.skipIf(!binary || !profile)("packaged Task Append", () => {
     ]);
   });
 
-  it("creates the version 2 projection in an empty database", () => {
+  it("creates the version 3 projections in an empty database", () => {
     expect(run("fresh")).toEqual({
       marker: { generation: 1, seq: 0 },
       value: [
@@ -561,6 +561,7 @@ describe.skipIf(!binary || !profile)("packaged Task Append", () => {
         "profiles",
         "sqlite_sequence",
         "store_state",
+        "task_dependencies",
         "tasks",
       ].map((name) => ({ name })),
     });
@@ -571,6 +572,15 @@ describe.skipIf(!binary || !profile)("packaged Task Append", () => {
       rejected: "Unrecognized database schema",
       data: [{ value: "kept" }],
       version: { user_version: 2 },
+      mode: { journal_mode: "delete" },
+    });
+  });
+
+  it("refuses a foreign version 3 database before changing journal mode", () => {
+    expect(run("foreign-v3")).toEqual({
+      rejected: "Unrecognized database schema",
+      data: [{ value: "kept" }],
+      version: { user_version: 3 },
       mode: { journal_mode: "delete" },
     });
   });
@@ -601,7 +611,7 @@ describe.skipIf(!binary || !profile)("packaged Task Append", () => {
       },
       schema: {
         identity: { application_id: 1414480975 },
-        version: { user_version: 2 },
+        version: { user_version: 3 },
         profiles: ["personal", "work"].map((id) => ({
           id,
           name: id,
