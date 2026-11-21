@@ -23,6 +23,14 @@ function counts(work: TaskSearchWork) {
   return [work.preparedUnits, work.damerauCells, work.clauseVisits, work.units];
 }
 
+const graphemes = new Intl.Segmenter("und", { granularity: "grapheme" });
+function boundaries(value: string) {
+  return new Set([
+    ...Array.from(graphemes.segment(value), (part) => part.index),
+    value.length,
+  ]);
+}
+
 for (const [index, entry] of searchCases.entries()) {
   it(`keeps candidate 15 search literal ${index + 1}`, () => {
     const title = entry.title;
@@ -33,21 +41,28 @@ for (const [index, entry] of searchCases.entries()) {
         ? { accepted: false, matches: [] }
         : { accepted: true, matches: entry.matches };
     const cold = taskSearchExecution();
-    const warm = taskSearchExecution();
-    expect(matchTaskSearch({ title, description }, clauses, cold)).toEqual(
-      expected,
-    );
-    expect(
-      matchTaskSearch(
-        {
-          title: prepare(title),
-          description: description === null ? null : prepare(description),
-        },
-        clauses,
-        warm,
-      ),
-    ).toEqual(expected);
-    expect(counts(warm.work)).toEqual(counts(cold.work));
+    const result = matchTaskSearch({ title, description }, clauses, cold);
+    expect(result).toEqual(expected);
+    const ends = {
+      title: boundaries(title),
+      description: boundaries(description ?? ""),
+    };
+    for (const { field, start, end } of result.matches) {
+      expect(ends[field].has(start)).toBe(true);
+      expect(ends[field].has(end)).toBe(true);
+    }
+    const preparedTitle = prepare(title);
+    const preparedDescription =
+      description === null ? null : prepare(description);
+    for (const task of [
+      { title: preparedTitle, description },
+      { title, description: preparedDescription },
+      { title: preparedTitle, description: preparedDescription },
+    ]) {
+      const warm = taskSearchExecution();
+      expect(matchTaskSearch(task, clauses, warm)).toEqual(expected);
+      expect(counts(warm.work)).toEqual(counts(cold.work));
+    }
   });
 }
 

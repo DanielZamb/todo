@@ -1,4 +1,11 @@
 export { DependencyEdge, Task, Version } from "@todo/domain";
+export {
+  CommittedOperation,
+  Event,
+  HistoricalTask,
+  OpLogEntry,
+  RejectedOperation,
+} from "@todo/domain/history";
 export { TodoApi } from "./api.ts";
 export { CONTRACT_ID } from "./contract-id.ts";
 export {
@@ -8,14 +15,7 @@ export {
   ReloadEvent,
   SnapshotGeneration,
 } from "./history/change-events.ts";
-export {
-  CommittedOperation,
-  OpLogEntry,
-  RejectedOperation,
-} from "./history/entries.ts";
 export { OperationPosition } from "./history/position.ts";
-export { Event } from "./history/task-events.ts";
-export { HistoricalTask } from "./history/task-snapshot.ts";
 export {
   CredentialInfo,
   IssuedCredential,

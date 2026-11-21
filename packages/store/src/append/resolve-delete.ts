@@ -9,13 +9,13 @@ import type {
   Task,
   Version,
 } from "@todo/domain";
+import { readTaskNeighborhood } from "../projection/task-neighborhood.ts";
 import { readVisibleTask } from "../projection/tasks.ts";
 import type { ReadLease } from "../sqlite/transactions.ts";
 import { decodeDelete } from "./command.ts";
 import { taskDeleted } from "./facts.ts";
 import type { AppendObservations } from "./observations.ts";
 import type { TaskResolution } from "./resolve.ts";
-import { readTaskNeighborhood } from "./task-neighborhood.ts";
 import { advanceTask } from "./task-version.ts";
 
 type AcceptedDelete = Extract<TaskResolution, { kind: "accepted" }> & {

@@ -68,8 +68,25 @@ export {
   reachable,
   remainingEnergy,
 } from "./graph/queries.ts";
-export { checkTaskStatusChange } from "./graph/status.ts";
+export { checkTaskStatusChange, unresolved } from "./graph/status.ts";
 export { TaskGraph } from "./graph/task-graph.ts";
+export {
+  evaluateTaskList,
+  listTasks,
+  type TaskListFacts,
+  type TaskListPhase,
+  type TaskListRead,
+  type TaskListRequest,
+  type TaskListResult,
+  type TaskListRow,
+} from "./queries/list-tasks.ts";
+export {
+  showTask,
+  type TaskShow,
+  type TaskShowRead,
+  taskShowFields,
+} from "./queries/show-task.ts";
+export { type TaskHistoryRead, taskHistory } from "./queries/task-history.ts";
 export { AttachmentInput } from "./task-input/attachment.ts";
 export {
   DescriptionInput,
@@ -92,6 +109,7 @@ export {
   tagNames,
 } from "./task-input/tag-name.ts";
 export { CreateTask, EditTask, TaskPatch } from "./task-input/task.ts";
+export { compareCatalogTasks } from "./task-order/default-order.ts";
 export {
   EstimateFilterMinutes,
   type FilterComparison,

@@ -10,6 +10,12 @@ import {
   type TaskWriteResult,
 } from "@todo/domain";
 import { Schema } from "effect";
+import type { AuthorityOptions, AuthRefusal } from "../authority/model.ts";
+import { auditReadRefusal, authorizationSpans } from "../authority/resolve.ts";
+import {
+  authorizeTaskWriter,
+  taskWriteAuthority,
+} from "../authority/task-write.ts";
 import { projectDependency } from "../projection/dependencies.ts";
 import { projectDefinitions } from "../projection/task-definitions.ts";
 import {
@@ -17,8 +23,14 @@ import {
   readVisibleTask,
   updateTask,
 } from "../projection/tasks.ts";
+import {
+  Generation,
+  generationOf,
+  type PublicPosition,
+  readPublicPosition,
+} from "../sqlite/generation.ts";
 import { type Store, withWriter } from "../sqlite/store.ts";
-import type { ReadLease } from "../sqlite/transactions.ts";
+import type { WriteLease } from "../sqlite/transactions.ts";
 import {
   type DependencyCommand,
   decodeDependency,
@@ -42,25 +54,14 @@ import {
   type TransitionDecision,
 } from "./resolve-transition.ts";
 
-const Generation = Schema.Int.check(Schema.isGreaterThanOrEqualTo(1));
-const readGeneration = Schema.decodeUnknownSync(
-  Schema.Struct({ generation: Generation }),
-);
+const readActor = Schema.decodeUnknownSync(Schema.NonEmptyString);
 const readEnvelope = Schema.decodeUnknownSync(
   Schema.Struct({
-    actor: Schema.NonEmptyString,
     profile: ProfileId,
     generation: Generation,
     occurredAt: Instant,
   }),
 );
-
-function generationOf(reader: ReadLease) {
-  const [row] = reader.all(
-    "SELECT generation FROM store_state WHERE singleton = 1",
-  );
-  return readGeneration(row).generation;
-}
 
 function decisionOutcome(
   decision:
@@ -73,12 +74,13 @@ function decisionOutcome(
 
 export interface AppendInput {
   readonly actor: string;
-  /** Profile already authorized by the server for this command. */
+  /** Profile supplied by a trusted Store caller. */
   readonly profile: ProfileId;
   readonly generation: number;
   readonly occurredAt: Instant;
   readonly command: TaskCommand;
   readonly observe?: AppendObserver;
+  readonly includeOperationPosition?: true;
 }
 
 type Applied = {
@@ -130,6 +132,28 @@ type RefusedWrite = {
 };
 
 type StoreAppendResult = AppendResult | RefusedWrite;
+type Positioned<A> = A extends { readonly kind: "Committed" }
+  ? A & { readonly position: PublicPosition }
+  : A;
+export type AuthorizedAppendInput = Omit<
+  AppendInput,
+  "actor" | "includeOperationPosition"
+> & {
+  readonly credential: string;
+};
+type RefusedAuthority =
+  | AuthRefusal
+  | {
+      readonly kind: "profile_absent";
+    };
+export type AuthorizedAppendResult =
+  | Positioned<StoreAppendResult>
+  | RefusedAuthority;
+type BoundAuthority = {
+  readonly credential: string;
+  readonly now: () => number;
+  readonly observe: AuthorityOptions["observe"];
+};
 type Preview = Extract<TaskWriteResult, { kind: "Preview" }>;
 type Conflict = Extract<TaskWriteResult, { kind: "Conflict" }>;
 
@@ -138,6 +162,14 @@ type Conflict = Extract<TaskWriteResult, { kind: "Conflict" }>;
  * authorized Profile and the Generation and Version the caller worked from.
  * The optional wake is a post-commit hint to the Patch reader.
  */
+export function append(
+  store: Store,
+  input: AppendInput & {
+    readonly includeOperationPosition: true;
+    readonly command: TaskWriteCommand;
+  },
+  wake?: () => void | Promise<void>,
+): Promise<Positioned<TaskWriteResult>>;
 export function append(
   store: Store,
   input: AppendInput & { readonly command: TaskWriteCommand },
@@ -153,15 +185,55 @@ export function append(
   input: AppendInput,
   wake?: () => void | Promise<void>,
 ): Promise<AppendResult>;
-export async function append(
+export function append(
   store: Store,
   input: AppendInput,
   wake?: () => void | Promise<void>,
 ): Promise<StoreAppendResult> {
+  return commitTask(store, input, { actor: input.actor }, wake);
+}
+
+export function appendAuthorized(
+  store: Store,
+  input: AuthorizedAppendInput,
+  options: AuthorityOptions,
+  wake?: () => void | Promise<void>,
+): Promise<AuthorizedAppendResult> {
+  return commitTask(
+    store,
+    input,
+    {
+      credential: input.credential,
+      now: options.now ?? Date.now,
+      observe: options.observe,
+    },
+    wake,
+  );
+}
+
+function commitTask(
+  store: Store,
+  input: AppendInput,
+  authority: { readonly actor: string },
+  wake?: () => void | Promise<void>,
+): Promise<StoreAppendResult>;
+function commitTask(
+  store: Store,
+  input: AuthorizedAppendInput,
+  authority: BoundAuthority,
+  wake?: () => void | Promise<void>,
+): Promise<AuthorizedAppendResult>;
+async function commitTask(
+  store: Store,
+  input: AppendInput | AuthorizedAppendInput,
+  authority: { readonly actor: string } | BoundAuthority,
+  wake?: () => void | Promise<void>,
+): Promise<StoreAppendResult | AuthorizedAppendResult> {
   const { command, observe } = input;
   let envelope: ReturnType<typeof readEnvelope>;
   try {
     envelope = readEnvelope(input);
+    if ("actor" in authority) readActor(authority.actor);
     if (
       command?.kind !== "CreateTask" &&
       command?.kind !== "EditTask" &&
@@ -174,17 +246,38 @@ export async function append(
   } catch (cause) {
     return { kind: "Failed", stage: "command", cause };
   }
-  const { actor, profile, generation, occurredAt } = envelope;
+  const { profile, generation, occurredAt } = envelope;
   const spans = appendObservations(observe);
+  const authSpans = authorizationSpans(
+    "observe" in authority ? authority.observe : undefined,
+  );
+  const authorize = (writer: WriteLease) =>
+    "actor" in authority
+      ? ({ kind: "allowed", actor: authority.actor } as const)
+      : authorizeTaskWriter(
+          writer,
+          authority.credential,
+          profile,
+          authority.now(),
+          authSpans.collect,
+        );
   const preview = command.kind === "DeleteTask" && command.dry_run === true;
   let written:
-    | ({ readonly kind: "applied" } & Applied)
+    | ({
+        readonly kind: "applied";
+        readonly position?: PublicPosition;
+      } & Applied)
     | UnchangedDependency
     | Preview
     | Conflict
-    | RefusedWrite;
+    | RefusedWrite
+    | AuthRefusal
+    | { readonly kind: "profile_absent" };
   try {
     written = withWriter(store, (writer) => {
+      const access = authorize(writer);
+      if (access.kind !== "allowed") return access;
+      const { actor } = access;
       const currentGeneration = generationOf(writer);
       const stale = generation !== currentGeneration;
       const [profileRow] = writer.all(
@@ -334,7 +427,18 @@ export async function append(
         (applied) => (applied ? "completed" : "conflicted"),
       );
       if (!applied) throw refuse("conflict");
-      const result = { kind: "applied", seq, task } as const;
+      const includePosition =
+        "credential" in authority ||
+        ("includeOperationPosition" in input &&
+          input.includeOperationPosition === true);
+      const result = {
+        kind: "applied",
+        seq,
+        task,
+        ...(includePosition
+          ? { position: readPublicPosition(writer, seq) }
+          : {}),
+      } as const;
       if ("dependency" in decision)
         return { ...result, ...decision.dependency.report };
       if ("deletion" in decision)
@@ -351,10 +455,12 @@ export async function append(
     if (!(cause instanceof Refusal))
       return { kind: "Failed", stage: "write", cause };
     try {
-      return withWriter(store, (writer): StoreAppendResult => {
+      return withWriter(store, (writer): AuthorizedAppendResult => {
+        const access = authorize(writer);
+        if (access.kind !== "allowed") return access;
         if (generationOf(writer) !== cause.generation)
           throw new Error("Generation changed before refusal persistence");
-        const seq = record(writer, actor, {
+        const seq = record(writer, access.actor, {
           outcome: "rejected",
           refusal: cause,
         });
@@ -382,14 +488,46 @@ export async function append(
     }
   } finally {
     spans.deliver();
+    authSpans.deliver();
   }
 
   if (written.kind !== "applied") return written;
   if (!wake) return { ...written, kind: "Committed", wake: "not_requested" };
+  let delivery: Committed["wake"];
   try {
     await wake();
-    return { ...written, kind: "Committed", wake: "delivered" };
+    delivery = "delivered";
   } catch {
-    return { ...written, kind: "Committed", wake: "failed" };
+    delivery = "failed";
   }
+  if ("credential" in authority) {
+    try {
+      const time = authority.now();
+      const { value: access, marker } = store.readCut((reader) =>
+        taskWriteAuthority(
+          reader,
+          authority.credential,
+          profile,
+          time,
+          authSpans.collect,
+        ),
+      );
+      if (access.kind === "denied") {
+        auditReadRefusal(
+          store,
+          { action: "mutate", actor: access.actor, profile, time },
+          access.refusal,
+        );
+        return access.refusal;
+      }
+      if (access.kind === "profile_absent") return access;
+      if (marker.generation !== generation)
+        return { kind: "Refused", reason: "stale_generation", seq: null };
+    } catch (cause) {
+      return { kind: "Failed", stage: "write", cause };
+    } finally {
+      authSpans.deliver();
+    }
+  }
+  return { ...written, kind: "Committed", wake: delivery };
 }

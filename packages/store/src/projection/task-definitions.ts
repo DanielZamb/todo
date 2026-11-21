@@ -11,15 +11,33 @@ export type TaskDefinitions = {
 };
 
 export function readProjects(reader: ReadLease, profile: ProfileId) {
-  return reader
-    .all("SELECT * FROM projects WHERE profile_id = ? ORDER BY id", profile)
-    .map((row) => decodeProject(row));
+  return materializeProjects(readProjectRows(reader, profile));
 }
 
 export function readTags(reader: ReadLease, profile: ProfileId) {
-  return reader
-    .all("SELECT * FROM tags WHERE profile_id = ? ORDER BY id", profile)
-    .map((row) => decodeTag(row));
+  return materializeTags(readTagRows(reader, profile));
+}
+
+export function readProjectRows(reader: ReadLease, profile: ProfileId) {
+  return reader.all(
+    "SELECT * FROM projects WHERE profile_id = ? ORDER BY id",
+    profile,
+  );
+}
+
+export function readTagRows(reader: ReadLease, profile: ProfileId) {
+  return reader.all(
+    "SELECT * FROM tags WHERE profile_id = ? ORDER BY id",
+    profile,
+  );
+}
+
+export function materializeProjects(rows: readonly unknown[]) {
+  return rows.map((row) => decodeProject(row));
+}
+
+export function materializeTags(rows: readonly unknown[]) {
+  return rows.map((row) => decodeTag(row));
 }
 
 export function projectDefinitions(

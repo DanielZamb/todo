@@ -25,9 +25,22 @@ export function readVisibleTask(
 }
 
 export function readProfileTasks(reader: ReadLease, profile: ProfileId) {
-  return reader
-    .all("SELECT payload FROM tasks WHERE profile_id = ?", profile)
-    .map((row) => taskRow(row).payload);
+  return materializeTasks(
+    reader.all("SELECT payload FROM tasks WHERE profile_id = ?", profile),
+  );
+}
+
+export function readVisibleTaskRows(reader: ReadLease, profile: ProfileId) {
+  return reader.all(
+    `SELECT payload FROM tasks
+     WHERE profile_id = ? AND json_extract(payload, '$.deleted_at') IS NULL
+     ORDER BY id COLLATE BINARY`,
+    profile,
+  );
+}
+
+export function materializeTasks(rows: readonly unknown[]) {
+  return rows.map((row) => taskRow(row).payload);
 }
 
 export function taskIdInUse(reader: ReadLease, id: TaskId) {

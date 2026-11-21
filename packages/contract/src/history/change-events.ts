@@ -1,5 +1,5 @@
+import { CommittedOperation } from "@todo/domain/history";
 import { Schema } from "effect";
-import { CommittedOperation } from "./entries.ts";
 
 export const SnapshotGeneration = Schema.Struct({
   generation: Schema.String,

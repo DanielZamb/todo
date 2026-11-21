@@ -640,9 +640,16 @@ async function migration() {
     );
   });
   raw((db) =>
-    db.exec(
-      "DROP TABLE projects; DROP TABLE tags; DROP INDEX tasks_external_id; PRAGMA user_version = 3;",
-    ),
+    db.exec(`
+      DROP TABLE credentials;
+      DROP TABLE owner;
+      DROP INDEX op_log_auth_refusal;
+      ALTER TABLE store_state DROP COLUMN public_generation;
+      DROP TABLE projects;
+      DROP TABLE tags;
+      DROP INDEX tasks_external_id;
+      PRAGMA user_version = 3;
+    `),
   );
   const results = await useStore(async (store) => {
     const call = caller(store);
