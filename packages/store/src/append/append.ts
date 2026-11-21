@@ -40,7 +40,7 @@ import {
 } from "./command.ts";
 import type {
   DependencyError,
-  StaleEditAttempt,
+  TaskRefusalFact,
   TaskRefusalReason,
 } from "./facts.ts";
 import { record } from "./log.ts";
@@ -291,7 +291,7 @@ async function commitTask(
         reason: TaskRefusalReason,
         witness?: DependencyError,
         message?: string,
-        staleEdit?: StaleEditAttempt,
+        fact?: TaskRefusalFact,
       ) =>
         new Refusal(
           reason,
@@ -302,7 +302,7 @@ async function commitTask(
           witness,
           stale,
           message,
-          staleEdit,
+          fact,
         );
 
       const decision = spans.phase<
@@ -312,7 +312,7 @@ async function commitTask(
         | DeleteDecision
         | {
             readonly kind: "refused";
-            readonly reason: "stale_generation";
+            readonly reason: "stale_generation" | "profile_mismatch";
           }
       >(
         "domain",
@@ -392,7 +392,7 @@ async function commitTask(
           decision.reason,
           witness,
           "message" in decision ? decision.message : undefined,
-          "staleEdit" in decision ? decision.staleEdit : undefined,
+          "received" in decision ? decision.received : undefined,
         );
       }
       if (decision.kind === "Unchanged" || decision.kind === "Preview")

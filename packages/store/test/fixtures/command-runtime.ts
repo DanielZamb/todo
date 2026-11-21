@@ -19,6 +19,7 @@ import { decodeSpanSample } from "@todo/profiler";
 import {
   type AppendObserver,
   append,
+  createAuthority,
   loadPackagedEngine,
   openStore,
   type Store,
@@ -225,6 +226,58 @@ async function edits() {
   });
 }
 
+const missingId = "08020321-1e05-4dcb-be8c-9b69eb14f051";
+const privateChanges = { title: "Missing Edit private proposal" };
+
+async function missingTarget() {
+  return useStore(async (store) => {
+    const caller = commands(store);
+    return [
+      await caller.edit(missingId, 1, privateChanges),
+      await caller.delete(missingId, 1),
+      await caller.transition(missingId, 1, "complete"),
+      await caller.transition(missingId, 1, "cancel"),
+      await caller.transition(missingId, 1, "reopen"),
+    ];
+  });
+}
+
+async function missingTargetAdmission() {
+  return useStore(async (store) => {
+    applied(await commands(store, personal, createdAt).create("foreign"));
+    const caller = commands(store);
+    applied(await caller.create("deleted"));
+    applied(await caller.delete("deleted", 1));
+    const authority = createAuthority(store, { now: () => Date.parse(time) });
+    return {
+      foreign: await caller.edit("foreign", 1, privateChanges),
+      deleted: await caller.edit("deleted", 1, privateChanges),
+      stale: await commands(store, work, time, 2).edit(
+        missingId,
+        1,
+        privateChanges,
+      ),
+      absentProfile: await commands(store, profileId("absent")).edit(
+        missingId,
+        1,
+        privateChanges,
+      ),
+      unauthorized: await editTask(
+        id(missingId),
+        { from_version: version(1), changes: privateChanges },
+        (command) =>
+          authority.append({
+            credential: "invalid-token",
+            profile: work,
+            generation: 2,
+            occurredAt: time,
+            command,
+          }),
+      ),
+    };
+  });
+}
+
 async function lifecycle() {
   seed("snoozed", "snoozed", null);
   seed("open", "orphan", {
@@ -419,6 +472,8 @@ raw((db) => {
 
 const run = new Map<string, () => Promise<unknown>>([
   ["edits", edits],
+  ["missing-target", missingTarget],
+  ["missing-target-admission", missingTargetAdmission],
   ["lifecycle", lifecycle],
   ["status-graph", statusGraph],
   ["reviewed-delete", reviewedDelete],

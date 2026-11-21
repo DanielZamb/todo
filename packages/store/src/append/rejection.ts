@@ -3,9 +3,9 @@ import { Schema } from "effect";
 import { instantInput, type TaskCommand, taskIdInput } from "./command.ts";
 import {
   type DependencyError,
-  type StaleEditAttempt,
   storedWitness,
   type TaskAttemptRejected,
+  type TaskRefusalFact,
   type TaskRefusalReason,
   transitionEvents,
 } from "./facts.ts";
@@ -62,7 +62,7 @@ export class Refusal extends Error {
     readonly witness?: DependencyError,
     stale = false,
     readonly responseMessage?: string,
-    staleEdit?: StaleEditAttempt,
+    fact?: TaskRefusalFact,
   ) {
     super(reason);
     const redact = stale || profile === null;
@@ -74,7 +74,7 @@ export class Refusal extends Error {
     const time = Schema.is(instantInput)(occurredAt)
       ? occurredAt
       : parseInstant(new Date().toISOString());
-    const received = redact ? null : boundedReceived(staleEdit ?? command);
+    const received = redact ? null : boundedReceived(fact ?? command);
     this.event = {
       kind: "TaskAttemptRejected",
       entity_version: 1,
