@@ -1,0 +1,1100 @@
+{
+  "id": "m2-9-task-core",
+  "normalize": [],
+  "steps": [
+    {
+      "id": "credential",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "GET",
+        "path": "/auth/tokens",
+        "bearer": "m29-owner"
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/0/kind",
+          "value": "token"
+        },
+        {
+          "path": "/body/0/profile",
+          "value": "task-core"
+        },
+        {
+          "path": "/body/0/name",
+          "value": "m29-task-writer"
+        },
+        {
+          "path": "/body/0/scope",
+          "value": "read-write"
+        },
+        {
+          "path": "/body/0/revoked_at",
+          "value": null
+        }
+      ],
+      "capture": ["/body/0/id", "/body/0/created_at", "/body/0/expires_at"]
+    },
+    {
+      "id": "create",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "POST",
+        "segments": ["profiles", "task-core", "tasks"],
+        "bearer": "m29-task-writer",
+        "json": {
+          "title": "Task core fixture"
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/title",
+          "value": "Task core fixture"
+        },
+        {
+          "path": "/body/profile_id",
+          "value": "task-core"
+        },
+        {
+          "path": "/body/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/operation_position/generation",
+          "value": "initial"
+        }
+      ],
+      "capture": [
+        "/body/id",
+        "/body/created_at",
+        "/body/operation_position/seq"
+      ],
+      "equalsCapture": [
+        {
+          "from": "/body/created_at",
+          "path": "/body/updated_at"
+        }
+      ]
+    },
+    {
+      "id": "show",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "GET",
+        "segments": ["profiles", "task-core", "tasks", null],
+        "bearer": "m29-task-writer"
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/title",
+          "value": "Task core fixture"
+        },
+        {
+          "path": "/body/profile_id",
+          "value": "task-core"
+        },
+        {
+          "path": "/body/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/updated_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create",
+              "path": "/body/created_at"
+            }
+          ]
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/segments/3",
+          "step": "create",
+          "path": "/body/id"
+        }
+      ]
+    },
+    {
+      "id": "edit",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "PATCH",
+        "segments": ["profiles", "task-core", "tasks", null],
+        "bearer": "m29-task-writer",
+        "json": {
+          "from_version": null,
+          "changes": {
+            "title": "Task core edited"
+          }
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/title",
+          "value": "Task core edited"
+        },
+        {
+          "path": "/body/profile_id",
+          "value": "task-core"
+        },
+        {
+          "path": "/body/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/operation_position/generation",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create",
+              "path": "/body/operation_position/generation"
+            }
+          ]
+        },
+        {
+          "path": "/body/operation_position/seq",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create",
+              "path": "/body/operation_position/seq",
+              "seqOffset": 1
+            }
+          ]
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/segments/3",
+          "step": "create",
+          "path": "/body/id"
+        },
+        {
+          "inputPath": "/json/from_version",
+          "step": "show",
+          "path": "/body/row_version",
+          "versionRow": "http.task-version.tasks-show.200.body"
+        }
+      ],
+      "capture": ["/body/updated_at"]
+    },
+    {
+      "id": "stale-edit",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "PATCH",
+        "segments": ["profiles", "task-core", "tasks", null],
+        "bearer": "m29-task-writer",
+        "json": {
+          "from_version": null,
+          "changes": {
+            "title": "Stale title must not land"
+          }
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 409
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/_tag",
+          "value": "Conflict"
+        },
+        {
+          "path": "/body/exit_code",
+          "value": 4
+        },
+        {
+          "path": "/body/exit_meaning",
+          "value": "Conflict"
+        },
+        {
+          "path": "/body/latest/title",
+          "value": "Task core edited"
+        },
+        {
+          "path": "/body/latest/profile_id",
+          "value": "task-core"
+        },
+        {
+          "path": "/body/latest/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/latest/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/latest/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/latest/updated_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "edit",
+              "path": "/body/updated_at"
+            }
+          ]
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/segments/3",
+          "step": "create",
+          "path": "/body/id"
+        },
+        {
+          "inputPath": "/json/from_version",
+          "step": "show",
+          "path": "/body/row_version",
+          "versionRow": "http.task-version.tasks-show.200.body"
+        }
+      ]
+    },
+    {
+      "id": "history",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "GET",
+        "segments": ["profiles", "task-core", "tasks", null, "history"],
+        "bearer": "m29-task-writer"
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/0/seq",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create",
+              "path": "/body/operation_position/seq",
+              "seqOffset": 0
+            }
+          ]
+        },
+        {
+          "path": "/body/0/actor",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "credential",
+              "path": "/body/0/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/0/profile",
+          "value": "task-core"
+        },
+        {
+          "path": "/body/0/from_version",
+          "value": null
+        },
+        {
+          "path": "/body/0/to_version",
+          "value": 1
+        },
+        {
+          "path": "/body/0/outcome",
+          "value": "committed"
+        },
+        {
+          "path": "/body/0/reason",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/kind",
+          "value": "TaskCreated"
+        },
+        {
+          "path": "/body/0/event/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/body/1/seq",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create",
+              "path": "/body/operation_position/seq",
+              "seqOffset": 1
+            }
+          ]
+        },
+        {
+          "path": "/body/1/actor",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "credential",
+              "path": "/body/0/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/1/profile",
+          "value": "task-core"
+        },
+        {
+          "path": "/body/1/from_version",
+          "value": 1
+        },
+        {
+          "path": "/body/1/to_version",
+          "value": 2
+        },
+        {
+          "path": "/body/1/outcome",
+          "value": "committed"
+        },
+        {
+          "path": "/body/1/reason",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/kind",
+          "value": "TaskEdited"
+        },
+        {
+          "path": "/body/1/event/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/body/2/seq",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create",
+              "path": "/body/operation_position/seq",
+              "seqOffset": 2
+            }
+          ]
+        },
+        {
+          "path": "/body/2/actor",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "credential",
+              "path": "/body/0/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/2/profile",
+          "value": "task-core"
+        },
+        {
+          "path": "/body/2/from_version",
+          "value": 1
+        },
+        {
+          "path": "/body/2/to_version",
+          "value": null
+        },
+        {
+          "path": "/body/2/outcome",
+          "value": "rejected"
+        },
+        {
+          "path": "/body/2/reason",
+          "value": "conflict"
+        },
+        {
+          "path": "/body/2/event/kind",
+          "value": "TaskAttemptRejected"
+        },
+        {
+          "path": "/body/2/event/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/body/0/event/task/title",
+          "value": "Task core fixture"
+        },
+        {
+          "path": "/body/0/event/task/profile_id",
+          "value": "task-core"
+        },
+        {
+          "path": "/body/0/event/task/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/0/event/task/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/0/event/task/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/0/event/task/updated_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/0/event/task/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/body/0/event/task/row_version",
+          "value": 1
+        },
+        {
+          "path": "/body/1/event/before/title",
+          "value": "Task core fixture"
+        },
+        {
+          "path": "/body/1/event/before/profile_id",
+          "value": "task-core"
+        },
+        {
+          "path": "/body/1/event/before/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/1/event/before/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/1/event/before/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/1/event/before/updated_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/1/event/before/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/body/1/event/before/row_version",
+          "value": 1
+        },
+        {
+          "path": "/body/1/event/after/title",
+          "value": "Task core edited"
+        },
+        {
+          "path": "/body/1/event/after/profile_id",
+          "value": "task-core"
+        },
+        {
+          "path": "/body/1/event/after/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/1/event/after/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/1/event/after/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/1/event/after/updated_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "edit",
+              "path": "/body/updated_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/1/event/after/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/body/1/event/after/row_version",
+          "value": 2
+        },
+        {
+          "path": "/body/0/event/occurred_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/1/event/occurred_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "edit",
+              "path": "/body/updated_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/2/event/attempted_kind",
+          "value": "TaskEdited"
+        },
+        {
+          "path": "/body/2/event/task_id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/2/event/violations/0/field",
+          "value": "event"
+        },
+        {
+          "path": "/body/2/event/violations/0/code",
+          "value": "conflict"
+        },
+        {
+          "path": "/body/2/event/violations/0/received/kind",
+          "value": "TaskEdited"
+        },
+        {
+          "path": "/body/2/event/violations/0/received/from_version",
+          "value": 1
+        },
+        {
+          "path": "/body/2/event/violations/0/received/changes",
+          "value": {
+            "title": "Stale title must not land"
+          }
+        },
+        {
+          "path": "/body/2/event/violations/0/received/task_id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create",
+              "path": "/body/id"
+            }
+          ]
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/segments/3",
+          "step": "create",
+          "path": "/body/id"
+        }
+      ],
+      "capture": ["/body/2/event/occurred_at"],
+      "equalsCapture": [
+        {
+          "from": "/body/2/event/occurred_at",
+          "path": "/body/2/event/violations/0/received/occurred_at"
+        }
+      ]
+    },
+    {
+      "id": "credential-after",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "GET",
+        "path": "/auth/tokens",
+        "bearer": "m29-owner"
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/0/kind",
+          "value": "token"
+        },
+        {
+          "path": "/body/0/profile",
+          "value": "task-core"
+        },
+        {
+          "path": "/body/0/name",
+          "value": "m29-task-writer"
+        },
+        {
+          "path": "/body/0/scope",
+          "value": "read-write"
+        },
+        {
+          "path": "/body/0/revoked_at",
+          "value": null
+        },
+        {
+          "path": "/body/0/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "credential",
+              "path": "/body/0/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/0/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "credential",
+              "path": "/body/0/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/0/expires_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "credential",
+              "path": "/body/0/expires_at"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "differences": [
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "credential",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "create",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "show",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "edit",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "stale-edit",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "history",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "credential-after",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-create.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "create",
+      "path": "/body/entity_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-create.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "create",
+      "path": "/body/row_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-create.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "create",
+      "path": "/body/version",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 1
+      }
+    },
+    {
+      "row": "http.task-version.tasks-show.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "show",
+      "path": "/body/entity_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-show.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "show",
+      "path": "/body/row_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-show.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "show",
+      "path": "/body/version",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 1
+      }
+    },
+    {
+      "row": "http.task-version.tasks-edit.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "edit",
+      "path": "/body/entity_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-edit.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "edit",
+      "path": "/body/row_version",
+      "candidate": {
+        "kind": "value",
+        "value": 2
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-edit.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "edit",
+      "path": "/body/version",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 2
+      }
+    },
+    {
+      "row": "http.task-version.tasks-edit.409.latest",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "stale-edit",
+      "path": "/body/latest/entity_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-edit.409.latest",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "stale-edit",
+      "path": "/body/latest/row_version",
+      "candidate": {
+        "kind": "value",
+        "value": 2
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-edit.409.latest",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "stale-edit",
+      "path": "/body/latest/version",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 2
+      }
+    }
+  ]
+}

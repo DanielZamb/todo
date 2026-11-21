@@ -196,6 +196,34 @@ export function witnessSpecProblem(step: ScenarioStep, witness: Witness) {
   return undefined;
 }
 
+export function taskVersionSource(row: string, step: ScenarioStep) {
+  const spec = specs.get(row);
+  return spec?.appliesTo(step) ? spec.taskVersion : undefined;
+}
+
+export function observedTaskVersion(
+  observation: typeof Schema.Json.Type,
+  spec: TaskVersionSpec,
+  role: "candidate" | "rewrite",
+) {
+  if (readPointer(observation, spec.statusPath) !== spec.status)
+    return undefined;
+  const entity = readPointer(observation, spec.entityVersion);
+  const previous = readPointer(observation, spec.rowVersion);
+  const current = readPointer(observation, spec.version);
+  const value = role === "candidate" ? previous : current;
+  if (
+    typeof value !== "number" ||
+    !Number.isSafeInteger(value) ||
+    value <= 0 ||
+    (role === "candidate"
+      ? entity !== 1 || current !== undefined
+      : entity !== undefined || previous !== undefined)
+  )
+    return undefined;
+  return value;
+}
+
 const isProbe = Schema.is(
   Schema.Struct({
     kind: Schema.Literal("http-probe"),
@@ -217,18 +245,10 @@ export function witnessHasEvidence(
     const left = candidate.steps.find(({ id }) => id === witness.step);
     const right = rewrite.steps.find(({ id }) => id === witness.step);
     if (!left || !right) return false;
-    const previous = readPointer(left.observed, version.rowVersion);
+    const previous = observedTaskVersion(left.observed, version, "candidate");
     return (
-      readPointer(left.observed, version.statusPath) === version.status &&
-      readPointer(right.observed, version.statusPath) === version.status &&
-      readPointer(left.observed, version.entityVersion) === 1 &&
-      typeof previous === "number" &&
-      Number.isSafeInteger(previous) &&
-      previous > 0 &&
-      readPointer(left.observed, version.version) === undefined &&
-      readPointer(right.observed, version.entityVersion) === undefined &&
-      readPointer(right.observed, version.rowVersion) === undefined &&
-      previous === readPointer(right.observed, version.version)
+      previous !== undefined &&
+      previous === observedTaskVersion(right.observed, version, "rewrite")
     );
   }
   const route = spec?.droppedRoute;

@@ -1,7 +1,10 @@
 import { isDeepStrictEqual } from "node:util";
 import { loadInventory } from "../ledger/inventory.ts";
 import { witnessSpecProblem } from "../ledger/witness-specs.ts";
-import { canCapture, registeredNormalization } from "./oracle-volatility.ts";
+import {
+  registeredCapture,
+  registeredNormalization,
+} from "./oracle-volatility.ts";
 import type { Scenario, ScenarioBinding } from "./scenario.ts";
 import { ScenarioValidationError } from "./scenario.ts";
 
@@ -65,9 +68,13 @@ export function oracleRules(scenario: Scenario) {
       }
     }
     for (const path of capture ?? []) {
-      if (!canCapture(step, path))
+      if (!registeredCapture(step, path))
         invalid(`no capture registered for ${id}:${path} on this operation`);
       add(id, path, { kind: "capture" });
+    }
+    for (const { path, from } of step.equalsCapture ?? []) {
+      sources.add(address(id, from));
+      add(id, path, { kind: "binding", from: [{ step: id, path: from }] });
     }
   }
   for (const [key, rule] of rules) {
