@@ -189,7 +189,9 @@ measurement was taken. Production HTTP `handler`, `encoding`,
 - Detailed runs are in `.scratch/baseline.log`, `.scratch/controls.log`,
   `.scratch/restart-before.log`, `.scratch/final-evidence.log`,
   `.scratch/mutants/`, `.scratch/codec-audit.log` and `.scratch/check.log`.
-  The author's committed-tree gate is recorded in `.scratch/clean-clone.log`.
+  The locked full check exited 0. The author's clean-clone gate on
+  implementation commit `9a3a6001cc712849a3f27c4af539759f92b69774`
+  exited 0. Its output is in `.scratch/clean-clone.log`.
 - Production files are in `packages/store/src/authority`, the Append and
   SQLite boundaries, Contract's provisioning subpath, and `apps/server/src/auth`
   and `apps/server/src/provisioning`. The Domain addition is
