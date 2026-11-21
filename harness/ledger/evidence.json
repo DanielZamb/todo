@@ -1,0 +1,410 @@
+{
+  "cli.command.add": {
+    "candidate": {
+      "scenario": "m1-9-cli-task-core",
+      "citation": "docs/units/M1-9.md#cli, add, plain Task at Version 1"
+    }
+  },
+  "cli.command.cancel": {
+    "candidate": {
+      "scenario": "m1-9-cli-task-core",
+      "citation": "docs/units/M1-9.md#cli, cancel, open to cancelled at Version 5"
+    }
+  },
+  "cli.command.done": {
+    "candidate": {
+      "scenario": "m1-9-cli-task-core",
+      "citation": "docs/units/M1-9.md#cli, done, --expected-version 2 succeeds on an ordinary Task"
+    }
+  },
+  "cli.command.edit": {
+    "candidate": {
+      "scenario": "m1-9-cli-task-core",
+      "citation": "docs/units/M1-9.md#cli, edit and stale-edit, latest Task remains at Version 2 after a real stale submission"
+    }
+  },
+  "cli.command.history": {
+    "candidate": {
+      "scenario": "m1-9-cli-task-core",
+      "citation": "docs/units/M1-9.md#cli, history, committed and rejected entries and the recoverable Delete snapshot"
+    }
+  },
+  "cli.command.init": {
+    "candidate": {
+      "scenario": "cli-init",
+      "citation": "docs/units/M1-1.md#local-provisioning-and-defaults, fresh setup, empty and overlong selectors, initial passphrase and repeat setup refusals, and durable owner after a refused new Profile"
+    }
+  },
+  "cli.command.reopen": {
+    "candidate": {
+      "scenario": "m1-9-cli-task-core",
+      "citation": "docs/units/M1-9.md#cli, reopen, done to open at Version 4"
+    }
+  },
+  "cli.command.rm": {
+    "candidate": {
+      "scenario": "m1-9-cli-task-core",
+      "citation": "docs/units/M1-9.md#cli, rm, recoverable Delete at Version 6 without Dependencies or Purge"
+    }
+  },
+  "cli.command.show": {
+    "candidate": {
+      "scenario": "m1-9-cli-task-core",
+      "citation": "docs/units/M1-9.md#cli, show and hidden, bound Task id with exit 0 before and exit 3 after Delete"
+    }
+  },
+  "cli.error.invalid_args": {
+    "candidate": {
+      "scenario": "ledger-c15-discovery",
+      "citation": "docs/units/M1-1.md#compiled-candidate-15, cli-incompatible-routing-flags only"
+    }
+  },
+  "cli.error.not_found": {
+    "candidate": {
+      "scenario": "m1-9-cli-task-core",
+      "citation": "docs/units/M1-9.md#cli, hidden, deleted Task Show returns exit 3 with not_found"
+    }
+  },
+  "cli.error.occ_conflict": {
+    "candidate": {
+      "scenario": "m1-9-cli-task-core",
+      "citation": "docs/units/M1-9.md#cli, stale-edit, exit 4 with occ_conflict and latest at Version 2"
+    }
+  },
+  "cli.exit.2": {
+    "candidate": {
+      "scenario": "ledger-c15-discovery",
+      "citation": "docs/units/M1-1.md#compiled-candidate-15, cli-incompatible-routing-flags"
+    }
+  },
+  "cli.exit.3": {
+    "candidate": {
+      "scenario": "m1-9-cli-task-core",
+      "citation": "docs/units/M1-9.md#cli, hidden, deleted Task Show only, process exit 3 with not_found"
+    }
+  },
+  "cli.exit.4": {
+    "candidate": {
+      "scenario": "m1-9-cli-task-core",
+      "citation": "docs/units/M1-9.md#cli, stale-edit, process exit and envelope both 4"
+    }
+  },
+  "cli.flag.diagnostics-compare.help": {
+    "candidate": {
+      "scenario": "ledger-c15-discovery",
+      "citation": "docs/units/M1-1.md#compiled-candidate-15, cli-nested-help"
+    }
+  },
+  "cli.flag.init.password": {
+    "candidate": {
+      "scenario": "cli-init-password",
+      "citation": "docs/units/M1-1.md#local-provisioning-and-defaults, inert spelling and exact warning"
+    }
+  },
+  "cli.flag.init.password-stdin": {
+    "candidate": {
+      "scenario": "cli-init-password-stdin",
+      "citation": "docs/units/M1-1.md#local-provisioning-and-defaults, valid setup, empty stdin refusal and login"
+    }
+  },
+  "cli.flag.todo.help": {
+    "candidate": {
+      "scenario": "ledger-c15-discovery",
+      "citation": "docs/units/M1-1.md#compiled-candidate-15, cli-root-help"
+    }
+  },
+  "cli.flag.todo.version": {
+    "candidate": {
+      "scenario": "ledger-c15-discovery",
+      "citation": "docs/units/M1-1.md#compiled-candidate-15, cli-version"
+    }
+  },
+  "cli.provisioning.conflicting-password-inputs": {
+    "candidate": {
+      "scenario": "cli-init-conflicting-password-inputs",
+      "citation": "docs/units/M1-1.md#local-provisioning-and-defaults, exact refusal followed by a successful first setup"
+    }
+  },
+  "cli.provisioning.password-history-warning": {
+    "candidate": {
+      "scenario": "cli-init-password-history-warning",
+      "citation": "docs/units/M1-1.md#local-provisioning-and-defaults, literal stderr warning line and LF"
+    }
+  },
+  "cli.routing.conflicting-flags": {
+    "candidate": {
+      "scenario": "ledger-c15-discovery",
+      "citation": "docs/units/M1-1.md#compiled-candidate-15, cli-incompatible-routing-flags, separated flags"
+    }
+  },
+  "cli.task-error-version.edit.latest": {
+    "candidate": {
+      "scenario": "m1-9-cli-task-core",
+      "citation": "docs/units/M1-9.md#cli, stale-edit only, positive stale --expected-version 1, process exit 4, actual /output/value/details/latest at Version 2; omitted flag stays planned"
+    }
+  },
+  "cli.task-version.add.task": {
+    "candidate": {
+      "scenario": "m1-9-cli-task-core",
+      "citation": "docs/units/M1-9.md#cli, add, /output/value/task with entity_version 1 and row_version 1"
+    }
+  },
+  "cli.task-version.cancel.task": {
+    "candidate": {
+      "scenario": "m1-9-cli-task-core",
+      "citation": "docs/units/M1-9.md#cli, cancel, /output/value/task with entity_version 1 and row_version 5"
+    }
+  },
+  "cli.task-version.done.task": {
+    "candidate": {
+      "scenario": "m1-9-cli-task-core",
+      "citation": "docs/units/M1-9.md#cli, done, /output/value/task with entity_version 1 and row_version 3"
+    }
+  },
+  "cli.task-version.edit.task": {
+    "candidate": {
+      "scenario": "m1-9-cli-task-core",
+      "citation": "docs/units/M1-9.md#cli, edit, /output/value/task with entity_version 1 and row_version 2"
+    }
+  },
+  "cli.task-version.history.entries.item.event.after": {
+    "candidate": {
+      "scenario": "m1-9-cli-task-core",
+      "citation": "docs/units/M1-9.md#cli, history, TaskEdited through TaskDeleted event.after snapshots, c15 entity_version 1 and literal then-current Versions"
+    }
+  },
+  "cli.task-version.history.entries.item.event.before": {
+    "candidate": {
+      "scenario": "m1-9-cli-task-core",
+      "citation": "docs/units/M1-9.md#cli, history, TaskEdited through TaskDeleted event.before snapshots, c15 entity_version 1 and literal then-current Versions"
+    }
+  },
+  "cli.task-version.history.entries.item.event.task": {
+    "candidate": {
+      "scenario": "m1-9-cli-task-core",
+      "citation": "docs/units/M1-9.md#cli, history, TaskCreated snapshot at Version 1"
+    }
+  },
+  "cli.task-version.reopen.task": {
+    "candidate": {
+      "scenario": "m1-9-cli-task-core",
+      "citation": "docs/units/M1-9.md#cli, reopen, /output/value/task with entity_version 1 and row_version 4"
+    }
+  },
+  "cli.task-version.rm.task": {
+    "candidate": {
+      "scenario": "m1-9-cli-task-core",
+      "citation": "docs/units/M1-9.md#cli, rm, /output/value/task with entity_version 1 and row_version 6"
+    }
+  },
+  "cli.task-version.show.task": {
+    "candidate": {
+      "scenario": "m1-9-cli-task-core",
+      "citation": "docs/units/M1-9.md#cli, show, /output/value/task with entity_version 1 and row_version 1"
+    }
+  },
+  "cli.version-conflict-intent": {
+    "candidate": {
+      "scenario": "m1-9-cli-task-core",
+      "citation": "docs/units/M1-9.md#cli, edit, stale-edit and done, exact stale guidance and current_version 2, then --expected-version 2 advances the Task"
+    }
+  },
+  "http.openapi.content": {
+    "candidate": {
+      "scenario": "ledger-c15-discovery",
+      "citation": "docs/units/M1-1.md#compiled-candidate-15, served-openapi and pinned document comparison"
+    }
+  },
+  "http.openapi.serving": {
+    "candidate": {
+      "scenario": "ledger-c15-discovery",
+      "citation": "docs/units/M1-1.md#compiled-candidate-15, served-openapi"
+    }
+  },
+  "http.operation.changes.stream": {
+    "candidate": {
+      "scenario": "m1-9-http-task-core",
+      "citation": "docs/units/M1-9.md#http-and-stream, open-stream through close-stream, authenticated ready and six same-Profile committed Task operations"
+    }
+  },
+  "http.operation.reads.history": {
+    "candidate": {
+      "scenario": "m1-9-http-task-core",
+      "citation": "docs/units/M1-9.md#http-and-stream, history, three lifecycle transitions, the stale Edit refusal and the recoverable Delete snapshot"
+    }
+  },
+  "http.operation.tasks.create": {
+    "candidate": {
+      "scenario": "m1-9-http-task-core",
+      "citation": "docs/units/M1-9.md#http-and-stream, create, plain Task 200 with open status at Version 1"
+    }
+  },
+  "http.operation.tasks.delete": {
+    "candidate": {
+      "scenario": "m1-9-http-task-core",
+      "citation": "docs/units/M1-9.md#http-and-stream, delete and hidden, recoverable Delete 200 at Version 6 without Dependencies and ordinary Show 404"
+    }
+  },
+  "http.operation.tasks.edit": {
+    "candidate": {
+      "scenario": "m1-9-http-task-core",
+      "citation": "docs/units/M1-9.md#http-and-stream, edit and stale-edit, accepted title at Version 2 then Conflict 409 with latest"
+    }
+  },
+  "http.operation.tasks.show": {
+    "candidate": {
+      "scenario": "m1-9-http-task-core",
+      "citation": "docs/units/M1-9.md#http-and-stream, show and hidden, bound full Task id yields 200 before Delete and NotFound 404 after"
+    }
+  },
+  "http.operation.tasks.transition": {
+    "candidate": {
+      "scenario": "m1-9-http-task-core",
+      "citation": "docs/units/M1-9.md#http-and-stream, complete, reopen and cancel, ordinary Task at Versions 3, 4 and 5"
+    }
+  },
+  "http.planning-clock.early-years": {
+    "candidate": {
+      "scenario": "candidate-calendar-early-clock",
+      "citation": "docs/units/M1-1.md#calendar-edge-probes, raw Catalog HTTP 500 for both UTC clocks"
+    }
+  },
+  "http.reads.catalog.today-overlap": {
+    "candidate": {
+      "scenario": "http-reads-catalog-today-overlap",
+      "citation": "docs/units/M1-1.md#an-overdue-task-scheduled-today, Catalog group Task IDs"
+    }
+  },
+  "http.reads.view.today-overlap": {
+    "candidate": {
+      "scenario": "http-reads-view-today-overlap",
+      "citation": "docs/units/M1-1.md#an-overdue-task-scheduled-today, Today view group Task IDs"
+    }
+  },
+  "http.task-time.calendar-edges": {
+    "candidate": {
+      "scenario": "candidate-calendar-task-dates",
+      "citation": "docs/units/M1-1.md#calendar-edge-probes, modern-catalog Overdue membership by bound Task ID"
+    }
+  },
+  "http.task-version.reads-history.200.item.event.after": {
+    "candidate": {
+      "scenario": "m1-9-http-task-core",
+      "citation": "docs/units/M1-9.md#http-and-stream, history, TaskEdited through TaskDeleted event.after snapshots, c15 entity_version 1 and literal then-current Versions"
+    }
+  },
+  "http.task-version.reads-history.200.item.event.before": {
+    "candidate": {
+      "scenario": "m1-9-http-task-core",
+      "citation": "docs/units/M1-9.md#http-and-stream, history, TaskEdited through TaskDeleted event.before snapshots, c15 entity_version 1 and literal then-current Versions"
+    }
+  },
+  "http.task-version.reads-history.200.item.event.task": {
+    "candidate": {
+      "scenario": "m1-9-http-task-core",
+      "citation": "docs/units/M1-9.md#http-and-stream, history, TaskCreated snapshot at Version 1"
+    }
+  },
+  "http.task-version.tasks-create.200.body": {
+    "candidate": {
+      "scenario": "m1-9-http-task-core",
+      "citation": "docs/units/M1-9.md#http-and-stream, create at Version 1 with entity_version 1 and refreshable row_version"
+    }
+  },
+  "http.task-version.tasks-delete.200.body": {
+    "candidate": {
+      "scenario": "m1-9-http-task-core",
+      "citation": "docs/units/M1-9.md#http-and-stream, delete at Version 6 with entity_version 1 and refreshable row_version"
+    }
+  },
+  "http.task-version.tasks-edit.200.body": {
+    "candidate": {
+      "scenario": "m1-9-http-task-core",
+      "citation": "docs/units/M1-9.md#http-and-stream, edit at Version 2 with entity_version 1 and refreshable row_version"
+    }
+  },
+  "http.task-version.tasks-edit.409.latest": {
+    "candidate": {
+      "scenario": "m1-9-http-task-core",
+      "citation": "docs/units/M1-9.md#http-and-stream, stale-edit, /body/latest at Version 2 with entity_version 1 and refreshable row_version"
+    }
+  },
+  "http.task-version.tasks-show.200.body": {
+    "candidate": {
+      "scenario": "m1-9-http-task-core",
+      "citation": "docs/units/M1-9.md#http-and-stream, show at Version 1 with entity_version 1 and refreshable row_version"
+    }
+  },
+  "http.task-version.tasks-transition.200.body": {
+    "candidate": {
+      "scenario": "m1-9-http-task-core",
+      "citation": "docs/units/M1-9.md#http-and-stream, complete, reopen and cancel at Versions 3, 4 and 5 with entity_version 1 and refreshable row_version"
+    }
+  },
+  "http.version-intent": {
+    "candidate": {
+      "scenario": "m1-9-http-task-core",
+      "citation": "docs/units/M1-9.md#http-and-stream, edit and stale-edit, from_version 1 commits once and returns latest with HTTP 409 and exit_code 4 on retry"
+    }
+  },
+  "sse.event.taskcancelled": {
+    "candidate": {
+      "scenario": "m1-9-http-task-core",
+      "citation": "docs/units/M1-9.md#http-and-stream, cancelled, non-recurring Task went open to cancelled, with empty next_occurrences"
+    }
+  },
+  "sse.event.taskcompleted": {
+    "candidate": {
+      "scenario": "m1-9-http-task-core",
+      "citation": "docs/units/M1-9.md#http-and-stream, completed, non-recurring Task went open to done, with empty next_occurrences"
+    }
+  },
+  "sse.event.taskcreated": {
+    "candidate": {
+      "scenario": "m1-9-http-task-core",
+      "citation": "docs/units/M1-9.md#http-and-stream, created, ordinary v1 TaskCreated and snapshot Version 1"
+    }
+  },
+  "sse.event.taskdeleted": {
+    "candidate": {
+      "scenario": "m1-9-http-task-core",
+      "citation": "docs/units/M1-9.md#http-and-stream, deleted, edge-free v1 TaskDeleted at Version 6 with bound tombstone time"
+    }
+  },
+  "sse.event.taskedited": {
+    "candidate": {
+      "scenario": "m1-9-http-task-core",
+      "citation": "docs/units/M1-9.md#http-and-stream, edited, ordinary TaskEdited snapshots at Versions 1 and 2"
+    }
+  },
+  "sse.event.taskreopened": {
+    "candidate": {
+      "scenario": "m1-9-http-task-core",
+      "citation": "docs/units/M1-9.md#http-and-stream, reopened, done to open at Version 4"
+    }
+  },
+  "sse.frame.operation": {
+    "candidate": {
+      "scenario": "m1-9-http-task-core",
+      "citation": "docs/units/M1-9.md#http-and-stream, created through deleted, event operation and a decimal id bound to each write receipt"
+    }
+  },
+  "sse.frame.ready": {
+    "candidate": {
+      "scenario": "m1-9-http-task-core",
+      "citation": "docs/units/M1-9.md#http-and-stream, ready, authenticated event ready with null data"
+    }
+  },
+  "sse.raw-task-version": {
+    "candidate": {
+      "scenario": "m1-9-http-task-core",
+      "citation": "docs/units/M1-9.md#http-and-stream, created through deleted, exact c15 Task and before/after snapshot fields; nested occurrence and replay paths are outside this capture"
+    }
+  },
+  "sse.scope.rejected-attempts": {
+    "candidate": {
+      "scenario": "m1-9-http-task-core",
+      "citation": "docs/units/M1-9.md#http-and-stream, stale-edit, completed and history, rejected Task Edit appears in History between committed operations and is skipped by the next stream read"
+    }
+  }
+}

@@ -1,0 +1,249 @@
+import { isDeepStrictEqual } from "node:util";
+import { Schema } from "effect";
+import {
+  bindsSelector,
+  isResponseStep,
+  matchesHttpOperation,
+} from "../src/oracle-operation.ts";
+import type { Scenario, ScenarioStep } from "../src/scenario.ts";
+import { JsonPointer, readPointer } from "../src/scenario-pointer.ts";
+import type { ScenarioResult } from "../src/scenario-runner.ts";
+
+type Witness = NonNullable<Scenario["differences"]>[number];
+type Location = {
+  readonly path: string;
+  readonly candidate?: Witness["candidate"];
+  readonly rewrite?: Witness["rewrite"];
+};
+type WitnessSpec = {
+  readonly appliesTo: (step: ScenarioStep) => boolean;
+  readonly locations: readonly Location[];
+  readonly droppedRoute?: {
+    readonly method: string;
+    readonly pathname: string;
+  };
+  readonly taskVersion?: TaskVersionSpec;
+};
+
+type TaskVersionSpec = {
+  readonly entityVersion: typeof JsonPointer.Type;
+  readonly rowVersion: typeof JsonPointer.Type;
+  readonly version: typeof JsonPointer.Type;
+  readonly statusPath: typeof JsonPointer.Type;
+  readonly status: number;
+};
+
+const pointer = Schema.decodeUnknownSync(JsonPointer);
+const missing = { kind: "missing" } as const;
+
+function taskVersionSpec(
+  appliesTo: WitnessSpec["appliesTo"],
+  task: string,
+  statusPath: "/status" | "/exitCode",
+  status: number,
+): WitnessSpec {
+  return {
+    appliesTo,
+    locations: [
+      {
+        path: `${task}/entity_version`,
+        candidate: { kind: "value", value: 1 },
+        rewrite: missing,
+      },
+      { path: `${task}/row_version`, rewrite: missing },
+      { path: `${task}/version`, candidate: missing },
+    ],
+    taskVersion: {
+      entityVersion: pointer(`${task}/entity_version`),
+      rowVersion: pointer(`${task}/row_version`),
+      version: pointer(`${task}/version`),
+      statusPath: pointer(statusPath),
+      status,
+    },
+  };
+}
+
+const taskList = ["profiles", null, "tasks"] as const;
+const taskDetail = [...taskList, null] as const;
+const taskVersionHttp = (
+  method: string,
+  path: readonly (string | null)[],
+  status: 200 | 409,
+  body = "/body",
+) =>
+  taskVersionSpec(
+    (step) => matchesHttpOperation(step, method, path),
+    body,
+    "/status",
+    status,
+  );
+
+const cliJsonCommand = Schema.decodeUnknownOption(
+  Schema.Struct({
+    argv: Schema.Array(Schema.NullOr(Schema.String)),
+    output: Schema.Literal("json"),
+  }),
+);
+const taskVersionCli = (
+  command: string,
+  status: 0 | 4,
+  path = "/output/value/task",
+) =>
+  taskVersionSpec(
+    (step) => {
+      if (
+        step.surface !== "cli" ||
+        bindsSelector(step, "/argv/0", "/output") ||
+        step.bindings?.some(({ inputPath }) => inputPath === "/argv")
+      )
+        return false;
+      const input = cliJsonCommand(step.input);
+      return input._tag === "Some" && input.value.argv[0] === command;
+    },
+    path,
+    "/exitCode",
+    status,
+  );
+
+const specs: ReadonlyMap<string, WitnessSpec> = new Map<string, WitnessSpec>([
+  [
+    "http.task-version.tasks-create.200.body",
+    taskVersionHttp("POST", taskList, 200),
+  ],
+  [
+    "http.task-version.tasks-show.200.body",
+    taskVersionHttp("GET", taskDetail, 200),
+  ],
+  [
+    "http.task-version.tasks-edit.200.body",
+    taskVersionHttp("PATCH", taskDetail, 200),
+  ],
+  [
+    "http.task-version.tasks-edit.409.latest",
+    taskVersionHttp("PATCH", taskDetail, 409, "/body/latest"),
+  ],
+  [
+    "http.task-version.tasks-transition.200.body",
+    taskVersionHttp("POST", [...taskDetail, "transition"], 200),
+  ],
+  [
+    "http.task-version.tasks-delete.200.body",
+    taskVersionHttp("DELETE", taskDetail, 200),
+  ],
+  ...["add", "show", "edit", "done", "reopen", "cancel", "rm"].map(
+    (command): [string, WitnessSpec] => [
+      `cli.task-version.${command}.task`,
+      taskVersionCli(command, 0),
+    ],
+  ),
+  [
+    "cli.task-error-version.edit.latest",
+    taskVersionCli("edit", 4, "/output/value/details/latest"),
+  ],
+  [
+    "http.health.contract-major",
+    {
+      appliesTo: (step) => matchesHttpOperation(step, "GET", ["health"]),
+      locations: [
+        {
+          path: "/body/contract_major",
+          candidate: { kind: "missing" },
+          rewrite: { kind: "value", value: 1 },
+        },
+      ],
+    },
+  ],
+  [
+    "http.header.contract-major",
+    {
+      appliesTo: isResponseStep,
+      locations: [
+        {
+          path: "/headers/x-todo-contract-major",
+          candidate: { kind: "missing" },
+          rewrite: { kind: "value", value: "1" },
+        },
+      ],
+    },
+  ],
+  [
+    "http.operation.local.nudge",
+    {
+      appliesTo: (step) =>
+        matchesHttpOperation(step, "POST", ["local", "nudge"], true),
+      droppedRoute: { method: "POST", pathname: "/local/nudge" },
+      locations: [
+        { path: "/status", rewrite: { kind: "value", value: 404 } },
+        { path: "/contentType" },
+        { path: "/body" },
+      ],
+    },
+  ],
+]);
+
+export function witnessSpecProblem(step: ScenarioStep, witness: Witness) {
+  const spec = specs.get(witness.row);
+  if (!spec) return "row has no witness spec";
+  const location = spec.locations.find(({ path }) => path === witness.path);
+  if (!location || !spec.appliesTo(step))
+    return "witness is outside the Ledger operation or pointer";
+  if (
+    (location.candidate &&
+      !isDeepStrictEqual(location.candidate, witness.candidate)) ||
+    (location.rewrite && !isDeepStrictEqual(location.rewrite, witness.rewrite))
+  )
+    return "witness differs from the Ledger's fixed literals";
+  return undefined;
+}
+
+const isProbe = Schema.is(
+  Schema.Struct({
+    kind: Schema.Literal("http-probe"),
+    method: Schema.String,
+    pathname: Schema.String,
+    declared: Schema.Boolean,
+    status: Schema.Number,
+  }),
+);
+
+export function witnessHasEvidence(
+  witness: Witness,
+  candidate: ScenarioResult,
+  rewrite: ScenarioResult,
+) {
+  const spec = specs.get(witness.row);
+  const version = spec?.taskVersion;
+  if (version) {
+    const left = candidate.steps.find(({ id }) => id === witness.step);
+    const right = rewrite.steps.find(({ id }) => id === witness.step);
+    if (!left || !right) return false;
+    const previous = readPointer(left.observed, version.rowVersion);
+    return (
+      readPointer(left.observed, version.statusPath) === version.status &&
+      readPointer(right.observed, version.statusPath) === version.status &&
+      readPointer(left.observed, version.entityVersion) === 1 &&
+      typeof previous === "number" &&
+      Number.isSafeInteger(previous) &&
+      previous > 0 &&
+      readPointer(left.observed, version.version) === undefined &&
+      readPointer(right.observed, version.entityVersion) === undefined &&
+      readPointer(right.observed, version.rowVersion) === undefined &&
+      previous === readPointer(right.observed, version.version)
+    );
+  }
+  const route = spec?.droppedRoute;
+  if (!route) return true;
+  const { method, pathname } = route;
+  function observed(run: ScenarioResult, declared: boolean) {
+    return run.evidence?.some(
+      ({ step, raw }) =>
+        step === witness.step &&
+        isProbe(raw) &&
+        raw.method === method &&
+        raw.pathname === pathname &&
+        raw.declared === declared &&
+        (declared || raw.status === 404),
+    );
+  }
+  return observed(candidate, true) && observed(rewrite, false);
+}

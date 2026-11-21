@@ -1,0 +1,68 @@
+{
+  "id": "m1-8-protected-sessions",
+  "normalize": [{ "step": "initialize", "path": "/output/value/generated_at" }],
+  "steps": [
+    {
+      "id": "health",
+      "surface": "http",
+      "input": { "kind": "request", "method": "GET", "path": "/health" },
+      "capture": ["/body/build"],
+      "expect": [
+        { "path": "/status", "value": 200 },
+        { "path": "/body/service", "value": "todo-server" }
+      ]
+    },
+    {
+      "id": "version",
+      "surface": "cli",
+      "input": { "argv": ["--version"], "output": "bytes" },
+      "expect": [
+        { "path": "/exitCode", "value": 0 },
+        { "path": "/output/stdout/encoding", "value": "utf8" },
+        {
+          "path": "/output/stdout/data",
+          "bytes": [
+            "todo 0.1.0 build=",
+            { "step": "health", "path": "/body/build" },
+            " contract=4c932cfc8b3dea7c53565e421b9f0c583c3b43e064d69b6034b76cfdde5cc0bc\n"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "initialize",
+      "surface": "cli",
+      "input": {
+        "argv": [
+          "init",
+          "--profile",
+          "oracle-fixture",
+          "--password-stdin",
+          "--format",
+          "json"
+        ],
+        "stdin": "oracle-fixture-only-passphrase\n",
+        "output": "json"
+      },
+      "expect": [
+        { "path": "/exitCode", "value": 0 },
+        { "path": "/output/value/status", "value": "initialized" }
+      ]
+    },
+    {
+      "id": "stream-refusal",
+      "surface": "sse",
+      "input": {
+        "kind": "open",
+        "stream": "fixture",
+        "path": "/profiles/oracle-fixture/events"
+      },
+      "expect": [
+        { "path": "/kind", "value": "response" },
+        { "path": "/status", "value": 401 },
+        { "path": "/body/_tag", "value": "Unauthorized" },
+        { "path": "/body/exit_code", "value": 3 }
+      ]
+    }
+  ]
+}

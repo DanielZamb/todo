@@ -1,0 +1,140 @@
+{
+  "id": "candidate15-http",
+  "steps": [
+    {
+      "id": "openapi",
+      "surface": "http",
+      "input": {
+        "kind": "openapi"
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/headers",
+          "value": {}
+        },
+        {
+          "path": "/operations",
+          "value": [
+            "DELETE /auth/session",
+            "DELETE /auth/tokens/{name}",
+            "DELETE /profiles/{profile}",
+            "DELETE /profiles/{profile}/tasks/{task}",
+            "GET /auth/tokens",
+            "GET /diagnostics",
+            "GET /diagnostics/profiler/compare",
+            "GET /diagnostics/profiler/runs",
+            "GET /diagnostics/profiler/runs/{run}",
+            "GET /diagnostics/profiler/runs/{run}/export",
+            "GET /health",
+            "GET /profiles",
+            "GET /profiles/{profile}/catalog",
+            "GET /profiles/{profile}/events",
+            "GET /profiles/{profile}/projects",
+            "GET /profiles/{profile}/tags",
+            "GET /profiles/{profile}/tasks",
+            "GET /profiles/{profile}/tasks/{task}",
+            "GET /profiles/{profile}/tasks/{task}/attachments/{attachment}/image",
+            "GET /profiles/{profile}/tasks/{task}/graph",
+            "GET /profiles/{profile}/tasks/{task}/history",
+            "GET /profiles/{profile}/views/{view}",
+            "GET /snapshots",
+            "GET /snapshots/{snapshot}",
+            "GET /tasks/lookup",
+            "PATCH /profiles/{profile}/tasks/{task}",
+            "PATCH /profiles/{profile}/tasks/{task}/series",
+            "POST /auth/sessions",
+            "POST /auth/tokens",
+            "POST /diagnostics/profiler/ingest",
+            "POST /local/commands",
+            "POST /local/database-proof",
+            "POST /local/nudge",
+            "POST /profiles/{profile}/attachments/batch",
+            "POST /profiles/{profile}/batch-edit",
+            "POST /profiles/{profile}/dependencies/batch",
+            "POST /profiles/{profile}/import",
+            "POST /profiles/{profile}/quick-add/parse",
+            "POST /profiles/{profile}/series",
+            "POST /profiles/{profile}/tasks",
+            "POST /profiles/{profile}/tasks/{task}/attachments",
+            "POST /profiles/{profile}/tasks/{task}/attachments/detach",
+            "POST /profiles/{profile}/tasks/{task}/attachments/label",
+            "POST /profiles/{profile}/tasks/{task}/attachments/upload",
+            "POST /profiles/{profile}/tasks/{task}/copy",
+            "POST /profiles/{profile}/tasks/{task}/dependencies",
+            "POST /profiles/{profile}/tasks/{task}/dependencies/remove",
+            "POST /profiles/{profile}/tasks/{task}/move",
+            "POST /profiles/{profile}/tasks/{task}/revert",
+            "POST /profiles/{profile}/tasks/{task}/skip",
+            "POST /profiles/{profile}/tasks/{task}/transition",
+            "POST /snapshots",
+            "POST /snapshots/prune",
+            "POST /snapshots/{snapshot}/restore"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "health",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "GET",
+        "path": "/health"
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/service",
+          "value": "todo-server"
+        },
+        {
+          "path": "/body/contract",
+          "value": "4c932cfc8b3dea7c53565e421b9f0c583c3b43e064d69b6034b76cfdde5cc0bc"
+        }
+      ]
+    },
+    {
+      "id": "task-unauthorized",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "GET",
+        "path": "/profiles/fixture/tasks/example"
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 401
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/_tag",
+          "value": "Unauthorized"
+        },
+        {
+          "path": "/body/exit_code",
+          "value": 3
+        }
+      ]
+    }
+  ],
+  "normalize": []
+}

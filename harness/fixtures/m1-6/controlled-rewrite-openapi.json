@@ -1,0 +1,218 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Controlled rewrite SSE publication fixture",
+    "version": "1"
+  },
+  "paths": {
+    "/profiles/{profile}/events": {
+      "get": {
+        "operationId": "changes.stream",
+        "responses": {
+          "200": {
+            "description": "Stream",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "event": {
+                          "type": "string",
+                          "enum": ["operation"]
+                        },
+                        "data": {
+                          "type": "string",
+                          "contentMediaType": "application/json",
+                          "contentSchema": {
+                            "type": "object",
+                            "properties": {
+                              "seq": {
+                                "type": "integer",
+                                "minimum": 1
+                              },
+                              "outcome": {
+                                "type": "string",
+                                "enum": ["committed"]
+                              },
+                              "event": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["TaskCreated"]
+                                  },
+                                  "title": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": ["kind", "title"],
+                                "additionalProperties": false
+                              }
+                            },
+                            "required": ["seq", "outcome", "event"],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": ["id", "event", "data"],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "event": {
+                          "type": "string",
+                          "enum": ["ready"]
+                        },
+                        "data": {
+                          "type": "string",
+                          "contentMediaType": "application/json",
+                          "contentSchema": {
+                            "type": "null"
+                          }
+                        }
+                      },
+                      "required": ["event", "data"],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "event": {
+                          "type": "string",
+                          "enum": ["reload"]
+                        },
+                        "data": {
+                          "type": "string",
+                          "contentMediaType": "application/json",
+                          "contentSchema": {
+                            "type": "object",
+                            "properties": {
+                              "generation": {
+                                "type": "string"
+                              },
+                              "seq": {
+                                "type": "integer",
+                                "minimum": 0
+                              }
+                            },
+                            "required": ["generation", "seq"],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": ["event", "data"],
+                      "additionalProperties": false
+                    }
+                  ]
+                },
+                "x-effect-stream": {
+                  "encoding": "sse",
+                  "failureEvent": "effect/http-api/stream/failure",
+                  "causeSchema": {
+                    "$ref": "#/components/schemas/RewriteFixtureStreamFailureCause"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "cache-control": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "enum": ["no-store"]
+                }
+              },
+              "x-todo-contract-major": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "enum": ["1"]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "_tag": {
+                      "type": "string",
+                      "enum": ["Unauthorized"]
+                    },
+                    "exit_code": {
+                      "type": "integer",
+                      "const": 3
+                    }
+                  },
+                  "required": ["_tag", "exit_code"],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "headers": {
+              "x-todo-contract-major": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "enum": ["1"]
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "RewriteFixtureStreamFailureCause": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "_tag": {
+              "type": "string",
+              "enum": ["Fail"]
+            },
+            "error": {
+              "$ref": "#/components/schemas/FixtureTerminalUnauthorized"
+            }
+          },
+          "required": ["_tag", "error"],
+          "additionalProperties": false
+        }
+      },
+      "FixtureTerminalUnauthorized": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": ["Unauthorized"]
+          },
+          "exit_code": {
+            "type": "integer",
+            "const": 3
+          },
+          "message": {
+            "type": "string"
+          },
+          "exit_meaning": {
+            "type": "string",
+            "enum": ["not found or auth missing"]
+          }
+        },
+        "required": ["_tag", "exit_code", "message", "exit_meaning"],
+        "additionalProperties": false
+      }
+    }
+  }
+}

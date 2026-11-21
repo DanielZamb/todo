@@ -1,6 +1,6 @@
 # Possible improvements
 
-Every time an agent hits an error using the `todo` CLI, or has to use Python or Bash to make up for something it lacks, it adds an entry here (owner, 2026-11-21). The rewrite reads this file when designing each CLI and client-core capability.
+An agent adds an entry here when it encounters an unexpected `todo` CLI error or uses Python or Bash to make up for a missing CLI capability (owner, 2026-11-21). Expected refusals and their replays belong in the test evidence. The rewrite reads this file when designing each CLI and client-core capability.
 
 Each entry: date, what was being done, what happened (command and exit code or the workaround), and what would fix it. Mark the ones caused by the agent's own mistake as such: they point at discoverability.
 
@@ -26,3 +26,14 @@ Each entry: date, what was being done, what happened (command and exit code or t
 ## 2026-11-21, assigning the first platform Tasks
 
 The platform list and its `--ready` variant both exited 0. To send the worker briefs, L2 used `jq` in the shell to select each Task's external id, full id, title and row Version from `.tasks[]`. Candidate 15's `list` help declares filters and output formats but offers no field selection. The `--fields` option proposed in entry 6 would let a coordinator obtain these columns directly.
+
+SURFACES used the same field projection with `jq` on its `todo list --tag surfaces` and `--ready` results in Profile `rewrite`. Both commands exited 0.
+
+## 2026-11-21, M1-2 scratch credential isolation
+
+13. **Intentional negative case.** Candidate 15 `todo whoami --format json` in the second scratch HOME, before login, returned exit 3 while the first scratch HOME already had a Session. This is the documented refusal and needs no product fix. The initial smoke assertion guessed the JSON nesting incorrectly. The reruns, including the sandboxed HTTP smoke, confirmed the top-level `code: auth_required`.
+L2 reproduced the same exit 3 and top-level `auth_required` during the independent source-build smoke.
+
+## 2026-11-21, M1-1 compiled Ledger discovery
+
+14. **Mutually exclusive routing flags at 04:04 -05.** Candidate 15 ran `todo --direct --require-server --format json list` and returned exit 2 with `invalid_args` on stdout and empty stderr, as ADR-0017 requires. Test note `replayed as an intentional negative case; not friction`.
