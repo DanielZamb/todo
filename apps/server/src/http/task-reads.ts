@@ -67,22 +67,20 @@ export function taskReadHandlers(authority: Authority, spans: HttpSpans) {
   };
 }
 
-export const historyHandlers = (authority: Authority, spans: HttpSpans) =>
-  HttpApiBuilder.group(TodoApi, "reads", (handlers) =>
-    handlers.handle("history", ({ params }) =>
-      Effect.gen(function* () {
-        const credential = yield* BearerCredential;
-        const read = yield* storage(() =>
-          authority.taskHistory(
-            { credential, profile: params.profile },
-            params.task,
-          ),
-        );
-        if (read.kind === "auth_refused")
-          return yield* Effect.fail(accessError(read));
-        if (read.kind === "profile_deleted")
-          return yield* Effect.fail(missingProfile());
-        return read.kind === "profile_absent" ? [] : read.value;
-      }).pipe(spans.encode(Schema.Array(OpLogEntry))),
-    ),
+export const historyHandler = (authority: Authority, spans: HttpSpans) =>
+  HttpApiBuilder.handler(TodoApi, "reads", "history", ({ params }) =>
+    Effect.gen(function* () {
+      const credential = yield* BearerCredential;
+      const read = yield* storage(() =>
+        authority.taskHistory(
+          { credential, profile: params.profile },
+          params.task,
+        ),
+      );
+      if (read.kind === "auth_refused")
+        return yield* Effect.fail(accessError(read));
+      if (read.kind === "profile_deleted")
+        return yield* Effect.fail(missingProfile());
+      return read.kind === "profile_absent" ? [] : read.value;
+    }).pipe(spans.encode(Schema.Array(OpLogEntry))),
   );

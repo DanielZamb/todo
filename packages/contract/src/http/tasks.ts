@@ -29,6 +29,7 @@ import {
   RequestDecoding,
   ValidationHistory,
 } from "./middleware.ts";
+import { listProfiles } from "./profiles.ts";
 
 const profile = { profile: ProfileId };
 const target = { ...profile, task: TaskId };
@@ -117,5 +118,6 @@ export const Reads = HttpApiGroup.make("reads")
       success: Schema.Array(OpLogEntry),
       error: scopedErrors,
     }).middleware(RequestDecoding),
+    listProfiles,
   )
   .middleware(Authorization);
