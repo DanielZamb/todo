@@ -46,5 +46,17 @@
       "scenario": "ledger-c15-discovery",
       "citation": "docs/units/M1-1.md#compiled-candidate-15, served-openapi"
     }
+  },
+  "http.planning-clock.early-years": {
+    "candidate": {
+      "scenario": "candidate-calendar-early-clock",
+      "citation": "docs/units/M1-1.md#calendar-edge-probes, raw Catalog HTTP 500 for both UTC clocks"
+    }
+  },
+  "http.task-time.calendar-edges": {
+    "candidate": {
+      "scenario": "candidate-calendar-task-dates",
+      "citation": "docs/units/M1-1.md#calendar-edge-probes, modern-catalog Overdue membership by bound Task ID"
+    }
   }
 }
