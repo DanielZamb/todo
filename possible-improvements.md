@@ -75,3 +75,7 @@ The scratch candidate 15 probe repeated the second-Profile `todo init --profile 
 ## 2026-11-21, closing M5-2 in the plan
 
 22. **A mutation given a Task id prefix returns not_found.** `todo done f2455697 --expected-version 5` returned `not_found`, exit 3. I passed the lookup prefix to a mutation. The diagnostic identified the full Task ID requirement. Repeating `done` with the ID from `todo list --prefix f2455697` succeeded at Version 6.
+
+## 2026-11-21, M5-4 scratch candidate recurrence comparison
+
+23. **A scratch CLI edit requires a stored Session.** At 16:53 -05, `todo edit <full id> --expected-version 1 --title 'Attach via CLI' --recurrence '<daily rule JSON>' --profile rw-m54-date --format json` exited 3 with `auth_required` and `run todo login`. I signed in through HTTP, which supplied a bearer to the HTTP caller but left the CLI credential profile empty. The fixture must run `todo login --password-stdin` before the CLI edit.

@@ -23,8 +23,8 @@ import {
   type DependencyOperation,
   type HttpSpans,
   noteDependencyFault,
-  noteDependencyOperation,
-  noteExpectedDependencyRefusal,
+  noteExpectedRefusal,
+  noteTaskOperation,
 } from "./tracing.ts";
 
 const instant = () =>
@@ -183,7 +183,7 @@ function singleRefusal(result: AuthorizedAppendResult, add: boolean) {
     if (result.kind === "profile_deleted")
       return yield* Effect.fail(missingProfile());
     if (result.kind === "profile_absent") {
-      noteExpectedDependencyRefusal();
+      noteExpectedRefusal();
       return yield* Effect.fail(storageFailure());
     }
     if (result.kind === "Conflict" && result.latest)
@@ -251,7 +251,7 @@ export function dependencyWriteHandlers({
     payload: DependRequest,
   ) {
     return Effect.gen(function* () {
-      noteDependencyOperation(operation);
+      noteTaskOperation(operation);
       const credential = yield* BearerCredential;
       return yield* Effect.tryPromise({
         try: () =>
@@ -284,7 +284,7 @@ export function dependencyWriteHandlers({
   const batchResponse = spans.encode(BatchEdgeReport);
   function batch(profile: ProfileId, input: BatchEdgeRequest) {
     return Effect.gen(function* () {
-      noteDependencyOperation("tasks.batchDepend");
+      noteTaskOperation("tasks.batchDepend");
       const credential = yield* BearerCredential;
       const result = yield* Effect.tryPromise({
         try: () =>
@@ -302,7 +302,7 @@ export function dependencyWriteHandlers({
         case "profile_deleted":
           return yield* Effect.fail(missingProfile());
         case "profile_absent": {
-          noteExpectedDependencyRefusal();
+          noteExpectedRefusal();
           const generated_at = instant();
           return batchBody(
             generated_at,

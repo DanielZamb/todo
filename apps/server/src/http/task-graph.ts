@@ -5,12 +5,12 @@ import { type Authority, materializeTaskGraph } from "@todo/store";
 import { Effect, Schema } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 import { accessError, missingProfile, missingTask, storage } from "./errors.ts";
-import { type HttpSpans, noteDependencyOperation } from "./tracing.ts";
+import { type HttpSpans, noteTaskOperation } from "./tracing.ts";
 
 export const graphHandler = (authority: Authority, spans: HttpSpans) =>
   HttpApiBuilder.handler(TodoApi, "tasks", "graph", ({ params }) =>
     Effect.gen(function* () {
-      noteDependencyOperation("tasks.graph");
+      noteTaskOperation("tasks.graph");
       const credential = yield* BearerCredential;
       const generated_at = Schema.decodeUnknownSync(Instant)(
         new Date().toISOString(),

@@ -6,18 +6,20 @@ import { taskMetadataSchema } from "./0004.ts";
 import { taskHistorySchema } from "./0005.ts";
 import { authoritySchema } from "./0006.ts";
 import { profileDeletionIndex } from "./0007.ts";
+import { migrateSeries } from "./0008.ts";
 
-const currentVersion = 7;
+const currentVersion = 8;
 const applicationId = 0x544f444f; // TODO
 
 export function pendingMigration(
   writer: Database,
-): 0 | 1 | 2 | 3 | 4 | 5 | 6 | undefined {
+): 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | undefined {
   const version = writer
     .query<{ user_version: number }, []>("PRAGMA user_version")
     .get()?.user_version;
   if (
     version !== currentVersion &&
+    version !== 7 &&
     version !== 6 &&
     version !== 5 &&
     version !== 4 &&
@@ -47,7 +49,10 @@ export function pendingMigration(
   return 0;
 }
 
-export function migrate(writer: Database, previous: 0 | 1 | 2 | 3 | 4 | 5 | 6) {
+export function migrate(
+  writer: Database,
+  previous: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7,
+) {
   writer.exec("BEGIN IMMEDIATE");
   try {
     if (previous === 0) {
@@ -59,7 +64,8 @@ export function migrate(writer: Database, previous: 0 | 1 | 2 | 3 | 4 | 5 | 6) {
     if (previous < 4) writer.exec(taskMetadataSchema);
     if (previous < 5) writer.exec(taskHistorySchema);
     if (previous < 6) writer.exec(authoritySchema);
-    writer.exec(profileDeletionIndex);
+    if (previous < 7) writer.exec(profileDeletionIndex);
+    migrateSeries(writer);
     writer.exec(`PRAGMA user_version = ${currentVersion}`);
     writer.exec("COMMIT");
   } finally {

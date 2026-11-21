@@ -2,22 +2,27 @@ import {
   checkTaskStatusChange,
   type Instant,
   type ProfileId,
+  type SkipOccurrenceCommand,
   TaskGraph,
   type TaskMutationWitness,
   type TaskStatus,
   type TransitionTaskCommand,
 } from "@todo/domain";
+import { seriesForTask } from "../projection/series.ts";
 import { readTaskNeighborhood } from "../projection/task-neighborhood.ts";
-import { readVisibleTask } from "../projection/tasks.ts";
+import { readTask, readVisibleTask } from "../projection/tasks.ts";
 import type { ReadLease } from "../sqlite/transactions.ts";
-import { decodeTransition } from "./command.ts";
+import { decodeSkipOccurrence, decodeTransition } from "./command.ts";
 import {
   missingTaskRefusal,
+  type TransitionEvent,
+  taskAttempt,
   taskTransitioned,
   transitionEvents,
 } from "./facts.ts";
 import type { AppendObservations } from "./observations.ts";
 import type { TaskResolution } from "./resolve.ts";
+import { seriesSuccessor } from "./resolve-series.ts";
 import { advanceTask } from "./task-version.ts";
 
 const statusByAction = {
@@ -32,31 +37,48 @@ export type TransitionDecision =
       readonly kind: "refused";
       readonly reason: TaskMutationWitness["code"];
       readonly witness: TaskMutationWitness;
+      readonly received?: TransitionEvent;
     };
 
 export function resolveTransition(
   reader: ReadLease,
   profile: ProfileId,
   occurredAt: Instant,
-  command: TransitionTaskCommand,
+  command: TransitionTaskCommand | SkipOccurrenceCommand,
   spans: AppendObservations,
 ): TransitionDecision {
-  const parsed = decodeTransition(command);
+  const skip = command.kind === "SkipOccurrence";
+  const parsed = skip
+    ? decodeSkipOccurrence(command)
+    : decodeTransition(command);
   if (parsed._tag === "None") return { kind: "refused", reason: "validation" };
 
-  const { id, action, expectedVersion } = parsed.value;
-  const before = readVisibleTask(reader, profile, id);
-  if (!before)
-    return missingTaskRefusal(transitionEvents[action], id, occurredAt);
+  const { id, expectedVersion } = parsed.value;
+  const action = "action" in parsed.value ? parsed.value.action : "cancel";
+  const eventKind = transitionEvents[action];
+  const before = (skip ? readTask : readVisibleTask)(reader, profile, id);
+  if (!before) return missingTaskRefusal(eventKind, id, occurredAt);
+  const attempt = taskAttempt(eventKind, id, occurredAt);
   if (before.version !== expectedVersion)
-    return { kind: "refused", reason: "conflict" };
+    return {
+      kind: "refused",
+      reason: "conflict",
+      ...(skip ? { received: attempt } : {}),
+    };
+
+  const series = action === "reopen" ? null : seriesForTask(reader, before);
+  if (
+    skip &&
+    (!series || series.deleted_at !== null || before.deleted_at !== null)
+  )
+    return { kind: "refused", reason: "validation", received: attempt };
 
   if (action === "reopen") {
     if (before.status === "open")
       return { kind: "refused", reason: "validation" };
   } else if (
     (before.status !== "open" && before.status !== "snoozed") ||
-    before.occurrence !== null
+    (before.occurrence !== null && !series)
   ) {
     return { kind: "refused", reason: "validation" };
   }
@@ -66,6 +88,13 @@ export function resolveTransition(
     status: statusByAction[action],
     completed_at: action === "complete" ? occurredAt : null,
   };
+
+  const successor =
+    series?.deleted_at === null
+      ? seriesSuccessor(reader, before, series, occurredAt)
+      : undefined;
+  if (successor?.kind === "refused") return successor;
+  const event = taskTransitioned(eventKind, before, task, successor?.tasks);
 
   if (action !== "cancel") {
     const refusal = spans.phase(
@@ -86,6 +115,7 @@ export function resolveTransition(
         kind: "refused",
         reason: refusal.code,
         witness: { ...refusal, generated_at: occurredAt },
+        ...(series ? { received: event } : {}),
       };
     }
   }
@@ -94,6 +124,6 @@ export function resolveTransition(
     kind: "accepted",
     before,
     task,
-    event: taskTransitioned(transitionEvents[action], before, task),
+    event,
   };
 }
