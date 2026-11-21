@@ -21,6 +21,7 @@ import {
   httpTaskPaths,
   object,
   operations,
+  serverCliFacts,
   slug,
   versionId,
 } from "./source-facts.ts";
@@ -164,6 +165,7 @@ function expectedFacts(read: Read, doc: Json, schemas?: Json): Fact[] {
   return [
     ...operationFacts(doc),
     ...flagFacts(decodeJson(read(helpFixture))),
+    ...serverCliFacts(read("apps/server/src/main.ts")),
     ...streamFacts(doc, read(`${domain}events.ts`)),
     ...errorFacts(read),
     ...httpTaskPaths(doc)
@@ -189,6 +191,7 @@ function actualFacts(
     "http.operation.",
     "cli.command.",
     "cli.flag.",
+    "cli.server.",
     "cli.error.",
     "sse.event.",
     "sse.frame.",

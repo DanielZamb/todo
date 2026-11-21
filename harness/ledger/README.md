@@ -10,12 +10,17 @@ Run these commands from the repository root.
 pnpm exec bun harness/ledger/query.ts counts
 pnpm exec bun harness/ledger/query.ts list http.operation.local.
 pnpm exec bun harness/ledger/query.ts list cli.flag.diagnostics-compare.
+pnpm exec bun harness/ledger/query.ts list cli.server.
 pnpm exec bun harness/ledger/query.ts show sse.event.taskcreated
 ```
 
 Use `list` without a prefix to export the expanded Ledger as JSON. Each entry has a stable `id`, `surface`, candidate `source` in `path:line` form, intended `scenario` id, candidate behavior and concrete `expect` text. To look up a particular CLI flag, use its command path. For example, `cli.flag.diagnostics-compare.short-h` is the `-h` spelling on the nested `diagnostics compare` command. Each of the 1,041 accepted command/flag pairs has a row.
 
 Freeze ids when moving data or changing a proof. TSV sheets are in [data](data). The user-facing text in `candidate` and `expect` describes inputs, outputs and edge cases. The audit keys on the source-derived operation, command/flag, exit code, frame, event or path at the start of `candidate`. Those facts can be copied and compared independently of the explanatory text.
+
+### Server executable
+
+The six `cli.server.` rows cover the separate `todo-server` executable. The 59 command records and 1,041 flag pairs count `todo` only. M6-7 owns the lifecycle proof for the server executable and the five related [Swift recommendations](mac-only.md). Use a fake launchctl with a scratch HOME. Candidate 15's executable hardcodes `/bin/launchctl`, so use the lifecycle module's injected runner for that part of the candidate proof and record the executable's argv dispatch from source. A replacement on PATH cannot intercept it.
 
 ## Read policy and proof
 
@@ -44,7 +49,7 @@ The source audit reads Git objects at the pinned commit with `git show`. It does
 pnpm exec bun harness/ledger/source-audit.ts "$C15_SOURCE_REPO"
 ```
 
-The report has sorted `missing`, `extra`, `altered` and `duplicates`, plus missing or empty source anchors. It compares exact HTTP operation ids, paths and methods, all documented CLI command/flag pairs, CLI error codes and exits, authored and terminal SSE frame kinds, emitted nested event kinds and HTTP Task paths. The published CLI Task paths are also compared when you supply discovery captures. The renderer and Swift capabilities were traced in source. The audit checks their Ledger source anchors, while a source reviewer checks feature completeness. No app or fixture discovery marks a rewrite result green.
+The report has sorted `missing`, `extra`, `altered` and `duplicates`, plus missing or empty source anchors. It compares exact HTTP operation ids, paths and methods, all documented `todo` command/flag pairs, the separate `todo-server` forms, CLI error codes and exits, authored and terminal SSE frame kinds, emitted nested event kinds and HTTP Task paths. The published CLI Task paths are also compared when you supply discovery captures. The renderer and Swift capabilities were traced in source. The audit checks their Ledger source anchors, while a source reviewer checks feature completeness. No app or fixture discovery marks a rewrite result green.
 
 To produce new discovery captures, use the retained verified candidate 15 binary directory and a scratch HOME and TMPDIR under the Darwin user temp folder. Keep the artifacts under your own ignored `.scratch/evidence`. The harness runs the isolation controls, opens two independent sessions with ephemeral ports, and closes its own process groups. The second session captures each safe help invocation and published schema. `reset-passphrase` is inventoried from source and its published schema. The harness skips its command invocation.
 
@@ -60,3 +65,7 @@ sh scripts/disk-guard.sh batch
 ### Read Version paths
 
 A path in a Task Version row uses `[]` to describe array members. It is a source inventory path. In a Scenario, use exact JSON Pointers with a fixed array index. A live proof asserts an edited Task's `version: 2` and advances it with `--expected-version 2`. It checks absence of the old live fields at the exact path. Raw History and SSE event snapshots keep the event codec, including the then-current `row_version` and `entity_version: 1`. Schema evidence describes a declared branch. For example, the candidate's create Conflict can return `latest: null`, and its schema also advertises a nonnull Task. The approved proof for the nonnull branch checks document narrowing. The live parity proof checks 409 and literal null. See the `where the single Version applies` and `error responses declared but unreachable` headings in the decisions log.
+
+### Read deleted Tasks
+
+A Delete Patch removes the Task from the synced view. For Task Restore by Revert of a recoverable Delete, Purge, or any deleted listing, use a separate authorized HTTP read for the deleted Task data. Send commands through client-core and the server. Snapshot Restore replaces the database and starts a new Generation. Bootstrap still excludes Tasks that remain deleted in the restored state. Verify those Tasks through a separate authorized HTTP read. Raw History keeps its existing proof. See `M3-1 Patch wire review` in decisions.md.

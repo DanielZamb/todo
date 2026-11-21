@@ -11,7 +11,23 @@ import {
   cliTaskPaths,
   helpFlags,
   httpTaskPaths,
+  serverCliFacts,
 } from "../ledger/source-facts.ts";
+
+const serverDispatch = `
+  if (command === "--version" && process.argv.length === 3) {
+    process.stdout.write(identification);
+    return;
+  }
+  if (
+    command !== undefined &&
+    !["install", "uninstall", "status"].includes(command)
+  )
+    return yield* Effect.fail(
+      new Error("Usage: todo-server [install|uninstall|status]"),
+    );
+  yield* Layer.launch(serverLayer(configuration));
+`;
 
 const tsv = (policy = "parity", ruling = "") =>
   [
@@ -156,6 +172,61 @@ describe("Capability Ledger", () => {
 });
 
 describe("Capability source audit", () => {
+  it("extracts the three lifecycle verbs and the standalone server metadata flag", () => {
+    const facts = serverCliFacts(serverDispatch);
+    expect(facts).toEqual([
+      { id: "cli.server.serve", value: "todo-server" },
+      { id: "cli.server.version", value: "todo-server --version" },
+      { id: "cli.server.install", value: "todo-server install" },
+      { id: "cli.server.uninstall", value: "todo-server uninstall" },
+      { id: "cli.server.status", value: "todo-server status" },
+      {
+        id: "cli.server.usage",
+        value: "Usage: todo-server [install|uninstall|status]",
+      },
+    ]);
+    const tracked = queryLedger()
+      .filter(({ id }) => id.startsWith("cli.server."))
+      .map(({ id, candidate }) => ({
+        id,
+        value: candidate.split(" | ")[0] ?? "",
+      }));
+    expect(auditClean(auditFacts(facts, tracked))).toBe(true);
+    expect(
+      auditFacts(
+        serverCliFacts(
+          serverDispatch
+            .replace('"uninstall", "status"', '"uninstall", "repair"')
+            .replace('"--version"', '"--build"'),
+        ),
+        tracked,
+      ),
+    ).toEqual({
+      missing: ["cli.server.repair"],
+      extra: ["cli.server.status"],
+      altered: [
+        {
+          id: "cli.server.version",
+          expected: "todo-server --build",
+          actual: "todo-server --version",
+        },
+      ],
+      duplicates: { expected: [], actual: [] },
+    });
+  });
+
+  it("refuses to infer a server interface when its dispatch evidence is absent", () => {
+    for (const marker of [
+      "command !== undefined &&",
+      " && process.argv.length === 3",
+      "return;",
+      "Usage: todo-server",
+      "Layer.launch(",
+    ])
+      expect(() => serverCliFacts(serverDispatch.replace(marker, ""))).toThrow(
+        "Unrecognized candidate 15 todo-server argv dispatch",
+      );
+  });
   it("reports missing, extra, duplicate and altered capabilities including an error code and SSE kind", () => {
     const exit = {
       id: "cli.error.occ_conflict",

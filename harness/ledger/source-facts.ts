@@ -53,6 +53,30 @@ export function flagFacts(fixture: Json): Fact[] {
   );
 }
 
+export function serverCliFacts(source: string): Fact[] {
+  const verbList = source.match(
+    /command !== undefined\s*&&\s*!\[([^\]]+)\]\.includes\(command\)/u,
+  )?.[1];
+  const version = source.match(
+    /if \(command === "(--[a-z-]+)" && process\.argv\.length === 3\) \{\s*process\.stdout\.write\([^;]+\);\s*return;\s*\}/u,
+  )?.[1];
+  const usage = source.match(/new Error\("(Usage: todo-server [^"]+)"\)/u)?.[1];
+  if (!verbList || !version || !usage || !source.includes("Layer.launch("))
+    throw new Error("Unrecognized candidate 15 todo-server argv dispatch");
+  const verbs = Schema.decodeUnknownSync(
+    Schema.fromJsonString(Schema.Array(Schema.String)),
+  )(`[${verbList}]`);
+  return [
+    { id: "cli.server.serve", value: "todo-server" },
+    { id: "cli.server.version", value: `todo-server ${version}` },
+    ...verbs.map((verb) => ({
+      id: `cli.server.${verb}`,
+      value: `todo-server ${verb}`,
+    })),
+    { id: "cli.server.usage", value: usage },
+  ];
+}
+
 export function helpFlags(text: string) {
   const flags = ["FLAGS", "GLOBAL FLAGS"].flatMap((name) => {
     const lines =
