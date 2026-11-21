@@ -151,6 +151,39 @@ export async function proveRecurrence({
 
     const flag = JSON.stringify(rule);
     const prefix = "/profiles/default";
+    const duplicate = [
+      "--depends-on",
+      "duplicate",
+      "--depends-on",
+      "duplicate",
+    ];
+    const missingTitle =
+      "Add a title. Dates, p1-p4, #tags and @project are not part of it.";
+    for (const [args, message] of [
+      [["p1", "--recurrence", flag, ...duplicate], missingTitle],
+      [["p1", "--recurrence", "{"], missingTitle],
+      [
+        ["File invoice", "--recurrence", flag, ...duplicate],
+        "--depends-on requires distinct nonempty Task ids, at most 13 and at most 200 characters each. Choose visible Tasks in this Profile and retry.",
+      ],
+    ] as const) {
+      const result = await invoke(proxied, ["add", "--parse", ...args]);
+      assert.deepEqual(
+        [
+          result.exitCode,
+          result.value.code,
+          result.value.message,
+          result.stderr,
+        ],
+        [2, "invalid_args", message, ""],
+      );
+      assert.deepEqual(
+        dispatched.splice(0).map(({ path }) => path),
+        [`${prefix}/quick-add/parse`],
+      );
+    }
+    assert.deepEqual((await run(["list"], database)).tasks, []);
+
     const literal = await run([
       "add",
       "Recurring invoice",

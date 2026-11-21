@@ -6,6 +6,8 @@ The CLI starts from `c5fe8dc5c207f1cb6785a0972c6a61f6b59a7f4c`. The base include
 
 Literal and parsed Add with a nonempty recurrence rule use `tasks.createSeries`. An omitted or empty recurrence flag uses `tasks.create`. The CLI checks the title-or-parse rule and parse text first. The existing preflight retains explicit field, Dependency, and Attachment checks. Explicit flags override the Quick add draft, and explicit Tags append to draft Tags.
 
+In independent review round 1, candidate 15 reported a missing title for `--parse p1` before checking the recurrence flag or duplicate Dependencies. The request-path proof build inherited the earlier deferral's preflight order and reported the recurrence or Dependency error first. Parsed Add now completes the Quick add read before it checks the write flags. The packaged test checks both mixed-invalid cases, plus valid parse text with duplicate Dependencies, and verifies that each has one Parse request and zero writes.
+
 Edit with an omitted recurrence flag uses `tasks.edit`, including on an Occurrence. Any explicit recurrence flag uses `tasks.setRecurrence` with the expected Version and the full edit patch. An empty argv element sends null, even as a repeated detach. A nonempty flag must decode as a rule. The server resolves the Series associated with the selected Task, including an existing tombstoned Series. This matches candidate 15's ordinary Edit. History uses the existing raw History read. Purge remains deferred. [CLI dispatch](../../apps/cli/src/task-writes.ts)
 
 A stale write returns the current Version. A lost response after dispatch returns `write_outcome_unknown`. A following authorized Show and History establish the outcome. The CLI dispatches the write once.

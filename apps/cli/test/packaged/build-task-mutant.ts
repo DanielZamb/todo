@@ -106,10 +106,10 @@ const rules = {
     "? prepare(await quickDraft(host, scope, source.payload))",
     "? (taskChanges(input), prepare(await quickDraft(host, scope, source.payload)))",
   ],
-  "quick-add-recurrence-preflight": [
+  "quick-add-recurrence-precedence": [
     "task-writes",
-    '              preflight();\n            return { kind: "parse", payload: parsed.value } as const;',
-    '              void 0;\n            return { kind: "parse", payload: parsed.value } as const;',
+    '            return { kind: "parse", payload: parsed.value } as const;',
+    '            if (Option.isSome(input.recurrence)) prepare({ title: "Fixture", due_at: null, scheduled_at: null, priority: "P3", tags: [], project: null });\n            return { kind: "parse", payload: parsed.value } as const;',
   ],
   "quick-add-422": [
     "task-writes",

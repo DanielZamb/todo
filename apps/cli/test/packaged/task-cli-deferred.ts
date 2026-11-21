@@ -56,22 +56,6 @@ export async function proveDeferred(
       ],
       [
         [
-          "add",
-          "--parse",
-          "Review",
-          "invoice",
-          "--recurrence",
-          recurrence,
-          "--depends-on",
-          "same",
-          "--depends-on",
-          "same",
-        ],
-        "invalid_args",
-        "--depends-on requires distinct nonempty Task ids, at most 13 and at most 200 characters each. Choose visible Tasks in this Profile and retry.",
-      ],
-      [
-        [
           "edit",
           "some-task",
           "--expected-version",
