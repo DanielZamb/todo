@@ -38,7 +38,11 @@ import {
   instantInput,
   type TaskCommand,
 } from "./command.ts";
-import type { DependencyError, TaskRefusalReason } from "./facts.ts";
+import type {
+  DependencyError,
+  StaleEditAttempt,
+  TaskRefusalReason,
+} from "./facts.ts";
 import { record } from "./log.ts";
 import { type AppendObserver, appendObservations } from "./observations.ts";
 import { Refusal } from "./rejection.ts";
@@ -287,6 +291,7 @@ async function commitTask(
         reason: TaskRefusalReason,
         witness?: DependencyError,
         message?: string,
+        staleEdit?: StaleEditAttempt,
       ) =>
         new Refusal(
           reason,
@@ -297,6 +302,7 @@ async function commitTask(
           witness,
           stale,
           message,
+          staleEdit,
         );
 
       const decision = spans.phase<
@@ -386,6 +392,7 @@ async function commitTask(
           decision.reason,
           witness,
           "message" in decision ? decision.message : undefined,
+          "staleEdit" in decision ? decision.staleEdit : undefined,
         );
       }
       if (decision.kind === "Unchanged" || decision.kind === "Preview")
