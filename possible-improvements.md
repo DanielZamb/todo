@@ -55,3 +55,7 @@ L2 reproduced the same exit 3 and top-level `auth_required` during the independe
 ## 2026-11-21, M5-1 scratch Catalog comparison
 
 The scratch candidate 15 probe repeated the second-Profile `todo init --profile foreign --password-stdin --format json` mistake from entry 15 at 13:58 -05. Both attempts exited 3. The second attempt still used `init` because the script edit missed its spacing. The corrected `login` invocation provisioned both additional Profiles and exited 0.
+
+## 2026-11-21, re-importing the plan after M5-5 split (L3 coordinator)
+
+19. **`todo import --close-missing` would cancel Tasks filed outside the plan file.** The L3 re-imports the plan with `--close-missing`. A worker had filed a P1 optimization Task with its own external id, `rw-opt-m51-catalog-latency`, through the CLI. The dry-run showed the import would cancel it, because the id was not in the plan file. The workaround was to import without `--close-missing`. Improvement: scope `--close-missing` to an external-id prefix, or to a Project.
