@@ -34,6 +34,18 @@ const operationInventory = {
     "tasks.create",
     "200,400,401,403,404,409,422,500",
   ],
+  "POST /profiles/{profile}/series": [
+    "tasks.createSeries",
+    "200,400,401,403,404,409,422,500",
+  ],
+  "PATCH /profiles/{profile}/tasks/{task}/series": [
+    "tasks.editSeries",
+    "200,400,401,403,404,409,422,500",
+  ],
+  "POST /profiles/{profile}/tasks/{task}/skip": [
+    "tasks.skipOccurrence",
+    "200,400,401,403,404,409,422,500",
+  ],
   "PATCH /profiles/{profile}/tasks/{task}": [
     "tasks.edit",
     "200,400,401,403,404,409,422,500",
@@ -102,18 +114,22 @@ const operations = Object.entries(document.paths).flatMap(([path, methods]) =>
 
 it("pins the published OpenAPI bytes and contract ID", () => {
   const generated = `${JSON.stringify(OpenApi.fromApi(TodoApi), null, 2)}\n`;
-  expect(Buffer.byteLength(generated)).toBe(1_456_098);
+  expect(Buffer.byteLength(generated)).toBe(1_511_666);
   expect(createHash("sha256").update(generated).digest("hex")).toBe(
-    "e4970299b5bc2fe8d542ccfb69ac94ee25816a368ba9cbfebbe296253c631e20",
+    "556443b4375bb8cbaeb0a93c3187b77d08ca9908d634db4ee9cb314b38eb7a4d",
   );
   expect(CONTRACT_ID).toBe(
-    "57f8acea7191a61a5297644ae05a784551b594bf28cbeba552d26e9aa65d083d",
+    "2572c4d0d9d45030a33f9827fa0bc74deb6db427c9362f87ac9f2209cc3b30d0",
   );
 });
 
-it("preserves the definitions of the 24 preceding operations and their shared components", () => {
-  const { "/profiles/{profile}/quick-add/parse": _quickAdd, ...paths } =
-    document.paths;
+it("preserves the definitions of the 25 preceding operations and their shared components", () => {
+  const {
+    "/profiles/{profile}/series": _createSeries,
+    "/profiles/{profile}/tasks/{task}/series": _editSeries,
+    "/profiles/{profile}/tasks/{task}/skip": _skipOccurrence,
+    ...paths
+  } = document.paths;
   const sorted = (record: Record<string, unknown>) =>
     Object.entries(record).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
   const definitions = JSON.stringify([
@@ -121,7 +137,7 @@ it("preserves the definitions of the 24 preceding operations and their shared co
     sorted(document.components.schemas),
   ]);
   expect(createHash("sha256").update(definitions).digest("hex")).toBe(
-    "5baa3f0a5cd45361568230a7e3098b17348ab5f748dbf243a32114d147254f83",
+    "85df4a8de509857c0b1c73dbe5b53ab0c2ddd76b8e45b2384006b5a581daff1f",
   );
 });
 

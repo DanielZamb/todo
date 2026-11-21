@@ -4,6 +4,8 @@ import type {
   DependencyRefusal,
   EditTaskCommand,
   Instant,
+  Occurrence,
+  Series,
   Task,
   TaskId,
   TaskInputRefusal,
@@ -18,6 +20,8 @@ function storedTask({ version, ...task }: Task) {
 }
 
 type StoredTask = ReturnType<typeof storedTask>;
+type StoredOccurrence = Omit<Occurrence, "version"> &
+  Pick<StoredTask, "entity_version" | "row_version">;
 type EventTime = { readonly entity_version: 1; readonly occurred_at: Instant };
 
 export type DependencyEvent = EventTime & {
@@ -44,7 +48,7 @@ export type TransitionEvent = EventTime &
   (
     | {
         readonly kind: "TaskCompleted" | "TaskCancelled";
-        readonly next_occurrences: readonly [];
+        readonly next_occurrences: readonly StoredOccurrence[];
       }
     | { readonly kind: "TaskReopened" }
   );
@@ -72,8 +76,8 @@ export type TaskEvent =
             readonly kind: "TaskEdited";
             readonly before: StoredTask;
             readonly after: StoredTask;
-            readonly series_before: null;
-            readonly series_after: null;
+            readonly series_before: Series | null;
+            readonly series_after: Series | null;
             readonly project_before: TaskDefinitions["project"];
             readonly project_after: TaskDefinitions["project"];
             readonly tags_before: TaskDefinitions["tags"];
@@ -86,7 +90,7 @@ type TaskCreated = Omit<EventTime, "entity_version"> &
   TaskDefinitions & {
     readonly kind: "TaskCreated";
     readonly task: StoredTask;
-    readonly series: null;
+    readonly series: Series | null;
   } & (
     | { readonly entity_version: 1 }
     | {
@@ -173,7 +177,16 @@ export type TaskRefusalFact =
   | StaleEditAttempt
   | MissingTaskAttempt
   | DeleteAttempt
-  | StaleDeleteAttempt;
+  | StaleDeleteAttempt
+  | TransitionEvent;
+
+export function taskAttempt<K extends MissingTaskAttempt["kind"]>(
+  kind: K,
+  taskId: TaskId,
+  occurredAt: Instant,
+) {
+  return { kind, task_id: taskId, occurred_at: occurredAt };
+}
 
 export function missingTaskRefusal(
   kind: MissingTaskAttempt["kind"],
@@ -183,7 +196,7 @@ export function missingTaskRefusal(
   return {
     kind: "refused",
     reason: "profile_mismatch",
-    received: { kind, task_id: taskId, occurred_at: occurredAt },
+    received: taskAttempt(kind, taskId, occurredAt),
   } as const;
 }
 
@@ -205,12 +218,13 @@ export function taskCreated(
   task: Task,
   definitions: TaskDefinitions,
   edges: readonly DependencyEdge[],
+  series: Series | null = null,
 ): TaskCreated {
   const facts = {
     kind: "TaskCreated",
     occurred_at: task.created_at,
     task: storedTask(task),
-    series: null,
+    series,
     ...definitions,
   } as const;
   return edges.length === 0
@@ -227,6 +241,8 @@ export function taskEdited(
   after: Task,
   previous: TaskDefinitions,
   next: TaskDefinitions,
+  seriesBefore: Series | null = null,
+  seriesAfter: Series | null = null,
 ): TaskEvent {
   return {
     kind: "TaskEdited",
@@ -234,8 +250,8 @@ export function taskEdited(
     occurred_at: after.updated_at,
     before: storedTask(before),
     after: storedTask(after),
-    series_before: null,
-    series_after: null,
+    series_before: seriesBefore,
+    series_after: seriesAfter,
     project_before: previous.project,
     project_after: next.project,
     tags_before: previous.tags,
@@ -247,6 +263,7 @@ export function taskTransitioned(
   kind: TransitionEvent["kind"],
   before: Task,
   after: Task,
+  successors: readonly Occurrence[] = [],
 ): TransitionEvent {
   const snapshots = {
     entity_version: 1,
@@ -256,7 +273,14 @@ export function taskTransitioned(
   } as const;
   return kind === "TaskReopened"
     ? { ...snapshots, kind }
-    : { ...snapshots, kind, next_occurrences: [] };
+    : {
+        ...snapshots,
+        kind,
+        next_occurrences: successors.map((task) => ({
+          ...storedTask(task),
+          occurrence: task.occurrence,
+        })),
+      };
 }
 
 export function taskDeleted(

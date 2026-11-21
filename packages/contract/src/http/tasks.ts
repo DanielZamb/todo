@@ -1,4 +1,12 @@
-import { ProfileId, QuickAddDraft, QuickAddInput, TaskId } from "@todo/domain";
+import {
+  CreateSeries,
+  EditSeries,
+  ProfileId,
+  QuickAddDraft,
+  QuickAddInput,
+  SkipOccurrence,
+  TaskId,
+} from "@todo/domain";
 import { OpLogEntry } from "@todo/domain/history";
 import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup, OpenApi } from "effect/http-api";
@@ -81,12 +89,38 @@ export const Tasks = HttpApiGroup.make("tasks")
       success: TaskWrite,
       error: [...writeErrors, CreateConflict, createDependencyError],
     }).middleware(ValidationHistory),
+    HttpApiEndpoint.post("createSeries", "/profiles/:profile/series", {
+      params: profile,
+      payload: CreateSeries,
+      success: TaskWrite,
+      error: [...writeErrors, CreateConflict, createDependencyError],
+    }).middleware(ValidationHistory),
     HttpApiEndpoint.patch("edit", "/profiles/:profile/tasks/:task", {
       params: target,
       payload: EditTask,
       success: TaskWrite,
       error: [...writeErrors, NotFound, TaskConflict],
     }).middleware(ValidationHistory),
+    HttpApiEndpoint.patch(
+      "editSeries",
+      "/profiles/:profile/tasks/:task/series",
+      {
+        params: target,
+        payload: EditSeries,
+        success: TaskWrite,
+        error: [...writeErrors, NotFound, TaskConflict],
+      },
+    ).middleware(ValidationHistory),
+    HttpApiEndpoint.post(
+      "skipOccurrence",
+      "/profiles/:profile/tasks/:task/skip",
+      {
+        params: target,
+        payload: SkipOccurrence,
+        success: TaskWrite,
+        error: [...writeErrors, NotFound, TaskConflict],
+      },
+    ).middleware(ValidationHistory),
     HttpApiEndpoint.post(
       "transition",
       "/profiles/:profile/tasks/:task/transition",

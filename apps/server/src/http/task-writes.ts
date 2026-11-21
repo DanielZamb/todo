@@ -10,11 +10,14 @@ import {
   TodoApi,
 } from "@todo/contract";
 import {
+  createSeries,
   createTask,
   deleteTask,
+  editSeries,
   editTask,
   Instant,
   type ProfileId,
+  skipOccurrence,
   type TaskAppend,
   TaskId,
   transitionTask,
@@ -30,7 +33,12 @@ import {
   storage,
   storageFailure,
 } from "./errors.ts";
-import type { HttpSpans } from "./tracing.ts";
+import {
+  type HttpSpans,
+  noteExpectedRefusal,
+  noteTaskOperation,
+  type RecurrenceOperation,
+} from "./tracing.ts";
 
 const decodeTaskId = Schema.decodeUnknownSync(TaskId);
 const instant = Schema.decodeUnknownSync(Instant);
@@ -56,8 +64,10 @@ export function taskWriteHandlers({
     command: (
       append: TaskAppend<AuthorizedAppendResult>,
     ) => Promise<AuthorizedAppendResult>,
+    operation?: RecurrenceOperation,
   ) {
     return Effect.gen(function* () {
+      if (operation) noteTaskOperation(operation);
       const credential = yield* BearerCredential;
       return yield* Effect.tryPromise({
         try: () => {
@@ -84,6 +94,7 @@ export function taskWriteHandlers({
   function respond(
     result: AuthorizedAppendResult,
     target?: { profile: ProfileId; task: TaskId },
+    absentSeriesProfile = false,
   ) {
     return Effect.gen(function* () {
       switch (result.kind) {
@@ -92,6 +103,10 @@ export function taskWriteHandlers({
         case "profile_deleted":
           return yield* Effect.fail(missingProfile());
         case "profile_absent":
+          if (absentSeriesProfile) {
+            noteExpectedRefusal();
+            return yield* Effect.fail(storageFailure());
+          }
           if (!target) return yield* Effect.fail(missingProfile());
           return yield* encodeNotFound(missingTask(target.task), {
             status: 404,
@@ -196,6 +211,18 @@ export function taskWriteHandlers({
           createTask(decodeTaskId(crypto.randomUUID()), payload, append),
         ).pipe(Effect.flatMap((result) => respond(result))),
     ),
+    createSeries: HttpApiBuilder.handler(
+      TodoApi,
+      "tasks",
+      "createSeries",
+      ({ params, payload }) =>
+        append(
+          params.profile,
+          (append) =>
+            createSeries(decodeTaskId(crypto.randomUUID()), payload, append),
+          "tasks.createSeries",
+        ).pipe(Effect.flatMap((result) => respond(result, undefined, true))),
+    ),
     edit: HttpApiBuilder.handler(
       TodoApi,
       "tasks",
@@ -203,6 +230,28 @@ export function taskWriteHandlers({
       ({ params, payload }) =>
         append(params.profile, (append) =>
           editTask(params.task, payload, append),
+        ).pipe(Effect.flatMap((result) => respond(result, params))),
+    ),
+    editSeries: HttpApiBuilder.handler(
+      TodoApi,
+      "tasks",
+      "editSeries",
+      ({ params, payload }) =>
+        append(
+          params.profile,
+          (append) => editSeries(params.task, payload, append),
+          "tasks.editSeries",
+        ).pipe(Effect.flatMap((result) => respond(result, params))),
+    ),
+    skipOccurrence: HttpApiBuilder.handler(
+      TodoApi,
+      "tasks",
+      "skipOccurrence",
+      ({ params, payload }) =>
+        append(
+          params.profile,
+          (append) => skipOccurrence(params.task, payload, append),
+          "tasks.skipOccurrence",
         ).pipe(Effect.flatMap((result) => respond(result, params))),
     ),
     transition: HttpApiBuilder.handler(

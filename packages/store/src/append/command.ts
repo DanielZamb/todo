@@ -3,6 +3,8 @@ import {
   type DependencyIntent,
   EditTask,
   InstantInput,
+  RecurrenceEditInput,
+  RecurrenceInput,
   TaskIdInput,
   type TaskWriteCommand,
   Version,
@@ -17,6 +19,12 @@ const CreateCommand = Schema.Struct({
   id: taskIdInput,
 });
 
+const SeriesCreateCommand = Schema.Struct({
+  ...CreateCommand.fields,
+  kind: Schema.Literal("CreateSeries"),
+  recurrence: RecurrenceInput,
+});
+
 const editTarget = Schema.Struct({
   kind: Schema.Literal("EditTask"),
   id: taskIdInput,
@@ -26,6 +34,17 @@ const editTarget = Schema.Struct({
 const EditCommand = Schema.Struct({
   ...editTarget.fields,
   changes: EditTask.fields.changes,
+});
+
+const SeriesEditCommand = Schema.Struct({
+  ...EditCommand.fields,
+  kind: Schema.Literal("EditSeries"),
+  recurrence: RecurrenceEditInput,
+});
+
+const SkipOccurrence = Schema.Struct({
+  ...editTarget.fields,
+  kind: Schema.Literal("SkipOccurrence"),
 });
 
 const transitionActions = Schema.Literals(["complete", "cancel", "reopen"]);
@@ -65,6 +84,18 @@ export function dependencyIntent(command: DependencyCommand): DependencyIntent {
 const strict = { onExcessProperty: "error" } as const;
 export const decodeCreate = Schema.decodeUnknownOption(CreateCommand, strict);
 export const decodeEdit = Schema.decodeUnknownOption(EditCommand, strict);
+export const decodeSeriesCreate = Schema.decodeUnknownOption(
+  SeriesCreateCommand,
+  strict,
+);
+export const decodeSeriesEdit = Schema.decodeUnknownOption(
+  SeriesEditCommand,
+  strict,
+);
+export const decodeSkipOccurrence = Schema.decodeUnknownOption(
+  SkipOccurrence,
+  strict,
+);
 export const decodeEditTarget = Schema.decodeUnknownOption(editTarget);
 export const decodeTransition = Schema.decodeUnknownOption(
   TransitionTask,

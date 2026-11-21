@@ -14,15 +14,15 @@ import {
   storage,
   storageFailure,
 } from "./errors.ts";
-import {
-  noteDependencyOperation,
-  noteExpectedDependencyRefusal,
-} from "./tracing.ts";
+import { noteExpectedRefusal, noteTaskOperation } from "./tracing.ts";
 
 type Attempt = Parameters<Authority["rejectTaskValidation"]>[1];
 const attempts = new Map<string, Attempt["kind"]>([
   ["create", "TaskCreated"],
+  ["createSeries", "TaskCreated"],
   ["edit", "TaskEdited"],
+  ["editSeries", "TaskEdited"],
+  ["skipOccurrence", "TaskCancelled"],
   ["transition", "TaskCompleted"],
   ["delete", "TaskDeleted"],
   ["depend", "DependencyAdded"],
@@ -60,10 +60,15 @@ export const validationHistory = (authority: Authority, store: Store) =>
     (error, { endpoint }) =>
       Effect.gen(function* () {
         const schema = error.kind;
-        if (endpoint.identifier === "depend")
-          noteDependencyOperation("tasks.depend");
+        if (endpoint.identifier === "depend") noteTaskOperation("tasks.depend");
         if (endpoint.identifier === "undepend")
-          noteDependencyOperation("tasks.undepend");
+          noteTaskOperation("tasks.undepend");
+        if (endpoint.identifier === "createSeries")
+          noteTaskOperation("tasks.createSeries");
+        if (endpoint.identifier === "editSeries")
+          noteTaskOperation("tasks.editSeries");
+        if (endpoint.identifier === "skipOccurrence")
+          noteTaskOperation("tasks.skipOccurrence");
         const attempted = attempts.get(endpoint.identifier);
         if (attempted && (schema === "Payload" || schema === "Query")) {
           let kind = attempted;
@@ -123,7 +128,7 @@ export const validationHistory = (authority: Authority, store: Store) =>
               result.kind === "profile_absent" &&
               (kind === "DependencyAdded" || kind === "DependencyRemoved")
             ) {
-              noteExpectedDependencyRefusal();
+              noteExpectedRefusal();
               return yield* Effect.fail(storageFailure());
             }
             if (

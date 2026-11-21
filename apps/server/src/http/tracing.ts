@@ -16,13 +16,18 @@ export type DependencyOperation =
   | "tasks.batchDepend"
   | "tasks.graph";
 
+export type RecurrenceOperation =
+  | "tasks.createSeries"
+  | "tasks.editSeries"
+  | "tasks.skipOccurrence";
+
 type RequestTrace = {
   readonly joins: ReturnType<typeof readTraceJoins>;
   readonly durations: { -readonly [K in keyof ObservedServerTimings]: number };
   ownerBearer: boolean;
   authentication: "unknown" | "verified" | "refused";
-  dependencyOperation?: DependencyOperation;
-  dependencyOutcome?: "refused" | "failed";
+  taskOperation?: DependencyOperation | RecurrenceOperation;
+  taskOutcome?: "refused" | "failed";
 };
 const traces = new AsyncLocalStorage<RequestTrace>();
 
@@ -42,19 +47,21 @@ export function noteBearer(credential: string) {
   if (trace) trace.ownerBearer = credential.startsWith("ses_");
 }
 
-export function noteDependencyOperation(operation: DependencyOperation) {
+export function noteTaskOperation(
+  operation: DependencyOperation | RecurrenceOperation,
+) {
   const trace = traces.getStore();
-  if (trace) trace.dependencyOperation = operation;
+  if (trace) trace.taskOperation = operation;
 }
 
-export function noteExpectedDependencyRefusal() {
+export function noteExpectedRefusal() {
   const trace = traces.getStore();
-  if (trace) trace.dependencyOutcome = "refused";
+  if (trace) trace.taskOutcome = "refused";
 }
 
 export function noteDependencyFault() {
   const trace = traces.getStore();
-  if (trace) trace.dependencyOutcome = "failed";
+  if (trace) trace.taskOutcome = "failed";
 }
 
 export function httpSpans(
@@ -62,7 +69,7 @@ export function httpSpans(
 ) {
   function observe(raw: SpanSample) {
     const trace = traces.getStore();
-    const operation = trace?.dependencyOperation;
+    const operation = trace?.taskOperation;
     const decoded = decodeSpanSample(
       operation && !raw.stage.startsWith("wal.") && raw.stage !== "engine_load"
         ? { ...raw, metadata: { ...raw.metadata, operation } }
@@ -103,8 +110,8 @@ export function httpSpans(
           const trace = traces.getStore();
           let outcome: "completed" | "failed" | "conflicted" | "refused" =
             Exit.isSuccess(exit) ? "completed" : "failed";
-          if (stage === "handler" && trace?.dependencyOperation) {
-            if (trace.dependencyOutcome) outcome = trace.dependencyOutcome;
+          if (stage === "handler" && trace?.taskOperation) {
+            if (trace.taskOutcome) outcome = trace.taskOutcome;
             else if (
               Exit.isSuccess(exit) &&
               HttpServerResponse.isHttpServerResponse(exit.value)

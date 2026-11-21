@@ -1,4 +1,5 @@
 import type { TaskId, Version } from "../entities/ids.ts";
+import type { Recurrence } from "../entities/series.ts";
 import type { Task } from "../entities/task.ts";
 import type { Instant } from "../entities/time.ts";
 import type {
@@ -40,7 +41,22 @@ export type TransitionTaskCommand = Target & {
 export type DeleteTaskCommand = Target &
   Omit<DeleteTaskInput, "from_version"> & { readonly kind: "DeleteTask" };
 
+export type CreateSeriesCommand = Omit<CreateTaskCommand, "kind"> & {
+  readonly kind: "CreateSeries";
+  readonly recurrence: Recurrence;
+};
+export type EditSeriesCommand = Omit<EditTaskCommand, "kind"> & {
+  readonly kind: "EditSeries";
+  readonly recurrence: Recurrence;
+};
+export type SkipOccurrenceCommand = Target & {
+  readonly kind: "SkipOccurrence";
+};
+
 export type TaskWriteCommand =
+  | CreateSeriesCommand
+  | EditSeriesCommand
+  | SkipOccurrenceCommand
   | CreateTaskCommand
   | EditTaskCommand
   | TransitionTaskCommand

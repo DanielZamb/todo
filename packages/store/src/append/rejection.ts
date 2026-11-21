@@ -24,7 +24,10 @@ const readDependent = Schema.decodeUnknownOption(
 
 const attemptedKind = {
   CreateTask: "TaskCreated",
+  CreateSeries: "TaskCreated",
   EditTask: "TaskEdited",
+  EditSeries: "TaskEdited",
+  SkipOccurrence: "TaskCancelled",
   DeleteTask: "TaskDeleted",
   AddDependency: "DependencyAdded",
   RemoveDependency: "DependencyRemoved",
@@ -67,7 +70,9 @@ export class Refusal extends Error {
     super(reason);
     const redact = stale || profile === null;
     const expected =
-      !redact && command.kind !== "CreateTask"
+      !redact &&
+      command.kind !== "CreateTask" &&
+      command.kind !== "CreateSeries"
         ? readVersion(command.expectedVersion)
         : undefined;
     this.fromVersion = expected?._tag === "Some" ? expected.value : null;

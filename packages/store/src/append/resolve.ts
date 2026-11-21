@@ -1,6 +1,8 @@
 import {
+  type CreateSeriesCommand,
   type CreateTaskCommand,
   type DependencyWarning,
+  type EditSeriesCommand,
   type EditTaskCommand,
   type Instant,
   inputLimits,
@@ -9,18 +11,27 @@ import {
   Version,
 } from "@todo/domain";
 import { Schema } from "effect";
+import { seriesForTask } from "../projection/series.ts";
 import type { TaskDefinitions } from "../projection/task-definitions.ts";
 import {
   externalIdInUse,
+  readTask,
   readVisibleTask,
   taskIdInUse,
 } from "../projection/tasks.ts";
 import type { ReadLease } from "../sqlite/transactions.ts";
-import { decodeCreate, decodeEdit, decodeEditTarget } from "./command.ts";
+import {
+  decodeCreate,
+  decodeEdit,
+  decodeEditTarget,
+  decodeSeriesCreate,
+  decodeSeriesEdit,
+} from "./command.ts";
 import {
   missingTaskRefusal,
   type StaleEditAttempt,
   type TaskEvent,
+  taskAttempt,
   taskCreated,
   taskEdited,
 } from "./facts.ts";
@@ -28,6 +39,12 @@ import { resolveInitialAttachments } from "./initial-attachments.ts";
 import { resolveInitialDependencies } from "./initial-dependencies.ts";
 import type { AppendObservations } from "./observations.ts";
 import { resolveMetadata, taskDefinitions } from "./resolve-metadata.ts";
+import {
+  canChangeSeriesKind,
+  changeSeries,
+  firstSeriesTime,
+  startSeries,
+} from "./resolve-series.ts";
 import { advanceTask } from "./task-version.ts";
 
 const version = Schema.decodeUnknownSync(Version);
@@ -58,6 +75,7 @@ export type TaskResolution =
   | {
       readonly kind: "refused";
       readonly reason: "conflict" | "validation";
+      readonly received?: ReturnType<typeof taskAttempt>;
     }
   | ReturnType<typeof missingTaskRefusal>;
 
@@ -69,8 +87,8 @@ export type TaskDecision =
   | Extract<TaskResolution | GraphDecision, { kind: "refused" }>
   | {
       readonly kind: "refused";
-      readonly reason: "conflict";
-      readonly received: StaleEditAttempt;
+      readonly reason: "conflict" | "validation";
+      readonly received: StaleEditAttempt | ReturnType<typeof taskAttempt>;
     }
   | { readonly kind: "refused"; readonly reason: "external_id_conflict" }
   | {
@@ -83,10 +101,14 @@ export function resolveTask(
   reader: ReadLease,
   profile: ProfileId,
   occurredAt: Instant,
-  command: CreateTaskCommand | EditTaskCommand,
+  command:
+    | CreateTaskCommand
+    | EditTaskCommand
+    | CreateSeriesCommand
+    | EditSeriesCommand,
   spans: AppendObservations,
 ): TaskDecision {
-  return command.kind === "CreateTask"
+  return command.kind === "CreateTask" || command.kind === "CreateSeries"
     ? create(reader, profile, occurredAt, command, spans)
     : edit(reader, profile, occurredAt, command);
 }
@@ -95,10 +117,13 @@ function create(
   reader: ReadLease,
   profile: ProfileId,
   occurredAt: Instant,
-  command: CreateTaskCommand,
+  command: CreateTaskCommand | CreateSeriesCommand,
   spans: AppendObservations,
 ): TaskDecision {
-  const parsed = decodeCreate(command);
+  const parsed =
+    command.kind === "CreateTask"
+      ? decodeCreate(command)
+      : decodeSeriesCreate(command);
   if (parsed._tag === "None") return invalid;
 
   const {
@@ -107,8 +132,11 @@ function create(
     tag_names: _tagNames,
     depends_on,
     attachments: references,
+    recurrence,
     ...details
-  } = parsed.value;
+  } = "recurrence" in parsed.value
+    ? parsed.value
+    : { ...parsed.value, recurrence: undefined };
   const attachments =
     references === undefined
       ? undefined
@@ -144,11 +172,15 @@ function create(
   };
   const metadata = resolveMetadata(reader, candidate, parsed.value, occurredAt);
   if (metadata.kind === "refused") return metadata;
-  const { task, definitions, added } = metadata;
-  if (taskIdInUse(reader, task.id))
+  const { task: base, definitions, added } = metadata;
+  if (taskIdInUse(reader, base.id))
     return { kind: "refused", reason: "conflict" };
-  const refusal = checkResolvedTask(reader, task, 0);
+  const refusal = checkResolvedTask(reader, base, 0);
   if (refusal) return refusal;
+
+  const recurring = recurrence && startSeries(base, recurrence);
+  if (recurring === null) return invalid;
+  const task = recurring?.task ?? base;
 
   const graph = depends_on?.length
     ? spans.phase(
@@ -163,7 +195,12 @@ function create(
     kind: "accepted",
     before: null,
     task,
-    event: taskCreated(task, definitions, graph?.edges ?? []),
+    event: taskCreated(
+      task,
+      definitions,
+      graph?.edges ?? [],
+      recurring?.series,
+    ),
     newDefinitions: added,
     ...(graph ? { dependency_warnings: graph.warnings } : {}),
   };
@@ -173,28 +210,50 @@ function edit(
   reader: ReadLease,
   profile: ProfileId,
   occurredAt: Instant,
-  command: EditTaskCommand,
+  command: EditTaskCommand | EditSeriesCommand,
 ): TaskDecision {
-  const target = decodeEditTarget(command);
+  const seriesEdit = command.kind === "EditSeries";
+  const target = decodeEditTarget({ ...command, kind: "EditTask" });
   if (target._tag === "None") return invalid;
-  const before = readVisibleTask(reader, profile, target.value.id);
+  const before = (seriesEdit ? readTask : readVisibleTask)(
+    reader,
+    profile,
+    target.value.id,
+  );
   if (!before)
     return missingTaskRefusal("TaskEdited", target.value.id, occurredAt);
+  const attempt = taskAttempt("TaskEdited", before.id, occurredAt);
+  const received = {
+    ...attempt,
+    from_version: target.value.expectedVersion,
+    changes: command.changes,
+  };
   if (before.version !== target.value.expectedVersion)
     return {
       kind: "refused",
       reason: "conflict",
-      received: {
-        kind: "TaskEdited",
-        task_id: target.value.id,
-        from_version: target.value.expectedVersion,
-        occurred_at: occurredAt,
-        changes: command.changes,
-      },
+      received: seriesEdit ? attempt : received,
     };
 
-  const parsed = decodeEdit(command);
+  const parsed = seriesEdit ? decodeSeriesEdit(command) : decodeEdit(command);
   if (parsed._tag === "None") return invalid;
+  const recurrence =
+    "recurrence" in parsed.value ? parsed.value.recurrence : null;
+  const seriesBefore = recurrence ? seriesForTask(reader, before) : null;
+  if (recurrence) {
+    if (
+      !seriesBefore ||
+      seriesBefore.deleted_at !== null ||
+      before.deleted_at !== null ||
+      !firstSeriesTime(recurrence)
+    )
+      return { ...invalid, received: attempt };
+    if (
+      (before.status !== "open" && before.status !== "snoozed") ||
+      !canChangeSeriesKind(reader, before, seriesBefore, recurrence)
+    )
+      return { ...invalid, received };
+  }
   const previous = taskDefinitions(reader, before);
   if (!previous) return invalid;
   const {
@@ -210,15 +269,28 @@ function edit(
     occurredAt,
   );
   if (metadata.kind === "refused") return metadata;
-  const { task, definitions, added } = metadata;
-  const refusal = checkResolvedTask(reader, task, before.tags.length);
+  const { task: base, definitions, added } = metadata;
+  const refusal = checkResolvedTask(reader, base, before.tags.length);
   if (refusal) return refusal;
 
+  const recurring =
+    recurrence && seriesBefore
+      ? changeSeries(base, seriesBefore, recurrence)
+      : undefined;
+  if (recurring === null) return { ...invalid, received };
+  const task = recurring?.task ?? base;
   return {
     kind: "accepted",
     before,
     task,
-    event: taskEdited(before, task, previous, definitions),
+    event: taskEdited(
+      before,
+      task,
+      previous,
+      definitions,
+      seriesBefore,
+      recurring?.series,
+    ),
     newDefinitions: added,
   };
 }

@@ -18,9 +18,12 @@ import {
   taskWriteAuthority,
 } from "../authority/task-write.ts";
 import { projectDependency } from "../projection/dependencies.ts";
+import { projectSeries } from "../projection/series.ts";
+import { seriesChanges } from "../projection/series-facts.ts";
 import { projectDefinitions } from "../projection/task-definitions.ts";
 import {
   insertTask,
+  readTask,
   readVisibleTask,
   updateTask,
 } from "../projection/tasks.ts";
@@ -240,6 +243,9 @@ async function commitTask(
     if ("actor" in authority) readActor(authority.actor);
     if (
       command?.kind !== "CreateTask" &&
+      command?.kind !== "CreateSeries" &&
+      command?.kind !== "EditSeries" &&
+      command?.kind !== "SkipOccurrence" &&
       command?.kind !== "EditTask" &&
       command?.kind !== "TransitionTask" &&
       command?.kind !== "DeleteTask" &&
@@ -343,7 +349,12 @@ async function commitTask(
             );
           if (!validTime)
             return { kind: "refused", reason: "validation" } as const;
-          if (command.kind === "CreateTask" || command.kind === "EditTask")
+          if (
+            command.kind === "CreateTask" ||
+            command.kind === "EditTask" ||
+            command.kind === "CreateSeries" ||
+            command.kind === "EditSeries"
+          )
             return resolveTask(
               writer,
               activeProfile,
@@ -351,7 +362,10 @@ async function commitTask(
               command,
               spans,
             );
-          if (command.kind === "TransitionTask")
+          if (
+            command.kind === "TransitionTask" ||
+            command.kind === "SkipOccurrence"
+          )
             return resolveTransition(
               writer,
               activeProfile,
@@ -413,6 +427,21 @@ async function commitTask(
             projectDefinitions(writer, decision.newDefinitions);
           if (before) updateTask(writer, before, task);
           else if (!insertTask(writer, task)) return false;
+          if (event.kind === "TaskCreated" || event.kind === "TaskEdited") {
+            for (const change of seriesChanges(event))
+              if (!projectSeries(writer, profile, change)) return false;
+          }
+          if (
+            event.kind === "TaskCompleted" ||
+            event.kind === "TaskCancelled"
+          ) {
+            for (const {
+              entity_version: _entity,
+              row_version: version,
+              ...next
+            } of event.next_occurrences)
+              if (!insertTask(writer, { ...next, version })) return false;
+          }
           if (event.kind === "TaskCreated" && event.entity_version === 2) {
             for (const edge of event.dependencies.added)
               projectDependency(writer, "added", edge);
@@ -479,9 +508,17 @@ async function commitTask(
               ? {}
               : { message: cause.responseMessage }),
           };
-        const id = command.kind === "CreateTask" ? null : cause.event.task_id;
+        const id =
+          command.kind === "CreateTask" || command.kind === "CreateSeries"
+            ? null
+            : cause.event.task_id;
         const latest =
-          id === null ? null : readVisibleTask(writer, profile, id);
+          id === null
+            ? null
+            : (command.kind === "EditSeries" ||
+                command.kind === "SkipOccurrence"
+                ? readTask
+                : readVisibleTask)(writer, profile, id);
         return {
           kind: "Conflict",
           seq,
