@@ -1,8 +1,10 @@
 import {
   type DependencyIntent,
+  type EditTaskCommand,
   Instant,
   TaskDetails,
   TaskId,
+  type TaskWriteCommand,
   Version,
 } from "@todo/domain";
 import { Schema, Struct } from "effect";
@@ -50,6 +52,47 @@ const EditTask = Schema.Struct({
   changes: Schema.Struct(Struct.map(fields, Schema.optionalKey)),
 });
 
+const transitionActions = Schema.Literals(["complete", "cancel", "reopen"]);
+const TransitionTask = Schema.Struct({
+  ...editTarget.fields,
+  kind: Schema.Literal("TransitionTask"),
+  action: transitionActions,
+});
+
+const DeleteTask = Schema.Struct({
+  ...editTarget.fields,
+  kind: Schema.Literal("DeleteTask"),
+  with_dependencies: Schema.optionalKey(Schema.Boolean),
+  dry_run: Schema.optionalKey(Schema.Boolean),
+  dependency_fingerprint: Schema.optionalKey(
+    Schema.String.check(Schema.isPattern(/^[a-f0-9]{64}$/u)),
+  ),
+});
+
+const deferredChanges = [
+  "external_id",
+  "project_id",
+  "project_name",
+  "tags",
+  "tag_names",
+] as const satisfies readonly (keyof EditTaskCommand["changes"])[];
+const deferredCreate = [
+  ...deferredChanges,
+  "depends_on",
+  "attachments",
+] as const;
+
+export function hasDeferredFields(
+  command: Extract<TaskWriteCommand, { kind: "CreateTask" | "EditTask" }>,
+) {
+  if (command.kind === "CreateTask")
+    return deferredCreate.some((field) => Object.hasOwn(command, field));
+  return (
+    command.changes != null &&
+    deferredChanges.some((field) => Object.hasOwn(command.changes, field))
+  );
+}
+
 const DependencyCommand = Schema.Struct({
   kind: Schema.Literals(["AddDependency", "RemoveDependency"]),
   dependent_id: taskIdInput,
@@ -71,10 +114,14 @@ const strict = { onExcessProperty: "error" } as const;
 export const decodeCreate = Schema.decodeUnknownOption(CreateTask, strict);
 export const decodeEdit = Schema.decodeUnknownOption(EditTask, strict);
 export const decodeEditTarget = Schema.decodeUnknownOption(editTarget);
+export const decodeTransition = Schema.decodeUnknownOption(
+  TransitionTask,
+  strict,
+);
+export const decodeDelete = Schema.decodeUnknownOption(DeleteTask, strict);
 export const decodeDependency = Schema.decodeUnknownOption(
   DependencyCommand,
   strict,
 );
 
-export type TaskEditCommand = typeof CreateTask.Type | typeof EditTask.Type;
-export type TaskCommand = TaskEditCommand | DependencyCommand;
+export type TaskCommand = TaskWriteCommand | DependencyCommand;

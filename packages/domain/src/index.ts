@@ -1,3 +1,25 @@
+export { createTask } from "./commands/create-task.ts";
+export { deleteTask } from "./commands/delete-task.ts";
+export { editTask } from "./commands/edit-task.ts";
+export type {
+  CreateTaskCommand,
+  CreateTaskInput,
+  DeleteDependencyRefusal,
+  DeleteReport,
+  DeleteTaskCommand,
+  DeleteTaskInput,
+  EditTaskCommand,
+  EditTaskInput,
+  TaskAppend,
+  TaskInputRefusal,
+  TaskMutationWitness,
+  TaskVersionChange,
+  TaskWriteCommand,
+  TaskWriteResult,
+  TransitionTaskCommand,
+  TransitionTaskInput,
+} from "./commands/task-append.ts";
+export { transitionTask } from "./commands/transition-task.ts";
 export { Attachment } from "./entities/attachment.ts";
 export {
   AttachmentId,
@@ -47,3 +69,22 @@ export {
 } from "./graph/queries.ts";
 export { checkTaskStatusChange } from "./graph/status.ts";
 export { TaskGraph } from "./graph/task-graph.ts";
+export {
+  matchTaskSearch,
+  matchTaskSearchSteps,
+  type SearchMatch,
+  type TaskSearchExecution,
+  type TaskSearchInput,
+  type TaskSearchResult,
+  taskSearchExecution,
+} from "./task-query/search/match-task.ts";
+export {
+  parseTaskSearch,
+  type SearchClause,
+} from "./task-query/search/parse-search.ts";
+export {
+  fieldWords,
+  type PreparedField,
+} from "./task-query/search/prepare-field.ts";
+export { SearchTooBroad, TaskSearchWork } from "./task-query/search/work.ts";
+export { compareTaskDay, type TaskDay, taskDay } from "./time/task-day.ts";
