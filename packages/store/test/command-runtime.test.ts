@@ -83,6 +83,42 @@ function witness(details: object) {
   };
 }
 
+function rejected(
+  seq: number,
+  profile: string | null,
+  from_version: number | null,
+  reason: string,
+  event: object,
+) {
+  return {
+    seq,
+    profile,
+    from_version,
+    to_version: null,
+    outcome: "rejected",
+    reason,
+    entity_version: 1,
+    event,
+  };
+}
+
+function missingFact(kind: string, task_id: string) {
+  return {
+    kind: "TaskAttemptRejected",
+    entity_version: 1,
+    occurred_at: time,
+    attempted_kind: kind,
+    task_id,
+    violations: [
+      {
+        field: "event",
+        received: { kind, task_id, occurred_at: time },
+        code: "profile_mismatch",
+      },
+    ],
+  };
+}
+
 const exit = {
   exit_code: 2,
   exit_meaning: "validation or usage",
@@ -126,6 +162,126 @@ describe.skipIf(!binary || !profile)("packaged Task commands", () => {
       key === "event" && typeof value === "string" ? JSON.parse(value) : value,
     );
   }
+
+  it("reopens five missing-target refusals as the historical attempted facts", () => {
+    const kinds = [
+      "TaskEdited",
+      "TaskDeleted",
+      "TaskCompleted",
+      "TaskCancelled",
+      "TaskReopened",
+    ];
+    const id = "08020321-1e05-4dcb-be8c-9b69eb14f051";
+    expect(run("missing-target")).toEqual({
+      engine,
+      results: kinds.map((_, index) => refused(index + 1, "profile_mismatch")),
+      wakes: [],
+      spans: expect.any(Array),
+      reopened: {
+        marker: { generation: 1, seq: 5 },
+        value: {
+          tasks: [],
+          edges: [],
+          history: kinds.map((kind, index) =>
+            rejected(
+              index + 1,
+              "work",
+              1,
+              "profile_mismatch",
+              missingFact(kind, id),
+            ),
+          ),
+        },
+      },
+    });
+  });
+
+  it("keeps scoped misses indistinguishable and redacts earlier refusals", () => {
+    expect(run("missing-target-admission")).toEqual(
+      expect.objectContaining({
+        results: {
+          foreign: refused(4, "profile_mismatch"),
+          deleted: refused(5, "profile_mismatch"),
+          stale: refused(6, "stale_generation"),
+          absentProfile: refused(7, "profile_mismatch"),
+          unauthorized: { kind: "auth_refused", detail: "invalid_credential" },
+        },
+        reopened: {
+          marker: { generation: 1, seq: 8 },
+          value: {
+            edges: [],
+            tasks: [
+              expect.objectContaining({
+                id: "deleted",
+                version: 2,
+                deleted_at: time,
+              }),
+              expect.objectContaining({
+                id: "foreign",
+                profile_id: "personal",
+                version: 1,
+                title: "Task foreign",
+              }),
+            ],
+            history: [
+              expect.objectContaining({
+                seq: 1,
+                outcome: "committed",
+                profile: "personal",
+              }),
+              expect.objectContaining({
+                seq: 2,
+                outcome: "committed",
+                profile: "work",
+              }),
+              expect.objectContaining({
+                seq: 3,
+                outcome: "committed",
+                profile: "work",
+              }),
+              rejected(
+                4,
+                "work",
+                1,
+                "profile_mismatch",
+                missingFact("TaskEdited", "foreign"),
+              ),
+              rejected(
+                5,
+                "work",
+                1,
+                "profile_mismatch",
+                missingFact("TaskEdited", "deleted"),
+              ),
+              ...[
+                { seq: 6, profile: "work", reason: "stale_generation" },
+                { seq: 7, profile: null, reason: "profile_mismatch" },
+              ].map(({ seq, profile, reason }) =>
+                rejected(seq, profile, null, reason, {
+                  kind: "TaskAttemptRejected",
+                  entity_version: 1,
+                  occurred_at: time,
+                  attempted_kind: "TaskEdited",
+                  task_id: null,
+                  violations: [
+                    { field: "event", received: null, code: reason },
+                  ],
+                }),
+              ),
+              rejected(8, "work", null, "auth", {
+                kind: "AuthAttemptRejected",
+                entity_version: 1,
+                occurred_at: "2026-11-21T09:47:14.000Z",
+                action: "mutate",
+                code: "auth",
+                detail: "invalid_credential",
+              }),
+            ],
+          },
+        },
+      }),
+    );
+  });
 
   it("commits one same-Version proposal and gives the stale edit the authorized latest Task", () => {
     const current = task("A", {
