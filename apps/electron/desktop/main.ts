@@ -10,6 +10,7 @@ import { desktopTransport } from "./endpoint.ts";
 import { installBridge } from "./ipc.ts";
 import { configureScratch, scratchRecord } from "./scratch.ts";
 import { loadDesktopWindow } from "./window-load.ts";
+import { windowMode } from "./window-mode.ts";
 
 const scratchMode = process.argv.includes("--scratch");
 const entry = pathToFileURL(
@@ -61,6 +62,7 @@ async function main() {
   const window = new BrowserWindow({
     width: 1100,
     height: 750,
+    minWidth: 320,
     show: false,
     webPreferences: {
       partition: "todo-window",
@@ -84,6 +86,7 @@ async function main() {
     copyText: scratch
       ? scratchClipboard.store
       : (value) => clipboard.writeText(value),
+    setCompact: windowMode(window),
     observe(decision) {
       observe("browser-policy", decision);
       if (scratch && decision.kind === "blocked")

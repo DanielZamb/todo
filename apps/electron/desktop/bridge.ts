@@ -4,6 +4,7 @@ export const channels = {
   storeCredential: "todo:credential:store",
   clearCredential: "todo:credential:clear",
   copyText: "todo:clipboard:copy",
+  setCompact: "todo:window:compact",
   httpOpen: "todo:http:open",
   httpRead: "todo:http:read",
   httpCancel: "todo:http:cancel",
@@ -11,6 +12,8 @@ export const channels = {
 
 export const maxRequestBytes = 29 * 1024 * 1024;
 export const maxChunkBytes = 64 * 1024;
+export const compactWidth = 393;
+export const wideWindowWidth = 680;
 
 export type HeaderPair = [name: string, value: string];
 
@@ -50,6 +53,7 @@ export interface DesktopBridge {
     clear(): Promise<void>;
   };
   copyText(value: string): Promise<void>;
+  setCompact(compact: boolean): Promise<void>;
   http: {
     open(request: HttpRequest): Promise<HttpReply>;
     read(exchange: HttpExchange): Promise<Uint8Array<ArrayBuffer> | null>;

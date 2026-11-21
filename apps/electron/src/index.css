@@ -1,111 +1,114 @@
+@layer ui-sdk;
+@import "tailwindcss";
+@import "@ui-sdk/core/web.css" layer(components);
+@import "@fontsource-variable/geist";
+@import "@fontsource-variable/geist-mono";
+@source "./shell";
+
 :root {
-  --text: #6b6375;
-  --text-h: #08060d;
-  --bg: #fff;
-  --border: #e5e4e7;
-  --code-bg: #f4f3ec;
-  --accent: #aa3bff;
-  --accent-bg: rgba(170, 59, 255, 0.1);
-  --accent-border: rgba(170, 59, 255, 0.5);
-  --social-bg: rgba(244, 243, 236, 0.5);
-  --shadow:
-    rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
+  color-scheme: light;
+  font-family: "Geist Variable", system-ui, sans-serif;
+  --font-mono: "Geist Mono Variable", monospace;
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.145 0.008 326);
+  --card: oklch(1 0 0);
+  --card-foreground: var(--foreground);
+  --sidebar: oklch(0.985 0 0);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-accent: oklch(0.945 0.006 325.6);
+  --sidebar-accent-foreground: oklch(0.212 0.019 322.12);
+  --primary: oklch(0.527 0.154 150.069);
+  --primary-foreground: oklch(0.982 0.018 155.826);
+  --primary-active: oklch(0.448 0.119 151.328);
+  --muted: oklch(0.96 0.003 325.6);
+  --muted-foreground: oklch(0.542 0.034 322.5);
+  --selection: oklch(0.955 0.012 150);
+  --selection-foreground: var(--foreground);
+  --search-highlight: oklch(0.925 0.075 152);
+  --destructive: oklch(0.577 0.245 27.325);
+  --warning: oklch(0.555 0.163 48.998);
+  --link: oklch(0.527 0.154 150.069);
+  --border: oklch(0.922 0.005 325.62);
+  --input: var(--border);
+  --ring: oklch(0.711 0.019 323.02);
+  --focus-outline: color-mix(in oklch, var(--ring) 80%, var(--foreground));
+  --chart-1: oklch(0.827 0.119 306.383);
+  --chart-2: oklch(0.627 0.265 303.9);
+  --chart-3: oklch(0.558 0.288 302.321);
+  --chart-4: oklch(0.496 0.265 301.924);
+  --chart-5: oklch(0.438 0.218 303.724);
+  --tint-primary: color-mix(in oklch, var(--primary) 14%, transparent);
+  --tint-danger: color-mix(in oklch, var(--destructive) 12%, transparent);
+  --important: var(--chart-3);
+  --important-text: var(--chart-4);
+  --tint-important: color-mix(in oklch, var(--important) 12%, transparent);
+  --tint-warning: color-mix(in oklch, var(--warning) 14%, transparent);
+  --surface-sunk: color-mix(in oklch, var(--muted) 72%, var(--background));
+  --surface-well: color-mix(in oklch, var(--foreground) 4.5%, transparent);
+  --menu-danger: oklch(0.704 0.191 22.216);
+  --radius: 0.45rem;
+  --radius-xl: calc(var(--radius) * 1.8);
+  --radius-lg: calc(var(--radius) * 1.4);
+  --bound: 4px;
+  --near: 8px;
+  --group: 16px;
+  --apart: 32px;
+  --region: 48px;
+  --row-height: 58px;
+  --sidebar-width: 256px;
+  --detail-width: 420px;
 
-  --sans: system-ui, "Segoe UI", Roboto, sans-serif;
-  --heading: system-ui, "Segoe UI", Roboto, sans-serif;
-  --mono: ui-monospace, Consolas, monospace;
-
-  font: 18px / 145% var(--sans);
-  letter-spacing: 0.18px;
-  color-scheme: light dark;
-  color: var(--text);
-  background: var(--bg);
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-
-  @media (max-width: 1024px) {
-    font-size: 16px;
-  }
+  --ui-background: var(--background);
+  --ui-foreground: var(--foreground);
+  --ui-muted: var(--muted);
+  --ui-muted-foreground: var(--muted-foreground);
+  --ui-primary: var(--primary);
+  --ui-primary-foreground: var(--primary-foreground);
+  --ui-input: var(--input);
+  --ui-border: var(--border);
+  --ui-ring: var(--ring);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --text: #9ca3af;
-    --text-h: #f3f4f6;
-    --bg: #16171d;
-    --border: #2e303a;
-    --code-bg: #1f2028;
-    --accent: #c084fc;
-    --accent-bg: rgba(192, 132, 252, 0.15);
-    --accent-border: rgba(192, 132, 252, 0.5);
-    --social-bg: rgba(47, 48, 58, 0.5);
-    --shadow:
-      rgba(0, 0, 0, 0.4) 0 10px 15px -3px, rgba(0, 0, 0, 0.25) 0 4px 6px -2px;
-  }
-
-  #social .button-icon {
-    filter: invert(1) brightness(2);
-  }
-}
-
-#root {
-  width: 1126px;
-  max-width: 100%;
-  margin: 0 auto;
-  text-align: center;
-  border-inline: 1px solid var(--border);
-  min-height: 100svh;
-  display: flex;
-  flex-direction: column;
-  box-sizing: border-box;
+:root[data-appearance="dark"] {
+  color-scheme: dark;
+  --background: oklch(0.145 0.008 326);
+  --foreground: oklch(0.985 0 0);
+  --card: oklch(0.212 0.019 322.12);
+  --sidebar: oklch(0.175 0.012 324);
+  --sidebar-accent: oklch(0.263 0.024 320.12);
+  --sidebar-accent-foreground: var(--foreground);
+  --primary: oklch(0.448 0.119 151.328);
+  --primary-active: oklch(0.393 0.095 152.535);
+  --muted: oklch(0.263 0.024 320.12);
+  --muted-foreground: oklch(0.711 0.019 323.02);
+  --selection: oklch(0.24 0.03 152);
+  --search-highlight: oklch(0.393 0.095 152.535);
+  --destructive: oklch(0.704 0.191 22.216);
+  --warning: oklch(0.828 0.189 84.429);
+  --link: oklch(0.792 0.209 151.711);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: oklch(0.542 0.034 322.5);
+  --focus-outline: var(--ring);
+  --tint-primary: color-mix(in oklch, var(--primary) 34%, transparent);
+  --tint-danger: color-mix(in oklch, var(--destructive) 18%, transparent);
+  --important: var(--chart-2);
+  --important-text: var(--chart-1);
+  --tint-important: color-mix(in oklch, var(--important) 22%, transparent);
+  --tint-warning: color-mix(in oklch, var(--warning) 16%, transparent);
+  --surface-sunk: color-mix(in oklch, var(--muted) 60%, var(--background));
+  --surface-well: color-mix(in oklch, var(--foreground) 7%, transparent);
+  --menu-danger: oklch(0.48 0.192 27);
 }
 
 body {
-  margin: 0;
+  font-size: 14.5px;
+  background: var(--background);
+  color: var(--foreground);
 }
 
-h1,
-h2 {
-  font-family: var(--heading);
-  font-weight: 500;
-  color: var(--text-h);
-}
-
-h1 {
-  font-size: 56px;
-  letter-spacing: -1.68px;
-  margin: 32px 0;
-  @media (max-width: 1024px) {
-    font-size: 36px;
-    margin: 20px 0;
-  }
-}
-h2 {
-  font-size: 24px;
-  line-height: 118%;
-  letter-spacing: -0.24px;
-  margin: 0 0 8px;
-  @media (max-width: 1024px) {
-    font-size: 20px;
-  }
-}
-p {
-  margin: 0;
-}
-
-code,
-.counter {
-  font-family: var(--mono);
-  display: inline-flex;
-  border-radius: 4px;
-  color: var(--text-h);
-}
-
-code {
-  font-size: 15px;
-  line-height: 135%;
-  padding: 4px 8px;
-  background: var(--code-bg);
+:focus-visible,
+[data-slot]:focus-visible {
+  outline: 2px solid var(--focus-outline);
+  outline-offset: 2px;
 }

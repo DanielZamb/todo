@@ -8,7 +8,7 @@ const rewrite = mode.startsWith("rewrite");
 const health = {
   service: "todo-server",
   contract: rewrite
-    ? "ee39e4271b35f719d6da5b17c431fdc4704a4c65b9a156d80fec9578f92bcd0e"
+    ? "bbe0182995f482d7a54f824190e0a5d6b136b2f57931deb37ee16f99590f893e"
     : "fixture-contract",
   build: "fixture-build",
 };

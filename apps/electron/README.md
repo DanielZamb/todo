@@ -1,32 +1,18 @@
-# React + TypeScript + Vite
+# Todo Desktop
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Build the packaged renderer, main and preload with `pnpm --filter @todo/electron build`.
+Main loads the renderer from local files. The renderer uses the trusted
+`window.todo` bridge for native window sizing, the clipboard and the
+client-core HTTP adapter.
 
-Currently, two official plugins are available:
+`Shell` provides the Planning views, Settings, appearance and the Compact
+navigation menu. Its optional Profile and Planning view content inputs let a
+client supply authorized state and actions. Pass server-derived counts as
+received. Use `TaskIdentity` for the complete Task id and copy control, and
+`HiddenValue` for a descriptor whose value requires disclosure. Pass one
+`createClientProfiler` instance to the shell and its Task identity controls
+when a diagnostics recorder is active.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
-```
-
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+See [M4-4](../../docs/units/M4-4.md) for the protected Electron replay and
+capture procedure. The production build uses `index.html` and contains
+no proof fixture.

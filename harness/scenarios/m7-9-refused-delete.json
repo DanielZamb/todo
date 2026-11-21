@@ -1,0 +1,1932 @@
+{
+  "id": "m7-9-refused-delete",
+  "boundary": "Scoped writes create one Dependency and advance the blocker to Version 2. Each server reopens its own database before both complete History reads.",
+  "steps": [
+    {
+      "id": "credentials",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "GET",
+        "segments": ["auth", "tokens"],
+        "bearer": "m79-owner"
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/0/kind",
+          "value": "token"
+        },
+        {
+          "path": "/body/0/name",
+          "value": "m79-delete-writer"
+        },
+        {
+          "path": "/body/0/profile",
+          "value": "refused-delete"
+        },
+        {
+          "path": "/body/0/scope",
+          "value": "read-write"
+        },
+        {
+          "path": "/body/0/revoked_at",
+          "value": null
+        }
+      ],
+      "capture": ["/body/0/id", "/body/0/created_at", "/body/0/expires_at"]
+    },
+    {
+      "id": "create-blocker",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "POST",
+        "segments": ["profiles", "refused-delete", "tasks"],
+        "bearer": "m79-delete-writer",
+        "json": {
+          "title": "Blocker A"
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/title",
+          "value": "Blocker A"
+        },
+        {
+          "path": "/body/description",
+          "value": null
+        },
+        {
+          "path": "/body/project_id",
+          "value": null
+        },
+        {
+          "path": "/body/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/body/scheduled_at",
+          "value": null
+        },
+        {
+          "path": "/body/due_at",
+          "value": null
+        },
+        {
+          "path": "/body/energy",
+          "value": null
+        },
+        {
+          "path": "/body/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/body/source",
+          "value": "manual"
+        },
+        {
+          "path": "/body/tags",
+          "value": []
+        },
+        {
+          "path": "/body/profile_id",
+          "value": "refused-delete"
+        },
+        {
+          "path": "/body/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/occurrence",
+          "value": null
+        },
+        {
+          "path": "/body/completed_at",
+          "value": null
+        },
+        {
+          "path": "/body/deleted_at",
+          "value": null
+        },
+        {
+          "path": "/body/operation_position/generation",
+          "value": "initial"
+        }
+      ],
+      "capture": [
+        "/body/id",
+        "/body/created_at",
+        "/body/operation_position/seq"
+      ],
+      "equalsCapture": [
+        {
+          "from": "/body/created_at",
+          "path": "/body/updated_at"
+        }
+      ]
+    },
+    {
+      "id": "create-dependent",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "POST",
+        "segments": ["profiles", "refused-delete", "tasks"],
+        "bearer": "m79-delete-writer",
+        "json": {
+          "title": "Dependent B",
+          "depends_on": [null]
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/title",
+          "value": "Dependent B"
+        },
+        {
+          "path": "/body/description",
+          "value": null
+        },
+        {
+          "path": "/body/project_id",
+          "value": null
+        },
+        {
+          "path": "/body/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/body/scheduled_at",
+          "value": null
+        },
+        {
+          "path": "/body/due_at",
+          "value": null
+        },
+        {
+          "path": "/body/energy",
+          "value": null
+        },
+        {
+          "path": "/body/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/body/source",
+          "value": "manual"
+        },
+        {
+          "path": "/body/tags",
+          "value": []
+        },
+        {
+          "path": "/body/profile_id",
+          "value": "refused-delete"
+        },
+        {
+          "path": "/body/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/occurrence",
+          "value": null
+        },
+        {
+          "path": "/body/completed_at",
+          "value": null
+        },
+        {
+          "path": "/body/deleted_at",
+          "value": null
+        },
+        {
+          "path": "/body/dependency_warnings",
+          "value": []
+        },
+        {
+          "path": "/body/operation_position/generation",
+          "value": "initial"
+        },
+        {
+          "path": "/body/operation_position/seq",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create-blocker",
+              "path": "/body/operation_position/seq",
+              "seqOffset": 1
+            }
+          ]
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/json/depends_on/0",
+          "step": "create-blocker",
+          "path": "/body/id"
+        }
+      ],
+      "capture": ["/body/id", "/body/created_at"],
+      "equalsCapture": [
+        {
+          "from": "/body/created_at",
+          "path": "/body/updated_at"
+        }
+      ]
+    },
+    {
+      "id": "edit-blocker",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "PATCH",
+        "segments": ["profiles", "refused-delete", "tasks", null],
+        "bearer": "m79-delete-writer",
+        "json": {
+          "from_version": null,
+          "changes": {
+            "title": "Blocker A edited"
+          }
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/title",
+          "value": "Blocker A edited"
+        },
+        {
+          "path": "/body/description",
+          "value": null
+        },
+        {
+          "path": "/body/project_id",
+          "value": null
+        },
+        {
+          "path": "/body/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/body/scheduled_at",
+          "value": null
+        },
+        {
+          "path": "/body/due_at",
+          "value": null
+        },
+        {
+          "path": "/body/energy",
+          "value": null
+        },
+        {
+          "path": "/body/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/body/source",
+          "value": "manual"
+        },
+        {
+          "path": "/body/tags",
+          "value": []
+        },
+        {
+          "path": "/body/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create-blocker",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/profile_id",
+          "value": "refused-delete"
+        },
+        {
+          "path": "/body/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/occurrence",
+          "value": null
+        },
+        {
+          "path": "/body/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create-blocker",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/completed_at",
+          "value": null
+        },
+        {
+          "path": "/body/deleted_at",
+          "value": null
+        },
+        {
+          "path": "/body/operation_position/generation",
+          "value": "initial"
+        },
+        {
+          "path": "/body/operation_position/seq",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create-blocker",
+              "path": "/body/operation_position/seq",
+              "seqOffset": 2
+            }
+          ]
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/segments/3",
+          "step": "create-blocker",
+          "path": "/body/id"
+        },
+        {
+          "inputPath": "/json/from_version",
+          "step": "create-blocker",
+          "path": "/body/row_version",
+          "versionRow": "http.task-version.tasks-create.200.body"
+        }
+      ],
+      "capture": ["/body/updated_at"]
+    },
+    {
+      "id": "delete-unapproved",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "DELETE",
+        "segments": ["profiles", "refused-delete", "tasks", null],
+        "bearer": "m79-delete-writer",
+        "query": {
+          "from_version": "2"
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 422
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/message",
+          "value": "Use --with-dependencies to delete this Task and remove these Dependencies. Review the current Dependencies and confirm again."
+        },
+        {
+          "path": "/body/exit_code",
+          "value": 2
+        },
+        {
+          "path": "/body/exit_meaning",
+          "value": "validation or usage"
+        },
+        {
+          "path": "/body/code",
+          "value": "has_dependencies"
+        },
+        {
+          "path": "/body/details",
+          "value": {
+            "task_id": null,
+            "dependencies": [
+              {
+                "profile_id": "refused-delete",
+                "dependent_id": null,
+                "blocker_id": null
+              }
+            ],
+            "flag": "--with-dependencies"
+          },
+          "bindings": [
+            {
+              "valuePath": "/task_id",
+              "step": "create-blocker",
+              "path": "/body/id"
+            },
+            {
+              "valuePath": "/dependencies/0/dependent_id",
+              "step": "create-dependent",
+              "path": "/body/id"
+            },
+            {
+              "valuePath": "/dependencies/0/blocker_id",
+              "step": "create-blocker",
+              "path": "/body/id"
+            }
+          ]
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/segments/3",
+          "step": "create-blocker",
+          "path": "/body/id"
+        }
+      ],
+      "capture": ["/body/generated_at"]
+    },
+    {
+      "id": "delete-stale",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "DELETE",
+        "segments": ["profiles", "refused-delete", "tasks", null],
+        "bearer": "m79-delete-writer",
+        "query": {
+          "from_version": "1",
+          "with_dependencies": "true"
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 409
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/_tag",
+          "value": "Conflict"
+        },
+        {
+          "path": "/body/exit_code",
+          "value": 4
+        },
+        {
+          "path": "/body/exit_meaning",
+          "value": "Conflict"
+        },
+        {
+          "path": "/body/latest/title",
+          "value": "Blocker A edited"
+        },
+        {
+          "path": "/body/latest/description",
+          "value": null
+        },
+        {
+          "path": "/body/latest/project_id",
+          "value": null
+        },
+        {
+          "path": "/body/latest/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/body/latest/scheduled_at",
+          "value": null
+        },
+        {
+          "path": "/body/latest/due_at",
+          "value": null
+        },
+        {
+          "path": "/body/latest/energy",
+          "value": null
+        },
+        {
+          "path": "/body/latest/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/body/latest/source",
+          "value": "manual"
+        },
+        {
+          "path": "/body/latest/tags",
+          "value": []
+        },
+        {
+          "path": "/body/latest/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create-blocker",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/latest/profile_id",
+          "value": "refused-delete"
+        },
+        {
+          "path": "/body/latest/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/latest/occurrence",
+          "value": null
+        },
+        {
+          "path": "/body/latest/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create-blocker",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/latest/updated_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "edit-blocker",
+              "path": "/body/updated_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/latest/completed_at",
+          "value": null
+        },
+        {
+          "path": "/body/latest/deleted_at",
+          "value": null
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/segments/3",
+          "step": "create-blocker",
+          "path": "/body/id"
+        }
+      ]
+    },
+    {
+      "id": "history",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "GET",
+        "segments": ["profiles", "refused-delete", "tasks", null, "history"],
+        "bearer": "m79-delete-writer"
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/0",
+          "value": {
+            "seq": null,
+            "actor": null,
+            "profile": "refused-delete",
+            "from_version": null,
+            "event": {
+              "entity_version": 1,
+              "occurred_at": null,
+              "kind": "TaskCreated",
+              "task": {
+                "title": "Blocker A",
+                "description": null,
+                "project_id": null,
+                "priority": "P3",
+                "scheduled_at": null,
+                "due_at": null,
+                "energy": null,
+                "estimate_min": null,
+                "source": "manual",
+                "tags": [],
+                "id": null,
+                "profile_id": "refused-delete",
+                "entity_version": 1,
+                "row_version": 1,
+                "status": "open",
+                "occurrence": null,
+                "created_at": null,
+                "updated_at": null,
+                "completed_at": null,
+                "deleted_at": null
+              },
+              "series": null,
+              "project": null,
+              "tags": []
+            },
+            "to_version": 1,
+            "outcome": "committed",
+            "reason": null
+          },
+          "bindings": [
+            {
+              "valuePath": "/actor",
+              "step": "credentials",
+              "path": "/body/0/id"
+            },
+            {
+              "valuePath": "/event/occurred_at",
+              "step": "create-blocker",
+              "path": "/body/created_at"
+            },
+            {
+              "valuePath": "/event/task/id",
+              "step": "create-blocker",
+              "path": "/body/id"
+            },
+            {
+              "valuePath": "/event/task/created_at",
+              "step": "create-blocker",
+              "path": "/body/created_at"
+            },
+            {
+              "valuePath": "/event/task/updated_at",
+              "step": "create-blocker",
+              "path": "/body/created_at"
+            },
+            {
+              "valuePath": "/seq",
+              "step": "create-blocker",
+              "path": "/body/operation_position/seq",
+              "seqOffset": 0
+            }
+          ]
+        },
+        {
+          "path": "/body/1",
+          "value": {
+            "seq": null,
+            "actor": null,
+            "profile": "refused-delete",
+            "from_version": null,
+            "event": {
+              "dependencies": {
+                "added": [
+                  {
+                    "profile_id": "refused-delete",
+                    "dependent_id": null,
+                    "blocker_id": null
+                  }
+                ],
+                "removed": [],
+                "versions": []
+              },
+              "entity_version": 2,
+              "occurred_at": null,
+              "kind": "TaskCreated",
+              "task": {
+                "title": "Dependent B",
+                "description": null,
+                "project_id": null,
+                "priority": "P3",
+                "scheduled_at": null,
+                "due_at": null,
+                "energy": null,
+                "estimate_min": null,
+                "source": "manual",
+                "tags": [],
+                "id": null,
+                "profile_id": "refused-delete",
+                "entity_version": 1,
+                "row_version": 1,
+                "status": "open",
+                "occurrence": null,
+                "created_at": null,
+                "updated_at": null,
+                "completed_at": null,
+                "deleted_at": null
+              },
+              "series": null,
+              "project": null,
+              "tags": []
+            },
+            "to_version": 1,
+            "outcome": "committed",
+            "reason": null
+          },
+          "bindings": [
+            {
+              "valuePath": "/actor",
+              "step": "credentials",
+              "path": "/body/0/id"
+            },
+            {
+              "valuePath": "/event/dependencies/added/0/dependent_id",
+              "step": "create-dependent",
+              "path": "/body/id"
+            },
+            {
+              "valuePath": "/event/dependencies/added/0/blocker_id",
+              "step": "create-blocker",
+              "path": "/body/id"
+            },
+            {
+              "valuePath": "/event/occurred_at",
+              "step": "create-dependent",
+              "path": "/body/created_at"
+            },
+            {
+              "valuePath": "/event/task/id",
+              "step": "create-dependent",
+              "path": "/body/id"
+            },
+            {
+              "valuePath": "/event/task/created_at",
+              "step": "create-dependent",
+              "path": "/body/created_at"
+            },
+            {
+              "valuePath": "/event/task/updated_at",
+              "step": "create-dependent",
+              "path": "/body/created_at"
+            },
+            {
+              "valuePath": "/seq",
+              "step": "create-blocker",
+              "path": "/body/operation_position/seq",
+              "seqOffset": 1
+            }
+          ]
+        },
+        {
+          "path": "/body/2",
+          "value": {
+            "seq": null,
+            "actor": null,
+            "profile": "refused-delete",
+            "from_version": 1,
+            "event": {
+              "entity_version": 1,
+              "occurred_at": null,
+              "kind": "TaskEdited",
+              "before": {
+                "title": "Blocker A",
+                "description": null,
+                "project_id": null,
+                "priority": "P3",
+                "scheduled_at": null,
+                "due_at": null,
+                "energy": null,
+                "estimate_min": null,
+                "source": "manual",
+                "tags": [],
+                "id": null,
+                "profile_id": "refused-delete",
+                "entity_version": 1,
+                "row_version": 1,
+                "status": "open",
+                "occurrence": null,
+                "created_at": null,
+                "updated_at": null,
+                "completed_at": null,
+                "deleted_at": null
+              },
+              "after": {
+                "title": "Blocker A edited",
+                "description": null,
+                "project_id": null,
+                "priority": "P3",
+                "scheduled_at": null,
+                "due_at": null,
+                "energy": null,
+                "estimate_min": null,
+                "source": "manual",
+                "tags": [],
+                "id": null,
+                "profile_id": "refused-delete",
+                "entity_version": 1,
+                "row_version": 2,
+                "status": "open",
+                "occurrence": null,
+                "created_at": null,
+                "updated_at": null,
+                "completed_at": null,
+                "deleted_at": null
+              },
+              "series_before": null,
+              "series_after": null,
+              "project_before": null,
+              "project_after": null,
+              "tags_before": [],
+              "tags_after": []
+            },
+            "to_version": 2,
+            "outcome": "committed",
+            "reason": null
+          },
+          "bindings": [
+            {
+              "valuePath": "/actor",
+              "step": "credentials",
+              "path": "/body/0/id"
+            },
+            {
+              "valuePath": "/event/occurred_at",
+              "step": "edit-blocker",
+              "path": "/body/updated_at"
+            },
+            {
+              "valuePath": "/event/before/id",
+              "step": "create-blocker",
+              "path": "/body/id"
+            },
+            {
+              "valuePath": "/event/before/created_at",
+              "step": "create-blocker",
+              "path": "/body/created_at"
+            },
+            {
+              "valuePath": "/event/before/updated_at",
+              "step": "create-blocker",
+              "path": "/body/created_at"
+            },
+            {
+              "valuePath": "/event/after/id",
+              "step": "create-blocker",
+              "path": "/body/id"
+            },
+            {
+              "valuePath": "/event/after/created_at",
+              "step": "create-blocker",
+              "path": "/body/created_at"
+            },
+            {
+              "valuePath": "/event/after/updated_at",
+              "step": "edit-blocker",
+              "path": "/body/updated_at"
+            },
+            {
+              "valuePath": "/seq",
+              "step": "create-blocker",
+              "path": "/body/operation_position/seq",
+              "seqOffset": 2
+            }
+          ]
+        },
+        {
+          "path": "/body/3",
+          "value": {
+            "seq": null,
+            "actor": null,
+            "profile": "refused-delete",
+            "from_version": 2,
+            "event": {
+              "entity_version": 1,
+              "occurred_at": null,
+              "kind": "TaskAttemptRejected",
+              "attempted_kind": "TaskDeleted",
+              "task_id": null,
+              "violations": [
+                {
+                  "field": "event",
+                  "received": {
+                    "kind": "TaskDeleted",
+                    "occurred_at": null,
+                    "task_id": null,
+                    "from_version": 2
+                  },
+                  "code": "has_dependencies"
+                }
+              ],
+              "details": {
+                "witness": {
+                  "generated_at": null,
+                  "message": "Use --with-dependencies to delete this Task and remove these Dependencies. Review the current Dependencies and confirm again.",
+                  "exit_code": 2,
+                  "exit_meaning": "validation or usage",
+                  "code": "has_dependencies",
+                  "details": {
+                    "task_id": null,
+                    "dependencies": [
+                      {
+                        "profile_id": "refused-delete",
+                        "dependent_id": null,
+                        "blocker_id": null
+                      }
+                    ],
+                    "flag": "--with-dependencies"
+                  }
+                },
+                "truncated": false,
+                "total": 503
+              }
+            },
+            "to_version": null,
+            "outcome": "rejected",
+            "reason": "has_dependencies"
+          },
+          "bindings": [
+            {
+              "valuePath": "/actor",
+              "step": "credentials",
+              "path": "/body/0/id"
+            },
+            {
+              "valuePath": "/event/occurred_at",
+              "step": "delete-unapproved",
+              "path": "/body/generated_at"
+            },
+            {
+              "valuePath": "/event/task_id",
+              "step": "create-blocker",
+              "path": "/body/id"
+            },
+            {
+              "valuePath": "/event/violations/0/received/occurred_at",
+              "step": "delete-unapproved",
+              "path": "/body/generated_at"
+            },
+            {
+              "valuePath": "/event/violations/0/received/task_id",
+              "step": "create-blocker",
+              "path": "/body/id"
+            },
+            {
+              "valuePath": "/event/details/witness/generated_at",
+              "step": "delete-unapproved",
+              "path": "/body/generated_at"
+            },
+            {
+              "valuePath": "/event/details/witness/details/task_id",
+              "step": "create-blocker",
+              "path": "/body/id"
+            },
+            {
+              "valuePath": "/event/details/witness/details/dependencies/0/dependent_id",
+              "step": "create-dependent",
+              "path": "/body/id"
+            },
+            {
+              "valuePath": "/event/details/witness/details/dependencies/0/blocker_id",
+              "step": "create-blocker",
+              "path": "/body/id"
+            },
+            {
+              "valuePath": "/seq",
+              "step": "create-blocker",
+              "path": "/body/operation_position/seq",
+              "seqOffset": 3
+            }
+          ]
+        },
+        {
+          "path": "/body/4/seq",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create-blocker",
+              "path": "/body/operation_position/seq",
+              "seqOffset": 4
+            }
+          ]
+        },
+        {
+          "path": "/body/4/actor",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "credentials",
+              "path": "/body/0/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/4/profile",
+          "value": "refused-delete"
+        },
+        {
+          "path": "/body/4/from_version",
+          "value": 1
+        },
+        {
+          "path": "/body/4/event/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/body/4/event/kind",
+          "value": "TaskAttemptRejected"
+        },
+        {
+          "path": "/body/4/event/attempted_kind",
+          "value": "TaskDeleted"
+        },
+        {
+          "path": "/body/4/event/task_id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create-blocker",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/4/event/violations/0/field",
+          "value": "event"
+        },
+        {
+          "path": "/body/4/event/violations/0/code",
+          "value": "conflict"
+        },
+        {
+          "path": "/body/4/event/violations/0/received/kind",
+          "value": "TaskDeleted"
+        },
+        {
+          "path": "/body/4/event/violations/0/received/task_id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create-blocker",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/4/event/violations/0/received/from_version",
+          "value": 1
+        },
+        {
+          "path": "/body/4/event/violations/0/received/changes",
+          "value": {}
+        },
+        {
+          "path": "/body/4/to_version",
+          "value": null
+        },
+        {
+          "path": "/body/4/outcome",
+          "value": "rejected"
+        },
+        {
+          "path": "/body/4/reason",
+          "value": "conflict"
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/segments/3",
+          "step": "create-blocker",
+          "path": "/body/id"
+        }
+      ],
+      "capture": ["/body/4/event/occurred_at"],
+      "equalsCapture": [
+        {
+          "from": "/body/4/event/occurred_at",
+          "path": "/body/4/event/violations/0/received/occurred_at"
+        }
+      ]
+    },
+    {
+      "id": "history-literals",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "GET",
+        "segments": ["profiles", "refused-delete", "tasks", null, "history"],
+        "bearer": "m79-delete-writer"
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body",
+          "value": [
+            {
+              "seq": null,
+              "actor": null,
+              "profile": "refused-delete",
+              "from_version": null,
+              "event": {
+                "entity_version": 1,
+                "occurred_at": null,
+                "kind": "TaskCreated",
+                "task": {
+                  "title": "Blocker A",
+                  "description": null,
+                  "project_id": null,
+                  "priority": "P3",
+                  "scheduled_at": null,
+                  "due_at": null,
+                  "energy": null,
+                  "estimate_min": null,
+                  "source": "manual",
+                  "tags": [],
+                  "id": null,
+                  "profile_id": "refused-delete",
+                  "entity_version": 1,
+                  "row_version": 1,
+                  "status": "open",
+                  "occurrence": null,
+                  "created_at": null,
+                  "updated_at": null,
+                  "completed_at": null,
+                  "deleted_at": null
+                },
+                "series": null,
+                "project": null,
+                "tags": []
+              },
+              "to_version": 1,
+              "outcome": "committed",
+              "reason": null
+            },
+            {
+              "seq": null,
+              "actor": null,
+              "profile": "refused-delete",
+              "from_version": null,
+              "event": {
+                "dependencies": {
+                  "added": [
+                    {
+                      "profile_id": "refused-delete",
+                      "dependent_id": null,
+                      "blocker_id": null
+                    }
+                  ],
+                  "removed": [],
+                  "versions": []
+                },
+                "entity_version": 2,
+                "occurred_at": null,
+                "kind": "TaskCreated",
+                "task": {
+                  "title": "Dependent B",
+                  "description": null,
+                  "project_id": null,
+                  "priority": "P3",
+                  "scheduled_at": null,
+                  "due_at": null,
+                  "energy": null,
+                  "estimate_min": null,
+                  "source": "manual",
+                  "tags": [],
+                  "id": null,
+                  "profile_id": "refused-delete",
+                  "entity_version": 1,
+                  "row_version": 1,
+                  "status": "open",
+                  "occurrence": null,
+                  "created_at": null,
+                  "updated_at": null,
+                  "completed_at": null,
+                  "deleted_at": null
+                },
+                "series": null,
+                "project": null,
+                "tags": []
+              },
+              "to_version": 1,
+              "outcome": "committed",
+              "reason": null
+            },
+            {
+              "seq": null,
+              "actor": null,
+              "profile": "refused-delete",
+              "from_version": 1,
+              "event": {
+                "entity_version": 1,
+                "occurred_at": null,
+                "kind": "TaskEdited",
+                "before": {
+                  "title": "Blocker A",
+                  "description": null,
+                  "project_id": null,
+                  "priority": "P3",
+                  "scheduled_at": null,
+                  "due_at": null,
+                  "energy": null,
+                  "estimate_min": null,
+                  "source": "manual",
+                  "tags": [],
+                  "id": null,
+                  "profile_id": "refused-delete",
+                  "entity_version": 1,
+                  "row_version": 1,
+                  "status": "open",
+                  "occurrence": null,
+                  "created_at": null,
+                  "updated_at": null,
+                  "completed_at": null,
+                  "deleted_at": null
+                },
+                "after": {
+                  "title": "Blocker A edited",
+                  "description": null,
+                  "project_id": null,
+                  "priority": "P3",
+                  "scheduled_at": null,
+                  "due_at": null,
+                  "energy": null,
+                  "estimate_min": null,
+                  "source": "manual",
+                  "tags": [],
+                  "id": null,
+                  "profile_id": "refused-delete",
+                  "entity_version": 1,
+                  "row_version": 2,
+                  "status": "open",
+                  "occurrence": null,
+                  "created_at": null,
+                  "updated_at": null,
+                  "completed_at": null,
+                  "deleted_at": null
+                },
+                "series_before": null,
+                "series_after": null,
+                "project_before": null,
+                "project_after": null,
+                "tags_before": [],
+                "tags_after": []
+              },
+              "to_version": 2,
+              "outcome": "committed",
+              "reason": null
+            },
+            {
+              "seq": null,
+              "actor": null,
+              "profile": "refused-delete",
+              "from_version": 2,
+              "event": {
+                "entity_version": 1,
+                "occurred_at": null,
+                "kind": "TaskAttemptRejected",
+                "attempted_kind": "TaskDeleted",
+                "task_id": null,
+                "violations": [
+                  {
+                    "field": "event",
+                    "received": {
+                      "kind": "TaskDeleted",
+                      "occurred_at": null,
+                      "task_id": null,
+                      "from_version": 2
+                    },
+                    "code": "has_dependencies"
+                  }
+                ],
+                "details": {
+                  "witness": {
+                    "generated_at": null,
+                    "message": "Use --with-dependencies to delete this Task and remove these Dependencies. Review the current Dependencies and confirm again.",
+                    "exit_code": 2,
+                    "exit_meaning": "validation or usage",
+                    "code": "has_dependencies",
+                    "details": {
+                      "task_id": null,
+                      "dependencies": [
+                        {
+                          "profile_id": "refused-delete",
+                          "dependent_id": null,
+                          "blocker_id": null
+                        }
+                      ],
+                      "flag": "--with-dependencies"
+                    }
+                  },
+                  "truncated": false,
+                  "total": 503
+                }
+              },
+              "to_version": null,
+              "outcome": "rejected",
+              "reason": "has_dependencies"
+            },
+            {
+              "seq": null,
+              "actor": null,
+              "profile": "refused-delete",
+              "from_version": 1,
+              "event": {
+                "entity_version": 1,
+                "occurred_at": null,
+                "kind": "TaskAttemptRejected",
+                "attempted_kind": "TaskDeleted",
+                "task_id": null,
+                "violations": [
+                  {
+                    "field": "event",
+                    "received": {
+                      "kind": "TaskDeleted",
+                      "occurred_at": null,
+                      "task_id": null,
+                      "from_version": 1,
+                      "changes": {}
+                    },
+                    "code": "conflict"
+                  }
+                ]
+              },
+              "to_version": null,
+              "outcome": "rejected",
+              "reason": "conflict"
+            }
+          ],
+          "bindings": [
+            {
+              "valuePath": "/0/actor",
+              "step": "credentials",
+              "path": "/body/0/id"
+            },
+            {
+              "valuePath": "/0/event/occurred_at",
+              "step": "create-blocker",
+              "path": "/body/created_at"
+            },
+            {
+              "valuePath": "/0/event/task/id",
+              "step": "create-blocker",
+              "path": "/body/id"
+            },
+            {
+              "valuePath": "/0/event/task/created_at",
+              "step": "create-blocker",
+              "path": "/body/created_at"
+            },
+            {
+              "valuePath": "/0/event/task/updated_at",
+              "step": "create-blocker",
+              "path": "/body/created_at"
+            },
+            {
+              "valuePath": "/1/actor",
+              "step": "credentials",
+              "path": "/body/0/id"
+            },
+            {
+              "valuePath": "/1/event/dependencies/added/0/dependent_id",
+              "step": "create-dependent",
+              "path": "/body/id"
+            },
+            {
+              "valuePath": "/1/event/dependencies/added/0/blocker_id",
+              "step": "create-blocker",
+              "path": "/body/id"
+            },
+            {
+              "valuePath": "/1/event/occurred_at",
+              "step": "create-dependent",
+              "path": "/body/created_at"
+            },
+            {
+              "valuePath": "/1/event/task/id",
+              "step": "create-dependent",
+              "path": "/body/id"
+            },
+            {
+              "valuePath": "/1/event/task/created_at",
+              "step": "create-dependent",
+              "path": "/body/created_at"
+            },
+            {
+              "valuePath": "/1/event/task/updated_at",
+              "step": "create-dependent",
+              "path": "/body/created_at"
+            },
+            {
+              "valuePath": "/2/actor",
+              "step": "credentials",
+              "path": "/body/0/id"
+            },
+            {
+              "valuePath": "/2/event/occurred_at",
+              "step": "edit-blocker",
+              "path": "/body/updated_at"
+            },
+            {
+              "valuePath": "/2/event/before/id",
+              "step": "create-blocker",
+              "path": "/body/id"
+            },
+            {
+              "valuePath": "/2/event/before/created_at",
+              "step": "create-blocker",
+              "path": "/body/created_at"
+            },
+            {
+              "valuePath": "/2/event/before/updated_at",
+              "step": "create-blocker",
+              "path": "/body/created_at"
+            },
+            {
+              "valuePath": "/2/event/after/id",
+              "step": "create-blocker",
+              "path": "/body/id"
+            },
+            {
+              "valuePath": "/2/event/after/created_at",
+              "step": "create-blocker",
+              "path": "/body/created_at"
+            },
+            {
+              "valuePath": "/2/event/after/updated_at",
+              "step": "edit-blocker",
+              "path": "/body/updated_at"
+            },
+            {
+              "valuePath": "/3/actor",
+              "step": "credentials",
+              "path": "/body/0/id"
+            },
+            {
+              "valuePath": "/3/event/occurred_at",
+              "step": "delete-unapproved",
+              "path": "/body/generated_at"
+            },
+            {
+              "valuePath": "/3/event/task_id",
+              "step": "create-blocker",
+              "path": "/body/id"
+            },
+            {
+              "valuePath": "/3/event/violations/0/received/occurred_at",
+              "step": "delete-unapproved",
+              "path": "/body/generated_at"
+            },
+            {
+              "valuePath": "/3/event/violations/0/received/task_id",
+              "step": "create-blocker",
+              "path": "/body/id"
+            },
+            {
+              "valuePath": "/3/event/details/witness/generated_at",
+              "step": "delete-unapproved",
+              "path": "/body/generated_at"
+            },
+            {
+              "valuePath": "/3/event/details/witness/details/task_id",
+              "step": "create-blocker",
+              "path": "/body/id"
+            },
+            {
+              "valuePath": "/3/event/details/witness/details/dependencies/0/dependent_id",
+              "step": "create-dependent",
+              "path": "/body/id"
+            },
+            {
+              "valuePath": "/3/event/details/witness/details/dependencies/0/blocker_id",
+              "step": "create-blocker",
+              "path": "/body/id"
+            },
+            {
+              "valuePath": "/4/actor",
+              "step": "credentials",
+              "path": "/body/0/id"
+            },
+            {
+              "valuePath": "/4/event/occurred_at",
+              "step": "history",
+              "path": "/body/4/event/occurred_at"
+            },
+            {
+              "valuePath": "/4/event/task_id",
+              "step": "create-blocker",
+              "path": "/body/id"
+            },
+            {
+              "valuePath": "/4/event/violations/0/received/occurred_at",
+              "step": "history",
+              "path": "/body/4/event/occurred_at"
+            },
+            {
+              "valuePath": "/4/event/violations/0/received/task_id",
+              "step": "create-blocker",
+              "path": "/body/id"
+            },
+            {
+              "valuePath": "/0/seq",
+              "step": "create-blocker",
+              "path": "/body/operation_position/seq",
+              "seqOffset": 0
+            },
+            {
+              "valuePath": "/1/seq",
+              "step": "create-blocker",
+              "path": "/body/operation_position/seq",
+              "seqOffset": 1
+            },
+            {
+              "valuePath": "/2/seq",
+              "step": "create-blocker",
+              "path": "/body/operation_position/seq",
+              "seqOffset": 2
+            },
+            {
+              "valuePath": "/3/seq",
+              "step": "create-blocker",
+              "path": "/body/operation_position/seq",
+              "seqOffset": 3
+            },
+            {
+              "valuePath": "/4/seq",
+              "step": "create-blocker",
+              "path": "/body/operation_position/seq",
+              "seqOffset": 4
+            }
+          ]
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/segments/3",
+          "step": "create-blocker",
+          "path": "/body/id"
+        }
+      ]
+    },
+    {
+      "id": "credentials-after",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "GET",
+        "segments": ["auth", "tokens"],
+        "bearer": "m79-owner"
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body",
+          "value": [
+            {
+              "id": null,
+              "kind": "token",
+              "name": "m79-delete-writer",
+              "scope": "read-write",
+              "profile": "refused-delete",
+              "created_at": null,
+              "expires_at": null,
+              "revoked_at": null
+            }
+          ],
+          "bindings": [
+            {
+              "valuePath": "/0/id",
+              "step": "credentials",
+              "path": "/body/0/id"
+            },
+            {
+              "valuePath": "/0/created_at",
+              "step": "credentials",
+              "path": "/body/0/created_at"
+            },
+            {
+              "valuePath": "/0/expires_at",
+              "step": "credentials",
+              "path": "/body/0/expires_at"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "normalize": [],
+  "differences": [
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "credentials",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-create.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "create-blocker",
+      "path": "/body/entity_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-create.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "create-blocker",
+      "path": "/body/row_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-create.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "create-blocker",
+      "path": "/body/version",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 1
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "create-blocker",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-create.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "create-dependent",
+      "path": "/body/entity_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-create.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "create-dependent",
+      "path": "/body/row_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-create.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "create-dependent",
+      "path": "/body/version",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 1
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "create-dependent",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-edit.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "edit-blocker",
+      "path": "/body/entity_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-edit.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "edit-blocker",
+      "path": "/body/row_version",
+      "candidate": {
+        "kind": "value",
+        "value": 2
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-edit.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "edit-blocker",
+      "path": "/body/version",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 2
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "edit-blocker",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "delete-unapproved",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-delete.409.latest",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "delete-stale",
+      "path": "/body/latest/entity_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-delete.409.latest",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "delete-stale",
+      "path": "/body/latest/row_version",
+      "candidate": {
+        "kind": "value",
+        "value": 2
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-delete.409.latest",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "delete-stale",
+      "path": "/body/latest/version",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 2
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "delete-stale",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "history",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "history-literals",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "credentials-after",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    }
+  ]
+}

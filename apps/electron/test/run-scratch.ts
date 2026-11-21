@@ -16,14 +16,17 @@ import {
   untilAborted,
 } from "../../../harness/src/process-group.ts";
 import { withScratch } from "../../../harness/src/scratch.ts";
+import { rendererMutation } from "./renderer-mutations.ts";
 import {
   digest,
+  isRendererCase,
   packageDirectory,
   type ScratchCase,
   scratchApp,
 } from "./scratch-app.ts";
 
-const [runtimeArg, serverArg, requested = "shell"] = process.argv.slice(2);
+const [runtimeArg, serverArg, requested = "shell", removeRule] =
+  process.argv.slice(2);
 assert.ok(
   runtimeArg && isAbsolute(runtimeArg),
   "Supply the absolute verified Electron executable.",
@@ -39,17 +42,27 @@ const cases: ScratchCase[] = [
   "stock",
   "controlled",
   "external",
+  "renderer",
+  "renderer-fixture",
   "interrupted",
 ];
 const scenario = cases.find((candidate) => candidate === requested);
 assert.ok(scenario, "Unknown scratch proof case.");
+assert.ok(
+  !removeRule || scenario === "renderer-fixture",
+  "Rule removal requires the renderer fixture.",
+);
+const mutant = removeRule && rendererMutation(removeRule);
 const stock = scenario !== "controlled";
+const rendererCase = isRendererCase(scenario);
 const shell = scenario === "shell" || scenario === "interrupted";
 const bun = process.execPath;
 const sidecar = join(dirname(server), "libtodo-sqlite3.dylib");
 const checksums = {
   electron: "113960c9bbaeb4c45e9d7080b2f94135a4b3c2cc285de312fb337fb834e3c34c",
-  server: "2236ed4c76732cfefecab8b1ad3859a5f944525c0c0a73a9c6c8368e3f508900",
+  server: rendererCase
+    ? "a59e24cec4307f69ec05d9d79b766176fd325b4359bc30a6bb68b8aa44a61017"
+    : "2236ed4c76732cfefecab8b1ad3859a5f944525c0c0a73a9c6c8368e3f508900",
   sidecar: "30f339f1b3d751830fb5dc9c56bbf0961e32ae0e3770d32c28ad9367f5bde4ff",
 };
 function report(kind: string, fields = {}) {
@@ -89,7 +102,23 @@ try {
   await checkRuntime("before");
   await withScratch("e43", async (root, env) => {
     report("scratch-root", { root });
-    const appDirectory = await scratchApp(root, scenario);
+    const appDirectory = await scratchApp(
+      root,
+      scenario,
+      mutant ? [mutant.plugin] : [],
+    );
+    const driver = join(root, "renderer-driver.mjs");
+    if (rendererCase) {
+      const bundle = await Bun.build({
+        entrypoints: [join(packageDirectory, "test/renderer-driver.ts")],
+        target: "node",
+        format: "esm",
+        outdir: root,
+        naming: "renderer-driver.mjs",
+      });
+      assert.ok(bundle.success, bundle.logs.join("\n"));
+      report("driver-identity", { sha256: await digest(driver) });
+    }
     const profile = await proveIsolation(
       root,
       env,
@@ -186,19 +215,21 @@ try {
           scenario,
           readinessDeadlineMs: 120_000,
         });
-        const app = startGroup(
-          [sandboxExec, "-f", lease.profile, runtime, ...argv],
-          {
-            cwd: root,
-            env: {
-              ...env,
-              CFFIXED_USER_HOME: env.HOME,
-              TODO_ELECTRON_CONTROLS: lease.config,
-              TODO_ELECTRON_SCRATCH_PORT: String(port),
-            },
-            streamStdin: true,
+        const node = Bun.which("node");
+        assert.ok(node);
+        const command = rendererCase
+          ? [node, driver, runtime, appDirectory, scenario]
+          : [runtime, ...argv];
+        const app = startGroup([sandboxExec, "-f", lease.profile, ...command], {
+          cwd: root,
+          env: {
+            ...env,
+            CFFIXED_USER_HOME: env.HOME,
+            TODO_ELECTRON_CONTROLS: lease.config,
+            TODO_ELECTRON_SCRATCH_PORT: String(port),
           },
-        );
+          streamStdin: true,
+        });
         const has = (kind: string) => app.stdout.includes(`"kind":"${kind}"`);
         const dead = () => !app.running || notification() || !watch.running;
         await withFinalKeychainWatch({
@@ -239,6 +270,57 @@ try {
               interruption.signal,
               AbortSignal.timeout(25_000),
             ]);
+            if (rendererCase) {
+              app.stdinStream?.end("go\n");
+              const status = await untilAborted(limit, () => app.exited);
+              report("electron-exit", status);
+              if (mutant) {
+                assert.equal(status.exitCode, 1, "Mutated caller must exit 1.");
+                assert.ok(app.stderr.includes("AssertionError"), app.stderr);
+                assert.ok(app.stderr.includes(mutant.witness), app.stderr);
+                assert.ok(has("window-closed"));
+                assert.ok(
+                  app.stdout.includes(
+                    '"kind":"native-electron-exit","exitCode":0',
+                  ),
+                );
+                report("mutant-exit", {
+                  name: removeRule,
+                  witness: mutant.witness,
+                  exitCode: status.exitCode,
+                });
+                return;
+              }
+              assert.equal(status.exitCode, 0, app.stdout + app.stderr);
+              assert.ok(has("renderer-proof-passed"));
+              assert.ok(has("window-closed"));
+              if (scenario === "renderer-fixture") {
+                for (const capture of [
+                  "wide-light",
+                  "wide-dark",
+                  "compact-light",
+                  "compact-dark",
+                  "compact-navigation",
+                ]) {
+                  const name = `m44-${capture}.png`;
+                  const output = join(
+                    packageDirectory,
+                    "../../.scratch/evidence",
+                    name,
+                  );
+                  await copyFile(join(env.HOME, name), output);
+                  report("capture-sha256", {
+                    name,
+                    sha256: await digest(output),
+                  });
+                }
+              }
+              const userData = await readdir(join(env.HOME, "user-data"));
+              assert.ok(
+                !userData.some((name) => name.startsWith("credential-")),
+              );
+              return;
+            }
             if (!shell && scenario !== "external") {
               const passed = () => app.stdout.includes(fixtureTitle("passed"));
               await waitFor(

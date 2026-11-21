@@ -36,6 +36,7 @@ export function installBridge({
   transport,
   credentials,
   copyText,
+  setCompact,
   observe,
 }: {
   contents: WebContents;
@@ -43,6 +44,7 @@ export function installBridge({
   transport: ReturnType<typeof desktopTransport>;
   credentials: Credentials;
   copyText(value: string): void;
+  setCompact(compact: boolean): void;
   observe: Parameters<typeof installBrowserPolicy>[2];
 }) {
   const pipe = transport.http;
@@ -84,6 +86,11 @@ export function installBridge({
   handle(channels.copyText, (value) =>
     copyText(textInput(value, 1024 * 1024, true)),
   );
+  handle(channels.setCompact, (value) => {
+    if (typeof value !== "boolean")
+      throw new Error("Todo bridge received an invalid window mode.");
+    setCompact(value);
+  });
   handle(channels.httpOpen, pipe.open);
   handle(channels.httpRead, pipe.read);
   handle(channels.httpCancel, pipe.cancel);

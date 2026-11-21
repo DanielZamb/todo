@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
+import { copyFile, cp, mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import type { Plugin } from "vite";
 
 export const packageDirectory = fileURLToPath(new URL("..", import.meta.url));
 
@@ -11,7 +12,13 @@ export type ScratchCase =
   | "stock"
   | "controlled"
   | "external"
+  | "renderer"
+  | "renderer-fixture"
   | "interrupted";
+
+export function isRendererCase(scenario: ScratchCase) {
+  return scenario === "renderer" || scenario === "renderer-fixture";
+}
 
 export async function digest(file: string) {
   return createHash("sha256")
@@ -19,7 +26,11 @@ export async function digest(file: string) {
     .digest("hex");
 }
 
-export async function scratchApp(root: string, scenario: ScratchCase) {
+export async function scratchApp(
+  root: string,
+  scenario: ScratchCase,
+  plugins: Plugin[] = [],
+) {
   if (scenario === "shell" || scenario === "interrupted")
     return packageDirectory;
   const fixture = join(root, "app");
@@ -32,13 +43,36 @@ export async function scratchApp(root: string, scenario: ScratchCase) {
       join(packageDirectory, "dist", "desktop", name),
       join(desktop, name),
     );
+  const rendererCase = isRendererCase(scenario);
   await writeFile(
     join(fixture, "package.json"),
     JSON.stringify({
       name: "todo-scratch-test-window",
-      main: "dist/desktop/main.cjs",
+      main: rendererCase
+        ? "dist/desktop/renderer-host.cjs"
+        : "dist/desktop/main.cjs",
     }),
   );
+  if (rendererCase) {
+    await copyFile(
+      join(packageDirectory, "test/renderer-host.cjs"),
+      join(desktop, "renderer-host.cjs"),
+    );
+    if (scenario === "renderer-fixture") {
+      const { build } = await import("vite");
+      await build({
+        configFile: join(packageDirectory, "vite.config.ts"),
+        root: join(packageDirectory, "test/fixtures/renderer"),
+        plugins,
+        build: { outDir: renderer },
+      });
+    } else {
+      await cp(join(packageDirectory, "dist/renderer"), renderer, {
+        recursive: true,
+      });
+    }
+    return fixture;
+  }
   await writeFile(
     join(renderer, "index.html"),
     `<!doctype html>

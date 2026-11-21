@@ -38,6 +38,7 @@ export function taskBindings(scenario: Scenario, role: BuildRole | undefined) {
         if (
           !source ||
           !isSequenceBinding(
+            scenario.id,
             source,
             binding.path,
             step,
