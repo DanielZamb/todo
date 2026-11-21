@@ -86,9 +86,9 @@ export function createCursorCodec(key: KeyObject) {
     if (state.kind === "revoked") return undefined;
     const binding = verify(submitted);
     if (!binding) return reset("cursor_invalid");
-    if (binding.scope !== state.scope) return reset("scope_changed");
     if (binding.generation !== state.generation)
       return reset("generation_changed");
+    if (binding.scope !== state.scope) return reset("scope_changed");
     if (binding.view_schema !== state.view_schema)
       return reset("cursor_invalid");
     if (!state.covers(binding)) return reset("replay_expired");

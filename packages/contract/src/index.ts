@@ -42,6 +42,7 @@ export {
   Unauthorized,
 } from "./http/errors.ts";
 export { exitStatus } from "./http/exit-status.ts";
+export { ChangeStreamError } from "./http/feeds.ts";
 export {
   CONTRACT_MAJOR,
   CONTRACT_MAJOR_HEADER,
@@ -64,6 +65,7 @@ export {
   ResetReason,
   SyncEnvelope,
 } from "./sync/envelopes.ts";
+export { PatchEvent } from "./sync/patch-events.ts";
 export { Cursor, GraphRow, Through, ViewClock } from "./sync/view.ts";
 export { TaskFilters } from "./task/filters.ts";
 export {
