@@ -33,3 +33,44 @@ Both stock runs used Scenario and harness commit `1701e8f327bd7ec8452e7764578620
 Both builds passed 11 steps in each run. Each comparison recorded 17 Ledger witnesses, 10 captures and 32 bindings, with zero unexplained differences. The independent review verified all 195 entries in archive `M7-9/missing-target-stock-7c8200a9` against manifest `490234f94dc9869826bde60da449dc60f59ab1aa25d383e68c05c3c269efba05`. It compared all 44 raw HTTP responses with their Scenario observations. The four first reads contained 20 exact refused History records across four distinct actors and four distinct anchor Tasks. Each reread reproduced its five records. All 102 group receipts reported zero remaining and zero unreaped members.
 
 This proves the five missing-Task refusal branches for `http.operation.reads.history`. Its canonical Scenario also requires Dependency changes and redaction after Purge, so the row remains open. The two Version rows used for the anchor were already green. The general header, Delete, Transition and raw History Task snapshot rows still have outstanding cases. The Ledger retains seven green rows. Logic and stock API use are demonstrated. Visual capture and owner product use remain open.
+
+## Class 2. Delete refused by Dependencies and by a stale Version
+
+The nine-step [refused Delete Scenario](../../harness/scenarios/m7-9-refused-delete.json)
+creates a blocker and a Task that depends on it, edits the blocker to Version 2,
+then attempts two Deletes. Without approval, Version 2 gets a 422 with the
+incident Dependency. With approval, Version 1 gets a 409 containing the
+authorized current Task at Version 2. The stock supervisor must reopen the
+same private database before the two full History reads and the final Owner
+credential read. Each request uses the original credential for its role.
+
+The second Create sequence must equal the first Create sequence plus one.
+Both History reads bind every sequence to the first Create. The permission
+refusal's `generated_at` is captured at the 422 and compared at all three
+stored locations. Its stored witness contains the complete error and a byte
+count of 503 for these literal facts. The stale refusal's instant first
+appears at History row four and must equal its nested received instant. The
+permission refusal has four received fields. The stale refusal has the same
+four fields plus `changes: {}`. The full second read checks those key sets
+and the five History rows. The 409 binds its Task timestamp to the earlier
+Edit. The final Owner read verifies the original id, creation and expiry of
+the writer credential. There are no normalized paths.
+
+The proposed eight-step file had SHA-256
+`518e9b7619ac0cd0679b8c3284d627e33e6567ad0afd32151cc03c58866ad02b`.
+Its second Create sequence and both credential timestamps needed consumers.
+The reviewed nine-step data has SHA-256
+`3848c237e77c49f953d488b41ad7da1d5fc773cbd40f49660dfb0b8c3d386114`.
+Existing Version witnesses cover both Creates and the Edit. The new Ledger
+witness specification covers only the actual DELETE 409 at `/body/latest`.
+
+| Check | Result |
+| --- | --- |
+| Native candidate 15 packet | All 19 entries verified against manifest `0961228c80097450eb46dd8e8612134914d5d3bf7b207b8ef7f0b423bb4837d3`. Both reopened History bodies hashed to `1cf82105b61839afc52a8d647d2253bb166dfcec37e35a23267da918f81ec48a`. This packet contains the original eight requests. |
+| Public Oracle packet replay | Candidate wire bodies and controlled rewrite Version fields matched nine steps with 21 Ledger witnesses and zero unexplained differences. This replay reuses the saved public credential metadata at the ninth step. It makes no independent stock claim about that read. Five Node isolation controls passed and both groups ended. |
+| Sensitivity | Nine altered results failed. They covered the second Create sequence, invalid UTC, both refusal timestamps, extra or missing received keys, stored witness size, credential expiry and an incorrect latest Version. |
+| Classifier | The previous classifier rejected the 422 instant. The new tests and missing-target regression suite passed 29 cases. All 17 source-rule removals exited 1 at their named assertions. The collector exited 0. The private `m79-delete-mutants.log` records each source digest and exit. |
+
+This review shows classifier logic and candidate wire evidence. PLATFORM
+owns the original pre-fix run and the two fixed stock runs. Ledger credit
+requires reviewing those receipts. No product Span, Budget or domain file changed.

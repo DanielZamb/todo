@@ -130,6 +130,10 @@ const specs: ReadonlyMap<string, WitnessSpec> = new Map<string, WitnessSpec>([
     "http.task-version.tasks-delete.200.body",
     taskVersionHttp("DELETE", taskDetail, 200),
   ],
+  [
+    "http.task-version.tasks-delete.409.latest",
+    taskVersionHttp("DELETE", taskDetail, 409, "/body/latest"),
+  ],
   ...["add", "show", "edit", "done", "reopen", "cancel", "rm"].map(
     (command): [string, WitnessSpec] => [
       `cli.task-version.${command}.task`,
