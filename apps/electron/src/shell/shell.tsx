@@ -54,6 +54,7 @@ export function Shell({
   projects,
   compactActions,
   planning,
+  queryViewResult,
   detail,
   settings,
   focusOnMount,
@@ -64,12 +65,18 @@ export function Shell({
   counts?: ViewCounts;
   projects?: ReactNode;
   compactActions?: readonly ShellAction[];
-  planning?: (view: PlanningView, compact: boolean) => PlanningContent;
+  planning?: (
+    view: PlanningView,
+    compact: boolean,
+    observation?: ShellInteraction,
+  ) => PlanningContent;
+  queryViewResult?: boolean;
   detail?: ReactNode;
   settings?: ReactNode;
   focusOnMount?: boolean;
 }) {
   const [view, setView] = useState<PlanningView>("all");
+  const [viewInteraction, setViewInteraction] = useState<ShellInteraction>();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [compact, setCompactViewport] = useState(
     () => matchMedia(compactQuery).matches,
@@ -93,7 +100,9 @@ export function Shell({
   const focusAfterResize = useRef(false);
   const page = settingsOpen ? "settings" : view;
   const sidebarVisible = !compact && (!detail || sidebarShown);
-  const content = settingsOpen ? undefined : planning?.(view, compact);
+  const content = settingsOpen
+    ? undefined
+    : planning?.(view, compact, viewInteraction);
 
   useLayoutEffect(() => {
     if (focusOnMount) heading.current?.focus();
@@ -169,7 +178,15 @@ export function Shell({
         : ({ inventory_id: "I04", subtype: "viewSwitch" } as const);
     begin(category, event, { focus: "heading" });
     setSettingsOpen(next === "settings");
-    if (next !== "settings") setView(next);
+    if (next === "settings") setViewInteraction(undefined);
+    else {
+      const navigation = pending.current;
+      if (queryViewResult && navigation) {
+        setViewInteraction(navigation.interaction);
+        navigation.interaction = undefined;
+      }
+      setView(next);
+    }
   }
 
   function closeSettings(event: Event) {

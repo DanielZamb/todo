@@ -1,12 +1,11 @@
 import type { ProfileSync } from "@todo/client-core";
-import { Task, TaskFilters, type TaskRead } from "@todo/contract";
-import { Effect, Option, Schema } from "effect";
+import { Task } from "@todo/contract";
+import { Effect } from "effect";
 import { Argument, Command } from "effect/cli";
-import { booleanFlag } from "./argv.ts";
 import { type CommandHost, cliRoot } from "./command-context.ts";
-import { asCliFailure, CliFailure, invalidArgs } from "./output.ts";
+import { listInput, listOptions } from "./list-input.ts";
+import { asCliFailure, CliFailure } from "./output.ts";
 import { withGuide } from "./reference.ts";
-import { optionalString } from "./task-input.ts";
 import {
   dueDay,
   renderHistory,
@@ -15,26 +14,6 @@ import {
   taskView,
 } from "./task-output.ts";
 import { scopedTask, taskCatalog } from "./task-scope.ts";
-
-const listOptions = {
-  ready: booleanFlag("ready"),
-  blocked: booleanFlag("blocked"),
-  order: optionalString("order"),
-  status: optionalString("status"),
-  project: optionalString("project"),
-  tag: optionalString("tag"),
-  priority: optionalString("priority"),
-  today: booleanFlag("today"),
-  overdue: booleanFlag("overdue"),
-  inbox: booleanFlag("inbox"),
-  due: optionalString("due"),
-  scheduled: optionalString("scheduled"),
-  attachment: optionalString("attachment"),
-  text: optionalString("text"),
-  prefix: optionalString("prefix"),
-  energy: optionalString("energy"),
-  estimate: optionalString("estimate"),
-};
 
 function waitForCut(sync: ProfileSync) {
   return new Promise<NonNullable<ReturnType<ProfileSync["getSnapshot"]>>>(
@@ -131,104 +110,61 @@ export function taskReads(host: CommandHost) {
       }),
   ).pipe(withGuide("history"));
 
-  const list = Command.make(
-    "list",
-    listOptions,
-    ({ today, overdue, inbox, ...input }) =>
-      Effect.gen(function* () {
-        const cfg = yield* cliRoot;
-        const raw = Object.fromEntries(
-          Object.entries(input).flatMap<[string, string | boolean]>(
-            ([key, value]) => {
-              if (typeof value === "boolean")
-                return value ? [[key, value]] : [];
-              return Option.isSome(value) &&
-                (value.value !== "" || key === "text" || key === "prefix")
-                ? [[key, value.value]]
-                : [];
-            },
-          ),
-        );
-        const filters = yield* Effect.try({
-          try: () => Schema.decodeUnknownSync(TaskFilters)(raw),
-          catch: (error) =>
-            invalidArgs(
-              typeof raw.text === "string" && raw.text.length > 200
-                ? "--text must be at most 200 UTF-16 code units"
-                : raw.prefix !== undefined &&
-                    !Schema.is(TaskFilters.fields.prefix.schema)(raw.prefix)
-                  ? "--prefix must contain 1 to 36 hex digits or hyphens"
-                  : `Invalid Task filters: ${String(error)}`,
-            ),
-        });
-        const flags = { today, overdue, inbox };
-        const reported = Object.fromEntries(
-          Object.entries({ ...filters, ...flags }).flatMap(([key, value]) =>
-            value === false ? [] : [[key, String(value)]],
-          ),
-        );
-        const text = yield* Effect.tryPromise({
-          try: () =>
-            scopedTask(host, cfg, async ({ scope, client, credential }) => {
-              const matches = await scope.request(
-                (api, profile) =>
-                  api.tasks.list({ params: { profile }, query: filters }),
-                host.trace.request(),
-              );
-              let rows: readonly TaskRead[] = matches;
-              let catalog = await taskCatalog(host, scope, matches);
-              if (
-                today ||
-                overdue ||
-                inbox ||
-                (matches.length > 1 && filters.order === undefined)
-              ) {
-                const sync = client.syncProfile(
-                  { profile: scope.profile, credential },
-                  host.trace.request(),
+  const list = Command.make("list", listOptions, (input) =>
+    Effect.gen(function* () {
+      const cfg = yield* cliRoot;
+      const { query, reported } = yield* Effect.try({
+        try: () => listInput(input),
+        catch: asCliFailure,
+      });
+      const text = yield* Effect.tryPromise({
+        try: () =>
+          scopedTask(host, cfg, async ({ scope, client, credential }) => {
+            const sync = client.syncProfile(
+              { profile: scope.profile, credential },
+              host.trace.request(),
+            );
+            try {
+              const cut = await waitForCut(sync);
+              const result = await sync.queryTasks(query, host.trace.request());
+              if (sync.getSnapshot() !== cut)
+                throw new CliFailure(
+                  1,
+                  "stale_scope",
+                  "The Todo Profile cut changed.",
                 );
-                try {
-                  const cut = await waitForCut(sync);
-                  const query = await sync.queryTasks(
-                    {
-                      view: { kind: "list", flags },
-                      order: filters.order ?? "planning",
-                    },
-                    host.trace.request(),
-                  );
-                  if (query.kind !== "list")
-                    throw new CliFailure(
-                      1,
-                      "invalid_response",
-                      "The Todo Profile did not return a Task list.",
-                    );
-                  const byId = new Map(matches.map((row) => [row.id, row]));
-                  rows = query.tasks.flatMap(({ id }) => {
-                    const match = byId.get(id);
-                    return match ? [match] : [];
-                  });
-                  catalog = cut.catalog;
-                } finally {
-                  sync.stop();
-                  await sync.done;
-                }
-              }
+              if (result.kind === "too_broad")
+                throw new CliFailure(
+                  2,
+                  result.error.code,
+                  result.error.message,
+                );
+              if (result.kind !== "list")
+                throw new CliFailure(
+                  1,
+                  "invalid_response",
+                  "The Todo Profile did not return a Task list.",
+                );
               return renderList(
-                rows.map((task) => {
+                result.tasks.map((task) => {
                   const day = dueDay(task.due_at);
                   return {
-                    view: taskView(task, catalog),
+                    view: taskView(task, cut.catalog),
                     ...(day !== undefined && { day }),
                   };
                 }),
                 cfg.format,
                 reported,
               );
-            }),
-          catch: asCliFailure,
-        });
-        yield* host.write(text);
-      }),
+            } finally {
+              sync.stop();
+              await sync.done;
+            }
+          }),
+        catch: asCliFailure,
+      });
+      yield* host.write(text);
+    }),
   ).pipe(withGuide("list"));
 
   return [list, show, history] as const;

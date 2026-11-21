@@ -131,3 +131,7 @@
   gap: var(--near);
   margin-block-end: var(--group);
 }
+
+.access-connection:empty {
+  display: none;
+}

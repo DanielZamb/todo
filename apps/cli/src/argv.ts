@@ -47,6 +47,7 @@ const valueFlags = new Set([
   "--status",
   "--attachment",
   "--text",
+  "--filter",
   "--prefix",
 ]);
 

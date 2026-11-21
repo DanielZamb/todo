@@ -1,67 +1,29 @@
-import type { ProfileSnapshot } from "@todo/client-core";
 import { Button } from "@ui-sdk/react/button";
-import { useEffect, useState } from "react";
 import type { DesktopBridge } from "../../desktop/bridge.ts";
-import type { DesktopSession } from "../App.tsx";
+import { DescriptionMatch, MatchText } from "../search/match-text.tsx";
+import type { CatalogSearchResult } from "../search/use-search-results.ts";
 import type { ShellProfiler } from "../shell/interaction.ts";
-import type { PlanningView } from "../shell/navigation.tsx";
 import { TaskIdentity } from "../shell/task-id.tsx";
 import type { Task } from "./commands.ts";
 import "./task-list.css";
 
 export function TaskList({
-  snapshot,
-  session,
-  view,
+  result,
   selected,
   pending,
   bridge,
   profiler,
   open,
 }: {
-  snapshot: ProfileSnapshot;
-  session: DesktopSession;
-  view: PlanningView;
+  readonly result: CatalogSearchResult;
   selected: Task["id"] | undefined;
   pending: ReadonlySet<Task["id"] | undefined>;
   bridge: DesktopBridge;
   profiler?: ShellProfiler;
   open: (task: Task, trigger: HTMLElement, event: Event) => void;
 }) {
-  const [query, setQuery] = useState<{
-    snapshot: ProfileSnapshot;
-    view: PlanningView;
-    groups:
-      | ProfileSnapshot["catalog"]["views"][PlanningView]
-      | readonly {
-          name: string;
-          task_ids: readonly Task["id"][];
-        }[];
-  }>();
-  useEffect(() => {
-    const controller = new AbortController();
-    void session
-      .queryTasks(
-        snapshot,
-        { view: { kind: "catalog", name: view } },
-        {
-          signal: controller.signal,
-          publish(result) {
-            if (result.kind === "catalog")
-              setQuery({ snapshot, view, groups: result.groups });
-          },
-        },
-      )
-      ?.catch(() => {
-        // A replacement cut can cancel the query. Its Catalog is already renderable.
-      });
-    return () => controller.abort();
-  }, [session, snapshot, view]);
-
-  const groups =
-    query?.snapshot === snapshot && query.view === view
-      ? query.groups
-      : snapshot.catalog.views[view];
+  const { groups, tasks } = result;
+  const byId = new Map(tasks.map((task) => [task.id, task]));
   if (groups.every((group) => group.task_ids.length === 0))
     return <p className="task-list-empty">No Tasks in this view.</p>;
 
@@ -72,7 +34,7 @@ export function TaskList({
           <h2>{name}</h2>
           <ul>
             {task_ids.map((id) => {
-              const task = snapshot.tasks.get(id);
+              const task = byId.get(id);
               if (!task) return null;
               return (
                 <li
@@ -90,11 +52,18 @@ export function TaskList({
                           open(task, event.currentTarget, event.nativeEvent)
                         }
                       >
-                        <span>{task.title}</span>
+                        <span>
+                          <MatchText
+                            text={task.title}
+                            field="title"
+                            matches={task.search_matches}
+                          />
+                        </span>
                       </Button>
                     </h3>
                     <span className="task-row-status">{task.status}</span>
                   </div>
+                  <DescriptionMatch task={task} />
                   <div className="task-row-meta">
                     <TaskIdentity
                       id={id}
