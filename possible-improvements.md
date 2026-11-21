@@ -47,3 +47,7 @@ L2 reproduced the same exit 3 and top-level `auth_required` during the independe
 16. **Draft regression in default boolean flags.** At 11:41 -05 the scratch rewrite `todo init --profile first --format json --password-stdin` exited 2 with `invalid_args` and `Missing required flag: --no-color`. The CLI frame omitted Effect's explicit false default. Restore the defaults and replay the ordinary invocation without compatibility flags.
 
 17. **Draft regression in lost provisioning replies.** At 11:47 -05 a controlled peer accepted the full scratch `todo init --profile café --format json` request and closed without a reply. The CLI exited 1 with `invalid_response` instead of `write_outcome_unknown`. Treat EOF before the first reply byte as lost transport so client-core can identify the unknown outcome. Keep this intentional disconnect and its replays in the test receipt.
+
+## 2026-11-21, appending obligations to M6-3 and M6-4 (L3 coordinator)
+
+18. **No way to append to a Task description.** Adding one sentence to M6-3 and M6-4 needed `todo show --format json`, a Python read of `description` and `row_version`, then `todo edit --desc "<old> <new>" --expected-version <v>`. Fix: `todo edit --append-desc <text>` (with `--expected-version`), or `todo note add`, so a description can grow without a read-modify-write round trip.
