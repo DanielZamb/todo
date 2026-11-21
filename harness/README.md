@@ -1,0 +1,344 @@
+# Harness
+
+## Scenario files
+
+A Scenario is a JSON file. Its `id` identifies it in the Ledger. Keep that id stable across edits. Step ids are unique within a Scenario. Both kinds of id use lowercase ASCII letters, digits, and single hyphens between groups.
+
+| Field | Meaning |
+| --- | --- |
+| `id` | Scenario id. |
+| `steps` | Nonempty array in execution order. |
+| `steps[].id` | Step id used in results, normalization entries, and bindings. |
+| `steps[].surface` | `http`, `cli`, `sse`, or `electron`. |
+| `steps[].input` | JSON value passed to the registered Driver for the surface. The Driver owns the input contract. |
+| `steps[].expect` | Exact checks on the observation. Each check has a `path`, a JSON `value`, and optional `bindings` that fill null slots in that value. Use `[]` to collect an observation without a check. |
+| `steps[].bindings` | Optional array of earlier observations to use as this step's input values. |
+| `steps[].capture` | Optional array of generated scalar pointers. Each capture must feed a later binding in the same run. |
+| `normalize` | Array of registered normalization entries. Each entry names a `step` and one exact `path` in its observation. |
+| `differences` | Optional Ledger witnesses. Each names `row`, `ruling`, `step`, `path`, `candidate`, and `rewrite`. |
+
+Paths are exact JSON Pointers. `/rows/1/id` picks the second row's id. Escape `~` as `~0` and `/` as `~1` in object keys. For example, `/a~1b/~01` addresses key `~1` inside key `a/b`. Array indices are decimal without leading zeros except for `0`. The empty pointer addresses the whole JSON value. The decoder rejects `*` anywhere in a pointer and rejects the empty pointer in `normalize`. The runner checks literal expectations against the original observations.
+
+To reuse a generated value, put `null` at the destination in `input` and add a binding with `inputPath`, the earlier `step` id, and the source `path`. For example, a step with input `["show", null]` can use this binding:
+
+```json
+{ "inputPath": "/1", "step": "create-task", "path": "/id" }
+```
+
+Each binding fills one slot with one scalar from a completed step in the same run. A missing or compound source fails the consuming step before its Driver runs.
+
+To compare an object with values returned earlier in the same run, put
+`bindings` on the expectation. Each `valuePath` points to a null slot
+relative to the expectation's `value`. The outer `path` still points into
+the current observation. The runner resolves the bindings before it calls
+the Driver and then compares the whole expected value.
+
+```json
+{
+  "path": "/frame",
+  "value": { "event": "reload", "data": { "generation": null, "seq": null } },
+  "bindings": [
+    { "valuePath": "/data/generation", "step": "restore", "path": "/body/generation" },
+    { "valuePath": "/data/seq", "step": "restore", "path": "/body/operation_position/seq" }
+  ]
+}
+```
+
+## Run a Scenario
+
+Call `loadScenario(file)` with a path or file URL, or `decodeScenario(document)` with parsed JSON. Both return a decoded Scenario. `runScenario(document, options)` validates the entire document and confirms every Driver is registered before acquiring the session. Invalid documents and missing registrations reject with `ScenarioValidationError`.
+
+Pass one `withSession(use, signal)` factory and a `drivers` record keyed by surface. The factory acquires a fresh session each time, calls and awaits `use(session)` once, and releases the session before it settles. Make acquisition honor the signal. Each Driver receives `{ session, input, signal }` and returns a JSON observation. Use the signal for cancellable work and have the session own any outstanding work that needs cleanup. The runner stops waiting on the active Driver when the signal aborts, then waits for the session factory to settle.
+
+```ts
+import { cliDriver, httpDriver, loadScenario, runScenario } from "./harness/src/index.ts";
+
+const scenario = await loadScenario("harness/fixtures/m1-3/compiled-health.json");
+const result = await runScenario(scenario, {
+  withSession: (use) => candidate.withSession(use),
+  drivers: { cli: cliDriver(), http: httpDriver },
+  signal,
+});
+```
+
+In this example, `candidate` is the M1-2 runner, and `signal` is also passed to `withCandidate15Runner`. The smoke reads the build from `GET /health` and binds it into the exact `todo --version` stdout. [Compiled proof caller](scripts/scenario-candidate15-smoke.ts)
+
+A result gives the Scenario id, the original normalization entries, and the ordered observations by step id. On an assertion failure it includes the failed step's observation and the expected and actual values at each mismatched path. A missing value has its own tag. Driver refusals, unavailable bindings, invalid normalization values, and aborts each record the relevant step when one has started. A teardown failure retains any Scenario failure that preceded it. The first failed step ends the run.
+
+## Run the Oracle
+
+Pass one Scenario and two build adapters to `runOracle(document, { candidate, rewrite, signal })`. Each adapter supplies its own `identity`, `withSession` factory, and Drivers. For a compiled build, record its source, version, and CLI and server SHA-256 values. For a controlled fixture, name its source. Each factory owns the fresh session and waits for teardown before it settles.
+
+- `matched` requires two completed runs and a witness for every permitted difference the Scenario claims.
+- `different` means the runs completed and the Oracle found an unexpected difference or an unwitnessed claim.
+- `incomplete` reports a failure or cancellation on at least one side. Read each side's Scenario result for the step, raw observation, and failure.
+
+The result retains each build's original observations and raw Driver evidence. For CLI JSON, the Oracle compares parsed stdout, exit status, and stderr. Raw stdout stays in evidence. For md, table, help, or exact error lines, use a `bytes` expectation at the exact UTF-8 text pointer. Its parts are literal strings and earlier `{ step, path }` bindings. Each run must match the resulting bytes, including whitespace and line endings. See the `version` step in the [protected-session Scenario](fixtures/m1-8/protected-sessions.json).
+
+Use an explicit `capture` for a generated value that another step can verify. The registered sources cover the build from `GET /health`, the ID from Task Create, and the public Generation from Restore. The Oracle keeps their differences visible and checks their later uses against the same build's earlier observations. Use literal expectations for stable fields. The [volatility registry](src/oracle-volatility.ts) names the init receipt's UTC timestamp as intrinsically unbindable. It validates the timestamp on each run, even when both builds return the same value.
+
+Each `differences` entry names its actual Ledger row, exact ruling, step, pointer, and both observations. Use `{ "kind": "missing" }` for absence and `{ "kind": "value", "value": null }` for an actual null. The Ledger's witness specs own the eligible operations, pointers, and any fixed literals. The health example uses two distinct rows on the same response. A dropped route uses an HTTP `probe`, which validates the candidate's declared response and records whether the rewrite omitted the operation and returned 404. The Oracle keeps this evidence outside the public differences. [Health example](fixtures/m1-8/health-additions.json) [Ledger witness specs](ledger/witness-specs.ts)
+
+Keep raw results in a private directory under ignored `.scratch/evidence/`. Raw stdout and HTTP observations can contain scratch credentials. A controlled match or two runs of the same build demonstrate Oracle behavior. Rewrite Parity requires the compiled candidate and rewrite on the intended Ledger Scenario.
+
+## Candidate 15 runner
+
+Run the supervisor with Bun on macOS from a full-access shell. Node is required for the five standing-orders isolation controls. Each runner proves a fresh sandbox profile before it launches a candidate executable. It uses an exclusive loopback listener on 14310 for the controls and stops if the port is occupied.
+
+`withCandidate15Build` takes an absolute path to a local candidate repository and the absolute pnpm store path. It makes an independent detached clone in the user temp directory, uses the cached lockfile dependencies, and compiles `todo` and `todo-server` with the clone's own compiler script. It supplies an absolute bin directory for the duration of the callback. For an existing build, pass the directory directly to `withCandidate15Runner`. Supply only binaries from the pinned source. The runner reports their SHA-256 hashes and checks the CLI and HTTP build and contract values.
+
+```ts
+import { withCandidate15Runner } from "./harness/src/index.ts";
+
+await withCandidate15Runner({ binDirectory }, async (candidate) => {
+  await candidate.withSession(async (session) => {
+    const result = await session.cli(["--version"]);
+    const health = await session.request("/health");
+    console.log(result.exitCode, health.status);
+  });
+});
+```
+
+Use one `withSession` callback per Scenario. Await each command and request within its callback. The session owns a fresh HOME, SQLite database, credential state, and kernel-assigned port. Supply scratch fixture paths for CLI file arguments. The CLI returns stdout, stderr, exit code, and signal. Pass any scratch passphrase on stdin. The runner controls `--db` and `--server` and refuses the `reset-passphrase` subcommand, which uses macOS account authentication.
+
+`session.request` forwards a bounded, buffered request to the owned server through a sandboxed client. The supervisor checks the listener against the server PID before dispatch. The client checks the destination again and returns redirects as responses. To cancel a run, pass an `AbortSignal` in the runner options. The supplied smoke script connects SIGINT and SIGTERM to that signal. Session cleanup stops the owned groups, checks them with `ps`, and removes the scratch files.
+
+Run the smoke with a pinned build directory or build from source. Set `HOME` and `TMPDIR` to existing directories under your user temp directory first. Resolve the pnpm store path before switching HOME.
+
+```sh
+sh scripts/disk-guard.sh batch
+bun harness/scripts/candidate15-smoke.ts --built "$C15_BIN_DIRECTORY"
+bun harness/scripts/candidate15-smoke.ts --build "$C15_SOURCE_REPO" "$PNPM_STORE"
+```
+
+Use either smoke command for a run. The source build requires the packages in the local pnpm store. If `lsof` cannot confirm that a Bun build temporary is closed, the runner preserves the build root and prints its path. Keep raw logs in the ignored `.scratch/` directory. See [M1-2 evidence](../docs/units/M1-2.md) for results and test details.
+
+The scratch scope checks the allocated directory's identity and purpose prefix before removal. Build cleanup verifies the direct children it uses. A replacement directory or symlink at a cleanup target leaves the scratch root in place and reports the refused path.
+
+To run the M1-3 data fixtures, set `WORKTREE` to the absolute path to this checkout. Use the retained pair under the same scratch HOME and TMPDIR.
+
+```sh
+pnpm --dir "$WORKTREE" exec bun "$WORKTREE/harness/scripts/scenario-candidate15-smoke.ts" --built "$C15_BIN_DIRECTORY"
+```
+
+The proof exercises success, a literal mismatch, a Driver refusal, and cancellation. It exits 0 when all four results and their session cleanup match the assertions. [M1-3 evidence](../docs/units/M1-3.md)
+
+## CLI Driver
+
+Register `cliDriver()` as `drivers: { cli: cliDriver() }`. Use
+`(use) => candidate.withSession(use)` for candidate 15. The on-demand runner
+supplies its own `withSession` function. Each step supplies the executable's
+arguments as a JSON array. Keep an argument with spaces in one array element.
+Use the CLI's own option syntax for literal values that start with a dash. The
+Driver passes `--` and every other argument through unchanged.
+
+```json
+{
+  "id": "list",
+  "surface": "cli",
+  "input": { "argv": ["list", "--format", "json"], "output": "json" },
+  "expect": [
+    { "path": "/exitCode", "value": 0 },
+    { "path": "/signal", "value": null }
+  ]
+}
+```
+
+`output` selects the observation only. Add `--format json` to `argv` when the
+command needs it. `exitCode` is numeric for a normal exit, even on a CLI refusal.
+A signal exit has null `exitCode` and a signal name. An optional `stdin` string
+is sent as UTF-8 and followed by EOF. Use it for fixture passphrases with
+`--password-stdin`.
+
+| Output | Observation below `/output` |
+| --- | --- |
+| `json` | `{ kind: "json", value, stderr }`. The value is the parsed stdout, including the CLI's own error envelope. Stderr retains its exact bytes. Assert fields at exact pointers such as `/output/value/code` for candidate 15. |
+| `json` with empty, invalid, or non-UTF-8 stdout | The step fails after the Driver sends the raw receipt to the evidence callback. |
+| `bytes` | `{ kind: "bytes", stdout, stderr }`. Use this for Markdown, table, plain help, version, and exact error text. Each stream is `{ encoding, data }`, with exact UTF-8 text or base64 for other bytes. Include trailing newlines in assertions. |
+
+Pass `cliDriver(recordEvidence)` to retain stdout and stderr for each completed
+process in the ignored evidence directory. The callback receives the exit
+status and both streams in the same byte representation. JSON mode keeps
+the original stdout only in the receipt. Use fixtures whose output is safe
+to retain. The Driver passes no argv or stdin to the evidence callback.
+
+The macOS supervisor proves the sandbox profile before use. The on-demand
+runner provides a fresh working directory, HOME, database path, and
+`TODO_PORT=0` to the CLI and its descendants. The test fixture passes
+descriptor 3 to each descendant and keeps it open for that process's
+lifetime. The supervisor
+uses the per-launch file identity to find detached groups after CLI exit
+and after a working-directory change. It checks that every group member
+holds that identity before each signal and verifies that the groups end
+before removing scratch. A teardown refusal preserves the scratch directory.
+The Driver makes no HTTP requests.
+
+See [M1-5 proof and reproduction](../docs/units/M1-5.md) for the compiled
+consumer, the on-demand fixture, and the M4-8 product startup proof boundary.
+
+## HTTP Driver
+
+Register the exported `httpDriver` as `drivers: { http: httpDriver }`. Use the runner's `withSession` factory as above. The Driver uses the session's owned `request` method and loads `GET /openapi.json` once for that session. Give each server run its own session object.
+
+| Step input | Observation |
+| --- | --- |
+| `{ "kind": "request", "method": "GET", "path": "/health" }` | `status`, `contentType`, lowercase declared `headers`, and the raw parsed `body`. Bodyless responses have a null body. |
+| `{ "kind": "openapi" }` | HTTP 200, JSON media, parsed document in `body`, sorted `operations` as `METHOD /template` strings, and the served byte hash in `sha256`. Assert the phase's entire catalog at `/operations`. The publication operation is absent from the document. |
+| `{ "kind": "absent", "method": "POST", "path": "/local/nudge" }` | HTTP 404 and `operation: null`. The step fails if the operation appears in the served document or the request returns another status. |
+
+Both special steps expose `/headers/x-todo-contract-major` when the response supplies it. Assert `/headers` equals `{}` to check its absence on candidate 15. Use an `openapi` step with a literal `/sha256` when the build promises exact publication bytes. Compare the parsed document with an independent pin when formatting can differ.
+
+A `request` accepts a concrete `path` or an array of unencoded `segments`. Each segment becomes one encoded path segment. Put query parameters in an inline query or a `query` object of string values. Use scalar bindings to fill a null segment with a returned id. The same binding mechanism accepts a raw Session credential at `/bearer` and a number at a slot such as `/json/from_version`. The [Task core HTTP Scenario](fixtures/m1-9/m1-9-http-task-core.json) sends Delete with a bound Task id and `query: { "from_version": "5" }`.
+
+```json
+{
+  "id": "show-task",
+  "surface": "http",
+  "input": {
+    "kind": "request",
+    "method": "GET",
+    "segments": ["profiles", "m1-4-fixture", "tasks", null],
+    "bearer": null
+  },
+  "bindings": [
+    { "inputPath": "/segments/3", "step": "create-task", "path": "/body/id" },
+    { "inputPath": "/bearer", "step": "sign-in", "path": "/body/credential" }
+  ],
+  "expect": [
+    { "path": "/status", "value": 200 },
+    { "path": "/body/title", "value": "HTTP Driver fixture task" }
+  ]
+}
+```
+
+Use `headers` for literal headers and `body` for raw text. The `bearer` slot supplies the Authorization header, so choose one form. Choose either `body` or `json`. The `json` form also sets `application/json` when no Content-Type was supplied. The runner keeps observations for bindings. Record only selected fields when a Scenario includes sign-in.
+
+An ordinary step selects the operation by method and path template, then validates the actual status, media, body and declared response headers. A refusal names the request, status and invalid field as a JSON Pointer when available. The buffered transport caps bodies at 16 MiB and refuses event streams before reading them. See the [authenticated Scenario](fixtures/m1-4/candidate15-authenticated-task.json) and [M1-4 reproduction commands](../docs/units/M1-4.md).
+
+## Capability Ledger
+
+Use the [candidate 15 Capability Ledger](ledger/README.md) to inspect planned Scenarios, policy, and recorded proof. It includes the pinned source audit and the compiled discovery command.
+
+## SSE Driver
+
+Register `sseDriver()` as `drivers: { http: httpDriver, sse: sseDriver() }` and
+supply an owned session with `request` and `openSse`. Open the raw change stream at
+`/profiles/{profile}/events`. A name identifies each open stream within that
+Scenario, so an HTTP write can run between two SSE reads. Each read waits for
+one observation. Close the stream before reusing its name. Session teardown
+also closes any streams left open.
+
+```json
+{
+  "id": "resume",
+  "surface": "sse",
+  "input": {
+    "kind": "open",
+    "stream": "changes",
+    "segments": ["profiles", null, "events"],
+    "bearer": null,
+    "headers": { "last-event-id": null, "x-todo-generation": null }
+  },
+  "bindings": [
+    { "inputPath": "/segments/1", "step": "profiles", "path": "/body/0/id" },
+    { "inputPath": "/bearer", "step": "sign-in", "path": "/body/credential" },
+    { "inputPath": "/headers/last-event-id", "step": "last-operation", "path": "/frame/id" },
+    { "inputPath": "/headers/x-todo-generation", "step": "reload", "path": "/frame/data/generation" }
+  ],
+  "expect": [
+    { "path": "/kind", "value": "stream" },
+    { "path": "/status", "value": 200 },
+    { "path": "/headers/cache-control", "value": "no-store" }
+  ]
+}
+```
+
+Use either an origin-relative `path` or unencoded `segments`. The Driver
+encodes each segment and builds the Authorization header from a raw
+`bearer`, just as the HTTP Driver does. The replay headers carry the
+observed decimal id and Generation verbatim.
+
+| Step | Observation |
+| --- | --- |
+| `open` | `{ kind: "stream", status, headers }` after a successful SSE handshake. A non-200 response yields `{ kind: "response", status, headers, body }` with bounded JSON or text. |
+| `{ "kind": "read", "stream": "changes" }` | `{ kind: "frame", frame: { event, id?, data }, lastEventId }` or `{ kind: "end" }` after clean EOF. The frame contains its own id only if the event authored one. The remembered id is separate. |
+| `{ "kind": "close", "stream": "changes" }` | `{ kind: "closed" }` after teardown. |
+
+The Scenario result carries the received `content-type`, `cache-control`
+and `x-todo-contract-major` when present. Candidate 15 leaves the contract
+major out. The rewrite contract requires the literal string `"1"` on all
+responses. Assert it at `/headers/x-todo-contract-major` when running a
+build that supplies it.
+
+The Drivers share one served `GET /openapi.json` per session. The SSE
+Driver checks the declared status, media, headers and HTTP refusal body.
+It validates each raw event envelope and decoded `contentSchema` where
+the publication supplies one. The `x-effect-stream` declaration names
+the terminal frame and its `causeSchema`. Read again after a valid
+terminal frame to observe a clean end. A malformed frame, an undeclared
+event or a schema mismatch fails the read, even with an empty `expect`.
+
+Use literal checks for ready, order, replay positions and payload values.
+Candidate 15 publishes the ready and reload envelopes with JSON string
+data and omits the nested payload schemas. Its Scenarios check
+`ready` with null data and compare the reload payload with that run's
+Restore receipt. Clean EOF discards an unfinished event.
+
+The default deadline is 20 seconds for the whole connection.
+`timeoutMs` accepts 1 through 60,000. The 1 MiB default
+`maxBufferedBytes` applies to each unfinished frame and each non-200
+body. Set it between 1 byte and 16 MiB. The frame limit counts every
+received byte, including both bytes of a CRLF pair and the blank
+delimiter. At the end of a chunk the parser waits for the next byte
+or EOF to distinguish a standalone CR from CRLF.
+
+Use `sseDriver((stream, evidence) => ...)` to retain the handshake,
+received body chunks in base64, process status and elapsed time in
+ignored scratch. Chunk boundaries and times describe what the
+supervisor saw on its pipe. They can vary across runs. The
+`remaining` process count covers live members. `unreaped` reports
+zombies separately. Only save fixture evidence that is safe to retain.
+
+See the [raw-stream Scenario](fixtures/m1-6/raw-events.json) and
+[M1-6 proof](../docs/units/M1-6.md).
+
+## Electron by accessibility role and name
+
+Load an Electron Scenario with `loadScenario`. Its required `boundary` appears
+in the decoded document and in every returned Scenario result. The two M1-7
+fixtures name `candidate 15 verification host: in-memory credential, host main`.
+The proof runner records the evidence source separately.
+
+Register `electronDriver()` for the `electron` surface. Supply a session's
+`window` to `runScenario`, just as the HTTP Driver receives a session. The
+Driver accepts these inputs:
+
+| `kind` | Additional fields | Observation |
+| --- | --- | --- |
+| `read` | `role`, `name` | Exact name, role, and current accessibility `value`, or `null` when the node has no value |
+| `fill` | `role`, `name`, `text` | The filled locator. Use a following `read` to assert the value. |
+| `click` | `role`, `name` | The clicked locator. Use a following step to assert the effect. |
+| `absent` | `role`, `name` | The locator matched zero elements. |
+
+Names and roles must match exactly. Two matches fail before any input is sent.
+A single visible element prevents an `absent` step from passing. Use
+`electronDriver(0)` for an immediate check in a controlled fixture. The live
+lookup default waits up to two seconds. Scenario inputs accept neither
+selectors nor element IDs.
+
+For example, [search.json](fixtures/m1-7/search.json) fills the textbox
+`Search tasks`, asserts the value `fixture-no-match-74`, clicks the button
+`Clear search`, reads the empty value, then asserts the button is absent.
+[complete.json](fixtures/m1-7/complete.json) supplies a second controlled
+Scenario.
+
+For a protected host, `chromiumPipe({ read, write })` accepts the inherited
+CDP file descriptors 4 and 3 from that host process. Pass `pipe.send`, the
+run's exact renderer file URL, and an abort signal to `chromiumWindow`. This
+selects a single page and sends subsequent commands only to that page's CDP
+session. Keep the automation client within §5. The caller owns the pipe
+streams and process lifetime. Use `pipe.close()` to reject pending commands
+on teardown.
+
+The [unit report](../docs/units/M1-7.md) has the offline build and controlled
+reproduction. The candidate 15 live launch is parked for owner item A.5.

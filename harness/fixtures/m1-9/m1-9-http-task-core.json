@@ -1,0 +1,1781 @@
+{
+  "id": "m1-9-http-task-core",
+  "normalize": [],
+  "steps": [
+    {
+      "id": "initialize",
+      "surface": "cli",
+      "input": {
+        "argv": [
+          "init",
+          "--password-stdin",
+          "--profile",
+          "task-core",
+          "--format",
+          "json"
+        ],
+        "output": "json",
+        "stdin": "m1-9-fixture-only-passphrase\n"
+      },
+      "expect": [
+        {
+          "path": "/exitCode",
+          "value": 0
+        },
+        {
+          "path": "/output/value/status",
+          "value": "initialized"
+        }
+      ]
+    },
+    {
+      "id": "sign-in",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "POST",
+        "path": "/auth/sessions",
+        "json": {
+          "passphrase": "m1-9-fixture-only-passphrase"
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/body/kind",
+          "value": "session"
+        }
+      ]
+    },
+    {
+      "id": "open-stream",
+      "surface": "sse",
+      "input": {
+        "kind": "open",
+        "stream": "task",
+        "segments": ["profiles", "task-core", "events"],
+        "bearer": null
+      },
+      "bindings": [
+        {
+          "inputPath": "/bearer",
+          "step": "sign-in",
+          "path": "/body/credential"
+        }
+      ],
+      "expect": [
+        {
+          "path": "/kind",
+          "value": "stream"
+        },
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/headers/content-type",
+          "value": "text/event-stream"
+        },
+        {
+          "path": "/headers/cache-control",
+          "value": "no-store"
+        }
+      ]
+    },
+    {
+      "id": "ready",
+      "surface": "sse",
+      "input": {
+        "kind": "read",
+        "stream": "task"
+      },
+      "expect": [
+        {
+          "path": "/kind",
+          "value": "frame"
+        },
+        {
+          "path": "/frame",
+          "value": {
+            "event": "ready",
+            "data": null
+          }
+        }
+      ]
+    },
+    {
+      "id": "create",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "POST",
+        "segments": ["profiles", "task-core", "tasks"],
+        "bearer": null,
+        "json": {
+          "title": "Task core fixture"
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/body/title",
+          "value": "Task core fixture"
+        },
+        {
+          "path": "/body/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/body/row_version",
+          "value": 1
+        },
+        {
+          "path": "/body/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/deleted_at",
+          "value": null
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/bearer",
+          "step": "sign-in",
+          "path": "/body/credential"
+        }
+      ]
+    },
+    {
+      "id": "created",
+      "surface": "sse",
+      "input": {
+        "kind": "read",
+        "stream": "task"
+      },
+      "expect": [
+        {
+          "path": "/kind",
+          "value": "frame"
+        },
+        {
+          "path": "/frame/event",
+          "value": "operation"
+        },
+        {
+          "path": "/frame/id",
+          "bytes": [
+            {
+              "step": "create",
+              "path": "/body/operation_position/seq"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/seq",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create",
+              "path": "/body/operation_position/seq"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/outcome",
+          "value": "committed"
+        },
+        {
+          "path": "/frame/data/event/kind",
+          "value": "TaskCreated"
+        },
+        {
+          "path": "/frame/data/event/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/frame/data/event/task/title",
+          "value": "Task core fixture"
+        },
+        {
+          "path": "/frame/data/event/task/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/frame/data/event/task/row_version",
+          "value": 1
+        },
+        {
+          "path": "/frame/data/event/task/status",
+          "value": "open"
+        },
+        {
+          "path": "/frame/data/event/task/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/lastEventId",
+          "bytes": [
+            {
+              "step": "create",
+              "path": "/body/operation_position/seq"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/profile",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create",
+              "path": "/body/profile_id"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "show",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "GET",
+        "segments": ["profiles", "task-core", "tasks", null],
+        "bearer": null
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/body/title",
+          "value": "Task core fixture"
+        },
+        {
+          "path": "/body/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/body/row_version",
+          "value": 1
+        },
+        {
+          "path": "/body/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create",
+              "path": "/body/id"
+            }
+          ]
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/bearer",
+          "step": "sign-in",
+          "path": "/body/credential"
+        },
+        {
+          "inputPath": "/segments/3",
+          "step": "create",
+          "path": "/body/id"
+        }
+      ]
+    },
+    {
+      "id": "edit",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "PATCH",
+        "segments": ["profiles", "task-core", "tasks", null],
+        "bearer": null,
+        "json": {
+          "from_version": null,
+          "changes": {
+            "title": "Task core edited"
+          }
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/body/title",
+          "value": "Task core edited"
+        },
+        {
+          "path": "/body/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/body/row_version",
+          "value": 2
+        },
+        {
+          "path": "/body/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create",
+              "path": "/body/id"
+            }
+          ]
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/bearer",
+          "step": "sign-in",
+          "path": "/body/credential"
+        },
+        {
+          "inputPath": "/segments/3",
+          "step": "create",
+          "path": "/body/id"
+        },
+        {
+          "inputPath": "/json/from_version",
+          "step": "show",
+          "path": "/body/row_version"
+        }
+      ]
+    },
+    {
+      "id": "edited",
+      "surface": "sse",
+      "input": {
+        "kind": "read",
+        "stream": "task"
+      },
+      "expect": [
+        {
+          "path": "/kind",
+          "value": "frame"
+        },
+        {
+          "path": "/frame/event",
+          "value": "operation"
+        },
+        {
+          "path": "/frame/id",
+          "bytes": [
+            {
+              "step": "edit",
+              "path": "/body/operation_position/seq"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/seq",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "edit",
+              "path": "/body/operation_position/seq"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/outcome",
+          "value": "committed"
+        },
+        {
+          "path": "/frame/data/event/kind",
+          "value": "TaskEdited"
+        },
+        {
+          "path": "/frame/data/event/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/frame/data/event/after/title",
+          "value": "Task core edited"
+        },
+        {
+          "path": "/frame/data/event/after/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/frame/data/event/after/row_version",
+          "value": 2
+        },
+        {
+          "path": "/frame/data/event/after/status",
+          "value": "open"
+        },
+        {
+          "path": "/frame/data/event/after/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/event/before/title",
+          "value": "Task core fixture"
+        },
+        {
+          "path": "/frame/data/event/before/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/frame/data/event/before/row_version",
+          "value": 1
+        },
+        {
+          "path": "/frame/data/event/before/status",
+          "value": "open"
+        },
+        {
+          "path": "/lastEventId",
+          "bytes": [
+            {
+              "step": "edit",
+              "path": "/body/operation_position/seq"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/profile",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create",
+              "path": "/body/profile_id"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "stale-edit",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "PATCH",
+        "segments": ["profiles", "task-core", "tasks", null],
+        "bearer": null,
+        "json": {
+          "from_version": null,
+          "changes": {
+            "title": "Stale title must not land"
+          }
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 409
+        },
+        {
+          "path": "/body/_tag",
+          "value": "Conflict"
+        },
+        {
+          "path": "/body/exit_code",
+          "value": 4
+        },
+        {
+          "path": "/body/latest/title",
+          "value": "Task core edited"
+        },
+        {
+          "path": "/body/latest/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/body/latest/row_version",
+          "value": 2
+        },
+        {
+          "path": "/body/latest/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/latest/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create",
+              "path": "/body/id"
+            }
+          ]
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/bearer",
+          "step": "sign-in",
+          "path": "/body/credential"
+        },
+        {
+          "inputPath": "/segments/3",
+          "step": "create",
+          "path": "/body/id"
+        },
+        {
+          "inputPath": "/json/from_version",
+          "step": "show",
+          "path": "/body/row_version"
+        }
+      ]
+    },
+    {
+      "id": "complete",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "POST",
+        "segments": ["profiles", "task-core", "tasks", null, "transition"],
+        "bearer": null,
+        "json": {
+          "from_version": 2,
+          "action": "complete"
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/body/title",
+          "value": "Task core edited"
+        },
+        {
+          "path": "/body/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/body/row_version",
+          "value": 3
+        },
+        {
+          "path": "/body/status",
+          "value": "done"
+        },
+        {
+          "path": "/body/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create",
+              "path": "/body/id"
+            }
+          ]
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/bearer",
+          "step": "sign-in",
+          "path": "/body/credential"
+        },
+        {
+          "inputPath": "/segments/3",
+          "step": "create",
+          "path": "/body/id"
+        }
+      ]
+    },
+    {
+      "id": "completed",
+      "surface": "sse",
+      "input": {
+        "kind": "read",
+        "stream": "task"
+      },
+      "expect": [
+        {
+          "path": "/kind",
+          "value": "frame"
+        },
+        {
+          "path": "/frame/event",
+          "value": "operation"
+        },
+        {
+          "path": "/frame/id",
+          "bytes": [
+            {
+              "step": "complete",
+              "path": "/body/operation_position/seq"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/seq",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "complete",
+              "path": "/body/operation_position/seq"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/outcome",
+          "value": "committed"
+        },
+        {
+          "path": "/frame/data/event/kind",
+          "value": "TaskCompleted"
+        },
+        {
+          "path": "/frame/data/event/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/frame/data/event/after/title",
+          "value": "Task core edited"
+        },
+        {
+          "path": "/frame/data/event/after/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/frame/data/event/after/row_version",
+          "value": 3
+        },
+        {
+          "path": "/frame/data/event/after/status",
+          "value": "done"
+        },
+        {
+          "path": "/frame/data/event/after/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/event/before/title",
+          "value": "Task core edited"
+        },
+        {
+          "path": "/frame/data/event/before/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/frame/data/event/before/row_version",
+          "value": 2
+        },
+        {
+          "path": "/frame/data/event/before/status",
+          "value": "open"
+        },
+        {
+          "path": "/frame/data/event/next_occurrences",
+          "value": []
+        },
+        {
+          "path": "/lastEventId",
+          "bytes": [
+            {
+              "step": "complete",
+              "path": "/body/operation_position/seq"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/profile",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create",
+              "path": "/body/profile_id"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "reopen",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "POST",
+        "segments": ["profiles", "task-core", "tasks", null, "transition"],
+        "bearer": null,
+        "json": {
+          "from_version": 3,
+          "action": "reopen"
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/body/title",
+          "value": "Task core edited"
+        },
+        {
+          "path": "/body/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/body/row_version",
+          "value": 4
+        },
+        {
+          "path": "/body/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create",
+              "path": "/body/id"
+            }
+          ]
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/bearer",
+          "step": "sign-in",
+          "path": "/body/credential"
+        },
+        {
+          "inputPath": "/segments/3",
+          "step": "create",
+          "path": "/body/id"
+        }
+      ]
+    },
+    {
+      "id": "reopened",
+      "surface": "sse",
+      "input": {
+        "kind": "read",
+        "stream": "task"
+      },
+      "expect": [
+        {
+          "path": "/kind",
+          "value": "frame"
+        },
+        {
+          "path": "/frame/event",
+          "value": "operation"
+        },
+        {
+          "path": "/frame/id",
+          "bytes": [
+            {
+              "step": "reopen",
+              "path": "/body/operation_position/seq"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/seq",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "reopen",
+              "path": "/body/operation_position/seq"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/outcome",
+          "value": "committed"
+        },
+        {
+          "path": "/frame/data/event/kind",
+          "value": "TaskReopened"
+        },
+        {
+          "path": "/frame/data/event/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/frame/data/event/after/title",
+          "value": "Task core edited"
+        },
+        {
+          "path": "/frame/data/event/after/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/frame/data/event/after/row_version",
+          "value": 4
+        },
+        {
+          "path": "/frame/data/event/after/status",
+          "value": "open"
+        },
+        {
+          "path": "/frame/data/event/after/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/event/before/title",
+          "value": "Task core edited"
+        },
+        {
+          "path": "/frame/data/event/before/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/frame/data/event/before/row_version",
+          "value": 3
+        },
+        {
+          "path": "/frame/data/event/before/status",
+          "value": "done"
+        },
+        {
+          "path": "/lastEventId",
+          "bytes": [
+            {
+              "step": "reopen",
+              "path": "/body/operation_position/seq"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/profile",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create",
+              "path": "/body/profile_id"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cancel",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "POST",
+        "segments": ["profiles", "task-core", "tasks", null, "transition"],
+        "bearer": null,
+        "json": {
+          "from_version": 4,
+          "action": "cancel"
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/body/title",
+          "value": "Task core edited"
+        },
+        {
+          "path": "/body/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/body/row_version",
+          "value": 5
+        },
+        {
+          "path": "/body/status",
+          "value": "cancelled"
+        },
+        {
+          "path": "/body/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create",
+              "path": "/body/id"
+            }
+          ]
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/bearer",
+          "step": "sign-in",
+          "path": "/body/credential"
+        },
+        {
+          "inputPath": "/segments/3",
+          "step": "create",
+          "path": "/body/id"
+        }
+      ]
+    },
+    {
+      "id": "cancelled",
+      "surface": "sse",
+      "input": {
+        "kind": "read",
+        "stream": "task"
+      },
+      "expect": [
+        {
+          "path": "/kind",
+          "value": "frame"
+        },
+        {
+          "path": "/frame/event",
+          "value": "operation"
+        },
+        {
+          "path": "/frame/id",
+          "bytes": [
+            {
+              "step": "cancel",
+              "path": "/body/operation_position/seq"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/seq",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "cancel",
+              "path": "/body/operation_position/seq"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/outcome",
+          "value": "committed"
+        },
+        {
+          "path": "/frame/data/event/kind",
+          "value": "TaskCancelled"
+        },
+        {
+          "path": "/frame/data/event/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/frame/data/event/after/title",
+          "value": "Task core edited"
+        },
+        {
+          "path": "/frame/data/event/after/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/frame/data/event/after/row_version",
+          "value": 5
+        },
+        {
+          "path": "/frame/data/event/after/status",
+          "value": "cancelled"
+        },
+        {
+          "path": "/frame/data/event/after/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/event/before/title",
+          "value": "Task core edited"
+        },
+        {
+          "path": "/frame/data/event/before/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/frame/data/event/before/row_version",
+          "value": 4
+        },
+        {
+          "path": "/frame/data/event/before/status",
+          "value": "open"
+        },
+        {
+          "path": "/frame/data/event/next_occurrences",
+          "value": []
+        },
+        {
+          "path": "/lastEventId",
+          "bytes": [
+            {
+              "step": "cancel",
+              "path": "/body/operation_position/seq"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/profile",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create",
+              "path": "/body/profile_id"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "delete",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "DELETE",
+        "segments": ["profiles", "task-core", "tasks", null],
+        "bearer": null,
+        "query": {
+          "from_version": "5"
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/body/title",
+          "value": "Task core edited"
+        },
+        {
+          "path": "/body/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/body/row_version",
+          "value": 6
+        },
+        {
+          "path": "/body/status",
+          "value": "cancelled"
+        },
+        {
+          "path": "/body/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/removed_dependencies",
+          "value": []
+        },
+        {
+          "path": "/body/dry_run",
+          "value": false
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/bearer",
+          "step": "sign-in",
+          "path": "/body/credential"
+        },
+        {
+          "inputPath": "/segments/3",
+          "step": "create",
+          "path": "/body/id"
+        }
+      ]
+    },
+    {
+      "id": "deleted",
+      "surface": "sse",
+      "input": {
+        "kind": "read",
+        "stream": "task"
+      },
+      "expect": [
+        {
+          "path": "/kind",
+          "value": "frame"
+        },
+        {
+          "path": "/frame/event",
+          "value": "operation"
+        },
+        {
+          "path": "/frame/id",
+          "bytes": [
+            {
+              "step": "delete",
+              "path": "/body/operation_position/seq"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/seq",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "delete",
+              "path": "/body/operation_position/seq"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/outcome",
+          "value": "committed"
+        },
+        {
+          "path": "/frame/data/event/kind",
+          "value": "TaskDeleted"
+        },
+        {
+          "path": "/frame/data/event/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/frame/data/event/after/title",
+          "value": "Task core edited"
+        },
+        {
+          "path": "/frame/data/event/after/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/frame/data/event/after/row_version",
+          "value": 6
+        },
+        {
+          "path": "/frame/data/event/after/status",
+          "value": "cancelled"
+        },
+        {
+          "path": "/frame/data/event/after/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/event/before/title",
+          "value": "Task core edited"
+        },
+        {
+          "path": "/frame/data/event/before/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/frame/data/event/before/row_version",
+          "value": 5
+        },
+        {
+          "path": "/frame/data/event/before/status",
+          "value": "cancelled"
+        },
+        {
+          "path": "/frame/data/event/before/deleted_at",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/after/deleted_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "delete",
+              "path": "/body/deleted_at"
+            }
+          ]
+        },
+        {
+          "path": "/lastEventId",
+          "bytes": [
+            {
+              "step": "delete",
+              "path": "/body/operation_position/seq"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/profile",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create",
+              "path": "/body/profile_id"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hidden",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "GET",
+        "segments": ["profiles", "task-core", "tasks", null],
+        "bearer": null
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 404
+        },
+        {
+          "path": "/body/_tag",
+          "value": "NotFound"
+        },
+        {
+          "path": "/body/exit_code",
+          "value": 3
+        },
+        {
+          "path": "/body/details/task_id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create",
+              "path": "/body/id"
+            }
+          ]
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/bearer",
+          "step": "sign-in",
+          "path": "/body/credential"
+        },
+        {
+          "inputPath": "/segments/3",
+          "step": "create",
+          "path": "/body/id"
+        }
+      ]
+    },
+    {
+      "id": "history",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "GET",
+        "segments": ["profiles", "task-core", "tasks", null, "history"],
+        "bearer": null
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/body/0/outcome",
+          "value": "committed"
+        },
+        {
+          "path": "/body/0/event/kind",
+          "value": "TaskCreated"
+        },
+        {
+          "path": "/body/0/event/task/title",
+          "value": "Task core fixture"
+        },
+        {
+          "path": "/body/0/event/task/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/body/0/event/task/row_version",
+          "value": 1
+        },
+        {
+          "path": "/body/0/event/task/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/0/event/task/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/0/seq",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create",
+              "path": "/body/operation_position/seq"
+            }
+          ]
+        },
+        {
+          "path": "/body/1/outcome",
+          "value": "committed"
+        },
+        {
+          "path": "/body/1/event/kind",
+          "value": "TaskEdited"
+        },
+        {
+          "path": "/body/1/event/after/title",
+          "value": "Task core edited"
+        },
+        {
+          "path": "/body/1/event/after/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/body/1/event/after/row_version",
+          "value": 2
+        },
+        {
+          "path": "/body/1/event/after/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/1/event/after/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/1/event/before/title",
+          "value": "Task core fixture"
+        },
+        {
+          "path": "/body/1/event/before/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/body/1/event/before/row_version",
+          "value": 1
+        },
+        {
+          "path": "/body/1/event/before/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/1/seq",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "edit",
+              "path": "/body/operation_position/seq"
+            }
+          ]
+        },
+        {
+          "path": "/body/2/outcome",
+          "value": "rejected"
+        },
+        {
+          "path": "/body/2/event/kind",
+          "value": "TaskAttemptRejected"
+        },
+        {
+          "path": "/body/3/outcome",
+          "value": "committed"
+        },
+        {
+          "path": "/body/3/event/kind",
+          "value": "TaskCompleted"
+        },
+        {
+          "path": "/body/3/event/after/title",
+          "value": "Task core edited"
+        },
+        {
+          "path": "/body/3/event/after/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/body/3/event/after/row_version",
+          "value": 3
+        },
+        {
+          "path": "/body/3/event/after/status",
+          "value": "done"
+        },
+        {
+          "path": "/body/3/event/after/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/3/event/before/title",
+          "value": "Task core edited"
+        },
+        {
+          "path": "/body/3/event/before/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/body/3/event/before/row_version",
+          "value": 2
+        },
+        {
+          "path": "/body/3/event/before/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/3/seq",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "complete",
+              "path": "/body/operation_position/seq"
+            }
+          ]
+        },
+        {
+          "path": "/body/4/outcome",
+          "value": "committed"
+        },
+        {
+          "path": "/body/4/event/kind",
+          "value": "TaskReopened"
+        },
+        {
+          "path": "/body/4/event/after/title",
+          "value": "Task core edited"
+        },
+        {
+          "path": "/body/4/event/after/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/body/4/event/after/row_version",
+          "value": 4
+        },
+        {
+          "path": "/body/4/event/after/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/4/event/after/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/4/event/before/title",
+          "value": "Task core edited"
+        },
+        {
+          "path": "/body/4/event/before/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/body/4/event/before/row_version",
+          "value": 3
+        },
+        {
+          "path": "/body/4/event/before/status",
+          "value": "done"
+        },
+        {
+          "path": "/body/4/seq",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "reopen",
+              "path": "/body/operation_position/seq"
+            }
+          ]
+        },
+        {
+          "path": "/body/5/outcome",
+          "value": "committed"
+        },
+        {
+          "path": "/body/5/event/kind",
+          "value": "TaskCancelled"
+        },
+        {
+          "path": "/body/5/event/after/title",
+          "value": "Task core edited"
+        },
+        {
+          "path": "/body/5/event/after/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/body/5/event/after/row_version",
+          "value": 5
+        },
+        {
+          "path": "/body/5/event/after/status",
+          "value": "cancelled"
+        },
+        {
+          "path": "/body/5/event/after/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/5/event/before/title",
+          "value": "Task core edited"
+        },
+        {
+          "path": "/body/5/event/before/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/body/5/event/before/row_version",
+          "value": 4
+        },
+        {
+          "path": "/body/5/event/before/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/5/seq",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "cancel",
+              "path": "/body/operation_position/seq"
+            }
+          ]
+        },
+        {
+          "path": "/body/6/outcome",
+          "value": "committed"
+        },
+        {
+          "path": "/body/6/event/kind",
+          "value": "TaskDeleted"
+        },
+        {
+          "path": "/body/6/event/after/title",
+          "value": "Task core edited"
+        },
+        {
+          "path": "/body/6/event/after/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/body/6/event/after/row_version",
+          "value": 6
+        },
+        {
+          "path": "/body/6/event/after/status",
+          "value": "cancelled"
+        },
+        {
+          "path": "/body/6/event/after/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/6/event/before/title",
+          "value": "Task core edited"
+        },
+        {
+          "path": "/body/6/event/before/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/body/6/event/before/row_version",
+          "value": 5
+        },
+        {
+          "path": "/body/6/event/before/status",
+          "value": "cancelled"
+        },
+        {
+          "path": "/body/6/event/before/deleted_at",
+          "value": null
+        },
+        {
+          "path": "/body/6/event/after/deleted_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "delete",
+              "path": "/body/deleted_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/6/seq",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "delete",
+              "path": "/body/operation_position/seq"
+            }
+          ]
+        },
+        {
+          "path": "/body/2/event/attempted_kind",
+          "value": "TaskEdited"
+        },
+        {
+          "path": "/body/2/event/violations/0/code",
+          "value": "conflict"
+        },
+        {
+          "path": "/body/2/event/violations/0/received/from_version",
+          "value": 1
+        },
+        {
+          "path": "/body/2/event/task_id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/2/event/violations/0/received/task_id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create",
+              "path": "/body/id"
+            }
+          ]
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/bearer",
+          "step": "sign-in",
+          "path": "/body/credential"
+        },
+        {
+          "inputPath": "/segments/3",
+          "step": "create",
+          "path": "/body/id"
+        }
+      ]
+    },
+    {
+      "id": "close-stream",
+      "surface": "sse",
+      "input": {
+        "kind": "close",
+        "stream": "task"
+      },
+      "expect": [
+        {
+          "path": "/kind",
+          "value": "closed"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "id": "m1-8-health-additions",
+  "normalize": [],
+  "steps": [
+    {
+      "id": "health",
+      "surface": "http",
+      "input": { "kind": "request", "method": "GET", "path": "/health" },
+      "expect": [
+        { "path": "/status", "value": 200 },
+        { "path": "/body/service", "value": "todo-server" }
+      ]
+    }
+  ],
+  "differences": [
+    {
+      "row": "http.health.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "health",
+      "path": "/body/contract_major",
+      "candidate": { "kind": "missing" },
+      "rewrite": { "kind": "value", "value": 1 }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "health",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": { "kind": "missing" },
+      "rewrite": { "kind": "value", "value": "1" }
+    }
+  ]
+}
