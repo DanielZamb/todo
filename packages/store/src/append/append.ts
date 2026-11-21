@@ -37,6 +37,15 @@ function generationOf(reader: ReadLease) {
   return readGeneration(row).generation;
 }
 
+function decisionOutcome(
+  decision:
+    | { readonly kind: "refused"; readonly reason: string }
+    | { readonly kind: "accepted" | "Unchanged" },
+) {
+  if (decision.kind !== "refused") return "completed";
+  return decision.reason === "conflict" ? "conflicted" : "refused";
+}
+
 export interface AppendInput {
   readonly actor: string;
   /** Profile already authorized by the server for this command. */
@@ -147,11 +156,16 @@ export async function append(
           if (activeProfile === null)
             return { kind: "refused", reason: "profile_mismatch" } as const;
           if (dependency?._tag === "Some")
-            return resolveDependency(
-              writer,
-              activeProfile,
-              occurredAt,
-              dependency.value,
+            return spans.phase(
+              "graph",
+              () =>
+                resolveDependency(
+                  writer,
+                  activeProfile,
+                  occurredAt,
+                  dependency.value,
+                ),
+              decisionOutcome,
             );
           if (!validTime)
             return { kind: "refused", reason: "validation" } as const;
@@ -159,12 +173,7 @@ export async function append(
             return resolveTask(writer, activeProfile, occurredAt, command);
           throw new Error("Dependency command was not decoded");
         },
-        (result) =>
-          result.kind !== "refused"
-            ? "completed"
-            : result.reason === "conflict"
-              ? "conflicted"
-              : "refused",
+        decisionOutcome,
       );
       if (decision.kind === "refused")
         throw refuse(
