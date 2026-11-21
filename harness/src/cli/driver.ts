@@ -55,7 +55,7 @@ function readJson(stdout: CliBytes): Schema.Json {
 export function cliDriver(
   onEvidence?: (evidence: CliEvidence) => void | Promise<void>,
 ): ScenarioDriver<CliSession> {
-  return async ({ session, input, signal }) => {
+  return async ({ session, input, signal, recordEvidence }) => {
     let step: ReturnType<typeof decodeInput>;
     try {
       step = decodeInput(input);
@@ -76,7 +76,9 @@ export function cliDriver(
     const stdout = encodeBytes(stdoutBytes);
     const stderr = encodeBytes(stderrBytes);
     const status = { exitCode, signal: statusSignal };
-    await onEvidence?.({ ...status, stdout, stderr });
+    const evidence = { ...status, stdout, stderr };
+    recordEvidence?.(evidence);
+    await onEvidence?.(evidence);
     return {
       ...status,
       output:

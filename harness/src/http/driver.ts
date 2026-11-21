@@ -2,6 +2,7 @@ import { Schema } from "effect";
 import type { Candidate15Session } from "../candidate15-session.ts";
 import type { ScenarioDriver } from "../scenario-runner.ts";
 import {
+  contentType,
   findRoute,
   isJsonMedia,
   loadOpenApi,
@@ -52,6 +53,7 @@ export const httpDriver: ScenarioDriver<HttpSession> = async ({
   session,
   input,
   signal,
+  recordEvidence,
 }) => {
   const step = readHttpInput(input);
   if (step.kind === "openapi") {
@@ -75,10 +77,21 @@ export const httpDriver: ScenarioDriver<HttpSession> = async ({
   const api = await servedDocument(session, signal);
   const route = findRoute(api.routes, pathname);
   const operation = route?.operations.get(step.method);
-  if (step.kind === "absent") {
+  function recordProbe(status: number, declared: boolean) {
+    if (step.kind === "probe")
+      recordEvidence?.({
+        kind: "http-probe",
+        method: step.method,
+        pathname,
+        declared,
+        status,
+      });
+  }
+  if (step.kind === "absent" || (step.kind === "probe" && !operation)) {
     if (operation)
       throw new Error(`${request}: operation is present in OpenAPI`);
     const response = await session.request(step.path, {
+      ...(step.kind === "probe" && step.options),
       method: step.method,
       signal,
     });
@@ -86,10 +99,18 @@ export const httpDriver: ScenarioDriver<HttpSession> = async ({
       throw new Error(
         `${request} HTTP ${response.status}: expected 404 for absent operation`,
       );
-    return {
+    const observation = {
       status: response.status,
       headers: observedContractHeaders(response),
-      operation: null,
+    };
+    if (step.kind === "absent") return { ...observation, operation: null };
+    const type = contentType(response);
+    const body = await responseBody(response, type);
+    recordProbe(response.status, false);
+    return {
+      ...observation,
+      contentType: type,
+      body,
     };
   }
   if (!route || !operation)
@@ -107,10 +128,12 @@ export const httpDriver: ScenarioDriver<HttpSession> = async ({
       throw new Error("/contentType: use the SSE Driver");
     const body = await responseBody(response, type);
     if (schema) validateSchema(schema, body, "/body");
+    const headers = validateResponseHeaders(plan, response);
+    recordProbe(response.status, true);
     return {
       status: response.status,
       contentType: type,
-      headers: validateResponseHeaders(plan, response),
+      headers,
       body,
     };
   } catch (cause) {

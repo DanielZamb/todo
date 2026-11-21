@@ -1,0 +1,228 @@
+import { isDeepStrictEqual } from "node:util";
+import type { Schema } from "effect";
+import { witnessHasEvidence } from "../ledger/witness-specs.ts";
+import type { Candidate15Runner } from "./candidate15.ts";
+import { address, type BindingSource, oracleRules } from "./oracle-rules.ts";
+import { decodeScenario, type Scenario } from "./scenario.ts";
+import {
+  childPointer,
+  isJsonArray,
+  isJsonScalar,
+  observedValue,
+  readPointer,
+} from "./scenario-pointer.ts";
+import {
+  runScenario,
+  type ScenarioResult,
+  type ScenarioRunOptions,
+} from "./scenario-runner.ts";
+
+export type OracleIdentity =
+  | ({ readonly kind: "compiled" } & Candidate15Runner["identity"])
+  | { readonly kind: "fixture"; readonly source: string };
+
+export type OracleBuild<Session> = Omit<
+  ScenarioRunOptions<Session>,
+  "signal"
+> & {
+  readonly identity: OracleIdentity;
+};
+
+type Location = { readonly step: string; readonly path: string };
+type ComparedValues = {
+  readonly candidate: ReturnType<typeof observedValue>;
+  readonly rewrite: ReturnType<typeof observedValue>;
+};
+type Witness = NonNullable<Scenario["differences"]>[number];
+
+export type OracleDifference = Location &
+  ComparedValues &
+  (
+    | {
+        readonly kind: "unexpected" | "capture" | "binding" | "bytes";
+      }
+    | { readonly kind: "ledger"; readonly row: string; readonly ruling: string }
+    | { readonly kind: "normalization"; readonly reason: string }
+  );
+
+export type OracleResult = {
+  readonly kind: "matched" | "different" | "incomplete";
+  readonly candidate: {
+    readonly identity: OracleIdentity;
+    readonly result: ScenarioResult;
+  };
+  readonly rewrite: {
+    readonly identity: OracleIdentity;
+    readonly result: ScenarioResult;
+  };
+  readonly differences: readonly OracleDifference[];
+  readonly unwitnessed: readonly Witness[];
+};
+
+function compare(
+  candidateRun: ScenarioResult,
+  rewriteRun: ScenarioResult,
+  rules: ReturnType<typeof oracleRules>,
+) {
+  const differences: OracleDifference[] = [];
+  const witnessed = new Set<Witness>();
+  const bound = new Set<string>();
+  const candidateSteps = new Map(
+    candidateRun.steps.map((step) => [step.id, step.observed]),
+  );
+  const rewriteSteps = new Map(
+    rewriteRun.steps.map((step) => [step.id, step.observed]),
+  );
+  const completed =
+    candidateRun.kind === "passed" && rewriteRun.kind === "passed";
+  function seeSource({ step, path }: BindingSource) {
+    const left = candidateSteps.get(step);
+    const right = rewriteSteps.get(step);
+    return (
+      left !== undefined &&
+      right !== undefined &&
+      (isDeepStrictEqual(readPointer(left, path), readPointer(right, path)) ||
+        bound.has(address(step, path)))
+    );
+  }
+
+  function visit(
+    step: string,
+    path: string,
+    left: Schema.Json | undefined,
+    right: Schema.Json | undefined,
+  ) {
+    if (isDeepStrictEqual(left, right)) return;
+    const candidate = observedValue(left);
+    const rewrite = observedValue(right);
+    const difference = { step, path, candidate, rewrite };
+    const rule = rules.at(step, path);
+    if (
+      rule?.kind === "ledger" &&
+      isDeepStrictEqual(candidate, rule.witness.candidate) &&
+      isDeepStrictEqual(rewrite, rule.witness.rewrite) &&
+      witnessHasEvidence(rule.witness, candidateRun, rewriteRun)
+    ) {
+      const { row, ruling } = rule.witness;
+      witnessed.add(rule.witness);
+      differences.push({ ...difference, kind: "ledger", row, ruling });
+      return;
+    }
+    if (
+      completed &&
+      rule &&
+      rule.kind !== "ledger" &&
+      left != null &&
+      right != null &&
+      isJsonScalar(left) &&
+      isJsonScalar(right) &&
+      typeof left === typeof right &&
+      (!("from" in rule) || rule.from.every(seeSource))
+    ) {
+      if (rule.kind === "normalization")
+        differences.push({
+          ...difference,
+          kind: rule.kind,
+          reason: rule.reason,
+        });
+      else {
+        bound.add(address(step, path));
+        differences.push({ ...difference, kind: rule.kind });
+      }
+      return;
+    }
+    if (
+      left != null &&
+      right != null &&
+      typeof left === "object" &&
+      typeof right === "object"
+    ) {
+      if (isJsonArray(left) && isJsonArray(right)) {
+        for (
+          let index = 0;
+          index < Math.max(left.length, right.length);
+          index++
+        )
+          visit(
+            step,
+            childPointer(path, String(index)),
+            left[index],
+            right[index],
+          );
+        return;
+      }
+      if (!isJsonArray(left) && !isJsonArray(right)) {
+        const keys = new Set([...Object.keys(left), ...Object.keys(right)]);
+        for (const key of [...keys].sort())
+          visit(
+            step,
+            childPointer(path, key),
+            Object.hasOwn(left, key) ? left[key] : undefined,
+            Object.hasOwn(right, key) ? right[key] : undefined,
+          );
+        return;
+      }
+    }
+    differences.push({ ...difference, kind: "unexpected" });
+  }
+
+  for (const step of candidateRun.steps) {
+    const other = rewriteSteps.get(step.id);
+    if (other !== undefined) visit(step.id, "", step.observed, other);
+  }
+  const unwitnessed = rules.witnesses.filter(
+    (witness) => !witnessed.has(witness),
+  );
+  const kind = !completed
+    ? "incomplete"
+    : unwitnessed.length ||
+        differences.some((item) => item.kind === "unexpected")
+      ? "different"
+      : "matched";
+  return { kind, differences, unwitnessed } satisfies Pick<
+    OracleResult,
+    "kind" | "differences" | "unwitnessed"
+  >;
+}
+
+export async function runOracle<
+  Candidate extends object,
+  Rewrite extends object,
+>(
+  document: unknown,
+  {
+    candidate,
+    rewrite,
+    signal,
+  }: {
+    candidate: OracleBuild<Candidate>;
+    rewrite: OracleBuild<Rewrite>;
+    signal?: AbortSignal;
+  },
+): Promise<OracleResult> {
+  const scenario = decodeScenario(document);
+  const rules = oracleRules(scenario);
+  const sessions = new WeakSet<object>();
+  async function run<Session extends object>(build: OracleBuild<Session>) {
+    const identity = structuredClone(build.identity);
+    const result = await runScenario(scenario, {
+      drivers: build.drivers,
+      ...(signal && { signal }),
+      withSession: (use, active) =>
+        build.withSession((session) => {
+          if (sessions.has(session))
+            throw new Error("Oracle requires a fresh session for each build");
+          sessions.add(session);
+          return use(session);
+        }, active),
+    });
+    return { identity, result };
+  }
+  const left = await run(candidate);
+  const right = await run(rewrite);
+  return {
+    candidate: left,
+    rewrite: right,
+    ...compare(left.result, right.result, rules),
+  };
+}

@@ -24,6 +24,13 @@ export {
 export { chromiumPipe } from "./electron/pipe.ts";
 export { httpDriver } from "./http/driver.ts";
 export {
+  type OracleBuild,
+  type OracleDifference,
+  type OracleIdentity,
+  type OracleResult,
+  runOracle,
+} from "./oracle.ts";
+export {
   decodeScenario,
   loadScenario,
   type Scenario,
@@ -35,6 +42,7 @@ export {
   runScenario,
   type ScenarioDriver,
   type ScenarioResult,
+  type ScenarioRunOptions,
 } from "./scenario-runner.ts";
 export type {
   SseEvidence,

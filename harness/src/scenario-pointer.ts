@@ -29,7 +29,7 @@ function tokens(pointer: Pointer) {
     .map((token) => token.replaceAll("~1", "/").replaceAll("~0", "~"));
 }
 
-function isArray(value: Json): value is Schema.JsonArray {
+export function isJsonArray(value: Json): value is Schema.JsonArray {
   return Array.isArray(value);
 }
 
@@ -37,7 +37,7 @@ export function readPointer(root: Json, pointer: Pointer): Json | undefined {
   let value: Json | undefined = root;
   for (const token of tokens(pointer)) {
     if (value === undefined || isJsonScalar(value)) return undefined;
-    if (isArray(value)) {
+    if (isJsonArray(value)) {
       const index = Number(token);
       value =
         arrayIndex.test(token) && index < value.length
@@ -56,7 +56,7 @@ export function bindPointer(root: Json, pointer: Pointer, value: JsonScalar) {
     if (token === undefined) return value;
     if (node === undefined || isJsonScalar(node))
       throw new Error(`Missing input slot ${JSON.stringify(pointer)}`);
-    if (isArray(node))
+    if (isJsonArray(node))
       return node.map((item, index) =>
         index === Number(token) ? replace(item, depth + 1) : item,
       );
@@ -64,4 +64,14 @@ export function bindPointer(root: Json, pointer: Pointer, value: JsonScalar) {
   }
   const path = tokens(pointer);
   return replace(root, 0);
+}
+
+export function observedValue(value: Json | undefined) {
+  return value === undefined
+    ? { kind: "missing" as const }
+    : { kind: "value" as const, value };
+}
+
+export function childPointer(parent: string, key: string) {
+  return `${parent}/${key.replaceAll("~", "~0").replaceAll("/", "~1")}`;
 }
