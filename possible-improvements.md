@@ -51,3 +51,7 @@ L2 reproduced the same exit 3 and top-level `auth_required` during the independe
 ## 2026-11-21, appending obligations to M6-3 and M6-4 (L3 coordinator)
 
 18. **No way to append to a Task description.** Adding one sentence to M6-3 and M6-4 needed `todo show --format json`, a Python read of `description` and `row_version`, then `todo edit --desc "<old> <new>" --expected-version <v>`. Fix: `todo edit --append-desc <text>` (with `--expected-version`), or `todo note add`, so a description can grow without a read-modify-write round trip.
+
+## 2026-11-21, re-importing the plan after M5-5 split (L3 coordinator)
+
+19. **`todo import --close-missing` would cancel Tasks filed outside the plan file.** The L3 re-imports the plan with `--close-missing`. A worker had filed a P1 optimization Task with its own external id, `rw-opt-m51-catalog-latency`, through the CLI. The dry-run showed the import would cancel it, because the id was not in the plan file. The workaround was to import without `--close-missing`. Improvement: scope `--close-missing` to an external-id prefix, or to a Project.
