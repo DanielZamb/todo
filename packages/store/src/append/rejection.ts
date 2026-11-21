@@ -6,6 +6,7 @@ import {
   storedWitness,
   type TaskAttemptRejected,
   type TaskRefusalReason,
+  transitionEvents,
 } from "./facts.ts";
 
 const receivedJson = Schema.decodeUnknownSync(
@@ -23,10 +24,11 @@ const readDependent = Schema.decodeUnknownOption(
 const attemptedKind = {
   CreateTask: "TaskCreated",
   EditTask: "TaskEdited",
+  DeleteTask: "TaskDeleted",
   AddDependency: "DependencyAdded",
   RemoveDependency: "DependencyRemoved",
 } as const satisfies Record<
-  TaskCommand["kind"],
+  Exclude<TaskCommand["kind"], "TransitionTask">,
   TaskAttemptRejected["attempted_kind"]
 >;
 
@@ -73,7 +75,10 @@ export class Refusal extends Error {
       occurred_at: Schema.is(instantInput)(occurredAt)
         ? occurredAt
         : parseInstant(new Date().toISOString()),
-      attempted_kind: attemptedKind[command.kind],
+      attempted_kind:
+        command.kind === "TransitionTask"
+          ? (transitionEvents[command.action] ?? "TaskCompleted")
+          : attemptedKind[command.kind],
       task_id: redact ? null : attemptedTaskId(command),
       ...(witness && !redact
         ? { details: storedWitness(witness, received) }

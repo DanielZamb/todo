@@ -13,6 +13,7 @@ type AppendSpan = Pick<SpanSample, "start_ms" | "duration_ms"> & {
       }
   );
 export type AppendObserver = (sample: AppendSpan) => void;
+export type AppendObservations = ReturnType<typeof appendObservations>;
 
 export function appendObservations(observe: AppendObserver | undefined) {
   const samples: AppendSpan[] = [];

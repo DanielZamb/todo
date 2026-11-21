@@ -1,3 +1,25 @@
+export { createTask } from "./commands/create-task.ts";
+export { deleteTask } from "./commands/delete-task.ts";
+export { editTask } from "./commands/edit-task.ts";
+export type {
+  CreateTaskCommand,
+  CreateTaskInput,
+  DeleteDependencyRefusal,
+  DeleteReport,
+  DeleteTaskCommand,
+  DeleteTaskInput,
+  EditTaskCommand,
+  EditTaskInput,
+  TaskAppend,
+  TaskInputRefusal,
+  TaskMutationWitness,
+  TaskVersionChange,
+  TaskWriteCommand,
+  TaskWriteResult,
+  TransitionTaskCommand,
+  TransitionTaskInput,
+} from "./commands/task-append.ts";
+export { transitionTask } from "./commands/transition-task.ts";
 export { Attachment } from "./entities/attachment.ts";
 export {
   AttachmentId,

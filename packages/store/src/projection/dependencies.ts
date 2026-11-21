@@ -1,4 +1,4 @@
-import { DependencyEdge, type ProfileId } from "@todo/domain";
+import { DependencyEdge, type ProfileId, type TaskId } from "@todo/domain";
 import { Schema } from "effect";
 import type { ReadLease, WriteLease } from "../sqlite/transactions.ts";
 
@@ -9,6 +9,25 @@ export function readDependencies(reader: ReadLease, profile: ProfileId) {
     .all(
       "SELECT profile_id, dependent_id, blocker_id FROM task_dependencies WHERE profile_id = ?",
       profile,
+    )
+    .map((row) => edgeRow(row));
+}
+
+export function readIncidentDependencies(
+  reader: ReadLease,
+  profile: ProfileId,
+  id: TaskId,
+) {
+  return reader
+    .all(
+      `SELECT profile_id, dependent_id, blocker_id FROM task_dependencies WHERE profile_id = ? AND dependent_id = ?
+     UNION
+     SELECT profile_id, dependent_id, blocker_id FROM task_dependencies WHERE profile_id = ? AND blocker_id = ?
+     ORDER BY dependent_id, blocker_id`,
+      profile,
+      id,
+      profile,
+      id,
     )
     .map((row) => edgeRow(row));
 }
