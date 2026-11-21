@@ -4,11 +4,14 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./openapi.json": "./openapi.json"
   },
   "scripts": {
     "typecheck": "bun --bun ../../node_modules/typescript/bin/tsc --noEmit -p .",
-    "test": "bun --bun ./node_modules/vitest/vitest.mjs run --passWithNoTests"
+    "test": "bun --bun ./node_modules/vitest/vitest.mjs run --passWithNoTests",
+    "openapi": "bun scripts/openapi.ts",
+    "openapi:check": "bun scripts/openapi.ts --check"
   },
   "dependencies": {
     "effect": "4.1.4",
