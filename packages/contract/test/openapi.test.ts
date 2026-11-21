@@ -50,6 +50,14 @@ const operationInventory = {
     "reads.history",
     "200,400,401,403,404,500",
   ],
+  "GET /profiles/{profile}/events": [
+    "changes.stream",
+    "200,400,401,403,404,500",
+  ],
+  "GET /profiles/{profile}/patches": [
+    "patches.stream",
+    "200,400,401,403,404,500",
+  ],
 };
 const operations = Object.entries(document.paths).flatMap(([path, methods]) =>
   Object.entries(methods).map(([method, operation]) => ({
@@ -58,14 +66,14 @@ const operations = Object.entries(document.paths).flatMap(([path, methods]) =>
   })),
 );
 
-it("preserves the published M2-7 OpenAPI bytes and contract ID", () => {
+it("pins the published OpenAPI bytes and contract ID", () => {
   const generated = `${JSON.stringify(OpenApi.fromApi(TodoApi), null, 2)}\n`;
-  expect(Buffer.byteLength(generated)).toBe(579_447);
+  expect(Buffer.byteLength(generated)).toBe(1_109_477);
   expect(createHash("sha256").update(generated).digest("hex")).toBe(
-    "3515160f36de9d9540b5114853b6408100ff65e3a37af441ad4fd8691183f86c",
+    "78bc486c80a6d1588225aa14277f7f815f735539b774f16e611bd1b2e8ea5cac",
   );
   expect(CONTRACT_ID).toBe(
-    "f58c97ab04abb6a89cbcd0c47a3c41940265b37ad424df754ce2173a700312a0",
+    "ee39e4271b35f719d6da5b17c431fdc4704a4c65b9a156d80fec9578f92bcd0e",
   );
 });
 

@@ -37,3 +37,7 @@ L2 reproduced the same exit 3 and top-level `auth_required` during the independe
 ## 2026-11-21, M1-1 compiled Ledger discovery
 
 14. **Mutually exclusive routing flags at 04:04 -05.** Candidate 15 ran `todo --direct --require-server --format json list` and returned exit 2 with `invalid_args` on stdout and empty stderr, as ADR-0017 requires. Test note `replayed as an intentional negative case; not friction`.
+
+## 2026-11-21, M3-3 isolated legacy stream fixture
+
+15. **Agent mistake during second Profile setup.** Candidate 15 `todo init --password-stdin --profile foreign --format json` exited 3 with `auth_required` after the fixture had initialized `work`. The helper reused the first Profile's initialization command. Candidate 15 `todo login --password-stdin --profile foreign --format json` signs in and provisions the second Profile. The `init` guide could state how to provision another Profile after Owner setup.

@@ -1,5 +1,6 @@
 import { CommittedOperation } from "@todo/domain/history";
 import { Schema } from "effect";
+import { sseData } from "../http/sse-data.ts";
 
 export const SnapshotGeneration = Schema.Struct({
   generation: Schema.String,
@@ -9,23 +10,15 @@ export const SnapshotGeneration = Schema.Struct({
 export const OperationEvent = Schema.Struct({
   id: Schema.String,
   event: Schema.Literal("operation"),
-  data: Schema.fromJsonString(CommittedOperation).pipe(
-    Schema.annotateEncoded({
-      contentSchema: Schema.decodeUnknownSync(Schema.Json)(
-        Schema.toJsonSchemaDocument(CommittedOperation, {
-          referencePolicy: () => undefined,
-        }).schema,
-      ),
-    }),
-  ),
+  data: sseData(CommittedOperation),
 });
 export const ReadyEvent = Schema.Struct({
   event: Schema.Literal("ready"),
-  data: Schema.fromJsonString(Schema.Null),
+  data: sseData(Schema.Null),
 });
 export const ReloadEvent = Schema.Struct({
   event: Schema.Literal("reload"),
-  data: Schema.fromJsonString(SnapshotGeneration),
+  data: sseData(SnapshotGeneration),
 });
 export const ChangeEvent = Schema.Union([
   OperationEvent,
