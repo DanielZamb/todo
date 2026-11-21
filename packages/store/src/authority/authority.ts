@@ -3,6 +3,7 @@ import {
   appendAuthorized,
 } from "../append/append.ts";
 import { rejectTaskValidation } from "../append/reject-validation.ts";
+import { feedReads } from "../feed/reads.ts";
 import type { Store } from "../sqlite/store.ts";
 import type { AuthorityOptions } from "./model.ts";
 import { ownerOperations } from "./owner.ts";
@@ -14,9 +15,11 @@ import { signInFor } from "./sign-in.ts";
 export function createAuthority(store: Store, options: AuthorityOptions = {}) {
   const now = options.now ?? Date.now;
   const signIn = signInFor(store, now);
+  const grants = profileGrants();
   return {
     ...ownerOperations(store, now, options.observe),
-    ...profileReads(store, now, profileGrants(), options.observe),
+    ...profileReads(store, now, grants, options.observe),
+    feed: feedReads(store, grants, now, options.observe),
     async signIn(passphrase: string) {
       if (!options.observe) return signIn(passphrase);
       const spans = authorizationSpans(options.observe);

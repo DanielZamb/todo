@@ -15,6 +15,11 @@ export type {
   ProfileAccess,
 } from "./authority/model.ts";
 export type { ProfileGrant } from "./authority/reads.ts";
+export type { FeedBatch } from "./feed/batch.ts";
+export type { FeedCut } from "./feed/cut.ts";
+export type { FeedPosition } from "./feed/position.ts";
+export type { FeedDelivery } from "./feed/reads.ts";
+export { FeedWake } from "./feed/wake.ts";
 export { readProjects, readTags } from "./projection/task-definitions.ts";
 export { readTaskList } from "./queries/list-tasks.ts";
 export { readTaskShow } from "./queries/show-task.ts";
