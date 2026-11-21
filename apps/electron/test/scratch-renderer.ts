@@ -36,13 +36,14 @@ async function run() {
   await window.todo.credential.clear();
   equal(await window.todo.credential.read(), null);
   await window.todo.copyText("m43-memory-only-clipboard");
-  const origin = await window.todo.endpoint();
+  const endpoint = await window.todo.endpoint();
+  const { origin, pin } = endpoint;
   const requestSpans: string[] = [];
   const observe: SpanObserver = (span, trace) => {
     if (span.stage === "ipc" && span.outcome === "completed" && trace?.trace_id)
       requestSpans.push(span.stage);
   };
-  const http = createDesktopHttpHost(window.todo, origin, observe);
+  const http = createDesktopHttpHost(window.todo, endpoint, observe);
 
   if (fixture === "external") {
     window.location.assign("https://example.invalid/todo-scratch");
@@ -91,6 +92,7 @@ async function run() {
   if (fixture === "controlled") {
     const refused = await window.todo.http.open({
       id: crypto.randomUUID(),
+      pin,
       method: "GET",
       path: `${origin}/fixture/redirect-target`,
       headers: [],
@@ -99,6 +101,7 @@ async function run() {
     equal(refused.kind, "refused");
     const redirect = await window.todo.http.open({
       id: crypto.randomUUID(),
+      pin,
       method: "GET",
       path: "/fixture/redirect",
       headers: [],

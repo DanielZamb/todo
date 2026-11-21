@@ -14,8 +14,17 @@ export const maxChunkBytes = 64 * 1024;
 
 export type HeaderPair = [name: string, value: string];
 
-export type HttpRequest = {
+export type DesktopEndpoint = {
+  readonly origin: string;
+  readonly pin: string;
+};
+
+export type HttpExchange = {
   readonly id: string;
+  readonly pin: string;
+};
+
+export type HttpRequest = HttpExchange & {
   readonly method: string;
   readonly path: string;
   readonly headers: HeaderPair[];
@@ -34,7 +43,7 @@ export type HttpReply =
     };
 
 export interface DesktopBridge {
-  endpoint(): Promise<string>;
+  endpoint(): Promise<DesktopEndpoint>;
   credential: {
     read(): Promise<string | null>;
     store(value: string): Promise<void>;
@@ -43,8 +52,8 @@ export interface DesktopBridge {
   copyText(value: string): Promise<void>;
   http: {
     open(request: HttpRequest): Promise<HttpReply>;
-    read(id: string): Promise<Uint8Array<ArrayBuffer> | null>;
-    cancel(id: string): Promise<void>;
+    read(exchange: HttpExchange): Promise<Uint8Array<ArrayBuffer> | null>;
+    cancel(exchange: HttpExchange): Promise<void>;
   };
 }
 

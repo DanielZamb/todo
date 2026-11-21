@@ -4,7 +4,11 @@ import {
   type SpanObserver,
 } from "@todo/client-core";
 import { decodeSpanSample, readTraceJoins } from "@todo/profiler";
-import { type DesktopBridge, maxRequestBytes } from "./bridge.ts";
+import {
+  type DesktopBridge,
+  type DesktopEndpoint,
+  maxRequestBytes,
+} from "./bridge.ts";
 
 const tooLarge = Symbol("Todo Desktop request body exceeded its IPC limit");
 
@@ -43,9 +47,10 @@ async function requestBody(request: Request) {
 
 export function createDesktopHttpHost(
   bridge: DesktopBridge,
-  origin: string,
+  endpoint: DesktopEndpoint,
   observe?: SpanObserver,
 ): HttpHost {
+  const { origin, pin } = endpoint;
   return async (request) => {
     const url = new URL(request.url);
     if (url.origin !== origin || url.hash || url.username || url.password)
@@ -58,7 +63,11 @@ export function createDesktopHttpHost(
         status: 413,
         headers: { "X-Todo-Local-Admission": "desktop-ipc" },
       });
-    const id = crypto.randomUUID();
+    const exchange = { id: crypto.randomUUID(), pin };
+    // Main's Fetch implementation derives Content-Length from the forwarded bytes.
+    const headers = [...request.headers].filter(
+      ([name]) => name !== "content-length",
+    );
     const joins = readTraceJoins(request.headers);
     let stream:
       | ReadableStreamDefaultController<Uint8Array<ArrayBuffer>>
@@ -73,7 +82,7 @@ export function createDesktopHttpHost(
 
     function cancel() {
       close();
-      return bridge.http.cancel(id).catch(() => {});
+      return bridge.http.cancel(exchange).catch(() => {});
     }
 
     function abort() {
@@ -119,10 +128,10 @@ export function createDesktopHttpHost(
       const reply = await measure(
         () =>
           bridge.http.open({
-            id,
+            ...exchange,
             path: `${url.pathname}${url.search}`,
             method: request.method,
-            headers: [...request.headers],
+            headers,
             body,
           }),
         (result) => result.kind !== "response",
@@ -140,7 +149,7 @@ export function createDesktopHttpHost(
               async pull(controller) {
                 try {
                   const chunk = await measure(
-                    () => bridge.http.read(id),
+                    () => bridge.http.read(exchange),
                     () => false,
                   );
                   if (closed) return;

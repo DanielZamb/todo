@@ -11,8 +11,11 @@ import { desktopHttpPipe } from "../desktop/http-pipe.ts";
 
 const origin = "http://127.0.0.1:49157";
 const id = "f18b1610-59f3-421a-984a-19edea09aa7d";
+const pin = "e311791a-2878-4697-9924-3776ca783f59";
+const endpoint = { origin, pin };
 const input: HttpRequest = {
   id,
+  pin,
   method: "GET",
   path: "/health",
   headers: [],
@@ -22,10 +25,10 @@ const sendFixture = (body: BodyInit | null, status = 200) =>
   new Response(body, { status, headers: { "X-Todo-Contract-Major": "1" } });
 
 function setup(send: NonNullable<Parameters<typeof desktopHttpPipe>[1]>) {
-  const pipe = desktopHttpPipe(() => origin, send);
+  const pipe = desktopHttpPipe(() => endpoint, send);
   let opened = 0;
   const bridge: DesktopBridge = {
-    endpoint: async () => origin,
+    endpoint: async () => endpoint,
     credential: {
       read: async () => null,
       store: async () => {},
@@ -51,6 +54,26 @@ function setup(send: NonNullable<Parameters<typeof desktopHttpPipe>[1]>) {
 }
 
 describe("Todo Desktop HTTP pipe", () => {
+  it("refuses obsolete pins before a request, read, or cancel reaches the exchange", async () => {
+    const target: string[] = [];
+    const { pipe } = setup(async (url) => {
+      target.push(url.href);
+      return sendFixture("current");
+    });
+    const obsolete = { ...input, pin: "004d510f-a3d0-4d0c-8231-e3086edd305b" };
+    await expect(pipe.open(obsolete)).resolves.toEqual({ kind: "refused" });
+    const accepted = await pipe.open(input);
+    expect(accepted.kind).toBe("response");
+    await expect(pipe.read(obsolete)).rejects.toThrow(
+      "Todo response stream is unavailable.",
+    );
+    pipe.cancel(obsolete);
+    expect(
+      new TextDecoder().decode((await pipe.read(input)) ?? undefined),
+    ).toBe("current");
+    expect(await pipe.read(input)).toBeNull();
+    expect(target).toEqual([`${origin}/health`]);
+  });
   it("rejects absolute, network-relative and ambiguous paths before sending", async () => {
     const requests: string[] = [];
     const { pipe } = setup(async (target) => {
@@ -86,6 +109,7 @@ describe("Todo Desktop HTTP pipe", () => {
       [["Origin", "https://example.invalid"]],
       [["Cookie", "owner=probe"]],
       [["Host", "example.invalid"]],
+      [["Content-Length", "123"]],
       [
         ["Authorization", "Bearer x"],
         ["authorization", "Bearer y"],
@@ -121,6 +145,33 @@ describe("Todo Desktop HTTP pipe", () => {
     expect(calls).toEqual(["error"]);
   });
 
+  it("lets main derive Content-Length from the forwarded write bytes", async () => {
+    const calls: Array<{ length: string | null; body: string }> = [];
+    const { bridge } = setup(async (_url, init) => {
+      if (!(init?.body instanceof ArrayBuffer))
+        throw new Error("Missing write bytes");
+      calls.push({
+        length: new Headers(init.headers).get("Content-Length"),
+        body: new TextDecoder().decode(init.body),
+      });
+      return sendFixture(null, 204);
+    });
+    const host = createDesktopHttpHost(bridge, endpoint);
+    await expect(
+      host(
+        new Request(`${origin}/profiles/work/tasks/draft`, {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            "Content-Length": "999",
+          },
+          body: '{"title":"Changed"}',
+        }),
+      ),
+    ).resolves.toHaveProperty("status", 204);
+    expect(calls).toEqual([{ length: null, body: '{"title":"Changed"}' }]);
+  });
+
   it("cancels the main request and response reader while a chunk is pending", async () => {
     const reading = Promise.withResolvers<void>();
     let cancelledReader = false;
@@ -146,7 +197,7 @@ describe("Todo Desktop HTTP pipe", () => {
       );
     });
     const signal = new AbortController();
-    const http = createDesktopHttpHost(bridge, origin);
+    const http = createDesktopHttpHost(bridge, endpoint);
     const response = await http(
       new Request(`${origin}/profiles/work/patches`, { signal: signal.signal }),
     );
@@ -184,7 +235,7 @@ describe("Todo Desktop HTTP pipe", () => {
         trace: trace?.trace_id,
       });
     };
-    const http = createDesktopHttpHost(bridge, origin, observer);
+    const http = createDesktopHttpHost(bridge, endpoint, observer);
     const response = await http(
       new Request(`${origin}/profiles/work/patches`, {
         headers: { "X-Todo-Trace": id },
@@ -219,19 +270,19 @@ describe("Todo Desktop HTTP pipe", () => {
       return sendFixture("replacement");
     });
     const pending = pipe.open(input);
-    pipe.cancel(id);
+    pipe.cancel(input);
     expect((await pipe.open(input)).kind).toBe("response");
     first.reject(new Error("cancelled first connection"));
     expect(await pending).toEqual({ kind: "failed" });
-    expect(new TextDecoder().decode((await pipe.read(id)) ?? undefined)).toBe(
-      "replacement",
-    );
-    expect(await pipe.read(id)).toBeNull();
+    expect(
+      new TextDecoder().decode((await pipe.read(input)) ?? undefined),
+    ).toBe("replacement");
+    expect(await pipe.read(input)).toBeNull();
   });
 
   it("returns a distinctly local 413 before dispatch and preserves request_too_large in client-core", async () => {
     const fixture = setup(async () => sendFixture(null, 204));
-    const host = createDesktopHttpHost(fixture.bridge, origin);
+    const host = createDesktopHttpHost(fixture.bridge, endpoint);
     const tooLarge = () => new Uint8Array(maxRequestBytes + 1);
     const reply = await host(
       new Request(`${origin}/auth/sessions`, {

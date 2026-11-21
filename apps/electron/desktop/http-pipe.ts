@@ -1,5 +1,9 @@
-import { type HttpReply, maxChunkBytes } from "./bridge.ts";
-import { decodeRequest, validRequestId } from "./http-request.ts";
+import {
+  type DesktopEndpoint,
+  type HttpReply,
+  maxChunkBytes,
+} from "./bridge.ts";
+import { decodeExchange, decodeRequest } from "./http-request.ts";
 
 type Exchange = {
   controller: AbortController;
@@ -11,10 +15,15 @@ type Exchange = {
 type Send = (url: URL, init: RequestInit) => Promise<Response>;
 
 export function desktopHttpPipe(
-  origin: () => string | undefined,
+  current: () => DesktopEndpoint | undefined,
   send: Send = fetch,
 ) {
   const active = new Map<string, Exchange>();
+
+  function identify(value: unknown) {
+    const endpoint = current();
+    return endpoint && decodeExchange(value, endpoint);
+  }
 
   function finish(id: string, exchange = active.get(id)) {
     if (!exchange || active.get(id) !== exchange) return;
@@ -25,7 +34,7 @@ export function desktopHttpPipe(
 
   return {
     async open(value: unknown): Promise<HttpReply> {
-      const endpoint = origin();
+      const endpoint = current();
       const request = endpoint ? decodeRequest(value, endpoint) : undefined;
       if (!request || active.has(request.id) || active.size >= 32)
         return { kind: "refused" };
@@ -61,9 +70,10 @@ export function desktopHttpPipe(
         return { kind: "failed" };
       }
     },
-    async read(id: unknown) {
-      if (!validRequestId(id))
-        throw new Error("Todo response stream is unavailable.");
+    async read(value: unknown) {
+      const key = identify(value);
+      if (!key) throw new Error("Todo response stream is unavailable.");
+      const { id } = key;
       const exchange = active.get(id);
       if (!exchange?.reader || exchange.reading)
         throw new Error("Todo response stream is unavailable.");
@@ -90,8 +100,9 @@ export function desktopHttpPipe(
         exchange.reading = false;
       }
     },
-    cancel(id: unknown) {
-      if (validRequestId(id)) finish(id);
+    cancel(value: unknown) {
+      const key = identify(value);
+      if (key) finish(key.id);
     },
     close() {
       for (const id of active.keys()) finish(id);

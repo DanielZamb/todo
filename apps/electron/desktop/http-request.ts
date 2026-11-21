@@ -1,5 +1,5 @@
 import { traceHeaders } from "@todo/profiler";
-import { maxRequestBytes } from "./bridge.ts";
+import { type DesktopEndpoint, maxRequestBytes } from "./bridge.ts";
 
 const requestId = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/u;
 const methods = new Set(["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE"]);
@@ -13,8 +13,21 @@ const forwardedHeaders = new Set(
   ].map((name) => name.toLowerCase()),
 );
 
-export function validRequestId(value: unknown): value is string {
+function validRequestId(value: unknown): value is string {
   return typeof value === "string" && requestId.test(value);
+}
+
+export function decodeExchange(value: unknown, endpoint: DesktopEndpoint) {
+  if (
+    typeof value !== "object" ||
+    value === null ||
+    !("pin" in value) ||
+    value.pin !== endpoint.pin ||
+    !("id" in value) ||
+    !validRequestId(value.id)
+  )
+    return undefined;
+  return { id: value.id };
 }
 
 function requestHeaders(value: unknown) {
@@ -39,11 +52,12 @@ function requestHeaders(value: unknown) {
   return headers;
 }
 
-export function decodeRequest(value: unknown, origin: string) {
+export function decodeRequest(value: unknown, endpoint: DesktopEndpoint) {
+  const exchange = decodeExchange(value, endpoint);
+  const { origin } = endpoint;
   if (typeof value !== "object" || value === null) return undefined;
   if (
-    !("id" in value) ||
-    !validRequestId(value.id) ||
+    !exchange ||
     !("method" in value) ||
     typeof value.method !== "string" ||
     !methods.has(value.method) ||
@@ -56,7 +70,7 @@ export function decodeRequest(value: unknown, origin: string) {
   )
     return undefined;
 
-  const { id, method, path, body } = value;
+  const { method, path, body } = value;
   let bytes: ArrayBuffer | null = null;
   if (body !== null) {
     if (
@@ -80,7 +94,7 @@ export function decodeRequest(value: unknown, origin: string) {
       !headers
     )
       return undefined;
-    return { id, method, url, body: bytes, headers };
+    return { ...exchange, method, url, body: bytes, headers };
   } catch {
     return undefined;
   }

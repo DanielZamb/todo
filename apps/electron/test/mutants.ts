@@ -19,6 +19,20 @@ const cancellations = "cancels the main request";
 
 const mutations = [
   [
+    "endpoint-pin",
+    "http-request",
+    "value.pin !== endpoint.pin ||",
+    "",
+    "refuses obsolete pins",
+  ],
+  [
+    "derived-content-length",
+    "http-host",
+    '([name]) => name !== "content-length"',
+    "() => true",
+    "lets main derive Content-Length",
+  ],
+  [
     "sender-identity",
     "ipc",
     "sender === expected &&",

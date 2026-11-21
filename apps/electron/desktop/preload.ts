@@ -11,8 +11,8 @@ const bridge: DesktopBridge = {
   copyText: (value) => ipcRenderer.invoke(channels.copyText, value),
   http: {
     open: (request) => ipcRenderer.invoke(channels.httpOpen, request),
-    read: (id) => ipcRenderer.invoke(channels.httpRead, id),
-    cancel: (id) => ipcRenderer.invoke(channels.httpCancel, id),
+    read: (exchange) => ipcRenderer.invoke(channels.httpRead, exchange),
+    cancel: (exchange) => ipcRenderer.invoke(channels.httpCancel, exchange),
   },
 };
 

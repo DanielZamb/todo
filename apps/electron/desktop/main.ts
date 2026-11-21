@@ -6,7 +6,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { app, BrowserWindow, clipboard, Menu, safeStorage } from "electron";
 import { assetPolicy } from "./asset-policy.ts";
 import { encryptedCredentials, memoryCredentials } from "./credentials.ts";
-import { desktopEndpoint } from "./endpoint.ts";
+import { desktopTransport } from "./endpoint.ts";
 import { installBridge } from "./ipc.ts";
 import { configureScratch, scratchRecord } from "./scratch.ts";
 import { loadDesktopWindow } from "./window-load.ts";
@@ -33,8 +33,8 @@ async function main() {
     process.env.TODO_DB ??
     join(app.getPath("home"), ".todo", "todo.db");
   if (!isAbsolute(database)) throw new Error("TODO_DB must be absolute.");
-  const endpoint = desktopEndpoint(resolve(database), scratch?.port);
-  const policy = assetPolicy(entry, endpoint.current);
+  const transport = desktopTransport(resolve(database), scratch?.port);
+  const policy = assetPolicy(entry, () => transport.current()?.origin);
   const observe = scratch ? scratchRecord : () => {};
   const signalQuit = () => app.quit();
   process.once("SIGTERM", signalQuit);
@@ -80,7 +80,7 @@ async function main() {
     contents: window.webContents,
     credentials,
     policy,
-    endpoint,
+    transport,
     copyText: scratch
       ? scratchClipboard.store
       : (value) => clipboard.writeText(value),

@@ -2,8 +2,7 @@ import type { WebContents } from "electron";
 import { channels } from "./bridge.ts";
 import { type assetPolicy, installBrowserPolicy } from "./browser-policy.ts";
 import type { Credentials } from "./credentials.ts";
-import type { desktopEndpoint } from "./endpoint.ts";
-import { desktopHttpPipe } from "./http-pipe.ts";
+import type { desktopTransport } from "./endpoint.ts";
 
 export function isTrustedAppFrame(
   expected: { mainFrame: { url: string } },
@@ -34,19 +33,19 @@ function textInput(value: unknown, limit: number, allowEmpty: boolean) {
 export function installBridge({
   contents,
   policy,
-  endpoint,
+  transport,
   credentials,
   copyText,
   observe,
 }: {
   contents: WebContents;
   policy: ReturnType<typeof assetPolicy>;
-  endpoint: ReturnType<typeof desktopEndpoint>;
+  transport: ReturnType<typeof desktopTransport>;
   credentials: Credentials;
   copyText(value: string): void;
   observe: Parameters<typeof installBrowserPolicy>[2];
 }) {
-  const pipe = desktopHttpPipe(endpoint.current);
+  const pipe = transport.http;
   let frame = new AbortController();
   function closeFrame() {
     frame.abort();
@@ -76,7 +75,7 @@ export function installBridge({
     });
   }
 
-  handle(channels.endpoint, () => endpoint.discover(frame.signal));
+  handle(channels.endpoint, () => transport.discover(frame.signal));
   handle(channels.readCredential, () => credentials.read());
   handle(channels.storeCredential, (value) =>
     credentials.store(textInput(value, 16 * 1024, false)),
