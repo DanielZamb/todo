@@ -12,10 +12,12 @@ export function HiddenValue({
   label,
   value,
   profiler,
+  showLabel = true,
 }: {
   label: string;
   value: string;
   profiler?: ShellProfiler;
+  showLabel?: boolean;
 }) {
   return (
     <RevealValue
@@ -23,6 +25,7 @@ export function HiddenValue({
       label={label}
       value={value}
       profiler={profiler}
+      showLabel={showLabel}
     />
   );
 }
@@ -31,6 +34,7 @@ function RevealValue({
   label,
   value,
   profiler,
+  showLabel,
 }: Parameters<typeof HiddenValue>[0]) {
   const [revealed, setRevealed] = useState(false);
   const control = useId();
@@ -45,7 +49,7 @@ function RevealValue({
   return (
     <div className="hidden-value" ref={surface}>
       <label className="flex items-center gap-2" htmlFor={control}>
-        {label}
+        {showLabel && label}
         <Switch
           id={control}
           aria-label={`Reveal ${label}`}

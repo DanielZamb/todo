@@ -28,6 +28,7 @@ import {
   type ScratchCase,
   scratchApp,
 } from "./scratch-app.ts";
+import { taskDetailsCaptures } from "./task-details-stock-probe.ts";
 import {
   taskStockCaptures,
   taskStockTokenCaptures,
@@ -56,6 +57,7 @@ const cases: ScratchCase[] = [
   "auth-visual",
   "task-stock",
   "task-stock-tokens",
+  "task-details-stock",
   "auth-controlled",
   "renderer-fixture",
   "interrupted",
@@ -63,9 +65,8 @@ const cases: ScratchCase[] = [
 const scenario = cases.find((candidate) => candidate === requested);
 assert.ok(scenario, "Unknown scratch proof case.");
 const taskStockTokens = scenario === "task-stock-tokens";
-const taskStock = scenario === "task-stock" || taskStockTokens;
-const allowProvisional =
-  taskStock && process.env.TODO_M46_PROVISIONAL_A6 === "1";
+const taskDetails = scenario === "task-details-stock";
+const taskStock = scenario === "task-stock" || taskStockTokens || taskDetails;
 const visual = scenario === "auth-visual" || taskStock;
 const authStock = scenario === "auth-stock" || visual;
 if (visual)
@@ -136,12 +137,9 @@ const interrupted = () =>
 process.once("SIGINT", interrupted);
 process.once("SIGTERM", interrupted);
 
-const owned = new Set([process.pid]);
-if (allowProvisional) {
-  const supervisor = readProcessTable().get(process.pid);
-  assert.ok(supervisor, "Cannot attribute the scratch supervisor's group.");
-  owned.add(supervisor.pgid);
-}
+const supervisor = readProcessTable().get(process.pid);
+assert.ok(supervisor, "Cannot attribute the scratch supervisor's group.");
+const owned = new Set([process.pid, supervisor.pgid]);
 const groupEvidence = (pgid: number, remaining: number, unreaped: number) => {
   owned.add(pgid);
   report("group-empty", { pgid, remaining, unreaped });
@@ -245,6 +243,7 @@ try {
               "test",
               authStock ? "auth-seed.ts" : "seed.ts",
             ),
+            ...(taskDetails ? [scenario] : []),
           ],
           {
             cwd: root,
@@ -277,7 +276,7 @@ try {
       if (watch.pgid !== undefined) owned.add(watch.pgid);
       const tables = new Map<string, ReturnType<typeof readProcessTable>>();
       const classify = () =>
-        watchMatches({ stdout: watch.stdout, allowProvisional, owned, tables });
+        watchMatches({ stdout: watch.stdout, owned, tables });
       const notification = () => classify().notification;
       try {
         await waitFor(
@@ -390,15 +389,17 @@ try {
               assert.ok(has("renderer-proof-passed"));
               assert.ok(has("window-closed"));
               if (authStock || scenario === "auth-controlled") {
-                const captures = taskStockTokens
-                  ? taskStockTokenCaptures
-                  : taskStock
-                    ? taskStockCaptures
-                    : visual
-                      ? authVisualCaptures
-                      : scenario === "auth-stock"
-                        ? authStockCaptures
-                        : ["m45-reconnect"];
+                const captures = taskDetails
+                  ? taskDetailsCaptures
+                  : taskStockTokens
+                    ? taskStockTokenCaptures
+                    : taskStock
+                      ? taskStockCaptures
+                      : visual
+                        ? authVisualCaptures
+                        : scenario === "auth-stock"
+                          ? authStockCaptures
+                          : ["m45-reconnect"];
                 for (const name of captures) {
                   const output = join(
                     packageDirectory,
@@ -530,15 +531,9 @@ try {
             const { matches, excluded } = classify();
             report("keychain-watch", {
               ...receipt,
-              ...(taskStock && {
-                matches,
-                excluded,
-                excludedCount: excluded.length,
-                ...(receipt.verdict === "clean" &&
-                  excluded.length > 0 && {
-                    classification: "provisional-A.6",
-                  }),
-              }),
+              matches,
+              excluded,
+              excludedCount: excluded.length,
             });
           },
         });

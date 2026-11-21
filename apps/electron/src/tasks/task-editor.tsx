@@ -1,3 +1,4 @@
+import { taskDisplayFields } from "@todo/contract";
 import { Button } from "@ui-sdk/react/button";
 import { Field, FieldLabel } from "@ui-sdk/react/field";
 import { Input } from "@ui-sdk/react/input";
@@ -7,6 +8,7 @@ import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/react/tabs";
 import { Textarea } from "@ui-sdk/react/textarea";
 import {
   type FormEvent,
+  type ReactNode,
   useLayoutEffect,
   useRef,
   useState,
@@ -15,6 +17,7 @@ import {
 import { type DesktopBridge, wideWindowWidth } from "../../desktop/bridge.ts";
 import type { DesktopSession } from "../App.tsx";
 import { HiddenValue } from "../shell/hidden-value.tsx";
+import { Icon } from "../shell/icons.tsx";
 import type { ShellProfiler } from "../shell/interaction.ts";
 import { TaskIdentity } from "../shell/task-id.tsx";
 import {
@@ -24,6 +27,7 @@ import {
   type Transition,
   transitionTask,
 } from "./commands.ts";
+import { TaskDetails } from "./task-details.tsx";
 import { taskInteraction, useTaskWrite } from "./task-write.ts";
 import "./task-editor.css";
 
@@ -33,8 +37,9 @@ export type TaskEditorHost = {
   profiler?: ShellProfiler;
   canWrite: boolean;
   pending: boolean;
-  dismiss: (event: Event) => void;
+  dismiss: (event: Event | undefined) => void;
 };
+export type EditorDraft = { base: Task; values: TaskDraft };
 
 const transitionLabels = {
   complete: "Complete task",
@@ -42,6 +47,9 @@ const transitionLabels = {
   reopen: "Reopen task",
 } satisfies Record<Transition, string>;
 const compactQuery = `(width < ${wideWindowWidth}px)`;
+const leadFields = taskDisplayFields
+  .filter((field) => field.group === "Lead")
+  .sort((a, b) => a.order - b.order);
 
 function subscribeToLayout(listener: () => void) {
   const media = matchMedia(compactQuery);
@@ -57,8 +65,20 @@ export function TaskEditor({
   pending,
   canWrite,
   dismiss,
-}: TaskEditorHost & { task: Task }) {
-  const [draft, setDraft] = useState<{ base: Task; values: TaskDraft }>();
+  catalog,
+  connection,
+  initialDraft,
+  back,
+}: TaskEditorHost & {
+  task: Task;
+  catalog: Parameters<typeof TaskDetails>[0]["catalog"] & {
+    profile: { name: string };
+  };
+  connection: ReactNode;
+  initialDraft: EditorDraft | undefined;
+  back: (event: Event, draft: EditorDraft | undefined) => void;
+}) {
+  const [draft, setDraft] = useState(initialDraft);
   const [attemptedTransition, setAttemptedTransition] = useState<Transition>();
   const write = useTaskWrite(session, task.profile_id, profiler);
   const field = useRef<HTMLInputElement>(null);
@@ -170,33 +190,35 @@ export function TaskEditor({
     );
   }
 
-  const title = (
-    <Field name="title" className="task-field">
-      <FieldLabel>Title</FieldLabel>
-      <Input
-        ref={field}
-        value={values.title}
-        required
-        readOnly={locked}
-        onValueChange={(value, details) =>
-          change("title", value, details.event)
-        }
-      />
-    </Field>
-  );
-  const description = (
-    <Field name="description" className="task-field">
-      <FieldLabel>Description</FieldLabel>
-      <Textarea
-        rows={4}
-        value={values.description ?? ""}
-        readOnly={locked}
-        onValueChange={(value, details) =>
-          change("description", value === "" ? null : value, details.event)
-        }
-      />
-    </Field>
-  );
+  function editorField({ key, label }: (typeof leadFields)[number]) {
+    return (
+      <Field key={key} name={key} className="task-field">
+        <FieldLabel className={compact ? "sr-only" : undefined}>
+          {label}
+        </FieldLabel>
+        {key === "title" ? (
+          <Input
+            ref={field}
+            value={values.title}
+            required
+            readOnly={locked}
+            onValueChange={(value, details) =>
+              change(key, value, details.event)
+            }
+          />
+        ) : (
+          <Textarea
+            rows={4}
+            value={values.description ?? ""}
+            readOnly={locked}
+            onValueChange={(value, details) =>
+              change(key, value === "" ? null : value, details.event)
+            }
+          />
+        )}
+      </Field>
+    );
+  }
 
   return (
     <section
@@ -206,7 +228,19 @@ export function TaskEditor({
     >
       <header>
         <div className="task-editor-heading">
-          <h2 id="task-editor-title">Edit task</h2>
+          <div className="task-editor-heading-title">
+            <Button
+              className="shell-control"
+              aria-label="Back to tasks"
+              disabled={busy || unknown}
+              onClick={(event) =>
+                back(event.nativeEvent, dirty ? draft : undefined)
+              }
+            >
+              <Icon name="back" />
+            </Button>
+            <h2 id="task-editor-title">Edit task</h2>
+          </div>
           <Menu>
             <MenuTrigger
               className="shell-control"
@@ -237,6 +271,7 @@ export function TaskEditor({
         <p className="task-version">
           {task.status} · Version {task.version}
         </p>
+        <p className="task-version">Profile · {catalog.profile.name}</p>
       </header>
       <form
         ref={form}
@@ -254,21 +289,24 @@ export function TaskEditor({
             }}
           >
             <TabsList className="task-field-tabs" aria-label="Task fields">
-              <TabsTab value="title">Title</TabsTab>
-              <TabsTab value="description">Description</TabsTab>
+              {leadFields.map(({ key, label }) => (
+                <TabsTab key={key} value={key}>
+                  {label}
+                </TabsTab>
+              ))}
             </TabsList>
-            <TabsPanel value="title" keepMounted>
-              {title}
-            </TabsPanel>
-            <TabsPanel value="description" keepMounted>
-              {description}
-            </TabsPanel>
+            {leadFields.map((descriptor) => (
+              <TabsPanel
+                key={descriptor.key}
+                value={descriptor.key}
+                keepMounted
+              >
+                {editorField(descriptor)}
+              </TabsPanel>
+            ))}
           </Tabs>
         ) : (
-          <>
-            {title}
-            {description}
-          </>
+          leadFields.map(editorField)
         )}
         {dirty && !conflict && draft?.base.version !== task.version && (
           <p role="status">
@@ -331,6 +369,8 @@ export function TaskEditor({
           </Button>
         </footer>
       </form>
+      {connection}
+      <TaskDetails task={task} catalog={catalog} profiler={profiler} />
     </section>
   );
 }

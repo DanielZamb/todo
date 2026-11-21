@@ -79,6 +79,10 @@ export {
 } from "./sync/envelopes.ts";
 export { PatchEvent } from "./sync/patch-events.ts";
 export { Cursor, GraphRow, Through, ViewClock } from "./sync/view.ts";
+export {
+  type TaskDisplayField,
+  taskDisplayFields,
+} from "./task/display-fields.ts";
 export { TaskFilters } from "./task/filters.ts";
 export {
   CreateTask,
