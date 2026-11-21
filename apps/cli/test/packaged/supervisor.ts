@@ -12,7 +12,7 @@ import { runGroup, stopGroup } from "../../../../harness/src/process-group.ts";
 import { withScratch } from "../../../../harness/src/scratch.ts";
 
 const bin = resolve(process.argv[2] ?? ".scratch/bin");
-const cli = join(bin, "todo");
+const cli = process.argv[3] ? resolve(process.argv[3]) : join(bin, "todo");
 const server = join(bin, "todo-server");
 const legacyFixture = join(bin, "m41-legacy");
 const node = Bun.which("node");
@@ -32,12 +32,13 @@ function databaseOwners(database: string, executable: string) {
   const pids = inspect("/usr/sbin/lsof", ["-t", database])
     .split("\n")
     .map(Number);
-  const rows = inspect("/bin/ps", ["-ax", "-o", "pid=,pgid=,comm="])
-    .split("\n")
-    .map((line) => line.trim().match(/^(\d+)\s+(\d+)\s+(.*)$/u));
-  const matches = rows.filter((row) => row && pids.includes(Number(row[1])));
-  assert.equal(matches.length, 1);
-  const owner = matches[0];
+  assert.equal(pids.length, 1);
+  const owner = inspect("/bin/ps", [
+    "-p",
+    pids.join(","),
+    "-o",
+    "pid=,pgid=,comm=",
+  ]).match(/^(\d+)\s+(\d+)\s+(.*)$/u);
   assert(owner);
   assert.equal(owner[3], executable);
   assert.equal(Number(owner[1]), Number(owner[2]));
@@ -135,6 +136,10 @@ const root = await withScratch("m41", async (root, env) => {
 
   try {
     assert.equal(existsSync(database), false);
+    if (process.argv[3]) {
+      await launch(database, "cold-probe");
+      return root;
+    }
     const refused = async (
       db: string,
       args: string[],

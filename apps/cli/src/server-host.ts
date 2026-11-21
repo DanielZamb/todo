@@ -100,18 +100,21 @@ export function localServer({
       let finish: ReturnType<typeof startSpan> | undefined;
       let release: (() => void) | undefined;
       let ready = false;
+      const launch = siblingServer(
+        database,
+        process.execPath,
+        process.env,
+        (close) => {
+          release = close;
+        },
+      );
       try {
         const connected = await local.connect({
           ...options,
-          start: siblingServer(
-            database,
-            process.execPath,
-            process.env,
-            (close) => {
-              release = close;
-              finish = startSpan();
-            },
-          ),
+          start(signal) {
+            finish = startSpan();
+            return launch(signal);
+          },
         });
         ready = true;
         return connected;
