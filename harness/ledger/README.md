@@ -28,7 +28,7 @@ The six `cli.server.` rows cover the separate `todo-server` executable. The 59 c
 
 | Destination | Evidence required |
 | --- | --- |
-| `parity` | A cited candidate execution and a green differential run of the intended Scenario, including its exact normalization paths. |
+| `parity` | A cited candidate execution and a green differential run of the intended Scenario, including its exact normalization paths. See the stock Electron evidence route below. |
 | `approved-difference` | The cited ruling, the intended rewrite Scenario and its cited green result. |
 | `dropped` | The cited ruling and a cited green Scenario proving observable absence. |
 | `open` | A decision or proof remains. |
@@ -39,7 +39,9 @@ Add reviewed execution citations to [evidence.json](evidence.json) by Capability
 
 Start with the desired Capability, its Scenario id and the cited result. A product Scenario should record the CLI command invoked in JSON mode, its exit and literal fields, plus the Electron controls operated by accessibility role and name and their observed results. When one result refers to other Scenarios, follow the cited companion ids and confirm both runs exercise the same Capability with the same preconditions. For example, follow `http.operation.tasks.depend` to `cli.command.depend` and `electron.dependency.picker`. Review the JSON Dependency edge, Version and refusal witnesses, then the picker's direction, selected Task and visible committed edge or refusal. A source citation, request trace or wire-only result can prove the route and still leave the product entry points unproven. User reachability under Parity requires both product entry points. [ADR-0005](../../docs/adr/0005-every-capability-in-cli-and-electron.md), [CONTEXT.md](../../CONTEXT.md)
 
-Each planned Electron Scenario and capture must name its boundary exactly `candidate 15 verification host: in-memory credential, host main`. The host and the rewrite's scratch-home test mode are the test pair. Rows under `electron.native.` that require the stock integration have open policy pending owner review. Swift-only behavior is a separate [owner list](mac-only.md).
+Electron Scenarios and captures run through the Oracle must name their boundary exactly `candidate 15 verification host: in-memory credential, host main`. The host and the rewrite's scratch-home test mode are the test pair.
+
+The 20 stock Electron rows recommended for parity in owner review batch 5 use the candidate 15 source cited on each row as the reference. Each row calls for a run of the rewrite's stock main in the separate macOS test account from M4-8, followed by the owner's hands-on pass at M8-5. Both observations are required. All 25 policies in batch 5 remain open until the owner rules. Swift-only behavior has a separate [owner list](mac-only.md).
 
 ## Audit against the pin
 
