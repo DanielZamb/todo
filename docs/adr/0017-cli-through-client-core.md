@@ -20,3 +20,12 @@ The owner: if the CLI skips a layer, "we fall into the same pitfall of some earl
 ## Consequences
 
 CLI cold start includes server start; it gets its own Span and budget row.
+
+## Amendment, 2026-11-21: candidate 15's routing flags
+
+Candidate 15's `--direct`, `--require-server` and `config write-mode` are kept as approved differences, not removed:
+- Both flags are still accepted. Passing both is still `invalid_args`, exit 2.
+- Every command runs through client-core and the server either way. `--require-server` no longer refuses writes.
+- Either flag prints one notice line on stderr; stdout and exit codes are the command's own.
+- `config set write-mode automatic|direct|server` is validated as before, then stored and shown by `config get`, but has no effect.
+- Error codes: `server_required` (exit 1) now means the CLI could not start or reach the server. `write_outcome_unknown` (exit 1) means a response was lost after the request was sent (ADR-0019). `server_command_unsupported` and `server_command_not_run` no longer exist.
