@@ -22,3 +22,7 @@ Each entry: date, what was being done, what happened (command and exit code or t
 
 11. **The Version `todo done` checks is not the one `todo list` calls `entity_version`.** `todo list --format json` showed rw-m0-4 with `entity_version: 1, row_version: 2`; `todo done <id> --expected-version 1` → exit 4, `occ_conflict`, "stale Version; retry with --expected-version 2". The import that renamed M0-4 at 02:26 raised `row_version` only. Fix: one field named `version` in every read, equal to what `--expected-version` checks (CONTEXT.md's Version), or accept either and say which one the check used. For the rewrite: the contract exposes exactly one Version per Task.
 12. **Summaries still need Python** (same as entry 6): picking `external_id`, `id`, version and status out of `todo list --project "M0 Charter" --format json`, and outcome lines out of `todo import` reports, each took a Python one-liner.
+
+## 2026-11-21, assigning the first platform Tasks
+
+The platform list and its `--ready` variant both exited 0. To send the worker briefs, L2 used `jq` in the shell to select each Task's external id, full id, title and row Version from `.tasks[]`. Candidate 15's `list` help declares filters and output formats but offers no field selection. The `--fields` option proposed in entry 6 would let a coordinator obtain these columns directly.
