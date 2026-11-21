@@ -1,5 +1,6 @@
 import { Schema } from "effect";
 import { bindsSelector, matchesHttpOperation } from "./oracle-operation.ts";
+import { isOccurrenceStep, occurrenceScenario } from "./oracle-series.ts";
 import type { ScenarioStep } from "./scenario.ts";
 
 const utcInstant = Schema.String.check(
@@ -392,6 +393,7 @@ const historyInstants = new Map<string, string>(
 );
 const nonEmpty = Schema.is(Schema.NonEmptyString);
 const instant = Schema.is(utcInstant);
+const uuid = Schema.is(Schema.String.check(Schema.isUUID()));
 const positive = (value: unknown) =>
   typeof value === "number" && Number.isSafeInteger(value) && value > 0;
 const cliTask = "/output/value/task";
@@ -429,6 +431,30 @@ export function registeredCapture(
   step: ScenarioStep,
   path: string,
 ) {
+  if (scenarioId === occurrenceScenario) {
+    if (isOccurrenceStep(scenarioId, step, "create-series")) {
+      if (
+        path === "/body/id" ||
+        path === "/body/occurrence/id" ||
+        path === "/body/occurrence/series_id"
+      )
+        return uuid;
+      if (path === created) return instant;
+      if (path === seq) return positive;
+    }
+    if (
+      path === updated &&
+      (isOccurrenceStep(scenarioId, step, "edit-series") ||
+        isOccurrenceStep(scenarioId, step, "skip-occurrence"))
+    )
+      return instant;
+    if (
+      (path === "/body/0/id" || path === "/body/0/occurrence/id") &&
+      isOccurrenceStep(scenarioId, step, "list-open")
+    )
+      return uuid;
+    return undefined;
+  }
   const dependency = dependencyFields(scenarioId, step, path);
   if (dependency?.captured?.includes(path))
     return path === positionSeq ? positive : instant;
@@ -491,7 +517,8 @@ export function isCaptureEquality(
     step.capture?.some((capture) => capture === from) &&
     ((from === created &&
       path === updated &&
-      matchesHttpOperation(step, "POST", list)) ||
+      (matchesHttpOperation(step, "POST", list) ||
+        isOccurrenceStep(scenarioId, step, "create-series"))) ||
       (receipt === "add" &&
         from === `${cliTask}/created_at` &&
         path === `${cliTask}/updated_at`) ||
@@ -510,6 +537,17 @@ export function isSequenceBinding(
   path: string,
   offset?: number,
 ) {
+  if (scenarioId === occurrenceScenario) {
+    return (
+      from === seq &&
+      path === seq &&
+      source.capture?.some((capture) => capture === from) === true &&
+      isOccurrenceStep(scenarioId, source, "create-series") &&
+      ((offset === 1 && isOccurrenceStep(scenarioId, target, "edit-series")) ||
+        (offset === 2 &&
+          isOccurrenceStep(scenarioId, target, "skip-occurrence")))
+    );
+  }
   if (scenarioId === "http-m55-dependencies") {
     return (
       from === positionSeq &&
