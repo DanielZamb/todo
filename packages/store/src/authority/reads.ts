@@ -176,6 +176,9 @@ export function profileReads(
     taskGraph(access: ProfileAccess, observeRead?: StorageObserver) {
       return read(access, "read", readTaskGraph, observeRead);
     },
+    authenticateProfile(access: ProfileAccess) {
+      return read(access, "authenticate", () => undefined);
+    },
     authorizeProfile(access: ProfileAccess) {
       return read(access, "authenticate", (_reader, profile, { credential }) =>
         grants.issue(profile, credential.id),

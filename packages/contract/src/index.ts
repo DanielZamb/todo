@@ -1,4 +1,10 @@
-export { DependencyEdge, Task, Version } from "@todo/domain";
+export {
+  DependencyEdge,
+  QuickAddDraft,
+  QuickAddInput,
+  Task,
+  Version,
+} from "@todo/domain";
 export {
   CommittedOperation,
   Event,

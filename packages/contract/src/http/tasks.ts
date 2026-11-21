@@ -1,4 +1,4 @@
-import { ProfileId, TaskId } from "@todo/domain";
+import { ProfileId, QuickAddDraft, QuickAddInput, TaskId } from "@todo/domain";
 import { OpLogEntry } from "@todo/domain/history";
 import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup, OpenApi } from "effect/http-api";
@@ -174,5 +174,11 @@ export const Reads = HttpApiGroup.make("reads")
     readTags,
     readCatalog,
     readPlanningView,
+    HttpApiEndpoint.post("quickAdd", "/profiles/:profile/quick-add/parse", {
+      params: profile,
+      payload: QuickAddInput,
+      success: QuickAddDraft,
+      error: [...scopedErrors, InvalidTaskInput],
+    }).middleware(RequestDecoding),
   )
   .middleware(Authorization);
