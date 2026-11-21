@@ -16,6 +16,8 @@ export type ScratchCase =
   | "auth-baseline"
   | "auth-stock"
   | "auth-visual"
+  | "task-stock"
+  | "task-stock-tokens"
   | "auth-controlled"
   | "renderer-fixture"
   | "interrupted";
@@ -24,7 +26,9 @@ export function isRendererCase(scenario: ScratchCase) {
   return (
     scenario === "renderer" ||
     scenario === "renderer-fixture" ||
-    scenario.startsWith("auth-")
+    scenario.startsWith("auth-") ||
+    scenario === "task-stock" ||
+    scenario === "task-stock-tokens"
   );
 }
 

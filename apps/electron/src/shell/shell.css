@@ -3,6 +3,10 @@
   overflow-y: auto;
 }
 
+.shell-pane[hidden] {
+  display: none;
+}
+
 .shell-header {
   flex: none;
   position: relative;
@@ -94,6 +98,11 @@
 
 [data-layout="compact"] .shell-pane {
   padding: 10px 12px 0;
+}
+
+[data-layout="compact"] .shell-detail {
+  width: 100%;
+  max-width: none;
 }
 
 [data-layout="compact"] .shell-header {

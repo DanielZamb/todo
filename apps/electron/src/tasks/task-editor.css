@@ -1,0 +1,82 @@
+.task-editor {
+  padding: var(--group);
+}
+
+.task-editor header,
+.task-editor form {
+  display: grid;
+  gap: var(--near);
+}
+
+.task-editor header {
+  padding-block-end: var(--group);
+  margin-block-end: var(--group);
+  border-block-end: 1px solid var(--border);
+}
+
+.task-editor h2 {
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.task-editor-heading,
+.task-editor footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--near);
+}
+
+.task-editor footer {
+  justify-content: flex-end;
+  margin-block-start: var(--group);
+}
+
+.task-editor [data-slot="tabs-panel"] {
+  padding: 0;
+  margin-block-end: var(--near);
+}
+
+.task-editor .task-version,
+.task-editor form > p {
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+
+.task-editor [data-slot="field-label"],
+.task-conflict dt {
+  font-weight: 650;
+  font-size: 12px;
+}
+
+.task-editor [data-slot="input"],
+.task-editor [data-slot="textarea"] {
+  width: 100%;
+  border-color: color-mix(in oklch, var(--foreground) 45%, var(--input));
+  border-radius: var(--radius);
+}
+
+.task-conflict {
+  padding: var(--group);
+  border-radius: var(--radius);
+  background: var(--tint-warning);
+}
+
+.task-conflict h3 {
+  margin-block-end: var(--near);
+  font-weight: 650;
+}
+
+.task-conflict dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--bound) var(--near);
+  align-items: baseline;
+  margin-block: var(--near);
+  overflow-wrap: anywhere;
+}
+
+.task-scope-status {
+  padding-inline: var(--group);
+  font-size: 12px;
+}

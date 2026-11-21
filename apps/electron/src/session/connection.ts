@@ -2,6 +2,7 @@ import {
   ClientFailure,
   createClient,
   HttpRefusal,
+  type RequestOptions,
   type SpanObserver,
   type TodoHttpApi,
 } from "@todo/client-core";
@@ -33,6 +34,25 @@ export function connectDesktop(
 
 export const profilesCall = (api: TodoHttpApi) =>
   api.reads.profiles({ query: {} });
+
+export async function endDesktopSession(
+  bridge: DesktopBridge,
+  endpoint: DesktopEndpoint | undefined,
+  credential: string,
+  options: RequestOptions & { signal: AbortSignal },
+  observe?: SpanObserver,
+) {
+  const verified = endpoint ?? (await bridge.endpoint());
+  options.signal.throwIfAborted();
+  const connection = connectDesktop(bridge, verified, observe);
+  try {
+    await connection.authority
+      .setScope({ credential, profile: null })
+      .request((api) => api.credentials.signOut(), options);
+  } finally {
+    connection.close();
+  }
+}
 
 export function rejectedCredential(error: unknown) {
   return (
