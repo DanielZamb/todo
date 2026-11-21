@@ -25,6 +25,11 @@
   gap: var(--near);
 }
 
+.access-form :is([data-slot="input"], [data-slot="button"]) {
+  height: 32px;
+  border-radius: var(--radius);
+}
+
 .access-form [data-slot="input"] {
   width: 100%;
   border-color: var(--muted-foreground);
@@ -34,7 +39,43 @@
   display: flex;
   align-items: center;
   gap: var(--near);
-  margin-block: var(--bound);
+  cursor: pointer;
+}
+
+.access-reveal [data-slot="switch"] {
+  position: relative;
+  width: 36px;
+  height: 32px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+}
+
+.access-reveal [data-slot="switch"]::before {
+  position: absolute;
+  inset: 6px 0;
+  border: 1px solid var(--muted-foreground);
+  border-radius: 9999px;
+  background: var(--muted);
+  content: "";
+}
+
+.access-reveal [data-slot="switch"][data-checked]::before {
+  background: var(--primary);
+}
+
+.access-reveal [data-slot="switch-thumb"] {
+  position: relative;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--muted-foreground);
+}
+
+.access-reveal [data-slot="switch"][data-checked] [data-slot="switch-thumb"] {
+  margin-inline-start: auto;
+  background: var(--primary-foreground);
 }
 
 .access-primary[data-slot] {
@@ -45,6 +86,20 @@
 
 .access-primary[data-slot]:hover {
   background: var(--primary-active);
+}
+
+.access-method[data-slot] {
+  justify-self: center;
+  border: 0;
+  background: transparent;
+  color: var(--link);
+}
+
+.access-method[data-slot]:is(:hover, :focus-visible) {
+  background: var(--muted);
+  color: var(--foreground);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .access-secondary[data-slot] {

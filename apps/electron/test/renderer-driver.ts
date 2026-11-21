@@ -9,6 +9,7 @@ import { chromiumPipe } from "../../../harness/src/electron/pipe.ts";
 import { untilAborted } from "../../../harness/src/process-group.ts";
 import { probeControlledAuth } from "./auth-controlled-probe.ts";
 import { probeStockAuth } from "./auth-stock-probe.ts";
+import { probeAuthVisual } from "./auth-visual-probe.ts";
 import { authWindow } from "./auth-window.ts";
 import { probeRenderer } from "./renderer-probe.ts";
 
@@ -90,6 +91,14 @@ try {
     });
   } else if (scenario === "auth-stock") {
     await probeStockAuth({
+      send: pipe.send,
+      entry,
+      signal,
+      home: process.env.HOME,
+      report,
+    });
+  } else if (scenario === "auth-visual") {
+    await probeAuthVisual({
       send: pipe.send,
       entry,
       signal,

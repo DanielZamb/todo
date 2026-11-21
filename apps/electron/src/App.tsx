@@ -178,12 +178,12 @@ export function DesktopApp({
             setCompact={bridge.setCompact}
             profiler={profiler}
             profile={{
+              id: snapshot.profile_id,
               name,
               profiles: profiles.map(({ id, name }) => ({
                 id,
                 name: profileLabel(profiles, id, name),
                 select: (event) => session.choose(id, source(event)),
-                disabled: id === snapshot.profile_id,
               })),
               actions: [],
               signOut: {

@@ -73,7 +73,7 @@ export async function probeControlledAuth({
   await win.click("button", "Shared (work)");
   await win.find("heading", "Authorized Work before switch");
   await win.click("button", "Profile: Shared");
-  await win.click("menuitem", "Shared (home)");
+  await win.click("menuitemradio", "Shared (home)");
   await census("heldHome", 1);
   await win.find("StaticText", "Loading Profile…");
   assert.ok(

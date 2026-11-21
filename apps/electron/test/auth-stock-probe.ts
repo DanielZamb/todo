@@ -123,7 +123,7 @@ export async function probeStockAuth({
 
   await win.click("button", "Compact mode");
   await win.click("button", "Navigate tasks");
-  await win.find("menuitem", "Team 10");
+  await win.find("menuitemradio", "Team 10");
   await win.capture(home, "m45-compact-profiles");
   report({
     kind: "compact-menu",
@@ -138,7 +138,7 @@ export async function probeStockAuth({
     "Navigate tasks",
   );
   await win.key("Enter");
-  await win.click("menuitem", "Team 10");
+  await win.click("menuitemradio", "Team 10");
   await win.find("heading", "Plan Team 10 launch");
   assert.ok(
     !(await win.elements()).some(
@@ -173,7 +173,7 @@ export async function probeStockAuth({
   await win.key("Enter");
   await win.find("heading", "Plan Team 10 launch");
   await win.click("button", "Navigate tasks");
-  await win.find("menuitem", "Team 10");
+  await win.find("menuitemradio", "Team 10");
   assert.ok(
     !(await win.elements()).some(
       ({ name }) => name === "Team 2" || name === "Review Team 2 release",

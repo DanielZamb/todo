@@ -15,6 +15,7 @@ export type ScratchCase =
   | "renderer"
   | "auth-baseline"
   | "auth-stock"
+  | "auth-visual"
   | "auth-controlled"
   | "renderer-fixture"
   | "interrupted";

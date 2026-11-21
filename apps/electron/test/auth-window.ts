@@ -82,6 +82,28 @@ export async function authWindow(
     async click(role: string, name: string) {
       await browser.click(await find(role, name), signal);
     },
+    async hover(role: string, name: string) {
+      const { quads } = object(
+        await command("DOM.getContentQuads", {
+          backendNodeId: await find(role, name),
+        }),
+      );
+      assert.ok(Array.isArray(quads));
+      const [quad] = quads;
+      assert.ok(Array.isArray(quad) && quad.length === 8);
+      const [left, top, , , right, bottom] = quad;
+      assert.ok(
+        typeof left === "number" &&
+          typeof top === "number" &&
+          typeof right === "number" &&
+          typeof bottom === "number",
+      );
+      await command("Input.dispatchMouseEvent", {
+        type: "mouseMoved",
+        x: (left + right) / 2,
+        y: (top + bottom) / 2,
+      });
+    },
     async fill(name: string, value: string) {
       await browser.fill(await find("textbox", name), value, signal);
     },

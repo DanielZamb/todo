@@ -17,6 +17,7 @@ import {
 } from "../../../harness/src/process-group.ts";
 import { withScratch } from "../../../harness/src/scratch.ts";
 import { authStockCaptures } from "./auth-stock-probe.ts";
+import { authVisualCaptures } from "./auth-visual-probe.ts";
 import { object } from "./auth-window.ts";
 import { rendererMutation } from "./renderer-mutations.ts";
 import {
@@ -47,17 +48,26 @@ const cases: ScratchCase[] = [
   "renderer",
   "auth-baseline",
   "auth-stock",
+  "auth-visual",
   "auth-controlled",
   "renderer-fixture",
   "interrupted",
 ];
 const scenario = cases.find((candidate) => candidate === requested);
 assert.ok(scenario, "Unknown scratch proof case.");
-assert.ok(
-  !removeRule || scenario === "renderer-fixture",
-  "Rule removal requires the renderer fixture.",
-);
-const mutant = removeRule && rendererMutation(removeRule);
+const visual = scenario === "auth-visual";
+const authStock = scenario === "auth-stock" || visual;
+if (visual)
+  assert.ok(
+    removeRule && /^[0-9a-f]{64}$/u.test(removeRule),
+    "Supply the verified fresh server SHA-256.",
+  );
+else
+  assert.ok(
+    !removeRule || scenario === "renderer-fixture",
+    "Rule removal requires the renderer fixture.",
+  );
+const mutant = !visual && removeRule && rendererMutation(removeRule);
 const stock = scenario !== "controlled" && scenario !== "auth-controlled";
 const rendererCase = isRendererCase(scenario);
 const shell = scenario === "shell" || scenario === "interrupted";
@@ -65,8 +75,9 @@ const bun = process.execPath;
 const sidecar = join(dirname(server), "libtodo-sqlite3.dylib");
 const checksums = {
   electron: "113960c9bbaeb4c45e9d7080b2f94135a4b3c2cc285de312fb337fb834e3c34c",
-  server:
-    scenario === "auth-baseline" || scenario === "auth-stock"
+  server: visual
+    ? removeRule
+    : scenario === "auth-baseline" || scenario === "auth-stock"
       ? "9dec0a46ec14eff50a3952cbea95d1c1348947bbab95898e390f43d5552401f0"
       : rendererCase
         ? "a59e24cec4307f69ec05d9d79b766176fd325b4359bc30a6bb68b8aa44a61017"
@@ -183,7 +194,7 @@ try {
             ![port, 4310, 14310].includes(replacementPort),
         );
       report("server-ready", { requestedPort: 0, ...ready });
-      if (scenario === "stock" || scenario === "auth-stock") {
+      if (scenario === "stock" || authStock) {
         const seed = await runGroup(
           [
             ...sandbox,
@@ -191,7 +202,7 @@ try {
             join(
               packageDirectory,
               "test",
-              scenario === "auth-stock" ? "auth-seed.ts" : "seed.ts",
+              authStock ? "auth-seed.ts" : "seed.ts",
             ),
           ],
           {
@@ -332,10 +343,13 @@ try {
               assert.equal(status.exitCode, 0, app.stdout + app.stderr);
               assert.ok(has("renderer-proof-passed"));
               assert.ok(has("window-closed"));
-              if (scenario === "auth-stock" || scenario === "auth-controlled") {
-                for (const name of scenario === "auth-stock"
-                  ? authStockCaptures
-                  : ["m45-reconnect"]) {
+              if (authStock || scenario === "auth-controlled") {
+                const captures = visual
+                  ? authVisualCaptures
+                  : scenario === "auth-stock"
+                    ? authStockCaptures
+                    : ["m45-reconnect"];
+                for (const name of captures) {
                   const output = join(
                     packageDirectory,
                     "../../.scratch/evidence",
@@ -431,7 +445,7 @@ try {
             report("electron-drained", { ...status, status: app.status });
             const output = app.stdout + app.stderr;
             const inputs =
-              scenario === "auth-stock" || scenario === "auth-controlled"
+              authStock || scenario === "auth-controlled"
                 ? Object.values(
                     object(
                       JSON.parse(

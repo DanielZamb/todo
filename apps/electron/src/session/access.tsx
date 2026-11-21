@@ -117,6 +117,7 @@ export function SignIn({
           <Button
             type="submit"
             className="access-primary"
+            data-variant="solid"
             onClick={(event) => {
               inputEvent.current = event.nativeEvent;
             }}
@@ -125,7 +126,8 @@ export function SignIn({
           </Button>
           <Button
             type="button"
-            className="access-secondary"
+            className="access-method"
+            data-variant="ghost"
             onClick={() => {
               setRevealed(false);
               setMethod(method === "passphrase" ? "token" : "passphrase");
