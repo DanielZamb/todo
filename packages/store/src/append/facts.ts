@@ -158,7 +158,22 @@ type MissingTaskAttempt = {
   readonly occurred_at: Instant;
 };
 
-export type TaskRefusalFact = StaleEditAttempt | MissingTaskAttempt;
+export type DeleteAttempt = {
+  readonly kind: "TaskDeleted";
+  readonly occurred_at: Instant;
+  readonly task_id: TaskId;
+  readonly from_version: Version;
+};
+
+export type StaleDeleteAttempt = DeleteAttempt & {
+  readonly changes: Readonly<Record<string, never>>;
+};
+
+export type TaskRefusalFact =
+  | StaleEditAttempt
+  | MissingTaskAttempt
+  | DeleteAttempt
+  | StaleDeleteAttempt;
 
 export function missingTaskRefusal(
   kind: MissingTaskAttempt["kind"],
