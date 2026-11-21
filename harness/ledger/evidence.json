@@ -2,7 +2,7 @@
   "cli.command.init": {
     "candidate": {
       "scenario": "cli-init",
-      "citation": "docs/units/M1-1.md#local-provisioning-and-defaults, fresh setup and durable owner after a refused new Profile"
+      "citation": "docs/units/M1-1.md#local-provisioning-and-defaults, fresh setup, empty and overlong selectors, initial passphrase and repeat setup refusals, and durable owner after a refused new Profile"
     }
   },
   "cli.error.invalid_args": {
