@@ -37,13 +37,18 @@ async function readBody(response: Response, target: string) {
   }
 }
 
-if (import.meta.main) {
-  const port = requireClientPort(Number(process.argv[2]));
-  const { path, method, headers, body } = JSON.parse(readFileSync(0, "utf8"));
+export function ownedClientUrl(port: number, path: string) {
   const base = new URL(`http://127.0.0.1:${port}`);
   const url = new URL(path, base);
   if (url.origin !== base.origin || url.username || url.password)
     throw new Error("Sandboxed HTTP client requires the owned loopback origin");
+  return url;
+}
+
+if (import.meta.main) {
+  const port = requireClientPort(Number(process.argv[2]));
+  const { path, method, headers, body } = JSON.parse(readFileSync(0, "utf8"));
+  const url = ownedClientUrl(port, path);
   const init: RequestInit & { proxy: false } = {
     method,
     headers,

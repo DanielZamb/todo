@@ -1,0 +1,1438 @@
+{
+  "id": "m1-6-raw-events",
+  "steps": [
+    {
+      "id": "sign-in",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "POST",
+        "path": "/auth/sessions",
+        "json": {
+          "passphrase": null
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/body/kind",
+          "value": "session"
+        }
+      ]
+    },
+    {
+      "id": "profiles",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "GET",
+        "path": "/profiles",
+        "bearer": null
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/body/0/name",
+          "value": "fixture-alpha"
+        },
+        {
+          "path": "/body/1/name",
+          "value": "fixture-bravo"
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/bearer",
+          "step": "sign-in",
+          "path": "/body/credential"
+        }
+      ]
+    },
+    {
+      "id": "unauthorized",
+      "surface": "sse",
+      "input": {
+        "kind": "open",
+        "stream": "unauthorized",
+        "segments": ["profiles", null, "events"]
+      },
+      "expect": [
+        {
+          "path": "/kind",
+          "value": "response"
+        },
+        {
+          "path": "/status",
+          "value": 401
+        },
+        {
+          "path": "/headers/content-type",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/_tag",
+          "value": "Unauthorized"
+        },
+        {
+          "path": "/body/exit_code",
+          "value": 3
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/segments/1",
+          "step": "profiles",
+          "path": "/body/0/id"
+        }
+      ]
+    },
+    {
+      "id": "invalid-1",
+      "surface": "sse",
+      "input": {
+        "kind": "open",
+        "stream": "invalid-1",
+        "segments": ["profiles", null, "events"],
+        "bearer": null,
+        "headers": {
+          "last-event-id": "01"
+        }
+      },
+      "expect": [
+        {
+          "path": "/kind",
+          "value": "response"
+        },
+        {
+          "path": "/status",
+          "value": 400
+        },
+        {
+          "path": "/body/_tag",
+          "value": "BadRequest"
+        },
+        {
+          "path": "/body/message",
+          "value": "Invalid Last-Event-ID"
+        },
+        {
+          "path": "/body/exit_code",
+          "value": 2
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/bearer",
+          "step": "sign-in",
+          "path": "/body/credential"
+        },
+        {
+          "inputPath": "/segments/1",
+          "step": "profiles",
+          "path": "/body/0/id"
+        }
+      ]
+    },
+    {
+      "id": "invalid-2",
+      "surface": "sse",
+      "input": {
+        "kind": "open",
+        "stream": "invalid-2",
+        "segments": ["profiles", null, "events"],
+        "bearer": null,
+        "headers": {
+          "last-event-id": "-1"
+        }
+      },
+      "expect": [
+        {
+          "path": "/kind",
+          "value": "response"
+        },
+        {
+          "path": "/status",
+          "value": 400
+        },
+        {
+          "path": "/body/_tag",
+          "value": "BadRequest"
+        },
+        {
+          "path": "/body/message",
+          "value": "Invalid Last-Event-ID"
+        },
+        {
+          "path": "/body/exit_code",
+          "value": 2
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/bearer",
+          "step": "sign-in",
+          "path": "/body/credential"
+        },
+        {
+          "inputPath": "/segments/1",
+          "step": "profiles",
+          "path": "/body/0/id"
+        }
+      ]
+    },
+    {
+      "id": "invalid-3",
+      "surface": "sse",
+      "input": {
+        "kind": "open",
+        "stream": "invalid-3",
+        "segments": ["profiles", null, "events"],
+        "bearer": null,
+        "headers": {
+          "last-event-id": "9007199254740992"
+        }
+      },
+      "expect": [
+        {
+          "path": "/kind",
+          "value": "response"
+        },
+        {
+          "path": "/status",
+          "value": 400
+        },
+        {
+          "path": "/body/_tag",
+          "value": "BadRequest"
+        },
+        {
+          "path": "/body/message",
+          "value": "Invalid Last-Event-ID"
+        },
+        {
+          "path": "/body/exit_code",
+          "value": 2
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/bearer",
+          "step": "sign-in",
+          "path": "/body/credential"
+        },
+        {
+          "inputPath": "/segments/1",
+          "step": "profiles",
+          "path": "/body/0/id"
+        }
+      ]
+    },
+    {
+      "id": "invalid-4",
+      "surface": "sse",
+      "input": {
+        "kind": "open",
+        "stream": "invalid-4",
+        "segments": ["profiles", null, "events"],
+        "bearer": null,
+        "headers": {
+          "last-event-id": "wrong"
+        }
+      },
+      "expect": [
+        {
+          "path": "/kind",
+          "value": "response"
+        },
+        {
+          "path": "/status",
+          "value": 400
+        },
+        {
+          "path": "/body/_tag",
+          "value": "BadRequest"
+        },
+        {
+          "path": "/body/message",
+          "value": "Invalid Last-Event-ID"
+        },
+        {
+          "path": "/body/exit_code",
+          "value": 2
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/bearer",
+          "step": "sign-in",
+          "path": "/body/credential"
+        },
+        {
+          "inputPath": "/segments/1",
+          "step": "profiles",
+          "path": "/body/0/id"
+        }
+      ]
+    },
+    {
+      "id": "open",
+      "surface": "sse",
+      "input": {
+        "kind": "open",
+        "stream": "main",
+        "segments": ["profiles", null, "events"],
+        "bearer": null,
+        "headers": {}
+      },
+      "expect": [
+        {
+          "path": "/kind",
+          "value": "stream"
+        },
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/headers/content-type",
+          "value": "text/event-stream"
+        },
+        {
+          "path": "/headers/cache-control",
+          "value": "no-store"
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/bearer",
+          "step": "sign-in",
+          "path": "/body/credential"
+        },
+        {
+          "inputPath": "/segments/1",
+          "step": "profiles",
+          "path": "/body/0/id"
+        }
+      ]
+    },
+    {
+      "id": "ready",
+      "surface": "sse",
+      "input": {
+        "kind": "read",
+        "stream": "main"
+      },
+      "expect": [
+        {
+          "path": "/kind",
+          "value": "frame"
+        },
+        {
+          "path": "/frame",
+          "value": {
+            "event": "ready",
+            "data": null
+          }
+        }
+      ]
+    },
+    {
+      "id": "create",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "POST",
+        "segments": ["profiles", null, "tasks"],
+        "bearer": null,
+        "json": {
+          "title": "First Task"
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/body/title",
+          "value": "First Task"
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/bearer",
+          "step": "sign-in",
+          "path": "/body/credential"
+        },
+        {
+          "inputPath": "/segments/1",
+          "step": "profiles",
+          "path": "/body/0/id"
+        }
+      ]
+    },
+    {
+      "id": "created",
+      "surface": "sse",
+      "input": {
+        "kind": "read",
+        "stream": "main"
+      },
+      "expect": [
+        {
+          "path": "/kind",
+          "value": "frame"
+        },
+        {
+          "path": "/frame/event",
+          "value": "operation"
+        },
+        {
+          "path": "/frame/data/outcome",
+          "value": "committed"
+        },
+        {
+          "path": "/frame/data/event/kind",
+          "value": "TaskCreated"
+        },
+        {
+          "path": "/frame/data/event/task/title",
+          "value": "First Task"
+        }
+      ]
+    },
+    {
+      "id": "close",
+      "surface": "sse",
+      "input": {
+        "kind": "close",
+        "stream": "main"
+      },
+      "expect": [
+        {
+          "path": "/kind",
+          "value": "closed"
+        }
+      ]
+    },
+    {
+      "id": "edit",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "PATCH",
+        "segments": ["profiles", null, "tasks", null],
+        "bearer": null,
+        "json": {
+          "from_version": 1,
+          "changes": {
+            "title": "Edited Task"
+          }
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/bearer",
+          "step": "sign-in",
+          "path": "/body/credential"
+        },
+        {
+          "inputPath": "/segments/1",
+          "step": "profiles",
+          "path": "/body/0/id"
+        },
+        {
+          "inputPath": "/segments/3",
+          "step": "create",
+          "path": "/body/id"
+        }
+      ]
+    },
+    {
+      "id": "resume",
+      "surface": "sse",
+      "input": {
+        "kind": "open",
+        "stream": "main",
+        "segments": ["profiles", null, "events"],
+        "bearer": null,
+        "headers": {
+          "last-event-id": null,
+          "x-todo-generation": null
+        }
+      },
+      "expect": [
+        {
+          "path": "/kind",
+          "value": "stream"
+        },
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/headers/content-type",
+          "value": "text/event-stream"
+        },
+        {
+          "path": "/headers/cache-control",
+          "value": "no-store"
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/bearer",
+          "step": "sign-in",
+          "path": "/body/credential"
+        },
+        {
+          "inputPath": "/segments/1",
+          "step": "profiles",
+          "path": "/body/0/id"
+        },
+        {
+          "inputPath": "/headers/last-event-id",
+          "step": "created",
+          "path": "/frame/id"
+        },
+        {
+          "inputPath": "/headers/x-todo-generation",
+          "step": "create",
+          "path": "/body/operation_position/generation"
+        }
+      ]
+    },
+    {
+      "id": "resumed-ready",
+      "surface": "sse",
+      "input": {
+        "kind": "read",
+        "stream": "main"
+      },
+      "expect": [
+        {
+          "path": "/kind",
+          "value": "frame"
+        },
+        {
+          "path": "/frame",
+          "value": {
+            "event": "ready",
+            "data": null
+          }
+        }
+      ]
+    },
+    {
+      "id": "edited",
+      "surface": "sse",
+      "input": {
+        "kind": "read",
+        "stream": "main"
+      },
+      "expect": [
+        {
+          "path": "/kind",
+          "value": "frame"
+        },
+        {
+          "path": "/frame/event",
+          "value": "operation"
+        },
+        {
+          "path": "/frame/data/outcome",
+          "value": "committed"
+        },
+        {
+          "path": "/frame/data/event/kind",
+          "value": "TaskEdited"
+        },
+        {
+          "path": "/frame/data/event/after/title",
+          "value": "Edited Task"
+        }
+      ]
+    },
+    {
+      "id": "refuse",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "PATCH",
+        "segments": ["profiles", null, "tasks", null],
+        "bearer": null,
+        "json": {
+          "from_version": 1,
+          "changes": {
+            "title": "Forbidden stale edit"
+          }
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 409
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/bearer",
+          "step": "sign-in",
+          "path": "/body/credential"
+        },
+        {
+          "inputPath": "/segments/1",
+          "step": "profiles",
+          "path": "/body/0/id"
+        },
+        {
+          "inputPath": "/segments/3",
+          "step": "create",
+          "path": "/body/id"
+        }
+      ]
+    },
+    {
+      "id": "history",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "GET",
+        "segments": ["profiles", null, "tasks", null, "history"],
+        "bearer": null
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/bearer",
+          "step": "sign-in",
+          "path": "/body/credential"
+        },
+        {
+          "inputPath": "/segments/1",
+          "step": "profiles",
+          "path": "/body/0/id"
+        },
+        {
+          "inputPath": "/segments/3",
+          "step": "create",
+          "path": "/body/id"
+        }
+      ]
+    },
+    {
+      "id": "write-foreign",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "POST",
+        "segments": ["profiles", null, "tasks"],
+        "bearer": null,
+        "json": {
+          "title": "Foreign Task"
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/body/title",
+          "value": "Foreign Task"
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/bearer",
+          "step": "sign-in",
+          "path": "/body/credential"
+        },
+        {
+          "inputPath": "/segments/1",
+          "step": "profiles",
+          "path": "/body/1/id"
+        }
+      ]
+    },
+    {
+      "id": "write-fence",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "POST",
+        "segments": ["profiles", null, "tasks"],
+        "bearer": null,
+        "json": {
+          "title": "Fence Task"
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/body/title",
+          "value": "Fence Task"
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/bearer",
+          "step": "sign-in",
+          "path": "/body/credential"
+        },
+        {
+          "inputPath": "/segments/1",
+          "step": "profiles",
+          "path": "/body/0/id"
+        }
+      ]
+    },
+    {
+      "id": "fence",
+      "surface": "sse",
+      "input": {
+        "kind": "read",
+        "stream": "main"
+      },
+      "expect": [
+        {
+          "path": "/kind",
+          "value": "frame"
+        },
+        {
+          "path": "/frame/event",
+          "value": "operation"
+        },
+        {
+          "path": "/frame/data/outcome",
+          "value": "committed"
+        },
+        {
+          "path": "/frame/data/event/kind",
+          "value": "TaskCreated"
+        },
+        {
+          "path": "/frame/data/event/task/title",
+          "value": "Fence Task"
+        }
+      ]
+    },
+    {
+      "id": "snapshot",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "POST",
+        "path": "/snapshots",
+        "bearer": null,
+        "json": {
+          "reason": "M1-6 controlled Generation"
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/body/reason",
+          "value": "M1-6 controlled Generation"
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/bearer",
+          "step": "sign-in",
+          "path": "/body/credential"
+        }
+      ]
+    },
+    {
+      "id": "restore",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "POST",
+        "segments": ["snapshots", null, "restore"],
+        "bearer": null,
+        "json": {
+          "dry_run": false
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/body/dry_run",
+          "value": false
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/bearer",
+          "step": "sign-in",
+          "path": "/body/credential"
+        },
+        {
+          "inputPath": "/segments/1",
+          "step": "snapshot",
+          "path": "/body/id"
+        }
+      ]
+    },
+    {
+      "id": "live-reload",
+      "surface": "sse",
+      "input": {
+        "kind": "read",
+        "stream": "main"
+      },
+      "expect": [
+        {
+          "path": "/kind",
+          "value": "frame"
+        },
+        {
+          "path": "/frame/event",
+          "value": "reload"
+        }
+      ]
+    },
+    {
+      "id": "close-before-stale",
+      "surface": "sse",
+      "input": {
+        "kind": "close",
+        "stream": "main"
+      },
+      "expect": [
+        {
+          "path": "/kind",
+          "value": "closed"
+        }
+      ]
+    },
+    {
+      "id": "open-stale",
+      "surface": "sse",
+      "input": {
+        "kind": "open",
+        "stream": "stale",
+        "segments": ["profiles", null, "events"],
+        "bearer": null,
+        "headers": {
+          "last-event-id": null,
+          "x-todo-generation": "initial"
+        }
+      },
+      "expect": [
+        {
+          "path": "/kind",
+          "value": "stream"
+        },
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/headers/content-type",
+          "value": "text/event-stream"
+        },
+        {
+          "path": "/headers/cache-control",
+          "value": "no-store"
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/bearer",
+          "step": "sign-in",
+          "path": "/body/credential"
+        },
+        {
+          "inputPath": "/segments/1",
+          "step": "profiles",
+          "path": "/body/0/id"
+        },
+        {
+          "inputPath": "/headers/last-event-id",
+          "step": "fence",
+          "path": "/frame/id"
+        }
+      ]
+    },
+    {
+      "id": "stale-ready",
+      "surface": "sse",
+      "input": {
+        "kind": "read",
+        "stream": "stale"
+      },
+      "expect": [
+        {
+          "path": "/kind",
+          "value": "frame"
+        },
+        {
+          "path": "/frame",
+          "value": {
+            "event": "ready",
+            "data": null
+          }
+        }
+      ]
+    },
+    {
+      "id": "stale-reload",
+      "surface": "sse",
+      "input": {
+        "kind": "read",
+        "stream": "stale"
+      },
+      "expect": [
+        {
+          "path": "/kind",
+          "value": "frame"
+        },
+        {
+          "path": "/frame/event",
+          "value": "reload"
+        }
+      ]
+    },
+    {
+      "id": "close-stale",
+      "surface": "sse",
+      "input": {
+        "kind": "close",
+        "stream": "stale"
+      },
+      "expect": [
+        {
+          "path": "/kind",
+          "value": "closed"
+        }
+      ]
+    },
+    {
+      "id": "open-ahead",
+      "surface": "sse",
+      "input": {
+        "kind": "open",
+        "stream": "ahead",
+        "segments": ["profiles", null, "events"],
+        "bearer": null,
+        "headers": {
+          "last-event-id": "9007199254740991",
+          "x-todo-generation": null
+        }
+      },
+      "expect": [
+        {
+          "path": "/kind",
+          "value": "stream"
+        },
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/headers/content-type",
+          "value": "text/event-stream"
+        },
+        {
+          "path": "/headers/cache-control",
+          "value": "no-store"
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/bearer",
+          "step": "sign-in",
+          "path": "/body/credential"
+        },
+        {
+          "inputPath": "/segments/1",
+          "step": "profiles",
+          "path": "/body/0/id"
+        },
+        {
+          "inputPath": "/headers/x-todo-generation",
+          "step": "live-reload",
+          "path": "/frame/data/generation"
+        }
+      ]
+    },
+    {
+      "id": "ahead-ready",
+      "surface": "sse",
+      "input": {
+        "kind": "read",
+        "stream": "ahead"
+      },
+      "expect": [
+        {
+          "path": "/kind",
+          "value": "frame"
+        },
+        {
+          "path": "/frame",
+          "value": {
+            "event": "ready",
+            "data": null
+          }
+        }
+      ]
+    },
+    {
+      "id": "ahead-reload",
+      "surface": "sse",
+      "input": {
+        "kind": "read",
+        "stream": "ahead"
+      },
+      "expect": [
+        {
+          "path": "/kind",
+          "value": "frame"
+        },
+        {
+          "path": "/frame/event",
+          "value": "reload"
+        }
+      ]
+    },
+    {
+      "id": "close-ahead",
+      "surface": "sse",
+      "input": {
+        "kind": "close",
+        "stream": "ahead"
+      },
+      "expect": [
+        {
+          "path": "/kind",
+          "value": "closed"
+        }
+      ]
+    },
+    {
+      "id": "open-missing-generation",
+      "surface": "sse",
+      "input": {
+        "kind": "open",
+        "stream": "missing",
+        "segments": ["profiles", null, "events"],
+        "bearer": null,
+        "headers": {
+          "last-event-id": null
+        }
+      },
+      "expect": [
+        {
+          "path": "/kind",
+          "value": "stream"
+        },
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/headers/content-type",
+          "value": "text/event-stream"
+        },
+        {
+          "path": "/headers/cache-control",
+          "value": "no-store"
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/bearer",
+          "step": "sign-in",
+          "path": "/body/credential"
+        },
+        {
+          "inputPath": "/segments/1",
+          "step": "profiles",
+          "path": "/body/0/id"
+        },
+        {
+          "inputPath": "/headers/last-event-id",
+          "step": "fence",
+          "path": "/frame/id"
+        }
+      ]
+    },
+    {
+      "id": "missing-ready",
+      "surface": "sse",
+      "input": {
+        "kind": "read",
+        "stream": "missing"
+      },
+      "expect": [
+        {
+          "path": "/kind",
+          "value": "frame"
+        },
+        {
+          "path": "/frame",
+          "value": {
+            "event": "ready",
+            "data": null
+          }
+        }
+      ]
+    },
+    {
+      "id": "missing-reload",
+      "surface": "sse",
+      "input": {
+        "kind": "read",
+        "stream": "missing"
+      },
+      "expect": [
+        {
+          "path": "/kind",
+          "value": "frame"
+        },
+        {
+          "path": "/frame/event",
+          "value": "reload"
+        }
+      ]
+    },
+    {
+      "id": "close-missing",
+      "surface": "sse",
+      "input": {
+        "kind": "close",
+        "stream": "missing"
+      },
+      "expect": [
+        {
+          "path": "/kind",
+          "value": "closed"
+        }
+      ]
+    },
+    {
+      "id": "open-after-restore",
+      "surface": "sse",
+      "input": {
+        "kind": "open",
+        "stream": "main",
+        "segments": ["profiles", null, "events"],
+        "bearer": null,
+        "headers": {
+          "last-event-id": null,
+          "x-todo-generation": null
+        }
+      },
+      "expect": [
+        {
+          "path": "/kind",
+          "value": "stream"
+        },
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/headers/content-type",
+          "value": "text/event-stream"
+        },
+        {
+          "path": "/headers/cache-control",
+          "value": "no-store"
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/bearer",
+          "step": "sign-in",
+          "path": "/body/credential"
+        },
+        {
+          "inputPath": "/segments/1",
+          "step": "profiles",
+          "path": "/body/0/id"
+        },
+        {
+          "inputPath": "/headers/last-event-id",
+          "step": "fence",
+          "path": "/frame/id"
+        },
+        {
+          "inputPath": "/headers/x-todo-generation",
+          "step": "live-reload",
+          "path": "/frame/data/generation"
+        }
+      ]
+    },
+    {
+      "id": "after-restore-ready",
+      "surface": "sse",
+      "input": {
+        "kind": "read",
+        "stream": "main"
+      },
+      "expect": [
+        {
+          "path": "/kind",
+          "value": "frame"
+        },
+        {
+          "path": "/frame",
+          "value": {
+            "event": "ready",
+            "data": null
+          }
+        }
+      ]
+    },
+    {
+      "id": "write-new-generation",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "POST",
+        "segments": ["profiles", null, "tasks"],
+        "bearer": null,
+        "json": {
+          "title": "New Generation Task"
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/body/title",
+          "value": "New Generation Task"
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/bearer",
+          "step": "sign-in",
+          "path": "/body/credential"
+        },
+        {
+          "inputPath": "/segments/1",
+          "step": "profiles",
+          "path": "/body/0/id"
+        }
+      ]
+    },
+    {
+      "id": "new-generation",
+      "surface": "sse",
+      "input": {
+        "kind": "read",
+        "stream": "main"
+      },
+      "expect": [
+        {
+          "path": "/kind",
+          "value": "frame"
+        },
+        {
+          "path": "/frame/event",
+          "value": "operation"
+        },
+        {
+          "path": "/frame/data/outcome",
+          "value": "committed"
+        },
+        {
+          "path": "/frame/data/event/kind",
+          "value": "TaskCreated"
+        },
+        {
+          "path": "/frame/data/event/task/title",
+          "value": "New Generation Task"
+        }
+      ]
+    },
+    {
+      "id": "close-after-restore",
+      "surface": "sse",
+      "input": {
+        "kind": "close",
+        "stream": "main"
+      },
+      "expect": [
+        {
+          "path": "/kind",
+          "value": "closed"
+        }
+      ]
+    },
+    {
+      "id": "write-next",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "POST",
+        "segments": ["profiles", null, "tasks"],
+        "bearer": null,
+        "json": {
+          "title": "Next Task"
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/body/title",
+          "value": "Next Task"
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/bearer",
+          "step": "sign-in",
+          "path": "/body/credential"
+        },
+        {
+          "inputPath": "/segments/1",
+          "step": "profiles",
+          "path": "/body/0/id"
+        }
+      ]
+    },
+    {
+      "id": "resume-new-generation",
+      "surface": "sse",
+      "input": {
+        "kind": "open",
+        "stream": "main",
+        "segments": ["profiles", null, "events"],
+        "bearer": null,
+        "headers": {
+          "last-event-id": null,
+          "x-todo-generation": null
+        }
+      },
+      "expect": [
+        {
+          "path": "/kind",
+          "value": "stream"
+        },
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/headers/content-type",
+          "value": "text/event-stream"
+        },
+        {
+          "path": "/headers/cache-control",
+          "value": "no-store"
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/bearer",
+          "step": "sign-in",
+          "path": "/body/credential"
+        },
+        {
+          "inputPath": "/segments/1",
+          "step": "profiles",
+          "path": "/body/0/id"
+        },
+        {
+          "inputPath": "/headers/last-event-id",
+          "step": "new-generation",
+          "path": "/frame/id"
+        },
+        {
+          "inputPath": "/headers/x-todo-generation",
+          "step": "live-reload",
+          "path": "/frame/data/generation"
+        }
+      ]
+    },
+    {
+      "id": "final-ready",
+      "surface": "sse",
+      "input": {
+        "kind": "read",
+        "stream": "main"
+      },
+      "expect": [
+        {
+          "path": "/kind",
+          "value": "frame"
+        },
+        {
+          "path": "/frame",
+          "value": {
+            "event": "ready",
+            "data": null
+          }
+        }
+      ]
+    },
+    {
+      "id": "next",
+      "surface": "sse",
+      "input": {
+        "kind": "read",
+        "stream": "main"
+      },
+      "expect": [
+        {
+          "path": "/kind",
+          "value": "frame"
+        },
+        {
+          "path": "/frame/event",
+          "value": "operation"
+        },
+        {
+          "path": "/frame/data/outcome",
+          "value": "committed"
+        },
+        {
+          "path": "/frame/data/event/kind",
+          "value": "TaskCreated"
+        },
+        {
+          "path": "/frame/data/event/task/title",
+          "value": "Next Task"
+        }
+      ]
+    }
+  ],
+  "normalize": []
+}

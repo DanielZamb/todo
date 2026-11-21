@@ -18,6 +18,11 @@ import {
   untilAborted,
 } from "./process-group.ts";
 import { withScratch } from "./scratch.ts";
+import {
+  type SseOpen,
+  type SseOptions,
+  startSseConnection,
+} from "./sse/connection.ts";
 
 export type Candidate15Binaries = { cli: string; server: string };
 type StartOptions = {
@@ -44,6 +49,7 @@ export type Candidate15Session = {
     options?: CliOptions,
   ): ReturnType<typeof runGroupBytes>;
   request(path: string, options?: RequestOptions): Promise<Response>;
+  openSse(path: string, options?: SseOptions): Promise<SseOpen>;
 };
 
 async function waitForListener(
@@ -76,11 +82,18 @@ export function withCandidate15Session<A>(
     const lifetime = new AbortController();
     const active = AbortSignal.any([signal, lifetime.signal]);
     const pending = new Set<Promise<unknown>>();
+    const sseCleanup = new Set<Promise<void>>();
+    let sseCleanupFailure: unknown;
     function track<B>(operation: Promise<B>) {
       pending.add(operation);
       const remove = () => pending.delete(operation);
       void operation.then(remove, remove);
       return operation;
+    }
+    async function finishRequests() {
+      await Promise.allSettled(pending);
+      await Promise.allSettled(sseCleanup);
+      if (sseCleanupFailure !== undefined) throw sseCleanupFailure;
     }
     const server = startGroup([sandboxExec, "-f", profile, binaries.server], {
       cwd: root,
@@ -141,12 +154,38 @@ export function withCandidate15Session<A>(
         },
         cliBytes,
         request,
+        openSse(path, options) {
+          assertOwned();
+          return startSseConnection({
+            root,
+            env,
+            profile,
+            port,
+            path,
+            options,
+            signal: active,
+            evidence,
+            trackCleanup(closed) {
+              sseCleanup.add(closed);
+              void closed.then(
+                () => sseCleanup.delete(closed),
+                (cause) => {
+                  sseCleanupFailure ??= cause;
+                  sseCleanup.delete(closed);
+                },
+              );
+            },
+          });
+        },
       };
       return await untilAborted(active, () => use(session));
     } finally {
       lifetime.abort();
-      await Promise.allSettled(pending);
-      await stopGroup(server.pgid, evidence);
+      try {
+        await finishRequests();
+      } finally {
+        await stopGroup(server.pgid, evidence);
+      }
     }
   });
 }

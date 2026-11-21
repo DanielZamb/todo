@@ -2,18 +2,21 @@ import { Schema } from "effect";
 import { isJsonMedia, methods } from "./document.ts";
 
 const nonEmpty = Schema.String.check(Schema.isNonEmpty());
-const target = {
-  method: Schema.Literals(methods),
+export const requestPathFields = {
   path: Schema.optional(Schema.String),
   segments: Schema.optional(Schema.Array(nonEmpty).check(Schema.isNonEmpty())),
 };
+export const requestHeaderFields = {
+  headers: Schema.optional(Schema.Record(Schema.String, Schema.String)),
+  bearer: Schema.optional(Schema.String),
+};
+const target = { method: Schema.Literals(methods), ...requestPathFields };
 const decode = Schema.decodeUnknownSync(
   Schema.Union([
     Schema.Struct({
       kind: Schema.Literal("request"),
       ...target,
-      headers: Schema.optional(Schema.Record(Schema.String, Schema.String)),
-      bearer: Schema.optional(Schema.String),
+      ...requestHeaderFields,
       body: Schema.optional(Schema.String),
       json: Schema.optional(Schema.Json),
     }),
@@ -24,7 +27,7 @@ const decode = Schema.decodeUnknownSync(
 );
 const bearerToken = /^[A-Za-z0-9._~+/-]+=*$/u;
 
-function readPath(
+export function readPath(
   path: string | undefined,
   segments: readonly string[] | undefined,
 ) {
@@ -38,19 +41,10 @@ function readPath(
   }
 }
 
-export function readHttpInput(value: unknown) {
-  let input: ReturnType<typeof decode>;
-  try {
-    input = decode(value);
-  } catch {
-    throw new Error("Invalid HTTP Driver input");
-  }
-  if (input.kind === "openapi") return input;
-  const path = readPath(input.path, input.segments);
-  const common = { method: input.method, path };
-  if (input.kind === "absent") return { kind: input.kind, ...common };
-  if (input.body !== undefined && input.json !== undefined)
-    throw new Error("HTTP Driver accepts one of body or json");
+export function readRequestHeaders(input: {
+  headers?: HeadersInit | undefined;
+  bearer?: string | undefined;
+}) {
   let headers: Headers;
   try {
     headers = new Headers(input.headers);
@@ -66,6 +60,23 @@ export function readHttpInput(value: unknown) {
       throw new Error("Invalid HTTP bearer credential");
     headers.set("authorization", `Bearer ${input.bearer}`);
   }
+  return headers;
+}
+
+export function readHttpInput(value: unknown) {
+  let input: ReturnType<typeof decode>;
+  try {
+    input = decode(value);
+  } catch {
+    throw new Error("Invalid HTTP Driver input");
+  }
+  if (input.kind === "openapi") return input;
+  const path = readPath(input.path, input.segments);
+  const common = { method: input.method, path };
+  if (input.kind === "absent") return { kind: input.kind, ...common };
+  if (input.body !== undefined && input.json !== undefined)
+    throw new Error("HTTP Driver accepts one of body or json");
+  const headers = readRequestHeaders(input);
   if (input.json === undefined)
     return {
       kind: input.kind,

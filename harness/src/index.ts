@@ -28,3 +28,11 @@ export {
   type ScenarioDriver,
   type ScenarioResult,
 } from "./scenario-runner.ts";
+export type {
+  SseEvidence,
+  SseOpen,
+  SseOptions,
+  SseStream,
+} from "./sse/connection.ts";
+export { type SseSession, sseDriver } from "./sse/driver.ts";
+export type { SseRead } from "./sse/frames.ts";
