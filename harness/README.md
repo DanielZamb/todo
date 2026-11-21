@@ -283,3 +283,44 @@ zombies separately. Only save fixture evidence that is safe to retain.
 
 See the [raw-stream Scenario](fixtures/m1-6/raw-events.json) and
 [M1-6 proof](../docs/units/M1-6.md).
+
+## Electron by accessibility role and name
+
+Load an Electron Scenario with `loadScenario`. Its required `boundary` appears
+in the decoded document and in every returned Scenario result. The two M1-7
+fixtures name `candidate 15 verification host: in-memory credential, host main`.
+The proof runner records the evidence source separately.
+
+Register `electronDriver()` for the `electron` surface. Supply a session's
+`window` to `runScenario`, just as the HTTP Driver receives a session. The
+Driver accepts these inputs:
+
+| `kind` | Additional fields | Observation |
+| --- | --- | --- |
+| `read` | `role`, `name` | Exact name, role, and current accessibility `value`, or `null` when the node has no value |
+| `fill` | `role`, `name`, `text` | The filled locator. Use a following `read` to assert the value. |
+| `click` | `role`, `name` | The clicked locator. Use a following step to assert the effect. |
+| `absent` | `role`, `name` | The locator matched zero elements. |
+
+Names and roles must match exactly. Two matches fail before any input is sent.
+A single visible element prevents an `absent` step from passing. Use
+`electronDriver(0)` for an immediate check in a controlled fixture. The live
+lookup default waits up to two seconds. Scenario inputs accept neither
+selectors nor element IDs.
+
+For example, [search.json](fixtures/m1-7/search.json) fills the textbox
+`Search tasks`, asserts the value `fixture-no-match-74`, clicks the button
+`Clear search`, reads the empty value, then asserts the button is absent.
+[complete.json](fixtures/m1-7/complete.json) supplies a second controlled
+Scenario.
+
+For a protected host, `chromiumPipe({ read, write })` accepts the inherited
+CDP file descriptors 4 and 3 from that host process. Pass `pipe.send`, the
+run's exact renderer file URL, and an abort signal to `chromiumWindow`. This
+selects a single page and sends subsequent commands only to that page's CDP
+session. Keep the automation client within §5. The caller owns the pipe
+streams and process lifetime. Use `pipe.close()` to reject pending commands
+on teardown.
+
+The [unit report](../docs/units/M1-7.md) has the offline build and controlled
+reproduction. The candidate 15 live launch is parked for owner item A.5.

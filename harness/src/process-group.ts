@@ -14,18 +14,19 @@ type ProcessOptions = {
   stdin?: string;
   launchFd?: number;
   streamStdout?: boolean;
+  streamStdin?: boolean;
 };
 
 export function startGroup(
   [file, ...args]: readonly [string, ...string[]],
-  { cwd, env, stdin, launchFd, streamStdout }: ProcessOptions,
+  { cwd, env, stdin, launchFd, streamStdout, streamStdin }: ProcessOptions,
 ) {
   const child = spawn(file, args, {
     cwd,
     env,
     detached: true,
     stdio: [
-      stdin === undefined ? "ignore" : "pipe",
+      stdin === undefined && !streamStdin ? "ignore" : "pipe",
       "pipe",
       "pipe",
       ...(launchFd === undefined ? [] : [launchFd]),
@@ -37,7 +38,7 @@ export function startGroup(
     child.stdout?.on("data", (chunk: Buffer) => stdout.push(chunk));
   child.stderr?.on("data", (chunk: Buffer) => stderr.push(chunk));
   child.stdin?.on("error", () => undefined);
-  child.stdin?.end(stdin);
+  if (!streamStdin) child.stdin?.end(stdin);
   const exited = new Promise<{
     exitCode: number | null;
     signal: string | null;
@@ -49,6 +50,7 @@ export function startGroup(
   void exited.catch(() => undefined);
   return {
     pgid: child.pid,
+    stdinStream: child.stdin,
     stdoutStream: child.stdout,
     get running() {
       return child.exitCode === null && child.signalCode === null;

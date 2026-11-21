@@ -35,6 +35,7 @@ const Step = Schema.Struct({
 });
 const Scenario = Schema.Struct({
   id: Id,
+  boundary: Schema.optionalKey(Schema.NonEmptyString),
   steps: Schema.NonEmptyArray(Step),
   normalize: Schema.Array(Schema.Struct({ step: Id, path: NormalizedPointer })),
 });
@@ -85,6 +86,11 @@ function validateSlots(
 export function decodeScenario(document: unknown): Scenario {
   try {
     const scenario = structuredClone(decode(document));
+    if (
+      !scenario.boundary &&
+      scenario.steps.some(({ surface }) => surface === "electron")
+    )
+      throw new Error("An Electron Scenario needs a boundary label");
     const earlier = new Set<string>();
     for (const step of scenario.steps) {
       if (earlier.has(step.id))

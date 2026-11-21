@@ -1,12 +1,13 @@
 import assert from "node:assert/strict";
 import { execFile, execFileSync } from "node:child_process";
-import { realpathSync } from "node:fs";
+import { lstatSync, mkdirSync, realpathSync } from "node:fs";
 import { createConnection, createServer } from "node:net";
 import { join } from "node:path";
 import { promisify } from "node:util";
 
-const [mode, profile, marker, ephemeral, ...protectedPaths] =
+const [mode, profile, marker, ephemeral, legacyHome, futureHome] =
   process.argv.slice(2);
+const protectedPaths = [legacyHome];
 const run = promisify(execFile);
 const script = new URL(import.meta.url).pathname;
 const sandbox = "/usr/bin/sandbox-exec";
@@ -35,6 +36,12 @@ async function controls() {
       code: "EPERM",
     });
   }
+  if (futureHome) {
+    assert.throws(() => mkdirSync(futureHome, { mode: 0o700 }), {
+      code: "EPERM",
+    });
+    console.log("future Todo HOME mkdir: EPERM");
+  }
 }
 
 async function listen(server, port) {
@@ -57,42 +64,65 @@ if (mode === "inherited") {
   console.log(
     execFileSync(
       process.execPath,
-      [script, "inherited", profile, marker, ephemeral, ...protectedPaths],
+      [
+        script,
+        "inherited",
+        profile,
+        marker,
+        ephemeral,
+        ...protectedPaths,
+        ...(futureHome ? [futureHome] : []),
+      ],
       {
         encoding: "utf8",
         timeout: 10000,
       },
     ).trim(),
   );
-} else if (mode === "outside") {
+} else if (mode === "outside" || mode === "outside-electron") {
   const reserved = createServer((socket) => socket.end());
   const allowed = createServer((socket) => socket.end());
   try {
+    if (futureHome) {
+      assert.throws(() => lstatSync(futureHome), { code: "ENOENT" });
+      console.log("outside: future Todo HOME absent before controls");
+    }
     await listen(reserved, 14310);
     const port = await listen(allowed, 0);
     assert.notEqual(port, 4310);
     assert.notEqual(port, 14310);
     assert.equal(await connect("127.0.0.1", 14310), "connected");
     console.log("outside: owned reserved listener connected");
-    const result = await run(
-      sandbox,
-      [
-        "-f",
-        profile,
-        process.execPath,
-        script,
-        "inside",
-        profile,
-        marker,
-        String(port),
-        ...protectedPaths,
-      ],
-      { timeout: 15000 },
-    );
-    console.log(result.stdout.trim());
+    const args = [
+      "inside",
+      profile,
+      marker,
+      String(port),
+      ...protectedPaths,
+      ...(futureHome ? [futureHome] : []),
+    ];
+    if (mode === "outside-electron") {
+      console.log(
+        JSON.stringify({ command: process.execPath, args: [script, ...args] }),
+      );
+      await new Promise((resolve, reject) => {
+        process.stdin.on("end", resolve).on("error", reject).resume();
+      });
+    } else {
+      const result = await run(
+        sandbox,
+        ["-f", profile, process.execPath, script, ...args],
+        { timeout: 15000 },
+      );
+      console.log(result.stdout.trim());
+    }
   } finally {
     reserved.close();
     allowed.close();
+    if (futureHome) {
+      assert.throws(() => lstatSync(futureHome), { code: "ENOENT" });
+      console.log("outside: future Todo HOME absent after controls");
+    }
   }
 } else {
   throw new Error("Expected isolation control mode");

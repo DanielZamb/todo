@@ -1,0 +1,51 @@
+{
+  "id": "m1-7-complete-and-reopen",
+  "boundary": "candidate 15 verification host: in-memory credential, host main",
+  "normalize": [],
+  "steps": [
+    {
+      "id": "complete-task",
+      "surface": "electron",
+      "input": {
+        "kind": "click",
+        "role": "button",
+        "name": "Complete Inspect the scratch fixture"
+      },
+      "expect": [{ "path": "/kind", "value": "click" }]
+    },
+    {
+      "id": "observe-done",
+      "surface": "electron",
+      "input": {
+        "kind": "read",
+        "role": "button",
+        "name": "Reopen Inspect the scratch fixture"
+      },
+      "expect": [
+        { "path": "/name", "value": "Reopen Inspect the scratch fixture" }
+      ]
+    },
+    {
+      "id": "reopen-task",
+      "surface": "electron",
+      "input": {
+        "kind": "click",
+        "role": "button",
+        "name": "Reopen Inspect the scratch fixture"
+      },
+      "expect": [{ "path": "/kind", "value": "click" }]
+    },
+    {
+      "id": "observe-open",
+      "surface": "electron",
+      "input": {
+        "kind": "read",
+        "role": "button",
+        "name": "Complete Inspect the scratch fixture"
+      },
+      "expect": [
+        { "path": "/name", "value": "Complete Inspect the scratch fixture" }
+      ]
+    }
+  ]
+}
