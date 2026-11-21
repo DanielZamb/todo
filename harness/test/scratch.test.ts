@@ -11,7 +11,40 @@ import {
 import { basename, join } from "node:path";
 import { expect, it } from "@effect/vitest";
 import { removeBuildTree } from "../src/candidate15-build.ts";
-import { type ScratchCleanup, withScratch } from "../src/scratch.ts";
+import { failAfterCleanup } from "../src/cleanup-error.ts";
+import {
+  type ScratchCleanup,
+  ScratchCleanupRefused,
+  withScratch,
+} from "../src/scratch.ts";
+
+it("keeps the owned scratch identity when cleanup refuses after an operation fails", async () => {
+  let owned: ScratchCleanup | undefined;
+  const operation = new Error("served schema rejected the frame");
+  const refusal = new ScratchCleanupRefused("owned group census unavailable");
+  let identity: ReturnType<typeof lstatSync> | undefined;
+  try {
+    await expect(
+      withScratch("refused-cleanup", async (root, _env, cleanup) => {
+        owned = cleanup;
+        identity = lstatSync(root);
+        await writeFile(join(root, "marker"), "retain this evidence");
+        return failAfterCleanup(operation, () => Promise.reject(refusal));
+      }),
+    ).rejects.toMatchObject({ errors: [operation, refusal], cause: refusal });
+    if (!owned || !identity) throw new Error("Expected the owned scratch root");
+    expect(lstatSync(owned.root)).toMatchObject({
+      dev: identity.dev,
+      ino: identity.ino,
+      birthtimeMs: identity.birthtimeMs,
+    });
+    expect(await readFile(join(owned.root, "marker"), "utf8")).toBe(
+      "retain this evidence",
+    );
+  } finally {
+    if (owned && existsSync(owned.root)) owned.removeDirectory();
+  }
+});
 
 it("removes an owned build child and temporary, then releases the run root", async () => {
   let owned: ScratchCleanup | undefined;

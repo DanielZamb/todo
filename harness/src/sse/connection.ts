@@ -1,5 +1,6 @@
 import { fileURLToPath } from "node:url";
 import { Schema } from "effect";
+import { failAfterCleanup } from "../cleanup-error.ts";
 import { contentType, isJsonMedia } from "../http/document.ts";
 import { sandboxExec } from "../isolation.ts";
 import { requireSupervisorPort } from "../listener.ts";
@@ -122,10 +123,8 @@ export function startSseConnection({
   }
 
   async function reap() {
-    let exited = false;
     try {
       await untilAborted(active, () => child.exited);
-      exited = true;
     } catch (cause) {
       if (!active.aborted) throw cause;
     } finally {
@@ -133,7 +132,7 @@ export function startSseConnection({
       const members = await stopGroup(
         child.pgid,
         evidence,
-        () => !exited,
+        () => child.running,
       ).catch((cause) => {
         throw new ScratchCleanupRefused(
           `Preserved scratch root ${root}: SSE client group cleanup failed`,
@@ -155,7 +154,6 @@ export function startSseConnection({
 
   async function requireCleanExit() {
     const status = await untilAborted(active, () => child.exited);
-    await closed;
     if (status.exitCode !== 0)
       throw new Error(
         `Sandboxed SSE client exited with ${status.exitCode ?? status.signal}: ${child.stderr}`,
@@ -208,10 +206,13 @@ export function startSseConnection({
         await requireCleanExit();
         if (!bytes) throw new Error(`SSE response body exceeds ${limit} bytes`);
         const text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+        const responseBody =
+          type && isJsonMedia(type) ? json(JSON.parse(text)) : text;
+        await closed;
         return {
           kind: "response",
           ...handshake,
-          body: type && isJsonMedia(type) ? json(JSON.parse(text)) : text,
+          body: responseBody,
         };
       }
       if (type !== "text/event-stream") {
@@ -233,18 +234,17 @@ export function startSseConnection({
           const next = await untilAborted(active, () => frames.next());
           if (!next.done) return next.value;
           await requireCleanExit();
+          await closed;
           return { kind: "end" };
         } catch (cause) {
-          await close();
-          throw cause;
+          return await failAfterCleanup(cause, close);
         } finally {
           reading = false;
         }
       }
       return { kind: "stream", ...handshake, stream: { read, close } };
     } catch (cause) {
-      await close();
-      throw cause;
+      return await failAfterCleanup(cause, close);
     }
   }
 }

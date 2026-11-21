@@ -1,5 +1,13 @@
+import native from "node:child_process";
 import { expect, it } from "@effect/vitest";
-import { type SseOptions, sseDriver } from "../src/index.ts";
+import { vi } from "vitest";
+import {
+  runScenario,
+  type SseOptions,
+  type SseStream,
+  sseDriver,
+} from "../src/index.ts";
+import type { SseSession } from "../src/sse/driver.ts";
 import { type Fixture, withFixture } from "./sse-owned-fixture.ts";
 
 const ready = {
@@ -174,6 +182,128 @@ it(
     }),
   15_000,
 );
+
+it("preserves cancellation at the real client exit without signaling that group", async () => {
+  await withFixture(async (owner) => {
+    const cancellation = new AbortController();
+    const spawn = native.spawn;
+    const kill = process.kill.bind(process);
+    const exitReason = new Error("cancelled when the owned SSE client exited");
+    let connection: SseStream | undefined;
+    let ending: Promise<Response> | undefined;
+    let client: number | undefined;
+    let closingRead = false;
+    const signals: Parameters<typeof process.kill>[1][] = [];
+    const spawnSpy = vi
+      .spyOn(native, "spawn")
+      .mockImplementation((file, args, options) => {
+        const child = spawn(file, args, options);
+        if (args?.some((arg) => arg.endsWith("/scripts/sse-client.ts"))) {
+          client = child.pid;
+          child.once("exit", (exitCode, signal) => {
+            process.stdout.write(
+              `${JSON.stringify({
+                command: [file, ...args],
+                operation: "child exit before stdout close",
+                pgid: child.pid,
+                exitCode,
+                signal,
+                server: owner.server,
+                root: owner.root,
+              })}\n`,
+            );
+            cancellation.abort(exitReason);
+          });
+        }
+        return child;
+      });
+    const killSpy = vi
+      .spyOn(process, "kill")
+      .mockImplementation((pid, signal) => {
+        if (client !== undefined && pid === -client) signals.push(signal);
+        return kill(pid, signal);
+      });
+    try {
+      const driver = sseDriver();
+      const input = { kind: "read", stream: "events" };
+      const result = await runScenario<SseSession>(
+        {
+          id: "cancel-at-client-exit",
+          normalize: [],
+          steps: [
+            {
+              id: "open",
+              surface: "sse",
+              input: {
+                kind: "open",
+                stream: "events",
+                path: "/profiles/fixture/events?case=held",
+              },
+              expect: [],
+            },
+            {
+              id: "ready",
+              surface: "sse",
+              input,
+              expect: [{ path: "/frame", value: ready.frame }],
+            },
+            { id: "end", surface: "sse", input, expect: [] },
+          ],
+        },
+        {
+          drivers: {
+            sse(context) {
+              if (
+                context.input === null ||
+                typeof context.input !== "object" ||
+                !("kind" in context.input) ||
+                context.input.kind !== "read"
+              )
+                return driver(context);
+              if (closingRead) ending = owner.request("/finish-held");
+              closingRead = true;
+              return driver(context);
+            },
+          },
+          signal: cancellation.signal,
+          async withSession(use) {
+            try {
+              return await use({
+                openSse: async (path, options) => {
+                  const opened = await owner.open(path, options);
+                  if (opened.kind !== "stream")
+                    throw new Error("Expected fixture stream");
+                  connection = opened.stream;
+                  return opened;
+                },
+                request: owner.request,
+              });
+            } finally {
+              await connection?.close();
+            }
+          },
+        },
+      );
+      expect((await ending)?.status).toBe(204);
+      expect(result).toMatchObject({
+        kind: "failed",
+        failure: { kind: "aborted", step: "end", message: exitReason.message },
+      });
+      expect(signals).toEqual([]);
+      stopped(owner);
+      expect(owner.transcript.at(-1)).toMatchObject({
+        kind: "stopped",
+        exitCode: 0,
+        signal: null,
+        remaining: 0,
+        unreaped: 0,
+      });
+    } finally {
+      killSpy.mockRestore();
+      spawnSpy.mockRestore();
+    }
+  });
+}, 15_000);
 
 it(
   "disconnects on a deadline while the server is waiting",

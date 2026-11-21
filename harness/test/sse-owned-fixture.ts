@@ -18,11 +18,14 @@ const client = fileURLToPath(
 );
 
 export type Fixture = {
+  root: string;
+  server: { pgid: number; port: number };
   open(
     path: string,
     options?: SseOptions,
   ): ReturnType<typeof startSseConnection>;
   request(path: string): Promise<Response>;
+  finishStreams(): Promise<void>;
   checkReserved(port: number, side: "client" | "supervisor"): Promise<void>;
   transcript: SseEvidence[];
   groups: Map<number, number>;
@@ -34,13 +37,13 @@ export async function withFixture<A>(
   variant: "candidate" | "rewrite" = "rewrite",
 ) {
   let runRoot: string | undefined;
+  const log = (record: object) => {
+    const target = process.env.TODO_SSE_TEST_EVIDENCE;
+    if (target) appendFileSync(target, `${JSON.stringify(record)}\n`);
+  };
   const result = await withScratch("sse-test", async (root, env) => {
     runRoot = root;
     const groups = new Map<number, number>();
-    const log = (record: object) => {
-      const target = process.env.TODO_SSE_TEST_EVIDENCE;
-      if (target) appendFileSync(target, `${JSON.stringify(record)}\n`);
-    };
     function evidence(pgid: number, remaining: number, unreaped: number) {
       groups.set(pgid, remaining);
       log({ pgid, remaining, unreaped });
@@ -62,11 +65,26 @@ export async function withFixture<A>(
     );
     const controller = new AbortController();
     const { signal } = controller;
+    const streamLifetime = new AbortController();
+    const streamSignal = AbortSignal.any([signal, streamLifetime.signal]);
     const timeout = setTimeout(
       () => controller.abort(new Error("fixture safety deadline")),
       5_000,
     );
     const pending: Promise<void>[] = [];
+    async function finishStreams() {
+      streamLifetime.abort(new Error("fixture streams ended"));
+      const results = await Promise.allSettled(pending.splice(0));
+      const failures = results.flatMap((result) =>
+        result.status === "rejected" ? [result.reason] : [],
+      );
+      if (failures.length === 1) throw failures[0];
+      if (failures.length > 1)
+        throw new ScratchCleanupRefused(
+          `Preserved scratch root ${root}: fixture client cleanup failed`,
+          { cause: new AggregateError(failures) },
+        );
+    }
     const transcript: SseEvidence[] = [];
     let failure: unknown;
     function logError(stage: string, error: unknown) {
@@ -90,6 +108,13 @@ export async function withFixture<A>(
       }
       if (port === undefined) throw new Error(server.stderr);
       const ownedPort = port;
+      log({
+        fixture: "sse-listening",
+        command: [sandboxExec, "-f", profile, node, fixture, variant],
+        pgid,
+        port: ownedPort,
+        root,
+      });
       function connection(path: string, port: number, options?: SseOptions) {
         return startSseConnection({
           root,
@@ -97,7 +122,7 @@ export async function withFixture<A>(
           profile,
           port,
           path,
-          signal,
+          signal: streamSignal,
           evidence,
           options: {
             ...options,
@@ -116,9 +141,12 @@ export async function withFixture<A>(
         });
       }
       return await use({
+        root,
+        server: { pgid, port: ownedPort },
         groups,
         signal,
         transcript,
+        finishStreams,
         open(path, options) {
           if (!server.running || loopbackPort(pgid) !== ownedPort)
             throw new Error("Fixture lost its owned listener");
@@ -180,23 +208,56 @@ export async function withFixture<A>(
     } finally {
       clearTimeout(timeout);
       controller.abort(new Error("fixture ended"));
-      // Rescue only fixture-owned groups when a teardown rule is removed.
-      await Promise.allSettled(pending);
       async function rescue() {
         const errors: unknown[] = [];
+        await finishStreams().catch((error: unknown) => errors.push(error));
+        // Only groups started by this fixture may need rescue after refusal.
         for (const item of transcript) {
-          if (item.kind === "started" && !groups.has(item.pgid))
+          if (item.kind === "started" && !groups.has(item.pgid)) {
+            log({ fixture: "sse-rescue", pgid: item.pgid, root });
             await stopGroup(item.pgid, evidence).catch((error: unknown) =>
               errors.push(error),
             );
+          }
         }
-        await stopGroup(server.pgid, evidence).catch((error: unknown) =>
-          errors.push(error),
-        );
+        try {
+          await stopGroup(server.pgid, evidence);
+          const status = await server.exited;
+          const census = ["/bin/ps", "-ax", "-o", "pgid=,state="] as const;
+          const ps = spawnSync(census[0], census.slice(1), {
+            encoding: "utf8",
+            timeout: 1000,
+          });
+          if (ps.status !== 0 || ps.error || ps.stderr)
+            throw new Error(
+              `${census.join(" ")}: ${ps.status ?? ps.signal} ${ps.stderr}`,
+              { cause: ps.error },
+            );
+          const survivors = ps.stdout
+            .trim()
+            .split("\n")
+            .filter((row) => groups.has(Number(row.trim().split(/\s+/u)[0])));
+          const listener =
+            server.pgid === undefined ? undefined : loopbackPort(server.pgid);
+          log({
+            fixture: "sse-stopped",
+            command: census,
+            censusStatus: ps.status,
+            survivors,
+            listener: listener ?? null,
+            groups: [...groups.keys()],
+            server: { pgid: server.pgid, ...status, stderr: server.stderr },
+            root,
+          });
+          expect(survivors).toEqual([]);
+          expect(listener).toBeUndefined();
+        } catch (error) {
+          errors.push(error);
+        }
         if (errors.length > 0) {
           for (const error of errors) logError("fixture rescue", error);
           throw new ScratchCleanupRefused(
-            `Preserved scratch root ${root}: fixture rescue failed${failure === undefined ? "" : ` after ${failure}`}`,
+            `Preserved scratch root ${root}: fixture teardown failed${failure === undefined ? "" : ` after ${failure}`}`,
             {
               cause: new AggregateError(
                 failure === undefined ? errors : [failure, ...errors],
@@ -208,6 +269,12 @@ export async function withFixture<A>(
       await rescue();
     }
   });
-  if (runRoot) expect(existsSync(runRoot)).toBe(false);
+  if (runRoot) {
+    const rootPresent = existsSync(runRoot);
+    log({ fixture: "sse-released", root: runRoot, rootPresent });
+    expect(rootPresent).toBe(false);
+  }
   return result;
 }
+
+import { spawnSync } from "node:child_process";

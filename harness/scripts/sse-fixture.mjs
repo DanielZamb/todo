@@ -77,6 +77,12 @@ const server = createServer((request, reply) => {
     reply.end();
     return;
   }
+  if (path === "/finish-held") {
+    active.get("/held")?.end();
+    reply.writeHead(204);
+    reply.end();
+    return;
+  }
   if (path?.startsWith("/wait/")) {
     const target = path.slice("/wait".length);
     if (disconnected.has(target)) reply.end("disconnected");

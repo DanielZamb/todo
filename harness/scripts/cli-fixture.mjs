@@ -1,6 +1,14 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { existsSync, fstatSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  appendFileSync,
+  existsSync,
+  fstatSync,
+  mkdirSync,
+  readFileSync,
+  renameSync,
+  writeFileSync,
+} from "node:fs";
 import { createServer } from "node:http";
 import { dirname, join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
@@ -25,12 +33,28 @@ if (command === "server") {
   const server = createServer((_request, response) =>
     response.end('{"service":"cli-fixture"}'),
   );
-  server.listen(0, "127.0.0.1", () => {
+  server.listen(0, "127.0.0.1", async () => {
     const { port } = server.address();
     assert.notEqual(port, 4310);
     assert.notEqual(port, 14310);
     writeFileSync(process.env.TODO_DB, "fixture database");
-    writeFileSync(receipt(id), JSON.stringify({ pid: process.pid, port }));
+    const json = JSON.stringify({ pid: process.pid, port });
+    const path = receipt(id);
+    const pending = `${path}.tmp`;
+    if (id === "one" && args[1] === "split-receipt") {
+      writeFileSync(pending, "");
+      writeFileSync(join(root, "receipt-listener.json"), json);
+      mkdirSync(join(root, "receipt-open"));
+      const deadline = performance.now() + 2500;
+      while (!existsSync(join(root, "finish-receipt"))) {
+        assert.ok(performance.now() < deadline, "receipt publication stalled");
+        await delay(10);
+      }
+      appendFileSync(pending, json);
+    } else {
+      writeFileSync(pending, json);
+    }
+    renameSync(pending, path);
   });
   // An external test failure cannot leave a permanent listener.
   setTimeout(() => process.exit(0), 15_000).unref();
@@ -38,10 +62,14 @@ if (command === "server") {
   writeFileSync(join(root, "cli-pid"), String(process.pid));
   writeFileSync(credential, credentialValue, { mode: 0o600 });
   for (const id of ["one", "two"]) {
-    spawn(process.execPath, [import.meta.filename, "server", id], {
-      detached: true,
-      stdio: ["ignore", "ignore", "ignore", launchFd],
-    }).unref();
+    spawn(
+      process.execPath,
+      [import.meta.filename, "server", id, ...args.slice(1)],
+      {
+        detached: true,
+        stdio: ["ignore", "ignore", "ignore", launchFd],
+      },
+    ).unref();
   }
   const deadline = performance.now() + 2500;
   while (!["one", "two"].every((id) => existsSync(receipt(id)))) {

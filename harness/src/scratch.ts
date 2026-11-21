@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { lstatSync, realpathSync, rmSync } from "node:fs";
 import { mkdir, mkdtemp, realpath } from "node:fs/promises";
 import { basename, dirname, isAbsolute, join } from "node:path";
+import { OperationCleanupFailure } from "./cleanup-error.ts";
 
 export class ScratchCleanupRefused extends Error {}
 
@@ -116,7 +117,9 @@ export async function withScratch<A>(
       cleanup,
     );
   } catch (error) {
-    preserve = error instanceof ScratchCleanupRefused;
+    const cleanupError =
+      error instanceof OperationCleanupFailure ? error.cleanup : error;
+    preserve = cleanupError instanceof ScratchCleanupRefused;
     throw error;
   } finally {
     if (!preserve) cleanup.removeDirectory();

@@ -1,5 +1,6 @@
 import { isDeepStrictEqual } from "node:util";
 import { Schema } from "effect";
+import { errorCauses, OperationCleanupFailure } from "./cleanup-error.ts";
 import {
   registeredCapture,
   registeredNormalization,
@@ -21,6 +22,7 @@ import {
   readPointer,
 } from "./scenario-pointer.ts";
 import { type BuildRole, taskBindings } from "./scenario-task-bindings.ts";
+import { ScratchCleanupRefused } from "./scratch.ts";
 
 type Json = Schema.Json;
 type Observation = {
@@ -42,7 +44,12 @@ type ExecutionFailure =
 type ScenarioFailure =
   | ExecutionFailure
   | { kind: "session"; message: string }
-  | { kind: "teardown"; message: string; during?: ExecutionFailure };
+  | {
+      kind: "teardown";
+      message: string;
+      during?: ExecutionFailure;
+      causes?: readonly string[];
+    };
 
 export type ScenarioResult = {
   readonly scenarioId: string;
@@ -227,11 +234,17 @@ export async function runScenario<Session>(
     const interrupted = signal.aborted ? aborted() : undefined;
     const message = describe(cause);
     const during = executionFailure ?? interrupted;
+    const causes = errorCauses(cause);
     const failure: ScenarioFailure =
       interrupted && cause === signal.reason
         ? (executionFailure ?? interrupted)
         : entered
-          ? { kind: "teardown", message, ...(during && { during }) }
+          ? {
+              kind: "teardown",
+              message,
+              ...(during && { during }),
+              ...(causes.length > 0 && { causes }),
+            }
           : { kind: "session", message };
     return { ...report(), kind: "failed", failure };
   }
@@ -273,12 +286,21 @@ export async function runScenario<Session>(
         observed = structuredClone(decodeObservation(value));
       } catch (cause) {
         if (signal.aborted && cause === signal.reason) throw cause;
-        return {
+        const driverFailure = (error: unknown): ExecutionFailure => ({
           kind: "driver",
           step: step.id,
           surface: step.surface,
-          message: describe(cause),
-        };
+          message: describe(error),
+        });
+        if (cause instanceof OperationCleanupFailure) {
+          executionFailure =
+            signal.aborted && cause.operation === signal.reason
+              ? aborted()
+              : driverFailure(cause.operation);
+          throw cause.cleanup;
+        }
+        if (cause instanceof ScratchCleanupRefused) throw cause;
+        return driverFailure(cause);
       }
       steps.push({ id: step.id, surface: step.surface, observed });
       const failed = differences(expectations, observed);
