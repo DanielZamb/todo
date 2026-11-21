@@ -90,6 +90,7 @@
 }
 
 .shell-detail {
+  position: relative;
   width: var(--detail-width);
   max-width: 50%;
   overflow-y: auto;

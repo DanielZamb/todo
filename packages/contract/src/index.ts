@@ -89,6 +89,10 @@ export {
   RemovalRefusal,
   RemovedDependency,
 } from "./task/dependency-intents.ts";
+export {
+  type TaskDisplayField,
+  taskDisplayFields,
+} from "./task/display-fields.ts";
 export { TaskFilters } from "./task/filters.ts";
 export { GraphNode, GraphReport } from "./task/graph.ts";
 export {

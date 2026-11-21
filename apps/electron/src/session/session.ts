@@ -21,9 +21,10 @@ type Profile = Pick<ProfileSnapshot["catalog"]["profile"], "id" | "name">;
 export type SignInMethod = "passphrase" | "token";
 export type CredentialProgress = "Signing in…" | "Signing out…";
 type Recovery = Extract<IntentOutcome, { kind: "unknown" }>;
+type HistoryTask = NonNullable<Recovery["recovery"]["task"]>;
 function readHistory(
   scope: SyncedProfileScope,
-  task: NonNullable<Recovery["recovery"]["task"]>,
+  task: HistoryTask,
   options?: RequestOptions,
 ) {
   return scope.request(
@@ -31,10 +32,11 @@ function readHistory(
     options,
   );
 }
-type History =
+type HistoryStatus =
   | { kind: "loading" }
   | { kind: "loaded"; entries: Awaited<ReturnType<typeof readHistory>> }
   | { kind: "failed" };
+type History = HistoryStatus & { task: HistoryTask };
 type View = (
   | { kind: "starting" }
   | {
@@ -583,27 +585,36 @@ export function createDesktopSession(
     ) {
       if (active?.getSnapshot() === snapshot) return active.queryTasks(...args);
     },
-    async openHistory(
-      selected?: Parameters<typeof readHistory>[1],
-      options?: RequestOptions,
-    ) {
+    clearHistory(task: HistoryTask) {
+      if (view.kind !== "profile" || view.history?.task !== task) return;
+      const next = { ...view };
+      delete next.history;
+      publish(next);
+    },
+    async openHistory(selected?: HistoryTask, options?: RequestOptions) {
       if (view.kind !== "profile" || view.reconnecting || view.signingOut)
         return;
       const task = selected ?? view.recovery?.recovery.task;
       const scope = active?.getScope();
       if (!task || !scope || scope.profile !== view.snapshot.profile_id) return;
-      publish({ ...view, history: { kind: "loading" } });
+      const request: History = { task, kind: "loading" };
+      publish({ ...view, history: request });
+      const settle = (result: HistoryStatus) => {
+        scope.commit(() => {
+          if (
+            view.kind === "profile" &&
+            view.history === request &&
+            !view.reconnecting &&
+            !options?.signal?.aborted
+          )
+            publish({ ...view, history: { task, ...result } });
+        });
+      };
       try {
         const entries = await readHistory(scope, task, options);
-        scope.commit(() => {
-          if (view.kind === "profile" && !view.reconnecting)
-            publish({ ...view, history: { kind: "loaded", entries } });
-        });
+        settle({ kind: "loaded", entries });
       } catch {
-        scope.commit(() => {
-          if (view.kind === "profile" && !view.reconnecting)
-            publish({ ...view, history: { kind: "failed" } });
-        });
+        settle({ kind: "failed" });
       }
     },
   };

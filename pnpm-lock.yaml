@@ -60,6 +60,9 @@ importers:
       '@todo/client-core':
         specifier: workspace:*
         version: link:../../packages/client-core
+      '@todo/contract':
+        specifier: workspace:*
+        version: link:../../packages/contract
       '@todo/profiler':
         specifier: workspace:*
         version: link:../../packages/profiler

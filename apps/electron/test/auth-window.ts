@@ -107,8 +107,30 @@ export async function authWindow(
     async fill(name: string, value: string) {
       await browser.fill(await find("textbox", name), value, signal);
     },
-    async key(key: "Enter" | "Escape" | "Tab" | "Space") {
-      const code = { Enter: 13, Escape: 27, Tab: 9, Space: 32 }[key];
+    async fillFocused(value: string) {
+      const { result } = object(
+        await command("Runtime.evaluate", {
+          expression: "document.activeElement",
+        }),
+      );
+      const { objectId } = object(result);
+      assert.equal(typeof objectId, "string");
+      const { node } = object(await command("DOM.describeNode", { objectId }));
+      const { backendNodeId } = object(node);
+      assert.equal(typeof backendNodeId, "number");
+      await browser.fill(backendNodeId, value, signal);
+    },
+    async key(
+      key: "Enter" | "Escape" | "Tab" | "Space" | "ArrowLeft" | "ArrowRight",
+    ) {
+      const code = {
+        Enter: 13,
+        Escape: 27,
+        Tab: 9,
+        Space: 32,
+        ArrowLeft: 37,
+        ArrowRight: 39,
+      }[key];
       const fields = {
         key: key === "Space" ? " " : key,
         code: key,
