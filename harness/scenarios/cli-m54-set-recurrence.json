@@ -1,0 +1,1694 @@
+{
+  "id": "cli-m54-set-recurrence",
+  "steps": [
+    {
+      "id": "add",
+      "surface": "cli",
+      "input": {
+        "argv": [
+          "add",
+          "Attach me",
+          "--profile",
+          "m54-cli",
+          "--format",
+          "json"
+        ],
+        "output": "json"
+      },
+      "expect": [
+        {
+          "path": "/exitCode",
+          "value": 0
+        },
+        {
+          "path": "/signal",
+          "value": null
+        },
+        {
+          "path": "/output/kind",
+          "value": "json"
+        },
+        {
+          "path": "/output/stderr",
+          "value": {
+            "encoding": "utf8",
+            "data": ""
+          }
+        },
+        {
+          "path": "/output/value/task/attachments",
+          "value": []
+        },
+        {
+          "path": "/output/value/task/user_id",
+          "value": "m54-cli"
+        },
+        {
+          "path": "/output/value/task/title",
+          "value": "Attach me"
+        },
+        {
+          "path": "/output/value/task/status",
+          "value": "open"
+        },
+        {
+          "path": "/output/value/task/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/output/value/task/source",
+          "value": "manual"
+        },
+        {
+          "path": "/output/value/operation_position",
+          "value": {
+            "generation": "initial",
+            "seq": 3
+          }
+        }
+      ],
+      "capture": ["/output/value/task/id", "/output/value/task/created_at"],
+      "equalsCapture": [
+        {
+          "path": "/output/value/task/updated_at",
+          "from": "/output/value/task/created_at"
+        }
+      ]
+    },
+    {
+      "id": "history-anchor",
+      "surface": "cli",
+      "input": {
+        "argv": ["history", null, "--profile", "m54-cli", "--format", "json"],
+        "output": "json"
+      },
+      "expect": [
+        {
+          "path": "/exitCode",
+          "value": 0
+        },
+        {
+          "path": "/signal",
+          "value": null
+        },
+        {
+          "path": "/output/kind",
+          "value": "json"
+        },
+        {
+          "path": "/output/stderr",
+          "value": {
+            "encoding": "utf8",
+            "data": ""
+          }
+        },
+        {
+          "path": "/output/value/entries",
+          "arrayLength": 1
+        },
+        {
+          "path": "/output/value/entries/0/seq",
+          "value": 3
+        },
+        {
+          "path": "/output/value/entries/0/profile",
+          "value": "m54-cli"
+        },
+        {
+          "path": "/output/value/entries/0/from_version",
+          "value": null
+        },
+        {
+          "path": "/output/value/entries/0/event/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/output/value/entries/0/event/occurred_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add",
+              "path": "/output/value/task/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/output/value/entries/0/event/kind",
+          "value": "TaskCreated"
+        },
+        {
+          "path": "/output/value/entries/0/event/task/title",
+          "value": "Attach me"
+        },
+        {
+          "path": "/output/value/entries/0/event/task/description",
+          "value": null
+        },
+        {
+          "path": "/output/value/entries/0/event/task/project_id",
+          "value": null
+        },
+        {
+          "path": "/output/value/entries/0/event/task/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/output/value/entries/0/event/task/scheduled_at",
+          "value": null
+        },
+        {
+          "path": "/output/value/entries/0/event/task/due_at",
+          "value": null
+        },
+        {
+          "path": "/output/value/entries/0/event/task/energy",
+          "value": null
+        },
+        {
+          "path": "/output/value/entries/0/event/task/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/output/value/entries/0/event/task/source",
+          "value": "manual"
+        },
+        {
+          "path": "/output/value/entries/0/event/task/tags",
+          "value": []
+        },
+        {
+          "path": "/output/value/entries/0/event/task/attachments",
+          "value": []
+        },
+        {
+          "path": "/output/value/entries/0/event/task/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add",
+              "path": "/output/value/task/id"
+            }
+          ]
+        },
+        {
+          "path": "/output/value/entries/0/event/task/profile_id",
+          "value": "m54-cli"
+        },
+        {
+          "path": "/output/value/entries/0/event/task/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/output/value/entries/0/event/task/row_version",
+          "value": 1
+        },
+        {
+          "path": "/output/value/entries/0/event/task/status",
+          "value": "open"
+        },
+        {
+          "path": "/output/value/entries/0/event/task/occurrence",
+          "value": null
+        },
+        {
+          "path": "/output/value/entries/0/event/task/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add",
+              "path": "/output/value/task/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/output/value/entries/0/event/task/updated_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add",
+              "path": "/output/value/task/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/output/value/entries/0/event/task/completed_at",
+          "value": null
+        },
+        {
+          "path": "/output/value/entries/0/event/task/deleted_at",
+          "value": null
+        },
+        {
+          "path": "/output/value/entries/0/event/series",
+          "value": null
+        },
+        {
+          "path": "/output/value/entries/0/event/project",
+          "value": null
+        },
+        {
+          "path": "/output/value/entries/0/event/tags",
+          "value": []
+        },
+        {
+          "path": "/output/value/entries/0/to_version",
+          "value": 1
+        },
+        {
+          "path": "/output/value/entries/0/outcome",
+          "value": "committed"
+        },
+        {
+          "path": "/output/value/entries/0/reason",
+          "value": null
+        }
+      ],
+      "capture": ["/output/value/entries/0/actor"],
+      "bindings": [
+        {
+          "inputPath": "/argv/1",
+          "step": "add",
+          "path": "/output/value/task/id"
+        }
+      ]
+    },
+    {
+      "id": "attach",
+      "surface": "cli",
+      "input": {
+        "argv": [
+          "edit",
+          null,
+          "--expected-version",
+          "1",
+          "--title",
+          "Attach via CLI",
+          "--recurrence",
+          "{\"dtstart\":{\"kind\":\"date\",\"date\":\"2026-04-01\"},\"rrule\":\"FREQ=DAILY;COUNT=2\",\"exdate\":[]}",
+          "--profile",
+          "m54-cli",
+          "--format",
+          "json"
+        ],
+        "output": "json"
+      },
+      "expect": [
+        {
+          "path": "/exitCode",
+          "value": 0
+        },
+        {
+          "path": "/signal",
+          "value": null
+        },
+        {
+          "path": "/output/kind",
+          "value": "json"
+        },
+        {
+          "path": "/output/stderr",
+          "value": {
+            "encoding": "utf8",
+            "data": ""
+          }
+        },
+        {
+          "path": "/output/value/task/attachments",
+          "value": []
+        },
+        {
+          "path": "/output/value/task/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add",
+              "path": "/output/value/task/id"
+            }
+          ]
+        },
+        {
+          "path": "/output/value/task/user_id",
+          "value": "m54-cli"
+        },
+        {
+          "path": "/output/value/task/title",
+          "value": "Attach via CLI"
+        },
+        {
+          "path": "/output/value/task/recurrence/dtstart/kind",
+          "value": "date"
+        },
+        {
+          "path": "/output/value/task/recurrence/dtstart/date",
+          "value": "2026-04-01"
+        },
+        {
+          "path": "/output/value/task/recurrence/rrule",
+          "value": "FREQ=DAILY;COUNT=2"
+        },
+        {
+          "path": "/output/value/task/recurrence/exdate",
+          "value": []
+        },
+        {
+          "path": "/output/value/task/occurrence/date",
+          "value": "2026-04-01"
+        },
+        {
+          "path": "/output/value/task/occurrence/time/kind",
+          "value": "date"
+        },
+        {
+          "path": "/output/value/task/occurrence/time/date",
+          "value": "2026-04-01"
+        },
+        {
+          "path": "/output/value/task/status",
+          "value": "open"
+        },
+        {
+          "path": "/output/value/task/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/output/value/task/scheduled_at",
+          "value": "2026-04-01"
+        },
+        {
+          "path": "/output/value/task/source",
+          "value": "manual"
+        },
+        {
+          "path": "/output/value/task/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add",
+              "path": "/output/value/task/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/output/value/operation_position",
+          "value": {
+            "generation": "initial",
+            "seq": 4
+          }
+        }
+      ],
+      "capture": [
+        "/output/value/task/updated_at",
+        "/output/value/task/series_id",
+        "/output/value/task/occurrence/id"
+      ],
+      "bindings": [
+        {
+          "inputPath": "/argv/1",
+          "step": "add",
+          "path": "/output/value/task/id"
+        }
+      ],
+      "equalsCapture": [
+        {
+          "path": "/output/value/task/occurrence/series_id",
+          "from": "/output/value/task/series_id"
+        }
+      ]
+    },
+    {
+      "id": "detach",
+      "surface": "cli",
+      "input": {
+        "argv": [
+          "edit",
+          null,
+          "--expected-version",
+          "2",
+          "--recurrence",
+          "",
+          "--profile",
+          "m54-cli",
+          "--format",
+          "json"
+        ],
+        "output": "json"
+      },
+      "expect": [
+        {
+          "path": "/exitCode",
+          "value": 0
+        },
+        {
+          "path": "/signal",
+          "value": null
+        },
+        {
+          "path": "/output/kind",
+          "value": "json"
+        },
+        {
+          "path": "/output/stderr",
+          "value": {
+            "encoding": "utf8",
+            "data": ""
+          }
+        },
+        {
+          "path": "/output/value/task/attachments",
+          "value": []
+        },
+        {
+          "path": "/output/value/task/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add",
+              "path": "/output/value/task/id"
+            }
+          ]
+        },
+        {
+          "path": "/output/value/task/user_id",
+          "value": "m54-cli"
+        },
+        {
+          "path": "/output/value/task/title",
+          "value": "Attach via CLI"
+        },
+        {
+          "path": "/output/value/task/status",
+          "value": "open"
+        },
+        {
+          "path": "/output/value/task/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/output/value/task/scheduled_at",
+          "value": "2026-04-01"
+        },
+        {
+          "path": "/output/value/task/source",
+          "value": "manual"
+        },
+        {
+          "path": "/output/value/task/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add",
+              "path": "/output/value/task/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/output/value/operation_position",
+          "value": {
+            "generation": "initial",
+            "seq": 5
+          }
+        }
+      ],
+      "capture": ["/output/value/task/updated_at"],
+      "bindings": [
+        {
+          "inputPath": "/argv/1",
+          "step": "add",
+          "path": "/output/value/task/id"
+        }
+      ]
+    },
+    {
+      "id": "repeat-detach",
+      "surface": "cli",
+      "input": {
+        "argv": [
+          "edit",
+          null,
+          "--expected-version",
+          "3",
+          "--recurrence",
+          "",
+          "--profile",
+          "m54-cli",
+          "--format",
+          "json"
+        ],
+        "output": "json"
+      },
+      "expect": [
+        {
+          "path": "/exitCode",
+          "value": 0
+        },
+        {
+          "path": "/signal",
+          "value": null
+        },
+        {
+          "path": "/output/kind",
+          "value": "json"
+        },
+        {
+          "path": "/output/stderr",
+          "value": {
+            "encoding": "utf8",
+            "data": ""
+          }
+        },
+        {
+          "path": "/output/value/task/attachments",
+          "value": []
+        },
+        {
+          "path": "/output/value/task/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add",
+              "path": "/output/value/task/id"
+            }
+          ]
+        },
+        {
+          "path": "/output/value/task/user_id",
+          "value": "m54-cli"
+        },
+        {
+          "path": "/output/value/task/title",
+          "value": "Attach via CLI"
+        },
+        {
+          "path": "/output/value/task/status",
+          "value": "open"
+        },
+        {
+          "path": "/output/value/task/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/output/value/task/scheduled_at",
+          "value": "2026-04-01"
+        },
+        {
+          "path": "/output/value/task/source",
+          "value": "manual"
+        },
+        {
+          "path": "/output/value/task/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add",
+              "path": "/output/value/task/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/output/value/operation_position",
+          "value": {
+            "generation": "initial",
+            "seq": 6
+          }
+        }
+      ],
+      "capture": ["/output/value/task/updated_at"],
+      "bindings": [
+        {
+          "inputPath": "/argv/1",
+          "step": "add",
+          "path": "/output/value/task/id"
+        }
+      ]
+    },
+    {
+      "id": "done",
+      "surface": "cli",
+      "input": {
+        "argv": [
+          "done",
+          null,
+          "--expected-version",
+          "4",
+          "--profile",
+          "m54-cli",
+          "--format",
+          "json"
+        ],
+        "output": "json"
+      },
+      "expect": [
+        {
+          "path": "/exitCode",
+          "value": 0
+        },
+        {
+          "path": "/signal",
+          "value": null
+        },
+        {
+          "path": "/output/kind",
+          "value": "json"
+        },
+        {
+          "path": "/output/stderr",
+          "value": {
+            "encoding": "utf8",
+            "data": ""
+          }
+        },
+        {
+          "path": "/output/value/task/attachments",
+          "value": []
+        },
+        {
+          "path": "/output/value/task/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add",
+              "path": "/output/value/task/id"
+            }
+          ]
+        },
+        {
+          "path": "/output/value/task/user_id",
+          "value": "m54-cli"
+        },
+        {
+          "path": "/output/value/task/title",
+          "value": "Attach via CLI"
+        },
+        {
+          "path": "/output/value/task/status",
+          "value": "done"
+        },
+        {
+          "path": "/output/value/task/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/output/value/task/scheduled_at",
+          "value": "2026-04-01"
+        },
+        {
+          "path": "/output/value/task/source",
+          "value": "manual"
+        },
+        {
+          "path": "/output/value/task/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add",
+              "path": "/output/value/task/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/output/value/operation_position",
+          "value": {
+            "generation": "initial",
+            "seq": 7
+          }
+        }
+      ],
+      "capture": ["/output/value/task/updated_at"],
+      "bindings": [
+        {
+          "inputPath": "/argv/1",
+          "step": "add",
+          "path": "/output/value/task/id"
+        }
+      ],
+      "equalsCapture": [
+        {
+          "path": "/output/value/task/completed_at",
+          "from": "/output/value/task/updated_at"
+        }
+      ]
+    },
+    {
+      "id": "history",
+      "surface": "cli",
+      "input": {
+        "argv": ["history", null, "--profile", "m54-cli", "--format", "json"],
+        "output": "json"
+      },
+      "expect": [
+        {
+          "path": "/exitCode",
+          "value": 0
+        },
+        {
+          "path": "/signal",
+          "value": null
+        },
+        {
+          "path": "/output/kind",
+          "value": "json"
+        },
+        {
+          "path": "/output/stderr",
+          "value": {
+            "encoding": "utf8",
+            "data": ""
+          }
+        },
+        {
+          "path": "/output/value/entries",
+          "value": [
+            {
+              "seq": 3,
+              "actor": null,
+              "profile": "m54-cli",
+              "from_version": null,
+              "event": {
+                "entity_version": 1,
+                "occurred_at": null,
+                "kind": "TaskCreated",
+                "task": {
+                  "title": "Attach me",
+                  "description": null,
+                  "project_id": null,
+                  "priority": "P3",
+                  "scheduled_at": null,
+                  "due_at": null,
+                  "energy": null,
+                  "estimate_min": null,
+                  "source": "manual",
+                  "tags": [],
+                  "attachments": [],
+                  "id": null,
+                  "profile_id": "m54-cli",
+                  "entity_version": 1,
+                  "row_version": 1,
+                  "status": "open",
+                  "occurrence": null,
+                  "created_at": null,
+                  "updated_at": null,
+                  "completed_at": null,
+                  "deleted_at": null
+                },
+                "series": null,
+                "project": null,
+                "tags": []
+              },
+              "to_version": 1,
+              "outcome": "committed",
+              "reason": null
+            },
+            {
+              "seq": 4,
+              "actor": null,
+              "profile": "m54-cli",
+              "from_version": 1,
+              "event": {
+                "entity_version": 1,
+                "occurred_at": null,
+                "kind": "TaskEdited",
+                "before": {
+                  "title": "Attach me",
+                  "description": null,
+                  "project_id": null,
+                  "priority": "P3",
+                  "scheduled_at": null,
+                  "due_at": null,
+                  "energy": null,
+                  "estimate_min": null,
+                  "source": "manual",
+                  "tags": [],
+                  "attachments": [],
+                  "id": null,
+                  "profile_id": "m54-cli",
+                  "entity_version": 1,
+                  "row_version": 1,
+                  "status": "open",
+                  "occurrence": null,
+                  "created_at": null,
+                  "updated_at": null,
+                  "completed_at": null,
+                  "deleted_at": null
+                },
+                "after": {
+                  "title": "Attach via CLI",
+                  "description": null,
+                  "project_id": null,
+                  "priority": "P3",
+                  "scheduled_at": {
+                    "kind": "date",
+                    "date": "2026-04-01"
+                  },
+                  "due_at": null,
+                  "energy": null,
+                  "estimate_min": null,
+                  "source": "manual",
+                  "tags": [],
+                  "attachments": [],
+                  "id": null,
+                  "profile_id": "m54-cli",
+                  "entity_version": 1,
+                  "row_version": 2,
+                  "status": "open",
+                  "occurrence": {
+                    "id": null,
+                    "series_id": null,
+                    "date": "2026-04-01",
+                    "time": {
+                      "kind": "date",
+                      "date": "2026-04-01"
+                    }
+                  },
+                  "created_at": null,
+                  "updated_at": null,
+                  "completed_at": null,
+                  "deleted_at": null
+                },
+                "series_before": null,
+                "series_after": {
+                  "id": null,
+                  "profile_id": "m54-cli",
+                  "entity_version": 1,
+                  "row_version": 1,
+                  "recurrence": {
+                    "dtstart": {
+                      "kind": "date",
+                      "date": "2026-04-01"
+                    },
+                    "rrule": "FREQ=DAILY;COUNT=2",
+                    "exdate": []
+                  },
+                  "task": {
+                    "title": "Attach via CLI",
+                    "description": null,
+                    "project_id": null,
+                    "priority": "P3",
+                    "scheduled_at": null,
+                    "due_at": null,
+                    "energy": null,
+                    "estimate_min": null,
+                    "source": "manual",
+                    "tags": []
+                  },
+                  "created_at": null,
+                  "updated_at": null,
+                  "deleted_at": null
+                },
+                "project_before": null,
+                "project_after": null,
+                "tags_before": [],
+                "tags_after": []
+              },
+              "to_version": 2,
+              "outcome": "committed",
+              "reason": null
+            },
+            {
+              "seq": 5,
+              "actor": null,
+              "profile": "m54-cli",
+              "from_version": 2,
+              "event": {
+                "entity_version": 1,
+                "occurred_at": null,
+                "kind": "TaskEdited",
+                "before": {
+                  "title": "Attach via CLI",
+                  "description": null,
+                  "project_id": null,
+                  "priority": "P3",
+                  "scheduled_at": {
+                    "kind": "date",
+                    "date": "2026-04-01"
+                  },
+                  "due_at": null,
+                  "energy": null,
+                  "estimate_min": null,
+                  "source": "manual",
+                  "tags": [],
+                  "attachments": [],
+                  "id": null,
+                  "profile_id": "m54-cli",
+                  "entity_version": 1,
+                  "row_version": 2,
+                  "status": "open",
+                  "occurrence": {
+                    "id": null,
+                    "series_id": null,
+                    "date": "2026-04-01",
+                    "time": {
+                      "kind": "date",
+                      "date": "2026-04-01"
+                    }
+                  },
+                  "created_at": null,
+                  "updated_at": null,
+                  "completed_at": null,
+                  "deleted_at": null
+                },
+                "after": {
+                  "title": "Attach via CLI",
+                  "description": null,
+                  "project_id": null,
+                  "priority": "P3",
+                  "scheduled_at": {
+                    "kind": "date",
+                    "date": "2026-04-01"
+                  },
+                  "due_at": null,
+                  "energy": null,
+                  "estimate_min": null,
+                  "source": "manual",
+                  "tags": [],
+                  "attachments": [],
+                  "id": null,
+                  "profile_id": "m54-cli",
+                  "entity_version": 1,
+                  "row_version": 3,
+                  "status": "open",
+                  "occurrence": null,
+                  "created_at": null,
+                  "updated_at": null,
+                  "completed_at": null,
+                  "deleted_at": null
+                },
+                "series_before": {
+                  "id": null,
+                  "profile_id": "m54-cli",
+                  "entity_version": 1,
+                  "row_version": 1,
+                  "recurrence": {
+                    "dtstart": {
+                      "kind": "date",
+                      "date": "2026-04-01"
+                    },
+                    "rrule": "FREQ=DAILY;COUNT=2",
+                    "exdate": []
+                  },
+                  "task": {
+                    "title": "Attach via CLI",
+                    "description": null,
+                    "project_id": null,
+                    "priority": "P3",
+                    "scheduled_at": null,
+                    "due_at": null,
+                    "energy": null,
+                    "estimate_min": null,
+                    "source": "manual",
+                    "tags": []
+                  },
+                  "created_at": null,
+                  "updated_at": null,
+                  "deleted_at": null
+                },
+                "series_after": {
+                  "id": null,
+                  "profile_id": "m54-cli",
+                  "entity_version": 1,
+                  "row_version": 2,
+                  "recurrence": {
+                    "dtstart": {
+                      "kind": "date",
+                      "date": "2026-04-01"
+                    },
+                    "rrule": "FREQ=DAILY;COUNT=2",
+                    "exdate": []
+                  },
+                  "task": {
+                    "title": "Attach via CLI",
+                    "description": null,
+                    "project_id": null,
+                    "priority": "P3",
+                    "scheduled_at": null,
+                    "due_at": null,
+                    "energy": null,
+                    "estimate_min": null,
+                    "source": "manual",
+                    "tags": []
+                  },
+                  "created_at": null,
+                  "updated_at": null,
+                  "deleted_at": null
+                },
+                "project_before": null,
+                "project_after": null,
+                "tags_before": [],
+                "tags_after": []
+              },
+              "to_version": 3,
+              "outcome": "committed",
+              "reason": null
+            },
+            {
+              "seq": 6,
+              "actor": null,
+              "profile": "m54-cli",
+              "from_version": 3,
+              "event": {
+                "entity_version": 1,
+                "occurred_at": null,
+                "kind": "TaskEdited",
+                "before": {
+                  "title": "Attach via CLI",
+                  "description": null,
+                  "project_id": null,
+                  "priority": "P3",
+                  "scheduled_at": {
+                    "kind": "date",
+                    "date": "2026-04-01"
+                  },
+                  "due_at": null,
+                  "energy": null,
+                  "estimate_min": null,
+                  "source": "manual",
+                  "tags": [],
+                  "attachments": [],
+                  "id": null,
+                  "profile_id": "m54-cli",
+                  "entity_version": 1,
+                  "row_version": 3,
+                  "status": "open",
+                  "occurrence": null,
+                  "created_at": null,
+                  "updated_at": null,
+                  "completed_at": null,
+                  "deleted_at": null
+                },
+                "after": {
+                  "title": "Attach via CLI",
+                  "description": null,
+                  "project_id": null,
+                  "priority": "P3",
+                  "scheduled_at": {
+                    "kind": "date",
+                    "date": "2026-04-01"
+                  },
+                  "due_at": null,
+                  "energy": null,
+                  "estimate_min": null,
+                  "source": "manual",
+                  "tags": [],
+                  "attachments": [],
+                  "id": null,
+                  "profile_id": "m54-cli",
+                  "entity_version": 1,
+                  "row_version": 4,
+                  "status": "open",
+                  "occurrence": null,
+                  "created_at": null,
+                  "updated_at": null,
+                  "completed_at": null,
+                  "deleted_at": null
+                },
+                "series_before": null,
+                "series_after": null,
+                "project_before": null,
+                "project_after": null,
+                "tags_before": [],
+                "tags_after": []
+              },
+              "to_version": 4,
+              "outcome": "committed",
+              "reason": null
+            },
+            {
+              "seq": 7,
+              "actor": null,
+              "profile": "m54-cli",
+              "from_version": 4,
+              "event": {
+                "entity_version": 1,
+                "occurred_at": null,
+                "kind": "TaskCompleted",
+                "before": {
+                  "title": "Attach via CLI",
+                  "description": null,
+                  "project_id": null,
+                  "priority": "P3",
+                  "scheduled_at": {
+                    "kind": "date",
+                    "date": "2026-04-01"
+                  },
+                  "due_at": null,
+                  "energy": null,
+                  "estimate_min": null,
+                  "source": "manual",
+                  "tags": [],
+                  "attachments": [],
+                  "id": null,
+                  "profile_id": "m54-cli",
+                  "entity_version": 1,
+                  "row_version": 4,
+                  "status": "open",
+                  "occurrence": null,
+                  "created_at": null,
+                  "updated_at": null,
+                  "completed_at": null,
+                  "deleted_at": null
+                },
+                "after": {
+                  "title": "Attach via CLI",
+                  "description": null,
+                  "project_id": null,
+                  "priority": "P3",
+                  "scheduled_at": {
+                    "kind": "date",
+                    "date": "2026-04-01"
+                  },
+                  "due_at": null,
+                  "energy": null,
+                  "estimate_min": null,
+                  "source": "manual",
+                  "tags": [],
+                  "attachments": [],
+                  "id": null,
+                  "profile_id": "m54-cli",
+                  "entity_version": 1,
+                  "row_version": 5,
+                  "status": "done",
+                  "occurrence": null,
+                  "created_at": null,
+                  "updated_at": null,
+                  "completed_at": null,
+                  "deleted_at": null
+                },
+                "next_occurrences": []
+              },
+              "to_version": 5,
+              "outcome": "committed",
+              "reason": null
+            }
+          ],
+          "bindings": [
+            {
+              "valuePath": "/0/actor",
+              "step": "history-anchor",
+              "path": "/output/value/entries/0/actor"
+            },
+            {
+              "valuePath": "/0/event/occurred_at",
+              "step": "add",
+              "path": "/output/value/task/created_at"
+            },
+            {
+              "valuePath": "/0/event/task/id",
+              "step": "add",
+              "path": "/output/value/task/id"
+            },
+            {
+              "valuePath": "/0/event/task/created_at",
+              "step": "add",
+              "path": "/output/value/task/created_at"
+            },
+            {
+              "valuePath": "/0/event/task/updated_at",
+              "step": "add",
+              "path": "/output/value/task/created_at"
+            },
+            {
+              "valuePath": "/1/actor",
+              "step": "history-anchor",
+              "path": "/output/value/entries/0/actor"
+            },
+            {
+              "valuePath": "/1/event/occurred_at",
+              "step": "attach",
+              "path": "/output/value/task/updated_at"
+            },
+            {
+              "valuePath": "/1/event/before/id",
+              "step": "add",
+              "path": "/output/value/task/id"
+            },
+            {
+              "valuePath": "/1/event/before/created_at",
+              "step": "add",
+              "path": "/output/value/task/created_at"
+            },
+            {
+              "valuePath": "/1/event/before/updated_at",
+              "step": "add",
+              "path": "/output/value/task/created_at"
+            },
+            {
+              "valuePath": "/1/event/after/id",
+              "step": "add",
+              "path": "/output/value/task/id"
+            },
+            {
+              "valuePath": "/1/event/after/occurrence/id",
+              "step": "attach",
+              "path": "/output/value/task/occurrence/id"
+            },
+            {
+              "valuePath": "/1/event/after/occurrence/series_id",
+              "step": "attach",
+              "path": "/output/value/task/series_id"
+            },
+            {
+              "valuePath": "/1/event/after/created_at",
+              "step": "add",
+              "path": "/output/value/task/created_at"
+            },
+            {
+              "valuePath": "/1/event/after/updated_at",
+              "step": "attach",
+              "path": "/output/value/task/updated_at"
+            },
+            {
+              "valuePath": "/1/event/series_after/id",
+              "step": "attach",
+              "path": "/output/value/task/series_id"
+            },
+            {
+              "valuePath": "/1/event/series_after/created_at",
+              "step": "attach",
+              "path": "/output/value/task/updated_at"
+            },
+            {
+              "valuePath": "/1/event/series_after/updated_at",
+              "step": "attach",
+              "path": "/output/value/task/updated_at"
+            },
+            {
+              "valuePath": "/2/actor",
+              "step": "history-anchor",
+              "path": "/output/value/entries/0/actor"
+            },
+            {
+              "valuePath": "/2/event/occurred_at",
+              "step": "detach",
+              "path": "/output/value/task/updated_at"
+            },
+            {
+              "valuePath": "/2/event/before/id",
+              "step": "add",
+              "path": "/output/value/task/id"
+            },
+            {
+              "valuePath": "/2/event/before/occurrence/id",
+              "step": "attach",
+              "path": "/output/value/task/occurrence/id"
+            },
+            {
+              "valuePath": "/2/event/before/occurrence/series_id",
+              "step": "attach",
+              "path": "/output/value/task/series_id"
+            },
+            {
+              "valuePath": "/2/event/before/created_at",
+              "step": "add",
+              "path": "/output/value/task/created_at"
+            },
+            {
+              "valuePath": "/2/event/before/updated_at",
+              "step": "attach",
+              "path": "/output/value/task/updated_at"
+            },
+            {
+              "valuePath": "/2/event/after/id",
+              "step": "add",
+              "path": "/output/value/task/id"
+            },
+            {
+              "valuePath": "/2/event/after/created_at",
+              "step": "add",
+              "path": "/output/value/task/created_at"
+            },
+            {
+              "valuePath": "/2/event/after/updated_at",
+              "step": "detach",
+              "path": "/output/value/task/updated_at"
+            },
+            {
+              "valuePath": "/2/event/series_before/id",
+              "step": "attach",
+              "path": "/output/value/task/series_id"
+            },
+            {
+              "valuePath": "/2/event/series_before/created_at",
+              "step": "attach",
+              "path": "/output/value/task/updated_at"
+            },
+            {
+              "valuePath": "/2/event/series_before/updated_at",
+              "step": "attach",
+              "path": "/output/value/task/updated_at"
+            },
+            {
+              "valuePath": "/2/event/series_after/id",
+              "step": "attach",
+              "path": "/output/value/task/series_id"
+            },
+            {
+              "valuePath": "/2/event/series_after/created_at",
+              "step": "attach",
+              "path": "/output/value/task/updated_at"
+            },
+            {
+              "valuePath": "/2/event/series_after/updated_at",
+              "step": "detach",
+              "path": "/output/value/task/updated_at"
+            },
+            {
+              "valuePath": "/2/event/series_after/deleted_at",
+              "step": "detach",
+              "path": "/output/value/task/updated_at"
+            },
+            {
+              "valuePath": "/3/actor",
+              "step": "history-anchor",
+              "path": "/output/value/entries/0/actor"
+            },
+            {
+              "valuePath": "/3/event/occurred_at",
+              "step": "repeat-detach",
+              "path": "/output/value/task/updated_at"
+            },
+            {
+              "valuePath": "/3/event/before/id",
+              "step": "add",
+              "path": "/output/value/task/id"
+            },
+            {
+              "valuePath": "/3/event/before/created_at",
+              "step": "add",
+              "path": "/output/value/task/created_at"
+            },
+            {
+              "valuePath": "/3/event/before/updated_at",
+              "step": "detach",
+              "path": "/output/value/task/updated_at"
+            },
+            {
+              "valuePath": "/3/event/after/id",
+              "step": "add",
+              "path": "/output/value/task/id"
+            },
+            {
+              "valuePath": "/3/event/after/created_at",
+              "step": "add",
+              "path": "/output/value/task/created_at"
+            },
+            {
+              "valuePath": "/3/event/after/updated_at",
+              "step": "repeat-detach",
+              "path": "/output/value/task/updated_at"
+            },
+            {
+              "valuePath": "/4/actor",
+              "step": "history-anchor",
+              "path": "/output/value/entries/0/actor"
+            },
+            {
+              "valuePath": "/4/event/occurred_at",
+              "step": "done",
+              "path": "/output/value/task/updated_at"
+            },
+            {
+              "valuePath": "/4/event/before/id",
+              "step": "add",
+              "path": "/output/value/task/id"
+            },
+            {
+              "valuePath": "/4/event/before/created_at",
+              "step": "add",
+              "path": "/output/value/task/created_at"
+            },
+            {
+              "valuePath": "/4/event/before/updated_at",
+              "step": "repeat-detach",
+              "path": "/output/value/task/updated_at"
+            },
+            {
+              "valuePath": "/4/event/after/id",
+              "step": "add",
+              "path": "/output/value/task/id"
+            },
+            {
+              "valuePath": "/4/event/after/created_at",
+              "step": "add",
+              "path": "/output/value/task/created_at"
+            },
+            {
+              "valuePath": "/4/event/after/updated_at",
+              "step": "done",
+              "path": "/output/value/task/updated_at"
+            },
+            {
+              "valuePath": "/4/event/after/completed_at",
+              "step": "done",
+              "path": "/output/value/task/updated_at"
+            }
+          ]
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/argv/1",
+          "step": "add",
+          "path": "/output/value/task/id"
+        }
+      ]
+    }
+  ],
+  "normalize": [
+    {
+      "step": "add",
+      "path": "/output/value/generated_at"
+    },
+    {
+      "step": "history-anchor",
+      "path": "/output/value/generated_at"
+    },
+    {
+      "step": "attach",
+      "path": "/output/value/generated_at"
+    },
+    {
+      "step": "detach",
+      "path": "/output/value/generated_at"
+    },
+    {
+      "step": "repeat-detach",
+      "path": "/output/value/generated_at"
+    },
+    {
+      "step": "done",
+      "path": "/output/value/generated_at"
+    },
+    {
+      "step": "history",
+      "path": "/output/value/generated_at"
+    }
+  ],
+  "differences": [
+    {
+      "row": "cli.task-version.add.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "add",
+      "path": "/output/value/task/entity_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "cli.task-version.add.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "add",
+      "path": "/output/value/task/row_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "cli.task-version.add.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "add",
+      "path": "/output/value/task/version",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 1
+      }
+    },
+    {
+      "row": "cli.task-version.edit.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "attach",
+      "path": "/output/value/task/entity_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "cli.task-version.edit.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "attach",
+      "path": "/output/value/task/row_version",
+      "candidate": {
+        "kind": "value",
+        "value": 2
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "cli.task-version.edit.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "attach",
+      "path": "/output/value/task/version",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 2
+      }
+    },
+    {
+      "row": "cli.task-version.edit.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "detach",
+      "path": "/output/value/task/entity_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "cli.task-version.edit.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "detach",
+      "path": "/output/value/task/row_version",
+      "candidate": {
+        "kind": "value",
+        "value": 3
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "cli.task-version.edit.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "detach",
+      "path": "/output/value/task/version",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 3
+      }
+    },
+    {
+      "row": "cli.task-version.edit.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "repeat-detach",
+      "path": "/output/value/task/entity_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "cli.task-version.edit.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "repeat-detach",
+      "path": "/output/value/task/row_version",
+      "candidate": {
+        "kind": "value",
+        "value": 4
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "cli.task-version.edit.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "repeat-detach",
+      "path": "/output/value/task/version",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 4
+      }
+    },
+    {
+      "row": "cli.task-version.done.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "done",
+      "path": "/output/value/task/entity_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "cli.task-version.done.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "done",
+      "path": "/output/value/task/row_version",
+      "candidate": {
+        "kind": "value",
+        "value": 5
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "cli.task-version.done.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "done",
+      "path": "/output/value/task/version",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 5
+      }
+    }
+  ]
+}
