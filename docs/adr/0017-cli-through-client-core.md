@@ -29,3 +29,10 @@ Candidate 15's `--direct`, `--require-server` and `config write-mode` are kept a
 - Either flag prints one notice line on stderr; stdout and exit codes are the command's own.
 - `config set write-mode automatic|direct|server` is validated as before, then stored and shown by `config get`, but has no effect.
 - Error codes: `server_required` (exit 1) now means the CLI could not start or reach the server. `write_outcome_unknown` (exit 1) means a response was lost after the request was sent (ADR-0019). `server_command_unsupported` and `server_command_not_run` no longer exist.
+
+## Amendment, 2026-11-21: local provisioning
+
+Candidate 15's `todo init` and `reset-passphrase` wrote the database directly, on the authority of access to the file. In the rewrite the server process also listens on a 0600 Unix socket inside the private app home. That socket accepts only typed provisioning requests: `init` now, and `reset-passphrase` with the macOS presence check later.
+- The request and reply Schemas live in `@todo/contract`, separate from the HttpApi, and client-core holds the client.
+- Secrets never appear in argv, logs or the environment.
+- The CLI still never opens the database.

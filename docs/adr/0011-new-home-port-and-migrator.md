@@ -19,3 +19,7 @@ The owner uses candidate 15 every day. The rewrite must never put that data at r
 ## Consequences
 
 The migrator is tested by rebuilding every projection from the migrated log and comparing.
+
+## Amendment, 2026-11-21: port and path
+
+The default port is loopback 4311, with a validated `TODO_PORT` override. The database defaults to `~/.todo/todo.db`, with an absolute `TODO_DB` override. Every test uses port 0 and a scratch path.
