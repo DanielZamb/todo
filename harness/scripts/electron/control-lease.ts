@@ -33,12 +33,9 @@ export async function openControlLease(
   root: string,
   env: Record<string, string>,
   evidence?: GroupEvidence,
+  mode: "outside-cli" | "outside-electron" = "outside-electron",
 ) {
-  const { profile, command } = await prepareIsolation(
-    root,
-    env,
-    "outside-electron",
-  );
+  const { profile, command } = await prepareIsolation(root, env, mode);
   const lease = startGroup(command, { cwd: root, env, streamStdin: true });
   const configuration = () =>
     lease.stdout
@@ -54,11 +51,12 @@ export async function openControlLease(
           () => lease.exited,
         );
         assert.equal(status.exitCode, 0, lease.stderr);
-        assert.ok(
-          lease.stdout.includes(
-            "outside: future Todo HOME absent after controls",
-          ),
-        );
+        if (mode === "outside-electron")
+          assert.ok(
+            lease.stdout.includes(
+              "outside: future Todo HOME absent after controls",
+            ),
+          );
         return { status, stdout: lease.stdout, stderr: lease.stderr };
       },
       () => stopGroup(lease.pgid, evidence),

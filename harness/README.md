@@ -346,3 +346,82 @@ on teardown.
 
 The [unit report](../docs/units/M1-7.md) has the offline build and controlled
 reproduction. The candidate 15 live launch is parked for owner item A.5.
+
+## Compiled rewrite Task Scenarios
+
+Use a batch guard and `pnpm compile` at the intended product source. Set
+`TMPDIR` to the Darwin user temp directory. Prepare a private JSON build
+receipt with `source` (full Git SHA), `major: 1`, the published contract
+fingerprint in `contract`, and `sha256: { cli, server, engine }`. Compute
+the three digests from the freshly compiled `todo`, `todo-server` and
+`libtodo-sqlite3.dylib` beside one another. The adapter verifies those
+bytes and checks the build and contract identities reported by the
+ordinary CLI and the running server.
+
+```sh
+pnpm exec bun harness/scripts/rewrite-lifetime.ts "$bin" "$build_receipt"
+pnpm exec bun harness/scripts/rewrite-oracle.ts \
+  "$retained_candidate_bin" "$bin" "$build_receipt" "$private_evidence"
+```
+
+Use absolute paths and a fresh 0700 evidence directory. The lifetime
+proof runs a normal cold init and a separate interruption. The test-only
+sibling launcher retains the per-launch ownership descriptor across
+exec, verifies the stock binary and Engine, and runs the §5 Node
+controls as descendants of the CLI. The supervisor suspends the
+interrupted CLI at the launch barrier and waits for the owned stock
+listener and matching HTTP 200 before it signals the CLI group. Each
+session drains owned groups and checks the listener and scratch root.
+Process receipts go to the supervisor log. Scenario JSON and raw HTTP
+bodies and headers go to the private evidence directory.
+
+The comparisons use the existing
+[CLI Task Versions](scenarios/m4-2-cli-task-versions.json) and
+[HTTP Task core](scenarios/m2-9-task-core.json) Scenarios with the pinned
+stock candidate pair. Each building or setup operation has a bounded
+scratch session. The HTTP Driver reads and validates against each
+server's own OpenAPI document. The Oracle applies the existing exact
+row, step and pointer rules.
+
+### Rewrite Electron History
+
+Build the stock Electron package at the intended source after a fresh
+batch guard. Use the verified local Electron runtime. Bundle the
+role-and-name caller for Node, then freeze its hash, the Scenario hash
+and the complete product dist manifest together.
+
+```sh
+pnpm --filter @todo/electron build
+pnpm exec bun build harness/scripts/electron/rewrite-task-page.ts \
+  --target=node --outfile="$caller"
+pnpm exec bun -e '
+import { freezeRewriteElectron } from "./harness/scripts/electron/rewrite-task-package.ts";
+const [source, runtime, dist, driver, receiptPath] = process.argv.slice(1);
+freezeRewriteElectron({ source, runtime, dist, driver, receiptPath });
+' "$(git rev-parse HEAD)" "$electron" "$dist" "$caller" "$window_receipt"
+```
+
+After a fresh batch guard, run the non-showing proof with this package.
+The non-showing host suppresses `BrowserWindow.show` and records the
+window's actual visibility. It loads the same stock app files. Use
+`--window-reserved` only after receiving a visible reservation and
+release. That mode starts the stock main directly.
+
+```sh
+pnpm exec bun harness/scripts/electron/rewrite-task-history.ts --non-showing \
+  "$bin" "$build_receipt" "$electron" "$dist" "$caller" "$window_receipt" \
+  "$private_evidence"
+```
+
+The [Scenario](scenarios/m48-electron-task-history.json) records its
+rewrite Electron harness test mode boundary. It drives the window by
+role and name, reads the named editor's combined Version text, captures
+Wide and Compact History at the real viewports, and attempts one
+external navigation after both captures. The intentional native exit 1
+is part of the refusal proof. The caller and supervisor must exit 0.
+Each capture has a hash and both CSS and PNG dimensions in its receipts.
+The absolute local time is checked through the semantic tooltip and
+matched to each committed HTTP History instant. The PNGs show rendered
+content. The supervisor records the full A.6 watch lines, attribution,
+counts and verdict through drain. See the
+[M4-8 report](../docs/units/M4-8.md) for the proof boundaries.

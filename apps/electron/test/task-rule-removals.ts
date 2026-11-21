@@ -1,6 +1,6 @@
 const session = "apps/electron/src/session/session.ts";
 const commands = "apps/electron/src/tasks/commands.ts";
-const watch = "apps/electron/test/keychain-attribution.ts";
+const watch = "harness/scripts/electron/keychain-attribution.ts";
 
 export const taskRuleRemovals = [
   {

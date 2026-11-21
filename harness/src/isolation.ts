@@ -32,7 +32,7 @@ export async function proveIsolation(
 export async function prepareIsolation(
   root: string,
   env: Record<string, string>,
-  mode: "outside" | "outside-electron",
+  mode: "outside" | "outside-cli" | "outside-electron",
 ) {
   const node = Bun.which("node");
   if (!node) throw new Error("Node is required for the sandbox controls");
