@@ -83,3 +83,5 @@ The scratch candidate 15 probe repeated the second-Profile `todo init --profile 
 ## 2026-11-21, checking M4 completion
 
 24. **An unnecessary `--all` flag on List returned a usage error.** `todo list --all --text M4-` returned `invalid_args`, exit 2. Omitting the flag returned both completed and open Tasks. The diagnostic could mention that List already includes all statuses by default.
+
+At 18:03 -05, `todo list --text harness --all` returned the same exit 2 during the M4-9 cleanup review. I supplied the unsupported flag again. `todo list --help` confirmed the default, and the project lookup succeeded with the flag omitted.
