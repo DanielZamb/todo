@@ -3,8 +3,10 @@ import { createHash } from "node:crypto";
 import { once } from "node:events";
 import {
   chmodSync,
+  existsSync,
   linkSync,
   mkdirSync,
+  readdirSync,
   readFileSync,
   rmSync,
   symlinkSync,
@@ -121,6 +123,28 @@ describe.skipIf(!binary)("packaged SQLite storage", () => {
     fails(symlink, "Expected a single-link regular 0600 file");
     symlinkSync(db, `${db}-wal`);
     fails(db, "Expected a single-link regular 0600 file");
+  });
+
+  it("reserves the credential directory name before creating database files", () => {
+    const reason = "Expected a regular database or Snapshot path";
+    const absentParent = join(scratch.path, "new");
+    for (const name of ["todo.db.credentials", "todo.db.CREDENTIALS"]) {
+      fails(join(absentParent, name), reason);
+      expect(existsSync(absentParent)).toBe(false);
+    }
+
+    const credentials = `${db}.credentials`;
+    mkdirSync(credentials, { mode: 0o700 });
+    const marker = join(credentials, "marker");
+    writeFileSync(marker, "preserve", { mode: 0o600 });
+    fails(credentials, reason);
+    expect(readFileSync(marker, "utf8")).toBe("preserve");
+    expect(readdirSync(scratch.path)).toEqual(["todo.db.credentials"]);
+
+    expect(result("open", `${credentials}.db`)).toEqual({
+      engine,
+      cut: emptyCut,
+    });
   });
 
   it("refuses a shared directory and an overpermissive file", () => {

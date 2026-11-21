@@ -18,6 +18,7 @@ import {
 import type { ReadLease } from "../sqlite/transactions.ts";
 import { decodeCreate, decodeEdit, decodeEditTarget } from "./command.ts";
 import {
+  missingTaskRefusal,
   type StaleEditAttempt,
   type TaskEvent,
   taskCreated,
@@ -56,8 +57,9 @@ export type TaskResolution =
     }
   | {
       readonly kind: "refused";
-      readonly reason: "conflict" | "profile_mismatch" | "validation";
-    };
+      readonly reason: "conflict" | "validation";
+    }
+  | ReturnType<typeof missingTaskRefusal>;
 
 export type TaskDecision =
   | (Extract<TaskResolution, { kind: "accepted" }> & {
@@ -68,7 +70,7 @@ export type TaskDecision =
   | {
       readonly kind: "refused";
       readonly reason: "conflict";
-      readonly staleEdit: StaleEditAttempt;
+      readonly received: StaleEditAttempt;
     }
   | { readonly kind: "refused"; readonly reason: "external_id_conflict" }
   | {
@@ -176,12 +178,13 @@ function edit(
   const target = decodeEditTarget(command);
   if (target._tag === "None") return invalid;
   const before = readVisibleTask(reader, profile, target.value.id);
-  if (!before) return { kind: "refused", reason: "profile_mismatch" };
+  if (!before)
+    return missingTaskRefusal("TaskEdited", target.value.id, occurredAt);
   if (before.version !== target.value.expectedVersion)
     return {
       kind: "refused",
       reason: "conflict",
-      staleEdit: {
+      received: {
         kind: "TaskEdited",
         task_id: target.value.id,
         from_version: target.value.expectedVersion,
