@@ -17,10 +17,14 @@ const BindingSource = Schema.Struct(bindingSource);
 const InputBinding = Schema.Struct({
   inputPath: JsonPointer,
   ...bindingSource,
+  versionRow: Schema.optionalKey(Schema.NonEmptyString),
 });
 const ExpectedBinding = Schema.Struct({
   valuePath: JsonPointer,
   ...bindingSource,
+  seqOffset: Schema.optionalKey(
+    Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
+  ),
 });
 const JsonExpectation = Schema.Struct({
   path: JsonPointer,
@@ -50,6 +54,14 @@ const Step = Schema.Struct({
   expect: Schema.Array(Expectation),
   bindings: Schema.optionalKey(Schema.Array(InputBinding)),
   capture: Schema.optionalKey(Schema.Array(JsonPointer)),
+  equalsCapture: Schema.optionalKey(
+    Schema.Array(
+      Schema.Struct({
+        path: JsonPointer,
+        from: JsonPointer,
+      }),
+    ),
+  ),
 });
 const Scenario = Schema.Struct({
   id: Id,

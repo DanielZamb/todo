@@ -227,6 +227,18 @@
       "citation": "docs/units/M1-9.md#http-and-stream, open-stream through close-stream, authenticated ready and six same-Profile committed Task operations"
     }
   },
+  "http.operation.credentials.revoketoken": {
+    "candidate": {
+      "scenario": "m2-9-scoped-token",
+      "citation": "docs/units/M2-9-scenarios.md#scoped-token-revocation, list-authorized then revoke-token and list-revoked on the same scoped Token"
+    },
+    "rewrite": {
+      "scenario": "m2-9-scoped-token",
+      "citation": "docs/units/M2-9-scenarios.md#scoped-token-revocation, two stock Oracle matches with 200, empty 204 and exact revoked 401",
+      "result": "green",
+      "kind": "differential"
+    }
+  },
   "http.operation.reads.history": {
     "candidate": {
       "scenario": "m1-9-http-task-core",
