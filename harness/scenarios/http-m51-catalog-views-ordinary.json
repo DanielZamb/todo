@@ -472,6 +472,7 @@
     {
       "id": "catalog",
       "surface": "http",
+      "capture": ["/body/stamp"],
       "input": {
         "kind": "request",
         "method": "GET",
@@ -519,10 +520,6 @@
         {
           "path": "/body/day",
           "value": "2026-06-01"
-        },
-        {
-          "path": "/body/stamp",
-          "value": "173f94c6b17886fcf7755bf94ba804375d6eeddb7dea97d5eb0d1a8609b0bb2f"
         },
         {
           "path": "/body/now",
