@@ -2,26 +2,26 @@ import { Schema } from "effect";
 import type { Candidate15Session } from "../candidate15-session.ts";
 import type { ScenarioDriver } from "../scenario-runner.ts";
 import {
-  contentType,
-  findResponse,
   findRoute,
   isJsonMedia,
   loadOpenApi,
+  matchResponse,
   observedContractHeaders,
   openApiPath,
   requestPath,
+  validateResponseHeaders,
 } from "./document.ts";
 import { readHttpInput } from "./request.ts";
 import { validateSchema } from "./schema.ts";
 
-type HttpSession = Pick<Candidate15Session, "request">;
+export type HttpSession = Pick<Candidate15Session, "request">;
 const decodeJson = Schema.decodeUnknownSync(Schema.Json);
 const documents = new WeakMap<
   HttpSession,
   Promise<Awaited<ReturnType<typeof loadOpenApi>>>
 >();
 
-function servedDocument(session: HttpSession, signal: AbortSignal) {
+export function servedDocument(session: HttpSession, signal: AbortSignal) {
   const cached = documents.get(session);
   if (cached) return cached;
   const pending = session
@@ -102,34 +102,15 @@ export const httpDriver: ScenarioDriver<HttpSession> = async ({
   });
   const context = `${request}${pathname === route.template ? "" : ` (${route.template})`} HTTP ${response.status}`;
   try {
-    const plan = findResponse(operation, response.status);
-    if (!plan) throw new Error("/status: response status is undeclared");
-    const type = contentType(response);
-    const schema = type === null ? undefined : plan.content.get(type);
-    if (plan.content.size > 0 ? !schema : type !== null)
-      throw new Error(
-        `/contentType: expected ${[...plan.content.keys()].join(" or ") || "no content type"}`,
-      );
+    const { plan, type, schema } = matchResponse(operation, response);
     if (schema === "stream")
       throw new Error("/contentType: use the SSE Driver");
     const body = await responseBody(response, type);
     if (schema) validateSchema(schema, body, "/body");
-    const headers = [];
-    for (const [name, declaration] of plan.headers) {
-      const value = response.headers.get(name);
-      const pointer = `/headers/${name.replaceAll("~", "~0")}`;
-      if (value === null) {
-        if (declaration.required)
-          throw new Error(`${pointer}: required response header is missing`);
-      } else {
-        validateSchema(declaration.schema, value, pointer);
-        headers.push([name, value] as const);
-      }
-    }
     return {
       status: response.status,
       contentType: type,
-      headers: Object.fromEntries(headers),
+      headers: validateResponseHeaders(plan, response),
       body,
     };
   } catch (cause) {

@@ -8,7 +8,7 @@ import {
 
 export const fields = Schema.Record(Schema.String, Schema.Unknown);
 export const schemaNode = Schema.Union([fields, Schema.Boolean]);
-type SchemaNode = typeof schemaNode.Type;
+export type SchemaNode = typeof schemaNode.Type;
 
 const scalar = Schema.Union([
   Schema.String,

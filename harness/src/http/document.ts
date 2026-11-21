@@ -1,6 +1,11 @@
 import { createHash } from "node:crypto";
 import { Schema } from "effect";
-import { fields, schemaCompiler, schemaNode } from "./schema.ts";
+import {
+  fields,
+  schemaCompiler,
+  schemaNode,
+  validateSchema,
+} from "./schema.ts";
 
 export const openApiPath = "/openapi.json";
 export const methods = [
@@ -26,7 +31,13 @@ const response = Schema.Struct({
   description: nonEmpty,
   headers: Schema.optional(Schema.Record(Schema.String, header)),
   content: Schema.optional(
-    Schema.Record(Schema.String, Schema.Struct({ schema: schemaNode })),
+    Schema.Record(
+      Schema.String,
+      Schema.Struct({
+        schema: schemaNode,
+        "x-effect-stream": Schema.optional(fields),
+      }),
+    ),
   ),
 });
 const operation = Schema.Struct({
@@ -66,6 +77,7 @@ type ResponsePlan = {
     }
   >;
   content: ReadonlyMap<string, Schema.Top | "stream">;
+  stream?: NonNullable<typeof response.Type.content>[string];
 };
 type Route = {
   template: string;
@@ -73,7 +85,7 @@ type Route = {
   operations: ReadonlyMap<Method, ReadonlyMap<string, ResponsePlan>>;
 };
 
-export function contentType(response: Response) {
+export function contentType(response: Pick<Response, "headers">) {
   return (
     response.headers
       .get("content-type")
@@ -137,7 +149,8 @@ export async function loadOpenApi(response: Response) {
       JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)),
     );
     const api = readDocument(value);
-    const compile = schemaCompiler(api.components?.schemas ?? {});
+    const components = api.components?.schemas ?? {};
+    const compile = schemaCompiler(components);
     const catalog: string[] = [];
     const routes = new Map<string, Route>();
     const patterns = new Set<string>();
@@ -213,7 +226,8 @@ export async function loadOpenApi(response: Response) {
                 schema: compile(entry.schema),
               });
             }
-            return { content, headers };
+            const stream = reply.content?.["text/event-stream"];
+            return { content, headers, ...(stream && { stream }) };
           });
           responses.set(status, plan);
         }
@@ -229,6 +243,8 @@ export async function loadOpenApi(response: Response) {
       contentType: type,
       headers: observedContractHeaders(response),
       routes,
+      components,
+      compile,
       catalog: catalog.sort(),
       sha256: createHash("sha256").update(new Uint8Array(bytes)).digest("hex"),
     };
@@ -275,4 +291,38 @@ export function findResponse(
     responses.get(`${Math.trunc(status / 100)}XX`) ??
     responses.get("default")
   );
+}
+
+export function matchResponse(
+  responses: ReadonlyMap<string, ResponsePlan>,
+  response: Pick<Response, "status" | "headers">,
+) {
+  const plan = findResponse(responses, response.status);
+  if (!plan) throw new Error("/status: response status is undeclared");
+  const type = contentType(response);
+  const schema = type === null ? undefined : plan.content.get(type);
+  if (plan.content.size > 0 ? !schema : type !== null)
+    throw new Error(
+      `/contentType: expected ${[...plan.content.keys()].join(" or ") || "no content type"}`,
+    );
+  return { plan, type, schema };
+}
+
+export function validateResponseHeaders(
+  plan: ResponsePlan,
+  response: Pick<Response, "headers">,
+) {
+  const headers = new Map<string, string>();
+  for (const [name, declaration] of plan.headers) {
+    const value = response.headers.get(name);
+    const pointer = `/headers/${name.replaceAll("~", "~0")}`;
+    if (value === null) {
+      if (declaration.required)
+        throw new Error(`${pointer}: required response header is missing`);
+    } else {
+      validateSchema(declaration.schema, value, pointer);
+      headers.set(name, value);
+    }
+  }
+  return Object.fromEntries(headers);
 }

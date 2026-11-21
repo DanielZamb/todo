@@ -11,7 +11,7 @@ A Scenario is a JSON file. Its `id` identifies it in the Ledger. Keep that id st
 | `steps[].id` | Step id used in results, normalization entries, and bindings. |
 | `steps[].surface` | `http`, `cli`, `sse`, or `electron`. |
 | `steps[].input` | JSON value passed to the registered Driver for the surface. The Driver owns the input contract. |
-| `steps[].expect` | Array of literal checks. Each check has a `path` and a JSON `value`. Use `[]` to collect an observation without a literal check. |
+| `steps[].expect` | Exact checks on the observation. Each check has a `path`, a JSON `value`, and optional `bindings` that fill null slots in that value. Use `[]` to collect an observation without a check. |
 | `steps[].bindings` | Optional array of earlier observations to use as this step's input values. |
 | `normalize` | Array of exact normalization entries for the Oracle. Each entry has a `step` id and a `path` in that step's observation. Use `[]` when every path is significant. |
 
@@ -24,6 +24,23 @@ To reuse a generated value, put `null` at the destination in `input` and add a b
 ```
 
 Each binding fills one slot with one scalar from a completed step in the same run. A missing or compound source fails the consuming step before its Driver runs.
+
+To compare an object with values returned earlier in the same run, put
+`bindings` on the expectation. Each `valuePath` points to a null slot
+relative to the expectation's `value`. The outer `path` still points into
+the current observation. The runner resolves the bindings before it calls
+the Driver and then compares the whole expected value.
+
+```json
+{
+  "path": "/frame",
+  "value": { "event": "reload", "data": { "generation": null, "seq": null } },
+  "bindings": [
+    { "valuePath": "/data/generation", "step": "restore", "path": "/body/generation" },
+    { "valuePath": "/data/seq", "step": "restore", "path": "/body/operation_position/seq" }
+  ]
+}
+```
 
 ## Run a Scenario
 
@@ -183,3 +200,86 @@ An ordinary step selects the operation by method and path template, then validat
 ## Capability Ledger
 
 Use the [candidate 15 Capability Ledger](ledger/README.md) to inspect planned Scenarios, policy, and recorded proof. It includes the pinned source audit and the compiled discovery command.
+
+## SSE Driver
+
+Register `sseDriver()` as `drivers: { http: httpDriver, sse: sseDriver() }` and
+supply an owned session with `request` and `openSse`. Open the raw change stream at
+`/profiles/{profile}/events`. A name identifies each open stream within that
+Scenario, so an HTTP write can run between two SSE reads. Each read waits for
+one observation. Close the stream before reusing its name. Session teardown
+also closes any streams left open.
+
+```json
+{
+  "id": "resume",
+  "surface": "sse",
+  "input": {
+    "kind": "open",
+    "stream": "changes",
+    "segments": ["profiles", null, "events"],
+    "bearer": null,
+    "headers": { "last-event-id": null, "x-todo-generation": null }
+  },
+  "bindings": [
+    { "inputPath": "/segments/1", "step": "profiles", "path": "/body/0/id" },
+    { "inputPath": "/bearer", "step": "sign-in", "path": "/body/credential" },
+    { "inputPath": "/headers/last-event-id", "step": "last-operation", "path": "/frame/id" },
+    { "inputPath": "/headers/x-todo-generation", "step": "reload", "path": "/frame/data/generation" }
+  ],
+  "expect": [
+    { "path": "/kind", "value": "stream" },
+    { "path": "/status", "value": 200 },
+    { "path": "/headers/cache-control", "value": "no-store" }
+  ]
+}
+```
+
+Use either an origin-relative `path` or unencoded `segments`. The Driver
+encodes each segment and builds the Authorization header from a raw
+`bearer`, just as the HTTP Driver does. The replay headers carry the
+observed decimal id and Generation verbatim.
+
+| Step | Observation |
+| --- | --- |
+| `open` | `{ kind: "stream", status, headers }` after a successful SSE handshake. A non-200 response yields `{ kind: "response", status, headers, body }` with bounded JSON or text. |
+| `{ "kind": "read", "stream": "changes" }` | `{ kind: "frame", frame: { event, id?, data }, lastEventId }` or `{ kind: "end" }` after clean EOF. The frame contains its own id only if the event authored one. The remembered id is separate. |
+| `{ "kind": "close", "stream": "changes" }` | `{ kind: "closed" }` after teardown. |
+
+The Scenario result carries the received `content-type`, `cache-control`
+and `x-todo-contract-major` when present. Candidate 15 leaves the contract
+major out. The rewrite contract requires the literal string `"1"` on all
+responses. Assert it at `/headers/x-todo-contract-major` when running a
+build that supplies it.
+
+The Drivers share one served `GET /openapi.json` per session. The SSE
+Driver checks the declared status, media, headers and HTTP refusal body.
+It validates each raw event envelope and decoded `contentSchema` where
+the publication supplies one. The `x-effect-stream` declaration names
+the terminal frame and its `causeSchema`. Read again after a valid
+terminal frame to observe a clean end. A malformed frame, an undeclared
+event or a schema mismatch fails the read, even with an empty `expect`.
+
+Use literal checks for ready, order, replay positions and payload values.
+Candidate 15 publishes the ready and reload envelopes with JSON string
+data and omits the nested payload schemas. Its Scenarios check
+`ready` with null data and compare the reload payload with that run's
+Restore receipt. Clean EOF discards an unfinished event.
+
+The default deadline is 20 seconds for the whole connection.
+`timeoutMs` accepts 1 through 60,000. The 1 MiB default
+`maxBufferedBytes` applies to each unfinished frame and each non-200
+body. Set it between 1 byte and 16 MiB. The frame limit counts every
+received byte, including both bytes of a CRLF pair and the blank
+delimiter. At the end of a chunk the parser waits for the next byte
+or EOF to distinguish a standalone CR from CRLF.
+
+Use `sseDriver((stream, evidence) => ...)` to retain the handshake,
+received body chunks in base64, process status and elapsed time in
+ignored scratch. Chunk boundaries and times describe what the
+supervisor saw on its pipe. They can vary across runs. The
+`remaining` process count covers live members. `unreaped` reports
+zombies separately. Only save fixture evidence that is safe to retain.
+
+See the [raw-stream Scenario](fixtures/m1-6/raw-events.json) and
+[M1-6 proof](../docs/units/M1-6.md).
