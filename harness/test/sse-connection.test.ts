@@ -36,6 +36,86 @@ function stopped(owner: Fixture) {
   );
 }
 
+it.each([
+  {
+    step: "open",
+    witness: "missing-cache-control",
+    message:
+      "GET /profiles/fixture/events?case=missing-cache-control HTTP 200: /headers/cache-control: required response header is missing",
+  },
+  {
+    step: "read",
+    witness: "operation-missing-event",
+    message: "/frame/data/event does not satisfy served schema",
+  },
+] as const)(
+  "keeps the SSE $step failure with a receiver-dependent close",
+  async ({ step, witness, message }) =>
+    withFixture(async (owner) => {
+      let closes = 0;
+      const session: SseSession = {
+        request: owner.request,
+        async openSse(path, options) {
+          const opened = await owner.open(path, options);
+          if (opened.kind !== "stream")
+            throw new Error("Expected fixture stream");
+          const stream = {
+            raw: opened.stream,
+            read() {
+              return this.raw.read();
+            },
+            close() {
+              const closed = this.raw.close();
+              closes++;
+              return closed;
+            },
+          };
+          return { ...opened, stream };
+        },
+      };
+      const result = await runScenario(
+        {
+          id: `sse-receiver-${step}`,
+          normalize: [],
+          steps: [
+            {
+              id: "open",
+              surface: "sse",
+              input: {
+                kind: "open",
+                stream: "events",
+                path: `/profiles/fixture/events?case=${witness}`,
+              },
+              expect: [],
+            },
+            ...(step === "read"
+              ? [
+                  {
+                    id: "read",
+                    surface: "sse",
+                    input: { kind: "read", stream: "events" },
+                    expect: [],
+                  },
+                ]
+              : []),
+          ],
+        },
+        {
+          drivers: { sse: sseDriver() },
+          signal: owner.signal,
+          withSession: (use) => use(session),
+        },
+      );
+      expect(result).toMatchObject({
+        kind: "failed",
+        failure: { kind: "driver", step, surface: "sse", message },
+      });
+      expect(closes).toBe(1);
+      stopped(owner);
+    }),
+  15_000,
+);
+
 it(
   "observes terminal frame and clean EOF with raw bytes and headers kept as evidence",
   async () =>

@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process";
 import { appendFileSync, existsSync } from "node:fs";
 import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
@@ -276,5 +277,3 @@ export async function withFixture<A>(
   }
   return result;
 }
-
-import { spawnSync } from "node:child_process";

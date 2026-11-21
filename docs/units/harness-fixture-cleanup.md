@@ -103,3 +103,16 @@ The highest-impact finding was the hidden application verdict after a cleanup fa
 The stock CLI SHA-256 was `fafbc982c21958bab1cb9f0585c8f2a9527ed24890f934c16f4c07d45041789a`, server `64c9bfbe506e1318324047144aec71e12230fe2bda2e291cd56c3bc749d31d64`, and SQLite sidecar `30f339f1b3d751830fb5dc9c56bbf0961e32ae0e3770d32c28ad9367f5bde4ff`. Logs, native command arguments, PIDs, PGIDs, safe stderr and case receipts are in `.scratch/harness-fixture-cleanup/`. The detached CLI listener workers do not pipe stderr. The CLI process and stock server status and safe stderr are recorded.
 
 The final locked `/usr/bin/lockf -k /tmp/todo-rewrite-check.lock pnpm check` exited 0 and passed all 218 harness tests in 26 files. Its compiled stock proofs are recorded separately above. The worker's last run was the cleanup census in `final-audit.log`. It exited 0 after checking 979 recorded groups and 304 recorded listener PIDs. The process census exited 0 with no matching members. The listener census exited 1 with empty stdout and stderr. All 245 recorded scratch roots were absent, including the batch root removed with `scripts/remove-scratch.sh`. The stock binaries and closed Bun temporaries were removed after `lsof` found no holder. The closing batch guard exited 0 at 46.4 GiB. The committed clean-clone and independent replay await L2.
+
+## SSE method receiver review fix
+
+L2 reproduced a second defect on `ea4c53bb663994c92c2ea21ddc80e0a5c936d0da`. The public stream wrapper used `this.raw` in its `read` and `close` methods. The ordinary native replay passed 20 cases. The wrapped replay exited 1 on the missing committed event because the cleanup callback lost the receiver. The read-only `p2-sse-receiver-before.log` had SHA-256 `77a2ca726062f28971ce4310e8e4b7ed32c7efb8e04c6e706f495cb8b34776c9`.
+
+The public regressions used that wrapper around a real §5 fixture stream. The open case sent HTTP 200 without the required `cache-control` header. The read case sent a committed operation without its required event. On the parent code both tests failed with the same `this.raw` teardown exception, exit 1. The Driver now invokes each method through a closure on its own stream. The focused batch exited 0 with both original Driver refusals, one close call per stream and zero remaining or unreaped client members.
+
+| Removed rule | Mutated source SHA-256 | Test exit and outcome |
+| --- | --- | --- |
+| Preserve the receiver on handshake failure | `20aec8a80da3a23e43e7c0128c69b979d29f2b4006a50ce73824d269f8eec10a` | 1, open failed with `this.raw` and read passed |
+| Preserve the receiver on read failure | `e1d8917ca92564223b206505ecd0572270b9d1a015e4b68e94bab1736baaec2b` | 1, read failed with `this.raw` and open passed |
+
+The review finding closed in one round. Capture and logic proof cover both failures, and the public Driver exercised both on actual sandboxed processes. The mutant collector exited 0, and the locked check exited 0 with 220 passing harness tests in 26 files. The final audit exited 0 with 178 recorded groups, 50 recorded listener PIDs and 44 recorded scratch roots checked. It found zero remaining members, listeners or roots. The batch guard exited 0 at 45.9 GiB. This batch's separate receipts use the `receiver-` prefix in `.scratch/harness-fixture-cleanup/`. The committed clean clone and independent replay await L2.

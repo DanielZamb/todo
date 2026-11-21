@@ -92,7 +92,7 @@ const server = createServer((request, reply) => {
 
   reply.writeHead(200, {
     "content-type": "text/event-stream",
-    "cache-control": "no-store",
+    ...(path !== "/missing-cache-control" && { "cache-control": "no-store" }),
   });
   if (path === "/clean") {
     reply.end(`${ready}${terminal}event: partial\ndata: 999\n`);

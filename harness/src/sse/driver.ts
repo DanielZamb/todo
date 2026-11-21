@@ -125,7 +125,7 @@ export function sseDriver(
           { cause },
         );
         if (result.kind === "stream")
-          return failAfterCleanup(error, result.stream.close);
+          return failAfterCleanup(error, () => result.stream.close());
         throw error;
       }
     }
@@ -140,7 +140,7 @@ export function sseDriver(
       } catch (cause) {
         streams.delete(step.stream);
         if (cause instanceof OperationCleanupFailure) throw cause;
-        return failAfterCleanup(cause, stream.connection.close);
+        return failAfterCleanup(cause, () => stream.connection.close());
       }
     }
     await stream.connection.close();
