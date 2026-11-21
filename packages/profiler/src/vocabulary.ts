@@ -125,6 +125,7 @@ export const DiagnosticRouteOperation = Schema.Literals([
   "reads.tags",
   "reads.catalog",
   "reads.view",
+  "reads.quickAdd",
   "history",
   "graph",
   "search",

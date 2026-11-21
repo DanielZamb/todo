@@ -80,6 +80,10 @@ const operationInventory = {
     "reads.view",
     "200,400,401,403,404,500",
   ],
+  "POST /profiles/{profile}/quick-add/parse": [
+    "reads.quickAdd",
+    "200,400,401,403,404,422,500",
+  ],
   "GET /profiles/{profile}/events": [
     "changes.stream",
     "200,400,401,403,404,500",
@@ -98,23 +102,18 @@ const operations = Object.entries(document.paths).flatMap(([path, methods]) =>
 
 it("pins the published OpenAPI bytes and contract ID", () => {
   const generated = `${JSON.stringify(OpenApi.fromApi(TodoApi), null, 2)}\n`;
-  expect(Buffer.byteLength(generated)).toBe(1_444_408);
+  expect(Buffer.byteLength(generated)).toBe(1_456_098);
   expect(createHash("sha256").update(generated).digest("hex")).toBe(
-    "a0f07a4959f1b2d9a68d0a3e58db16de395191b8ebe5f3d8df337b0797f3e005",
+    "e4970299b5bc2fe8d542ccfb69ac94ee25816a368ba9cbfebbe296253c631e20",
   );
   expect(CONTRACT_ID).toBe(
-    "89b67d45a36c66d241270dd6086e76073ac2c6f08971dc99b7040c54dfff92ce",
+    "57f8acea7191a61a5297644ae05a784551b594bf28cbeba552d26e9aa65d083d",
   );
 });
 
-it("preserves the bytes of the twenty preceding operations and their shared components", () => {
-  const {
-    "/profiles/{profile}/tasks/{task}/dependencies": _depend,
-    "/profiles/{profile}/tasks/{task}/dependencies/remove": _undepend,
-    "/profiles/{profile}/dependencies/batch": _batchDepend,
-    "/profiles/{profile}/tasks/{task}/graph": _graph,
-    ...paths
-  } = document.paths;
+it("preserves the definitions of the 24 preceding operations and their shared components", () => {
+  const { "/profiles/{profile}/quick-add/parse": _quickAdd, ...paths } =
+    document.paths;
   const sorted = (record: Record<string, unknown>) =>
     Object.entries(record).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
   const definitions = JSON.stringify([
@@ -122,7 +121,7 @@ it("preserves the bytes of the twenty preceding operations and their shared comp
     sorted(document.components.schemas),
   ]);
   expect(createHash("sha256").update(definitions).digest("hex")).toBe(
-    "05089876607fda1b99679ef85334dfb3f929520e4b79c7c351e57ab4c9a25c8f",
+    "5baa3f0a5cd45361568230a7e3098b17348ab5f748dbf243a32114d147254f83",
   );
 });
 

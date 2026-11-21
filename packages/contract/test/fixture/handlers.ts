@@ -275,6 +275,19 @@ export const fixtureHandlers = (fingerprint: string = CONTRACT_ID) =>
             groups: [],
           }),
         )
+        .handle("quickAdd", ({ params, payload }) =>
+          withProfile(
+            params.profile,
+            Effect.succeed({
+              title: payload.text,
+              due_at: null,
+              scheduled_at: null,
+              priority: "P3",
+              tags: [],
+              project: null,
+            }),
+          ),
+        )
         .handle("history", ({ params }) =>
           withProfile(
             params.profile,
