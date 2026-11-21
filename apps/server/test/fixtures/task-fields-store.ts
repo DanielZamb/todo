@@ -3,6 +3,7 @@ import {
   CreateConflict,
   DependencyRejected,
   InvalidTaskInput,
+  OperationPosition,
   OpLogEntry,
   TaskConflict,
   TaskWrite,
@@ -171,6 +172,7 @@ export function caller(store: Store, profile = work) {
         profile,
         actor: "fixture",
         generation: 1,
+        includeOperationPosition: true,
         observe,
       },
       () => {
@@ -198,7 +200,9 @@ export function committed(result: TaskWriteResult) {
 
 export function reply(result: TaskWriteResult) {
   if (result.kind === "Committed" || result.kind === "Preview") {
-    const { kind: _kind, seq, task, ...report } = result;
+    const positioned =
+      "position" in result ? result : { ...result, position: undefined };
+    const { kind: _kind, seq: _seq, task, position, ...report } = positioned;
     const { wake: _wake, ...details } =
       "wake" in report ? report : { ...report, wake: undefined };
     return Schema.decodeUnknownSync(
@@ -207,7 +211,12 @@ export function reply(result: TaskWriteResult) {
     )({
       ...task,
       ...details,
-      ...(seq === null ? {} : { operation_position: { generation: "1", seq } }),
+      ...(result.kind === "Committed"
+        ? {
+            operation_position:
+              Schema.decodeUnknownSync(OperationPosition)(position),
+          }
+        : {}),
     });
   }
   if (result.kind === "Conflict")

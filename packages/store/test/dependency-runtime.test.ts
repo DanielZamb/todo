@@ -762,7 +762,7 @@ describe.skipIf(!binary || !profile)("packaged Dependency Append", () => {
       },
       schema: {
         identity: { application_id: 1414480975 },
-        version: { user_version: 5 },
+        version: { user_version: 6 },
         profiles: [{ id: "personal" }, { id: "work" }],
         mode: { journal_mode: "wal" },
         indexes: [

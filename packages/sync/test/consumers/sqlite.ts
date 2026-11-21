@@ -7,6 +7,7 @@ import {
   loadPackagedEngine,
   openStore,
   readProjects,
+  readPublicPosition,
   readTags,
   type Store,
 } from "@todo/store";
@@ -96,17 +97,20 @@ async function run() {
     zoneRollover: newZone,
   });
 
-  await useStore(() => undefined);
+  const start = await useStore(
+    (store) => store.readCut((lease) => readPublicPosition(lease)).value,
+  );
   seedProfiles(path);
   await useStore(writeHistory);
   const history = await useStore((store) =>
-    store.readCut((lease) =>
-      lease
+    store.readCut((lease) => ({
+      through: readPublicPosition(lease),
+      entries: lease
         .all(
           "SELECT seq, actor, profile, from_version, to_version, outcome, reason, event FROM op_log ORDER BY seq",
         )
         .map((row) => decodeEntry(decodeEntryRow(row))),
-    ),
+    })),
   );
 
   const patches = new Map<number, Patch>();
@@ -114,15 +118,15 @@ async function run() {
   let previous: ProfileCut = cut();
   let position: CutPosition = {
     cursor: cursor("scratch-0"),
-    through: { generation: "1", seq: 0 },
+    through: start,
   };
   let observed = keyedProjection(deriveProfile(previous));
-  for (const entry of history.value) {
+  for (const entry of history.value.entries) {
     const stepped = advanceProfile({
       cut: previous,
       position,
       entry,
-      generation: String(history.marker.generation),
+      generation: history.value.through.generation,
       cursor: cursor(`scratch-${entry.seq}`),
     });
     const replayed = measured("replay", () => replayOperation(previous, entry));
@@ -179,7 +183,7 @@ async function run() {
   const full = deriveProfile(read.value);
   assert.deepEqual(history.marker, { generation: 1, seq: 11 });
   assert.deepEqual(read.marker, history.marker);
-  assert.deepEqual(position.through, { generation: "1", seq: 11 });
+  assert.deepEqual(position.through, { generation: "initial", seq: 11 });
   assert.deepEqual(observed, keyedProjection(full));
   assert.deepEqual(
     keyedProjection(deriveProfile(previous)),

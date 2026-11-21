@@ -1,0 +1,93 @@
+import { inputLimits, ProfileId } from "@todo/domain";
+import { Schema } from "effect";
+import { type Store, withWriter } from "../sqlite/store.ts";
+import { authChanged, authRejected } from "./audit.ts";
+import { instant } from "./model.ts";
+import { ownerHash } from "./sign-in.ts";
+
+export interface InitializeInput {
+  readonly profile: string;
+  readonly passphrase?: string;
+}
+
+export type InitializeResult =
+  | { readonly kind: "initialized" }
+  | {
+      readonly kind: "refused";
+      readonly code: "invalid_passphrase" | "owner_exists";
+    }
+  | {
+      readonly kind: "refused";
+      readonly code: "invalid_profile";
+      readonly reason: "empty" | "too_long";
+    };
+
+const profileId = Schema.decodeUnknownSync(ProfileId);
+
+export async function initializeOwnerAndProfile(
+  store: Store,
+  { profile, passphrase }: InitializeInput,
+  now: () => number = Date.now,
+): Promise<InitializeResult> {
+  if (passphrase !== undefined) {
+    const attempt = () =>
+      ({
+        action: "setupOwner",
+        actor: "anonymous",
+        profile: null,
+        time: now(),
+      }) as const;
+    if (passphrase.length < 12 || passphrase.length > inputLimits.passphrase) {
+      withWriter(store, (writer) =>
+        authRejected(writer, attempt(), "invalid_request"),
+      );
+      return { kind: "refused", code: "invalid_passphrase" };
+    }
+    if (store.readCut(ownerHash).value !== null) {
+      withWriter(store, (writer) =>
+        authRejected(writer, attempt(), "owner_exists"),
+      );
+      return { kind: "refused", code: "owner_exists" };
+    }
+    const hash = await Bun.password.hash(passphrase, {
+      algorithm: "argon2id",
+      memoryCost: 65536,
+      timeCost: 3,
+    });
+    const exists = withWriter(store, (writer) => {
+      const record = attempt();
+      if (ownerHash(writer) !== null) {
+        authRejected(writer, record, "owner_exists");
+        return true;
+      }
+      writer.run("INSERT INTO owner VALUES (1, ?)", hash);
+      authChanged(writer, { ...record, actor: "owner" });
+      return false;
+    });
+    if (exists) return { kind: "refused", code: "owner_exists" };
+  }
+
+  return withWriter(store, (writer): InitializeResult => {
+    const [existing] = writer.all(
+      "SELECT id FROM profiles WHERE name = ? OR id = ? ORDER BY id LIMIT 1",
+      profile,
+      profile,
+    );
+    if (existing !== undefined) return { kind: "initialized" };
+    if (profile.length === 0 || profile.length > inputLimits.name)
+      return {
+        kind: "refused",
+        code: "invalid_profile",
+        reason: profile.length === 0 ? "empty" : "too_long",
+      };
+    const time = instant(now());
+    writer.run(
+      "INSERT INTO profiles(id, name, created_at, updated_at) VALUES (?, ?, ?, ?)",
+      profileId(profile),
+      profile,
+      time,
+      time,
+    );
+    return { kind: "initialized" };
+  });
+}

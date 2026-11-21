@@ -6,6 +6,9 @@ export {
   VersionChange,
 } from "./dependencies.ts";
 export {
+  AuthAction,
+  AuthAttemptRejected,
+  AuthChanged,
   CommittedOperation,
   OpLogEntry,
   RejectedOperation,

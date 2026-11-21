@@ -110,7 +110,7 @@ it("projects only the selected Profile's visible facts and their surviving edges
     Schema.decodeUnknownSync(Bootstrap)({
       kind: "bootstrap",
       cursor: "test",
-      through: { generation: "1", seq: 0 },
+      through: { generation: "initial", seq: 0 },
       ...result,
     }),
   ).toMatchObject(result);
