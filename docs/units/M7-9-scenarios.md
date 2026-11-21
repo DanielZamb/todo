@@ -71,6 +71,40 @@ witness specification covers only the actual DELETE 409 at `/body/latest`.
 | Sensitivity | Nine altered results failed. They covered the second Create sequence, invalid UTC, both refusal timestamps, extra or missing received keys, stored witness size, credential expiry and an incorrect latest Version. |
 | Classifier | The previous classifier rejected the 422 instant. The new tests and missing-target regression suite passed 29 cases. All 17 source-rule removals exited 1 at their named assertions. The collector exited 0. The private `m79-delete-mutants.log` records each source digest and exit. |
 
-This review shows classifier logic and candidate wire evidence. PLATFORM
-owns the original pre-fix run and the two fixed stock runs. Ledger credit
-requires reviewing those receipts. No product Span, Budget or domain file changed.
+### Class 2 stock evidence
+
+Candidate 15 passed all nine steps against the original rewrite build
+`1d062beeca214f9efff572b678cdcb9817af6a89`. The rewrite reached the first
+reopened History read, step seven. The two rejected rows recorded the input
+command where candidate 15 recorded the attempted event. The Oracle kept the
+original comparison as incomplete.
+
+On rewrite `4f229843ce39e570ab8f71000d81b63685557a5f`, both stock pairs
+passed all nine steps on each build. Each comparison reported 21 ruled
+witnesses, 10 captures, 80 bindings and zero unexplained differences.
+The independent audit checked all 98 archive entries and decoded 52 wire
+responses, including all 36 responses from the fixed pairs. The six
+databases, writer identities and blocker ids were distinct. Each database
+reopened on a second listener. All 136 process-group receipts were empty.
+
+| Artifact or result | SHA-256 |
+| --- | --- |
+| Original comparison | `0e666b75cea0a5a366b03708be0a40a427a20c80360d53adb66c75defc2097ee` |
+| First fixed comparison | `04a42ecb3baddc8acf62304d699745f1f5c94d411ea750084696cba682a96676` |
+| Second fixed comparison | `8e05815edd31dd4de6106fa7dff0f7a68b901fa4bdcd5b64044697b42dee8a64` |
+| Fixed CLI | `58b108395d253f81b3e5925fb913d3bdf1e173d9569583564ce144055b97f457` |
+| Fixed server | `ee68eae234d91468c0b10bd4dfbe719f5ded8748f7214ee01b10e53c7732d02c` |
+| Engine | `30f339f1b3d751830fb5dc9c56bbf0961e32ae0e3770d32c28ad9367f5bde4ff` |
+| Private archive manifest, `M7-9/refused-delete-stock-4f229843/SHA256SUMS` | `6fd4cf2ca4c9f94365882f1d8aa67aad08def5440c6afc0371db48dc5c8e8d37` |
+
+Two HTTP Ledger rows receive canonical credit from this Scenario.
+
+| Row | Disposition | Stock observation |
+| --- | --- | --- |
+| `http.version-intent` | parity | Approving Dependency removal with stale `from_version=1` returned 409, exit code 4 and exit meaning `Conflict`. Both History reads showed the rejected Version 1 attempt with `to_version: null`. |
+| `http.task-version.tasks-delete.409.latest` | approved difference | Both 409s identified the authorized blocker at the earlier Edit time. Candidate 15 returned `entity_version: 1` and `row_version: 2`. The rewrite returned `version: 2` as its only Version field. |
+
+The two refusals provide partial evidence for general Delete and History.
+Successful Delete, Purge redaction and the remaining response classes for the
+contract-major header retain their own acceptance cases. The proof covers
+stock API use and Oracle logic. Visual capture and owner product use remain open.

@@ -365,6 +365,18 @@
       "citation": "docs/units/M1-9.md#http-and-stream, delete at Version 6 with entity_version 1 and refreshable row_version"
     }
   },
+  "http.task-version.tasks-delete.409.latest": {
+    "candidate": {
+      "scenario": "m7-9-refused-delete",
+      "citation": "docs/units/M7-9-scenarios.md#class-2-stock-evidence, delete-stale 409 /body/latest, candidate entity_version 1 and row_version 2, rewrite version 2; both identify the authorized Task at its unchanged Edit time"
+    },
+    "rewrite": {
+      "scenario": "m7-9-refused-delete",
+      "citation": "docs/units/M7-9-scenarios.md#class-2-stock-evidence, delete-stale 409 /body/latest, candidate entity_version 1 and row_version 2, rewrite version 2; both identify the authorized Task at its unchanged Edit time",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
   "http.task-version.tasks-edit.200.body": {
     "candidate": {
       "scenario": "m2-9-task-core",
@@ -409,8 +421,14 @@
   },
   "http.version-intent": {
     "candidate": {
-      "scenario": "m1-9-http-task-core",
-      "citation": "docs/units/M1-9.md#http-and-stream, edit and stale-edit, from_version 1 commits once and returns latest with HTTP 409 and exit_code 4 on retry"
+      "scenario": "m7-9-refused-delete",
+      "citation": "docs/units/M7-9-scenarios.md#class-2-stock-evidence, delete-stale submits from_version 1 against Version 2, receives HTTP 409 with exit_code 4 and exit_meaning Conflict, and both reopened History reads retain the rejected attempted Version with to_version null"
+    },
+    "rewrite": {
+      "scenario": "m7-9-refused-delete",
+      "citation": "docs/units/M7-9-scenarios.md#class-2-stock-evidence, delete-stale submits from_version 1 against Version 2, receives HTTP 409 with exit_code 4 and exit_meaning Conflict, and both reopened History reads retain the rejected attempted Version with to_version null",
+      "kind": "differential",
+      "result": "green"
     }
   },
   "sse.event.taskcancelled": {
