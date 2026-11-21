@@ -311,7 +311,7 @@ export async function runScenario<Session>(
       }
       for (const path of step.capture ?? []) {
         const value = readPointer(observed, path);
-        const accepts = registeredCapture(step, path);
+        const accepts = registeredCapture(scenario.id, step, path);
         if (
           value === undefined ||
           value === null ||

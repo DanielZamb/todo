@@ -1,0 +1,1402 @@
+{
+  "id": "m7-9-missing-targets",
+  "normalize": [],
+  "steps": [
+    {
+      "id": "credential",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "GET",
+        "segments": ["auth", "tokens"],
+        "bearer": "m79-owner"
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/0/kind",
+          "value": "token"
+        },
+        {
+          "path": "/body/0/profile",
+          "value": "missing-target"
+        },
+        {
+          "path": "/body/0/name",
+          "value": "m79-task-writer"
+        },
+        {
+          "path": "/body/0/scope",
+          "value": "read-write"
+        },
+        {
+          "path": "/body/0/revoked_at",
+          "value": null
+        }
+      ],
+      "capture": ["/body/0/id", "/body/0/created_at", "/body/0/expires_at"]
+    },
+    {
+      "id": "create",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "POST",
+        "segments": ["profiles", "missing-target", "tasks"],
+        "bearer": "m79-task-writer",
+        "json": {
+          "title": "Missing target sequence anchor"
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/title",
+          "value": "Missing target sequence anchor"
+        },
+        {
+          "path": "/body/profile_id",
+          "value": "missing-target"
+        },
+        {
+          "path": "/body/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/operation_position/generation",
+          "value": "initial"
+        }
+      ],
+      "capture": [
+        "/body/id",
+        "/body/created_at",
+        "/body/operation_position/seq"
+      ],
+      "equalsCapture": [
+        {
+          "from": "/body/created_at",
+          "path": "/body/updated_at"
+        }
+      ]
+    },
+    {
+      "id": "show-anchor",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "GET",
+        "segments": ["profiles", "missing-target", "tasks", null],
+        "bearer": "m79-task-writer"
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/title",
+          "value": "Missing target sequence anchor"
+        },
+        {
+          "path": "/body/profile_id",
+          "value": "missing-target"
+        },
+        {
+          "path": "/body/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/updated_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create",
+              "path": "/body/created_at"
+            }
+          ]
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/segments/3",
+          "step": "create",
+          "path": "/body/id"
+        }
+      ]
+    },
+    {
+      "id": "edit",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "PATCH",
+        "segments": [
+          "profiles",
+          "missing-target",
+          "tasks",
+          "08020321-1e05-4dcb-be8c-9b69eb14f051"
+        ],
+        "bearer": "m79-task-writer",
+        "json": {
+          "from_version": 1,
+          "changes": {
+            "title": "Missing Edit private proposal"
+          }
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 404
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body",
+          "value": {
+            "_tag": "NotFound",
+            "message": "Task not found in Profile missing-target (missing-target). Run todo list --profile missing-target --prefix 08020321-1e05-4dcb-be8c-9b69eb14f051 for this Profile, or todo lookup --prefix 08020321-1e05-4dcb-be8c-9b69eb14f051 across Profiles this credential can access. HTTP: GET /profiles/missing-target/tasks?prefix=08020321-1e05-4dcb-be8c-9b69eb14f051 or GET /tasks/lookup?prefix=08020321-1e05-4dcb-be8c-9b69eb14f051. Mutations need the full Task id and an explicit Profile.",
+            "details": {
+              "profile": {
+                "id": "missing-target",
+                "name": "missing-target"
+              },
+              "task_id": "08020321-1e05-4dcb-be8c-9b69eb14f051",
+              "recovery": "Run todo list --profile missing-target --prefix 08020321-1e05-4dcb-be8c-9b69eb14f051 for this Profile, or todo lookup --prefix 08020321-1e05-4dcb-be8c-9b69eb14f051 across Profiles this credential can access. HTTP: GET /profiles/missing-target/tasks?prefix=08020321-1e05-4dcb-be8c-9b69eb14f051 or GET /tasks/lookup?prefix=08020321-1e05-4dcb-be8c-9b69eb14f051. Mutations need the full Task id and an explicit Profile."
+            },
+            "exit_code": 3,
+            "exit_meaning": "not found or auth missing"
+          }
+        }
+      ]
+    },
+    {
+      "id": "delete",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "DELETE",
+        "segments": [
+          "profiles",
+          "missing-target",
+          "tasks",
+          "08020321-1e05-4dcb-be8c-9b69eb14f051"
+        ],
+        "bearer": "m79-task-writer",
+        "query": {
+          "from_version": "1"
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 404
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body",
+          "value": {
+            "_tag": "NotFound",
+            "message": "Task not found in Profile missing-target (missing-target). Run todo list --profile missing-target --prefix 08020321-1e05-4dcb-be8c-9b69eb14f051 for this Profile, or todo lookup --prefix 08020321-1e05-4dcb-be8c-9b69eb14f051 across Profiles this credential can access. HTTP: GET /profiles/missing-target/tasks?prefix=08020321-1e05-4dcb-be8c-9b69eb14f051 or GET /tasks/lookup?prefix=08020321-1e05-4dcb-be8c-9b69eb14f051. Mutations need the full Task id and an explicit Profile.",
+            "details": {
+              "profile": {
+                "id": "missing-target",
+                "name": "missing-target"
+              },
+              "task_id": "08020321-1e05-4dcb-be8c-9b69eb14f051",
+              "recovery": "Run todo list --profile missing-target --prefix 08020321-1e05-4dcb-be8c-9b69eb14f051 for this Profile, or todo lookup --prefix 08020321-1e05-4dcb-be8c-9b69eb14f051 across Profiles this credential can access. HTTP: GET /profiles/missing-target/tasks?prefix=08020321-1e05-4dcb-be8c-9b69eb14f051 or GET /tasks/lookup?prefix=08020321-1e05-4dcb-be8c-9b69eb14f051. Mutations need the full Task id and an explicit Profile."
+            },
+            "exit_code": 3,
+            "exit_meaning": "not found or auth missing"
+          }
+        }
+      ]
+    },
+    {
+      "id": "complete",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "POST",
+        "segments": [
+          "profiles",
+          "missing-target",
+          "tasks",
+          "08020321-1e05-4dcb-be8c-9b69eb14f051",
+          "transition"
+        ],
+        "bearer": "m79-task-writer",
+        "json": {
+          "from_version": 1,
+          "action": "complete"
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 404
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body",
+          "value": {
+            "_tag": "NotFound",
+            "message": "Task not found in Profile missing-target (missing-target). Run todo list --profile missing-target --prefix 08020321-1e05-4dcb-be8c-9b69eb14f051 for this Profile, or todo lookup --prefix 08020321-1e05-4dcb-be8c-9b69eb14f051 across Profiles this credential can access. HTTP: GET /profiles/missing-target/tasks?prefix=08020321-1e05-4dcb-be8c-9b69eb14f051 or GET /tasks/lookup?prefix=08020321-1e05-4dcb-be8c-9b69eb14f051. Mutations need the full Task id and an explicit Profile.",
+            "details": {
+              "profile": {
+                "id": "missing-target",
+                "name": "missing-target"
+              },
+              "task_id": "08020321-1e05-4dcb-be8c-9b69eb14f051",
+              "recovery": "Run todo list --profile missing-target --prefix 08020321-1e05-4dcb-be8c-9b69eb14f051 for this Profile, or todo lookup --prefix 08020321-1e05-4dcb-be8c-9b69eb14f051 across Profiles this credential can access. HTTP: GET /profiles/missing-target/tasks?prefix=08020321-1e05-4dcb-be8c-9b69eb14f051 or GET /tasks/lookup?prefix=08020321-1e05-4dcb-be8c-9b69eb14f051. Mutations need the full Task id and an explicit Profile."
+            },
+            "exit_code": 3,
+            "exit_meaning": "not found or auth missing"
+          }
+        }
+      ]
+    },
+    {
+      "id": "cancel",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "POST",
+        "segments": [
+          "profiles",
+          "missing-target",
+          "tasks",
+          "08020321-1e05-4dcb-be8c-9b69eb14f051",
+          "transition"
+        ],
+        "bearer": "m79-task-writer",
+        "json": {
+          "from_version": 1,
+          "action": "cancel"
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 404
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body",
+          "value": {
+            "_tag": "NotFound",
+            "message": "Task not found in Profile missing-target (missing-target). Run todo list --profile missing-target --prefix 08020321-1e05-4dcb-be8c-9b69eb14f051 for this Profile, or todo lookup --prefix 08020321-1e05-4dcb-be8c-9b69eb14f051 across Profiles this credential can access. HTTP: GET /profiles/missing-target/tasks?prefix=08020321-1e05-4dcb-be8c-9b69eb14f051 or GET /tasks/lookup?prefix=08020321-1e05-4dcb-be8c-9b69eb14f051. Mutations need the full Task id and an explicit Profile.",
+            "details": {
+              "profile": {
+                "id": "missing-target",
+                "name": "missing-target"
+              },
+              "task_id": "08020321-1e05-4dcb-be8c-9b69eb14f051",
+              "recovery": "Run todo list --profile missing-target --prefix 08020321-1e05-4dcb-be8c-9b69eb14f051 for this Profile, or todo lookup --prefix 08020321-1e05-4dcb-be8c-9b69eb14f051 across Profiles this credential can access. HTTP: GET /profiles/missing-target/tasks?prefix=08020321-1e05-4dcb-be8c-9b69eb14f051 or GET /tasks/lookup?prefix=08020321-1e05-4dcb-be8c-9b69eb14f051. Mutations need the full Task id and an explicit Profile."
+            },
+            "exit_code": 3,
+            "exit_meaning": "not found or auth missing"
+          }
+        }
+      ]
+    },
+    {
+      "id": "reopen",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "POST",
+        "segments": [
+          "profiles",
+          "missing-target",
+          "tasks",
+          "08020321-1e05-4dcb-be8c-9b69eb14f051",
+          "transition"
+        ],
+        "bearer": "m79-task-writer",
+        "json": {
+          "from_version": 1,
+          "action": "reopen"
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 404
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body",
+          "value": {
+            "_tag": "NotFound",
+            "message": "Task not found in Profile missing-target (missing-target). Run todo list --profile missing-target --prefix 08020321-1e05-4dcb-be8c-9b69eb14f051 for this Profile, or todo lookup --prefix 08020321-1e05-4dcb-be8c-9b69eb14f051 across Profiles this credential can access. HTTP: GET /profiles/missing-target/tasks?prefix=08020321-1e05-4dcb-be8c-9b69eb14f051 or GET /tasks/lookup?prefix=08020321-1e05-4dcb-be8c-9b69eb14f051. Mutations need the full Task id and an explicit Profile.",
+            "details": {
+              "profile": {
+                "id": "missing-target",
+                "name": "missing-target"
+              },
+              "task_id": "08020321-1e05-4dcb-be8c-9b69eb14f051",
+              "recovery": "Run todo list --profile missing-target --prefix 08020321-1e05-4dcb-be8c-9b69eb14f051 for this Profile, or todo lookup --prefix 08020321-1e05-4dcb-be8c-9b69eb14f051 across Profiles this credential can access. HTTP: GET /profiles/missing-target/tasks?prefix=08020321-1e05-4dcb-be8c-9b69eb14f051 or GET /tasks/lookup?prefix=08020321-1e05-4dcb-be8c-9b69eb14f051. Mutations need the full Task id and an explicit Profile."
+            },
+            "exit_code": 3,
+            "exit_meaning": "not found or auth missing"
+          }
+        }
+      ]
+    },
+    {
+      "id": "history",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "GET",
+        "segments": [
+          "profiles",
+          "missing-target",
+          "tasks",
+          "08020321-1e05-4dcb-be8c-9b69eb14f051",
+          "history"
+        ],
+        "bearer": "m79-task-writer"
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/0/seq",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create",
+              "path": "/body/operation_position/seq",
+              "seqOffset": 1
+            }
+          ]
+        },
+        {
+          "path": "/body/0/actor",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "credential",
+              "path": "/body/0/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/0/profile",
+          "value": "missing-target"
+        },
+        {
+          "path": "/body/0/from_version",
+          "value": 1
+        },
+        {
+          "path": "/body/0/to_version",
+          "value": null
+        },
+        {
+          "path": "/body/0/outcome",
+          "value": "rejected"
+        },
+        {
+          "path": "/body/0/reason",
+          "value": "profile_mismatch"
+        },
+        {
+          "path": "/body/0/event/kind",
+          "value": "TaskAttemptRejected"
+        },
+        {
+          "path": "/body/0/event/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/body/0/event/task_id",
+          "value": "08020321-1e05-4dcb-be8c-9b69eb14f051"
+        },
+        {
+          "path": "/body/0/event/attempted_kind",
+          "value": "TaskEdited"
+        },
+        {
+          "path": "/body/0/event/violations/0/code",
+          "value": "profile_mismatch"
+        },
+        {
+          "path": "/body/0/event/violations/0/field",
+          "value": "event"
+        },
+        {
+          "path": "/body/0/event/violations/0/received/kind",
+          "value": "TaskEdited"
+        },
+        {
+          "path": "/body/0/event/violations/0/received/task_id",
+          "value": "08020321-1e05-4dcb-be8c-9b69eb14f051"
+        },
+        {
+          "path": "/body/1/seq",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create",
+              "path": "/body/operation_position/seq",
+              "seqOffset": 2
+            }
+          ]
+        },
+        {
+          "path": "/body/1/actor",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "credential",
+              "path": "/body/0/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/1/profile",
+          "value": "missing-target"
+        },
+        {
+          "path": "/body/1/from_version",
+          "value": 1
+        },
+        {
+          "path": "/body/1/to_version",
+          "value": null
+        },
+        {
+          "path": "/body/1/outcome",
+          "value": "rejected"
+        },
+        {
+          "path": "/body/1/reason",
+          "value": "profile_mismatch"
+        },
+        {
+          "path": "/body/1/event/kind",
+          "value": "TaskAttemptRejected"
+        },
+        {
+          "path": "/body/1/event/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/body/1/event/task_id",
+          "value": "08020321-1e05-4dcb-be8c-9b69eb14f051"
+        },
+        {
+          "path": "/body/1/event/attempted_kind",
+          "value": "TaskDeleted"
+        },
+        {
+          "path": "/body/1/event/violations/0/code",
+          "value": "profile_mismatch"
+        },
+        {
+          "path": "/body/1/event/violations/0/field",
+          "value": "event"
+        },
+        {
+          "path": "/body/1/event/violations/0/received/kind",
+          "value": "TaskDeleted"
+        },
+        {
+          "path": "/body/1/event/violations/0/received/task_id",
+          "value": "08020321-1e05-4dcb-be8c-9b69eb14f051"
+        },
+        {
+          "path": "/body/2/seq",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create",
+              "path": "/body/operation_position/seq",
+              "seqOffset": 3
+            }
+          ]
+        },
+        {
+          "path": "/body/2/actor",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "credential",
+              "path": "/body/0/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/2/profile",
+          "value": "missing-target"
+        },
+        {
+          "path": "/body/2/from_version",
+          "value": 1
+        },
+        {
+          "path": "/body/2/to_version",
+          "value": null
+        },
+        {
+          "path": "/body/2/outcome",
+          "value": "rejected"
+        },
+        {
+          "path": "/body/2/reason",
+          "value": "profile_mismatch"
+        },
+        {
+          "path": "/body/2/event/kind",
+          "value": "TaskAttemptRejected"
+        },
+        {
+          "path": "/body/2/event/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/body/2/event/task_id",
+          "value": "08020321-1e05-4dcb-be8c-9b69eb14f051"
+        },
+        {
+          "path": "/body/2/event/attempted_kind",
+          "value": "TaskCompleted"
+        },
+        {
+          "path": "/body/2/event/violations/0/code",
+          "value": "profile_mismatch"
+        },
+        {
+          "path": "/body/2/event/violations/0/field",
+          "value": "event"
+        },
+        {
+          "path": "/body/2/event/violations/0/received/kind",
+          "value": "TaskCompleted"
+        },
+        {
+          "path": "/body/2/event/violations/0/received/task_id",
+          "value": "08020321-1e05-4dcb-be8c-9b69eb14f051"
+        },
+        {
+          "path": "/body/3/seq",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create",
+              "path": "/body/operation_position/seq",
+              "seqOffset": 4
+            }
+          ]
+        },
+        {
+          "path": "/body/3/actor",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "credential",
+              "path": "/body/0/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/3/profile",
+          "value": "missing-target"
+        },
+        {
+          "path": "/body/3/from_version",
+          "value": 1
+        },
+        {
+          "path": "/body/3/to_version",
+          "value": null
+        },
+        {
+          "path": "/body/3/outcome",
+          "value": "rejected"
+        },
+        {
+          "path": "/body/3/reason",
+          "value": "profile_mismatch"
+        },
+        {
+          "path": "/body/3/event/kind",
+          "value": "TaskAttemptRejected"
+        },
+        {
+          "path": "/body/3/event/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/body/3/event/task_id",
+          "value": "08020321-1e05-4dcb-be8c-9b69eb14f051"
+        },
+        {
+          "path": "/body/3/event/attempted_kind",
+          "value": "TaskCancelled"
+        },
+        {
+          "path": "/body/3/event/violations/0/code",
+          "value": "profile_mismatch"
+        },
+        {
+          "path": "/body/3/event/violations/0/field",
+          "value": "event"
+        },
+        {
+          "path": "/body/3/event/violations/0/received/kind",
+          "value": "TaskCancelled"
+        },
+        {
+          "path": "/body/3/event/violations/0/received/task_id",
+          "value": "08020321-1e05-4dcb-be8c-9b69eb14f051"
+        },
+        {
+          "path": "/body/4/seq",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create",
+              "path": "/body/operation_position/seq",
+              "seqOffset": 5
+            }
+          ]
+        },
+        {
+          "path": "/body/4/actor",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "credential",
+              "path": "/body/0/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/4/profile",
+          "value": "missing-target"
+        },
+        {
+          "path": "/body/4/from_version",
+          "value": 1
+        },
+        {
+          "path": "/body/4/to_version",
+          "value": null
+        },
+        {
+          "path": "/body/4/outcome",
+          "value": "rejected"
+        },
+        {
+          "path": "/body/4/reason",
+          "value": "profile_mismatch"
+        },
+        {
+          "path": "/body/4/event/kind",
+          "value": "TaskAttemptRejected"
+        },
+        {
+          "path": "/body/4/event/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/body/4/event/task_id",
+          "value": "08020321-1e05-4dcb-be8c-9b69eb14f051"
+        },
+        {
+          "path": "/body/4/event/attempted_kind",
+          "value": "TaskReopened"
+        },
+        {
+          "path": "/body/4/event/violations/0/code",
+          "value": "profile_mismatch"
+        },
+        {
+          "path": "/body/4/event/violations/0/field",
+          "value": "event"
+        },
+        {
+          "path": "/body/4/event/violations/0/received/kind",
+          "value": "TaskReopened"
+        },
+        {
+          "path": "/body/4/event/violations/0/received/task_id",
+          "value": "08020321-1e05-4dcb-be8c-9b69eb14f051"
+        }
+      ],
+      "capture": [
+        "/body/0/event/occurred_at",
+        "/body/1/event/occurred_at",
+        "/body/2/event/occurred_at",
+        "/body/3/event/occurred_at",
+        "/body/4/event/occurred_at"
+      ],
+      "equalsCapture": [
+        {
+          "from": "/body/0/event/occurred_at",
+          "path": "/body/0/event/violations/0/received/occurred_at"
+        },
+        {
+          "from": "/body/1/event/occurred_at",
+          "path": "/body/1/event/violations/0/received/occurred_at"
+        },
+        {
+          "from": "/body/2/event/occurred_at",
+          "path": "/body/2/event/violations/0/received/occurred_at"
+        },
+        {
+          "from": "/body/3/event/occurred_at",
+          "path": "/body/3/event/violations/0/received/occurred_at"
+        },
+        {
+          "from": "/body/4/event/occurred_at",
+          "path": "/body/4/event/violations/0/received/occurred_at"
+        }
+      ]
+    },
+    {
+      "id": "history-literals",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "GET",
+        "segments": [
+          "profiles",
+          "missing-target",
+          "tasks",
+          "08020321-1e05-4dcb-be8c-9b69eb14f051",
+          "history"
+        ],
+        "bearer": "m79-task-writer"
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body",
+          "value": [
+            {
+              "seq": null,
+              "actor": null,
+              "profile": "missing-target",
+              "from_version": 1,
+              "to_version": null,
+              "outcome": "rejected",
+              "reason": "profile_mismatch",
+              "event": {
+                "entity_version": 1,
+                "occurred_at": null,
+                "kind": "TaskAttemptRejected",
+                "attempted_kind": "TaskEdited",
+                "task_id": "08020321-1e05-4dcb-be8c-9b69eb14f051",
+                "violations": [
+                  {
+                    "field": "event",
+                    "received": {
+                      "kind": "TaskEdited",
+                      "task_id": "08020321-1e05-4dcb-be8c-9b69eb14f051",
+                      "occurred_at": null
+                    },
+                    "code": "profile_mismatch"
+                  }
+                ]
+              }
+            },
+            {
+              "seq": null,
+              "actor": null,
+              "profile": "missing-target",
+              "from_version": 1,
+              "to_version": null,
+              "outcome": "rejected",
+              "reason": "profile_mismatch",
+              "event": {
+                "entity_version": 1,
+                "occurred_at": null,
+                "kind": "TaskAttemptRejected",
+                "attempted_kind": "TaskDeleted",
+                "task_id": "08020321-1e05-4dcb-be8c-9b69eb14f051",
+                "violations": [
+                  {
+                    "field": "event",
+                    "received": {
+                      "kind": "TaskDeleted",
+                      "task_id": "08020321-1e05-4dcb-be8c-9b69eb14f051",
+                      "occurred_at": null
+                    },
+                    "code": "profile_mismatch"
+                  }
+                ]
+              }
+            },
+            {
+              "seq": null,
+              "actor": null,
+              "profile": "missing-target",
+              "from_version": 1,
+              "to_version": null,
+              "outcome": "rejected",
+              "reason": "profile_mismatch",
+              "event": {
+                "entity_version": 1,
+                "occurred_at": null,
+                "kind": "TaskAttemptRejected",
+                "attempted_kind": "TaskCompleted",
+                "task_id": "08020321-1e05-4dcb-be8c-9b69eb14f051",
+                "violations": [
+                  {
+                    "field": "event",
+                    "received": {
+                      "kind": "TaskCompleted",
+                      "task_id": "08020321-1e05-4dcb-be8c-9b69eb14f051",
+                      "occurred_at": null
+                    },
+                    "code": "profile_mismatch"
+                  }
+                ]
+              }
+            },
+            {
+              "seq": null,
+              "actor": null,
+              "profile": "missing-target",
+              "from_version": 1,
+              "to_version": null,
+              "outcome": "rejected",
+              "reason": "profile_mismatch",
+              "event": {
+                "entity_version": 1,
+                "occurred_at": null,
+                "kind": "TaskAttemptRejected",
+                "attempted_kind": "TaskCancelled",
+                "task_id": "08020321-1e05-4dcb-be8c-9b69eb14f051",
+                "violations": [
+                  {
+                    "field": "event",
+                    "received": {
+                      "kind": "TaskCancelled",
+                      "task_id": "08020321-1e05-4dcb-be8c-9b69eb14f051",
+                      "occurred_at": null
+                    },
+                    "code": "profile_mismatch"
+                  }
+                ]
+              }
+            },
+            {
+              "seq": null,
+              "actor": null,
+              "profile": "missing-target",
+              "from_version": 1,
+              "to_version": null,
+              "outcome": "rejected",
+              "reason": "profile_mismatch",
+              "event": {
+                "entity_version": 1,
+                "occurred_at": null,
+                "kind": "TaskAttemptRejected",
+                "attempted_kind": "TaskReopened",
+                "task_id": "08020321-1e05-4dcb-be8c-9b69eb14f051",
+                "violations": [
+                  {
+                    "field": "event",
+                    "received": {
+                      "kind": "TaskReopened",
+                      "task_id": "08020321-1e05-4dcb-be8c-9b69eb14f051",
+                      "occurred_at": null
+                    },
+                    "code": "profile_mismatch"
+                  }
+                ]
+              }
+            }
+          ],
+          "bindings": [
+            {
+              "valuePath": "/0/seq",
+              "step": "create",
+              "path": "/body/operation_position/seq",
+              "seqOffset": 1
+            },
+            {
+              "valuePath": "/0/actor",
+              "step": "credential",
+              "path": "/body/0/id"
+            },
+            {
+              "valuePath": "/0/event/occurred_at",
+              "step": "history",
+              "path": "/body/0/event/occurred_at"
+            },
+            {
+              "valuePath": "/0/event/violations/0/received/occurred_at",
+              "step": "history",
+              "path": "/body/0/event/occurred_at"
+            },
+            {
+              "valuePath": "/1/seq",
+              "step": "create",
+              "path": "/body/operation_position/seq",
+              "seqOffset": 2
+            },
+            {
+              "valuePath": "/1/actor",
+              "step": "credential",
+              "path": "/body/0/id"
+            },
+            {
+              "valuePath": "/1/event/occurred_at",
+              "step": "history",
+              "path": "/body/1/event/occurred_at"
+            },
+            {
+              "valuePath": "/1/event/violations/0/received/occurred_at",
+              "step": "history",
+              "path": "/body/1/event/occurred_at"
+            },
+            {
+              "valuePath": "/2/seq",
+              "step": "create",
+              "path": "/body/operation_position/seq",
+              "seqOffset": 3
+            },
+            {
+              "valuePath": "/2/actor",
+              "step": "credential",
+              "path": "/body/0/id"
+            },
+            {
+              "valuePath": "/2/event/occurred_at",
+              "step": "history",
+              "path": "/body/2/event/occurred_at"
+            },
+            {
+              "valuePath": "/2/event/violations/0/received/occurred_at",
+              "step": "history",
+              "path": "/body/2/event/occurred_at"
+            },
+            {
+              "valuePath": "/3/seq",
+              "step": "create",
+              "path": "/body/operation_position/seq",
+              "seqOffset": 4
+            },
+            {
+              "valuePath": "/3/actor",
+              "step": "credential",
+              "path": "/body/0/id"
+            },
+            {
+              "valuePath": "/3/event/occurred_at",
+              "step": "history",
+              "path": "/body/3/event/occurred_at"
+            },
+            {
+              "valuePath": "/3/event/violations/0/received/occurred_at",
+              "step": "history",
+              "path": "/body/3/event/occurred_at"
+            },
+            {
+              "valuePath": "/4/seq",
+              "step": "create",
+              "path": "/body/operation_position/seq",
+              "seqOffset": 5
+            },
+            {
+              "valuePath": "/4/actor",
+              "step": "credential",
+              "path": "/body/0/id"
+            },
+            {
+              "valuePath": "/4/event/occurred_at",
+              "step": "history",
+              "path": "/body/4/event/occurred_at"
+            },
+            {
+              "valuePath": "/4/event/violations/0/received/occurred_at",
+              "step": "history",
+              "path": "/body/4/event/occurred_at"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "credential-after",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "GET",
+        "segments": ["auth", "tokens"],
+        "bearer": "m79-owner"
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/0/kind",
+          "value": "token"
+        },
+        {
+          "path": "/body/0/profile",
+          "value": "missing-target"
+        },
+        {
+          "path": "/body/0/name",
+          "value": "m79-task-writer"
+        },
+        {
+          "path": "/body/0/scope",
+          "value": "read-write"
+        },
+        {
+          "path": "/body/0/revoked_at",
+          "value": null
+        },
+        {
+          "path": "/body/0/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "credential",
+              "path": "/body/0/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/0/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "credential",
+              "path": "/body/0/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/0/expires_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "credential",
+              "path": "/body/0/expires_at"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "differences": [
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "credential",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "create",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "edit",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "delete",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "complete",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "cancel",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "reopen",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "history",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "history-literals",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-create.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "create",
+      "path": "/body/entity_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-create.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "create",
+      "path": "/body/row_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-create.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "create",
+      "path": "/body/version",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 1
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "credential-after",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "show-anchor",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-show.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "show-anchor",
+      "path": "/body/entity_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-show.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "show-anchor",
+      "path": "/body/row_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-show.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "show-anchor",
+      "path": "/body/version",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 1
+      }
+    }
+  ]
+}
