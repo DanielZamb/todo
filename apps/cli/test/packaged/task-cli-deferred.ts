@@ -31,16 +31,17 @@ export async function proveDeferred(
     });
     for (const [args, code, message] of [
       [
-        ["add", "--parse", "buy", "milk"],
-        "not_yet_available",
-        "Quick add parsing is not available in this build (M5-3)",
-      ],
-      [
         ["add", "literal", "--parse", "draft"],
         "invalid_args",
         "Use a literal title or --parse <text>",
       ],
+      [["add"], "invalid_args", "Use a literal title or --parse <text>"],
       [["add", "--parse="], "invalid_args", "Quick-add text must not be empty"],
+      [
+        ["add", `--parse=${"x".repeat(2001)}`],
+        "invalid_args",
+        "Quick-add text must not be empty",
+      ],
       [
         [
           "add",

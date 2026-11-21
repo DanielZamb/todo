@@ -91,11 +91,6 @@ const rules = {
     "if (Option.isNone(cfg.credentialProfile) && !file.exists()) return;",
     "",
   ],
-  "quickadd-deferred": [
-    "task-writes",
-    'if (Option.isSome(input.parse)) throw unavailable("quickAdd");',
-    "",
-  ],
   "recurrence-deferred": [
     "task-input",
     'if (isEdit || recurrence.value !== "") throw unavailable("recurrence");',

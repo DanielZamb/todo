@@ -1,10 +1,18 @@
 import { BunServices } from "@effect/platform-bun";
-import { HttpRefusal, type ProfileScope } from "@todo/client-core";
+import {
+  ClientFailure,
+  HttpRefusal,
+  type ProfileScope,
+  serverRequired,
+} from "@todo/client-core";
 import {
   CreateTask,
   DeleteTask,
   type EditTask,
+  InvalidTaskInput,
   NotFound,
+  type QuickAddDraft,
+  QuickAddInput,
   Task,
   type TransitionTask,
   Version,
@@ -14,7 +22,7 @@ import { Argument, Command, Flag, Prompt } from "effect/cli";
 import { booleanFlag } from "./argv.ts";
 import { type CommandHost, cliRoot } from "./command-context.ts";
 import { unavailable } from "./deferred.ts";
-import { asCliFailure, invalidArgs } from "./output.ts";
+import { asCliFailure, generatedAt, invalidArgs } from "./output.ts";
 import { withGuide } from "./reference.ts";
 import {
   attachments,
@@ -96,6 +104,33 @@ async function editChanges(
   return current ? { ...changes, project_id: current.project_id } : changes;
 }
 
+async function quickDraft(
+  host: CommandHost,
+  scope: ProfileScope,
+  payload: QuickAddInput,
+) {
+  try {
+    return await scope.request(
+      (api, profile) => api.reads.quickAdd({ params: { profile }, payload }),
+      host.trace.request(),
+    );
+  } catch (error) {
+    if (
+      error instanceof HttpRefusal &&
+      error.status === 422 &&
+      Schema.is(InvalidTaskInput)(error.body)
+    )
+      throw invalidArgs(error.body.message);
+    // The transport treats POST as a write, but this request only reads.
+    if (
+      error instanceof ClientFailure &&
+      error.code === "write_outcome_unknown"
+    )
+      throw serverRequired();
+    throw error;
+  }
+}
+
 export function taskWrites(host: CommandHost) {
   const add = Command.make(
     "add",
@@ -115,17 +150,11 @@ export function taskWrites(host: CommandHost) {
           return yield* Effect.fail(
             invalidArgs("Use a literal title or --parse <text>"),
           );
-        const payload = yield* Effect.try({
-          try: () => {
-            if (Option.isSome(input.parse)) {
-              if (!input.parse.value || input.parse.value.length > 2000)
-                throw invalidArgs("Quick-add text must not be empty");
-            }
+        const prepare = (draft?: QuickAddDraft) => {
+          try {
             const changes = taskChanges(
               input,
-              Option.isSome(input.parse)
-                ? undefined
-                : input.titleWords.join(" "),
+              draft?.title ?? input.titleWords.join(" "),
             );
             const depends_on = Schema.decodeUnknownOption(
               CreateTask.fields.depends_on.schema,
@@ -136,20 +165,48 @@ export function taskWrites(host: CommandHost) {
               );
             const attached = attachments(input.attach, input.link, input.label);
             refuseRecurrence(input.recurrence, false);
-            if (Option.isSome(input.parse)) throw unavailable("quickAdd");
             return Schema.decodeUnknownSync(CreateTask)({
+              ...(draft && {
+                due_at: draft.due_at,
+                scheduled_at: draft.scheduled_at,
+                priority: draft.priority,
+                ...(draft.project !== null && { project_name: draft.project }),
+              }),
               ...changes,
+              ...(draft && {
+                tag_names: [...draft.tags, ...(changes.tag_names ?? [])],
+              }),
               attachments: attached,
               ...(depends_on.value.length > 0 && {
                 depends_on: depends_on.value,
               }),
             });
+          } catch (error) {
+            throw badInput(error);
+          }
+        };
+        const source = yield* Effect.try({
+          try: () => {
+            if (Option.isNone(input.parse))
+              return { kind: "literal", payload: prepare() } as const;
+            const parsed = Schema.decodeUnknownOption(QuickAddInput)({
+              text: input.parse.value,
+              now: generatedAt(),
+              time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+            });
+            if (Option.isNone(parsed))
+              throw invalidArgs("Quick-add text must not be empty");
+            return { kind: "parse", payload: parsed.value } as const;
           },
           catch: badInput,
         });
         const text = yield* Effect.tryPromise({
           try: () =>
             scopedTask(host, cfg, async ({ scope }) => {
+              const payload =
+                source.kind === "parse"
+                  ? prepare(await quickDraft(host, scope, source.payload))
+                  : source.payload;
               const result = await scope.request(
                 (api, profile) =>
                   api.tasks.create({ params: { profile }, payload }),
