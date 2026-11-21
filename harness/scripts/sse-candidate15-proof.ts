@@ -229,16 +229,6 @@ try {
       assert.equal(typeof generation, "string");
       assert.notEqual(generation, "initial");
       assert.equal(typeof restoreSeq, "number");
-      for (const frame of [
-        "live-reload",
-        "stale-reload",
-        "ahead-reload",
-        "missing-reload",
-      ])
-        assert.deepEqual(value(frame, "/frame"), {
-          event: "reload",
-          data: { generation, seq: restoreSeq },
-        });
       assert.equal(
         value("resumed-ready", "/lastEventId"),
         value("created", "/frame/id"),

@@ -11,7 +11,7 @@ A Scenario is a JSON file. Its `id` identifies it in the Ledger. Keep that id st
 | `steps[].id` | Step id used in results, normalization entries, and bindings. |
 | `steps[].surface` | `http`, `cli`, `sse`, or `electron`. |
 | `steps[].input` | JSON value passed to the registered Driver for the surface. The Driver owns the input contract. |
-| `steps[].expect` | Array of literal checks. Each check has a `path` and a JSON `value`. Use `[]` to collect an observation without a literal check. |
+| `steps[].expect` | Exact checks on the observation. Each check has a `path`, a JSON `value`, and optional `bindings` that fill null slots in that value. Use `[]` to collect an observation without a check. |
 | `steps[].bindings` | Optional array of earlier observations to use as this step's input values. |
 | `normalize` | Array of exact normalization entries for the Oracle. Each entry has a `step` id and a `path` in that step's observation. Use `[]` when every path is significant. |
 
@@ -24,6 +24,23 @@ To reuse a generated value, put `null` at the destination in `input` and add a b
 ```
 
 Each binding fills one slot with one scalar from a completed step in the same run. A missing or compound source fails the consuming step before its Driver runs.
+
+To compare an object with values returned earlier in the same run, put
+`bindings` on the expectation. Each `valuePath` points to a null slot
+relative to the expectation's `value`. The outer `path` still points into
+the current observation. The runner resolves the bindings before it calls
+the Driver and then compares the whole expected value.
+
+```json
+{
+  "path": "/frame",
+  "value": { "event": "reload", "data": { "generation": null, "seq": null } },
+  "bindings": [
+    { "valuePath": "/data/generation", "step": "restore", "path": "/body/generation" },
+    { "valuePath": "/data/seq", "step": "restore", "path": "/body/operation_position/seq" }
+  ]
+}
+```
 
 ## Run a Scenario
 

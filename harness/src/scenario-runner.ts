@@ -2,8 +2,10 @@ import { isDeepStrictEqual } from "node:util";
 import { Schema } from "effect";
 import { untilAborted } from "./process-group.ts";
 import {
+  bindingDestination,
   decodeScenario,
   type Scenario,
+  type ScenarioBinding,
   type ScenarioStep,
   type ScenarioSurface,
   ScenarioValidationError,
@@ -58,9 +60,34 @@ function describe(cause: unknown) {
   return cause instanceof Error ? cause.message : String(cause);
 }
 
-function differences(step: ScenarioStep, observed: Json) {
+function resolveBindings(
+  template: Json,
+  bindings: readonly ScenarioBinding[],
+  observations: ReadonlyMap<string, Json>,
+  step: string,
+):
+  | { kind: "resolved"; value: Json }
+  | Extract<ScenarioFailure, { kind: "binding" }> {
+  let resolved = template;
+  for (const binding of bindings) {
+    const previous = observations.get(binding.step);
+    const value =
+      previous === undefined ? undefined : readPointer(previous, binding.path);
+    if (value === undefined || !isJsonScalar(value))
+      return {
+        kind: "binding",
+        step,
+        fromStep: binding.step,
+        path: binding.path,
+      };
+    resolved = bindPointer(resolved, bindingDestination(binding), value);
+  }
+  return { kind: "resolved", value: resolved };
+}
+
+function differences(expectations: ScenarioStep["expect"], observed: Json) {
   const failures: Difference[] = [];
-  for (const { path, value } of step.expect) {
+  for (const { path, value } of expectations) {
     const actual = readPointer(observed, path);
     if (!isDeepStrictEqual(actual, value))
       failures.push({
@@ -107,26 +134,28 @@ export async function runScenario<Session>(
         for (const { step, driver } of plan) {
           activeStep = step.id;
           signal.throwIfAborted();
-          let input = step.input;
-          for (const binding of step.bindings ?? []) {
-            const previous = observations.get(binding.step);
-            const value =
-              previous === undefined
-                ? undefined
-                : readPointer(previous, binding.path);
-            if (value === undefined || !isJsonScalar(value))
-              return {
-                kind: "binding",
-                step: step.id,
-                fromStep: binding.step,
-                path: binding.path,
-              };
-            input = bindPointer(input, binding.inputPath, value);
+          const input = resolveBindings(
+            step.input,
+            step.bindings ?? [],
+            observations,
+            step.id,
+          );
+          if (input.kind === "binding") return input;
+          const expectations = [];
+          for (const { path, value, bindings } of step.expect) {
+            const expected = resolveBindings(
+              value,
+              bindings ?? [],
+              observations,
+              step.id,
+            );
+            if (expected.kind === "binding") return expected;
+            expectations.push({ path, value: expected.value });
           }
           let observed: Json;
           try {
             const value = await untilAborted(signal, async () =>
-              driver({ session, input, signal }),
+              driver({ session, input: input.value, signal }),
             );
             signal.throwIfAborted();
             observed = structuredClone(decodeObservation(value));
@@ -140,7 +169,7 @@ export async function runScenario<Session>(
             };
           }
           steps.push({ id: step.id, surface: step.surface, observed });
-          const failed = differences(step, observed);
+          const failed = differences(expectations, observed);
           if (failed.length > 0)
             return { kind: "assertion", step: step.id, differences: failed };
           for (const { step: stepId, path } of scenario.normalize) {

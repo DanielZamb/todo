@@ -815,8 +815,26 @@
           "value": "frame"
         },
         {
-          "path": "/frame/event",
-          "value": "reload"
+          "path": "/frame",
+          "value": {
+            "event": "reload",
+            "data": {
+              "generation": null,
+              "seq": null
+            }
+          },
+          "bindings": [
+            {
+              "valuePath": "/data/generation",
+              "step": "restore",
+              "path": "/body/generation"
+            },
+            {
+              "valuePath": "/data/seq",
+              "step": "restore",
+              "path": "/body/operation_position/seq"
+            }
+          ]
         }
       ]
     },
@@ -917,8 +935,26 @@
           "value": "frame"
         },
         {
-          "path": "/frame/event",
-          "value": "reload"
+          "path": "/frame",
+          "value": {
+            "event": "reload",
+            "data": {
+              "generation": null,
+              "seq": null
+            }
+          },
+          "bindings": [
+            {
+              "valuePath": "/data/generation",
+              "step": "restore",
+              "path": "/body/generation"
+            },
+            {
+              "valuePath": "/data/seq",
+              "step": "restore",
+              "path": "/body/operation_position/seq"
+            }
+          ]
         }
       ]
     },
@@ -1019,8 +1055,26 @@
           "value": "frame"
         },
         {
-          "path": "/frame/event",
-          "value": "reload"
+          "path": "/frame",
+          "value": {
+            "event": "reload",
+            "data": {
+              "generation": null,
+              "seq": null
+            }
+          },
+          "bindings": [
+            {
+              "valuePath": "/data/generation",
+              "step": "restore",
+              "path": "/body/generation"
+            },
+            {
+              "valuePath": "/data/seq",
+              "step": "restore",
+              "path": "/body/operation_position/seq"
+            }
+          ]
         }
       ]
     },
@@ -1120,8 +1174,26 @@
           "value": "frame"
         },
         {
-          "path": "/frame/event",
-          "value": "reload"
+          "path": "/frame",
+          "value": {
+            "event": "reload",
+            "data": {
+              "generation": null,
+              "seq": null
+            }
+          },
+          "bindings": [
+            {
+              "valuePath": "/data/generation",
+              "step": "restore",
+              "path": "/body/generation"
+            },
+            {
+              "valuePath": "/data/seq",
+              "step": "restore",
+              "path": "/body/operation_position/seq"
+            }
+          ]
         }
       ]
     },
