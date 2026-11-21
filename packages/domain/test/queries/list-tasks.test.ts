@@ -1,10 +1,12 @@
 import { expect, it } from "@effect/vitest";
 import {
+  enrichTaskListRows,
   evaluateTaskList,
   fieldWords,
   listTasks,
   type PreparedField,
   SearchTooBroad,
+  TaskGraph,
   type TaskListFacts,
   type TaskListRequest,
   type TaskListResult,
@@ -173,6 +175,46 @@ it("enriches edgeless Profiles only when the request needs graph fields", () => 
     ]);
   }
   expect(ids(cut, { filter: filter("blocked") })).toEqual([]);
+});
+
+it("enriches already-selected List rows using the full cut and the effective Filter", () => {
+  const candidates = [task("Z"), task("A")];
+  const edgeless = TaskGraph.from({
+    profile_id: profile,
+    tasks: candidates,
+    edges: [],
+  });
+  const plain = { graph: edgeless, edgeCount: 0, ...idOrder };
+  expect(enrichTaskListRows(candidates, plain)).toBe(candidates);
+  const projected = candidates.map((task) => ({
+    ...task,
+    depends_on: [],
+    blocks: [],
+    ready: true,
+    blocked: false,
+    remaining_energy: { energy: 0, unweighted: 1 },
+  }));
+  for (const kind of ["Ready", "Blocked"] as const) {
+    expect(
+      enrichTaskListRows(candidates, {
+        ...plain,
+        filter: { kind: "And", predicates: [{ kind }] },
+      }),
+    ).toEqual(projected);
+  }
+  const edges = [edge("B", "C")];
+  const graph = TaskGraph.from({
+    profile_id: profile,
+    tasks: [...candidates, task("B"), task("C")],
+    edges,
+  });
+  expect(
+    enrichTaskListRows(candidates, {
+      ...idOrder,
+      graph,
+      edgeCount: edges.length,
+    }),
+  ).toEqual(projected);
 });
 
 it("distinguishes exact Project names from ids and meets canonical Tag and effort predicates", () => {

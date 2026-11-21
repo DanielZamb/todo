@@ -86,4 +86,5 @@ export {
   EditTask,
   TransitionTask,
 } from "./task/intents.ts";
+export { listRequest } from "./task/list-request.ts";
 export { TaskRead, TaskWrite } from "./task/replies.ts";
