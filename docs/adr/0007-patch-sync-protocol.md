@@ -27,3 +27,7 @@ Server-computed values that change with the clock are passed as explicit view-cl
 
 - `GET /profiles/{profile}/events` (`changes.stream`) is carried with candidate 15's observable behaviour: framing, Profile scope, authorization, decimal `Last-Event-ID` resume, the reload on a generation change, and its event shapes. It is a thin adapter over the same committed `op_log` tail that Patches are built from.
 - The Patch stream has its own route, `GET /profiles/{profile}/patches` (`patches.stream`), with the opaque Cursor, predecessor, Bootstrap and Reset described above. client-core uses only this route.
+
+## Amendment, 2026-11-21: internal Generation versus the public generation
+
+The Generation in this record is the server's internal count. It changes on a Restore and on a Purge, and the private Cursor binds it, so a Purge invalidates every older Cursor. The public `generation` value (write responses' `operation_position`, `through`, and the legacy stream's `reload`) keeps candidate 15's meaning: `initial` on a fresh store, then the identity recorded by the latest Restore. A Purge does not change it.
