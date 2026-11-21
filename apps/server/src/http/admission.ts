@@ -2,7 +2,7 @@ import { exitStatus, TodoApi } from "@todo/contract";
 import { Effect } from "effect";
 import { HttpServerRequest, HttpServerResponse } from "effect/http";
 import { OpenApi } from "effect/http-api";
-import { boundedBody } from "./body.ts";
+import { boundedBody, maxRequestBodyBytes } from "./body.ts";
 
 const httpMethods = ["get", "post", "patch", "delete"] as const;
 const queryRoutes = Object.entries(OpenApi.fromApi(TodoApi).paths).flatMap(
@@ -123,6 +123,13 @@ export const admitRequest =
       const request = yield* HttpServerRequest.HttpServerRequest;
       const refused = requestRefusal(request, allowedHosts);
       if (refused) return refused;
+      const declaredLength = request.headers["content-length"];
+      if (
+        declaredLength !== undefined &&
+        /^[0-9]+$/u.test(declaredLength) &&
+        Number(declaredLength) > maxRequestBodyBytes
+      )
+        return HttpServerResponse.empty({ status: 413 });
       const source = request.source;
       const body = source instanceof Request ? source.body : null;
       if (source instanceof Request && body) {
