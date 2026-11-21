@@ -92,7 +92,7 @@ const cliJsonCommand = Schema.decodeUnknownOption(
 const taskVersionCli = (
   command: string,
   status: 0 | 4,
-  path = "/output/value/task",
+  path: string | readonly string[] = "/output/value/task",
 ) =>
   taskVersionSpec(
     (step) => {
@@ -111,6 +111,23 @@ const taskVersionCli = (
   );
 
 const specs: ReadonlyMap<string, WitnessSpec> = new Map<string, WitnessSpec>([
+  [
+    "http.task-version.tasks-graph.200.nodes.item.task",
+    taskVersionHttp("GET", [...taskDetail, "graph"], 200, [
+      "/body/nodes/0/task",
+      "/body/nodes/1/task",
+      "/body/nodes/2/task",
+    ]),
+  ],
+  [
+    "http.task-version.tasks-depend.409.latest",
+    taskVersionHttp(
+      "POST",
+      [...taskDetail, "dependencies"],
+      409,
+      "/body/latest",
+    ),
+  ],
   [
     "http.task-version.reads-catalog.200.tasks.item",
     taskVersionHttp("GET", ["profiles", null, "catalog"], 200, "/body/tasks/0"),
@@ -156,6 +173,13 @@ const specs: ReadonlyMap<string, WitnessSpec> = new Map<string, WitnessSpec>([
       taskVersionCli(command, 0),
     ],
   ),
+  [
+    "cli.task-version.list.tasks.item",
+    taskVersionCli("list", 0, [
+      "/output/value/tasks/0",
+      "/output/value/tasks/1",
+    ]),
+  ],
   [
     "cli.task-error-version.edit.latest",
     taskVersionCli("edit", 4, "/output/value/details/latest"),

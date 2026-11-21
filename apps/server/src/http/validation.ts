@@ -14,6 +14,10 @@ import {
   storage,
   storageFailure,
 } from "./errors.ts";
+import {
+  noteDependencyOperation,
+  noteExpectedDependencyRefusal,
+} from "./tracing.ts";
 
 type Attempt = Parameters<Authority["rejectTaskValidation"]>[1];
 const attempts = new Map<string, Attempt["kind"]>([
@@ -21,6 +25,8 @@ const attempts = new Map<string, Attempt["kind"]>([
   ["edit", "TaskEdited"],
   ["transition", "TaskCompleted"],
   ["delete", "TaskDeleted"],
+  ["depend", "DependencyAdded"],
+  ["undepend", "DependencyRemoved"],
 ]);
 const readFields = Schema.decodeUnknownSync(
   Schema.Struct({
@@ -54,6 +60,10 @@ export const validationHistory = (authority: Authority, store: Store) =>
     (error, { endpoint }) =>
       Effect.gen(function* () {
         const schema = error.kind;
+        if (endpoint.identifier === "depend")
+          noteDependencyOperation("tasks.depend");
+        if (endpoint.identifier === "undepend")
+          noteDependencyOperation("tasks.undepend");
         const attempted = attempts.get(endpoint.identifier);
         if (attempted && (schema === "Payload" || schema === "Query")) {
           let kind = attempted;
@@ -109,6 +119,13 @@ export const validationHistory = (authority: Authority, store: Store) =>
             );
             if (result.kind === "auth_refused")
               return yield* Effect.fail(accessError(result));
+            if (
+              result.kind === "profile_absent" &&
+              (kind === "DependencyAdded" || kind === "DependencyRemoved")
+            ) {
+              noteExpectedDependencyRefusal();
+              return yield* Effect.fail(storageFailure());
+            }
             if (
               result.kind === "profile_absent" ||
               result.kind === "profile_deleted"

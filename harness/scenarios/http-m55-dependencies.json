@@ -1,0 +1,4602 @@
+{
+  "id": "http-m55-dependencies",
+  "steps": [
+    {
+      "id": "single-graph",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "GET",
+        "segments": [
+          "profiles",
+          "default",
+          "tasks",
+          "30000000-0000-4000-8000-000000000003",
+          "graph"
+        ],
+        "bearer": "m55-reader"
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/profile_id",
+          "value": "default"
+        },
+        {
+          "path": "/body/task_id",
+          "value": "30000000-0000-4000-8000-000000000003"
+        },
+        {
+          "path": "/body/ancestors",
+          "value": []
+        },
+        {
+          "path": "/body/descendants",
+          "value": []
+        },
+        {
+          "path": "/body/lightest_next",
+          "arrayLength": 1
+        },
+        {
+          "path": "/body/lightest_next/0",
+          "value": "30000000-0000-4000-8000-000000000003"
+        },
+        {
+          "path": "/body/nodes",
+          "arrayLength": 1
+        },
+        {
+          "path": "/body/nodes/0/mermaid_id",
+          "value": "n0"
+        },
+        {
+          "path": "/body/nodes/0/task/title",
+          "value": "Sink"
+        },
+        {
+          "path": "/body/nodes/0/task/description",
+          "value": null
+        },
+        {
+          "path": "/body/nodes/0/task/project_id",
+          "value": null
+        },
+        {
+          "path": "/body/nodes/0/task/priority",
+          "value": "P1"
+        },
+        {
+          "path": "/body/nodes/0/task/scheduled_at",
+          "value": null
+        },
+        {
+          "path": "/body/nodes/0/task/due_at",
+          "value": null
+        },
+        {
+          "path": "/body/nodes/0/task/energy",
+          "value": 3
+        },
+        {
+          "path": "/body/nodes/0/task/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/body/nodes/0/task/source",
+          "value": "manual"
+        },
+        {
+          "path": "/body/nodes/0/task/tags",
+          "value": []
+        },
+        {
+          "path": "/body/nodes/0/task/id",
+          "value": "30000000-0000-4000-8000-000000000003"
+        },
+        {
+          "path": "/body/nodes/0/task/profile_id",
+          "value": "default"
+        },
+        {
+          "path": "/body/nodes/0/task/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/nodes/0/task/occurrence",
+          "value": null
+        },
+        {
+          "path": "/body/nodes/0/task/created_at",
+          "value": "2026-11-20T12:00:00.000Z"
+        },
+        {
+          "path": "/body/nodes/0/task/updated_at",
+          "value": "2026-11-20T12:00:00.000Z"
+        },
+        {
+          "path": "/body/nodes/0/task/completed_at",
+          "value": null
+        },
+        {
+          "path": "/body/nodes/0/task/deleted_at",
+          "value": null
+        },
+        {
+          "path": "/body/nodes/0/in_degree",
+          "value": 0
+        },
+        {
+          "path": "/body/nodes/0/out_degree",
+          "value": 0
+        },
+        {
+          "path": "/body/nodes/0/ready",
+          "value": true
+        },
+        {
+          "path": "/body/nodes/0/blocked",
+          "value": false
+        },
+        {
+          "path": "/body/nodes/0/depth",
+          "value": 0
+        },
+        {
+          "path": "/body/nodes/0/remaining_energy/energy",
+          "value": 3
+        },
+        {
+          "path": "/body/nodes/0/remaining_energy/unweighted",
+          "value": 0
+        },
+        {
+          "path": "/body/edges",
+          "value": []
+        },
+        {
+          "path": "/body/sources",
+          "arrayLength": 1
+        },
+        {
+          "path": "/body/sources/0",
+          "value": "30000000-0000-4000-8000-000000000003"
+        },
+        {
+          "path": "/body/sinks",
+          "arrayLength": 1
+        },
+        {
+          "path": "/body/sinks/0",
+          "value": "30000000-0000-4000-8000-000000000003"
+        },
+        {
+          "path": "/body/topological_order",
+          "arrayLength": 1
+        },
+        {
+          "path": "/body/topological_order/0",
+          "value": "30000000-0000-4000-8000-000000000003"
+        },
+        {
+          "path": "/body/mermaid",
+          "value": "flowchart TD\n  n0[\"Sink\"]\n"
+        },
+        {
+          "path": "/body/shape",
+          "value": "single"
+        }
+      ]
+    },
+    {
+      "id": "added",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "POST",
+        "segments": [
+          "profiles",
+          "default",
+          "tasks",
+          "30000000-0000-4000-8000-000000000003",
+          "dependencies"
+        ],
+        "bearer": "m55-writer",
+        "json": {
+          "blocker_id": "10000000-0000-4000-8000-000000000001",
+          "from_version": 1
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/operation_position/generation",
+          "value": "initial"
+        },
+        {
+          "path": "/body/operation_position/seq",
+          "value": 13
+        },
+        {
+          "path": "/body/outcome",
+          "value": "added"
+        },
+        {
+          "path": "/body/dependent_id",
+          "value": "30000000-0000-4000-8000-000000000003"
+        },
+        {
+          "path": "/body/blocker_id",
+          "value": "10000000-0000-4000-8000-000000000001"
+        },
+        {
+          "path": "/body/from_version",
+          "value": 1
+        },
+        {
+          "path": "/body/to_version",
+          "value": 2
+        },
+        {
+          "path": "/body/seq",
+          "value": 13
+        },
+        {
+          "path": "/body/warnings",
+          "value": []
+        }
+      ],
+      "capture": ["/body/generated_at", "/body/operation_position/seq"]
+    },
+    {
+      "id": "stale-noop",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "POST",
+        "segments": [
+          "profiles",
+          "default",
+          "tasks",
+          "30000000-0000-4000-8000-000000000003",
+          "dependencies"
+        ],
+        "bearer": "m55-writer",
+        "json": {
+          "blocker_id": "10000000-0000-4000-8000-000000000001",
+          "from_version": 1
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/outcome",
+          "value": "unchanged"
+        },
+        {
+          "path": "/body/dependent_id",
+          "value": "30000000-0000-4000-8000-000000000003"
+        },
+        {
+          "path": "/body/blocker_id",
+          "value": "10000000-0000-4000-8000-000000000001"
+        },
+        {
+          "path": "/body/from_version",
+          "value": 2
+        },
+        {
+          "path": "/body/to_version",
+          "value": 2
+        },
+        {
+          "path": "/body/seq",
+          "value": null
+        },
+        {
+          "path": "/body/warnings",
+          "value": []
+        }
+      ]
+    },
+    {
+      "id": "chain-graph",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "GET",
+        "segments": [
+          "profiles",
+          "default",
+          "tasks",
+          "30000000-0000-4000-8000-000000000003",
+          "graph"
+        ],
+        "bearer": "m55-reader"
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/profile_id",
+          "value": "default"
+        },
+        {
+          "path": "/body/task_id",
+          "value": "30000000-0000-4000-8000-000000000003"
+        },
+        {
+          "path": "/body/ancestors",
+          "arrayLength": 1
+        },
+        {
+          "path": "/body/ancestors/0",
+          "value": "10000000-0000-4000-8000-000000000001"
+        },
+        {
+          "path": "/body/descendants",
+          "value": []
+        },
+        {
+          "path": "/body/lightest_next",
+          "arrayLength": 1
+        },
+        {
+          "path": "/body/lightest_next/0",
+          "value": "10000000-0000-4000-8000-000000000001"
+        },
+        {
+          "path": "/body/nodes",
+          "arrayLength": 2
+        },
+        {
+          "path": "/body/nodes/0/mermaid_id",
+          "value": "n0"
+        },
+        {
+          "path": "/body/nodes/0/task/title",
+          "value": "Blocker-late"
+        },
+        {
+          "path": "/body/nodes/0/task/description",
+          "value": null
+        },
+        {
+          "path": "/body/nodes/0/task/project_id",
+          "value": null
+        },
+        {
+          "path": "/body/nodes/0/task/priority",
+          "value": "P4"
+        },
+        {
+          "path": "/body/nodes/0/task/scheduled_at",
+          "value": null
+        },
+        {
+          "path": "/body/nodes/0/task/due_at",
+          "value": null
+        },
+        {
+          "path": "/body/nodes/0/task/energy",
+          "value": 2
+        },
+        {
+          "path": "/body/nodes/0/task/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/body/nodes/0/task/source",
+          "value": "manual"
+        },
+        {
+          "path": "/body/nodes/0/task/tags",
+          "value": []
+        },
+        {
+          "path": "/body/nodes/0/task/id",
+          "value": "10000000-0000-4000-8000-000000000001"
+        },
+        {
+          "path": "/body/nodes/0/task/profile_id",
+          "value": "default"
+        },
+        {
+          "path": "/body/nodes/0/task/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/nodes/0/task/occurrence",
+          "value": null
+        },
+        {
+          "path": "/body/nodes/0/task/created_at",
+          "value": "2026-11-20T12:00:00.000Z"
+        },
+        {
+          "path": "/body/nodes/0/task/updated_at",
+          "value": "2026-11-20T12:00:00.000Z"
+        },
+        {
+          "path": "/body/nodes/0/task/completed_at",
+          "value": null
+        },
+        {
+          "path": "/body/nodes/0/task/deleted_at",
+          "value": null
+        },
+        {
+          "path": "/body/nodes/0/in_degree",
+          "value": 0
+        },
+        {
+          "path": "/body/nodes/0/out_degree",
+          "value": 1
+        },
+        {
+          "path": "/body/nodes/0/ready",
+          "value": true
+        },
+        {
+          "path": "/body/nodes/0/blocked",
+          "value": false
+        },
+        {
+          "path": "/body/nodes/0/depth",
+          "value": 0
+        },
+        {
+          "path": "/body/nodes/0/remaining_energy/energy",
+          "value": 2
+        },
+        {
+          "path": "/body/nodes/0/remaining_energy/unweighted",
+          "value": 0
+        },
+        {
+          "path": "/body/nodes/1/mermaid_id",
+          "value": "n1"
+        },
+        {
+          "path": "/body/nodes/1/task/title",
+          "value": "Sink"
+        },
+        {
+          "path": "/body/nodes/1/task/description",
+          "value": null
+        },
+        {
+          "path": "/body/nodes/1/task/project_id",
+          "value": null
+        },
+        {
+          "path": "/body/nodes/1/task/priority",
+          "value": "P1"
+        },
+        {
+          "path": "/body/nodes/1/task/scheduled_at",
+          "value": null
+        },
+        {
+          "path": "/body/nodes/1/task/due_at",
+          "value": null
+        },
+        {
+          "path": "/body/nodes/1/task/energy",
+          "value": 3
+        },
+        {
+          "path": "/body/nodes/1/task/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/body/nodes/1/task/source",
+          "value": "manual"
+        },
+        {
+          "path": "/body/nodes/1/task/tags",
+          "value": []
+        },
+        {
+          "path": "/body/nodes/1/task/id",
+          "value": "30000000-0000-4000-8000-000000000003"
+        },
+        {
+          "path": "/body/nodes/1/task/profile_id",
+          "value": "default"
+        },
+        {
+          "path": "/body/nodes/1/task/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/nodes/1/task/occurrence",
+          "value": null
+        },
+        {
+          "path": "/body/nodes/1/task/created_at",
+          "value": "2026-11-20T12:00:00.000Z"
+        },
+        {
+          "path": "/body/nodes/1/task/updated_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "added",
+              "path": "/body/generated_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/nodes/1/task/completed_at",
+          "value": null
+        },
+        {
+          "path": "/body/nodes/1/task/deleted_at",
+          "value": null
+        },
+        {
+          "path": "/body/nodes/1/in_degree",
+          "value": 1
+        },
+        {
+          "path": "/body/nodes/1/out_degree",
+          "value": 0
+        },
+        {
+          "path": "/body/nodes/1/ready",
+          "value": false
+        },
+        {
+          "path": "/body/nodes/1/blocked",
+          "value": true
+        },
+        {
+          "path": "/body/nodes/1/depth",
+          "value": 1
+        },
+        {
+          "path": "/body/nodes/1/remaining_energy/energy",
+          "value": 5
+        },
+        {
+          "path": "/body/nodes/1/remaining_energy/unweighted",
+          "value": 0
+        },
+        {
+          "path": "/body/edges",
+          "arrayLength": 1
+        },
+        {
+          "path": "/body/edges/0/profile_id",
+          "value": "default"
+        },
+        {
+          "path": "/body/edges/0/dependent_id",
+          "value": "30000000-0000-4000-8000-000000000003"
+        },
+        {
+          "path": "/body/edges/0/blocker_id",
+          "value": "10000000-0000-4000-8000-000000000001"
+        },
+        {
+          "path": "/body/sources",
+          "arrayLength": 1
+        },
+        {
+          "path": "/body/sources/0",
+          "value": "10000000-0000-4000-8000-000000000001"
+        },
+        {
+          "path": "/body/sinks",
+          "arrayLength": 1
+        },
+        {
+          "path": "/body/sinks/0",
+          "value": "30000000-0000-4000-8000-000000000003"
+        },
+        {
+          "path": "/body/topological_order",
+          "arrayLength": 2
+        },
+        {
+          "path": "/body/topological_order/0",
+          "value": "10000000-0000-4000-8000-000000000001"
+        },
+        {
+          "path": "/body/topological_order/1",
+          "value": "30000000-0000-4000-8000-000000000003"
+        },
+        {
+          "path": "/body/mermaid",
+          "value": "flowchart TD\n  n0[\"Blocker-late\"]\n  n1[\"Sink\"]\n  n0 --> n1\n"
+        },
+        {
+          "path": "/body/shape",
+          "value": "chain"
+        }
+      ]
+    },
+    {
+      "id": "cycle-current",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "POST",
+        "segments": [
+          "profiles",
+          "default",
+          "tasks",
+          "10000000-0000-4000-8000-000000000001",
+          "dependencies"
+        ],
+        "bearer": "m55-writer",
+        "json": {
+          "blocker_id": "30000000-0000-4000-8000-000000000003",
+          "from_version": 1
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 422
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/message",
+          "value": "Remove a Dependency in this loop, then try again."
+        },
+        {
+          "path": "/body/exit_code",
+          "value": 2
+        },
+        {
+          "path": "/body/exit_meaning",
+          "value": "validation or usage"
+        },
+        {
+          "path": "/body/code",
+          "value": "dependency_cycle"
+        },
+        {
+          "path": "/body/details/dependent_id",
+          "value": "10000000-0000-4000-8000-000000000001"
+        },
+        {
+          "path": "/body/details/blocker_id",
+          "value": "30000000-0000-4000-8000-000000000003"
+        },
+        {
+          "path": "/body/details/path",
+          "arrayLength": 3
+        },
+        {
+          "path": "/body/details/path/0",
+          "value": "10000000-0000-4000-8000-000000000001"
+        },
+        {
+          "path": "/body/details/path/1",
+          "value": "30000000-0000-4000-8000-000000000003"
+        },
+        {
+          "path": "/body/details/path/2",
+          "value": "10000000-0000-4000-8000-000000000001"
+        }
+      ]
+    },
+    {
+      "id": "cycle-stale",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "POST",
+        "segments": [
+          "profiles",
+          "default",
+          "tasks",
+          "10000000-0000-4000-8000-000000000001",
+          "dependencies"
+        ],
+        "bearer": "m55-writer",
+        "json": {
+          "blocker_id": "30000000-0000-4000-8000-000000000003",
+          "from_version": 2
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 409
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/_tag",
+          "value": "Conflict"
+        },
+        {
+          "path": "/body/latest/title",
+          "value": "Blocker-late"
+        },
+        {
+          "path": "/body/latest/description",
+          "value": null
+        },
+        {
+          "path": "/body/latest/project_id",
+          "value": null
+        },
+        {
+          "path": "/body/latest/priority",
+          "value": "P4"
+        },
+        {
+          "path": "/body/latest/scheduled_at",
+          "value": null
+        },
+        {
+          "path": "/body/latest/due_at",
+          "value": null
+        },
+        {
+          "path": "/body/latest/energy",
+          "value": 2
+        },
+        {
+          "path": "/body/latest/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/body/latest/source",
+          "value": "manual"
+        },
+        {
+          "path": "/body/latest/tags",
+          "value": []
+        },
+        {
+          "path": "/body/latest/id",
+          "value": "10000000-0000-4000-8000-000000000001"
+        },
+        {
+          "path": "/body/latest/profile_id",
+          "value": "default"
+        },
+        {
+          "path": "/body/latest/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/latest/occurrence",
+          "value": null
+        },
+        {
+          "path": "/body/latest/created_at",
+          "value": "2026-11-20T12:00:00.000Z"
+        },
+        {
+          "path": "/body/latest/updated_at",
+          "value": "2026-11-20T12:00:00.000Z"
+        },
+        {
+          "path": "/body/latest/completed_at",
+          "value": null
+        },
+        {
+          "path": "/body/latest/deleted_at",
+          "value": null
+        },
+        {
+          "path": "/body/exit_code",
+          "value": 4
+        },
+        {
+          "path": "/body/exit_meaning",
+          "value": "Conflict"
+        }
+      ]
+    },
+    {
+      "id": "preview",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "POST",
+        "segments": ["profiles", "default", "dependencies", "batch"],
+        "bearer": "m55-writer",
+        "json": {
+          "items": [
+            {
+              "action": "depend",
+              "dependent_id": "30000000-0000-4000-8000-000000000003",
+              "blocker_id": "20000000-0000-4000-8000-000000000002",
+              "from_version": null
+            },
+            {
+              "action": "depend",
+              "dependent_id": "30000000-0000-4000-8000-000000000003",
+              "blocker_id": "20000000-0000-4000-8000-000000000002",
+              "from_version": 1
+            },
+            {
+              "action": "depend",
+              "dependent_id": "20000000-0000-4000-8000-000000000002",
+              "blocker_id": "30000000-0000-4000-8000-000000000003",
+              "from_version": 1
+            },
+            {
+              "action": "undepend",
+              "dependent_id": "30000000-0000-4000-8000-000000000003",
+              "blocker_id": "10000000-0000-4000-8000-000000000001",
+              "from_version": 1
+            },
+            {
+              "action": "depend",
+              "dependent_id": "30000000-0000-4000-8000-000000000003",
+              "blocker_id": "00000000-0000-4000-8000-00000000aaaa",
+              "from_version": 3
+            },
+            {
+              "action": "depend",
+              "dependent_id": "20000000-0000-4000-8000-000000000002",
+              "blocker_id": "10000000-0000-4000-8000-000000000001",
+              "from_version": 1
+            }
+          ],
+          "dry_run": true
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/dry_run",
+          "value": true
+        },
+        {
+          "path": "/body/results",
+          "arrayLength": 6
+        },
+        {
+          "path": "/body/results/0/index",
+          "value": 0
+        },
+        {
+          "path": "/body/results/0/result/outcome",
+          "value": "added"
+        },
+        {
+          "path": "/body/results/0/result/dependent_id",
+          "value": "30000000-0000-4000-8000-000000000003"
+        },
+        {
+          "path": "/body/results/0/result/blocker_id",
+          "value": "20000000-0000-4000-8000-000000000002"
+        },
+        {
+          "path": "/body/results/0/result/from_version",
+          "value": 2
+        },
+        {
+          "path": "/body/results/0/result/to_version",
+          "value": 3
+        },
+        {
+          "path": "/body/results/0/result/seq",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "added",
+              "path": "/body/operation_position/seq",
+              "seqOffset": 3
+            }
+          ]
+        },
+        {
+          "path": "/body/results/0/result/warnings",
+          "value": []
+        },
+        {
+          "path": "/body/results/0/result/dry_run",
+          "value": true
+        },
+        {
+          "path": "/body/results/1/index",
+          "value": 1
+        },
+        {
+          "path": "/body/results/1/result/outcome",
+          "value": "unchanged"
+        },
+        {
+          "path": "/body/results/1/result/dependent_id",
+          "value": "30000000-0000-4000-8000-000000000003"
+        },
+        {
+          "path": "/body/results/1/result/blocker_id",
+          "value": "20000000-0000-4000-8000-000000000002"
+        },
+        {
+          "path": "/body/results/1/result/from_version",
+          "value": 3
+        },
+        {
+          "path": "/body/results/1/result/to_version",
+          "value": 3
+        },
+        {
+          "path": "/body/results/1/result/seq",
+          "value": null
+        },
+        {
+          "path": "/body/results/1/result/warnings",
+          "value": []
+        },
+        {
+          "path": "/body/results/1/result/dry_run",
+          "value": true
+        },
+        {
+          "path": "/body/results/2/index",
+          "value": 2
+        },
+        {
+          "path": "/body/results/2/error/message",
+          "value": "Remove a Dependency in this loop, then try again."
+        },
+        {
+          "path": "/body/results/2/error/exit_code",
+          "value": 2
+        },
+        {
+          "path": "/body/results/2/error/exit_meaning",
+          "value": "validation or usage"
+        },
+        {
+          "path": "/body/results/2/error/code",
+          "value": "dependency_cycle"
+        },
+        {
+          "path": "/body/results/2/error/details/dependent_id",
+          "value": "20000000-0000-4000-8000-000000000002"
+        },
+        {
+          "path": "/body/results/2/error/details/blocker_id",
+          "value": "30000000-0000-4000-8000-000000000003"
+        },
+        {
+          "path": "/body/results/2/error/details/path",
+          "arrayLength": 3
+        },
+        {
+          "path": "/body/results/2/error/details/path/0",
+          "value": "20000000-0000-4000-8000-000000000002"
+        },
+        {
+          "path": "/body/results/2/error/details/path/1",
+          "value": "30000000-0000-4000-8000-000000000003"
+        },
+        {
+          "path": "/body/results/2/error/details/path/2",
+          "value": "20000000-0000-4000-8000-000000000002"
+        },
+        {
+          "path": "/body/results/2/exit_code",
+          "value": 2
+        },
+        {
+          "path": "/body/results/3/index",
+          "value": 3
+        },
+        {
+          "path": "/body/results/3/error/exit_code",
+          "value": 4
+        },
+        {
+          "path": "/body/results/3/error/exit_meaning",
+          "value": "Conflict"
+        },
+        {
+          "path": "/body/results/3/error/code",
+          "value": "occ_conflict"
+        },
+        {
+          "path": "/body/results/3/error/message",
+          "value": "Task changed. Reload and retry with its current --expected-version."
+        },
+        {
+          "path": "/body/results/3/error/details/current_version",
+          "value": 3
+        },
+        {
+          "path": "/body/results/3/exit_code",
+          "value": 4
+        },
+        {
+          "path": "/body/results/4/index",
+          "value": 4
+        },
+        {
+          "path": "/body/results/4/error/message",
+          "value": "Choose two visible Tasks in the same Profile. Move drops Dependencies; copy creates none."
+        },
+        {
+          "path": "/body/results/4/error/exit_code",
+          "value": 2
+        },
+        {
+          "path": "/body/results/4/error/exit_meaning",
+          "value": "validation or usage"
+        },
+        {
+          "path": "/body/results/4/error/code",
+          "value": "dependency_profile_mismatch"
+        },
+        {
+          "path": "/body/results/4/error/details/dependent_id",
+          "value": "30000000-0000-4000-8000-000000000003"
+        },
+        {
+          "path": "/body/results/4/error/details/blocker_id",
+          "value": "00000000-0000-4000-8000-00000000aaaa"
+        },
+        {
+          "path": "/body/results/4/error/details/profile_id",
+          "value": "default"
+        },
+        {
+          "path": "/body/results/4/exit_code",
+          "value": 2
+        },
+        {
+          "path": "/body/results/5/index",
+          "value": 5
+        },
+        {
+          "path": "/body/results/5/result/outcome",
+          "value": "added"
+        },
+        {
+          "path": "/body/results/5/result/dependent_id",
+          "value": "20000000-0000-4000-8000-000000000002"
+        },
+        {
+          "path": "/body/results/5/result/blocker_id",
+          "value": "10000000-0000-4000-8000-000000000001"
+        },
+        {
+          "path": "/body/results/5/result/from_version",
+          "value": 1
+        },
+        {
+          "path": "/body/results/5/result/to_version",
+          "value": 2
+        },
+        {
+          "path": "/body/results/5/result/seq",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "added",
+              "path": "/body/operation_position/seq",
+              "seqOffset": 7
+            }
+          ]
+        },
+        {
+          "path": "/body/results/5/result/warnings",
+          "value": []
+        },
+        {
+          "path": "/body/results/5/result/dry_run",
+          "value": true
+        }
+      ],
+      "capture": ["/body/generated_at"],
+      "equalsCapture": [
+        {
+          "path": "/body/results/3/error/generated_at",
+          "from": "/body/generated_at"
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/json/items/0/from_version",
+          "step": "added",
+          "path": "/body/to_version"
+        }
+      ]
+    },
+    {
+      "id": "after-preview",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "GET",
+        "segments": [
+          "profiles",
+          "default",
+          "tasks",
+          "30000000-0000-4000-8000-000000000003",
+          "graph"
+        ],
+        "bearer": "m55-reader"
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/profile_id",
+          "value": "default"
+        },
+        {
+          "path": "/body/task_id",
+          "value": "30000000-0000-4000-8000-000000000003"
+        },
+        {
+          "path": "/body/ancestors",
+          "arrayLength": 1
+        },
+        {
+          "path": "/body/ancestors/0",
+          "value": "10000000-0000-4000-8000-000000000001"
+        },
+        {
+          "path": "/body/descendants",
+          "value": []
+        },
+        {
+          "path": "/body/lightest_next",
+          "arrayLength": 1
+        },
+        {
+          "path": "/body/lightest_next/0",
+          "value": "10000000-0000-4000-8000-000000000001"
+        },
+        {
+          "path": "/body/nodes",
+          "arrayLength": 2
+        },
+        {
+          "path": "/body/nodes/0/mermaid_id",
+          "value": "n0"
+        },
+        {
+          "path": "/body/nodes/0/task/title",
+          "value": "Blocker-late"
+        },
+        {
+          "path": "/body/nodes/0/task/description",
+          "value": null
+        },
+        {
+          "path": "/body/nodes/0/task/project_id",
+          "value": null
+        },
+        {
+          "path": "/body/nodes/0/task/priority",
+          "value": "P4"
+        },
+        {
+          "path": "/body/nodes/0/task/scheduled_at",
+          "value": null
+        },
+        {
+          "path": "/body/nodes/0/task/due_at",
+          "value": null
+        },
+        {
+          "path": "/body/nodes/0/task/energy",
+          "value": 2
+        },
+        {
+          "path": "/body/nodes/0/task/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/body/nodes/0/task/source",
+          "value": "manual"
+        },
+        {
+          "path": "/body/nodes/0/task/tags",
+          "value": []
+        },
+        {
+          "path": "/body/nodes/0/task/id",
+          "value": "10000000-0000-4000-8000-000000000001"
+        },
+        {
+          "path": "/body/nodes/0/task/profile_id",
+          "value": "default"
+        },
+        {
+          "path": "/body/nodes/0/task/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/nodes/0/task/occurrence",
+          "value": null
+        },
+        {
+          "path": "/body/nodes/0/task/created_at",
+          "value": "2026-11-20T12:00:00.000Z"
+        },
+        {
+          "path": "/body/nodes/0/task/updated_at",
+          "value": "2026-11-20T12:00:00.000Z"
+        },
+        {
+          "path": "/body/nodes/0/task/completed_at",
+          "value": null
+        },
+        {
+          "path": "/body/nodes/0/task/deleted_at",
+          "value": null
+        },
+        {
+          "path": "/body/nodes/0/in_degree",
+          "value": 0
+        },
+        {
+          "path": "/body/nodes/0/out_degree",
+          "value": 1
+        },
+        {
+          "path": "/body/nodes/0/ready",
+          "value": true
+        },
+        {
+          "path": "/body/nodes/0/blocked",
+          "value": false
+        },
+        {
+          "path": "/body/nodes/0/depth",
+          "value": 0
+        },
+        {
+          "path": "/body/nodes/0/remaining_energy/energy",
+          "value": 2
+        },
+        {
+          "path": "/body/nodes/0/remaining_energy/unweighted",
+          "value": 0
+        },
+        {
+          "path": "/body/nodes/1/mermaid_id",
+          "value": "n1"
+        },
+        {
+          "path": "/body/nodes/1/task/title",
+          "value": "Sink"
+        },
+        {
+          "path": "/body/nodes/1/task/description",
+          "value": null
+        },
+        {
+          "path": "/body/nodes/1/task/project_id",
+          "value": null
+        },
+        {
+          "path": "/body/nodes/1/task/priority",
+          "value": "P1"
+        },
+        {
+          "path": "/body/nodes/1/task/scheduled_at",
+          "value": null
+        },
+        {
+          "path": "/body/nodes/1/task/due_at",
+          "value": null
+        },
+        {
+          "path": "/body/nodes/1/task/energy",
+          "value": 3
+        },
+        {
+          "path": "/body/nodes/1/task/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/body/nodes/1/task/source",
+          "value": "manual"
+        },
+        {
+          "path": "/body/nodes/1/task/tags",
+          "value": []
+        },
+        {
+          "path": "/body/nodes/1/task/id",
+          "value": "30000000-0000-4000-8000-000000000003"
+        },
+        {
+          "path": "/body/nodes/1/task/profile_id",
+          "value": "default"
+        },
+        {
+          "path": "/body/nodes/1/task/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/nodes/1/task/occurrence",
+          "value": null
+        },
+        {
+          "path": "/body/nodes/1/task/created_at",
+          "value": "2026-11-20T12:00:00.000Z"
+        },
+        {
+          "path": "/body/nodes/1/task/updated_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "added",
+              "path": "/body/generated_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/nodes/1/task/completed_at",
+          "value": null
+        },
+        {
+          "path": "/body/nodes/1/task/deleted_at",
+          "value": null
+        },
+        {
+          "path": "/body/nodes/1/in_degree",
+          "value": 1
+        },
+        {
+          "path": "/body/nodes/1/out_degree",
+          "value": 0
+        },
+        {
+          "path": "/body/nodes/1/ready",
+          "value": false
+        },
+        {
+          "path": "/body/nodes/1/blocked",
+          "value": true
+        },
+        {
+          "path": "/body/nodes/1/depth",
+          "value": 1
+        },
+        {
+          "path": "/body/nodes/1/remaining_energy/energy",
+          "value": 5
+        },
+        {
+          "path": "/body/nodes/1/remaining_energy/unweighted",
+          "value": 0
+        },
+        {
+          "path": "/body/edges",
+          "arrayLength": 1
+        },
+        {
+          "path": "/body/edges/0/profile_id",
+          "value": "default"
+        },
+        {
+          "path": "/body/edges/0/dependent_id",
+          "value": "30000000-0000-4000-8000-000000000003"
+        },
+        {
+          "path": "/body/edges/0/blocker_id",
+          "value": "10000000-0000-4000-8000-000000000001"
+        },
+        {
+          "path": "/body/sources",
+          "arrayLength": 1
+        },
+        {
+          "path": "/body/sources/0",
+          "value": "10000000-0000-4000-8000-000000000001"
+        },
+        {
+          "path": "/body/sinks",
+          "arrayLength": 1
+        },
+        {
+          "path": "/body/sinks/0",
+          "value": "30000000-0000-4000-8000-000000000003"
+        },
+        {
+          "path": "/body/topological_order",
+          "arrayLength": 2
+        },
+        {
+          "path": "/body/topological_order/0",
+          "value": "10000000-0000-4000-8000-000000000001"
+        },
+        {
+          "path": "/body/topological_order/1",
+          "value": "30000000-0000-4000-8000-000000000003"
+        },
+        {
+          "path": "/body/mermaid",
+          "value": "flowchart TD\n  n0[\"Blocker-late\"]\n  n1[\"Sink\"]\n  n0 --> n1\n"
+        },
+        {
+          "path": "/body/shape",
+          "value": "chain"
+        }
+      ]
+    },
+    {
+      "id": "mixed-batch",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "POST",
+        "segments": ["profiles", "default", "dependencies", "batch"],
+        "bearer": "m55-writer",
+        "json": {
+          "items": [
+            {
+              "action": "depend",
+              "dependent_id": "30000000-0000-4000-8000-000000000003",
+              "blocker_id": "20000000-0000-4000-8000-000000000002",
+              "from_version": null
+            },
+            {
+              "action": "depend",
+              "dependent_id": "30000000-0000-4000-8000-000000000003",
+              "blocker_id": "20000000-0000-4000-8000-000000000002",
+              "from_version": 1
+            },
+            {
+              "action": "depend",
+              "dependent_id": "20000000-0000-4000-8000-000000000002",
+              "blocker_id": "30000000-0000-4000-8000-000000000003",
+              "from_version": 1
+            },
+            {
+              "action": "undepend",
+              "dependent_id": "30000000-0000-4000-8000-000000000003",
+              "blocker_id": "10000000-0000-4000-8000-000000000001",
+              "from_version": 1
+            },
+            {
+              "action": "depend",
+              "dependent_id": "30000000-0000-4000-8000-000000000003",
+              "blocker_id": "00000000-0000-4000-8000-00000000aaaa",
+              "from_version": 3
+            },
+            {
+              "action": "depend",
+              "dependent_id": "20000000-0000-4000-8000-000000000002",
+              "blocker_id": "10000000-0000-4000-8000-000000000001",
+              "from_version": 1
+            }
+          ]
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/operation_position/generation",
+          "value": "initial"
+        },
+        {
+          "path": "/body/operation_position/seq",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "added",
+              "path": "/body/operation_position/seq",
+              "seqOffset": 7
+            }
+          ]
+        },
+        {
+          "path": "/body/dry_run",
+          "value": false
+        },
+        {
+          "path": "/body/results",
+          "arrayLength": 6
+        },
+        {
+          "path": "/body/results/0/index",
+          "value": 0
+        },
+        {
+          "path": "/body/results/0/result/outcome",
+          "value": "added"
+        },
+        {
+          "path": "/body/results/0/result/dependent_id",
+          "value": "30000000-0000-4000-8000-000000000003"
+        },
+        {
+          "path": "/body/results/0/result/blocker_id",
+          "value": "20000000-0000-4000-8000-000000000002"
+        },
+        {
+          "path": "/body/results/0/result/from_version",
+          "value": 2
+        },
+        {
+          "path": "/body/results/0/result/to_version",
+          "value": 3
+        },
+        {
+          "path": "/body/results/0/result/seq",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "added",
+              "path": "/body/operation_position/seq",
+              "seqOffset": 3
+            }
+          ]
+        },
+        {
+          "path": "/body/results/0/result/warnings",
+          "value": []
+        },
+        {
+          "path": "/body/results/1/index",
+          "value": 1
+        },
+        {
+          "path": "/body/results/1/result/outcome",
+          "value": "unchanged"
+        },
+        {
+          "path": "/body/results/1/result/dependent_id",
+          "value": "30000000-0000-4000-8000-000000000003"
+        },
+        {
+          "path": "/body/results/1/result/blocker_id",
+          "value": "20000000-0000-4000-8000-000000000002"
+        },
+        {
+          "path": "/body/results/1/result/from_version",
+          "value": 3
+        },
+        {
+          "path": "/body/results/1/result/to_version",
+          "value": 3
+        },
+        {
+          "path": "/body/results/1/result/seq",
+          "value": null
+        },
+        {
+          "path": "/body/results/1/result/warnings",
+          "value": []
+        },
+        {
+          "path": "/body/results/2/index",
+          "value": 2
+        },
+        {
+          "path": "/body/results/2/error/message",
+          "value": "Remove a Dependency in this loop, then try again."
+        },
+        {
+          "path": "/body/results/2/error/exit_code",
+          "value": 2
+        },
+        {
+          "path": "/body/results/2/error/exit_meaning",
+          "value": "validation or usage"
+        },
+        {
+          "path": "/body/results/2/error/code",
+          "value": "dependency_cycle"
+        },
+        {
+          "path": "/body/results/2/error/details/dependent_id",
+          "value": "20000000-0000-4000-8000-000000000002"
+        },
+        {
+          "path": "/body/results/2/error/details/blocker_id",
+          "value": "30000000-0000-4000-8000-000000000003"
+        },
+        {
+          "path": "/body/results/2/error/details/path",
+          "arrayLength": 3
+        },
+        {
+          "path": "/body/results/2/error/details/path/0",
+          "value": "20000000-0000-4000-8000-000000000002"
+        },
+        {
+          "path": "/body/results/2/error/details/path/1",
+          "value": "30000000-0000-4000-8000-000000000003"
+        },
+        {
+          "path": "/body/results/2/error/details/path/2",
+          "value": "20000000-0000-4000-8000-000000000002"
+        },
+        {
+          "path": "/body/results/2/exit_code",
+          "value": 2
+        },
+        {
+          "path": "/body/results/3/index",
+          "value": 3
+        },
+        {
+          "path": "/body/results/3/error/exit_code",
+          "value": 4
+        },
+        {
+          "path": "/body/results/3/error/exit_meaning",
+          "value": "Conflict"
+        },
+        {
+          "path": "/body/results/3/error/code",
+          "value": "occ_conflict"
+        },
+        {
+          "path": "/body/results/3/error/message",
+          "value": "Task changed. Reload and retry with its current --expected-version."
+        },
+        {
+          "path": "/body/results/3/error/details/current_version",
+          "value": 3
+        },
+        {
+          "path": "/body/results/3/exit_code",
+          "value": 4
+        },
+        {
+          "path": "/body/results/4/index",
+          "value": 4
+        },
+        {
+          "path": "/body/results/4/error/message",
+          "value": "Choose two visible Tasks in the same Profile. Move drops Dependencies; copy creates none."
+        },
+        {
+          "path": "/body/results/4/error/exit_code",
+          "value": 2
+        },
+        {
+          "path": "/body/results/4/error/exit_meaning",
+          "value": "validation or usage"
+        },
+        {
+          "path": "/body/results/4/error/code",
+          "value": "dependency_profile_mismatch"
+        },
+        {
+          "path": "/body/results/4/error/details/dependent_id",
+          "value": "30000000-0000-4000-8000-000000000003"
+        },
+        {
+          "path": "/body/results/4/error/details/blocker_id",
+          "value": "00000000-0000-4000-8000-00000000aaaa"
+        },
+        {
+          "path": "/body/results/4/error/details/profile_id",
+          "value": "default"
+        },
+        {
+          "path": "/body/results/4/exit_code",
+          "value": 2
+        },
+        {
+          "path": "/body/results/5/index",
+          "value": 5
+        },
+        {
+          "path": "/body/results/5/result/outcome",
+          "value": "added"
+        },
+        {
+          "path": "/body/results/5/result/dependent_id",
+          "value": "20000000-0000-4000-8000-000000000002"
+        },
+        {
+          "path": "/body/results/5/result/blocker_id",
+          "value": "10000000-0000-4000-8000-000000000001"
+        },
+        {
+          "path": "/body/results/5/result/from_version",
+          "value": 1
+        },
+        {
+          "path": "/body/results/5/result/to_version",
+          "value": 2
+        },
+        {
+          "path": "/body/results/5/result/seq",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "added",
+              "path": "/body/operation_position/seq",
+              "seqOffset": 7
+            }
+          ]
+        },
+        {
+          "path": "/body/results/5/result/warnings",
+          "value": []
+        }
+      ],
+      "capture": [
+        "/body/results/0/result/generated_at",
+        "/body/generated_at",
+        "/body/results/5/result/generated_at"
+      ],
+      "equalsCapture": [
+        {
+          "path": "/body/results/3/error/generated_at",
+          "from": "/body/generated_at"
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/json/items/0/from_version",
+          "step": "added",
+          "path": "/body/to_version"
+        }
+      ]
+    },
+    {
+      "id": "dag-graph",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "GET",
+        "segments": [
+          "profiles",
+          "default",
+          "tasks",
+          "20000000-0000-4000-8000-000000000002",
+          "graph"
+        ],
+        "bearer": "m55-reader"
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/profile_id",
+          "value": "default"
+        },
+        {
+          "path": "/body/task_id",
+          "value": "20000000-0000-4000-8000-000000000002"
+        },
+        {
+          "path": "/body/ancestors",
+          "arrayLength": 1
+        },
+        {
+          "path": "/body/ancestors/0",
+          "value": "10000000-0000-4000-8000-000000000001"
+        },
+        {
+          "path": "/body/descendants",
+          "arrayLength": 1
+        },
+        {
+          "path": "/body/descendants/0",
+          "value": "30000000-0000-4000-8000-000000000003"
+        },
+        {
+          "path": "/body/lightest_next",
+          "arrayLength": 1
+        },
+        {
+          "path": "/body/lightest_next/0",
+          "value": "10000000-0000-4000-8000-000000000001"
+        },
+        {
+          "path": "/body/nodes",
+          "arrayLength": 3
+        },
+        {
+          "path": "/body/nodes/0/mermaid_id",
+          "value": "n0"
+        },
+        {
+          "path": "/body/nodes/0/task/title",
+          "value": "Blocker-late"
+        },
+        {
+          "path": "/body/nodes/0/task/description",
+          "value": null
+        },
+        {
+          "path": "/body/nodes/0/task/project_id",
+          "value": null
+        },
+        {
+          "path": "/body/nodes/0/task/priority",
+          "value": "P4"
+        },
+        {
+          "path": "/body/nodes/0/task/scheduled_at",
+          "value": null
+        },
+        {
+          "path": "/body/nodes/0/task/due_at",
+          "value": null
+        },
+        {
+          "path": "/body/nodes/0/task/energy",
+          "value": 2
+        },
+        {
+          "path": "/body/nodes/0/task/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/body/nodes/0/task/source",
+          "value": "manual"
+        },
+        {
+          "path": "/body/nodes/0/task/tags",
+          "value": []
+        },
+        {
+          "path": "/body/nodes/0/task/id",
+          "value": "10000000-0000-4000-8000-000000000001"
+        },
+        {
+          "path": "/body/nodes/0/task/profile_id",
+          "value": "default"
+        },
+        {
+          "path": "/body/nodes/0/task/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/nodes/0/task/occurrence",
+          "value": null
+        },
+        {
+          "path": "/body/nodes/0/task/created_at",
+          "value": "2026-11-20T12:00:00.000Z"
+        },
+        {
+          "path": "/body/nodes/0/task/updated_at",
+          "value": "2026-11-20T12:00:00.000Z"
+        },
+        {
+          "path": "/body/nodes/0/task/completed_at",
+          "value": null
+        },
+        {
+          "path": "/body/nodes/0/task/deleted_at",
+          "value": null
+        },
+        {
+          "path": "/body/nodes/0/in_degree",
+          "value": 0
+        },
+        {
+          "path": "/body/nodes/0/out_degree",
+          "value": 2
+        },
+        {
+          "path": "/body/nodes/0/ready",
+          "value": true
+        },
+        {
+          "path": "/body/nodes/0/blocked",
+          "value": false
+        },
+        {
+          "path": "/body/nodes/0/depth",
+          "value": 0
+        },
+        {
+          "path": "/body/nodes/0/remaining_energy/energy",
+          "value": 2
+        },
+        {
+          "path": "/body/nodes/0/remaining_energy/unweighted",
+          "value": 0
+        },
+        {
+          "path": "/body/nodes/1/mermaid_id",
+          "value": "n1"
+        },
+        {
+          "path": "/body/nodes/1/task/title",
+          "value": "Blocker-early"
+        },
+        {
+          "path": "/body/nodes/1/task/description",
+          "value": null
+        },
+        {
+          "path": "/body/nodes/1/task/project_id",
+          "value": null
+        },
+        {
+          "path": "/body/nodes/1/task/priority",
+          "value": "P2"
+        },
+        {
+          "path": "/body/nodes/1/task/scheduled_at",
+          "value": null
+        },
+        {
+          "path": "/body/nodes/1/task/due_at",
+          "value": null
+        },
+        {
+          "path": "/body/nodes/1/task/energy",
+          "value": 1
+        },
+        {
+          "path": "/body/nodes/1/task/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/body/nodes/1/task/source",
+          "value": "manual"
+        },
+        {
+          "path": "/body/nodes/1/task/tags",
+          "value": []
+        },
+        {
+          "path": "/body/nodes/1/task/id",
+          "value": "20000000-0000-4000-8000-000000000002"
+        },
+        {
+          "path": "/body/nodes/1/task/profile_id",
+          "value": "default"
+        },
+        {
+          "path": "/body/nodes/1/task/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/nodes/1/task/occurrence",
+          "value": null
+        },
+        {
+          "path": "/body/nodes/1/task/created_at",
+          "value": "2026-11-20T12:00:00.000Z"
+        },
+        {
+          "path": "/body/nodes/1/task/updated_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "mixed-batch",
+              "path": "/body/results/5/result/generated_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/nodes/1/task/completed_at",
+          "value": null
+        },
+        {
+          "path": "/body/nodes/1/task/deleted_at",
+          "value": null
+        },
+        {
+          "path": "/body/nodes/1/in_degree",
+          "value": 1
+        },
+        {
+          "path": "/body/nodes/1/out_degree",
+          "value": 1
+        },
+        {
+          "path": "/body/nodes/1/ready",
+          "value": false
+        },
+        {
+          "path": "/body/nodes/1/blocked",
+          "value": true
+        },
+        {
+          "path": "/body/nodes/1/depth",
+          "value": 1
+        },
+        {
+          "path": "/body/nodes/1/remaining_energy/energy",
+          "value": 3
+        },
+        {
+          "path": "/body/nodes/1/remaining_energy/unweighted",
+          "value": 0
+        },
+        {
+          "path": "/body/nodes/2/mermaid_id",
+          "value": "n2"
+        },
+        {
+          "path": "/body/nodes/2/task/title",
+          "value": "Sink"
+        },
+        {
+          "path": "/body/nodes/2/task/description",
+          "value": null
+        },
+        {
+          "path": "/body/nodes/2/task/project_id",
+          "value": null
+        },
+        {
+          "path": "/body/nodes/2/task/priority",
+          "value": "P1"
+        },
+        {
+          "path": "/body/nodes/2/task/scheduled_at",
+          "value": null
+        },
+        {
+          "path": "/body/nodes/2/task/due_at",
+          "value": null
+        },
+        {
+          "path": "/body/nodes/2/task/energy",
+          "value": 3
+        },
+        {
+          "path": "/body/nodes/2/task/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/body/nodes/2/task/source",
+          "value": "manual"
+        },
+        {
+          "path": "/body/nodes/2/task/tags",
+          "value": []
+        },
+        {
+          "path": "/body/nodes/2/task/id",
+          "value": "30000000-0000-4000-8000-000000000003"
+        },
+        {
+          "path": "/body/nodes/2/task/profile_id",
+          "value": "default"
+        },
+        {
+          "path": "/body/nodes/2/task/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/nodes/2/task/occurrence",
+          "value": null
+        },
+        {
+          "path": "/body/nodes/2/task/created_at",
+          "value": "2026-11-20T12:00:00.000Z"
+        },
+        {
+          "path": "/body/nodes/2/task/updated_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "mixed-batch",
+              "path": "/body/results/0/result/generated_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/nodes/2/task/completed_at",
+          "value": null
+        },
+        {
+          "path": "/body/nodes/2/task/deleted_at",
+          "value": null
+        },
+        {
+          "path": "/body/nodes/2/in_degree",
+          "value": 2
+        },
+        {
+          "path": "/body/nodes/2/out_degree",
+          "value": 0
+        },
+        {
+          "path": "/body/nodes/2/ready",
+          "value": false
+        },
+        {
+          "path": "/body/nodes/2/blocked",
+          "value": true
+        },
+        {
+          "path": "/body/nodes/2/depth",
+          "value": 2
+        },
+        {
+          "path": "/body/nodes/2/remaining_energy/energy",
+          "value": 6
+        },
+        {
+          "path": "/body/nodes/2/remaining_energy/unweighted",
+          "value": 0
+        },
+        {
+          "path": "/body/edges",
+          "arrayLength": 3
+        },
+        {
+          "path": "/body/edges/0/profile_id",
+          "value": "default"
+        },
+        {
+          "path": "/body/edges/0/dependent_id",
+          "value": "20000000-0000-4000-8000-000000000002"
+        },
+        {
+          "path": "/body/edges/0/blocker_id",
+          "value": "10000000-0000-4000-8000-000000000001"
+        },
+        {
+          "path": "/body/edges/1/profile_id",
+          "value": "default"
+        },
+        {
+          "path": "/body/edges/1/dependent_id",
+          "value": "30000000-0000-4000-8000-000000000003"
+        },
+        {
+          "path": "/body/edges/1/blocker_id",
+          "value": "10000000-0000-4000-8000-000000000001"
+        },
+        {
+          "path": "/body/edges/2/profile_id",
+          "value": "default"
+        },
+        {
+          "path": "/body/edges/2/dependent_id",
+          "value": "30000000-0000-4000-8000-000000000003"
+        },
+        {
+          "path": "/body/edges/2/blocker_id",
+          "value": "20000000-0000-4000-8000-000000000002"
+        },
+        {
+          "path": "/body/sources",
+          "arrayLength": 1
+        },
+        {
+          "path": "/body/sources/0",
+          "value": "10000000-0000-4000-8000-000000000001"
+        },
+        {
+          "path": "/body/sinks",
+          "arrayLength": 1
+        },
+        {
+          "path": "/body/sinks/0",
+          "value": "30000000-0000-4000-8000-000000000003"
+        },
+        {
+          "path": "/body/topological_order",
+          "arrayLength": 3
+        },
+        {
+          "path": "/body/topological_order/0",
+          "value": "10000000-0000-4000-8000-000000000001"
+        },
+        {
+          "path": "/body/topological_order/1",
+          "value": "20000000-0000-4000-8000-000000000002"
+        },
+        {
+          "path": "/body/topological_order/2",
+          "value": "30000000-0000-4000-8000-000000000003"
+        },
+        {
+          "path": "/body/mermaid",
+          "value": "flowchart TD\n  n0[\"Blocker-late\"]\n  n1[\"Blocker-early\"]\n  n2[\"Sink\"]\n  n0 --> n1\n  n0 --> n2\n  n1 --> n2\n"
+        },
+        {
+          "path": "/body/shape",
+          "value": "dag"
+        }
+      ]
+    },
+    {
+      "id": "remove-redundant",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "POST",
+        "segments": [
+          "profiles",
+          "default",
+          "tasks",
+          "30000000-0000-4000-8000-000000000003",
+          "dependencies",
+          "remove"
+        ],
+        "bearer": "m55-writer",
+        "json": {
+          "blocker_id": "10000000-0000-4000-8000-000000000001",
+          "from_version": null
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/operation_position/generation",
+          "value": "initial"
+        },
+        {
+          "path": "/body/operation_position/seq",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "added",
+              "path": "/body/operation_position/seq",
+              "seqOffset": 8
+            }
+          ]
+        },
+        {
+          "path": "/body/outcome",
+          "value": "removed"
+        },
+        {
+          "path": "/body/dependent_id",
+          "value": "30000000-0000-4000-8000-000000000003"
+        },
+        {
+          "path": "/body/blocker_id",
+          "value": "10000000-0000-4000-8000-000000000001"
+        },
+        {
+          "path": "/body/from_version",
+          "value": 3
+        },
+        {
+          "path": "/body/to_version",
+          "value": 4
+        },
+        {
+          "path": "/body/seq",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "added",
+              "path": "/body/operation_position/seq",
+              "seqOffset": 8
+            }
+          ]
+        },
+        {
+          "path": "/body/warnings",
+          "value": []
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/json/from_version",
+          "step": "mixed-batch",
+          "path": "/body/results/0/result/to_version"
+        }
+      ]
+    },
+    {
+      "id": "add-redundant",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "POST",
+        "segments": [
+          "profiles",
+          "default",
+          "tasks",
+          "30000000-0000-4000-8000-000000000003",
+          "dependencies"
+        ],
+        "bearer": "m55-writer",
+        "json": {
+          "blocker_id": "10000000-0000-4000-8000-000000000001",
+          "from_version": null
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/operation_position/generation",
+          "value": "initial"
+        },
+        {
+          "path": "/body/operation_position/seq",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "added",
+              "path": "/body/operation_position/seq",
+              "seqOffset": 9
+            }
+          ]
+        },
+        {
+          "path": "/body/outcome",
+          "value": "added"
+        },
+        {
+          "path": "/body/dependent_id",
+          "value": "30000000-0000-4000-8000-000000000003"
+        },
+        {
+          "path": "/body/blocker_id",
+          "value": "10000000-0000-4000-8000-000000000001"
+        },
+        {
+          "path": "/body/from_version",
+          "value": 4
+        },
+        {
+          "path": "/body/to_version",
+          "value": 5
+        },
+        {
+          "path": "/body/seq",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "added",
+              "path": "/body/operation_position/seq",
+              "seqOffset": 9
+            }
+          ]
+        },
+        {
+          "path": "/body/warnings",
+          "arrayLength": 1
+        },
+        {
+          "path": "/body/warnings/0/code",
+          "value": "redundant_dependency"
+        },
+        {
+          "path": "/body/warnings/0/message",
+          "value": "This Dependency is already implied by this path. The direct Dependency is kept."
+        },
+        {
+          "path": "/body/warnings/0/dependent_id",
+          "value": "30000000-0000-4000-8000-000000000003"
+        },
+        {
+          "path": "/body/warnings/0/blocker_id",
+          "value": "10000000-0000-4000-8000-000000000001"
+        },
+        {
+          "path": "/body/warnings/0/path",
+          "arrayLength": 3
+        },
+        {
+          "path": "/body/warnings/0/path/0",
+          "value": "10000000-0000-4000-8000-000000000001"
+        },
+        {
+          "path": "/body/warnings/0/path/1",
+          "value": "20000000-0000-4000-8000-000000000002"
+        },
+        {
+          "path": "/body/warnings/0/path/2",
+          "value": "30000000-0000-4000-8000-000000000003"
+        }
+      ],
+      "capture": ["/body/generated_at"],
+      "bindings": [
+        {
+          "inputPath": "/json/from_version",
+          "step": "remove-redundant",
+          "path": "/body/to_version"
+        }
+      ]
+    },
+    {
+      "id": "removed",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "POST",
+        "segments": [
+          "profiles",
+          "default",
+          "tasks",
+          "20000000-0000-4000-8000-000000000002",
+          "dependencies",
+          "remove"
+        ],
+        "bearer": "m55-writer",
+        "json": {
+          "blocker_id": "10000000-0000-4000-8000-000000000001",
+          "from_version": null
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/operation_position/generation",
+          "value": "initial"
+        },
+        {
+          "path": "/body/operation_position/seq",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "added",
+              "path": "/body/operation_position/seq",
+              "seqOffset": 10
+            }
+          ]
+        },
+        {
+          "path": "/body/outcome",
+          "value": "removed"
+        },
+        {
+          "path": "/body/dependent_id",
+          "value": "20000000-0000-4000-8000-000000000002"
+        },
+        {
+          "path": "/body/blocker_id",
+          "value": "10000000-0000-4000-8000-000000000001"
+        },
+        {
+          "path": "/body/from_version",
+          "value": 2
+        },
+        {
+          "path": "/body/to_version",
+          "value": 3
+        },
+        {
+          "path": "/body/seq",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "added",
+              "path": "/body/operation_position/seq",
+              "seqOffset": 10
+            }
+          ]
+        },
+        {
+          "path": "/body/warnings",
+          "value": []
+        }
+      ],
+      "capture": ["/body/generated_at"],
+      "bindings": [
+        {
+          "inputPath": "/json/from_version",
+          "step": "mixed-batch",
+          "path": "/body/results/5/result/to_version"
+        }
+      ]
+    },
+    {
+      "id": "tree-graph",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "GET",
+        "segments": [
+          "profiles",
+          "default",
+          "tasks",
+          "30000000-0000-4000-8000-000000000003",
+          "graph"
+        ],
+        "bearer": "m55-reader"
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/profile_id",
+          "value": "default"
+        },
+        {
+          "path": "/body/task_id",
+          "value": "30000000-0000-4000-8000-000000000003"
+        },
+        {
+          "path": "/body/ancestors",
+          "arrayLength": 2
+        },
+        {
+          "path": "/body/ancestors/0",
+          "value": "20000000-0000-4000-8000-000000000002"
+        },
+        {
+          "path": "/body/ancestors/1",
+          "value": "10000000-0000-4000-8000-000000000001"
+        },
+        {
+          "path": "/body/descendants",
+          "value": []
+        },
+        {
+          "path": "/body/lightest_next",
+          "arrayLength": 2
+        },
+        {
+          "path": "/body/lightest_next/0",
+          "value": "20000000-0000-4000-8000-000000000002"
+        },
+        {
+          "path": "/body/lightest_next/1",
+          "value": "10000000-0000-4000-8000-000000000001"
+        },
+        {
+          "path": "/body/nodes",
+          "arrayLength": 3
+        },
+        {
+          "path": "/body/nodes/0/mermaid_id",
+          "value": "n1"
+        },
+        {
+          "path": "/body/nodes/0/task/title",
+          "value": "Blocker-early"
+        },
+        {
+          "path": "/body/nodes/0/task/description",
+          "value": null
+        },
+        {
+          "path": "/body/nodes/0/task/project_id",
+          "value": null
+        },
+        {
+          "path": "/body/nodes/0/task/priority",
+          "value": "P2"
+        },
+        {
+          "path": "/body/nodes/0/task/scheduled_at",
+          "value": null
+        },
+        {
+          "path": "/body/nodes/0/task/due_at",
+          "value": null
+        },
+        {
+          "path": "/body/nodes/0/task/energy",
+          "value": 1
+        },
+        {
+          "path": "/body/nodes/0/task/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/body/nodes/0/task/source",
+          "value": "manual"
+        },
+        {
+          "path": "/body/nodes/0/task/tags",
+          "value": []
+        },
+        {
+          "path": "/body/nodes/0/task/id",
+          "value": "20000000-0000-4000-8000-000000000002"
+        },
+        {
+          "path": "/body/nodes/0/task/profile_id",
+          "value": "default"
+        },
+        {
+          "path": "/body/nodes/0/task/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/nodes/0/task/occurrence",
+          "value": null
+        },
+        {
+          "path": "/body/nodes/0/task/created_at",
+          "value": "2026-11-20T12:00:00.000Z"
+        },
+        {
+          "path": "/body/nodes/0/task/updated_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "removed",
+              "path": "/body/generated_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/nodes/0/task/completed_at",
+          "value": null
+        },
+        {
+          "path": "/body/nodes/0/task/deleted_at",
+          "value": null
+        },
+        {
+          "path": "/body/nodes/0/in_degree",
+          "value": 0
+        },
+        {
+          "path": "/body/nodes/0/out_degree",
+          "value": 1
+        },
+        {
+          "path": "/body/nodes/0/ready",
+          "value": true
+        },
+        {
+          "path": "/body/nodes/0/blocked",
+          "value": false
+        },
+        {
+          "path": "/body/nodes/0/depth",
+          "value": 0
+        },
+        {
+          "path": "/body/nodes/0/remaining_energy/energy",
+          "value": 1
+        },
+        {
+          "path": "/body/nodes/0/remaining_energy/unweighted",
+          "value": 0
+        },
+        {
+          "path": "/body/nodes/1/mermaid_id",
+          "value": "n0"
+        },
+        {
+          "path": "/body/nodes/1/task/title",
+          "value": "Blocker-late"
+        },
+        {
+          "path": "/body/nodes/1/task/description",
+          "value": null
+        },
+        {
+          "path": "/body/nodes/1/task/project_id",
+          "value": null
+        },
+        {
+          "path": "/body/nodes/1/task/priority",
+          "value": "P4"
+        },
+        {
+          "path": "/body/nodes/1/task/scheduled_at",
+          "value": null
+        },
+        {
+          "path": "/body/nodes/1/task/due_at",
+          "value": null
+        },
+        {
+          "path": "/body/nodes/1/task/energy",
+          "value": 2
+        },
+        {
+          "path": "/body/nodes/1/task/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/body/nodes/1/task/source",
+          "value": "manual"
+        },
+        {
+          "path": "/body/nodes/1/task/tags",
+          "value": []
+        },
+        {
+          "path": "/body/nodes/1/task/id",
+          "value": "10000000-0000-4000-8000-000000000001"
+        },
+        {
+          "path": "/body/nodes/1/task/profile_id",
+          "value": "default"
+        },
+        {
+          "path": "/body/nodes/1/task/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/nodes/1/task/occurrence",
+          "value": null
+        },
+        {
+          "path": "/body/nodes/1/task/created_at",
+          "value": "2026-11-20T12:00:00.000Z"
+        },
+        {
+          "path": "/body/nodes/1/task/updated_at",
+          "value": "2026-11-20T12:00:00.000Z"
+        },
+        {
+          "path": "/body/nodes/1/task/completed_at",
+          "value": null
+        },
+        {
+          "path": "/body/nodes/1/task/deleted_at",
+          "value": null
+        },
+        {
+          "path": "/body/nodes/1/in_degree",
+          "value": 0
+        },
+        {
+          "path": "/body/nodes/1/out_degree",
+          "value": 1
+        },
+        {
+          "path": "/body/nodes/1/ready",
+          "value": true
+        },
+        {
+          "path": "/body/nodes/1/blocked",
+          "value": false
+        },
+        {
+          "path": "/body/nodes/1/depth",
+          "value": 0
+        },
+        {
+          "path": "/body/nodes/1/remaining_energy/energy",
+          "value": 2
+        },
+        {
+          "path": "/body/nodes/1/remaining_energy/unweighted",
+          "value": 0
+        },
+        {
+          "path": "/body/nodes/2/mermaid_id",
+          "value": "n2"
+        },
+        {
+          "path": "/body/nodes/2/task/title",
+          "value": "Sink"
+        },
+        {
+          "path": "/body/nodes/2/task/description",
+          "value": null
+        },
+        {
+          "path": "/body/nodes/2/task/project_id",
+          "value": null
+        },
+        {
+          "path": "/body/nodes/2/task/priority",
+          "value": "P1"
+        },
+        {
+          "path": "/body/nodes/2/task/scheduled_at",
+          "value": null
+        },
+        {
+          "path": "/body/nodes/2/task/due_at",
+          "value": null
+        },
+        {
+          "path": "/body/nodes/2/task/energy",
+          "value": 3
+        },
+        {
+          "path": "/body/nodes/2/task/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/body/nodes/2/task/source",
+          "value": "manual"
+        },
+        {
+          "path": "/body/nodes/2/task/tags",
+          "value": []
+        },
+        {
+          "path": "/body/nodes/2/task/id",
+          "value": "30000000-0000-4000-8000-000000000003"
+        },
+        {
+          "path": "/body/nodes/2/task/profile_id",
+          "value": "default"
+        },
+        {
+          "path": "/body/nodes/2/task/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/nodes/2/task/occurrence",
+          "value": null
+        },
+        {
+          "path": "/body/nodes/2/task/created_at",
+          "value": "2026-11-20T12:00:00.000Z"
+        },
+        {
+          "path": "/body/nodes/2/task/updated_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-redundant",
+              "path": "/body/generated_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/nodes/2/task/completed_at",
+          "value": null
+        },
+        {
+          "path": "/body/nodes/2/task/deleted_at",
+          "value": null
+        },
+        {
+          "path": "/body/nodes/2/in_degree",
+          "value": 2
+        },
+        {
+          "path": "/body/nodes/2/out_degree",
+          "value": 0
+        },
+        {
+          "path": "/body/nodes/2/ready",
+          "value": false
+        },
+        {
+          "path": "/body/nodes/2/blocked",
+          "value": true
+        },
+        {
+          "path": "/body/nodes/2/depth",
+          "value": 1
+        },
+        {
+          "path": "/body/nodes/2/remaining_energy/energy",
+          "value": 6
+        },
+        {
+          "path": "/body/nodes/2/remaining_energy/unweighted",
+          "value": 0
+        },
+        {
+          "path": "/body/edges",
+          "arrayLength": 2
+        },
+        {
+          "path": "/body/edges/0/profile_id",
+          "value": "default"
+        },
+        {
+          "path": "/body/edges/0/dependent_id",
+          "value": "30000000-0000-4000-8000-000000000003"
+        },
+        {
+          "path": "/body/edges/0/blocker_id",
+          "value": "10000000-0000-4000-8000-000000000001"
+        },
+        {
+          "path": "/body/edges/1/profile_id",
+          "value": "default"
+        },
+        {
+          "path": "/body/edges/1/dependent_id",
+          "value": "30000000-0000-4000-8000-000000000003"
+        },
+        {
+          "path": "/body/edges/1/blocker_id",
+          "value": "20000000-0000-4000-8000-000000000002"
+        },
+        {
+          "path": "/body/sources",
+          "arrayLength": 2
+        },
+        {
+          "path": "/body/sources/0",
+          "value": "20000000-0000-4000-8000-000000000002"
+        },
+        {
+          "path": "/body/sources/1",
+          "value": "10000000-0000-4000-8000-000000000001"
+        },
+        {
+          "path": "/body/sinks",
+          "arrayLength": 1
+        },
+        {
+          "path": "/body/sinks/0",
+          "value": "30000000-0000-4000-8000-000000000003"
+        },
+        {
+          "path": "/body/topological_order",
+          "arrayLength": 3
+        },
+        {
+          "path": "/body/topological_order/0",
+          "value": "20000000-0000-4000-8000-000000000002"
+        },
+        {
+          "path": "/body/topological_order/1",
+          "value": "10000000-0000-4000-8000-000000000001"
+        },
+        {
+          "path": "/body/topological_order/2",
+          "value": "30000000-0000-4000-8000-000000000003"
+        },
+        {
+          "path": "/body/mermaid",
+          "value": "flowchart TD\n  n0[\"Blocker-late\"]\n  n1[\"Blocker-early\"]\n  n2[\"Sink\"]\n  n0 --> n2\n  n1 --> n2\n"
+        },
+        {
+          "path": "/body/shape",
+          "value": "tree"
+        },
+        {
+          "path": "/body/orientation",
+          "value": "converging"
+        }
+      ]
+    },
+    {
+      "id": "remove-noop",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "POST",
+        "segments": [
+          "profiles",
+          "default",
+          "tasks",
+          "20000000-0000-4000-8000-000000000002",
+          "dependencies",
+          "remove"
+        ],
+        "bearer": "m55-writer",
+        "json": {
+          "blocker_id": "10000000-0000-4000-8000-000000000001",
+          "from_version": 1
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/outcome",
+          "value": "unchanged"
+        },
+        {
+          "path": "/body/dependent_id",
+          "value": "20000000-0000-4000-8000-000000000002"
+        },
+        {
+          "path": "/body/blocker_id",
+          "value": "10000000-0000-4000-8000-000000000001"
+        },
+        {
+          "path": "/body/from_version",
+          "value": 3
+        },
+        {
+          "path": "/body/to_version",
+          "value": 3
+        },
+        {
+          "path": "/body/seq",
+          "value": null
+        },
+        {
+          "path": "/body/warnings",
+          "value": []
+        }
+      ]
+    },
+    {
+      "id": "all-unchanged-batch",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "POST",
+        "segments": ["profiles", "default", "dependencies", "batch"],
+        "bearer": "m55-writer",
+        "json": {
+          "items": [
+            {
+              "action": "undepend",
+              "dependent_id": "20000000-0000-4000-8000-000000000002",
+              "blocker_id": "10000000-0000-4000-8000-000000000001",
+              "from_version": 1
+            }
+          ]
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/dry_run",
+          "value": false
+        },
+        {
+          "path": "/body/results",
+          "arrayLength": 1
+        },
+        {
+          "path": "/body/results/0/index",
+          "value": 0
+        },
+        {
+          "path": "/body/results/0/result/outcome",
+          "value": "unchanged"
+        },
+        {
+          "path": "/body/results/0/result/dependent_id",
+          "value": "20000000-0000-4000-8000-000000000002"
+        },
+        {
+          "path": "/body/results/0/result/blocker_id",
+          "value": "10000000-0000-4000-8000-000000000001"
+        },
+        {
+          "path": "/body/results/0/result/from_version",
+          "value": 3
+        },
+        {
+          "path": "/body/results/0/result/to_version",
+          "value": 3
+        },
+        {
+          "path": "/body/results/0/result/seq",
+          "value": null
+        },
+        {
+          "path": "/body/results/0/result/warnings",
+          "value": []
+        }
+      ]
+    },
+    {
+      "id": "missing-blocker-add",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "POST",
+        "segments": [
+          "profiles",
+          "default",
+          "tasks",
+          "30000000-0000-4000-8000-000000000003",
+          "dependencies"
+        ],
+        "bearer": "m55-writer",
+        "json": {
+          "blocker_id": "00000000-0000-4000-8000-00000000aaaa",
+          "from_version": 5
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 422
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/message",
+          "value": "Choose two visible Tasks in the same Profile. Move drops Dependencies; copy creates none."
+        },
+        {
+          "path": "/body/exit_code",
+          "value": 2
+        },
+        {
+          "path": "/body/exit_meaning",
+          "value": "validation or usage"
+        },
+        {
+          "path": "/body/code",
+          "value": "dependency_profile_mismatch"
+        },
+        {
+          "path": "/body/details/dependent_id",
+          "value": "30000000-0000-4000-8000-000000000003"
+        },
+        {
+          "path": "/body/details/blocker_id",
+          "value": "00000000-0000-4000-8000-00000000aaaa"
+        },
+        {
+          "path": "/body/details/profile_id",
+          "value": "default"
+        }
+      ]
+    },
+    {
+      "id": "missing-blocker-remove",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "POST",
+        "segments": [
+          "profiles",
+          "default",
+          "tasks",
+          "30000000-0000-4000-8000-000000000003",
+          "dependencies",
+          "remove"
+        ],
+        "bearer": "m55-writer",
+        "json": {
+          "blocker_id": "00000000-0000-4000-8000-00000000aaaa",
+          "from_version": 5
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 422
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/message",
+          "value": "Choose two visible Tasks in the same Profile. Move drops Dependencies; copy creates none."
+        },
+        {
+          "path": "/body/exit_code",
+          "value": 2
+        },
+        {
+          "path": "/body/exit_meaning",
+          "value": "validation or usage"
+        },
+        {
+          "path": "/body/code",
+          "value": "dependency_profile_mismatch"
+        },
+        {
+          "path": "/body/details/dependent_id",
+          "value": "30000000-0000-4000-8000-000000000003"
+        },
+        {
+          "path": "/body/details/blocker_id",
+          "value": "00000000-0000-4000-8000-00000000aaaa"
+        },
+        {
+          "path": "/body/details/profile_id",
+          "value": "default"
+        }
+      ]
+    },
+    {
+      "id": "readonly-add",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "POST",
+        "segments": [
+          "profiles",
+          "default",
+          "tasks",
+          "30000000-0000-4000-8000-000000000003",
+          "dependencies"
+        ],
+        "bearer": "m55-reader",
+        "json": {
+          "blocker_id": "40000000-0000-4000-8000-000000000004",
+          "from_version": 5
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 403
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/_tag",
+          "value": "Forbidden"
+        },
+        {
+          "path": "/body/message",
+          "value": "write_scope"
+        },
+        {
+          "path": "/body/exit_code",
+          "value": 3
+        },
+        {
+          "path": "/body/exit_meaning",
+          "value": "not found or auth missing"
+        }
+      ]
+    },
+    {
+      "id": "cross-profile-graph",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "GET",
+        "segments": [
+          "profiles",
+          "foreign",
+          "tasks",
+          "50000000-0000-4000-8000-000000000005",
+          "graph"
+        ],
+        "bearer": "m55-reader"
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 403
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/_tag",
+          "value": "Forbidden"
+        },
+        {
+          "path": "/body/message",
+          "value": "profile_scope"
+        },
+        {
+          "path": "/body/exit_code",
+          "value": 3
+        },
+        {
+          "path": "/body/exit_meaning",
+          "value": "not found or auth missing"
+        }
+      ]
+    },
+    {
+      "id": "unknown-profile-add",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "POST",
+        "segments": [
+          "profiles",
+          "elsewhere",
+          "tasks",
+          "30000000-0000-4000-8000-000000000003",
+          "dependencies"
+        ],
+        "bearer": "m55-owner",
+        "json": {
+          "blocker_id": "40000000-0000-4000-8000-000000000004",
+          "from_version": 5
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 500
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/_tag",
+          "value": "InternalError"
+        },
+        {
+          "path": "/body/message",
+          "value": "Storage operation failed"
+        },
+        {
+          "path": "/body/exit_code",
+          "value": 1
+        },
+        {
+          "path": "/body/exit_meaning",
+          "value": "runtime failure"
+        }
+      ]
+    },
+    {
+      "id": "unknown-profile-remove",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "POST",
+        "segments": [
+          "profiles",
+          "elsewhere",
+          "tasks",
+          "30000000-0000-4000-8000-000000000003",
+          "dependencies",
+          "remove"
+        ],
+        "bearer": "m55-owner",
+        "json": {
+          "blocker_id": "40000000-0000-4000-8000-000000000004",
+          "from_version": 5
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 500
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/_tag",
+          "value": "InternalError"
+        },
+        {
+          "path": "/body/message",
+          "value": "Storage operation failed"
+        },
+        {
+          "path": "/body/exit_code",
+          "value": 1
+        },
+        {
+          "path": "/body/exit_meaning",
+          "value": "runtime failure"
+        }
+      ]
+    },
+    {
+      "id": "unknown-profile-batch",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "POST",
+        "segments": ["profiles", "elsewhere", "dependencies", "batch"],
+        "bearer": "m55-owner",
+        "json": {
+          "items": [
+            {
+              "action": "depend",
+              "dependent_id": "30000000-0000-4000-8000-000000000003",
+              "blocker_id": "40000000-0000-4000-8000-000000000004",
+              "from_version": 5
+            }
+          ]
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/dry_run",
+          "value": false
+        },
+        {
+          "path": "/body/results",
+          "arrayLength": 1
+        },
+        {
+          "path": "/body/results/0/index",
+          "value": 0
+        },
+        {
+          "path": "/body/results/0/error/exit_code",
+          "value": 1
+        },
+        {
+          "path": "/body/results/0/error/exit_meaning",
+          "value": "runtime failure"
+        },
+        {
+          "path": "/body/results/0/error/code",
+          "value": "runtime"
+        },
+        {
+          "path": "/body/results/0/error/message",
+          "value": "Storage failed. Check server status and retry this item."
+        },
+        {
+          "path": "/body/results/0/exit_code",
+          "value": 1
+        }
+      ],
+      "capture": ["/body/generated_at"],
+      "equalsCapture": [
+        {
+          "path": "/body/results/0/error/generated_at",
+          "from": "/body/generated_at"
+        }
+      ]
+    },
+    {
+      "id": "unknown-profile-preview",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "POST",
+        "segments": ["profiles", "elsewhere", "dependencies", "batch"],
+        "bearer": "m55-owner",
+        "json": {
+          "items": [
+            {
+              "action": "depend",
+              "dependent_id": "30000000-0000-4000-8000-000000000003",
+              "blocker_id": "40000000-0000-4000-8000-000000000004",
+              "from_version": 5
+            }
+          ],
+          "dry_run": true
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/dry_run",
+          "value": true
+        },
+        {
+          "path": "/body/results",
+          "arrayLength": 1
+        },
+        {
+          "path": "/body/results/0/index",
+          "value": 0
+        },
+        {
+          "path": "/body/results/0/error/exit_code",
+          "value": 1
+        },
+        {
+          "path": "/body/results/0/error/exit_meaning",
+          "value": "runtime failure"
+        },
+        {
+          "path": "/body/results/0/error/code",
+          "value": "runtime"
+        },
+        {
+          "path": "/body/results/0/error/message",
+          "value": "Storage failed. Check server status and retry this item."
+        },
+        {
+          "path": "/body/results/0/exit_code",
+          "value": 1
+        }
+      ],
+      "capture": ["/body/generated_at"],
+      "equalsCapture": [
+        {
+          "path": "/body/results/0/error/generated_at",
+          "from": "/body/generated_at"
+        }
+      ]
+    },
+    {
+      "id": "unknown-profile-graph",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "GET",
+        "segments": [
+          "profiles",
+          "elsewhere",
+          "tasks",
+          "30000000-0000-4000-8000-000000000003",
+          "graph"
+        ],
+        "bearer": "m55-owner"
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 404
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/_tag",
+          "value": "NotFound"
+        },
+        {
+          "path": "/body/message",
+          "value": "Task not found"
+        },
+        {
+          "path": "/body/exit_code",
+          "value": 3
+        },
+        {
+          "path": "/body/exit_meaning",
+          "value": "not found or auth missing"
+        }
+      ]
+    },
+    {
+      "id": "missing-graph",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "GET",
+        "segments": [
+          "profiles",
+          "default",
+          "tasks",
+          "00000000-0000-4000-8000-00000000aaaa",
+          "graph"
+        ],
+        "bearer": "m55-reader"
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 404
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/_tag",
+          "value": "NotFound"
+        },
+        {
+          "path": "/body/message",
+          "value": "Task not found in Profile default (default). Run todo list --profile default --prefix 00000000-0000-4000-8000-00000000aaaa for this Profile, or todo lookup --prefix 00000000-0000-4000-8000-00000000aaaa across Profiles this credential can access. HTTP: GET /profiles/default/tasks?prefix=00000000-0000-4000-8000-00000000aaaa or GET /tasks/lookup?prefix=00000000-0000-4000-8000-00000000aaaa. Mutations need the full Task id and an explicit Profile."
+        },
+        {
+          "path": "/body/details/profile/id",
+          "value": "default"
+        },
+        {
+          "path": "/body/details/profile/name",
+          "value": "default"
+        },
+        {
+          "path": "/body/details/task_id",
+          "value": "00000000-0000-4000-8000-00000000aaaa"
+        },
+        {
+          "path": "/body/details/recovery",
+          "value": "Run todo list --profile default --prefix 00000000-0000-4000-8000-00000000aaaa for this Profile, or todo lookup --prefix 00000000-0000-4000-8000-00000000aaaa across Profiles this credential can access. HTTP: GET /profiles/default/tasks?prefix=00000000-0000-4000-8000-00000000aaaa or GET /tasks/lookup?prefix=00000000-0000-4000-8000-00000000aaaa. Mutations need the full Task id and an explicit Profile."
+        },
+        {
+          "path": "/body/exit_code",
+          "value": 3
+        },
+        {
+          "path": "/body/exit_meaning",
+          "value": "not found or auth missing"
+        }
+      ]
+    }
+  ],
+  "normalize": [
+    {
+      "step": "single-graph",
+      "path": "/body/generated_at"
+    },
+    {
+      "step": "stale-noop",
+      "path": "/body/generated_at"
+    },
+    {
+      "step": "chain-graph",
+      "path": "/body/generated_at"
+    },
+    {
+      "step": "cycle-current",
+      "path": "/body/generated_at"
+    },
+    {
+      "step": "preview",
+      "path": "/body/results/0/result/generated_at"
+    },
+    {
+      "step": "preview",
+      "path": "/body/results/1/result/generated_at"
+    },
+    {
+      "step": "preview",
+      "path": "/body/results/2/error/generated_at"
+    },
+    {
+      "step": "preview",
+      "path": "/body/results/4/error/generated_at"
+    },
+    {
+      "step": "preview",
+      "path": "/body/results/5/result/generated_at"
+    },
+    {
+      "step": "after-preview",
+      "path": "/body/generated_at"
+    },
+    {
+      "step": "mixed-batch",
+      "path": "/body/results/1/result/generated_at"
+    },
+    {
+      "step": "mixed-batch",
+      "path": "/body/results/2/error/generated_at"
+    },
+    {
+      "step": "mixed-batch",
+      "path": "/body/results/4/error/generated_at"
+    },
+    {
+      "step": "dag-graph",
+      "path": "/body/generated_at"
+    },
+    {
+      "step": "remove-redundant",
+      "path": "/body/generated_at"
+    },
+    {
+      "step": "tree-graph",
+      "path": "/body/generated_at"
+    },
+    {
+      "step": "remove-noop",
+      "path": "/body/generated_at"
+    },
+    {
+      "step": "all-unchanged-batch",
+      "path": "/body/generated_at"
+    },
+    {
+      "step": "all-unchanged-batch",
+      "path": "/body/results/0/result/generated_at"
+    },
+    {
+      "step": "missing-blocker-add",
+      "path": "/body/generated_at"
+    },
+    {
+      "step": "missing-blocker-remove",
+      "path": "/body/generated_at"
+    }
+  ],
+  "differences": [
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "single-graph",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-graph.200.nodes.item.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "single-graph",
+      "path": "/body/nodes/0/task/entity_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-graph.200.nodes.item.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "single-graph",
+      "path": "/body/nodes/0/task/row_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-graph.200.nodes.item.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "single-graph",
+      "path": "/body/nodes/0/task/version",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 1
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "added",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "stale-noop",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "chain-graph",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-graph.200.nodes.item.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "chain-graph",
+      "path": "/body/nodes/0/task/entity_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-graph.200.nodes.item.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "chain-graph",
+      "path": "/body/nodes/0/task/row_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-graph.200.nodes.item.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "chain-graph",
+      "path": "/body/nodes/0/task/version",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 1
+      }
+    },
+    {
+      "row": "http.task-version.tasks-graph.200.nodes.item.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "chain-graph",
+      "path": "/body/nodes/1/task/entity_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-graph.200.nodes.item.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "chain-graph",
+      "path": "/body/nodes/1/task/row_version",
+      "candidate": {
+        "kind": "value",
+        "value": 2
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-graph.200.nodes.item.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "chain-graph",
+      "path": "/body/nodes/1/task/version",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 2
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "cycle-current",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "cycle-stale",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-depend.409.latest",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "cycle-stale",
+      "path": "/body/latest/entity_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-depend.409.latest",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "cycle-stale",
+      "path": "/body/latest/row_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-depend.409.latest",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "cycle-stale",
+      "path": "/body/latest/version",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 1
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "preview",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "after-preview",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-graph.200.nodes.item.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "after-preview",
+      "path": "/body/nodes/0/task/entity_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-graph.200.nodes.item.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "after-preview",
+      "path": "/body/nodes/0/task/row_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-graph.200.nodes.item.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "after-preview",
+      "path": "/body/nodes/0/task/version",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 1
+      }
+    },
+    {
+      "row": "http.task-version.tasks-graph.200.nodes.item.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "after-preview",
+      "path": "/body/nodes/1/task/entity_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-graph.200.nodes.item.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "after-preview",
+      "path": "/body/nodes/1/task/row_version",
+      "candidate": {
+        "kind": "value",
+        "value": 2
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-graph.200.nodes.item.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "after-preview",
+      "path": "/body/nodes/1/task/version",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 2
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "mixed-batch",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "dag-graph",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-graph.200.nodes.item.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "dag-graph",
+      "path": "/body/nodes/0/task/entity_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-graph.200.nodes.item.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "dag-graph",
+      "path": "/body/nodes/0/task/row_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-graph.200.nodes.item.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "dag-graph",
+      "path": "/body/nodes/0/task/version",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 1
+      }
+    },
+    {
+      "row": "http.task-version.tasks-graph.200.nodes.item.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "dag-graph",
+      "path": "/body/nodes/1/task/entity_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-graph.200.nodes.item.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "dag-graph",
+      "path": "/body/nodes/1/task/row_version",
+      "candidate": {
+        "kind": "value",
+        "value": 2
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-graph.200.nodes.item.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "dag-graph",
+      "path": "/body/nodes/1/task/version",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 2
+      }
+    },
+    {
+      "row": "http.task-version.tasks-graph.200.nodes.item.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "dag-graph",
+      "path": "/body/nodes/2/task/entity_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-graph.200.nodes.item.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "dag-graph",
+      "path": "/body/nodes/2/task/row_version",
+      "candidate": {
+        "kind": "value",
+        "value": 3
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-graph.200.nodes.item.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "dag-graph",
+      "path": "/body/nodes/2/task/version",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 3
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "remove-redundant",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "add-redundant",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "removed",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "tree-graph",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-graph.200.nodes.item.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "tree-graph",
+      "path": "/body/nodes/0/task/entity_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-graph.200.nodes.item.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "tree-graph",
+      "path": "/body/nodes/0/task/row_version",
+      "candidate": {
+        "kind": "value",
+        "value": 3
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-graph.200.nodes.item.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "tree-graph",
+      "path": "/body/nodes/0/task/version",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 3
+      }
+    },
+    {
+      "row": "http.task-version.tasks-graph.200.nodes.item.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "tree-graph",
+      "path": "/body/nodes/1/task/entity_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-graph.200.nodes.item.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "tree-graph",
+      "path": "/body/nodes/1/task/row_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-graph.200.nodes.item.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "tree-graph",
+      "path": "/body/nodes/1/task/version",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 1
+      }
+    },
+    {
+      "row": "http.task-version.tasks-graph.200.nodes.item.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "tree-graph",
+      "path": "/body/nodes/2/task/entity_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-graph.200.nodes.item.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "tree-graph",
+      "path": "/body/nodes/2/task/row_version",
+      "candidate": {
+        "kind": "value",
+        "value": 5
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-graph.200.nodes.item.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "tree-graph",
+      "path": "/body/nodes/2/task/version",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 5
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "remove-noop",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "all-unchanged-batch",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "missing-blocker-add",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "missing-blocker-remove",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "readonly-add",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "cross-profile-graph",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "unknown-profile-add",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "unknown-profile-remove",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "unknown-profile-batch",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "unknown-profile-preview",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "unknown-profile-graph",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "missing-graph",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    }
+  ]
+}

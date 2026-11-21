@@ -28,6 +28,7 @@ export {
 } from "./queries/catalog.ts";
 export { readTaskList } from "./queries/list-tasks.ts";
 export { readTaskShow } from "./queries/show-task.ts";
+export { materializeTaskGraph } from "./queries/task-graph.ts";
 export { readTaskHistory } from "./queries/task-history.ts";
 export { loadPackagedEngine } from "./sqlite/engine.ts";
 export type { EngineIdentity } from "./sqlite/engine-identity.ts";

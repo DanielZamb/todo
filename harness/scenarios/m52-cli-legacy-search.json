@@ -1,0 +1,742 @@
+{
+  "id": "m52-cli-legacy-search",
+  "steps": [
+    {
+      "id": "add-later",
+      "input": {
+        "argv": [
+          "add",
+          "Straße later",
+          "--priority",
+          "P4",
+          "--tag",
+          "ops",
+          "--profile",
+          "search-fixture",
+          "--format",
+          "json"
+        ],
+        "output": "json"
+      },
+      "surface": "cli",
+      "expect": [
+        {
+          "path": "/exitCode",
+          "value": 0
+        },
+        {
+          "path": "/signal",
+          "value": null
+        },
+        {
+          "path": "/output/kind",
+          "value": "json"
+        },
+        {
+          "path": "/output/stderr",
+          "value": {
+            "encoding": "utf8",
+            "data": ""
+          }
+        },
+        {
+          "path": "/output/value/operation_position",
+          "value": {
+            "generation": "initial",
+            "seq": 3
+          }
+        },
+        {
+          "path": "/output/value/task/attachments",
+          "value": []
+        },
+        {
+          "path": "/output/value/task/user_id",
+          "value": "search-fixture"
+        },
+        {
+          "path": "/output/value/task/title",
+          "value": "Straße later"
+        },
+        {
+          "path": "/output/value/task/status",
+          "value": "open"
+        },
+        {
+          "path": "/output/value/task/priority",
+          "value": "P4"
+        },
+        {
+          "path": "/output/value/task/source",
+          "value": "manual"
+        },
+        {
+          "path": "/output/value/task/tags",
+          "value": ["ops"]
+        }
+      ],
+      "capture": ["/output/value/task/id", "/output/value/task/created_at"],
+      "equalsCapture": [
+        {
+          "path": "/output/value/task/updated_at",
+          "from": "/output/value/task/created_at"
+        }
+      ]
+    },
+    {
+      "id": "add-first",
+      "input": {
+        "argv": [
+          "add",
+          "😀 Straße first",
+          "--desc",
+          "Café",
+          "--priority",
+          "P1",
+          "--tag",
+          "ops",
+          "--project",
+          "Work space",
+          "--due",
+          "2026-11-21",
+          "--profile",
+          "search-fixture",
+          "--format",
+          "json"
+        ],
+        "output": "json"
+      },
+      "surface": "cli",
+      "expect": [
+        {
+          "path": "/exitCode",
+          "value": 0
+        },
+        {
+          "path": "/signal",
+          "value": null
+        },
+        {
+          "path": "/output/kind",
+          "value": "json"
+        },
+        {
+          "path": "/output/stderr",
+          "value": {
+            "encoding": "utf8",
+            "data": ""
+          }
+        },
+        {
+          "path": "/output/value/operation_position",
+          "value": {
+            "generation": "initial",
+            "seq": 4
+          }
+        },
+        {
+          "path": "/output/value/task/attachments",
+          "value": []
+        },
+        {
+          "path": "/output/value/task/user_id",
+          "value": "search-fixture"
+        },
+        {
+          "path": "/output/value/task/title",
+          "value": "😀 Straße first"
+        },
+        {
+          "path": "/output/value/task/description",
+          "value": "Café"
+        },
+        {
+          "path": "/output/value/task/status",
+          "value": "open"
+        },
+        {
+          "path": "/output/value/task/project",
+          "value": "Work space"
+        },
+        {
+          "path": "/output/value/task/priority",
+          "value": "P1"
+        },
+        {
+          "path": "/output/value/task/due_at",
+          "value": "2026-11-21"
+        },
+        {
+          "path": "/output/value/task/source",
+          "value": "manual"
+        },
+        {
+          "path": "/output/value/task/tags",
+          "value": ["ops"]
+        }
+      ],
+      "capture": ["/output/value/task/id", "/output/value/task/created_at"],
+      "equalsCapture": [
+        {
+          "path": "/output/value/task/updated_at",
+          "from": "/output/value/task/created_at"
+        }
+      ]
+    },
+    {
+      "id": "unicode",
+      "input": {
+        "argv": [
+          "list",
+          "--text",
+          "STRASSE",
+          "--profile",
+          "search-fixture",
+          "--format",
+          "json"
+        ],
+        "output": "json"
+      },
+      "surface": "cli",
+      "expect": [
+        {
+          "path": "/exitCode",
+          "value": 0
+        },
+        {
+          "path": "/signal",
+          "value": null
+        },
+        {
+          "path": "/output/kind",
+          "value": "json"
+        },
+        {
+          "path": "/output/stderr",
+          "value": {
+            "encoding": "utf8",
+            "data": ""
+          }
+        },
+        {
+          "path": "/output/value/filters",
+          "value": {
+            "text": "STRASSE"
+          }
+        },
+        {
+          "path": "/output/value/tasks",
+          "arrayLength": 2
+        },
+        {
+          "path": "/output/value/tasks/0/search_matches",
+          "value": [
+            {
+              "field": "title",
+              "start": 3,
+              "end": 9
+            }
+          ]
+        },
+        {
+          "path": "/output/value/tasks/0/attachments",
+          "value": []
+        },
+        {
+          "path": "/output/value/tasks/0/user_id",
+          "value": "search-fixture"
+        },
+        {
+          "path": "/output/value/tasks/0/title",
+          "value": "😀 Straße first"
+        },
+        {
+          "path": "/output/value/tasks/0/description",
+          "value": "Café"
+        },
+        {
+          "path": "/output/value/tasks/0/status",
+          "value": "open"
+        },
+        {
+          "path": "/output/value/tasks/0/project",
+          "value": "Work space"
+        },
+        {
+          "path": "/output/value/tasks/0/priority",
+          "value": "P1"
+        },
+        {
+          "path": "/output/value/tasks/0/due_at",
+          "value": "2026-11-21"
+        },
+        {
+          "path": "/output/value/tasks/0/source",
+          "value": "manual"
+        },
+        {
+          "path": "/output/value/tasks/0/tags",
+          "value": ["ops"]
+        },
+        {
+          "path": "/output/value/tasks/0/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-first",
+              "path": "/output/value/task/id"
+            }
+          ]
+        },
+        {
+          "path": "/output/value/tasks/0/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-first",
+              "path": "/output/value/task/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/output/value/tasks/0/updated_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-first",
+              "path": "/output/value/task/updated_at"
+            }
+          ]
+        },
+        {
+          "path": "/output/value/tasks/1/search_matches",
+          "value": [
+            {
+              "field": "title",
+              "start": 0,
+              "end": 6
+            }
+          ]
+        },
+        {
+          "path": "/output/value/tasks/1/attachments",
+          "value": []
+        },
+        {
+          "path": "/output/value/tasks/1/user_id",
+          "value": "search-fixture"
+        },
+        {
+          "path": "/output/value/tasks/1/title",
+          "value": "Straße later"
+        },
+        {
+          "path": "/output/value/tasks/1/status",
+          "value": "open"
+        },
+        {
+          "path": "/output/value/tasks/1/priority",
+          "value": "P4"
+        },
+        {
+          "path": "/output/value/tasks/1/source",
+          "value": "manual"
+        },
+        {
+          "path": "/output/value/tasks/1/tags",
+          "value": ["ops"]
+        },
+        {
+          "path": "/output/value/tasks/1/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-later",
+              "path": "/output/value/task/id"
+            }
+          ]
+        },
+        {
+          "path": "/output/value/tasks/1/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-later",
+              "path": "/output/value/task/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/output/value/tasks/1/updated_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-later",
+              "path": "/output/value/task/updated_at"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "legacy",
+      "input": {
+        "argv": [
+          "list",
+          "--project",
+          "Work space",
+          "--tag",
+          " OPS ",
+          "--due",
+          "2026-11-21",
+          "--text",
+          "\"cafe\"",
+          "--profile",
+          "search-fixture",
+          "--format",
+          "json"
+        ],
+        "output": "json"
+      },
+      "surface": "cli",
+      "expect": [
+        {
+          "path": "/exitCode",
+          "value": 0
+        },
+        {
+          "path": "/signal",
+          "value": null
+        },
+        {
+          "path": "/output/kind",
+          "value": "json"
+        },
+        {
+          "path": "/output/stderr",
+          "value": {
+            "encoding": "utf8",
+            "data": ""
+          }
+        },
+        {
+          "path": "/output/value/filters",
+          "value": {
+            "project": "Work space",
+            "tag": " OPS ",
+            "due": "2026-11-21",
+            "text": "\"cafe\""
+          }
+        },
+        {
+          "path": "/output/value/tasks",
+          "arrayLength": 1
+        },
+        {
+          "path": "/output/value/tasks/0/search_matches",
+          "value": [
+            {
+              "field": "description",
+              "start": 0,
+              "end": 5
+            }
+          ]
+        },
+        {
+          "path": "/output/value/tasks/0/attachments",
+          "value": []
+        },
+        {
+          "path": "/output/value/tasks/0/user_id",
+          "value": "search-fixture"
+        },
+        {
+          "path": "/output/value/tasks/0/title",
+          "value": "😀 Straße first"
+        },
+        {
+          "path": "/output/value/tasks/0/description",
+          "value": "Café"
+        },
+        {
+          "path": "/output/value/tasks/0/status",
+          "value": "open"
+        },
+        {
+          "path": "/output/value/tasks/0/project",
+          "value": "Work space"
+        },
+        {
+          "path": "/output/value/tasks/0/priority",
+          "value": "P1"
+        },
+        {
+          "path": "/output/value/tasks/0/due_at",
+          "value": "2026-11-21"
+        },
+        {
+          "path": "/output/value/tasks/0/source",
+          "value": "manual"
+        },
+        {
+          "path": "/output/value/tasks/0/tags",
+          "value": ["ops"]
+        },
+        {
+          "path": "/output/value/tasks/0/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-first",
+              "path": "/output/value/task/id"
+            }
+          ]
+        },
+        {
+          "path": "/output/value/tasks/0/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-first",
+              "path": "/output/value/task/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/output/value/tasks/0/updated_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-first",
+              "path": "/output/value/task/updated_at"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "normalize": [
+    {
+      "step": "add-later",
+      "path": "/output/value/generated_at"
+    },
+    {
+      "step": "add-first",
+      "path": "/output/value/generated_at"
+    },
+    {
+      "step": "unicode",
+      "path": "/output/value/generated_at"
+    },
+    {
+      "step": "legacy",
+      "path": "/output/value/generated_at"
+    }
+  ],
+  "differences": [
+    {
+      "row": "cli.task-version.add.task",
+      "step": "add-later",
+      "path": "/output/value/task/entity_version",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "cli.task-version.add.task",
+      "step": "add-later",
+      "path": "/output/value/task/row_version",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "cli.task-version.add.task",
+      "step": "add-later",
+      "path": "/output/value/task/version",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 1
+      }
+    },
+    {
+      "row": "cli.task-version.add.task",
+      "step": "add-first",
+      "path": "/output/value/task/entity_version",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "cli.task-version.add.task",
+      "step": "add-first",
+      "path": "/output/value/task/row_version",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "cli.task-version.add.task",
+      "step": "add-first",
+      "path": "/output/value/task/version",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 1
+      }
+    },
+    {
+      "row": "cli.task-version.list.tasks.item",
+      "step": "unicode",
+      "path": "/output/value/tasks/0/entity_version",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "cli.task-version.list.tasks.item",
+      "step": "unicode",
+      "path": "/output/value/tasks/0/row_version",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "cli.task-version.list.tasks.item",
+      "step": "unicode",
+      "path": "/output/value/tasks/0/version",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 1
+      }
+    },
+    {
+      "row": "cli.task-version.list.tasks.item",
+      "step": "unicode",
+      "path": "/output/value/tasks/1/entity_version",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "cli.task-version.list.tasks.item",
+      "step": "unicode",
+      "path": "/output/value/tasks/1/row_version",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "cli.task-version.list.tasks.item",
+      "step": "unicode",
+      "path": "/output/value/tasks/1/version",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 1
+      }
+    },
+    {
+      "row": "cli.task-version.list.tasks.item",
+      "step": "legacy",
+      "path": "/output/value/tasks/0/entity_version",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "cli.task-version.list.tasks.item",
+      "step": "legacy",
+      "path": "/output/value/tasks/0/row_version",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "cli.task-version.list.tasks.item",
+      "step": "legacy",
+      "path": "/output/value/tasks/0/version",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 1
+      }
+    }
+  ]
+}

@@ -80,7 +80,8 @@ type CatalogReadPhase = {
       | "reads.projects"
       | "reads.tags"
       | "reads.catalog"
-      | "reads.view";
+      | "reads.view"
+      | "tasks.graph";
     readonly statement: "store.read";
   };
 };

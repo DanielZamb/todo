@@ -168,6 +168,13 @@ const profileMismatch = body(
   "details.blocker_id:string",
   "details.profile_id:string",
 );
+const tooMany = body(
+  'code:"too_many_dependencies"',
+  ...witness,
+  "details.dependent_id:string",
+  "details.count:integer",
+  "details.limit:13",
+);
 const blocked = body(
   'code:"blocked"',
   ...witness,
@@ -234,6 +241,18 @@ export const errorBodies: Readonly<
   "tasks.edit": { ...write, 422: [invalidTask] },
   "tasks.transition": { ...write, 422: [invalidTask, blocked, blocksDoneTask] },
   "tasks.delete": { ...write, 422: [hasDependencies] },
+  "tasks.depend": {
+    ...scoped,
+    409: [taskConflict],
+    422: [invalidTask, profileMismatch, cycle, tooMany, blocked],
+  },
+  "tasks.undepend": {
+    ...scoped,
+    409: [taskConflict],
+    422: [invalidTask, profileMismatch],
+  },
+  "tasks.batchDepend": scoped,
+  "tasks.graph": target,
   "reads.history": scoped,
   "reads.projects": scoped,
   "reads.tags": scoped,

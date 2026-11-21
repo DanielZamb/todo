@@ -18,6 +18,7 @@ const utcInstant = Schema.String.check(
 const receiptClocks = {
   init: "The CLI reads the wall clock for each init receipt. No earlier operation returns that receipt's timestamp.",
   add: "The CLI reads the clock when printing the Add receipt, after the Task's creation time has been assigned.",
+  list: "Each List samples the CLI clock when it renders its reply. Its Tasks keep the timestamps from their earlier writes.",
   edit: "The CLI reads the clock when printing the Edit receipt, after the Task's updated time has been assigned.",
   conflict:
     "The CLI reads the clock when printing the rejected Edit. The latest Task carries its earlier update time.",
@@ -69,14 +70,71 @@ const taskReceipt = Schema.decodeUnknownOption(
   }),
 );
 
-function cliTaskReceipt(step: ScenarioStep) {
+const tagFlag = [Schema.Literal("--tag"), title] as const;
+const projectFlag = [Schema.Literal("--project"), title] as const;
+const textFlag = [Schema.Literal("--text"), title] as const;
+const dueFlag = [
+  Schema.Literal("--due"),
+  Schema.Literal("2026-11-21"),
+] as const;
+const priorityFlag = [
+  Schema.Literal("--priority"),
+  Schema.Literals(["P1", "P4"]),
+] as const;
+const searchReceipt = Schema.decodeUnknownOption(
+  Schema.Struct({
+    output: Schema.Literal("json"),
+    argv: Schema.Union([
+      Schema.Tuple([
+        Schema.Literal("add"),
+        title,
+        ...priorityFlag,
+        ...tagFlag,
+        ...format,
+      ]),
+      Schema.Tuple([
+        Schema.Literal("add"),
+        title,
+        Schema.Literal("--desc"),
+        title,
+        ...priorityFlag,
+        ...tagFlag,
+        ...projectFlag,
+        ...dueFlag,
+        ...format,
+      ]),
+      Schema.Tuple([Schema.Literal("list"), ...textFlag, ...format]),
+      Schema.Tuple([
+        Schema.Literal("list"),
+        ...projectFlag,
+        Schema.Literal("--tag"),
+        Schema.Literal(" OPS "),
+        ...dueFlag,
+        ...textFlag,
+        ...format,
+      ]),
+    ]),
+  }),
+);
+
+function cliTaskReceipt(step: ScenarioStep, scenarioId?: string) {
   if (
     step.surface !== "cli" ||
     step.bindings?.some(({ inputPath }) => inputPath !== "/argv/1")
   )
     return undefined;
   const input = taskReceipt(step.input);
-  if (input._tag !== "Some") return undefined;
+  if (input._tag !== "Some") {
+    if (
+      scenarioId === "m52-cli-legacy-search" &&
+      !step.bindings?.length &&
+      expectsValue(step, "/exitCode", 0)
+    ) {
+      const search = searchReceipt(step.input);
+      if (search._tag === "Some") return search.value.argv[0];
+    }
+    return undefined;
+  }
   const [command] = input.value.argv;
   if (command === "add" && step.bindings?.length) return undefined;
   if (expectsValue(step, "/exitCode", 0)) return command;
@@ -89,14 +147,226 @@ function cliTaskReceipt(step: ScenarioStep) {
   return undefined;
 }
 
-export function registeredNormalization(step: ScenarioStep, path: string) {
+const dependencyRoutes = {
+  depend: ["POST", ["profiles", null, "tasks", null, "dependencies"]],
+  undepend: [
+    "POST",
+    ["profiles", null, "tasks", null, "dependencies", "remove"],
+  ],
+  graph: ["GET", ["profiles", null, "tasks", null, "graph"]],
+  batch: ["POST", ["profiles", null, "dependencies", "batch"]],
+} as const;
+
+const responseClock = "/body/generated_at";
+const reportItem = (index: number, member: "result" | "error") =>
+  `/body/results/${index}/${member}/generated_at`;
+const batch0 = reportItem(0, "result");
+const batch1 = reportItem(1, "result");
+const batch2 = reportItem(2, "error");
+const batch4 = reportItem(4, "error");
+const batch5 = reportItem(5, "result");
+const positionSeq = "/body/operation_position/seq";
+const resultSeq = "/body/seq";
+
+type DependencyFields = {
+  operation: keyof typeof dependencyRoutes;
+  status: number;
+  branch: readonly [string, boolean | string];
+  normalized?: readonly string[];
+  captured?: readonly string[];
+  sameClock?: string;
+  seqOffsets?: Readonly<Record<string, number>>;
+  itemClocks?: Readonly<Record<string, readonly [string, string]>>;
+};
+
+const mixedItems = {
+  [batch0]: ["/body/results/0/result/outcome", "added"],
+  [batch1]: ["/body/results/1/result/outcome", "unchanged"],
+  [batch2]: ["/body/results/2/error/code", "dependency_cycle"],
+  [reportItem(3, "error")]: ["/body/results/3/error/code", "occ_conflict"],
+  [batch4]: ["/body/results/4/error/code", "dependency_profile_mismatch"],
+  [batch5]: ["/body/results/5/result/outcome", "added"],
+} as const;
+const absentItem = reportItem(0, "error");
+const absentItems = {
+  [absentItem]: ["/body/results/0/error/code", "runtime"],
+} as const;
+const mixedSeq = {
+  "/body/results/0/result/seq": 3,
+  "/body/results/5/result/seq": 7,
+};
+const singleSeq = (offset: number) => ({
+  [positionSeq]: offset,
+  [resultSeq]: offset,
+});
+
+function graphRead(shape: string): DependencyFields {
+  return {
+    operation: "graph",
+    status: 200,
+    branch: ["/body/shape", shape],
+    normalized: [responseClock],
+  };
+}
+function edgeWrite(
+  operation: "depend" | "undepend",
+  outcome: string,
+): DependencyFields {
+  return { operation, status: 200, branch: ["/body/outcome", outcome] };
+}
+function refusedEdge(
+  operation: "depend" | "undepend",
+  code: string,
+): DependencyFields {
+  return {
+    operation,
+    status: 422,
+    branch: ["/body/code", code],
+    normalized: [responseClock],
+  };
+}
+function batchReport(preview: boolean): DependencyFields {
+  return {
+    operation: "batch",
+    status: 200,
+    branch: ["/body/dry_run", preview],
+  };
+}
+
+// A receipt clock reused by a later Task or an error in its own reply is a
+// capture. Independent per-item commands can share a millisecond by chance.
+const dependencySteps: Readonly<Record<string, DependencyFields>> = {
+  "single-graph": graphRead("single"),
+  added: {
+    ...edgeWrite("depend", "added"),
+    captured: [responseClock, positionSeq],
+  },
+  "stale-noop": {
+    ...edgeWrite("depend", "unchanged"),
+    normalized: [responseClock],
+  },
+  "chain-graph": graphRead("chain"),
+  "cycle-current": refusedEdge("depend", "dependency_cycle"),
+  preview: {
+    ...batchReport(true),
+    captured: [responseClock],
+    normalized: [batch0, batch1, batch2, batch4, batch5],
+    sameClock: reportItem(3, "error"),
+    itemClocks: mixedItems,
+    seqOffsets: mixedSeq,
+  },
+  "after-preview": graphRead("chain"),
+  "mixed-batch": {
+    ...batchReport(false),
+    captured: [responseClock, batch0, batch5],
+    normalized: [batch1, batch2, batch4],
+    sameClock: reportItem(3, "error"),
+    itemClocks: mixedItems,
+    seqOffsets: { ...mixedSeq, [positionSeq]: 7 },
+  },
+  "dag-graph": graphRead("dag"),
+  "remove-redundant": {
+    ...edgeWrite("undepend", "removed"),
+    normalized: [responseClock],
+    seqOffsets: singleSeq(8),
+  },
+  "add-redundant": {
+    ...edgeWrite("depend", "added"),
+    captured: [responseClock],
+    seqOffsets: singleSeq(9),
+  },
+  removed: {
+    ...edgeWrite("undepend", "removed"),
+    captured: [responseClock],
+    seqOffsets: singleSeq(10),
+  },
+  "tree-graph": graphRead("tree"),
+  "remove-noop": {
+    ...edgeWrite("undepend", "unchanged"),
+    normalized: [responseClock],
+  },
+  "all-unchanged-batch": {
+    ...batchReport(false),
+    normalized: [responseClock, batch0],
+    itemClocks: { [batch0]: ["/body/results/0/result/outcome", "unchanged"] },
+  },
+  "missing-blocker-add": refusedEdge("depend", "dependency_profile_mismatch"),
+  "missing-blocker-remove": refusedEdge(
+    "undepend",
+    "dependency_profile_mismatch",
+  ),
+  "unknown-profile-batch": {
+    ...batchReport(false),
+    captured: [responseClock],
+    sameClock: absentItem,
+    itemClocks: absentItems,
+  },
+  "unknown-profile-preview": {
+    ...batchReport(true),
+    captured: [responseClock],
+    sameClock: absentItem,
+    itemClocks: absentItems,
+  },
+};
+
+function dependencyFields(
+  scenarioId: string | undefined,
+  step: ScenarioStep,
+  path: string,
+) {
+  if (
+    scenarioId !== "http-m55-dependencies" ||
+    !Object.hasOwn(dependencySteps, step.id)
+  )
+    return undefined;
+  const spec = dependencySteps[step.id];
+  if (!spec) return undefined;
+  const [method, segments] = dependencyRoutes[spec.operation];
+  const item = spec.itemClocks?.[path];
+  if (
+    !matchesHttpOperation(step, method, segments) ||
+    !expectsValue(step, "/status", spec.status) ||
+    !expectsValue(step, ...spec.branch) ||
+    (item && !expectsValue(step, ...item))
+  )
+    return undefined;
+  return spec;
+}
+
+const dependencyClockReason = {
+  graph:
+    "The graph reader takes a fresh UTC clock for each report after reading its component. No earlier output exposes that read time.",
+  depend:
+    "The Dependency command takes its own UTC clock for this response. No event or later Task in this Scenario reuses the instant.",
+  undepend:
+    "The Dependency removal takes its own UTC clock for this response. No event or later Task in this Scenario reuses the instant.",
+  batch:
+    "The batch receipt samples its own UTC clock. No other observation in this Scenario exposes this receipt time.",
+};
+
+export function registeredNormalization(
+  step: ScenarioStep,
+  path: string,
+  scenarioId?: string,
+) {
+  const spec = dependencyFields(scenarioId, step, path);
+  if (spec?.normalized?.includes(path)) {
+    return {
+      valueType: "RFC 3339 UTC instant",
+      accepts: instant,
+      reason:
+        spec.operation === "batch" && path !== responseClock
+          ? "This item takes its own command clock. The batch clock and adjacent results cannot supply it."
+          : dependencyClockReason[spec.operation],
+    };
+  }
   if (step.surface !== "cli" || path !== "/output/value/generated_at")
     return undefined;
   const kind =
     !bindsSelector(step, "/argv", "/output") &&
     readInit(step.input)._tag === "Some"
       ? "init"
-      : cliTaskReceipt(step);
+      : cliTaskReceipt(step, scenarioId);
   if (!kind) return undefined;
   return {
     valueType: "RFC 3339 UTC instant",
@@ -129,7 +399,7 @@ const cliTask = "/output/value/task";
 function expectsValue(
   step: ScenarioStep,
   path: string,
-  value: string | number,
+  value: string | number | boolean,
 ) {
   return step.expect.some(
     (check) => check.path === path && "value" in check && check.value === value,
@@ -159,7 +429,10 @@ export function registeredCapture(
   step: ScenarioStep,
   path: string,
 ) {
-  const receipt = cliTaskReceipt(step);
+  const dependency = dependencyFields(scenarioId, step, path);
+  if (dependency?.captured?.includes(path))
+    return path === positionSeq ? positive : instant;
+  const receipt = cliTaskReceipt(step, scenarioId);
   if (receipt === "add") {
     if (path === `${cliTask}/id`) return nonEmpty;
     if (path === `${cliTask}/created_at`) return instant;
@@ -207,7 +480,13 @@ export function isCaptureEquality(
   path: string,
   from: string,
 ) {
-  const receipt = cliTaskReceipt(step);
+  if (
+    from === responseClock &&
+    step.capture?.some((capture) => capture === from) &&
+    dependencyFields(scenarioId, step, path)?.sameClock === path
+  )
+    return true;
+  const receipt = cliTaskReceipt(step, scenarioId);
   return (
     step.capture?.some((capture) => capture === from) &&
     ((from === created &&
@@ -229,7 +508,20 @@ export function isSequenceBinding(
   from: string,
   target: ScenarioStep,
   path: string,
+  offset?: number,
 ) {
+  if (scenarioId === "http-m55-dependencies") {
+    return (
+      from === positionSeq &&
+      source.id === "added" &&
+      Boolean(source.capture?.some((capture) => capture === from)) &&
+      Boolean(
+        dependencyFields(scenarioId, source, from)?.captured?.includes(from),
+      ) &&
+      offset !== undefined &&
+      dependencyFields(scenarioId, target, path)?.seqOffsets?.[path] === offset
+    );
+  }
   if (
     from !== seq ||
     !source.capture?.some((capture) => capture === from) ||
