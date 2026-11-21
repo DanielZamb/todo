@@ -59,3 +59,7 @@ The scratch candidate 15 probe repeated the second-Profile `todo init --profile 
 ## 2026-11-21, re-importing the plan after M5-5 split (L3 coordinator)
 
 19. **`todo import --close-missing` would cancel Tasks filed outside the plan file.** The L3 re-imports the plan with `--close-missing`. A worker had filed a P1 optimization Task with its own external id, `rw-opt-m51-catalog-latency`, through the CLI. The dry-run showed the import would cancel it, because the id was not in the plan file. The workaround was to import without `--close-missing`. Improvement: scope `--close-missing` to an external-id prefix, or to a Project.
+
+## 2026-11-21, M4-2 packaged Task JSON
+
+20. **Draft Task rendering omitted empty Attachments.** In the scratch rewrite, `todo edit <id> --title 'Task core edited' --expected-version 1 --format json` exited 0 but omitted `task.attachments`. The same omission appeared in Done and the stale Edit's `details.latest`. The retained candidate returned `[]` each time. Use one CLI Task renderer that preserves the array, including when the HTTP Task omits empty Attachments.
