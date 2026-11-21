@@ -279,7 +279,7 @@ export async function probeTaskDetailsStock({
     mode: "full",
     task: historyTask,
     draft: wideDraft,
-    rows: [["TaskCreated", "8 · committed"]],
+    rows: [["8", "Created", null]],
     stats: [
       ["Changes", "1"],
       ["Rejected", "0"],
@@ -419,7 +419,7 @@ export async function probeTaskDetailsStock({
     mode: "compact",
     task: historyTask,
     draft: wideDraft,
-    rows: [["TaskCreated", "8 · committed"]],
+    rows: [["8", "Created", null]],
     stats: [],
     report,
   });
@@ -491,9 +491,13 @@ export async function probeTaskDetailsStock({
     mode: "compact",
     task: { id: other.id, title: otherTitle },
     rows: [
-      ["TaskAttemptRejected", "14 · rejected"],
-      ["TaskEdited", "13 · committed"],
-      ["TaskCreated", "4 · committed"],
+      [
+        "14",
+        "Edited",
+        "Rejected attempt. The task changed before this attempt was saved.",
+      ],
+      ["13", "Edited", null],
+      ["4", "Created", null],
     ],
     stats: [],
     report,

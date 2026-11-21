@@ -87,10 +87,7 @@
 }
 
 .history-records li {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
+  display: grid;
   gap: var(--near);
   padding: var(--group);
   border-radius: var(--radius-lg);
@@ -106,10 +103,16 @@
   font-weight: 650;
 }
 
-.history-records li > div {
+.history-record-heading {
   display: flex;
   flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
   gap: var(--bound) var(--group);
+}
+
+.history-record-heading time,
+.history-records p {
   color: var(--muted-foreground);
   font-size: 12px;
   font-variant-numeric: tabular-nums;

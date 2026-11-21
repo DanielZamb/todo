@@ -1,17 +1,13 @@
 import { Button } from "@ui-sdk/react/button";
-import { type Ref, useLayoutEffect, useRef } from "react";
+import { type Ref, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { DesktopBridge } from "../../desktop/bridge.ts";
 import { Icon } from "../shell/icons.tsx";
 import type { ShellProfiler } from "../shell/interaction.ts";
 import { TaskIdentity } from "../shell/task-id.tsx";
 import type { Task } from "./commands.ts";
+import { HistoryRecord } from "./history-record.tsx";
 import type { History } from "./use-task-history.ts";
 import "./history-view.css";
-
-const historyTime = new Intl.DateTimeFormat(undefined, {
-  dateStyle: "medium",
-  timeStyle: "short",
-});
 
 export function HistoryEntry({
   disabled,
@@ -70,6 +66,11 @@ export function HistoryView({
 }) {
   const backButton = useRef<HTMLButtonElement>(null);
   useLayoutEffect(() => backButton.current?.focus(), []);
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 60_000);
+    return () => clearInterval(timer);
+  }, []);
   const entries = history.kind === "loaded" ? history.entries : undefined;
   const rejected = entries?.filter(
     ({ outcome }) => outcome === "rejected",
@@ -123,18 +124,8 @@ export function HistoryView({
       {entries?.length === 0 && <p role="status">No History entries.</p>}
       {entries && entries.length > 0 && (
         <ol className="history-records" aria-label="History entries">
-          {entries.toReversed().map(({ seq, event, outcome }) => (
-            <li key={seq} data-rejected={outcome === "rejected" || undefined}>
-              <strong>{event.kind}</strong>
-              <div>
-                <span>
-                  {seq} · {outcome}
-                </span>
-                <time dateTime={event.occurred_at}>
-                  {historyTime.format(new Date(event.occurred_at))}
-                </time>
-              </div>
-            </li>
+          {entries.toReversed().map((entry) => (
+            <HistoryRecord key={entry.seq} entry={entry} now={now} />
           ))}
         </ol>
       )}

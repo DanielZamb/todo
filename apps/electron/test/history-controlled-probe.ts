@@ -15,9 +15,7 @@ export async function probeControlledHistory({
   const first = "Authorized Home on new port";
   const second = "Controlled other Task";
   const row = () =>
-    win.evaluate(
-      'document.querySelector(".history-records li span")?.textContent',
-    );
+    win.evaluate('document.querySelector(".history-records li")?.dataset.seq');
   await win.click("button", `Open ${first}`);
   await peer("hold-history");
   await win.click("button", "Open History");
@@ -32,21 +30,56 @@ export async function probeControlledHistory({
   await win.find("StaticText", "Could not load History.");
   assert.equal(await row(), undefined, "Failed History has no entries");
   await win.click("button", "Back to Tasks");
+  await win.evaluate(`(() => {
+    const now = Date.now;
+    const interval = window.setInterval;
+    let current = Date.parse("2026-11-21T12:00:10Z");
+    Date.now = () => current;
+    window.setInterval = (callback, wait, ...args) => {
+      if (wait === 60_000) window.advanceHistoryClock = () => {
+        current += 60_000;
+        callback(...args);
+      };
+      return interval(callback, wait, ...args);
+    };
+    window.restoreHistoryClock = () => {
+      Date.now = now;
+      window.setInterval = interval;
+      delete window.advanceHistoryClock;
+      delete window.restoreHistoryClock;
+    };
+  })()`);
   await win.click("button", "Open History");
   await win.waitFor(
-    async () => (await row()) === "24 · rejected",
-    "Second History displays 24 · rejected",
+    async () => (await row()) === "24",
+    "Second History displays its record at sequence 24",
   );
+  await win.find("StaticText", "Just now");
+  await win.waitFor(
+    async () =>
+      (await win.evaluate("typeof window.advanceHistoryClock")) === "function",
+    "History schedules its presentation clock",
+  );
+  await win.evaluate("window.advanceHistoryClock()");
+  await win.find("StaticText", "1 minute ago");
+  await win.evaluate("window.restoreHistoryClock()");
   await peer("history-release");
   await census("lateHistoryAttempt", 1);
   assert.deepEqual(
     await win.evaluate(`[
       document.querySelector(".history-view h1")?.textContent,
       document.querySelector(".history-view .task-identity code")?.textContent,
-      Array.from(document.querySelectorAll(".history-records li span"), node => node.textContent),
+      Array.from(document.querySelectorAll(".history-records li"), node => [
+        node.dataset.seq, node.querySelector("strong")?.textContent, node.querySelector("p")?.textContent,
+      ]),
       Array.from(document.querySelectorAll(".history-stats dd"), node => node.textContent),
     ]`),
-    [second, "other", ["24 · rejected"], ["0", "1", "1"]],
+    [
+      second,
+      "other",
+      [["24", "Edited", "Rejected attempt. This attempt could not be saved."]],
+      ["0", "1", "1"],
+    ],
     "Late first History cannot replace second History",
   );
   await win.click("button", "Back to Tasks");
@@ -54,7 +87,7 @@ export async function probeControlledHistory({
   report({
     kind: "controlled-history-turnover",
     first: "aborted",
-    second: "24 · rejected",
+    second: { seq: 24, outcome: "rejected", label: "Edited" },
     failed: "Could not load History.",
   });
 }

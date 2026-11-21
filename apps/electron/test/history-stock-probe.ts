@@ -24,7 +24,11 @@ export async function probeHistoryNavigation({
   mode: "full" | "compact";
   task: { id: string; title: string };
   draft?: string;
-  rows: readonly (readonly [event: string, outcome: string])[];
+  rows: readonly (readonly [
+    seq: string,
+    label: string,
+    refusal: string | null,
+  ])[];
   stats: readonly (readonly [label: string, count: string])[];
   report: (fields: object) => void;
 }) {
@@ -84,13 +88,28 @@ export async function probeHistoryNavigation({
   );
   const actualRows = () =>
     win.evaluate(`Array.from(document.querySelectorAll(".history-records li"), row => [
-    row.querySelector("strong")?.textContent, row.querySelector("span")?.textContent
+    row.dataset.seq, row.querySelector("strong")?.textContent, row.querySelector("p")?.textContent ?? null
   ])`);
   await win.find("list", "History entries");
   assert.deepEqual(
     await actualRows(),
     rows,
     `${mode} ${task.title} History rows`,
+  );
+  assert.deepEqual(
+    await win.evaluate(`Array.from(document.querySelectorAll(".history-records time"), time => [
+      time.textContent,
+      time.title === new Intl.DateTimeFormat(undefined, {dateStyle: "full", timeStyle: "long"}).format(new Date(time.dateTime)),
+    ])`),
+    rows.map(() => ["Just now", true]),
+    `${mode} History uses relative time and local absolute tooltip`,
+  );
+  assert.equal(
+    await win.evaluate(
+      '(/\\d+ · (committed|rejected)/u).test(document.querySelector(".history-records").textContent)',
+    ),
+    false,
+    "History cards omit raw sequence and outcome text",
   );
   assert.deepEqual(
     await win.evaluate(`Array.from(document.querySelectorAll(".history-stats > div"), stat => [
