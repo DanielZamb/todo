@@ -2,11 +2,11 @@ import { randomUUID } from "node:crypto";
 import { channel } from "node:diagnostics_channel";
 import type { RequestTrace, SpanObserver } from "@todo/client-core";
 import {
-  type CarriedSpanStage,
   DiagnosticActionId,
   DiagnosticRequestId,
   DiagnosticTraceId,
   decodeSpanSample,
+  type SpanSample,
 } from "@todo/profiler";
 
 const spans = channel("todo.cli.span");
@@ -28,7 +28,7 @@ export function cliTrace() {
         },
       };
     },
-    start(stage: typeof CarriedSpanStage.Type) {
+    start(stage: SpanSample["stage"]) {
       const start_ms = performance.now();
       return (outcome: "completed" | "failed") => {
         const result = decodeSpanSample({

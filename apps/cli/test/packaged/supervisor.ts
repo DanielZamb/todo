@@ -18,6 +18,10 @@ const legacyFixture = join(bin, "m41-legacy");
 const node = Bun.which("node");
 assert(node);
 const client = join(import.meta.dirname, "socket-client.ts");
+const openapi = resolve(
+  import.meta.dirname,
+  "../../../../packages/contract/openapi.json",
+);
 const digest = (file: string) =>
   createHash("sha256").update(readFileSync(file)).digest("hex");
 
@@ -76,14 +80,29 @@ const root = await withScratch("m41", async (root, env) => {
     owned.push({ database, pid });
     return pid;
   };
-  const invoke = (db: string, args: string[], stdin?: string, binary = cli) =>
-    runGroup([sandboxExec, "-f", profile, binary, ...args], {
-      cwd: root,
-      env: { ...env, TODO_DB: db, TODO_PORT: "0" },
-      ...(stdin !== undefined && { stdin }),
-      timeoutMs: 10_000,
-      evidence,
-    });
+  const invoke = async (
+    db: string,
+    args: string[],
+    stdin?: string,
+    binary = cli,
+  ) => {
+    let cliPgid: number | undefined;
+    const result = await runGroup(
+      [sandboxExec, "-f", profile, binary, ...args],
+      {
+        cwd: root,
+        env: { ...env, TODO_DB: db, TODO_PORT: "0" },
+        ...(stdin !== undefined && { stdin }),
+        timeoutMs: 10_000,
+        evidence(group, remaining, unreaped) {
+          cliPgid = group;
+          evidence(group, remaining, unreaped);
+        },
+      },
+    );
+    assert(cliPgid);
+    return { ...result, cliPgid };
+  };
   const probe = async (
     database: string,
     other: string[] = [],
@@ -137,7 +156,61 @@ const root = await withScratch("m41", async (root, env) => {
   try {
     assert.equal(existsSync(database), false);
     if (process.argv[3]) {
-      await launch(database, "cold-probe");
+      const cold = await launch(database, "cold-probe");
+      const warm = await invoke(database, [
+        "init",
+        "--profile",
+        "cold-probe",
+        "--format=json",
+      ]);
+      assert.equal(warm.exitCode, 0);
+      const samples = (stderr: string) =>
+        stderr
+          .split("\n")
+          .filter((line) => line.startsWith("M4-1 span "))
+          .map((line) => JSON.parse(line.slice("M4-1 span ".length)));
+      const coldSpans = samples(cold.result.stderr);
+      const warmSpans = samples(warm.stderr);
+      assert.equal(
+        coldSpans.filter(({ span }) => span.stage === "server_start").length,
+        1,
+      );
+      assert.equal(
+        warmSpans.filter(({ span }) => span.stage === "server_start").length,
+        0,
+      );
+      for (const trace of [coldSpans, warmSpans]) {
+        for (const stage of [
+          "command",
+          "stdout",
+          "ipc",
+          "response_handoff",
+          "body_completion",
+          "decode",
+        ]) {
+          assert(
+            trace.some(
+              (entry) =>
+                entry.span.stage === stage &&
+                entry.span.outcome === "completed",
+            ),
+            stage,
+          );
+        }
+        assert.equal(
+          new Set(trace.map((entry) => entry.trace.trace_id)).size,
+          1,
+        );
+      }
+      assert.deepEqual(await endpoint(database), cold.endpoint);
+      console.log(
+        JSON.stringify({
+          testSubscriber: true,
+          coldSpans,
+          warmSpans,
+          endpoint: cold.endpoint,
+        }),
+      );
       return root;
     }
     const refused = async (
@@ -203,6 +276,43 @@ const root = await withScratch("m41", async (root, env) => {
     );
     assert.equal(existsSync(database), false);
     const first = await launch(database, "first");
+    const version = await invoke(database, ["--version"]);
+    assert.equal(version.exitCode, 0);
+    assert.equal(
+      version.stdout,
+      `todo 0.1.0 build=${first.endpoint.build} contract=${first.endpoint.health.contract}\n`,
+    );
+    assert.equal(version.stderr, "");
+    const published = (
+      await probe(database, [
+        "contract",
+        "15",
+        digest(openapi),
+        first.endpoint.health.contract,
+      ])
+    )[1];
+    assert.deepEqual(published, {
+      operations: 15,
+      fingerprint: first.endpoint.health.contract,
+      documentDigest: digest(openapi),
+    });
+    const manual = await invoke(database, ["man", "init", "--format=json"]);
+    assert.equal(manual.exitCode, 0);
+    assert.match(JSON.parse(manual.stdout).text, /^# todo man init\n/u);
+    const schema = await invoke(database, ["schema", "init"]);
+    assert.equal(schema.exitCode, 0);
+    assert.equal(
+      JSON.parse(schema.stdout).$schema,
+      "https://json-schema.org/draft/2020-12/schema",
+    );
+    console.log(
+      JSON.stringify({
+        version: version.stdout.trim(),
+        openapi: published,
+        man: "init",
+        schema: "init",
+      }),
+    );
     assert.deepEqual(Object.keys(JSON.parse(first.result.stdout)), [
       "generated_at",
       "status",

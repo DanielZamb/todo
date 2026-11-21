@@ -31,6 +31,34 @@ console.log(JSON.stringify({ ...endpoint, http: response.status, health }));
 
 const [operation, ...names] = process.argv.slice(3);
 const base = `http://127.0.0.1:${endpoint.port}`;
+if (operation === "contract") {
+  const result = await fetch(`${base}/openapi.json`);
+  assert.equal(result.status, 200);
+  const bytes = Buffer.from(await result.arrayBuffer());
+  const document = JSON.parse(bytes.toString("utf8"));
+  const operations = Object.values(document.paths).flatMap((path) => {
+    assert(path && typeof path === "object");
+    return Object.keys(path).filter((method) =>
+      /^(get|post|patch|delete|put)$/u.test(method),
+    );
+  });
+  assert.equal(operations.length, Number(names[0]));
+  assert.deepEqual(
+    Object.keys(document.paths).filter((path) => path.includes("provision")),
+    [],
+  );
+  const { createHash } = await import("node:crypto");
+  const documentDigest = createHash("sha256").update(bytes).digest("hex");
+  assert.equal(documentDigest, names[1]);
+  assert.equal(health.contract, names[2]);
+  console.log(
+    JSON.stringify({
+      operations: operations.length,
+      fingerprint: health.contract,
+      documentDigest,
+    }),
+  );
+}
 async function signIn() {
   const passphrase = readFileSync(0, "utf8").trim();
   const response = await fetch(`${base}/auth/sessions`, {
