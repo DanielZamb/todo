@@ -43,11 +43,12 @@ export function taskBindings(scenario: Scenario, role: BuildRole | undefined) {
             binding.path,
             step,
             expectation.path + binding.valuePath,
+            binding.seqOffset,
           )
         )
           invalid(
             step.id,
-            "seqOffset requires an earlier captured Create sequence and a sequence destination",
+            "seqOffset requires an earlier captured sequence and a registered sequence destination",
           );
       }
     }

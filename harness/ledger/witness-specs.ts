@@ -112,6 +112,23 @@ const taskVersionCli = (
 
 const specs: ReadonlyMap<string, WitnessSpec> = new Map<string, WitnessSpec>([
   [
+    "http.task-version.tasks-graph.200.nodes.item.task",
+    taskVersionHttp("GET", [...taskDetail, "graph"], 200, [
+      "/body/nodes/0/task",
+      "/body/nodes/1/task",
+      "/body/nodes/2/task",
+    ]),
+  ],
+  [
+    "http.task-version.tasks-depend.409.latest",
+    taskVersionHttp(
+      "POST",
+      [...taskDetail, "dependencies"],
+      409,
+      "/body/latest",
+    ),
+  ],
+  [
     "http.task-version.reads-catalog.200.tasks.item",
     taskVersionHttp("GET", ["profiles", null, "catalog"], 200, "/body/tasks/0"),
   ],
