@@ -32,8 +32,8 @@ const attemptedKind = {
   TaskAttemptRejected["attempted_kind"]
 >;
 
-function boundedReceived(command: TaskCommand) {
-  const text = JSON.stringify(command);
+function boundedReceived(input: object) {
+  const text = JSON.stringify(input);
   return text.length > 32_768
     ? { truncated: true, characters: text.length }
     : receivedJson(text);
@@ -69,13 +69,26 @@ export class Refusal extends Error {
         ? readVersion(command.expectedVersion)
         : undefined;
     this.fromVersion = expected?._tag === "Some" ? expected.value : null;
-    const received = redact ? null : boundedReceived(command);
+    const time = Schema.is(instantInput)(occurredAt)
+      ? occurredAt
+      : parseInstant(new Date().toISOString());
+    const received = redact
+      ? null
+      : boundedReceived(
+          reason === "conflict" && command.kind === "EditTask"
+            ? {
+                kind: "TaskEdited",
+                task_id: command.id,
+                from_version: command.expectedVersion,
+                occurred_at: time,
+                changes: command.changes,
+              }
+            : command,
+        );
     this.event = {
       kind: "TaskAttemptRejected",
       entity_version: 1,
-      occurred_at: Schema.is(instantInput)(occurredAt)
-        ? occurredAt
-        : parseInstant(new Date().toISOString()),
+      occurred_at: time,
       attempted_kind:
         command.kind === "TransitionTask"
           ? (transitionEvents[command.action] ?? "TaskCompleted")
