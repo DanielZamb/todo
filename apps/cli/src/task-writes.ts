@@ -36,12 +36,7 @@ import {
   taskOptions,
 } from "./task-input.ts";
 import { dueDay, renderRemove, renderTask, taskView } from "./task-output.ts";
-import {
-  bootstrap,
-  scopedTask,
-  taskCatalog,
-  withCurrent,
-} from "./task-scope.ts";
+import { bootstrap, scopedTask, taskCut, withCurrent } from "./task-scope.ts";
 
 const targetOptions = {
   id: Argument.String("task-id"),
@@ -95,7 +90,7 @@ async function expectedVersion(
     "invalid_args",
     `--expected-version is required; pass --expected-version ${current.version}`,
     current,
-    await taskCatalog(host, scope, [current]),
+    await taskCut(host, scope),
   );
 }
 
@@ -236,9 +231,8 @@ export function taskWrites(host: CommandHost) {
                     : api.tasks.create({ params: { profile }, payload: task }),
                 host.trace.request(),
               );
-              const catalog = await taskCatalog(host, scope, [result]);
               return renderTask(
-                taskView(result, catalog, true),
+                taskView(result, await taskCut(host, scope), "inspect"),
                 cfg.format,
                 dueDay(result.due_at),
                 result,
@@ -286,7 +280,7 @@ export function taskWrites(host: CommandHost) {
                   });
             }, host.trace.request());
             return renderTask(
-              taskView(result, await taskCatalog(host, scope, [result])),
+              taskView(result, await taskCut(host, scope)),
               cfg.format,
               dueDay(result.due_at),
               result,

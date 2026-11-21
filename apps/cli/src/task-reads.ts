@@ -13,7 +13,7 @@ import {
   renderTask,
   taskView,
 } from "./task-output.ts";
-import { scopedTask, taskCatalog } from "./task-scope.ts";
+import { scopedTask, taskCut } from "./task-scope.ts";
 
 function waitForCut(sync: ProfileSync) {
   return new Promise<NonNullable<ReturnType<ProfileSync["getSnapshot"]>>>(
@@ -73,11 +73,7 @@ export function taskReads(host: CommandHost) {
                 host.trace.request(),
               );
               return renderTask(
-                taskView(
-                  result,
-                  await taskCatalog(host, scope, [result]),
-                  true,
-                ),
+                taskView(result, await taskCut(host, scope), "inspect"),
                 cfg.format,
                 dueDay(result.due_at),
               );
@@ -149,7 +145,7 @@ export function taskReads(host: CommandHost) {
                 result.tasks.map((task) => {
                   const day = dueDay(task.due_at);
                   return {
-                    view: taskView(task, cut.catalog),
+                    view: taskView(task, cut, "list"),
                     ...(day !== undefined && { day }),
                   };
                 }),

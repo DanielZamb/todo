@@ -213,6 +213,10 @@ export async function proveRecurrence({
       date: "2031-02-10",
       time: rule.dtstart,
     });
+    assert.deepEqual(
+      [literal.task.recurrence, literal.task.series_id],
+      [rule, literal.task.occurrence.series_id],
+    );
     const literalHistory = await run(["history", literal.task.id], database);
     assert.deepEqual(literalHistory.entries[0].event.series.recurrence, rule);
     assert.deepEqual(dispatched.pop(), {
@@ -252,6 +256,10 @@ export async function proveRecurrence({
       ["File invoice", "P4", ["explicit", "parsed"], undefined, "2031-02-10"],
     );
     assert.deepEqual(
+      [parsed.task.recurrence, parsed.task.series_id],
+      [rule, parsed.task.occurrence.series_id],
+    );
+    assert.deepEqual(
       dispatched.splice(0).map(({ path }) => path),
       [`${prefix}/quick-add/parse`, `${prefix}/series`],
     );
@@ -273,6 +281,10 @@ export async function proveRecurrence({
     );
     assert.equal(attached.task.version, 2);
     assert.equal(attached.task.occurrence.date, "2031-02-10");
+    assert.deepEqual(
+      [attached.task.recurrence, attached.task.series_id],
+      [rule, attached.task.occurrence.series_id],
+    );
     assert.deepEqual(dispatched.pop(), {
       path: `${target}/recurrence`,
       payload: {
@@ -293,6 +305,7 @@ export async function proveRecurrence({
       stale.value.details.latest.occurrence,
       attached.task.occurrence,
     );
+    assert.deepEqual(stale.value.details.latest.recurrence, rule);
     assert.equal(dispatched.pop()?.path, `${target}/recurrence`);
     const current = await run(["show", id], database);
     assert.deepEqual(
@@ -333,6 +346,7 @@ export async function proveRecurrence({
       [recovered.task.version, recovered.task.occurrence],
       [4, attached.task.occurrence],
     );
+    assert.deepEqual(recovered.task.recurrence, updatedRule);
     for (const version of [4, 5]) {
       const cleared = await run(edit(String(version), "--recurrence", ""));
       assert.deepEqual(
@@ -343,6 +357,8 @@ export async function proveRecurrence({
         ],
         [version + 1, undefined, "2031-02-10"],
       );
+      assert(!Object.hasOwn(cleared.task, "recurrence"));
+      assert(!Object.hasOwn(cleared.task, "series_id"));
       assert.deepEqual(dispatched.pop(), {
         path: `${target}/recurrence`,
         payload: {

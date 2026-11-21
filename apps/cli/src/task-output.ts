@@ -1,8 +1,9 @@
 import { existsSync } from "node:fs";
+import { type ProfileSnapshot, seriesRuleForTask } from "@todo/client-core";
 import {
   OperationPosition,
   OpLogEntry,
-  type ProfileCatalog,
+  SeriesRule,
   Task,
   TaskRead,
   TaskWrite,
@@ -18,7 +19,7 @@ const AttachmentView = Schema.Union([
   Schema.Struct({ ...image.fields, ...attachmentStatus }),
   Schema.Struct({ ...link.fields, ...attachmentStatus }),
 ]);
-export const TaskView = Schema.Struct({
+const viewFields = {
   ...Struct.pick(fields, [
     "depends_on",
     "blocks",
@@ -34,6 +35,8 @@ export const TaskView = Schema.Struct({
   version: fields.version,
   title: fields.title,
   occurrence: Schema.optionalKey(fields.occurrence.members[0]),
+  recurrence: Schema.optionalKey(SeriesRule.fields.recurrence),
+  series_id: Schema.optionalKey(SeriesRule.fields.id),
   description: Schema.optionalKey(Schema.String),
   status: fields.status,
   project: Schema.optionalKey(Schema.String),
@@ -47,8 +50,14 @@ export const TaskView = Schema.Struct({
   updated_at: Schema.String,
   completed_at: Schema.optionalKey(Schema.String),
   tags: Schema.optionalKey(Schema.Array(Schema.String)),
+};
+export const TaskView = Schema.Struct(viewFields);
+const ListTaskView = Schema.Struct({
+  ...viewFields,
+  attachments: Schema.optionalKey(viewFields.attachments),
 });
-type TaskView = typeof TaskView.Type;
+type TaskView = typeof ListTaskView.Type;
+type TaskCut = Pick<ProfileSnapshot, "profile_id" | "catalog" | "series">;
 const generated = { generated_at: Schema.String };
 const position = { operation_position: Schema.optionalKey(OperationPosition) };
 export const TaskResponse = Schema.Struct({ ...generated, task: TaskView });
@@ -60,7 +69,7 @@ export const TaskCommandResponse = Schema.Struct({
 export const ListResponse = Schema.Struct({
   ...generated,
   filters: Schema.optionalKey(Schema.Record(Schema.String, Schema.String)),
-  tasks: Schema.Array(TaskView),
+  tasks: Schema.Array(ListTaskView),
 });
 export const HistoryResponse = Schema.Struct({
   ...generated,
@@ -85,8 +94,8 @@ const timestamp = (time: NonNullable<TaskRead["due_at"]>) =>
 
 export function taskView(
   task: TaskRead,
-  catalog?: ProfileCatalog,
-  checkAttachments = false,
+  cut?: TaskCut,
+  attachmentMode: "record" | "inspect" | "list" = "record",
 ): TaskView {
   const {
     attachments,
@@ -107,7 +116,9 @@ export function taskView(
     remaining_energy,
     search_matches,
   } = task;
+  const catalog = cut?.catalog;
   const project = catalog?.projects.find(({ id }) => id === project_id);
+  const series = seriesRuleForTask(task, cut);
   return {
     ...(depends_on !== undefined && { depends_on }),
     ...(blocks !== undefined && { blocks }),
@@ -115,18 +126,21 @@ export function taskView(
     ...(blocked !== undefined && { blocked }),
     ...(remaining_energy !== undefined && { remaining_energy }),
     ...(search_matches !== undefined && { search_matches }),
-    attachments: (attachments ?? []).map((attachment) => ({
-      ...attachment,
-      exists:
-        attachment.kind !== "link" && checkAttachments
-          ? existsSync(attachment.path)
-          : null,
-    })),
+    ...((attachments !== undefined || attachmentMode !== "list") && {
+      attachments: (attachments ?? []).map((attachment) => ({
+        ...attachment,
+        exists:
+          attachment.kind !== "link" && attachmentMode === "inspect"
+            ? existsSync(attachment.path)
+            : null,
+      })),
+    }),
     ...(external_id && { external_id }),
     id: task.id,
     user_id: task.profile_id,
     version: task.version,
     title: task.title,
+    ...(series && { recurrence: series.recurrence, series_id: series.id }),
     ...(occurrence && { occurrence }),
     ...(description && { description }),
     status: task.status,

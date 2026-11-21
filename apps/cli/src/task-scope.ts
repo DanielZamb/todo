@@ -1,4 +1,8 @@
-import { HttpRefusal, type ProfileScope } from "@todo/client-core";
+import {
+  HttpRefusal,
+  type ProfileScope,
+  profileSnapshotFromBootstrap,
+} from "@todo/client-core";
 import {
   DependencyRejected,
   describeTaskConflict,
@@ -57,15 +61,8 @@ export async function bootstrap(host: CommandHost, scope: ProfileScope) {
   }
 }
 
-export async function taskCatalog(
-  host: CommandHost,
-  scope: ProfileScope,
-  tasks: readonly Task[],
-) {
-  if (
-    tasks.some(({ project_id, tags }) => project_id !== null || tags.length > 0)
-  )
-    return (await bootstrap(host, scope)).catalog;
+export async function taskCut(host: CommandHost, scope: ProfileScope) {
+  return profileSnapshotFromBootstrap(await bootstrap(host, scope));
 }
 
 export function withCurrent(
@@ -73,10 +70,10 @@ export function withCurrent(
   code: string,
   message: string,
   task?: Task,
-  catalog?: Awaited<ReturnType<typeof taskCatalog>>,
+  cut?: Awaited<ReturnType<typeof taskCut>>,
 ) {
   if (!task) return new CliFailure(exit, code, message);
-  const latest = taskView(task, catalog);
+  const latest = taskView(task, cut);
   return new CliFailure(
     exit,
     code,
@@ -106,7 +103,7 @@ export async function taskFailure(
         "occ_conflict",
         describeTaskConflict(conflict.value).message,
         latest,
-        await taskCatalog(host, scope, [latest]),
+        await taskCut(host, scope),
       );
     }
     if (error.status === 409)

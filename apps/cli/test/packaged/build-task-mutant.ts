@@ -123,8 +123,8 @@ const rules = {
   ],
   "quick-add-create-retry": [
     "task-writes",
-    "              );\n              const catalog = await taskCatalog(host, scope, [result]);",
-    "              ).catch(() => scope.request((api, profile) => api.tasks.create({ params: { profile }, payload }), host.trace.request()));\n              const catalog = await taskCatalog(host, scope, [result]);",
+    "              );\n              return renderTask(",
+    "              ).catch(() => scope.request((api, profile) => api.tasks.create({ params: { profile }, payload: task }), host.trace.request()));\n              return renderTask(",
   ],
   "quick-add-clock": [
     "task-writes",
