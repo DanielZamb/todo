@@ -47,3 +47,4 @@ export {
 } from "./graph/queries.ts";
 export { checkTaskStatusChange } from "./graph/status.ts";
 export { TaskGraph } from "./graph/task-graph.ts";
+export { compareTaskDay, type TaskDay, taskDay } from "./time/task-day.ts";
