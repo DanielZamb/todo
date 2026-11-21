@@ -65,7 +65,19 @@ type FeedReadPhase =
       };
     };
 
-export type ReadPhase = PointReadPhase | ListReadPhase | FeedReadPhase;
+type ProfileReadPhase = {
+  readonly stage: "database" | "task_materialization";
+  readonly metadata: {
+    readonly operation: "profiles";
+    readonly statement: "store.read";
+  };
+};
+
+export type ReadPhase =
+  | PointReadPhase
+  | ListReadPhase
+  | FeedReadPhase
+  | ProfileReadPhase;
 
 type ReadSample = ReadPhase & {
   readonly outcome: "completed" | "failed";

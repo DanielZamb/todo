@@ -56,6 +56,7 @@ export {
   RequestDecoding,
   ValidationHistory,
 } from "./http/middleware.ts";
+export { ProfileList, ProfileSummary } from "./http/profiles.ts";
 export { Health } from "./http/system.ts";
 export { ProfileCatalog, ProjectSummary, TagSummary } from "./sync/catalog.ts";
 export {

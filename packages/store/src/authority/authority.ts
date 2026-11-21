@@ -7,6 +7,7 @@ import { feedReads } from "../feed/reads.ts";
 import type { Store } from "../sqlite/store.ts";
 import type { AuthorityOptions } from "./model.ts";
 import { ownerOperations } from "./owner.ts";
+import { profileDiscovery } from "./profile-discovery.ts";
 import { profileGrants } from "./profile-grants.ts";
 import { profileReads } from "./reads.ts";
 import { authorizationSpans } from "./resolve.ts";
@@ -19,6 +20,7 @@ export function createAuthority(store: Store, options: AuthorityOptions = {}) {
   return {
     ...ownerOperations(store, now, options.observe),
     ...profileReads(store, now, grants, options.observe),
+    listProfiles: profileDiscovery(store, now, options.observe),
     feed: feedReads(store, grants, now, options.observe),
     async signIn(passphrase: string) {
       if (!options.observe) return signIn(passphrase);

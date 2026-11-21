@@ -17,7 +17,7 @@ import {
 import { classifyProfile, hasProfileId } from "./profiles.ts";
 
 type Access =
-  | { readonly kind: "owner" }
+  | { readonly kind: "owner" | "discovery" }
   | { readonly kind: "read" | "write"; readonly profile: ProfileId };
 
 type CredentialLookup =
@@ -70,7 +70,7 @@ function checkAuthority(
   if (access.kind === "owner" && credential.kind !== "session")
     return denied("owner_required", credential.id);
   if (
-    access.kind !== "owner" &&
+    (access.kind === "read" || access.kind === "write") &&
     credential.profile !== null &&
     credential.profile !== access.profile
   )
@@ -79,7 +79,7 @@ function checkAuthority(
     return denied("write_scope", credential.id);
 
   const profile =
-    access.kind === "owner" ? null : classifyProfile(reader, access.profile);
+    "profile" in access ? classifyProfile(reader, access.profile) : null;
   return { kind: "allowed", credential, profile } as const;
 }
 

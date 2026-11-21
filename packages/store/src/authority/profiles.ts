@@ -7,6 +7,7 @@ const decodeProfile = Schema.decodeUnknownSync(Profile);
 const decodeDeletion = Schema.decodeUnknownSync(
   Schema.Struct({ deletion_seq: Schema.NullOr(Schema.Int) }),
 );
+const liveProfile = `NOT EXISTS (SELECT 1 FROM op_log WHERE profile = profiles.id AND ${committedProfileDeletion})`;
 
 export function classifyProfile(reader: ReadLease, id: ProfileId) {
   const [row] = reader.all(
@@ -31,10 +32,19 @@ export function hasLiveProfile(reader: ReadLease, name: string) {
   return (
     reader.all(
       `SELECT 1 FROM profiles WHERE (id = ? OR name = ?)
-       AND NOT EXISTS (SELECT 1 FROM op_log WHERE profile = profiles.id AND ${committedProfileDeletion})
+       AND ${liveProfile}
        LIMIT 1`,
       name,
       name,
     ).length > 0
   );
+}
+
+export function liveProfiles(reader: ReadLease, scope: ProfileId | null) {
+  const select = `SELECT id, name, created_at, updated_at FROM profiles WHERE ${liveProfile}`;
+  const rows =
+    scope === null
+      ? reader.all(select)
+      : reader.all(`${select} AND id = ?`, scope);
+  return rows.map((row) => decodeProfile(row));
 }

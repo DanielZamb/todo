@@ -21,7 +21,8 @@ import {
 } from "../auth/handlers.ts";
 import { type FeedRoutes, feedRoutes } from "../feed/routes.ts";
 import { admitRequest } from "./admission.ts";
-import { historyHandlers, taskReadHandlers } from "./task-reads.ts";
+import { profileListHandler } from "./profile-list.ts";
+import { historyHandler, taskReadHandlers } from "./task-reads.ts";
 import { taskWriteHandlers } from "./task-writes.ts";
 import type { HttpSpans } from "./tracing.ts";
 import { validationHistory } from "./validation.ts";
@@ -60,12 +61,18 @@ export function todoRoutes({
       }),
     }),
   );
+  const reads = HttpApiBuilder.group(TodoApi, "reads", (handlers) =>
+    handlers.handleAll({
+      history: historyHandler(authority, spans),
+      profiles: profileListHandler(authority, spans),
+    }),
+  );
   const api = HttpApiBuilder.layer(TodoApi).pipe(
     Layer.provide([
       authorityHttpHandlers(authority, spans),
       system,
       tasks,
-      historyHandlers(authority, spans),
+      reads,
       ...feedRoutes(authority, feeds),
     ]),
     Layer.provide(authorityHttpMiddleware),

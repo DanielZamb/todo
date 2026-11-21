@@ -50,6 +50,7 @@ const operationInventory = {
     "reads.history",
     "200,400,401,403,404,500",
   ],
+  "GET /profiles": ["reads.profiles", "200,400,401,500"],
   "GET /profiles/{profile}/events": [
     "changes.stream",
     "200,400,401,403,404,500",
@@ -68,12 +69,12 @@ const operations = Object.entries(document.paths).flatMap(([path, methods]) =>
 
 it("pins the published OpenAPI bytes and contract ID", () => {
   const generated = `${JSON.stringify(OpenApi.fromApi(TodoApi), null, 2)}\n`;
-  expect(Buffer.byteLength(generated)).toBe(1_109_477);
+  expect(Buffer.byteLength(generated)).toBe(1_115_140);
   expect(createHash("sha256").update(generated).digest("hex")).toBe(
-    "78bc486c80a6d1588225aa14277f7f815f735539b774f16e611bd1b2e8ea5cac",
+    "4e30f99e32ea725859c3eecf19f7af43505dab6f3a734e4cf1db841bb7418a85",
   );
   expect(CONTRACT_ID).toBe(
-    "ee39e4271b35f719d6da5b17c431fdc4704a4c65b9a156d80fec9578f92bcd0e",
+    "bbe0182995f482d7a54f824190e0a5d6b136b2f57931deb37ee16f99590f893e",
   );
 });
 
