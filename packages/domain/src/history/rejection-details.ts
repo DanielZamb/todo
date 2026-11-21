@@ -1,8 +1,5 @@
 import { Effect, Schema } from "effect";
-import {
-  DependencyAdvice,
-  dependencyErrorVariants,
-} from "../task/dependencies.ts";
+import { DependencyAdvice, dependencyErrorVariants } from "./dependencies.ts";
 import { HistoricalTask } from "./task-snapshot.ts";
 
 const historicalAdvice = Schema.Union([

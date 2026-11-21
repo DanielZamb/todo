@@ -1,5 +1,6 @@
-import { OccurrenceOrigin, Task, Version } from "@todo/domain";
 import { Schema, Struct } from "effect";
+import { Version } from "../entities/ids.ts";
+import { OccurrenceOrigin, Task } from "../entities/task.ts";
 
 export const HistoricalTask = Schema.Struct({
   ...Struct.omit(Task.fields, ["version"]),
