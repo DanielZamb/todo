@@ -1,0 +1,181 @@
+{
+  "id": "candidate15-authenticated-task",
+  "steps": [
+    {
+      "id": "sign-in",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "POST",
+        "path": "/auth/sessions",
+        "json": {
+          "passphrase": null
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/body/kind",
+          "value": "session"
+        }
+      ]
+    },
+    {
+      "id": "create-task",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "POST",
+        "segments": ["profiles", "m1-4-fixture", "tasks"],
+        "bearer": null,
+        "json": {
+          "title": "HTTP Driver fixture task"
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/body/title",
+          "value": "HTTP Driver fixture task"
+        },
+        {
+          "path": "/body/row_version",
+          "value": 1
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/bearer",
+          "step": "sign-in",
+          "path": "/body/credential"
+        }
+      ]
+    },
+    {
+      "id": "show-task",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "GET",
+        "segments": ["profiles", "m1-4-fixture", "tasks", null],
+        "bearer": null
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/body/title",
+          "value": "HTTP Driver fixture task"
+        },
+        {
+          "path": "/body/row_version",
+          "value": 1
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/bearer",
+          "step": "sign-in",
+          "path": "/body/credential"
+        },
+        {
+          "inputPath": "/segments/3",
+          "step": "create-task",
+          "path": "/body/id"
+        }
+      ]
+    },
+    {
+      "id": "edit-task",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "PATCH",
+        "segments": ["profiles", "m1-4-fixture", "tasks", null],
+        "bearer": null,
+        "json": {
+          "from_version": null,
+          "changes": {
+            "title": "HTTP Driver edited task"
+          }
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/body/title",
+          "value": "HTTP Driver edited task"
+        },
+        {
+          "path": "/body/row_version",
+          "value": 2
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/bearer",
+          "step": "sign-in",
+          "path": "/body/credential"
+        },
+        {
+          "inputPath": "/segments/3",
+          "step": "create-task",
+          "path": "/body/id"
+        },
+        {
+          "inputPath": "/json/from_version",
+          "step": "show-task",
+          "path": "/body/row_version"
+        }
+      ]
+    },
+    {
+      "id": "show-edited-task",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "GET",
+        "segments": ["profiles", "m1-4-fixture", "tasks", null],
+        "bearer": null
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/body/title",
+          "value": "HTTP Driver edited task"
+        },
+        {
+          "path": "/body/row_version",
+          "value": 2
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/bearer",
+          "step": "sign-in",
+          "path": "/body/credential"
+        },
+        {
+          "inputPath": "/segments/3",
+          "step": "create-task",
+          "path": "/body/id"
+        }
+      ]
+    }
+  ],
+  "normalize": []
+}

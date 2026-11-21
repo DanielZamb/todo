@@ -1,0 +1,21 @@
+{
+  "id": "candidate15-http-mismatch",
+  "steps": [
+    {
+      "id": "health",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "GET",
+        "path": "/health"
+      },
+      "expect": [
+        {
+          "path": "/body/service",
+          "value": "intentional mismatch"
+        }
+      ]
+    }
+  ],
+  "normalize": []
+}

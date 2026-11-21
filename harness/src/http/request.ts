@@ -1,0 +1,91 @@
+import { Schema } from "effect";
+import { isJsonMedia, methods } from "./document.ts";
+
+const nonEmpty = Schema.String.check(Schema.isNonEmpty());
+const target = {
+  method: Schema.Literals(methods),
+  path: Schema.optional(Schema.String),
+  segments: Schema.optional(Schema.Array(nonEmpty).check(Schema.isNonEmpty())),
+};
+const decode = Schema.decodeUnknownSync(
+  Schema.Union([
+    Schema.Struct({
+      kind: Schema.Literal("request"),
+      ...target,
+      headers: Schema.optional(Schema.Record(Schema.String, Schema.String)),
+      bearer: Schema.optional(Schema.String),
+      body: Schema.optional(Schema.String),
+      json: Schema.optional(Schema.Json),
+    }),
+    Schema.Struct({ kind: Schema.Literal("openapi") }),
+    Schema.Struct({ kind: Schema.Literal("absent"), ...target }),
+  ]),
+  { onExcessProperty: "error" },
+);
+const bearerToken = /^[A-Za-z0-9._~+/-]+=*$/u;
+
+function readPath(
+  path: string | undefined,
+  segments: readonly string[] | undefined,
+) {
+  if (path !== undefined && segments === undefined) return path;
+  if (path !== undefined || segments === undefined)
+    throw new Error("HTTP Driver requires exactly one of path or segments");
+  try {
+    return `/${segments.map((segment) => encodeURIComponent(segment)).join("/")}`;
+  } catch {
+    throw new Error("Invalid HTTP request path segment");
+  }
+}
+
+export function readHttpInput(value: unknown) {
+  let input: ReturnType<typeof decode>;
+  try {
+    input = decode(value);
+  } catch {
+    throw new Error("Invalid HTTP Driver input");
+  }
+  if (input.kind === "openapi") return input;
+  const path = readPath(input.path, input.segments);
+  const common = { method: input.method, path };
+  if (input.kind === "absent") return { kind: input.kind, ...common };
+  if (input.body !== undefined && input.json !== undefined)
+    throw new Error("HTTP Driver accepts one of body or json");
+  let headers: Headers;
+  try {
+    headers = new Headers(input.headers);
+  } catch {
+    throw new Error("Invalid HTTP request headers");
+  }
+  if (input.bearer !== undefined) {
+    if (headers.has("authorization"))
+      throw new Error(
+        "HTTP Driver accepts one of bearer or an Authorization header",
+      );
+    if (!bearerToken.test(input.bearer))
+      throw new Error("Invalid HTTP bearer credential");
+    headers.set("authorization", `Bearer ${input.bearer}`);
+  }
+  if (input.json === undefined)
+    return {
+      kind: input.kind,
+      ...common,
+      options: {
+        headers,
+        ...(input.body !== undefined && { body: input.body }),
+      },
+    };
+  const media = headers
+    .get("content-type")
+    ?.split(";", 1)[0]
+    ?.trim()
+    .toLowerCase();
+  if (media !== undefined && !isJsonMedia(media))
+    throw new Error("HTTP Driver json input requires a JSON Content-Type");
+  if (media === undefined) headers.set("content-type", "application/json");
+  return {
+    kind: input.kind,
+    ...common,
+    options: { headers, body: JSON.stringify(input.json) },
+  };
+}
