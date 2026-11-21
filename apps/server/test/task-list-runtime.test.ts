@@ -1,6 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
+import { searchConformanceCorpus } from "@todo/domain";
 import { createScratchDirectory } from "../../../scripts/scratch-directory.ts";
 
 const binary = process.env.TODO_LIST_TEST_BINARY;
@@ -140,15 +141,16 @@ describe.skipIf(!binary || !isolation)("packaged Task List", () => {
   });
 
   it("refuses a broad search before flat Today, keeps the typed error and recovers after narrowing", () => {
+    const { expected } = searchConformanceCorpus.tooBroad;
     expect(run("too-broad")).toMatchObject({
       marker: { generation: 1, seq: 4 },
-      work: 5_460_037.7,
+      work: expected.work,
       status: 422,
       body: {
         exit_code: 2,
         exit_meaning: "validation or usage",
         generated_at: "2030-11-01T00:00:00Z",
-        code: "search_too_broad",
+        code: expected.code,
         message:
           "Search is too broad. Narrow the search with a Project, Tag or Status filter, use fewer or shorter words, or quote a phrase.",
       },
@@ -157,7 +159,7 @@ describe.skipIf(!binary || !isolation)("packaged Task List", () => {
         ...completed,
         ...Array.from({ length: 8 }, () => preparation),
         evaluation("failed"),
-        meter(5_460_037.7),
+        meter(expected.work),
       ],
     });
   });

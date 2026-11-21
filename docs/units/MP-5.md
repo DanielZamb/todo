@@ -43,7 +43,7 @@ the other completes with 513 visits and the Match range `[1024,1025)`.
 Returning while description preparation is suspended runs its finalizer and
 keeps the charge for the completed title only.
 
-The [corpus](../../packages/domain/test/task-query/task-search-cases.ts) is
+The [corpus](../../packages/domain/src/task-query/search/task-search-cases.ts) is
 byte-identical to candidate 15 commit
 `d9a9ef9a8f7f1c49ba309025d33016471389669f` (`cmp` exit 0).
 The prefix matcher function body also matches the actual candidate 15 source

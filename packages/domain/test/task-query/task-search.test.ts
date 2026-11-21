@@ -6,11 +6,11 @@ import {
   type PreparedField,
   parseTaskSearch,
   SearchTooBroad,
+  searchConformanceCorpus,
   type TaskSearchExecution,
   TaskSearchWork,
   taskSearchExecution,
 } from "@todo/domain";
-import { searchCases } from "./task-search-cases.ts";
 
 function prepare(value: string): PreparedField {
   const steps = fieldWords(value);
@@ -31,7 +31,7 @@ function boundaries(value: string) {
   ]);
 }
 
-for (const [index, entry] of searchCases.entries()) {
+for (const [index, entry] of searchConformanceCorpus.cases.entries()) {
   it(`keeps candidate 15 search literal ${index + 1}`, () => {
     const title = entry.title;
     const description = "description" in entry ? entry.description : null;
@@ -97,29 +97,7 @@ it("folds before deduplicating and keeps signs, phrase kinds and word order", ()
   ]);
 });
 
-it.each([
-  ["صلى", "ﷺﷺ", [{ field: "title", start: 0, end: 1 }]],
-  ["صلى وسلمصلى", "ﷺﷺ", [{ field: "title", start: 0, end: 2 }]],
-  [
-    "صلى",
-    "ﷺ ﷺ",
-    [
-      { field: "title", start: 0, end: 1 },
-      { field: "title", start: 2, end: 3 },
-    ],
-  ],
-  ["𐐨", "\ud800😀 𐐀bc", [{ field: "title", start: 4, end: 8 }]],
-  ["a", "𝐀", [{ field: "title", start: 0, end: 2 }]],
-  [
-    "cat 猫",
-    "cat猫",
-    [
-      { field: "title", start: 0, end: 3 },
-      { field: "title", start: 3, end: 4 },
-    ],
-  ],
-  ["caqrstuvw", "abcqrstuvwx", [{ field: "title", start: 0, end: 11 }]],
-] as const)(
+it.each(searchConformanceCorpus.unicode)(
   "returns original Match ranges for %s in %s",
   (text, title, matches) => {
     expect(
