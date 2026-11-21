@@ -1,6 +1,9 @@
+import { isDeepStrictEqual } from "node:util";
 import { Schema } from "effect";
 import { bindsSelector, matchesHttpOperation } from "./oracle-operation.ts";
+import { isOccurrenceStep, occurrenceScenario } from "./oracle-series.ts";
 import type { ScenarioStep } from "./scenario.ts";
+import type { BuildRole } from "./scenario-task-bindings.ts";
 
 const utcInstant = Schema.String.check(
   Schema.isPattern(
@@ -392,6 +395,7 @@ const historyInstants = new Map<string, string>(
 );
 const nonEmpty = Schema.is(Schema.NonEmptyString);
 const instant = Schema.is(utcInstant);
+const uuid = Schema.is(Schema.String.check(Schema.isUUID()));
 const positive = (value: unknown) =>
   typeof value === "number" && Number.isSafeInteger(value) && value > 0;
 const cliTask = "/output/value/task";
@@ -424,11 +428,68 @@ function receivedInstant(scenarioId: string, step: ScenarioStep, from: string) {
   return undefined;
 }
 
+const ordinaryCatalogInput = {
+  kind: "request",
+  method: "GET",
+  segments: ["profiles", "work", "catalog"],
+  bearer: "ordinary-read",
+  query: {
+    view: "today",
+    tasks: "matching",
+    now: "2026-06-01T12:00:00Z",
+    time_zone: "UTC",
+  },
+};
+
 export function registeredCapture(
   scenarioId: string,
   step: ScenarioStep,
   path: string,
+  role?: BuildRole,
 ) {
+  if (
+    scenarioId === "http-m51-catalog-views-ordinary" &&
+    step.id === "catalog" &&
+    path === "/body/stamp" &&
+    step.surface === "http" &&
+    !step.bindings?.length &&
+    isDeepStrictEqual(step.input, ordinaryCatalogInput) &&
+    expectsValue(step, "/status", 200) &&
+    expectsValue(step, "/body/unchanged", false) &&
+    expectsValue(step, "/body/day", "2026-06-01")
+  ) {
+    // The visible Profile tuple is fixed. Candidate 15 uses Store v7.
+    return (value: unknown) =>
+      value ===
+        "173f94c6b17886fcf7755bf94ba804375d6eeddb7dea97d5eb0d1a8609b0bb2f" ||
+      (role !== "candidate" &&
+        value ===
+          "cf9749bd948f0791996bd399aa2714b5b14b194fb3d38eb1ad846b186a0396db");
+  }
+  if (scenarioId === occurrenceScenario) {
+    if (isOccurrenceStep(scenarioId, step, "create-series")) {
+      if (
+        path === "/body/id" ||
+        path === "/body/occurrence/id" ||
+        path === "/body/occurrence/series_id"
+      )
+        return uuid;
+      if (path === created) return instant;
+      if (path === seq) return positive;
+    }
+    if (
+      path === updated &&
+      (isOccurrenceStep(scenarioId, step, "edit-series") ||
+        isOccurrenceStep(scenarioId, step, "skip-occurrence"))
+    )
+      return instant;
+    if (
+      (path === "/body/0/id" || path === "/body/0/occurrence/id") &&
+      isOccurrenceStep(scenarioId, step, "list-open")
+    )
+      return uuid;
+    return undefined;
+  }
   const dependency = dependencyFields(scenarioId, step, path);
   if (dependency?.captured?.includes(path))
     return path === positionSeq ? positive : instant;
@@ -491,7 +552,8 @@ export function isCaptureEquality(
     step.capture?.some((capture) => capture === from) &&
     ((from === created &&
       path === updated &&
-      matchesHttpOperation(step, "POST", list)) ||
+      (matchesHttpOperation(step, "POST", list) ||
+        isOccurrenceStep(scenarioId, step, "create-series"))) ||
       (receipt === "add" &&
         from === `${cliTask}/created_at` &&
         path === `${cliTask}/updated_at`) ||
@@ -510,6 +572,17 @@ export function isSequenceBinding(
   path: string,
   offset?: number,
 ) {
+  if (scenarioId === occurrenceScenario) {
+    return (
+      from === seq &&
+      path === seq &&
+      source.capture?.some((capture) => capture === from) === true &&
+      isOccurrenceStep(scenarioId, source, "create-series") &&
+      ((offset === 1 && isOccurrenceStep(scenarioId, target, "edit-series")) ||
+        (offset === 2 &&
+          isOccurrenceStep(scenarioId, target, "skip-occurrence")))
+    );
+  }
   if (scenarioId === "http-m55-dependencies") {
     return (
       from === positionSeq &&

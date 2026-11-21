@@ -160,9 +160,9 @@ function conversion(
     id: "conditional-catalog",
     normalize: [],
     steps: [
-      { ...source, id: "read", expect: [] },
+      { surface: source.surface, input: source.input, id: "read", expect: [] },
       {
-        ...dest,
+        surface: dest.surface,
         id: "repeat",
         input: {
           ...(typeof dest.input === "object" && dest.input),

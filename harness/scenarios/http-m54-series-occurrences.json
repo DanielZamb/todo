@@ -1,0 +1,1435 @@
+{
+  "id": "http-m54-series-occurrences",
+  "normalize": [],
+  "steps": [
+    {
+      "id": "create-series",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "POST",
+        "segments": ["profiles", "m54-series", "series"],
+        "bearer": "m54-series-writer",
+        "json": {
+          "task": {
+            "title": "Review draft",
+            "priority": "P2"
+          },
+          "recurrence": {
+            "dtstart": {
+              "kind": "date",
+              "date": "2026-10-26"
+            },
+            "rrule": "FREQ=DAILY;COUNT=4",
+            "exdate": [
+              {
+                "kind": "date",
+                "date": "2026-10-27"
+              }
+            ]
+          }
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/title",
+          "value": "Review draft"
+        },
+        {
+          "path": "/body/description",
+          "value": null
+        },
+        {
+          "path": "/body/project_id",
+          "value": null
+        },
+        {
+          "path": "/body/priority",
+          "value": "P2"
+        },
+        {
+          "path": "/body/scheduled_at",
+          "value": {
+            "kind": "date",
+            "date": "2026-10-26"
+          }
+        },
+        {
+          "path": "/body/due_at",
+          "value": null
+        },
+        {
+          "path": "/body/energy",
+          "value": null
+        },
+        {
+          "path": "/body/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/body/source",
+          "value": "manual"
+        },
+        {
+          "path": "/body/tags",
+          "value": []
+        },
+        {
+          "path": "/body/profile_id",
+          "value": "m54-series"
+        },
+        {
+          "path": "/body/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/occurrence/date",
+          "value": "2026-10-26"
+        },
+        {
+          "path": "/body/occurrence/time",
+          "value": {
+            "kind": "date",
+            "date": "2026-10-26"
+          }
+        },
+        {
+          "path": "/body/completed_at",
+          "value": null
+        },
+        {
+          "path": "/body/deleted_at",
+          "value": null
+        },
+        {
+          "path": "/body/operation_position/generation",
+          "value": "initial"
+        }
+      ],
+      "capture": [
+        "/body/id",
+        "/body/occurrence/id",
+        "/body/occurrence/series_id",
+        "/body/created_at",
+        "/body/operation_position/seq"
+      ],
+      "equalsCapture": [
+        {
+          "from": "/body/created_at",
+          "path": "/body/updated_at"
+        }
+      ]
+    },
+    {
+      "id": "edit-series",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "PATCH",
+        "segments": ["profiles", "m54-series", "tasks", null, "series"],
+        "bearer": "m54-series-writer",
+        "json": {
+          "from_version": null,
+          "changes": {
+            "title": "Review final"
+          },
+          "recurrence": {
+            "dtstart": {
+              "kind": "date",
+              "date": "2026-10-26"
+            },
+            "rrule": "FREQ=DAILY;COUNT=3",
+            "exdate": [
+              {
+                "kind": "date",
+                "date": "2026-10-27"
+              }
+            ]
+          }
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/title",
+          "value": "Review final"
+        },
+        {
+          "path": "/body/description",
+          "value": null
+        },
+        {
+          "path": "/body/project_id",
+          "value": null
+        },
+        {
+          "path": "/body/priority",
+          "value": "P2"
+        },
+        {
+          "path": "/body/scheduled_at",
+          "value": {
+            "kind": "date",
+            "date": "2026-10-26"
+          }
+        },
+        {
+          "path": "/body/due_at",
+          "value": null
+        },
+        {
+          "path": "/body/energy",
+          "value": null
+        },
+        {
+          "path": "/body/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/body/source",
+          "value": "manual"
+        },
+        {
+          "path": "/body/tags",
+          "value": []
+        },
+        {
+          "path": "/body/profile_id",
+          "value": "m54-series"
+        },
+        {
+          "path": "/body/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/occurrence/date",
+          "value": "2026-10-26"
+        },
+        {
+          "path": "/body/occurrence/time",
+          "value": {
+            "kind": "date",
+            "date": "2026-10-26"
+          }
+        },
+        {
+          "path": "/body/completed_at",
+          "value": null
+        },
+        {
+          "path": "/body/deleted_at",
+          "value": null
+        },
+        {
+          "path": "/body/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create-series",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/occurrence/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create-series",
+              "path": "/body/occurrence/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/occurrence/series_id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create-series",
+              "path": "/body/occurrence/series_id"
+            }
+          ]
+        },
+        {
+          "path": "/body/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create-series",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/operation_position/generation",
+          "value": "initial"
+        },
+        {
+          "path": "/body/operation_position/seq",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create-series",
+              "path": "/body/operation_position/seq",
+              "seqOffset": 1
+            }
+          ]
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/segments/3",
+          "step": "create-series",
+          "path": "/body/id"
+        },
+        {
+          "inputPath": "/json/from_version",
+          "step": "create-series",
+          "path": "/body/row_version",
+          "versionRow": "http.task-version.tasks-createseries.200.body"
+        }
+      ],
+      "capture": ["/body/updated_at"]
+    },
+    {
+      "id": "show-edited",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "GET",
+        "segments": ["profiles", "m54-series", "tasks", null],
+        "bearer": "m54-series-writer"
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/title",
+          "value": "Review final"
+        },
+        {
+          "path": "/body/description",
+          "value": null
+        },
+        {
+          "path": "/body/project_id",
+          "value": null
+        },
+        {
+          "path": "/body/priority",
+          "value": "P2"
+        },
+        {
+          "path": "/body/scheduled_at",
+          "value": {
+            "kind": "date",
+            "date": "2026-10-26"
+          }
+        },
+        {
+          "path": "/body/due_at",
+          "value": null
+        },
+        {
+          "path": "/body/energy",
+          "value": null
+        },
+        {
+          "path": "/body/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/body/source",
+          "value": "manual"
+        },
+        {
+          "path": "/body/tags",
+          "value": []
+        },
+        {
+          "path": "/body/profile_id",
+          "value": "m54-series"
+        },
+        {
+          "path": "/body/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/occurrence/date",
+          "value": "2026-10-26"
+        },
+        {
+          "path": "/body/occurrence/time",
+          "value": {
+            "kind": "date",
+            "date": "2026-10-26"
+          }
+        },
+        {
+          "path": "/body/completed_at",
+          "value": null
+        },
+        {
+          "path": "/body/deleted_at",
+          "value": null
+        },
+        {
+          "path": "/body/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create-series",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/occurrence/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create-series",
+              "path": "/body/occurrence/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/occurrence/series_id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create-series",
+              "path": "/body/occurrence/series_id"
+            }
+          ]
+        },
+        {
+          "path": "/body/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create-series",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/updated_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "edit-series",
+              "path": "/body/updated_at"
+            }
+          ]
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/segments/3",
+          "step": "create-series",
+          "path": "/body/id"
+        }
+      ]
+    },
+    {
+      "id": "skip-occurrence",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "POST",
+        "segments": ["profiles", "m54-series", "tasks", null, "skip"],
+        "bearer": "m54-series-writer",
+        "json": {
+          "from_version": null
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/title",
+          "value": "Review final"
+        },
+        {
+          "path": "/body/description",
+          "value": null
+        },
+        {
+          "path": "/body/project_id",
+          "value": null
+        },
+        {
+          "path": "/body/priority",
+          "value": "P2"
+        },
+        {
+          "path": "/body/scheduled_at",
+          "value": {
+            "kind": "date",
+            "date": "2026-10-26"
+          }
+        },
+        {
+          "path": "/body/due_at",
+          "value": null
+        },
+        {
+          "path": "/body/energy",
+          "value": null
+        },
+        {
+          "path": "/body/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/body/source",
+          "value": "manual"
+        },
+        {
+          "path": "/body/tags",
+          "value": []
+        },
+        {
+          "path": "/body/profile_id",
+          "value": "m54-series"
+        },
+        {
+          "path": "/body/status",
+          "value": "cancelled"
+        },
+        {
+          "path": "/body/occurrence/date",
+          "value": "2026-10-26"
+        },
+        {
+          "path": "/body/occurrence/time",
+          "value": {
+            "kind": "date",
+            "date": "2026-10-26"
+          }
+        },
+        {
+          "path": "/body/completed_at",
+          "value": null
+        },
+        {
+          "path": "/body/deleted_at",
+          "value": null
+        },
+        {
+          "path": "/body/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create-series",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/occurrence/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create-series",
+              "path": "/body/occurrence/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/occurrence/series_id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create-series",
+              "path": "/body/occurrence/series_id"
+            }
+          ]
+        },
+        {
+          "path": "/body/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create-series",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/operation_position/generation",
+          "value": "initial"
+        },
+        {
+          "path": "/body/operation_position/seq",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create-series",
+              "path": "/body/operation_position/seq",
+              "seqOffset": 2
+            }
+          ]
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/segments/3",
+          "step": "create-series",
+          "path": "/body/id"
+        },
+        {
+          "inputPath": "/json/from_version",
+          "step": "edit-series",
+          "path": "/body/row_version",
+          "versionRow": "http.task-version.tasks-editseries.200.body"
+        }
+      ],
+      "capture": ["/body/updated_at"]
+    },
+    {
+      "id": "show-skipped",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "GET",
+        "segments": ["profiles", "m54-series", "tasks", null],
+        "bearer": "m54-series-writer"
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/title",
+          "value": "Review final"
+        },
+        {
+          "path": "/body/description",
+          "value": null
+        },
+        {
+          "path": "/body/project_id",
+          "value": null
+        },
+        {
+          "path": "/body/priority",
+          "value": "P2"
+        },
+        {
+          "path": "/body/scheduled_at",
+          "value": {
+            "kind": "date",
+            "date": "2026-10-26"
+          }
+        },
+        {
+          "path": "/body/due_at",
+          "value": null
+        },
+        {
+          "path": "/body/energy",
+          "value": null
+        },
+        {
+          "path": "/body/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/body/source",
+          "value": "manual"
+        },
+        {
+          "path": "/body/tags",
+          "value": []
+        },
+        {
+          "path": "/body/profile_id",
+          "value": "m54-series"
+        },
+        {
+          "path": "/body/status",
+          "value": "cancelled"
+        },
+        {
+          "path": "/body/occurrence/date",
+          "value": "2026-10-26"
+        },
+        {
+          "path": "/body/occurrence/time",
+          "value": {
+            "kind": "date",
+            "date": "2026-10-26"
+          }
+        },
+        {
+          "path": "/body/completed_at",
+          "value": null
+        },
+        {
+          "path": "/body/deleted_at",
+          "value": null
+        },
+        {
+          "path": "/body/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create-series",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/occurrence/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create-series",
+              "path": "/body/occurrence/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/occurrence/series_id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create-series",
+              "path": "/body/occurrence/series_id"
+            }
+          ]
+        },
+        {
+          "path": "/body/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create-series",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/updated_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "skip-occurrence",
+              "path": "/body/updated_at"
+            }
+          ]
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/segments/3",
+          "step": "create-series",
+          "path": "/body/id"
+        }
+      ]
+    },
+    {
+      "id": "list-open",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "GET",
+        "segments": ["profiles", "m54-series", "tasks"],
+        "bearer": "m54-series-writer",
+        "query": {
+          "status": "open"
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body",
+          "arrayLength": 1
+        },
+        {
+          "path": "/body/0/title",
+          "value": "Review final"
+        },
+        {
+          "path": "/body/0/description",
+          "value": null
+        },
+        {
+          "path": "/body/0/project_id",
+          "value": null
+        },
+        {
+          "path": "/body/0/priority",
+          "value": "P2"
+        },
+        {
+          "path": "/body/0/scheduled_at",
+          "value": {
+            "kind": "date",
+            "date": "2026-10-28"
+          }
+        },
+        {
+          "path": "/body/0/due_at",
+          "value": null
+        },
+        {
+          "path": "/body/0/energy",
+          "value": null
+        },
+        {
+          "path": "/body/0/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/body/0/source",
+          "value": "manual"
+        },
+        {
+          "path": "/body/0/tags",
+          "value": []
+        },
+        {
+          "path": "/body/0/profile_id",
+          "value": "m54-series"
+        },
+        {
+          "path": "/body/0/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/0/occurrence/date",
+          "value": "2026-10-28"
+        },
+        {
+          "path": "/body/0/occurrence/time",
+          "value": {
+            "kind": "date",
+            "date": "2026-10-28"
+          }
+        },
+        {
+          "path": "/body/0/completed_at",
+          "value": null
+        },
+        {
+          "path": "/body/0/deleted_at",
+          "value": null
+        },
+        {
+          "path": "/body/0/occurrence/series_id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create-series",
+              "path": "/body/occurrence/series_id"
+            }
+          ]
+        },
+        {
+          "path": "/body/0/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "skip-occurrence",
+              "path": "/body/updated_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/0/updated_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "skip-occurrence",
+              "path": "/body/updated_at"
+            }
+          ]
+        }
+      ],
+      "capture": ["/body/0/id", "/body/0/occurrence/id"]
+    },
+    {
+      "id": "show-next",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "GET",
+        "segments": ["profiles", "m54-series", "tasks", null],
+        "bearer": "m54-series-writer"
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/title",
+          "value": "Review final"
+        },
+        {
+          "path": "/body/description",
+          "value": null
+        },
+        {
+          "path": "/body/project_id",
+          "value": null
+        },
+        {
+          "path": "/body/priority",
+          "value": "P2"
+        },
+        {
+          "path": "/body/scheduled_at",
+          "value": {
+            "kind": "date",
+            "date": "2026-10-28"
+          }
+        },
+        {
+          "path": "/body/due_at",
+          "value": null
+        },
+        {
+          "path": "/body/energy",
+          "value": null
+        },
+        {
+          "path": "/body/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/body/source",
+          "value": "manual"
+        },
+        {
+          "path": "/body/tags",
+          "value": []
+        },
+        {
+          "path": "/body/profile_id",
+          "value": "m54-series"
+        },
+        {
+          "path": "/body/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/occurrence/date",
+          "value": "2026-10-28"
+        },
+        {
+          "path": "/body/occurrence/time",
+          "value": {
+            "kind": "date",
+            "date": "2026-10-28"
+          }
+        },
+        {
+          "path": "/body/completed_at",
+          "value": null
+        },
+        {
+          "path": "/body/deleted_at",
+          "value": null
+        },
+        {
+          "path": "/body/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "list-open",
+              "path": "/body/0/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/occurrence/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "list-open",
+              "path": "/body/0/occurrence/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/occurrence/series_id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create-series",
+              "path": "/body/occurrence/series_id"
+            }
+          ]
+        },
+        {
+          "path": "/body/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "skip-occurrence",
+              "path": "/body/updated_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/updated_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "skip-occurrence",
+              "path": "/body/updated_at"
+            }
+          ]
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/segments/3",
+          "step": "list-open",
+          "path": "/body/0/id"
+        }
+      ]
+    }
+  ],
+  "differences": [
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "create-series",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-createseries.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "create-series",
+      "path": "/body/entity_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-createseries.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "create-series",
+      "path": "/body/row_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-createseries.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "create-series",
+      "path": "/body/version",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 1
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "edit-series",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-editseries.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "edit-series",
+      "path": "/body/entity_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-editseries.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "edit-series",
+      "path": "/body/row_version",
+      "candidate": {
+        "kind": "value",
+        "value": 2
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-editseries.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "edit-series",
+      "path": "/body/version",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 2
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "show-edited",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-show.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "show-edited",
+      "path": "/body/entity_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-show.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "show-edited",
+      "path": "/body/row_version",
+      "candidate": {
+        "kind": "value",
+        "value": 2
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-show.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "show-edited",
+      "path": "/body/version",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 2
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "skip-occurrence",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-skipoccurrence.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "skip-occurrence",
+      "path": "/body/entity_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-skipoccurrence.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "skip-occurrence",
+      "path": "/body/row_version",
+      "candidate": {
+        "kind": "value",
+        "value": 3
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-skipoccurrence.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "skip-occurrence",
+      "path": "/body/version",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 3
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "show-skipped",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-show.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "show-skipped",
+      "path": "/body/entity_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-show.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "show-skipped",
+      "path": "/body/row_version",
+      "candidate": {
+        "kind": "value",
+        "value": 3
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-show.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "show-skipped",
+      "path": "/body/version",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 3
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "list-open",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-list.200.item",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "list-open",
+      "path": "/body/0/entity_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-list.200.item",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "list-open",
+      "path": "/body/0/row_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-list.200.item",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "list-open",
+      "path": "/body/0/version",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 1
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "show-next",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-show.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "show-next",
+      "path": "/body/entity_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-show.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "show-next",
+      "path": "/body/row_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-show.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "show-next",
+      "path": "/body/version",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 1
+      }
+    }
+  ]
+}
