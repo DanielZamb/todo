@@ -1,9 +1,17 @@
 import { measureSpan, type SpanSample } from "@todo/profiler";
 
 type AppendSpan = Pick<SpanSample, "start_ms" | "duration_ms"> & {
-  readonly stage: "domain" | "projection";
   readonly outcome: "completed" | "conflicted" | "refused" | "failed";
-};
+} & (
+    | { readonly stage: "domain" | "projection" }
+    | {
+        readonly stage: "graph";
+        readonly metadata: {
+          readonly operation: "tasks.write";
+          readonly statement: "store.graph";
+        };
+      }
+  );
 export type AppendObserver = (sample: AppendSpan) => void;
 
 export function appendObservations(observe: AppendObserver | undefined) {
@@ -23,12 +31,27 @@ export function appendObservations(observe: AppendObserver | undefined) {
             return { kind: "failure", cause } as const;
           }
         },
-        (interval, result) =>
-          samples.push({
+        (interval, result) => {
+          const timed = {
             ...interval,
-            stage,
-            outcome: result.kind === "value" ? outcome(result.value) : "failed",
-          }),
+            outcome:
+              result.kind === "value"
+                ? outcome(result.value)
+                : ("failed" as const),
+          };
+          samples.push(
+            stage === "graph"
+              ? {
+                  ...timed,
+                  stage,
+                  metadata: {
+                    operation: "tasks.write",
+                    statement: "store.graph",
+                  },
+                }
+              : { ...timed, stage },
+          );
+        },
       );
       if (result.kind === "failure") throw result.cause;
       return result.value;
