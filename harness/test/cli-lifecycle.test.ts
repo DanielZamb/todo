@@ -1,10 +1,11 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { expect, it } from "@effect/vitest";
 import { Schema } from "effect";
+import { combineFailures, rejectionReasons } from "../src/cleanup-error.mjs";
 import { verifyGroup } from "../src/cli/owned-groups.ts";
 import {
   cliDriver,
@@ -79,10 +80,17 @@ async function listeners(root: string, signal: AbortSignal) {
 }
 
 function scenario(
-  mode: "normal" | "assertion" | "driver" | "abort" | "timeout" | "crash",
+  mode:
+    | "normal"
+    | "assertion"
+    | "driver"
+    | "abort"
+    | "timeout"
+    | "crash"
+    | "split-crash",
 ) {
   const pending = mode === "abort" || mode === "timeout";
-  const crash = mode === "crash";
+  const crash = mode === "crash" || mode === "split-crash";
   return {
     id: `${mode}-exit`,
     normalize: [],
@@ -91,7 +99,11 @@ function scenario(
         id: "start",
         surface: "cli",
         input: {
-          argv: ["start", pending ? "hold" : mode],
+          argv: [
+            "start",
+            pending ? "hold" : crash ? "crash" : mode,
+            ...(mode === "split-crash" ? ["split-receipt"] : []),
+          ],
           output: crash ? "bytes" : "json",
         },
         expect: [
@@ -135,9 +147,11 @@ it("reaps both detached listeners on every Scenario path and keeps the other ses
       command: [node, fixture],
       commandTimeoutMs: 2000,
       onIsolation: (result) => process.stdout.write(`${result}\n`),
-      onGroupExit: (pgid, remaining) => {
+      onGroupExit: (pgid, remaining, unreaped) => {
         exits.set(pgid, remaining);
-        process.stdout.write(`${JSON.stringify({ pgid, remaining })}\n`);
+        process.stdout.write(
+          `${JSON.stringify({ pgid, remaining, unreaped })}\n`,
+        );
       },
     },
     async (withSession) => {
@@ -158,7 +172,50 @@ it("reaps both detached listeners on every Scenario path and keeps the other ses
           if (mode === "driver" && typeof context.input === "string")
             return running;
           void running.catch(() => undefined);
-          serverGroups = await listeners(root, signal);
+          if (mode === "split-crash") {
+            const final = join(root, "server-one.json");
+            while (
+              !existsSync(join(root, "receipt-open")) ||
+              !existsSync(join(root, "server-two.json"))
+            )
+              await delay(10, undefined, { signal });
+            const partial = readFileSync(
+              existsSync(final) ? final : `${final}.tmp`,
+              "utf8",
+            );
+            const { pid, port } = readReceipt(
+              JSON.parse(
+                readFileSync(join(root, "receipt-listener.json"), "utf8"),
+              ),
+            );
+            expect(loopbackPort(pid)).toBe(port);
+            process.stdout.write(
+              `${JSON.stringify({
+                operation: "read detached listener receipt during split write",
+                root,
+                pid,
+                pgid: pid,
+                port,
+                finalVisible: existsSync(final),
+                partial,
+              })}\n`,
+            );
+            const census = listeners(root, signal);
+            mkdirSync(join(root, "finish-receipt"));
+            const observed = await Promise.allSettled([census, running]);
+            if (observed[0].status === "rejected") {
+              process.stdout.write(
+                `${JSON.stringify({
+                  error: String(observed[0].reason),
+                  cli: observed[1],
+                })}\n`,
+              );
+              throw combineFailures(rejectionReasons(observed));
+            }
+            serverGroups = observed[0].value;
+          } else {
+            serverGroups = await listeners(root, signal);
+          }
           process.stdout.write(
             `${JSON.stringify({ mode, root, serverGroups })}\n`,
           );
@@ -192,6 +249,7 @@ it("reaps both detached listeners on every Scenario path and keeps the other ses
         switch (mode) {
           case "normal":
           case "crash":
+          case "split-crash":
             expect(
               result.kind,
               result.kind === "failed"
@@ -265,15 +323,20 @@ it("reaps both detached listeners on every Scenario path and keeps the other ses
         for (const { pid } of serverGroups) {
           expect(exits.get(pid)).toBe(0);
           assertGroupExited(pid);
+          expect(loopbackPort(pid)).toBeUndefined();
         }
         expect(existsSync(root)).toBe(false);
+        process.stdout.write(
+          `${JSON.stringify({ mode, root, rootPresent: existsSync(root), result })}\n`,
+        );
       }
       await run("normal", () => run("assertion"));
       await run("driver");
       await run("crash");
+      await run("split-crash");
       await run("timeout");
       await run("abort");
-      expect(roots.size).toBe(6);
+      expect(roots.size).toBe(7);
       expect([...exits.values()].every((remaining) => remaining === 0)).toBe(
         true,
       );

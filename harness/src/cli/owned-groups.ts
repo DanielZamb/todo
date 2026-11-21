@@ -2,6 +2,7 @@ import { spawnSync } from "node:child_process";
 import { closeSync, fstatSync, lstatSync, openSync } from "node:fs";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
+import { rejectionReasons, throwFailures } from "../cleanup-error.mjs";
 import { type GroupEvidence, stopGroup } from "../process-group.ts";
 import { type ScratchCleanup, ScratchCleanupRefused } from "../scratch.ts";
 
@@ -116,22 +117,36 @@ export async function stopDetachedGroups(
   try {
     const deadline = performance.now() + 5000;
     while (true) {
-      const groups = launches.flatMap((launch) =>
-        [...new Set([...launch.groups().keys(), ...launch.unverified])].map(
-          (pgid) => ({ launch, pgid }),
-        ),
-      );
+      const failures: unknown[] = [];
+      const groups = launches.flatMap((launch) => {
+        try {
+          return [
+            ...new Set([...launch.groups().keys(), ...launch.unverified]),
+          ].map((pgid) => ({ launch, pgid }));
+        } catch (error) {
+          failures.push(error);
+          return [];
+        }
+      });
+      if (performance.now() >= deadline && groups.length > 0)
+        failures.push(
+          new Error("CLI launch still has detached process groups"),
+        );
+      else
+        failures.push(
+          ...rejectionReasons(
+            await Promise.allSettled(
+              groups.map(async ({ launch, pgid }) => {
+                await stopGroup(pgid, evidence, (group) =>
+                  ownsGroup(launch, group),
+                );
+                launch.unverified.delete(pgid);
+              }),
+            ),
+          ),
+        );
+      throwFailures(failures);
       if (groups.length === 0) return;
-      if (performance.now() >= deadline)
-        throw new Error("CLI launch still has detached process groups");
-      const stopped = await Promise.allSettled(
-        groups.map(async ({ launch, pgid }) => {
-          await stopGroup(pgid, evidence, (group) => ownsGroup(launch, group));
-          launch.unverified.delete(pgid);
-        }),
-      );
-      const failure = stopped.find((result) => result.status === "rejected");
-      if (failure) throw failure.reason;
     }
   } catch (cause) {
     const reason = cause instanceof Error ? cause.message : String(cause);

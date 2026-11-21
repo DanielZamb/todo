@@ -1,5 +1,7 @@
-import { spawn, spawnSync } from "node:child_process";
+import childProcess from "node:child_process";
 import { setTimeout as delay } from "node:timers/promises";
+import { failAfterCleanup, withCleanup } from "./cleanup-error.mjs";
+import { protectScratch } from "./scratch.ts";
 
 export type GroupEvidence = (
   pgid: number,
@@ -21,7 +23,7 @@ export function startGroup(
   [file, ...args]: readonly [string, ...string[]],
   { cwd, env, stdin, launchFd, streamStdout, streamStdin }: ProcessOptions,
 ) {
-  const child = spawn(file, args, {
+  const child = childProcess.spawn(file, args, {
     cwd,
     env,
     detached: true,
@@ -93,15 +95,26 @@ export function countGroupMembers(stdout: string, pgid: number) {
   return { remaining, unreaped, states };
 }
 
+const censusCommand = ["/bin/ps", "-ax", "-o", "pgid=,state="] as const;
+
 function census(pgid: number) {
-  const ps = spawnSync("/bin/ps", ["-ax", "-o", "pgid=,state="], {
+  const [file, ...args] = censusCommand;
+  const ps = childProcess.spawnSync(file, args, {
     encoding: "utf8",
     timeout: 1000,
   });
-  if (ps.status !== 0)
+  const stderr = ps.stderr?.toString().trim();
+  if (ps.error || ps.status !== 0 || stderr) {
+    const outcome = ps.error
+      ? "failed to complete"
+      : ps.signal
+        ? `received ${ps.signal}`
+        : `exited ${ps.status}`;
     throw new Error(
-      `Cannot verify process group ${pgid}: ${ps.error ?? ps.stderr}`,
+      `Cannot verify process group ${pgid}: ${censusCommand.join(" ")} ${outcome}${stderr ? `: ${stderr}` : ""}`,
+      { cause: ps.error },
     );
+  }
   return countGroupMembers(ps.stdout, pgid);
 }
 
@@ -145,11 +158,17 @@ export async function stopGroup(
   if (pgid === undefined) return;
   if (!Number.isSafeInteger(pgid) || pgid < 2)
     throw new Error(`Invalid owned process group ${pgid}`);
-  if ((await (owns?.(pgid) ?? true)) && signalGroup(pgid, "SIGTERM")) {
+  const owned = owns?.(pgid) ?? true;
+  if (
+    (typeof owned === "boolean" ? owned : await owned) &&
+    signalGroup(pgid, "SIGTERM")
+  ) {
     const deadline = performance.now() + 500;
     while (signalGroup(pgid, 0)) {
       if (performance.now() >= deadline) {
-        if (await (owns?.(pgid) ?? true)) signalGroup(pgid, "SIGKILL");
+        const stillOwned = owns?.(pgid) ?? true;
+        if (typeof stillOwned === "boolean" ? stillOwned : await stillOwned)
+          signalGroup(pgid, "SIGKILL");
         break;
       }
       await delay(25);
@@ -203,17 +222,22 @@ export async function runGroupBytes(
   ]);
   signal.throwIfAborted();
   const child = startGroup(argv, options);
-  try {
-    const status = await untilAborted(signal, () => child.exited);
-    return { ...status, ...child.readBytes() };
-  } finally {
-    await stopGroup(child.pgid, options.evidence, options.owns).catch(
-      (error) => {
-        if (child.pgid !== undefined) options.onStopFailure?.(child.pgid);
-        throw error;
-      },
-    );
-  }
+  return withCleanup(
+    async () => {
+      const status = await untilAborted(signal, () => child.exited);
+      return { ...status, ...child.readBytes() };
+    },
+    () =>
+      protectScratch(options.cwd, async () => {
+        try {
+          await stopGroup(child.pgid, options.evidence, options.owns);
+        } catch (error) {
+          const pgid = child.pgid;
+          if (pgid === undefined) throw error;
+          return failAfterCleanup(error, () => options.onStopFailure?.(pgid));
+        }
+      }),
+  );
 }
 
 export function groupText({

@@ -9,6 +9,7 @@ import {
   readCandidate15Health,
   readCandidate15Version,
 } from "../src/candidate15-identity.ts";
+import { withCleanup } from "../src/cleanup-error.mjs";
 import { requireSupervisorPort } from "../src/listener.ts";
 import { runGroup } from "../src/process-group.ts";
 import { type ScratchCleanup, withScratch } from "../src/scratch.ts";
@@ -104,26 +105,26 @@ it("refuses a non-200 health response even if its identity is correct", async ()
 
 it("preserves the scratch build root while a Bun temporary is open", async () => {
   let owned: ScratchCleanup | undefined;
-  try {
+  const check = async () => {
     await expect(
       withScratch("c15-build-test", async (root, _env, cleanup) => {
         owned = cleanup;
         const bin = join(root, "bin");
         await mkdir(bin);
         const file = await open(join(bin, ".test.bun-build"), "w");
-        try {
-          removeBuildTree(cleanup);
-        } finally {
-          await file.close();
-        }
+        await withCleanup(
+          () => removeBuildTree(cleanup),
+          () => file.close(),
+        );
       }),
     ).rejects.toThrow("Preserved candidate 15 build root");
     expect(existsSync(join(owned?.root ?? "", "bin", ".test.bun-build"))).toBe(
       true,
     );
-  } finally {
+  };
+  await withCleanup(check, () => {
     if (owned && existsSync(owned.root)) owned.removeDirectory();
-  }
+  });
 });
 
 it("reports an empty process group after a failing command", async () => {

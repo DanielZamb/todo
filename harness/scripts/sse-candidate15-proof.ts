@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { Schema } from "effect";
+import { withCleanup } from "../src/cleanup-error.mjs";
 import {
   type Candidate15Runner,
   type Candidate15Session,
@@ -147,7 +148,7 @@ function credentials(scenario: Scenario, passphrase: string) {
   };
 }
 
-try {
+const run = async () => {
   await withCandidate15Runner(
     {
       binDirectory,
@@ -294,7 +295,9 @@ try {
       );
     },
   );
-} finally {
+};
+
+await withCleanup(run, () => {
   for (const root of roots) assert.equal(existsSync(root), false, root);
   for (const members of groups.values())
     assert.deepEqual(members, { remaining: 0, unreaped: 0 });
@@ -312,4 +315,4 @@ try {
   console.log(
     JSON.stringify({ released: roots.length, emptyGroups: groups.size }),
   );
-}
+});

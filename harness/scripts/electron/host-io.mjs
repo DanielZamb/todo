@@ -3,6 +3,7 @@ import { readdirSync, realpathSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { app, session } from "electron";
+import { withCleanup } from "../../src/cleanup-error.mjs";
 
 const boundary =
   "candidate 15 verification host: in-memory credential, host main";
@@ -210,11 +211,12 @@ export async function loadProtectedWindow(window, page, policy) {
   });
   // A trusted click can enable legacy execCommand("copy") despite a denied permission.
   contents.debugger.attach();
-  try {
-    await contents.debugger.sendCommand(
-      "Page.addScriptToEvaluateOnNewDocument",
-      {
-        source: `(() => {
+  await withCleanup(
+    async () => {
+      await contents.debugger.sendCommand(
+        "Page.addScriptToEvaluateOnNewDocument",
+        {
+          source: `(() => {
         Object.defineProperty(Navigator.prototype, "clipboard", {
           value: undefined, writable: false, configurable: false
         });
@@ -227,11 +229,11 @@ export async function loadProtectedWindow(window, page, policy) {
           writable: false, configurable: false
         });
       })()`,
-      },
-    );
-    await window.loadFile(page);
-    receipt({ kind: "renderer-loaded", pid: contents.getOSProcessId() });
-  } finally {
-    contents.debugger.detach();
-  }
+        },
+      );
+      await window.loadFile(page);
+      receipt({ kind: "renderer-loaded", pid: contents.getOSProcessId() });
+    },
+    () => contents.debugger.detach(),
+  );
 }

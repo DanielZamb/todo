@@ -1,6 +1,12 @@
 import { isDeepStrictEqual } from "node:util";
 import { Schema } from "effect";
 import {
+  combineFailures,
+  errorCauses,
+  OperationCleanupFailure,
+  throwFailures,
+} from "./cleanup-error.mjs";
+import {
   registeredCapture,
   registeredNormalization,
 } from "./oracle-volatility.ts";
@@ -21,6 +27,7 @@ import {
   readPointer,
 } from "./scenario-pointer.ts";
 import { type BuildRole, taskBindings } from "./scenario-task-bindings.ts";
+import { ScratchCleanupRefused } from "./scratch.ts";
 
 type Json = Schema.Json;
 type Observation = {
@@ -41,8 +48,13 @@ type ExecutionFailure =
   | { kind: "aborted"; step: string | null; message: string };
 type ScenarioFailure =
   | ExecutionFailure
-  | { kind: "session"; message: string }
-  | { kind: "teardown"; message: string; during?: ExecutionFailure };
+  | { kind: "session"; message: string; causes?: readonly string[] }
+  | {
+      kind: "teardown";
+      message: string;
+      during?: ExecutionFailure;
+      causes?: readonly string[];
+    };
 
 export type ScenarioResult = {
   readonly scenarioId: string;
@@ -196,6 +208,7 @@ export async function runScenario<Session>(
   let entered = false;
   let completed = false;
   let executionFailure: ExecutionFailure | undefined;
+  const driverCleanup: unknown[] = [];
   const aborted = (): Extract<ExecutionFailure, { kind: "aborted" }> => ({
     kind: "aborted",
     step: activeStep,
@@ -210,6 +223,7 @@ export async function runScenario<Session>(
       executionFailure = await execute(session);
       completed = true;
     }, signal);
+    throwFailures(driverCleanup);
     const failure =
       executionFailure ?? (signal.aborted ? aborted() : undefined);
     if (failure) return { ...report(), kind: "failed", failure };
@@ -225,14 +239,21 @@ export async function runScenario<Session>(
     return { ...report(), kind: "passed" };
   } catch (cause) {
     const interrupted = signal.aborted ? aborted() : undefined;
-    const message = describe(cause);
     const during = executionFailure ?? interrupted;
+    const cleanup = combineFailures([...driverCleanup, cause]);
+    const message = describe(cleanup);
+    const causes = errorCauses(cleanup);
     const failure: ScenarioFailure =
-      interrupted && cause === signal.reason
+      interrupted && cleanup === signal.reason
         ? (executionFailure ?? interrupted)
         : entered
-          ? { kind: "teardown", message, ...(during && { during }) }
-          : { kind: "session", message };
+          ? {
+              kind: "teardown",
+              message,
+              ...(during && { during }),
+              ...(causes.length > 0 && { causes }),
+            }
+          : { kind: "session", message, ...(causes.length > 0 && { causes }) };
     return { ...report(), kind: "failed", failure };
   }
 
@@ -273,12 +294,25 @@ export async function runScenario<Session>(
         observed = structuredClone(decodeObservation(value));
       } catch (cause) {
         if (signal.aborted && cause === signal.reason) throw cause;
-        return {
+        const driverFailure = (error: unknown): ExecutionFailure => ({
           kind: "driver",
           step: step.id,
           surface: step.surface,
-          message: describe(cause),
-        };
+          message: describe(error),
+        });
+        if (cause instanceof OperationCleanupFailure) {
+          executionFailure =
+            signal.aborted && cause.operation === signal.reason
+              ? aborted()
+              : driverFailure(cause.operation);
+          driverCleanup.push(cause.cleanup);
+          throw cause.cleanup;
+        }
+        if (cause instanceof ScratchCleanupRefused) {
+          driverCleanup.push(cause);
+          throw cause;
+        }
+        return driverFailure(cause);
       }
       steps.push({ id: step.id, surface: step.surface, observed });
       const failed = differences(expectations, observed);

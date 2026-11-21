@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { setTimeout as delay } from "node:timers/promises";
 import { Schema } from "effect";
+import { failAfterCleanup, withCleanup } from "../../src/cleanup-error.mjs";
 import { prepareIsolation } from "../../src/isolation.ts";
 import {
   type GroupEvidence,
@@ -45,22 +46,23 @@ export async function openControlLease(
       .find((line) => line.startsWith('{"command":') && line.endsWith("}"));
   let closed: ReturnType<typeof finish> | undefined;
   async function finish() {
-    lease.stdinStream?.end();
-    try {
-      const status = await untilAborted(
-        AbortSignal.timeout(5000),
-        () => lease.exited,
-      );
-      assert.equal(status.exitCode, 0, lease.stderr);
-      assert.ok(
-        lease.stdout.includes(
-          "outside: future Todo HOME absent after controls",
-        ),
-      );
-      return { status, stdout: lease.stdout, stderr: lease.stderr };
-    } finally {
-      await stopGroup(lease.pgid, evidence);
-    }
+    return withCleanup(
+      async () => {
+        lease.stdinStream?.end();
+        const status = await untilAborted(
+          AbortSignal.timeout(5000),
+          () => lease.exited,
+        );
+        assert.equal(status.exitCode, 0, lease.stderr);
+        assert.ok(
+          lease.stdout.includes(
+            "outside: future Todo HOME absent after controls",
+          ),
+        );
+        return { status, stdout: lease.stdout, stderr: lease.stderr };
+      },
+      () => stopGroup(lease.pgid, evidence),
+    );
   }
   const close = () => (closed ??= finish());
   try {
@@ -98,7 +100,6 @@ export async function openControlLease(
       },
     };
   } catch (error) {
-    await close();
-    throw error;
+    return failAfterCleanup(error, close);
   }
 }

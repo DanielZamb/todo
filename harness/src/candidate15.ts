@@ -10,9 +10,11 @@ import {
   type Candidate15Session,
   withCandidate15Session,
 } from "./candidate15-session.ts";
+import { withCleanup } from "./cleanup-error.mjs";
 import { proveIsolation, sandboxExec } from "./isolation.ts";
+import { PendingOperations } from "./pending-operations.ts";
 import { type GroupEvidence, runGroup, untilAborted } from "./process-group.ts";
-import { withScratch } from "./scratch.ts";
+import { isCleanupFailure, withScratch } from "./scratch.ts";
 
 type Options = {
   binDirectory: string;
@@ -70,37 +72,35 @@ export function withCandidate15Runner<A>(
     const active = signal
       ? AbortSignal.any([signal, lifetime.signal])
       : lifetime.signal;
-    const pending = new Set<Promise<unknown>>();
-    try {
-      const runner: Candidate15Runner = {
-        identity: {
-          source: candidate15Source,
-          sha256: { cli, server },
-          version: version.stdout.trimEnd(),
-        },
-        withSession<A>(use: (session: Candidate15Session) => Promise<A>) {
-          active.throwIfAborted();
-          const operation = withCandidate15Session(
-            {
-              binaries,
-              profile,
-              build,
-              signal: active,
-              ...(onGroupExit && { evidence: onGroupExit }),
-              ...(onListen && { listening: onListen }),
-            },
-            use,
-          );
-          pending.add(operation);
-          const remove = () => pending.delete(operation);
-          void operation.then(remove, remove);
-          return operation;
-        },
-      };
-      return await untilAborted(active, () => use(runner));
-    } finally {
-      lifetime.abort();
-      await Promise.allSettled(pending);
-    }
+    const pending = new PendingOperations();
+    return withCleanup(
+      async () => {
+        const runner: Candidate15Runner = {
+          identity: {
+            source: candidate15Source,
+            sha256: { cli, server },
+            version: version.stdout.trimEnd(),
+          },
+          withSession<A>(use: (session: Candidate15Session) => Promise<A>) {
+            active.throwIfAborted();
+            const operation = withCandidate15Session(
+              {
+                binaries,
+                profile,
+                build,
+                signal: active,
+                ...(onGroupExit && { evidence: onGroupExit }),
+                ...(onListen && { listening: onListen }),
+              },
+              use,
+            );
+            return pending.track(operation, isCleanupFailure);
+          },
+        };
+        return await untilAborted(active, () => use(runner));
+      },
+      () => lifetime.abort(),
+      () => pending.finish(),
+    );
   });
 }

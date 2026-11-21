@@ -1,10 +1,11 @@
-import { spawn, spawnSync } from "node:child_process";
+import native, { spawn, spawnSync } from "node:child_process";
 import { appendFileSync } from "node:fs";
 import { createInterface } from "node:readline";
 import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { expect, it } from "@effect/vitest";
 import { vi } from "vitest";
+import { withCleanup } from "../src/cleanup-error.mjs";
 import { proveIsolation, sandboxExec } from "../src/isolation.ts";
 import {
   countGroupMembers,
@@ -77,7 +78,7 @@ it(
       ]();
       const signal = AbortSignal.timeout(8_000);
       let pgid: number | undefined;
-      try {
+      const observe = async () => {
         const ready = await untilAborted(signal, () => lines.next());
         const number = /^detached (\d+)$/.exec(String(ready.value))?.[1];
         if (!number)
@@ -110,9 +111,11 @@ it(
           sigterm: "EPERM",
           states: zombie.states,
         });
-      } finally {
-        fixture.stdin.end("release\n");
-        try {
+      };
+      await withCleanup(
+        observe,
+        () => fixture.stdin.end("release\n"),
+        async () => {
           expect(
             await untilAborted(AbortSignal.timeout(5_000), () => exited),
           ).toBe(0);
@@ -124,12 +127,12 @@ it(
             });
             log({ fixture: "reaped", pgid, remaining: 0, unreaped: 0 });
           }
-        } finally {
-          await stopGroup(fixture.pid, (group, remaining, unreaped) =>
+        },
+        () =>
+          stopGroup(fixture.pid, (group, remaining, unreaped) =>
             log({ pgid: group, remaining, unreaped }),
-          );
-        }
-      }
+          ),
+      );
     }),
   15_000,
 );
@@ -163,7 +166,7 @@ it(
           return realKill(pid, signal);
         });
       }
-      try {
+      const observe = async () => {
         expect(realKill(-pgid, 0)).toBe(true);
         expect(members(pgid)).toMatchObject({ remaining: 1, unreaped: 0 });
         deny(denied);
@@ -188,6 +191,39 @@ it(
           cause: surfaced instanceof Error ? String(surfaced.cause) : null,
         });
         expect(evidence).not.toHaveBeenCalled();
+        const ownsNothing = new Error("controlled incomplete process census");
+        const census = vi
+          .spyOn(native, "spawnSync")
+          .mockImplementation((file, args, options) => {
+            const actual = spawnSync(file, args, options);
+            return {
+              ...actual,
+              status: null,
+              error: ownsNothing,
+            };
+          });
+        try {
+          spy.mockClear();
+          await expect(stopGroup(pgid, evidence)).rejects.toMatchObject({
+            cause: denied,
+            errors: [denied, expect.objectContaining({ cause: ownsNothing })],
+          });
+          expect(spy.mock.calls).toEqual([[target, "SIGTERM"]]);
+          expect(realKill(target, 0)).toBe(true);
+          expect(members(pgid)).toMatchObject({ remaining: 1, unreaped: 0 });
+          expect(evidence).not.toHaveBeenCalled();
+          log({
+            fixture: "ambiguous-live-census",
+            pgid,
+            command: ["/bin/ps", "-ax", "-o", "pgid=,state="],
+            simulatedStatus: null,
+            simulatedError: ownsNothing.message,
+            signals: spy.mock.calls,
+            actual: members(pgid),
+          });
+        } finally {
+          census.mockRestore();
+        }
         deny(other);
         await expect(stopGroup(pgid, evidence)).rejects.toBe(other);
         spy.mockClear();
@@ -204,18 +240,22 @@ it(
           originalError: denied.code,
           other: other.code,
         });
-      } finally {
-        spy.mockRestore();
-        await stopGroup(pgid, (group, remaining, unreaped) =>
-          log({ pgid: group, remaining, unreaped }),
-        );
-        await child.exited;
-        expect(members(pgid)).toEqual({
-          remaining: 0,
-          unreaped: 0,
-          states: [],
-        });
-      }
+      };
+      await withCleanup(
+        observe,
+        () => spy.mockRestore(),
+        () =>
+          stopGroup(pgid, (group, remaining, unreaped) =>
+            log({ pgid: group, remaining, unreaped }),
+          ),
+        () => child.exited,
+        () =>
+          expect(members(pgid)).toEqual({
+            remaining: 0,
+            unreaped: 0,
+            states: [],
+          }),
+      );
     }),
   15_000,
 );

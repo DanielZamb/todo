@@ -1,5 +1,14 @@
+import native from "node:child_process";
 import { expect, it } from "@effect/vitest";
-import { type SseOptions, sseDriver } from "../src/index.ts";
+import { vi } from "vitest";
+import { withCleanup } from "../src/cleanup-error.mjs";
+import {
+  runScenario,
+  type SseOptions,
+  type SseStream,
+  sseDriver,
+} from "../src/index.ts";
+import type { SseSession } from "../src/sse/driver.ts";
 import { type Fixture, withFixture } from "./sse-owned-fixture.ts";
 
 const ready = {
@@ -27,6 +36,159 @@ function stopped(owner: Fixture) {
     }),
   );
 }
+
+it.each([
+  {
+    step: "open",
+    witness: "missing-cache-control",
+    message:
+      "GET /profiles/fixture/events?case=missing-cache-control HTTP 200: /headers/cache-control: required response header is missing",
+  },
+  {
+    step: "read",
+    witness: "operation-missing-event",
+    message: "/frame/data/event does not satisfy served schema",
+  },
+] as const)(
+  "keeps the SSE $step failure with a receiver-dependent close",
+  async ({ step, witness, message }) =>
+    withFixture(async (owner) => {
+      let closes = 0;
+      const session: SseSession = {
+        request: owner.request,
+        async openSse(path, options) {
+          const opened = await owner.open(path, options);
+          if (opened.kind !== "stream")
+            throw new Error("Expected fixture stream");
+          const stream = {
+            raw: opened.stream,
+            read() {
+              return this.raw.read();
+            },
+            close() {
+              const closed = this.raw.close();
+              closes++;
+              return closed;
+            },
+          };
+          return { ...opened, stream };
+        },
+      };
+      const result = await runScenario(
+        {
+          id: `sse-receiver-${step}`,
+          normalize: [],
+          steps: [
+            {
+              id: "open",
+              surface: "sse",
+              input: {
+                kind: "open",
+                stream: "events",
+                path: `/profiles/fixture/events?case=${witness}`,
+              },
+              expect: [],
+            },
+            ...(step === "read"
+              ? [
+                  {
+                    id: "read",
+                    surface: "sse",
+                    input: { kind: "read", stream: "events" },
+                    expect: [],
+                  },
+                ]
+              : []),
+          ],
+        },
+        {
+          drivers: { sse: sseDriver() },
+          signal: owner.signal,
+          withSession: (use) => use(session),
+        },
+      );
+      expect(result).toMatchObject({
+        kind: "failed",
+        failure: { kind: "driver", step, surface: "sse", message },
+      });
+      expect(closes).toBe(1);
+      stopped(owner);
+    }),
+  15_000,
+);
+
+it("keeps the wire failure and both closure errors in the public Scenario result", async () => {
+  await withFixture(async (owner) => {
+    const streamFailure = new Error("controlled stream close failure");
+    const sessionFailure = new Error("controlled session close failure");
+    const session: SseSession = {
+      request: owner.request,
+      async openSse(path, options) {
+        const opened = await owner.open(path, options);
+        if (opened.kind !== "stream")
+          throw new Error("Expected fixture stream");
+        return {
+          ...opened,
+          stream: {
+            read: () => opened.stream.read(),
+            async close() {
+              await opened.stream.close();
+              throw streamFailure;
+            },
+          },
+        };
+      },
+    };
+    const result = await runScenario(
+      {
+        id: "sse-two-closure-errors",
+        normalize: [],
+        steps: [
+          {
+            id: "open",
+            surface: "sse",
+            input: {
+              kind: "open",
+              stream: "events",
+              path: "/profiles/fixture/events?case=operation-missing-event",
+            },
+            expect: [],
+          },
+          {
+            id: "read",
+            surface: "sse",
+            input: { kind: "read", stream: "events" },
+            expect: [],
+          },
+        ],
+      },
+      {
+        drivers: { sse: sseDriver() },
+        signal: owner.signal,
+        async withSession(use) {
+          // Model a caller which reports its own closure error after the Driver rejects.
+          await Promise.allSettled([use(session)]);
+          await owner.finishStreams();
+          throw sessionFailure;
+        },
+      },
+    );
+    expect(result).toMatchObject({
+      kind: "failed",
+      failure: {
+        kind: "teardown",
+        during: {
+          kind: "driver",
+          step: "read",
+          surface: "sse",
+          message: "/frame/data/event does not satisfy served schema",
+        },
+        causes: [streamFailure.message, sessionFailure.message],
+      },
+    });
+    stopped(owner);
+  });
+}, 15_000);
 
 it(
   "observes terminal frame and clean EOF with raw bytes and headers kept as evidence",
@@ -174,6 +336,130 @@ it(
     }),
   15_000,
 );
+
+it("preserves cancellation at the real client exit without signaling that group", async () => {
+  await withFixture(async (owner) => {
+    const cancellation = new AbortController();
+    const spawn = native.spawn;
+    const kill = process.kill.bind(process);
+    const exitReason = new Error("cancelled when the owned SSE client exited");
+    let connection: SseStream | undefined;
+    let ending: Promise<Response> | undefined;
+    let client: number | undefined;
+    let closingRead = false;
+    const signals: Parameters<typeof process.kill>[1][] = [];
+    const spawnSpy = vi
+      .spyOn(native, "spawn")
+      .mockImplementation((file, args, options) => {
+        const child = spawn(file, args, options);
+        if (args?.some((arg) => arg.endsWith("/scripts/sse-client.ts"))) {
+          client = child.pid;
+          child.once("exit", (exitCode, signal) => {
+            process.stdout.write(
+              `${JSON.stringify({
+                command: [file, ...args],
+                operation: "child exit before stdout close",
+                pgid: child.pid,
+                exitCode,
+                signal,
+                server: owner.server,
+                root: owner.root,
+              })}\n`,
+            );
+            cancellation.abort(exitReason);
+          });
+        }
+        return child;
+      });
+    const killSpy = vi
+      .spyOn(process, "kill")
+      .mockImplementation((pid, signal) => {
+        if (client !== undefined && pid === -client) signals.push(signal);
+        return kill(pid, signal);
+      });
+    const run = async () => {
+      const driver = sseDriver();
+      const input = { kind: "read", stream: "events" };
+      const result = await runScenario<SseSession>(
+        {
+          id: "cancel-at-client-exit",
+          normalize: [],
+          steps: [
+            {
+              id: "open",
+              surface: "sse",
+              input: {
+                kind: "open",
+                stream: "events",
+                path: "/profiles/fixture/events?case=held",
+              },
+              expect: [],
+            },
+            {
+              id: "ready",
+              surface: "sse",
+              input,
+              expect: [{ path: "/frame", value: ready.frame }],
+            },
+            { id: "end", surface: "sse", input, expect: [] },
+          ],
+        },
+        {
+          drivers: {
+            sse(context) {
+              if (
+                context.input === null ||
+                typeof context.input !== "object" ||
+                !("kind" in context.input) ||
+                context.input.kind !== "read"
+              )
+                return driver(context);
+              if (closingRead) ending = owner.request("/finish-held");
+              closingRead = true;
+              return driver(context);
+            },
+          },
+          signal: cancellation.signal,
+          withSession(use) {
+            return withCleanup(
+              () =>
+                use({
+                  openSse: async (path, options) => {
+                    const opened = await owner.open(path, options);
+                    if (opened.kind !== "stream")
+                      throw new Error("Expected fixture stream");
+                    connection = opened.stream;
+                    return opened;
+                  },
+                  request: owner.request,
+                }),
+              () => connection?.close(),
+            );
+          },
+        },
+      );
+      expect((await ending)?.status).toBe(204);
+      expect(result).toMatchObject({
+        kind: "failed",
+        failure: { kind: "aborted", step: "end", message: exitReason.message },
+      });
+      expect(signals).toEqual([]);
+      stopped(owner);
+      expect(owner.transcript.at(-1)).toMatchObject({
+        kind: "stopped",
+        exitCode: 0,
+        signal: null,
+        remaining: 0,
+        unreaped: 0,
+      });
+    };
+    await withCleanup(
+      run,
+      () => killSpy.mockRestore(),
+      () => spawnSpy.mockRestore(),
+    );
+  });
+}, 15_000);
 
 it(
   "disconnects on a deadline while the server is waiting",

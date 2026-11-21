@@ -3,6 +3,7 @@ import { execFileSync } from "node:child_process";
 import { mkdir, readFile } from "node:fs/promises";
 import { dirname, isAbsolute, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { withCleanup } from "../../src/cleanup-error.mjs";
 import { withCandidate15Runner } from "../../src/index.ts";
 import { sandboxExec } from "../../src/isolation.ts";
 import {
@@ -10,7 +11,7 @@ import {
   stopGroup,
   untilAborted,
 } from "../../src/process-group.ts";
-import { withScratch } from "../../src/scratch.ts";
+import { protectScratch, withScratch } from "../../src/scratch.ts";
 
 import { boundary, openControlLease, waitFor } from "./control-lease.ts";
 import { withFinalKeychainWatch } from "./keychain-watch.ts";
@@ -92,7 +93,7 @@ await withCandidate15Runner(
         const data = join(root, "todo-s01-verify-data");
         await mkdir(data, { mode: 0o700 });
         const lease = await openControlLease(root, env, evidence);
-        try {
+        const run = async () => {
           const watch = startGroup(
             [
               "/usr/bin/log",
@@ -110,7 +111,7 @@ await withCandidate15Runner(
             watch.stdout
               .split("\n")
               .some((line) => /^\d{4}-\d{2}-\d{2}/u.test(line));
-          try {
+          const observe = async () => {
             await waitFor(
               () =>
                 watch.stdout.includes("Filtering the log data") ||
@@ -198,12 +199,12 @@ await withCandidate15Runner(
                 assert.equal(status.exitCode, 0);
               },
               async drain() {
-                try {
-                  await stopGroup(app.pgid, evidence);
-                } finally {
-                  process.stdout.write(app.stdout);
-                  process.stderr.write(app.stderr);
-                }
+                await withCleanup(
+                  () =>
+                    protectScratch(root, () => stopGroup(app.pgid, evidence)),
+                  () => process.stdout.write(app.stdout),
+                  () => process.stderr.write(app.stderr),
+                );
               },
               snapshot: () => ({
                 notification: notified(),
@@ -212,12 +213,12 @@ await withCandidate15Runner(
               onFinal: (result) =>
                 report({ kind: "keychain-watch", ...result }),
             });
-          } finally {
-            await stopGroup(watch.pgid, evidence);
-          }
-        } finally {
-          await lease.close();
-        }
+          };
+          await withCleanup(observe, () =>
+            protectScratch(root, () => stopGroup(watch.pgid, evidence)),
+          );
+        };
+        await withCleanup(run, () => protectScratch(root, () => lease.close()));
       });
     });
   },

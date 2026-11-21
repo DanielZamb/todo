@@ -3,6 +3,7 @@ import { randomBytes } from "node:crypto";
 import { existsSync } from "node:fs";
 import { dirname } from "node:path";
 import { Schema } from "effect";
+import { withCleanup } from "../src/cleanup-error.mjs";
 import {
   type Candidate15Session,
   withCandidate15Build,
@@ -65,7 +66,7 @@ const smoke = (binDirectory: string) =>
       console.log(JSON.stringify({ ...runner.identity, versionExit: 0 }));
       const failure = new Error("intentional Scenario callback failure");
       const roots: string[] = [];
-      try {
+      const run = async () => {
         await runner.withSession(async (first) => {
           roots.push(dirname(first.home));
           const response = await first.request("/health");
@@ -132,9 +133,10 @@ const smoke = (binDirectory: string) =>
           assert.deepEqual(after.tasks, before.tasks);
           console.log("first database still lists its sentinel Task");
         });
-      } finally {
+      };
+      await withCleanup(run, () => {
         for (const root of roots) assert.equal(existsSync(root), false);
-      }
+      });
       console.log("scratch roots removed after success and callback failure");
     },
   );

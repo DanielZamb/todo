@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, join } from "node:path";
+import { withCleanup } from "../src/cleanup-error.mjs";
 import {
   type Candidate15Session,
   cliDriver,
@@ -35,7 +36,7 @@ const ports: number[] = [];
 const groups = new Map<number, { remaining: number; unreaped: number }>();
 const report = (entry: unknown) => console.log(JSON.stringify(entry));
 
-try {
+const run = async () => {
   await withCandidate15Runner(
     {
       binDirectory,
@@ -114,9 +115,11 @@ try {
   );
   assert.equal(new Set(ports).size, 2);
   assert.equal(roots.size, 2);
-} finally {
+};
+
+await withCleanup(run, () => {
   for (const root of roots) assert.equal(existsSync(root), false);
   for (const members of groups.values())
     assert.deepEqual(members, { remaining: 0, unreaped: 0 });
   report({ releasedSessions: roots.size, endedGroups: groups.size });
-}
+});

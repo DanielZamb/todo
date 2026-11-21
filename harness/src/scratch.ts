@@ -2,8 +2,40 @@ import { execFileSync } from "node:child_process";
 import { lstatSync, realpathSync, rmSync } from "node:fs";
 import { mkdir, mkdtemp, realpath } from "node:fs/promises";
 import { basename, dirname, isAbsolute, join } from "node:path";
+import {
+  errorGraph,
+  failAfterCleanup,
+  OperationCleanupFailure,
+} from "./cleanup-error.mjs";
 
 export class ScratchCleanupRefused extends Error {}
+
+function preservesScratch(error: unknown) {
+  for (const cause of errorGraph(error))
+    if (cause instanceof ScratchCleanupRefused) return true;
+  return false;
+}
+
+export function isCleanupFailure(error: unknown) {
+  for (const cause of errorGraph(error))
+    if (
+      cause instanceof OperationCleanupFailure ||
+      cause instanceof ScratchCleanupRefused
+    )
+      return true;
+  return false;
+}
+
+export async function protectScratch<T>(root: string, close: () => T) {
+  try {
+    return await close();
+  } catch (cause) {
+    throw new ScratchCleanupRefused(
+      `Preserved scratch root ${root}: ${cause instanceof Error ? cause.message : String(cause)}`,
+      { cause },
+    );
+  }
+}
 
 export type ScratchCleanup = {
   readonly root: string;
@@ -99,13 +131,13 @@ export async function withScratch<A>(
   const prefix = `todo-${label}-`;
   const root = await mkdtemp(join(canonicalTemp, prefix));
   const cleanup = ownCleanup(root, canonicalTemp, prefix);
-  let preserve = false;
+  let value: A;
   try {
     const HOME = join(root, "home");
     const TMPDIR = join(root, "tmp");
     await mkdir(HOME, { mode: 0o700 });
     await mkdir(TMPDIR, { mode: 0o700 });
-    return await use(
+    value = await use(
       root,
       {
         HOME,
@@ -116,9 +148,9 @@ export async function withScratch<A>(
       cleanup,
     );
   } catch (error) {
-    preserve = error instanceof ScratchCleanupRefused;
-    throw error;
-  } finally {
-    if (!preserve) cleanup.removeDirectory();
+    if (preservesScratch(error)) throw error;
+    return failAfterCleanup(error, () => cleanup.removeDirectory());
   }
+  cleanup.removeDirectory();
+  return value;
 }

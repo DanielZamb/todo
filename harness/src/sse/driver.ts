@@ -1,6 +1,10 @@
 import { Schema } from "effect";
 import type { Candidate15Session } from "../candidate15-session.ts";
 import {
+  failAfterCleanup,
+  OperationCleanupFailure,
+} from "../cleanup-error.mjs";
+import {
   findRoute,
   matchResponse,
   requestPath,
@@ -119,11 +123,13 @@ export function sseDriver(
         streams.set(step.stream, { connection: result.stream, validate });
         return handshake;
       } catch (cause) {
-        if (result.kind === "stream") await result.stream.close();
-        throw new Error(
+        const error = new Error(
           `GET ${path} HTTP ${result.status}: ${cause instanceof Error ? cause.message : String(cause)}`,
           { cause },
         );
+        if (result.kind === "stream")
+          return failAfterCleanup(error, () => result.stream.close());
+        throw error;
       }
     }
     if (!stream) throw new Error("SSE stream is not open");
@@ -135,9 +141,9 @@ export function sseDriver(
         const { kind, frame, lastEventId } = observation;
         return { kind, frame, lastEventId };
       } catch (cause) {
-        await stream.connection.close();
         streams.delete(step.stream);
-        throw cause;
+        if (cause instanceof OperationCleanupFailure) throw cause;
+        return failAfterCleanup(cause, () => stream.connection.close());
       }
     }
     await stream.connection.close();

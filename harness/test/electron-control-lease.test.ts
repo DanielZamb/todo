@@ -4,6 +4,7 @@ import {
   boundary,
   openControlLease,
 } from "../scripts/electron/control-lease.ts";
+import { withCleanup } from "../src/cleanup-error.mjs";
 import { proveIsolation, sandboxExec } from "../src/isolation.ts";
 import { startGroup, stopGroup, untilAborted } from "../src/process-group.ts";
 import { withScratch } from "../src/scratch.ts";
@@ -22,7 +23,7 @@ const heldRenderer = `
 it("releases both control listeners before a held renderer becomes ready", async () => {
   await withScratch("m1-7-held-renderer", async (root, env) => {
     const lease = await openControlLease(root, env);
-    try {
+    const run = async () => {
       const node = Bun.which("node");
       assert.ok(node);
       const fixture = startGroup(
@@ -38,7 +39,7 @@ it("releases both control listeners before a held renderer becomes ready", async
         ],
         { cwd: root, env, streamStdin: true },
       );
-      try {
+      const observe = async () => {
         const control = await lease.releaseAfter(
           () => fixture.stdout,
           () => fixture.running,
@@ -70,12 +71,12 @@ it("releases both control listeners before a held renderer becomes ready", async
         );
         expect(ended).toEqual({ exitCode: 0, signal: null });
         expect(fixture.stdout).toContain('"kind":"ready"');
-      } finally {
+      };
+      await withCleanup(observe, async () => {
         const group = await stopGroup(fixture.pgid);
         expect(group).toEqual({ remaining: 0, unreaped: 0 });
-      }
-    } finally {
-      await lease.close();
-    }
+      });
+    };
+    await withCleanup(run, () => lease.close());
   });
 }, 15_000);

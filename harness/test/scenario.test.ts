@@ -1,6 +1,7 @@
 import { setTimeout as delay } from "node:timers/promises";
 import { describe, expect, it } from "@effect/vitest";
 import type { Schema } from "effect";
+import { withCleanup } from "../src/cleanup-error.mjs";
 import {
   loadScenario,
   runScenario,
@@ -553,7 +554,7 @@ describe("Scenario execution", () => {
     await driverStarted.promise;
     controller.abort(new Error("stopped in test"));
     const timeout = new AbortController();
-    try {
+    const observe = async () => {
       const result = await Promise.race([
         run,
         delay(1000, "session still open", { signal: timeout.signal }),
@@ -570,10 +571,12 @@ describe("Scenario execution", () => {
         },
       });
       expect(backend.released).toEqual([{ seen: ["entered"] }]);
-    } finally {
-      timeout.abort();
-      driverResult.resolve(null);
-      await run;
-    }
+    };
+    await withCleanup(
+      observe,
+      () => timeout.abort(),
+      () => driverResult.resolve(null),
+      () => run,
+    );
   });
 });

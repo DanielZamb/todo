@@ -11,11 +11,59 @@ import {
 import { basename, join } from "node:path";
 import { expect, it } from "@effect/vitest";
 import { removeBuildTree } from "../src/candidate15-build.ts";
-import { type ScratchCleanup, withScratch } from "../src/scratch.ts";
+import { withCleanup } from "../src/cleanup-error.mjs";
+import {
+  type ScratchCleanup,
+  ScratchCleanupRefused,
+  withScratch,
+} from "../src/scratch.ts";
+
+it("keeps the owned scratch identity when cleanup refuses after an operation fails", async () => {
+  let owned: ScratchCleanup | undefined;
+  const operation = new Error("served schema rejected the frame");
+  const refusal = new ScratchCleanupRefused("owned group census unavailable");
+  const siblingFailure = new Error("sibling close failure");
+  let identity: ReturnType<typeof lstatSync> | undefined;
+  const check = async () => {
+    await expect(
+      withScratch("refused-cleanup", async (root, _env, cleanup) => {
+        owned = cleanup;
+        identity = lstatSync(root);
+        await writeFile(join(root, "marker"), "retain this evidence");
+        return withCleanup(
+          () => {
+            throw operation;
+          },
+          () => {
+            throw siblingFailure;
+          },
+          () => {
+            throw refusal;
+          },
+        );
+      }),
+    ).rejects.toMatchObject({
+      operation,
+      cleanup: { errors: [siblingFailure, refusal] },
+    });
+    if (!owned || !identity) throw new Error("Expected the owned scratch root");
+    expect(lstatSync(owned.root)).toMatchObject({
+      dev: identity.dev,
+      ino: identity.ino,
+      birthtimeMs: identity.birthtimeMs,
+    });
+    expect(await readFile(join(owned.root, "marker"), "utf8")).toBe(
+      "retain this evidence",
+    );
+  };
+  await withCleanup(check, () => {
+    if (owned && existsSync(owned.root)) owned.removeDirectory();
+  });
+});
 
 it("removes an owned build child and temporary, then releases the run root", async () => {
   let owned: ScratchCleanup | undefined;
-  try {
+  const check = async () => {
     const root = await withScratch(
       "c15-build-test",
       async (root, _env, cleanup) => {
@@ -40,9 +88,10 @@ it("removes an owned build child and temporary, then releases the run root", asy
       },
     );
     expect(existsSync(root)).toBe(false);
-  } finally {
+  };
+  await withCleanup(check, () => {
     if (owned && existsSync(owned.root)) owned.removeDirectory();
-  }
+  });
 });
 
 it("rejects an arbitrary cleanup path and leaves the neighboring scratch tree intact", async () => {
@@ -118,7 +167,7 @@ it("keeps a replacement symlink in place when the allocated root changes", async
     const marker = join(other, "marker");
     await writeFile(marker, "keep root sibling");
     let owned: ScratchCleanup | undefined;
-    try {
+    const check = async () => {
       await expect(
         withScratch("root-link-test", async (root, _env, cleanup) => {
           owned = cleanup;
@@ -128,14 +177,15 @@ it("keeps a replacement symlink in place when the allocated root changes", async
       ).rejects.toThrow("run root no longer matches the allocated directory");
       expect(lstatSync(owned?.root ?? "").isSymbolicLink()).toBe(true);
       expect(await readFile(marker, "utf8")).toBe("keep root sibling");
-    } finally {
+    };
+    await withCleanup(check, async () => {
       if (owned && existsSync(shadow)) {
         if (lstatSync(owned.root, { throwIfNoEntry: false })?.isSymbolicLink())
           await unlink(owned.root);
         await rename(shadow, owned.root);
         owned.removeDirectory();
       }
-    }
+    });
   });
 });
 
@@ -143,19 +193,29 @@ it("preserves a different directory at the allocated root path", async () => {
   await withScratch("neighbor-test", async (other) => {
     const shadow = join(other, "original");
     let owned: ScratchCleanup | undefined;
-    try {
+    const operation = new Error("operation failed after the directory changed");
+    const check = async () => {
       await expect(
         withScratch("root-replacement-test", async (root, _env, cleanup) => {
           owned = cleanup;
           await rename(root, shadow);
           await mkdir(root);
           await writeFile(join(root, "marker"), "keep replacement");
+          throw operation;
         }),
-      ).rejects.toThrow("run root no longer matches the allocated directory");
+      ).rejects.toMatchObject({
+        operation,
+        cleanup: expect.objectContaining({
+          message: expect.stringContaining(
+            "run root no longer matches the allocated directory",
+          ),
+        }),
+      });
       expect(await readFile(join(owned?.root ?? "", "marker"), "utf8")).toBe(
         "keep replacement",
       );
-    } finally {
+    };
+    await withCleanup(check, async () => {
       if (owned && existsSync(shadow)) {
         const marker = join(owned.root, "marker");
         if (existsSync(marker)) await unlink(marker);
@@ -163,7 +223,7 @@ it("preserves a different directory at the allocated root path", async () => {
         await rename(shadow, owned.root);
         owned.removeDirectory();
       }
-    }
+    });
   });
 });
 

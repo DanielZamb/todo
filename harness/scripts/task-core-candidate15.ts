@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, join } from "node:path";
 import { Schema } from "effect";
+import { withCleanup } from "../src/cleanup-error.mjs";
 import {
   type Candidate15Runner,
   type Candidate15Session,
@@ -155,7 +156,7 @@ function save(scenario: Scenario, run: string, result: ScenarioResult) {
   });
 }
 
-try {
+const run = async () => {
   await withCandidate15Runner(
     {
       binDirectory,
@@ -235,7 +236,9 @@ try {
   );
   assert.equal(roots.size, 8);
   assert.equal(ports.size, 8);
-} finally {
+};
+
+await withCleanup(run, () => {
   for (const root of roots) assert.equal(existsSync(root), false, root);
   for (const members of groups.values())
     assert.deepEqual(members, { remaining: 0, unreaped: 0 });
@@ -244,4 +247,4 @@ try {
     distinctPorts: ports.size,
     endedGroups: groups.size,
   });
-}
+});
