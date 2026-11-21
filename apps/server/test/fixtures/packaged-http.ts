@@ -121,6 +121,7 @@ export function largeRequest(
   port: number,
   bytes: number,
   framing: "fixed" | "chunked" | "headers-only" | "fixed-prefix",
+  { waitForReplyAfter }: { waitForReplyAfter?: number } = {},
 ) {
   const chunked = framing === "chunked";
   const first = '{"passphrase":"inert-wrong-value"}';
@@ -177,7 +178,7 @@ export function largeRequest(
     }
     request.write(first);
     if (framing === "fixed-prefix") return;
-    let remaining = bytes - first.length;
+    let remaining = (waitForReplyAfter ?? bytes) - first.length;
     function write() {
       while (!replied && remaining > 0) {
         const next = Math.min(remaining, padding.length);
@@ -187,7 +188,7 @@ export function largeRequest(
           return;
         }
       }
-      if (!replied) request.end();
+      if (!replied && waitForReplyAfter === undefined) request.end();
     }
     write();
   });
