@@ -1,5 +1,12 @@
+.shell-list:has(> .task-search) {
+  margin-block-start: calc(-1 * var(--bound));
+  margin-inline: calc(-1 * var(--bound));
+  padding-block-start: var(--bound);
+  padding-inline: var(--bound);
+}
+
 .task-search-toolbar {
-  padding: var(--near) 0;
+  padding-block-end: var(--group);
 }
 
 .task-search-field [data-slot="token-input-editor"] {
@@ -70,7 +77,7 @@
 
 .task-search-match {
   background: var(--search-highlight);
-  color: inherit;
+  color: var(--search-highlight-foreground);
 }
 
 .task-search-excerpt {

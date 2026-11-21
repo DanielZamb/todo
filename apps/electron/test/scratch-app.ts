@@ -22,6 +22,7 @@ export type ScratchCase =
   | "auth-controlled"
   | "search-fixture"
   | "search-stock"
+  | "search-appearance"
   | "renderer-fixture"
   | "interrupted";
 
@@ -31,6 +32,7 @@ export function isRendererCase(scenario: ScratchCase) {
     scenario === "renderer-fixture" ||
     scenario === "search-fixture" ||
     scenario === "search-stock" ||
+    scenario === "search-appearance" ||
     scenario.startsWith("auth-") ||
     scenario === "task-stock" ||
     scenario === "task-stock-tokens" ||
@@ -67,7 +69,7 @@ export async function scratchApp(
     JSON.stringify({
       name: "todo-scratch-test-window",
       main: rendererCase
-        ? scenario === "search-fixture"
+        ? scenario === "search-fixture" || scenario === "search-appearance"
           ? "dist/desktop/search-fixture-host.cjs"
           : "dist/desktop/renderer-host.cjs"
         : "dist/desktop/main.cjs",
@@ -78,7 +80,7 @@ export async function scratchApp(
       join(packageDirectory, "test/renderer-host.cjs"),
       join(desktop, "renderer-host.cjs"),
     );
-    if (scenario === "search-fixture")
+    if (scenario === "search-fixture" || scenario === "search-appearance")
       await copyFile(
         join(packageDirectory, "test/search-fixture-host.cjs"),
         join(desktop, "search-fixture-host.cjs"),

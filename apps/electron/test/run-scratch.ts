@@ -62,6 +62,7 @@ const cases: ScratchCase[] = [
   "auth-controlled",
   "search-fixture",
   "search-stock",
+  "search-appearance",
   "renderer-fixture",
   "interrupted",
 ];
@@ -70,7 +71,10 @@ assert.ok(scenario, "Unknown scratch proof case.");
 const taskStockTokens = scenario === "task-stock-tokens";
 const taskDetails = scenario === "task-details-stock";
 const taskStock = scenario === "task-stock" || taskStockTokens || taskDetails;
-const searchRun = scenario === "search-fixture" || scenario === "search-stock";
+const searchRun =
+  scenario === "search-fixture" ||
+  scenario === "search-stock" ||
+  scenario === "search-appearance";
 const visual = scenario === "auth-visual" || taskStock || searchRun;
 const authStock = scenario === "auth-stock" || visual;
 const capturesByCase: Partial<Record<ScratchCase, readonly string[]>> = {
