@@ -1,0 +1,169 @@
+import { expect, it } from "@effect/vitest";
+import { Schema } from "effect";
+import { prepareArgv } from "../src/argv.ts";
+import {
+  CliFailure,
+  ErrorResponse,
+  renderFailure,
+  terminalSafe,
+} from "../src/output.ts";
+import { manualPage, schemaOutput } from "../src/reference.ts";
+import { resolveDatabase } from "../src/server-host.ts";
+
+it("keeps argv boundaries and stops recognizing flags after the delimiter", () => {
+  const data = prepareArgv([
+    "init",
+    "--profile",
+    "- personal",
+    "--password=--direct",
+    "--format=table",
+    "--",
+    "--require-server",
+    "--format=json",
+  ]);
+  expect(data.args).toEqual([
+    "init",
+    "--profile=- personal",
+    "--password=--direct",
+    "--format=table",
+    "--",
+    "--require-server",
+    "--format=json",
+  ]);
+  expect([data.format, data.direct, data.requireServer]).toEqual([
+    "table",
+    false,
+    false,
+  ]);
+  data.validate();
+});
+
+it("refuses two formats and uses the JSON envelope if either requested JSON", () => {
+  const argv = prepareArgv(["init", "--format", "md", "--format=json"]);
+  expect(argv.format).toBe("json");
+  expect(argv.validate).toThrow("--format can be supplied only once");
+});
+
+it.each(["--profile", "--credential-profile"])(
+  "rejects an explicitly empty %s even before command dispatch",
+  (flag) => {
+    for (const spelling of [[flag, ""], [`${flag}=`]]) {
+      const argv = prepareArgv(["init", ...spelling, "--format", "json"]);
+      expect(argv.validate).toThrow(`${flag} must name a Profile`);
+    }
+  },
+);
+
+it("rejects a long-flag-looking value unless the caller used equals", () => {
+  expect(prepareArgv(["init", "--password", "--direct"]).validate).toThrow(
+    "--password requires a value; use --password=<value> for a value starting with --",
+  );
+  expect(prepareArgv(["init", "--password=--direct"]).validate).not.toThrow();
+});
+
+it("recognizes the two enabled routing spellings before dispatch", () => {
+  const argv = prepareArgv(["--direct=true", "init", "--require-server"]);
+  expect(argv.validate).toThrow(
+    "--direct and --require-server are mutually exclusive",
+  );
+});
+
+it("prints the same shared refusal in Markdown, JSON and table", () => {
+  const failure = new CliFailure(
+    4,
+    "occ_conflict",
+    "read the current Version",
+    {
+      current_version: 2,
+      latest: null,
+    },
+  );
+  const value = Schema.decodeUnknownSync(ErrorResponse)(
+    JSON.parse(renderFailure(failure, "json")),
+  );
+  expect(value).toEqual({
+    generated_at: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/u),
+    exit_code: 4,
+    exit_meaning: "Conflict",
+    code: "occ_conflict",
+    message: "read the current Version",
+    details: { current_version: 2, latest: null },
+  });
+  expect(renderFailure(failure, "table")).toBe(
+    "error 4 - Conflict\nERROR\tocc_conflict\tread the current Version\n",
+  );
+  expect(renderFailure(failure, "md")).toBe(
+    "# Error\n\nerror 4 - Conflict\n\n- code: occ_conflict\n- message: read the current Version\n",
+  );
+});
+
+it("escapes terminal controls while leaving the JSON value lossless", () => {
+  const text = String.fromCodePoint(27, 0x202e, 0x80);
+  expect(terminalSafe(`a\t${text}\n`)).toBe("a\t\\u001b\\u202e\\u0080\n");
+  expect(JSON.parse(terminalSafe(JSON.stringify(text)))).toBe(text);
+});
+
+it("publishes the status, error pair and command index as Draft 2020-12", () => {
+  expect(schemaOutput("init", false)).toMatchObject({
+    $schema: "https://json-schema.org/draft/2020-12/schema",
+    type: "object",
+    required: ["generated_at", "status"],
+    properties: { status: { type: "string" } },
+  });
+  expect(schemaOutput("", true)).toMatchObject({
+    commands: [
+      "config",
+      "config get",
+      "config set",
+      "config show",
+      "error",
+      "help",
+      "init",
+      "man",
+      "schema",
+    ],
+    inputs: [],
+  });
+  expect(schemaOutput("missing", false)).toBeUndefined();
+});
+
+it("publishes the init synopsis and the real local database default in the manual", () => {
+  expect(manualPage("init")).toContain(
+    "todo init [--username <name>] [--password <passphrase> | --password-stdin]",
+  );
+  expect(manualPage("init")).toContain(
+    "--db <path> (default TODO_DB, config db.path, then ~/.todo/todo.db)",
+  );
+  expect(manualPage("index")).toContain("- todo man 'config get'\n");
+  expect(manualPage("missing")).toBeUndefined();
+});
+
+it("resolves the database before discovery and preserves candidate override precedence", () => {
+  expect(resolveDatabase(undefined, undefined, {}, "/home/scratch")).toBe(
+    "/home/scratch/.todo/todo.db",
+  );
+  expect(
+    resolveDatabase(
+      undefined,
+      "/config/a.db",
+      { TODO_DB: "/home/a/../b.db" },
+      "/home/scratch",
+    ),
+  ).toBe("/home/b.db");
+  expect(
+    resolveDatabase(
+      "/explicit/a.db",
+      "/config/a.db",
+      { TODO_DB: "bad" },
+      "/home/scratch",
+    ),
+  ).toBe("/explicit/a.db");
+  expect(() =>
+    resolveDatabase(
+      undefined,
+      "/config/a.db",
+      { TODO_DB: "relative.db" },
+      "/home/scratch",
+    ),
+  ).toThrow("TODO_DB must be absolute");
+});

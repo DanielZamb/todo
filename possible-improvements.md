@@ -37,3 +37,9 @@ L2 reproduced the same exit 3 and top-level `auth_required` during the independe
 ## 2026-11-21, M1-1 compiled Ledger discovery
 
 14. **Mutually exclusive routing flags at 04:04 -05.** Candidate 15 ran `todo --direct --require-server --format json list` and returned exit 2 with `invalid_args` on stdout and empty stderr, as ADR-0017 requires. Test note `replayed as an intentional negative case; not friction`.
+
+## 2026-11-21, M4-1 first packaged launch
+
+15. **Draft regression in default boolean flags.** At 11:41 -05 the scratch rewrite `todo init --profile first --format json --password-stdin` exited 2 with `invalid_args` and `Missing required flag: --no-color`. The CLI frame omitted Effect's explicit false default. Restore the defaults and replay the ordinary invocation without compatibility flags.
+
+16. **Draft regression in lost provisioning replies.** At 11:47 -05 a controlled peer accepted the full scratch `todo init --profile café --format json` request and closed without a reply. The CLI exited 1 with `invalid_response` instead of `write_outcome_unknown`. Treat EOF before the first reply byte as lost transport so client-core can identify the unknown outcome. Keep this intentional disconnect and its replays in the test receipt.
