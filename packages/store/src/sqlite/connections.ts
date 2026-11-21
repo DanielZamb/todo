@@ -1,5 +1,5 @@
 import { Database } from "bun:sqlite";
-import { migrate, needsMigration } from "../migrations/migrate.ts";
+import { migrate, pendingMigration } from "../migrations/migrate.ts";
 import { loadPackagedEngine } from "./engine.ts";
 import { claimDatabase } from "./ownership.ts";
 import { checkSidecars, ensurePrivateFile, privatePath } from "./paths.ts";
@@ -49,13 +49,13 @@ export function connect(
     check();
     writer = new Database(path, { readwrite: true, strict: true });
     configure(writer, "writer");
-    const pending = needsMigration(writer);
+    const pending = pendingMigration(writer);
     requireWal(writer, true);
     if (!("function" in writer) || typeof writer.function !== "function") {
       throw new Error("Bun SQLite cannot register the domain write guard");
     }
     writer.function("domain_write_allowed", () => Number(domainWriteAllowed()));
-    if (pending) migrate(writer);
+    if (pending !== undefined) migrate(writer, pending);
 
     reader = new Database(path, { readonly: true, strict: true });
     configure(reader, "reader");
