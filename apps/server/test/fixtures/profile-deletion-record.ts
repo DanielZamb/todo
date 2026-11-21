@@ -1,4 +1,5 @@
 import type { Instant, Profile } from "@todo/domain";
+import type { CommittedOperation } from "@todo/domain/history";
 import type { Store } from "@todo/store";
 import { withWriter } from "../../../../packages/store/src/sqlite/store.ts";
 
@@ -11,17 +12,21 @@ export function recordProfileDeletion(
   tokenIds: readonly string[],
 ) {
   return withWriter(store, (writer) => {
+    const event = {
+      kind: "ProfileDeleted",
+      entity_version: 1,
+      occurred_at: time,
+      profile,
+      access_token_ids: tokenIds,
+    } satisfies Extract<
+      (typeof CommittedOperation.Type)["event"],
+      { kind: "ProfileDeleted" }
+    >;
     const { lastInsertRowid } = writer.run(
       `INSERT INTO op_log(actor, profile, entity_version, event, outcome)
        VALUES ('scratch-owner', ?, 1, ?, 'committed')`,
       profile.id,
-      JSON.stringify({
-        kind: "ProfileDeleted",
-        entity_version: 1,
-        occurred_at: time,
-        profile,
-        access_token_ids: tokenIds,
-      }),
+      JSON.stringify(event),
     );
     writer.run(
       "UPDATE credentials SET revoked_at = ? WHERE profile = ? AND revoked_at IS NULL",

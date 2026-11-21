@@ -1,6 +1,11 @@
 import type { ProfileCatalog, ViewClock } from "@todo/contract";
-import type { Project, Tag, Task, TaskId } from "@todo/domain";
-import { compareNames } from "./catalog-order.ts";
+import {
+  compareNames,
+  type Project,
+  type Tag,
+  type Task,
+  type TaskId,
+} from "@todo/domain";
 import { planningMembership } from "./planning.ts";
 
 type CatalogFacts = {
