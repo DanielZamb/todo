@@ -41,7 +41,9 @@ Start with the desired Capability, its Scenario id and the cited result. A produ
 
 Electron Scenarios and captures run through the Oracle must name their boundary exactly `candidate 15 verification host: in-memory credential, host main`. The host and the rewrite's scratch-home test mode are the test pair.
 
-The 20 stock Electron rows recommended for parity in owner review batch 5 use the candidate 15 source cited on each row as the reference. Each row calls for a run of the rewrite's stock main in the separate macOS test account from M4-8, followed by the owner's hands-on pass at M8-5. Both observations are required. All 25 policies in batch 5 remain open until the owner rules. The owner separately ruled on all 46 [Swift-only behaviors](mac-only.md) in RW-1.
+The owner resolved all 25 policies in batch 5 (RW-2). Twenty stock Electron rows keep parity. Rows 5, 11, 20 and 24 have approved differences for the opaque per-Profile Patch Cursor, the separate Settings window, native reminder text and the menu bar composer. Row 1 drops the unreachable CLI error `server_unverified`. Each row records its decision number. The 20 parity rows use the cited candidate 15 source as the reference and require a run of the rewrite's stock main in the separate macOS test account and the owner's hands-on pass at M8-5. The policy decisions award no proof credit. [Electron rows](data/electron.tsv) · [CLI errors](data/cli-errors.tsv) · [RW-1 Mac behaviors](mac-only.md)
+
+Row 2, `electron.native.attachment-open`, keeps the candidate's unsafe-target refusals first. For an eligible Markdown file, desktop main uses Launch Services to open the exact file with Obsidian (`md.obsidian`) when installed, falling back to the system default. The row's witness covers `.md`, `.MD`, another file type, an absent Obsidian installation, ordinary links and Finder Reveal. M6-9 owns the opener unless an earlier Electron unit delivers it. Automated tests inject the opener. The owner exercises the real application at M8-5. [Attachment witness](data/electron.tsv)
 
 ## Audit against the pin
 

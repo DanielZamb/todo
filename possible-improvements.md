@@ -67,3 +67,11 @@ The scratch candidate 15 probe repeated the second-Profile `todo init --profile 
 ## 2026-11-21, progress visual (L3 coordinator)
 
 20. **`todo list --status all` is rejected though help says "(default all)".** `todo list --status all` returned exit 2 `invalid_args` ("Expected open | done | cancelled | snoozed | closed"). The help for `--status` lists `(default all)`. The workaround was to omit the flag. Fix: accept `all` as an explicit value, or drop "all" from the help text.
+
+## 2026-11-21, recording owner answer RW-1 in the plan (L3 coordinator)
+
+21. **`todo import` replaces `depends_on` wholesale.** Re-importing the plan to retitle M6-7 would also have removed a Dependency that an L2 had added by CLI (M4-9 on the History-view Task), because the import file didn't list it. The workaround was `todo edit --title` on the one Task. Fix: an import mode that adds Dependencies but never removes them, or a dry-run warning that names the Dependencies an import would remove.
+
+## 2026-11-21, closing M5-2 in the plan
+
+22. **A mutation given a Task id prefix returns not_found.** `todo done f2455697 --expected-version 5` returned `not_found`, exit 3. I passed the lookup prefix to a mutation. The diagnostic identified the full Task ID requirement. Repeating `done` with the ID from `todo list --prefix f2455697` succeeded at Version 6.
