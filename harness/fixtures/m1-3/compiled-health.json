@@ -1,0 +1,24 @@
+{
+  "id": "m1-3-compiled-health",
+  "steps": [
+    {
+      "id": "cli-version",
+      "surface": "cli",
+      "input": ["--version"],
+      "expect": [
+        { "path": "/argv", "value": ["--version"] },
+        { "path": "/exitCode", "value": 0 }
+      ]
+    },
+    {
+      "id": "http-health",
+      "surface": "http",
+      "input": "/health",
+      "expect": [
+        { "path": "/status", "value": 200 },
+        { "path": "/body/service", "value": "todo-server" }
+      ]
+    }
+  ],
+  "normalize": [{ "step": "http-health", "path": "/body/build" }]
+}

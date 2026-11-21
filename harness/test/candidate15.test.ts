@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { mkdir, open, rm } from "node:fs/promises";
+import { mkdir, open } from "node:fs/promises";
 import { join } from "node:path";
 import { expect, it } from "@effect/vitest";
 import { requireClientPort } from "../scripts/candidate15-http.ts";
@@ -11,7 +11,7 @@ import {
 } from "../src/candidate15-identity.ts";
 import { requireSupervisorPort } from "../src/listener.ts";
 import { runGroup } from "../src/process-group.ts";
-import { withScratch } from "../src/scratch.ts";
+import { type ScratchCleanup, withScratch } from "../src/scratch.ts";
 
 const contract =
   "4c932cfc8b3dea7c53565e421b9f0c583c3b43e064d69b6034b76cfdde5cc0bc";
@@ -103,24 +103,26 @@ it("refuses a non-200 health response even if its identity is correct", async ()
 });
 
 it("preserves the scratch build root while a Bun temporary is open", async () => {
-  let ownedRoot = "";
+  let owned: ScratchCleanup | undefined;
   try {
     await expect(
-      withScratch("cleanup-test", async (root) => {
-        ownedRoot = root;
+      withScratch("c15-build-test", async (root, _env, cleanup) => {
+        owned = cleanup;
         const bin = join(root, "bin");
         await mkdir(bin);
         const file = await open(join(bin, ".test.bun-build"), "w");
         try {
-          await removeBuildTree(root);
+          removeBuildTree(cleanup);
         } finally {
           await file.close();
         }
       }),
     ).rejects.toThrow("Preserved candidate 15 build root");
-    expect(existsSync(join(ownedRoot, "bin", ".test.bun-build"))).toBe(true);
+    expect(existsSync(join(owned?.root ?? "", "bin", ".test.bun-build"))).toBe(
+      true,
+    );
   } finally {
-    if (ownedRoot) await rm(ownedRoot, { recursive: true, force: true });
+    if (owned && existsSync(owned.root)) owned.removeDirectory();
   }
 });
 

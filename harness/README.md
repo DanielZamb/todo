@@ -1,4 +1,52 @@
-# Candidate 15 runner
+# Harness
+
+## Scenario files
+
+A Scenario is a JSON file. Its `id` identifies it in the Ledger. Keep that id stable across edits. Step ids are unique within a Scenario. Both kinds of id use lowercase ASCII letters, digits, and single hyphens between groups.
+
+| Field | Meaning |
+| --- | --- |
+| `id` | Scenario id. |
+| `steps` | Nonempty array in execution order. |
+| `steps[].id` | Step id used in results, normalization entries, and bindings. |
+| `steps[].surface` | `http`, `cli`, `sse`, or `electron`. |
+| `steps[].input` | JSON value passed to the registered Driver for the surface. The Driver owns the input contract. |
+| `steps[].expect` | Array of literal checks. Each check has a `path` and a JSON `value`. Use `[]` to collect an observation without a literal check. |
+| `steps[].bindings` | Optional array of earlier observations to use as this step's input values. |
+| `normalize` | Array of exact normalization entries for the Oracle. Each entry has a `step` id and a `path` in that step's observation. Use `[]` when every path is significant. |
+
+Paths are exact JSON Pointers. `/rows/1/id` picks the second row's id. Escape `~` as `~0` and `/` as `~1` in object keys. For example, `/a~1b/~01` addresses key `~1` inside key `a/b`. Array indices are decimal without leading zeros except for `0`. The empty pointer addresses the whole JSON value. The decoder rejects `*` anywhere in a pointer and rejects the empty pointer in `normalize`. Each normalization entry must resolve to a present scalar, including `null`. The runner checks the literal expectations against the original observation and returns the observation and normalization entries as recorded.
+
+To reuse a generated value, put `null` at the destination in `input` and add a binding with `inputPath`, the earlier `step` id, and the source `path`. For example, a step with input `["show", null]` can use this binding:
+
+```json
+{ "inputPath": "/1", "step": "create-task", "path": "/id" }
+```
+
+Each binding fills one slot with one scalar from a completed step in the same run. A missing or compound source fails the consuming step before its Driver runs.
+
+## Run a Scenario
+
+Call `loadScenario(file)` with a path or file URL, or `decodeScenario(document)` with parsed JSON. Both return a decoded Scenario. `runScenario(document, options)` validates the entire document and confirms every Driver is registered before acquiring the session. Invalid documents and missing registrations reject with `ScenarioValidationError`.
+
+Pass one `withSession(use, signal)` factory and a `drivers` record keyed by surface. The factory acquires a fresh session each time, calls and awaits `use(session)` once, and releases the session before it settles. Make acquisition honor the signal. Each Driver receives `{ session, input, signal }` and returns a JSON observation. Use the signal for cancellable work and have the session own any outstanding work that needs cleanup. The runner stops waiting on the active Driver when the signal aborts, then waits for the session factory to settle.
+
+```ts
+import { loadScenario, runScenario } from "./harness/src/index.ts";
+
+const scenario = await loadScenario("harness/fixtures/m1-3/compiled-health.json");
+const result = await runScenario(scenario, {
+  withSession: (use) => candidate.withSession(use),
+  drivers: { cli: observeVersion, http: observeHealth },
+  signal,
+});
+```
+
+In this example, `candidate` is the M1-2 runner, and `signal` is also passed to `withCandidate15Runner`. The smoke caller supplies the two Driver functions and demonstrates a run-specific abort. [Compiled proof caller](scripts/scenario-candidate15-smoke.ts)
+
+A result gives the Scenario id, the original normalization entries, and the ordered observations by step id. On an assertion failure it includes the failed step's raw observation and the literal expected and actual values at each mismatched path. A missing value has its own tag. Driver refusals, unavailable bindings, invalid normalization targets, and aborts each record the relevant step when one has started. A session acquisition or cleanup failure returns a session failure. The first failed step ends the run.
+
+## Candidate 15 runner
 
 Run the supervisor with Bun on macOS from a full-access shell. Node is required for the five standing-orders isolation controls. Each runner proves a fresh sandbox profile before it launches a candidate executable. It uses an exclusive loopback listener on 14310 for the controls and stops if the port is occupied.
 
@@ -29,3 +77,13 @@ bun harness/scripts/candidate15-smoke.ts --build "$C15_SOURCE_REPO" "$PNPM_STORE
 ```
 
 Use either smoke command for a run. The source build requires the packages in the local pnpm store. If `lsof` cannot confirm that a Bun build temporary is closed, the runner preserves the build root and prints its path. Keep raw logs in the ignored `.scratch/` directory. See [M1-2 evidence](../docs/units/M1-2.md) for results and test details.
+
+The scratch scope checks the allocated directory's identity and purpose prefix before removal. Build cleanup verifies the direct children it uses. A replacement directory or symlink at a cleanup target leaves the scratch root in place and reports the refused path.
+
+To run the M1-3 data fixtures on a pinned source build, set `WORKTREE` to the absolute path to this checkout. Use the same scratch HOME, TMPDIR, candidate repository, and pnpm store setup.
+
+```sh
+pnpm --dir "$WORKTREE/harness" exec bun "$WORKTREE/harness/scripts/scenario-candidate15-smoke.ts" "$C15_SOURCE_REPO" "$PNPM_STORE"
+```
+
+The proof exercises success, a literal mismatch, a Driver refusal, and cancellation. It exits 0 when all four results and their session cleanup match the assertions. [M1-3 evidence](../docs/units/M1-3.md)
