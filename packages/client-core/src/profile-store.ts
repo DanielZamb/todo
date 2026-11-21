@@ -1,5 +1,6 @@
 import type { Bootstrap, GraphRow, Patch } from "@todo/contract";
 import type { DependencyEdge, Task, TaskId } from "@todo/domain";
+import type { PendingIntent } from "./intents.ts";
 
 export type ProfileSnapshot = Omit<
   Bootstrap,
@@ -101,21 +102,34 @@ export function applyPatch(
 }
 
 export function createProfileStore() {
-  let snapshot: ProfileSnapshot | null = null;
+  let state: {
+    readonly snapshot: ProfileSnapshot | null;
+    readonly pending: readonly PendingIntent[];
+  } = { snapshot: null, pending: [] };
   const listeners = new Set<() => void>();
   return {
-    getSnapshot: () => snapshot,
+    getSnapshot: () => state.snapshot,
+    getPendingIntents: () => state.pending,
     subscribe(listener: () => void) {
       listeners.add(listener);
       return () => {
         listeners.delete(listener);
       };
     },
-    publish(next: ProfileSnapshot | null) {
-      if (next === snapshot) return;
-      snapshot = next;
+    publish(
+      snapshot: ProfileSnapshot | null,
+      pending: readonly PendingIntent[],
+    ) {
+      if (
+        snapshot === state.snapshot &&
+        (pending === state.pending ||
+          (pending.length === 0 && state.pending.length === 0))
+      )
+        return;
+      const next = { snapshot, pending };
+      state = next;
       for (const listener of [...listeners]) {
-        if (snapshot !== next) break;
+        if (state !== next) break;
         if (!listeners.has(listener)) continue;
         try {
           listener();
