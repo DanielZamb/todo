@@ -1,6 +1,6 @@
 # Possible improvements
 
-Every time an agent hits an error using the `todo` CLI, or has to use Python or Bash to make up for something it lacks, it adds an entry here (owner, 2026-11-21). The rewrite reads this file when designing each CLI and client-core capability.
+An agent adds an entry here when it encounters an unexpected `todo` CLI error or uses Python or Bash to make up for a missing CLI capability (owner, 2026-11-21). Expected refusals and their replays belong in the test evidence. The rewrite reads this file when designing each CLI and client-core capability.
 
 Each entry: date, what was being done, what happened (command and exit code or the workaround), and what would fix it. Mark the ones caused by the agent's own mistake as such: they point at discoverability.
 
@@ -36,11 +36,4 @@ L2 reproduced the same exit 3 and top-level `auth_required` during the independe
 
 ## 2026-11-21, M1-1 compiled Ledger discovery
 
-14. **Intentional negative case at 04:04 -05.** The pinned scratch CLI ran `todo --direct --require-server --format json list` and returned exit 2, `invalid_args`. This is the documented mutually exclusive pair. The rewrite must retain the refusal under ADR-0017.
-15. **Repeat of entry 14, observed at 04:31 -05.** The retained pinned pair reproduced exit 2 and `invalid_args` for the same scratch command. This replay used a new protected HOME and server.
-
-## M1-5 scratch CLI Driver
-
-16. **Intentional negative case at 2026-11-21 05:33:40 -0500.** The retained candidate 15 pair repeated entry 14 through `runScenario`: `todo --direct --require-server --format json list` returned exit 2 and `invalid_args` on stdout, with empty stderr. The declared refusal held.
-17. **Repeat of entry 16 at 2026-11-21 05:34:13 -0500.** The compiled proof replay reproduced exit 2, `invalid_args` on stdout and empty stderr in a fresh protected Scenario. The earlier proof assertion had missed the documented onboarding notice on the successful `init` step.
-18. **Repeat of entry 16 at 2026-11-21 05:40:41 -0500.** The reviewed Driver replayed the same negative case in a fresh candidate 15 Scenario. Exit 2, JSON stdout code `invalid_args` and empty stderr matched the compiled contract.
+14. **Mutually exclusive routing flags at 04:04 -05.** Candidate 15 ran `todo --direct --require-server --format json list` and returned exit 2 with `invalid_args` on stdout and empty stderr, as ADR-0017 requires. Test note `replayed as an intentional negative case; not friction`.
