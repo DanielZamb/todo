@@ -1,3 +1,4 @@
+import { OperationPosition } from "@todo/contract";
 import { Schema } from "effect";
 import { Command } from "effect/cli";
 import { WriteMode } from "./config.ts";
@@ -7,6 +8,11 @@ export const StatusResponse = Schema.Struct({
   dry_run: Schema.optionalKey(Schema.Boolean),
   generated_at: Schema.String,
   status: Schema.String,
+});
+
+export const InitResponse = Schema.Struct({
+  ...StatusResponse.fields,
+  operation_position: Schema.optionalKey(OperationPosition),
 });
 
 export const TextResponse = Schema.Struct({
@@ -73,7 +79,7 @@ const guides = {
       "--password <passphrase> (default unset, bootstrap owner; visible in shell history and process lists, prefer --password-stdin)",
       "--password-stdin (default false, reads the first line of stdin)",
     ],
-    "md and table print initialized. json returns generated_at and status.",
+    "md and table print initialized. json returns generated_at and status, with operation_position when Owner setup commits History.",
     [
       "printf '%s\\n' \"$TODO_PASSPHRASE\" | todo init --password-stdin",
       "todo init --profile personal",
@@ -110,7 +116,7 @@ const schemas = new Map<string, Schema.Constraint>([
   ["config show", ConfigResponse],
   ["error", ErrorResponse],
   ["help", TextResponse],
-  ["init", StatusResponse],
+  ["init", InitResponse],
   ["man", TextResponse],
   ["schema", Schema.Union([SchemaResponse, SchemaListResponse])],
 ]);

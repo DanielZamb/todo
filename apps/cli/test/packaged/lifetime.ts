@@ -246,10 +246,10 @@ exec ${shell(server)} >${shell(entry.log)} 2>&1
           );
           if (!interrupt) {
             assert.equal(JSON.parse(child.stdout).status, "initialized");
-            assert(
-              child.stderr.endsWith(
+            assert.equal(
+              child.stderr,
+              "Notice: This CLI is optimized for agents and strict consistency. Human? run `todo --help-human-flag` for guided onboarding.\n" +
                 "warning: --password is visible in shell history and process lists; prefer --password-stdin\n",
-              ),
             );
           }
           return {

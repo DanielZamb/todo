@@ -305,6 +305,7 @@ const root = await withScratch("m41", async (root, env) => {
       JSON.parse(schema.stdout).$schema,
       "https://json-schema.org/draft/2020-12/schema",
     );
+    assert(JSON.parse(schema.stdout).properties.operation_position);
     console.log(
       JSON.stringify({
         version: version.stdout.trim(),
@@ -316,7 +317,12 @@ const root = await withScratch("m41", async (root, env) => {
     assert.deepEqual(Object.keys(JSON.parse(first.result.stdout)), [
       "generated_at",
       "status",
+      "operation_position",
     ]);
+    assert.deepEqual(JSON.parse(first.result.stdout).operation_position, {
+      generation: "initial",
+      seq: 1,
+    });
     const firstPid = owned[0]?.pid;
     assert(firstPid);
     const second = await invoke(database, [
@@ -328,6 +334,7 @@ const root = await withScratch("m41", async (root, env) => {
     ]);
     assert.equal(second.exitCode, 0, JSON.stringify(second));
     assert.equal(JSON.parse(second.stdout).status, "initialized");
+    assert.equal("operation_position" in JSON.parse(second.stdout), false);
     assert.equal(
       second.stderr,
       "Notice: --direct is retained for compatibility. This command uses the Todo server.\n",
@@ -417,6 +424,45 @@ const root = await withScratch("m41", async (root, env) => {
       [3, "auth_required", "invalid or expired session"],
       "scratch launch fixture first",
     );
+    const retryDb = join(dirname(database), "retry.db");
+    await refused(
+      retryDb,
+      ["--profile", "retry", "--password-stdin"],
+      [3, "auth_required", "invalid or expired session"],
+      "short\n",
+    );
+    adopt(retryDb);
+    const retry = await invoke(
+      retryDb,
+      ["init", "--profile", "retry", "--password-stdin", "--format=json"],
+      "scratch retry owner setup\n",
+    );
+    assert.equal(retry.exitCode, 0);
+    assert.deepEqual(JSON.parse(retry.stdout).operation_position, {
+      generation: "initial",
+      seq: 2,
+    });
+    console.log(
+      JSON.stringify({
+        firstPosition: { generation: "initial", seq: 1 },
+        afterRefusal: JSON.parse(retry.stdout).operation_position,
+        profileOnlyPosition: "absent",
+      }),
+    );
+    const profileOnlyDb = join(dirname(database), "profile.db");
+    const profileOnly = await invoke(profileOnlyDb, [
+      "init",
+      "--profile",
+      "profile-only",
+      "--format=json",
+    ]);
+    adopt(profileOnlyDb);
+    assert.equal(profileOnly.exitCode, 0);
+    assert.deepEqual(Object.keys(JSON.parse(profileOnly.stdout)), [
+      "generated_at",
+      "status",
+    ]);
+    assert.equal(JSON.parse(profileOnly.stdout).status, "initialized");
     assert.deepEqual(
       (await probe(database, ["wire"], "scratch launch fixture first"))[1],
       {
