@@ -13,6 +13,7 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 import { CliFailure } from "./output.ts";
+import { withSessionFileLock } from "./session-file-lock.ts";
 
 export type CredentialSelection = {
   readonly profile: string;
@@ -78,18 +79,22 @@ export function sessionFile(database: string, selection: CredentialSelection) {
     exists,
     save(token: string) {
       privateDirectory(true);
-      const temporary = join(directory, `write-${randomUUID()}`);
-      writeFileSync(temporary, token, { flag: "wx", mode: 0o600 });
-      try {
-        renameSync(temporary, path);
-      } catch (error) {
-        unlinkSync(temporary);
-        throw error;
-      }
+      withSessionFileLock(directory, () => {
+        const temporary = join(directory, `write-${randomUUID()}`);
+        writeFileSync(temporary, token, { flag: "wx", mode: 0o600 });
+        try {
+          renameSync(temporary, path);
+        } catch (error) {
+          unlinkSync(temporary);
+          throw error;
+        }
+      });
     },
     remove(token: string) {
-      // A sign-in that replaced this Session while sign-out ran owns its file.
-      if (exists() && read() === token) unlinkSync(path);
+      if (!privateDirectory()) return;
+      withSessionFileLock(directory, () => {
+        if (exists() && read() === token) unlinkSync(path);
+      });
     },
   };
 }
