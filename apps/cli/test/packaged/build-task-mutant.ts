@@ -108,8 +108,8 @@ const rules = {
   ],
   "quick-add-recurrence-preflight": [
     "task-writes",
-    '            if (Option.isSome(input.recurrence) && input.recurrence.value !== "")\n              preflight();\n',
-    "",
+    '              preflight();\n            return { kind: "parse", payload: parsed.value } as const;',
+    '              void 0;\n            return { kind: "parse", payload: parsed.value } as const;',
   ],
   "quick-add-422": [
     "task-writes",
