@@ -1,19 +1,38 @@
-import type { Bootstrap, GraphRow, Patch } from "@todo/contract";
-import type { DependencyEdge, Task, TaskId } from "@todo/domain";
+import type { Bootstrap, GraphRow, Patch, SeriesRule } from "@todo/contract";
+import {
+  type DependencyEdge,
+  seriesIdForTask,
+  type Task,
+  type TaskId,
+} from "@todo/domain";
 import type { PendingIntent } from "./intents.ts";
 
 export type ProfileSnapshot = Omit<
   Bootstrap,
-  "kind" | "tasks" | "dependencies" | "graph"
+  "kind" | "tasks" | "dependencies" | "graph" | "series"
 > & {
   readonly tasks: ReadonlyMap<TaskId, Task>;
   readonly dependencies: ReadonlyMap<string, DependencyEdge>;
   readonly graph: ReadonlyMap<TaskId, GraphRow>;
+  readonly series: ReadonlyMap<SeriesRule["id"], SeriesRule>;
 };
 
 type KeyOf<Key, Row> = (row: Row) => Key;
 const taskId = (row: Task) => row.id;
 const graphTaskId = (row: GraphRow) => row.task_id;
+const seriesId = (row: SeriesRule) => row.id;
+
+export function seriesRuleForTask(
+  task: Pick<
+    Task,
+    "id" | "profile_id" | "occurrence" | "legacy_series_detached"
+  >,
+  cut: Pick<ProfileSnapshot, "profile_id" | "series"> | null | undefined,
+) {
+  if (!cut || cut.profile_id !== task.profile_id) return undefined;
+  const id = seriesIdForTask(task);
+  return id === null ? undefined : cut.series.get(id);
+}
 
 export const dependencyKey = ({
   dependent_id,
@@ -47,6 +66,7 @@ export function fromBootstrap({
   dependencies,
   graph,
   catalog,
+  series = [],
 }: Bootstrap): ProfileSnapshot {
   return {
     profile_id,
@@ -56,6 +76,7 @@ export function fromBootstrap({
     tasks: index(tasks, taskId),
     dependencies: index(dependencies, dependencyKey),
     graph: index(graph, graphTaskId),
+    series: index(series, seriesId),
     catalog,
   };
 }
@@ -64,7 +85,12 @@ export function applyPatch(
   snapshot: ProfileSnapshot,
   patch: Patch,
 ): ProfileSnapshot | null {
-  if (patch.predecessor !== snapshot.cursor) return null;
+  if (
+    patch.predecessor !== snapshot.cursor ||
+    patch.profile_id !== snapshot.profile_id ||
+    patch.through.generation !== snapshot.through.generation
+  )
+    return null;
 
   const tasks = update(
     snapshot.tasks,
@@ -84,10 +110,19 @@ export function applyPatch(
     patch.graph.removed,
     graphTaskId,
   );
+  const series = patch.series
+    ? update(
+        snapshot.series,
+        patch.series.upserted,
+        patch.series.removed,
+        seriesId,
+      )
+    : snapshot.series;
   const changesView =
     tasks !== snapshot.tasks ||
     dependencies !== snapshot.dependencies ||
     graph !== snapshot.graph ||
+    series !== snapshot.series ||
     patch.catalog !== undefined;
   return {
     ...snapshot,
@@ -97,6 +132,7 @@ export function applyPatch(
     tasks,
     dependencies,
     graph,
+    series,
     catalog: patch.catalog ?? snapshot.catalog,
   };
 }
