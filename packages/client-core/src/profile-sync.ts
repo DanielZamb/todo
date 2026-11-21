@@ -3,6 +3,11 @@ import { untilAbort } from "./cancellation.ts";
 import type { ProfileScope } from "./client.ts";
 import { ClientFailure, HttpRefusal, invalidResponse } from "./failures.ts";
 import {
+  createIntents,
+  type PendingIntent,
+  type SyncedProfileScope,
+} from "./intents.ts";
+import {
   type RequestTrace,
   type SpanObserver,
   startSpan,
@@ -29,7 +34,8 @@ export type ProfileSyncOptions = {
 
 export type ProfileSync = {
   getSnapshot(): ProfileSnapshot | null;
-  getScope(): ProfileScope | null;
+  getPendingIntents(): readonly PendingIntent[];
+  getScope(): SyncedProfileScope | null;
   subscribe(listener: () => void): () => void;
   stop(): void;
   readonly done: Promise<void>;
@@ -53,19 +59,42 @@ export function startProfileSync({
   readonly options: ProfileSyncOptions;
 }): ProfileSync {
   const store = createProfileStore();
-  let scope = openScope(profile);
-  signal.addEventListener("abort", () => store.publish(null), { once: true });
+  const intents = createIntents({
+    getThrough: () => store.getSnapshot()?.through,
+    publish: () => publish(store.getSnapshot()),
+  });
+  const open = (profile: ProfileId) => intents.bind(openScope(profile));
+  let scope = open(profile);
+  signal.addEventListener(
+    "abort",
+    () => {
+      intents.clear("stale_scope");
+      publish(null);
+    },
+    { once: true },
+  );
 
-  const done = run();
+  const done = run().catch((error: unknown) => {
+    closeScope();
+    intents.clear("unknown");
+    publish(store.getSnapshot());
+    throw error;
+  });
   void done.catch(() => {});
 
   return {
     getSnapshot: store.getSnapshot,
-    getScope: () => (store.getSnapshot() === null ? null : scope),
+    getPendingIntents: store.getPendingIntents,
+    getScope: () =>
+      store.getSnapshot() === null || !scope.commit(() => {}) ? null : scope,
     subscribe: store.subscribe,
     stop: () => stop(),
     done,
   };
+
+  function publish(snapshot: ProfileSnapshot | null) {
+    store.publish(snapshot, snapshot === null ? [] : intents.getPending());
+  }
 
   async function run() {
     let openingTrace = options.trace;
@@ -94,7 +123,8 @@ export function startProfileSync({
                 signal,
               );
               openingTrace = undefined;
-              store.publish(fromBootstrap(envelope));
+              intents.advance(envelope.through, true);
+              publish(fromBootstrap(envelope));
               finish("completed");
               probing = false;
               scopeChanged = false;
@@ -106,7 +136,9 @@ export function startProfileSync({
                 throw invalidResponse("A Todo Patch requires a Bootstrap.");
               const finish = startSpan(
                 observe,
-                undefined,
+                envelope.predecessor === before.cursor
+                  ? intents.traceForPatch(before.through, envelope.through)
+                  : undefined,
                 "sync_patch",
                 signal,
               );
@@ -115,7 +147,8 @@ export function startProfileSync({
                 finish("failed");
                 continue connections;
               }
-              store.publish(next);
+              intents.advance(next.through, false);
+              publish(next);
               finish("completed");
               break;
             }
@@ -126,8 +159,10 @@ export function startProfileSync({
                 "sync_reset",
                 signal,
               );
-              scope = openScope(scope.profile);
-              store.publish(null);
+              scope = open(scope.profile);
+              if (envelope.reason === "scope_changed")
+                intents.clear("stale_scope");
+              publish(null);
               finish("completed", { reset_reason: envelope.reason });
               scopeChanged = envelope.reason === "scope_changed";
               continue connections;
@@ -167,7 +202,7 @@ export function startProfileSync({
           });
           if (signal.aborted) return;
           if (next === null || next === previousProfile) throw error;
-          scope = openScope(next);
+          scope = open(next);
           scopeChanged = false;
           continue;
         }

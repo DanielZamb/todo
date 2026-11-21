@@ -13,6 +13,13 @@ export type {
   ScopeIdentity,
   TodoHttpApi,
 } from "./http.ts";
+export type {
+  IntentOptions,
+  IntentOutcome,
+  IntentSubmission,
+  PendingIntent,
+  SyncedProfileScope,
+} from "./intents.ts";
 export type { LocalClientOptions, SocketExchange } from "./local-socket.ts";
 export type {
   RequestOptions,
