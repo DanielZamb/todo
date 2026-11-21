@@ -13,6 +13,27 @@ export async function proveIsolation(
   report?: (result: string) => void,
   evidence?: GroupEvidence,
 ) {
+  const { profile, command } = await prepareIsolation(root, env, "outside");
+  const result = await runGroup(command, {
+    cwd: root,
+    env,
+    timeoutMs: 40_000,
+    ...(evidence && { evidence }),
+  });
+  report?.(result.stdout.trim());
+  if (result.exitCode !== 0) {
+    throw new Error(
+      `Node isolation controls failed (${result.exitCode ?? result.signal})\n${result.stderr}`,
+    );
+  }
+  return profile;
+}
+
+export async function prepareIsolation(
+  root: string,
+  env: Record<string, string>,
+  mode: "outside" | "outside-electron",
+) {
   const node = Bun.which("node");
   if (!node) throw new Error("Node is required for the sandbox controls");
   const homedir = execFileSync(
@@ -42,27 +63,20 @@ ${protectedPaths.map((path) => `(deny file-read* file-write* (subpath ${JSON.str
     new URL("../scripts/isolation-controls.mjs", import.meta.url),
   );
   const lock = join(dirname(root), "todo-harness-port-14310.lock");
-  const result = await runGroup(
-    [
+  return {
+    profile,
+    command: [
       "/usr/bin/lockf",
       "-kt",
       "20",
       lock,
       node,
       script,
-      "outside",
+      mode,
       profile,
       `.harness-missing-${randomUUID()}`,
       "",
-      legacyHome,
-    ],
-    { cwd: root, env, timeoutMs: 40_000, ...(evidence && { evidence }) },
-  );
-  report?.(result.stdout.trim());
-  if (result.exitCode !== 0) {
-    throw new Error(
-      `Node isolation controls failed (${result.exitCode ?? result.signal})\n${result.stderr}`,
-    );
-  }
-  return profile;
+      ...(mode === "outside-electron" ? protectedPaths : [legacyHome]),
+    ] as const,
+  };
 }

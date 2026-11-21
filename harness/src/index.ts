@@ -14,6 +14,14 @@ export {
   type OnDemandCliSession,
   withOnDemandCliRunner,
 } from "./cli/on-demand.ts";
+export { type ChromiumCommands, chromiumWindow } from "./electron/chromium.ts";
+export {
+  type AccessibleElement,
+  type ElectronSession,
+  type ElectronWindow,
+  electronDriver,
+} from "./electron/driver.ts";
+export { chromiumPipe } from "./electron/pipe.ts";
 export { httpDriver } from "./http/driver.ts";
 export {
   decodeScenario,

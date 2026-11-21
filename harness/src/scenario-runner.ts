@@ -35,6 +35,7 @@ type ScenarioFailure =
 
 export type ScenarioResult = {
   readonly scenarioId: string;
+  readonly boundary?: string;
   readonly normalize: Scenario["normalize"];
   readonly steps: readonly Observation[];
 } & ({ kind: "passed" } | { kind: "failed"; failure: ScenarioFailure });
@@ -122,6 +123,7 @@ export async function runScenario<Session>(
   const steps: Observation[] = [];
   const report = {
     scenarioId: scenario.id,
+    ...(scenario.boundary !== undefined && { boundary: scenario.boundary }),
     normalize: scenario.normalize,
     steps,
   };

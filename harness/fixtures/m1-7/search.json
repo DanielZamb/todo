@@ -1,0 +1,42 @@
+{
+  "id": "m1-7-search-and-clear",
+  "boundary": "candidate 15 verification host: in-memory credential, host main",
+  "normalize": [],
+  "steps": [
+    {
+      "id": "enter-query",
+      "surface": "electron",
+      "input": {
+        "kind": "fill",
+        "role": "textbox",
+        "name": "Search tasks",
+        "text": "fixture-no-match-74"
+      },
+      "expect": [{ "path": "/kind", "value": "fill" }]
+    },
+    {
+      "id": "observe-query",
+      "surface": "electron",
+      "input": { "kind": "read", "role": "textbox", "name": "Search tasks" },
+      "expect": [{ "path": "/value", "value": "fixture-no-match-74" }]
+    },
+    {
+      "id": "clear-query",
+      "surface": "electron",
+      "input": { "kind": "click", "role": "button", "name": "Clear search" },
+      "expect": [{ "path": "/kind", "value": "click" }]
+    },
+    {
+      "id": "observe-reset",
+      "surface": "electron",
+      "input": { "kind": "read", "role": "textbox", "name": "Search tasks" },
+      "expect": [{ "path": "/value", "value": "" }]
+    },
+    {
+      "id": "clear-is-gone",
+      "surface": "electron",
+      "input": { "kind": "absent", "role": "button", "name": "Clear search" },
+      "expect": [{ "path": "/kind", "value": "absent" }]
+    }
+  ]
+}
