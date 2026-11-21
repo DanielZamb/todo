@@ -79,3 +79,7 @@ The scratch candidate 15 probe repeated the second-Profile `todo init --profile 
 ## 2026-11-21, M5-4 scratch candidate recurrence comparison
 
 23. **A scratch CLI edit requires a stored Session.** At 16:53 -05, `todo edit <full id> --expected-version 1 --title 'Attach via CLI' --recurrence '<daily rule JSON>' --profile rw-m54-date --format json` exited 3 with `auth_required` and `run todo login`. I signed in through HTTP, which supplied a bearer to the HTTP caller but left the CLI credential profile empty. The fixture must run `todo login --password-stdin` before the CLI edit.
+
+## 2026-11-21, checking M4 completion
+
+24. **An unnecessary `--all` flag on List returned a usage error.** `todo list --all --text M4-` returned `invalid_args`, exit 2. Omitting the flag returned both completed and open Tasks. The diagnostic could mention that List already includes all statuses by default.

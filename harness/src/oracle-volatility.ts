@@ -1,6 +1,7 @@
 import { isDeepStrictEqual } from "node:util";
 import { Schema } from "effect";
 import { bindsSelector, matchesHttpOperation } from "./oracle-operation.ts";
+import { quickAddReceiptExit } from "./oracle-quick-add.ts";
 import { isOccurrenceStep, occurrenceScenario } from "./oracle-series.ts";
 import type { ScenarioStep } from "./scenario.ts";
 import type { BuildRole } from "./scenario-task-bindings.ts";
@@ -26,6 +27,8 @@ const receiptClocks = {
   conflict:
     "The CLI reads the clock when printing the rejected Edit. The latest Task carries its earlier update time.",
   done: "The CLI reads the clock when printing the Done receipt, after the Task's completion time has been assigned.",
+  quickAddRefused:
+    "The CLI samples an independent clock when it renders the Quick add refusal.",
 };
 
 const readInit = Schema.decodeUnknownOption(
@@ -128,6 +131,16 @@ function cliTaskReceipt(step: ScenarioStep, scenarioId?: string) {
     return undefined;
   const input = taskReceipt(step.input);
   if (input._tag !== "Some") {
+    if (scenarioId === "cli-m53-quick-add" && !step.bindings?.length) {
+      const exitCode = quickAddReceiptExit(step);
+      if (exitCode === 0 && expectsValue(step, "/exitCode", 0)) return "add";
+      if (
+        exitCode === 2 &&
+        expectsValue(step, "/exitCode", 2) &&
+        expectsValue(step, "/output/value/code", "invalid_args")
+      )
+        return "quickAddRefused";
+    }
     if (
       scenarioId === "m52-cli-legacy-search" &&
       !step.bindings?.length &&
