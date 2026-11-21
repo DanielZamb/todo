@@ -35,5 +35,12 @@ createRoot(root).render(
     >
       Dispatch fixture write
     </Button>
+    <Button
+      onClick={() => {
+        void session.signOut({ input: "pointer", compact: false });
+      }}
+    >
+      Sign out from fixture
+    </Button>
   </>,
 );

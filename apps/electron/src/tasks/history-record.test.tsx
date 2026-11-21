@@ -1,0 +1,145 @@
+import { expect, it } from "@effect/vitest";
+import type { OpLogEntry } from "@todo/contract";
+import { renderToStaticMarkup } from "react-dom/server";
+import {
+  history,
+  instant,
+} from "../../../../packages/contract/test/fixture/data.ts";
+import { HistoryRecord } from "./history-record.tsx";
+
+const [edited, rejected] = history;
+if (edited?.outcome !== "committed" || edited.event.kind !== "TaskEdited")
+  throw new Error("Expected a committed edit in the History fixture.");
+if (
+  rejected?.outcome !== "rejected" ||
+  rejected.event.kind !== "TaskAttemptRejected"
+)
+  throw new Error("Expected a rejected edit in the History fixture.");
+const { actor, profile, seq, event } = edited;
+const task = event.before;
+const fields = { entity_version: 1, occurred_at: event.occurred_at } as const;
+const at = Date.parse(instant);
+const render = (entry: OpLogEntry, now = at) =>
+  renderToStaticMarkup(<HistoryRecord entry={entry} now={now} />);
+
+it("labels creation and identifies the source of a copied Task", () => {
+  const created = {
+    ...fields,
+    kind: "TaskCreated",
+    task,
+    series: null,
+    project: null,
+    tags: [],
+  } as const;
+  expect(render({ ...edited, event: created })).toContain(
+    "<strong>Created</strong>",
+  );
+  expect(
+    render({
+      ...edited,
+      event: {
+        ...created,
+        copied_from: {
+          profile_id: task.profile_id,
+          profile_name: "Launch",
+          source_task_id: task.id,
+        },
+      },
+    }),
+  ).toContain("<strong>Copied from Launch / task-1</strong>");
+});
+
+it("distinguishes a Move from a Revert in both Profiles", () => {
+  for (const kind of ["TaskMovedIn", "TaskMovedOut"] as const) {
+    const moved = {
+      ...fields,
+      kind,
+      move_id: "scratch-move",
+      task,
+      original_seq: null,
+    };
+    expect(render({ ...edited, event: moved })).toContain(
+      "<strong>Moved</strong>",
+    );
+    expect(
+      render({ ...edited, event: { ...moved, original_seq: seq } }),
+    ).toContain("<strong>Reverted</strong>");
+  }
+  expect(
+    render({
+      ...edited,
+      event: {
+        ...fields,
+        kind: "TaskReverted",
+        original_seq: seq,
+        tasks: [],
+        series: [],
+      },
+    }),
+  ).toContain("<strong>Reverted</strong>");
+});
+
+it("puts the attempted change and mapped rejection reason on the card", () => {
+  const html = render(rejected);
+  expect(html).toContain("<strong>Edited</strong>");
+  expect(html).toContain(
+    "<p>Rejected attempt. The task changed before this attempt was saved.</p>",
+  );
+  expect(render({ ...rejected, reason: "unknown" })).toContain(
+    "<p>Rejected attempt. This attempt could not be saved.</p>",
+  );
+  expect(render(edited)).not.toContain("Rejected attempt.");
+});
+
+it("keeps the attempted or original label for redacted History", () => {
+  const erased = {
+    ...fields,
+    kind: "TaskHistoryRedacted",
+    original_kind: "TaskAttemptRejected",
+    attempted_kind: "TaskCompleted",
+    task_ids: [task.id],
+    replay: {
+      tasks: [],
+      series: [],
+      projects: [],
+      tags: [],
+      versions: [],
+      series_versions: [],
+    },
+  } as const;
+  const row = {
+    actor,
+    profile,
+    seq,
+    from_version: null,
+    to_version: null,
+    outcome: "committed",
+    reason: null,
+  } as const;
+  const redacted = render({ ...row, event: erased });
+  expect(redacted).toContain("<strong>Completed</strong>");
+  expect(redacted).toContain("<p>Content erased by Purge.</p>");
+  expect(
+    render({ ...row, event: { ...erased, attempted_kind: null } }),
+  ).toContain("<strong>Change attempted</strong>");
+  expect(
+    render({
+      ...row,
+      event: { ...erased, original_kind: "TaskCreated", attempted_kind: null },
+    }),
+  ).toContain("<strong>Created</strong>");
+});
+
+it("shows relative time and exposes the absolute local time in the tooltip", () => {
+  const local = new Date(instant).toLocaleString(undefined, {
+    dateStyle: "full",
+    timeStyle: "long",
+  });
+  const html = render(edited, at + 3_600_000);
+  expect(html).toContain('data-seq="2"');
+  expect(html).toContain(
+    `<time dateTime="2026-11-21T09:19:48Z" title="${local}">1 hour ago</time>`,
+  );
+  expect(render(edited, at + 59_999)).toContain(">Just now</time>");
+  expect(render(edited, at - 60_000)).toContain(">in 1 minute</time>");
+});

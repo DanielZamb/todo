@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { randomBytes } from "node:crypto";
 import { writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
 import { join } from "node:path";
@@ -19,7 +20,7 @@ const database = process.env.TODO_DB;
 const scratchHome = process.env.HOME;
 assert.ok(database && scratchHome && process.env.TODO_PORT === "0");
 await writeFile(database, "controlled database identity", { flag: "wx" });
-const controlledToken = crypto.randomUUID();
+const controlledToken = `tok_${randomBytes(32).toString("hex")}`;
 await writeFile(
   join(scratchHome, "auth-input.json"),
   JSON.stringify({ token: controlledToken }),
@@ -57,10 +58,29 @@ const workProfile = { ...work, name: "Shared" };
 const homeProfile = { ...home, name: "Shared" };
 const homePath = `/profiles/${home.id}`;
 const draftPath = `${homePath}/tasks/draft`;
+const otherPath = `${homePath}/tasks/other/history`;
+const otherHistory = {
+  seq: 24,
+  actor: "scratch-author",
+  profile: home.id,
+  from_version: 1,
+  to_version: null,
+  outcome: "rejected",
+  reason: "A controlled refusal",
+  event: {
+    kind: "TaskAttemptRejected",
+    entity_version: 1,
+    occurred_at: "2026-11-21T12:00:00Z",
+    attempted_kind: "TaskEdited",
+    task_id: "other",
+    violations: [],
+  },
+};
 let hiddenWork = false;
 let anyHome = false;
 let dropDirectory = false;
 let holdHistory = false;
+let failOtherHistory = true;
 let advertisedPort: number;
 let aWork: ReturnType<typeof openFeed> | undefined;
 let releaseHome: (() => void) | undefined;
@@ -165,7 +185,12 @@ function withPeer(name: "A" | "B") {
             full({
               profile: homeProfile,
               cursor: `${name}-home`,
-              tasks: [task("draft", home.id, { title })],
+              tasks: [
+                task("draft", home.id, { title }),
+                ...(name === "B"
+                  ? [task("other", home.id, { title: "Controlled other Task" })]
+                  : []),
+              ],
               generation: "G",
               seq: 11,
             }),
@@ -240,9 +265,24 @@ function withPeer(name: "A" | "B") {
           );
           releaseHistory = () => {
             counts.lateHistoryAttempt++;
-            resolve(encode([]));
+            resolve(
+              encode([
+                {
+                  ...otherHistory,
+                  seq: 23,
+                  event: { ...otherHistory.event, task_id: "draft" },
+                },
+              ]),
+            );
           };
         });
+      }
+      if (path === otherPath && name === "B") {
+        if (failOtherHistory) {
+          failOtherHistory = false;
+          return new Response(null, { status: 503 });
+        }
+        return encode([otherHistory]);
       }
       return notFound();
     },
