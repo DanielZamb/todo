@@ -1,0 +1,29 @@
+# P2 early HTTP 413
+
+Task `1c713029-c363-4bf2-95c8-792d62660fc7`, Version 1. Ledger row `http.request-body.limit`.
+
+`admitRequest` checks Host, Origin, browser fetch site and media, then compares a decimal `Content-Length` with the 28 MiB limit from `body.ts`. A greater length takes the empty application 413 path before access to the Web Request body. The existing response middleware supplies `X-Todo-Contract-Major: 1`. Equality, chunked input and input without a declared length continue through the bounded reader before query and payload checks. The reader counts bytes and copies accepted chunks into owned blocks. Bun's separate 29 MiB backstop still returns an empty native 413 without the application header for a declaration above its cap. [Admission](../../apps/server/src/http/admission.ts) · [Body reader](../../apps/server/src/http/body.ts) · [M2-7 transport](M2-7.md)
+
+## Packaged HTTP evidence
+
+A Node HTTP caller ran the normal compiled server with its packaged SQLite Engine 3.54.1 in a fresh scratch home on port 0. The baseline was `dbbb736b6a62c2c499c95fa75656a20e17bd301d`, tree `0ffcb896bf85e51753a6fe19f2c584910355f82d`. The branch fast-forwarded to main `66684b8b208472c6b0579b22a336ea28fb4f15fc` before the fix. Frozen offline install, baseline normal compile, and all five isolation controls exited 0. The historical candidate 15 headers-only probe returned an empty 413. [M5-3 boundary evidence](M5-3.md#shared-behavior-and-follow-up), manifest `98b61dffc352112222dadaadbea60fdbfda1e9534e202fddf100b5cb624430d2`.
+
+| Request | Baseline | Fixed |
+| --- | --- | --- |
+| Fixed 29,360,129 declared, zero bytes sent | No response within 1.2 s | Empty 413, major 1 |
+| Fixed 29,360,128 bytes | Payload 400, major 1 | Payload 400, major 1 |
+| Fixed 29,360,129 declared, with body | Full upload, empty 413, major 1 | Two-byte prefix, empty 413, major 1 |
+| Chunked 29,360,128 bytes | Payload 400, major 1 | Payload 400, major 1 |
+| Chunked 29,360,129 bytes | Empty 413, major 1 | Empty 413, major 1 |
+| Fixed 30,408,705 declared, zero bytes sent | Empty native 413, no major | Empty native 413, no major |
+| Oversize with invalid Host, Origin, or media | 403, 403, or 415, all major 1 | 403, 403, or 415, all major 1 |
+
+The baseline and fixed Node checks exited 0. The packaged suite plus the admission and bounded-reader tests exited 0, 10 tests passed. The admission test observed zero pulls for a refused declaration. With the guard removed, the admission assertion failed at 400 versus 413 and the compiled caller's literal public response assertion failed at no status or major versus 413 and major 1. The associated packaged test timed out waiting for a response. All three mutant checks exited 1. The mutant digest is `7f8f5b8b8a181f37b169b5ba3b02af65a689962fac6273781b96c3d1fbec8a52`.
+
+Two caller corrections took one round each. A long scratch socket path prevented the first baseline startup. The corrected caller used a short scratch database path. The first fixed caller attempted the full 29,360,129-byte upload and hit `EPIPE` as the connection closed. That caller exited 1 and the server exited 0. The fixed-length +1 proof uses a known prefix and the chunked +1 proof sends all bytes. Every stock and mutant server that reached HTTP readiness shut down with exit 0. The cumulative census found all owned ports and process groups closed.
+
+Local receipts are in `.scratch/p2-early-413/`. `http-baseline-rerun.log`, `http-staged.log`, and `http-staged-rerun.log` capture the comparisons and the sender error. `mutant.log` captures the red assertions. `check-final-staged.log`, `gate-committed.log`, and `http-committed.log` bind the final staged and clean-clone gates and packaged rerun to the tree and build identities.
+
+The author traced the normal adapter and found one application body limit and one transport backstop, with no domain rule in admission. Completion, caller usability, form, and all four abstraction criteria pass in the author's HTTP run. The caller can abandon the upload on 413 and retry with an admitted length. Domain files, Spans, budget rows and CLI friction entries added were all zero.
+
+**Proof levels.** Capture and logic are shown. Author hands-on use is shown by the compiled HTTP caller. PLATFORM's independent caller and non-author integration gate are separate receipts.
