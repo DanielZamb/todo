@@ -1,27 +1,24 @@
 import {
+  legacySeriesPrefix,
   type ProfileId,
   Series,
-  SeriesId,
+  seriesIdForTask,
   type Task,
   TaskId,
 } from "@todo/domain";
+import type { SeriesChange } from "@todo/domain/history";
 import { Schema } from "effect";
 import type { ReadLease, WriteLease } from "../sqlite/transactions.ts";
-import type { SeriesChange } from "./series-facts.ts";
 import { materializeTasks, readVisibleTask } from "./tasks.ts";
 
 const decodeRow = Schema.decodeUnknownSync(
   Schema.Struct({ payload: Schema.fromJsonString(Series) }),
   { onExcessProperty: "error" },
 );
-const seriesId = Schema.decodeUnknownSync(SeriesId);
 const taskId = Schema.decodeUnknownSync(TaskId);
-const legacyPrefix = "legacy-series:";
 
 export function seriesForTask(reader: ReadLease, task: Task): Series | null {
-  const id =
-    task.occurrence?.series_id ??
-    (task.legacy_series_detached ? null : seriesId(legacyPrefix + task.id));
+  const id = seriesIdForTask(task);
   if (id === null) return null;
   const [row] = reader.all(
     "SELECT payload FROM series WHERE id = ? AND profile_id = ?",
@@ -50,8 +47,8 @@ export function legacySeriesOrigin(
   reader: ReadLease,
   { id, profile_id }: Series,
 ) {
-  const legacyId = id.startsWith(legacyPrefix)
-    ? id.slice(legacyPrefix.length)
+  const legacyId = id.startsWith(legacySeriesPrefix)
+    ? id.slice(legacySeriesPrefix.length)
     : "";
   if (legacyId.length === 0) return null;
   const task = readVisibleTask(reader, profile_id, taskId(legacyId));

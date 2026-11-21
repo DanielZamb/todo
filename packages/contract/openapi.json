@@ -22026,6 +22026,133 @@
                                   "lightest_first"
                                 ],
                                 "additionalProperties": false
+                              },
+                              "series": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    },
+                                    "recurrence": {
+                                      "type": "object",
+                                      "properties": {
+                                        "dtstart": {
+                                          "anyOf": [
+                                            {
+                                              "type": "object",
+                                              "properties": {
+                                                "kind": {
+                                                  "type": "string",
+                                                  "enum": [
+                                                    "instant"
+                                                  ]
+                                                },
+                                                "utc": {
+                                                  "type": "string"
+                                                },
+                                                "time_zone": {
+                                                  "type": "string"
+                                                }
+                                              },
+                                              "required": [
+                                                "kind",
+                                                "utc",
+                                                "time_zone"
+                                              ],
+                                              "additionalProperties": false
+                                            },
+                                            {
+                                              "type": "object",
+                                              "properties": {
+                                                "kind": {
+                                                  "type": "string",
+                                                  "enum": [
+                                                    "date"
+                                                  ]
+                                                },
+                                                "date": {
+                                                  "type": "string"
+                                                }
+                                              },
+                                              "required": [
+                                                "kind",
+                                                "date"
+                                              ],
+                                              "additionalProperties": false
+                                            }
+                                          ]
+                                        },
+                                        "rrule": {
+                                          "type": "string",
+                                          "minLength": 1
+                                        },
+                                        "exdate": {
+                                          "type": "array",
+                                          "items": {
+                                            "anyOf": [
+                                              {
+                                                "type": "object",
+                                                "properties": {
+                                                  "kind": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                      "instant"
+                                                    ]
+                                                  },
+                                                  "utc": {
+                                                    "type": "string"
+                                                  },
+                                                  "time_zone": {
+                                                    "type": "string"
+                                                  }
+                                                },
+                                                "required": [
+                                                  "kind",
+                                                  "utc",
+                                                  "time_zone"
+                                                ],
+                                                "additionalProperties": false
+                                              },
+                                              {
+                                                "type": "object",
+                                                "properties": {
+                                                  "kind": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                      "date"
+                                                    ]
+                                                  },
+                                                  "date": {
+                                                    "type": "string"
+                                                  }
+                                                },
+                                                "required": [
+                                                  "kind",
+                                                  "date"
+                                                ],
+                                                "additionalProperties": false
+                                              }
+                                            ]
+                                          }
+                                        }
+                                      },
+                                      "required": [
+                                        "dtstart",
+                                        "rrule",
+                                        "exdate"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "recurrence"
+                                  ],
+                                  "additionalProperties": false
+                                }
                               }
                             },
                             "required": [
@@ -23056,6 +23183,150 @@
                                   "views",
                                   "dependency_order",
                                   "lightest_first"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "series": {
+                                "type": "object",
+                                "properties": {
+                                  "upserted": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": {
+                                          "type": "string",
+                                          "minLength": 1
+                                        },
+                                        "recurrence": {
+                                          "type": "object",
+                                          "properties": {
+                                            "dtstart": {
+                                              "anyOf": [
+                                                {
+                                                  "type": "object",
+                                                  "properties": {
+                                                    "kind": {
+                                                      "type": "string",
+                                                      "enum": [
+                                                        "instant"
+                                                      ]
+                                                    },
+                                                    "utc": {
+                                                      "type": "string"
+                                                    },
+                                                    "time_zone": {
+                                                      "type": "string"
+                                                    }
+                                                  },
+                                                  "required": [
+                                                    "kind",
+                                                    "utc",
+                                                    "time_zone"
+                                                  ],
+                                                  "additionalProperties": false
+                                                },
+                                                {
+                                                  "type": "object",
+                                                  "properties": {
+                                                    "kind": {
+                                                      "type": "string",
+                                                      "enum": [
+                                                        "date"
+                                                      ]
+                                                    },
+                                                    "date": {
+                                                      "type": "string"
+                                                    }
+                                                  },
+                                                  "required": [
+                                                    "kind",
+                                                    "date"
+                                                  ],
+                                                  "additionalProperties": false
+                                                }
+                                              ]
+                                            },
+                                            "rrule": {
+                                              "type": "string",
+                                              "minLength": 1
+                                            },
+                                            "exdate": {
+                                              "type": "array",
+                                              "items": {
+                                                "anyOf": [
+                                                  {
+                                                    "type": "object",
+                                                    "properties": {
+                                                      "kind": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                          "instant"
+                                                        ]
+                                                      },
+                                                      "utc": {
+                                                        "type": "string"
+                                                      },
+                                                      "time_zone": {
+                                                        "type": "string"
+                                                      }
+                                                    },
+                                                    "required": [
+                                                      "kind",
+                                                      "utc",
+                                                      "time_zone"
+                                                    ],
+                                                    "additionalProperties": false
+                                                  },
+                                                  {
+                                                    "type": "object",
+                                                    "properties": {
+                                                      "kind": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                          "date"
+                                                        ]
+                                                      },
+                                                      "date": {
+                                                        "type": "string"
+                                                      }
+                                                    },
+                                                    "required": [
+                                                      "kind",
+                                                      "date"
+                                                    ],
+                                                    "additionalProperties": false
+                                                  }
+                                                ]
+                                              }
+                                            }
+                                          },
+                                          "required": [
+                                            "dtstart",
+                                            "rrule",
+                                            "exdate"
+                                          ],
+                                          "additionalProperties": false
+                                        }
+                                      },
+                                      "required": [
+                                        "id",
+                                        "recurrence"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  },
+                                  "removed": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "upserted",
+                                  "removed"
                                 ],
                                 "additionalProperties": false
                               }

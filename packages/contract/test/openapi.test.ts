@@ -118,20 +118,30 @@ const operations = Object.entries(document.paths).flatMap(([path, methods]) =>
 
 it("pins the published OpenAPI bytes and contract ID", () => {
   const generated = `${JSON.stringify(OpenApi.fromApi(TodoApi), null, 2)}\n`;
-  expect(Buffer.byteLength(generated)).toBe(1_531_780);
+  expect(Buffer.byteLength(generated)).toBe(1_547_049);
   expect(createHash("sha256").update(generated).digest("hex")).toBe(
-    "b5102f92ed54d1cd2e584a9594f7bc030845d548d4ef626b3176f7d8d7255629",
+    "47c9ac662d657dfc201fb610bb8ecc7bdbcafbccbb98d83141a15fbe2d354259",
   );
   expect(CONTRACT_ID).toBe(
-    "00c94193cb982b1c48d6baeaec6fea530753ea4a1dce6a823f52ce9f5c59d1f7",
+    "b07d2671685c591a39de1eb5a3a5a6570202e371f0431fdccb2c901c55ddfa17",
   );
 });
 
-it("preserves the definitions of the 28 preceding operations and their shared components", () => {
-  const {
-    "/profiles/{profile}/tasks/{task}/recurrence": _setRecurrence,
-    ...paths
-  } = document.paths;
+it("preserves all previous operation and shared schema definitions except the two optional Series leaves", () => {
+  const { paths } = structuredClone(document);
+  const branches =
+    paths["/profiles/{profile}/patches"].get.responses["200"].content[
+      "text/event-stream"
+    ].schema.anyOf;
+  for (const index of [0, 1]) {
+    const branch = branches[index];
+    if (!branch || !("contentSchema" in branch.properties.data))
+      throw new Error("Expected a JSON data envelope");
+    const { properties, required } = branch.properties.data.contentSchema;
+    expect(properties).toHaveProperty("series");
+    expect(required).not.toContain("series");
+    Reflect.deleteProperty(properties, "series");
+  }
   const sorted = (record: Record<string, unknown>) =>
     Object.entries(record).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
   const definitions = JSON.stringify([
@@ -139,7 +149,7 @@ it("preserves the definitions of the 28 preceding operations and their shared co
     sorted(document.components.schemas),
   ]);
   expect(createHash("sha256").update(definitions).digest("hex")).toBe(
-    "303a268d7f0c04fa43831200b320fb378f80a687e0490b0f3e69cf089e9228d9",
+    "e91db69b758f2020b07dd73693c06e876719c595c6368b592457febe925c5e98",
   );
 });
 

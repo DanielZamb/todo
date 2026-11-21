@@ -3,6 +3,7 @@ import type { OpLogEntry } from "@todo/domain/history";
 import type { ProfileFacts } from "../projection/derive.ts";
 import { edgeKey } from "../projection/edge-key.ts";
 import { eventFacts, type ReplayEvent } from "./event-facts.ts";
+import { replaySeries } from "./series.ts";
 
 type Applied = {
   readonly kind: "applied";
@@ -89,6 +90,7 @@ function applyFacts(facts: ProfileFacts, event: ReplayEvent): ProfileFacts {
     dependencies: [...edges.values()],
     projects: definitions(facts.projects, changes.projects),
     tags: definitions(facts.tags, changes.tags),
+    series: replaySeries(facts.series, profile, event),
   };
 }
 

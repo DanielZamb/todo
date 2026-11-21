@@ -9,6 +9,7 @@ import {
   type TaskWriteCommand,
   type TaskWriteResult,
 } from "@todo/domain";
+import { seriesChanges } from "@todo/domain/history";
 import { Schema } from "effect";
 import type { AuthorityOptions, AuthRefusal } from "../authority/model.ts";
 import { hasProfileId } from "../authority/profiles.ts";
@@ -19,7 +20,6 @@ import {
 } from "../authority/task-write.ts";
 import { projectDependency } from "../projection/dependencies.ts";
 import { projectSeries } from "../projection/series.ts";
-import { seriesChanges } from "../projection/series-facts.ts";
 import { projectDefinitions } from "../projection/task-definitions.ts";
 import {
   insertTask,

@@ -14,7 +14,7 @@ import type { CoveredCut, ReplayCoverage } from "./coverage.ts";
 import type { createCursorCodec } from "./cursor.ts";
 import { patchFrame, resumeComment } from "./wire.ts";
 
-const viewSchema = 1;
+const viewSchema = 2;
 
 export type PatchFeed = {
   readonly codec: ReturnType<typeof createCursorCodec>;

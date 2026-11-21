@@ -86,6 +86,19 @@ export function generatedHistory(seed: number) {
     });
   }
   const id = TaskId.make("F");
+  for (const count of [3, 5]) {
+    mix.push({
+      kind: "SetRecurrence",
+      id,
+      expectedVersion: advance(id),
+      changes: {},
+      recurrence: {
+        dtstart: { kind: "date", date: CalendarDate.make("2026-11-21") },
+        rrule: `FREQ=DAILY;COUNT=${count}`,
+        exdate: [],
+      },
+    });
+  }
   mix.push({ kind: "DeleteTask", id, expectedVersion: advance(id) });
   return [...create, ...mix];
 }
