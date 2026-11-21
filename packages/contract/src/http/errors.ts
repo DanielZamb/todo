@@ -1,5 +1,5 @@
 import { ProfileId, Task } from "@todo/domain";
-import { Schema } from "effect";
+import { Schema, Struct } from "effect";
 import { DependencyError } from "../task/dependencies.ts";
 import { exitStatusFields } from "./exit-status.ts";
 
@@ -51,6 +51,16 @@ export class Conflict extends Schema.TaggedError<Conflict>()(
   { latest: Schema.NullOr(Task), ...exitStatusFields(4) },
   { httpApiStatus: 409 },
 ) {}
+export const CreateConflict = Schema.Struct({
+  ...Conflict.fields,
+  latest: Schema.Null,
+}).annotate({ httpApiStatus: 409, identifier: "CreateConflict" });
+
+export const TaskConflict = Schema.Struct({
+  ...Conflict.fields,
+  latest: Task,
+}).annotate({ httpApiStatus: 409, identifier: "TaskConflict" });
+
 export class InvalidTask extends Schema.TaggedError<InvalidTask>()(
   "InvalidTask",
   {
@@ -60,6 +70,9 @@ export class InvalidTask extends Schema.TaggedError<InvalidTask>()(
   },
   { httpApiStatus: 422 },
 ) {}
+export const InvalidTaskInput = Schema.Struct(
+  Struct.omit(InvalidTask.fields, ["details"]),
+).annotate({ httpApiStatus: 422, identifier: "InvalidTaskInput" });
 // Sign-in refused without checking the passphrase: locked after 10 wrong
 // passphrases in a row (locked_until says when it reopens), or busy.
 export class TooManySignIns extends Schema.TaggedError<TooManySignIns>()(
@@ -92,3 +105,9 @@ export const FilterUsageError = Schema.Struct({
   code: Schema.Literal("invalid_args"),
   message: Schema.String,
 }).annotate({ httpApiStatus: 400, identifier: "FilterUsageError" });
+
+export const QueryRejected = Schema.Struct({
+  generated_at: Schema.String,
+  code: Schema.Literals(["invalid_args", "invalid_query"]),
+  message: Schema.String,
+}).annotate({ httpApiStatus: 400, identifier: "QueryRejected" });

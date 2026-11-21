@@ -1,6 +1,11 @@
+import document from "@todo/contract/openapi.json" with { type: "text" };
+import { Schema } from "effect";
 import { makeFixture, makeStreamFixture } from "./router.ts";
 
-const fixture = makeFixture();
+const documentBytes = new TextEncoder().encode(
+  Schema.decodeUnknownSync(Schema.String)(document),
+);
+const fixture = makeFixture(undefined, documentBytes);
 const stream = makeStreamFixture();
 const server = Bun.serve({
   hostname: "127.0.0.1",

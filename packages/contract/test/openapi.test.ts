@@ -1,7 +1,13 @@
 import { it } from "@effect/vitest";
 import document from "@todo/contract/openapi.json";
 import { expect } from "vitest";
+import {
+  describeErrorResponse,
+  type ErrorResponse,
+  errorBodies,
+} from "./error-bodies.ts";
 import { makeFixture } from "./fixture/router.ts";
+import { expectPublishedDocument } from "./wire-cases.ts";
 
 const operationInventory = {
   "GET /health": ["system.health", "200,400"],
@@ -60,6 +66,30 @@ it("publishes the reviewed Methods, operation IDs and per-operation statuses", (
   ).toEqual(operationInventory);
 });
 
+it("publishes only the reachable error body alternatives and paths per operation", () => {
+  expect(
+    operations.map(({ operation }) => operation.operationId).sort(),
+  ).toEqual(Object.keys(errorBodies).sort());
+  for (const { operation } of operations) {
+    const declared: Readonly<Record<string, ErrorResponse>> =
+      operation.responses;
+    const expected = errorBodies[operation.operationId];
+    expect(
+      Object.keys(declared).filter((status) => /^[45]/.test(status)),
+      operation.operationId,
+    ).toEqual(Object.keys(expected ?? {}));
+    for (const [status, paths] of Object.entries(expected ?? {})) {
+      const response = declared[status];
+      if (response === undefined)
+        throw new Error(`Missing ${operation.operationId} ${status}`);
+      expect(
+        describeErrorResponse(response),
+        `${operation.operationId} ${status}`,
+      ).toEqual([...paths].sort());
+    }
+  }
+});
+
 it("advertises bearer and the major header on every declared response", () => {
   expect(document.info.version).toBe("1.0.0");
   expect(document.components.securitySchemes.bearer).toEqual({
@@ -88,12 +118,7 @@ it("advertises bearer and the major header on every declared response", () => {
 it("matches actual registered routes to the served document in both directions", async () => {
   const fixture = makeFixture();
   try {
-    const response = await fixture.handler(
-      new Request("http://fixture.test/openapi.json"),
-    );
-    expect(response.status).toBe(200);
-    expect(response.headers.get("X-Todo-Contract-Major")).toBe("1");
-    expect(await response.json()).toEqual(document);
+    await expectPublishedDocument(fixture.handler, "http://fixture.test");
     expect(
       fixture.registered.filter((key) => key === "GET /openapi.json"),
     ).toHaveLength(1);

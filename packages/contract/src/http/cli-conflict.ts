@@ -1,6 +1,8 @@
 import type { Conflict } from "./errors.ts";
 
-export const describeTaskConflict = (conflict: Conflict) => ({
+export const describeTaskConflict = (
+  conflict: Pick<Conflict, "latest" | "exit_code" | "exit_meaning">,
+) => ({
   code: "occ_conflict" as const,
   exit_code: conflict.exit_code,
   exit_meaning: conflict.exit_meaning,

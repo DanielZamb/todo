@@ -4,7 +4,7 @@ import {
   BearerCredential,
   CONTRACT_ID,
   CONTRACT_MAJOR,
-  Conflict,
+  CreateConflict,
   Forbidden,
   InternalError,
   InvalidTask,
@@ -12,13 +12,18 @@ import {
   ProfileNotFound,
   RequestDecoding,
   SearchTooBroadResponse,
+  TaskConflict,
   TodoApi,
   TooManySignIns,
   Unauthorized,
   ValidationHistory,
 } from "@todo/contract";
 import { Effect, Layer, Redacted, Schema } from "effect";
-import { HttpApiBuilder, HttpApiMiddleware } from "effect/http-api";
+import {
+  HttpApiBuilder,
+  type HttpApiError,
+  HttpApiMiddleware,
+} from "effect/http-api";
 import { history, instant, newTask, session, task, token } from "./data.ts";
 
 const missingProfile = Schema.decodeUnknownSync(ProfileNotFound)({
@@ -58,16 +63,20 @@ const auth = Layer.succeed(
   }),
 );
 
+const invalidRequest = (error: HttpApiError.HttpApiSchemaError) =>
+  Effect.fail(
+    new BadRequest({
+      message: `Invalid request ${error.kind.toLowerCase()}; check the endpoint schema and retry.`,
+    }),
+  );
 const decoding = HttpApiMiddleware.layerSchemaErrorTransform(
   RequestDecoding,
-  (error) =>
-    Effect.fail(
-      new BadRequest({
-        message: `Invalid request ${error.kind.toLowerCase()}; check the endpoint schema and retry.`,
-      }),
-    ),
+  invalidRequest,
 );
-const validation = Layer.succeed(ValidationHistory, (effect) => effect);
+const validation = HttpApiMiddleware.layerSchemaErrorTransform(
+  ValidationHistory,
+  invalidRequest,
+);
 
 const owner = Effect.flatMap(BearerCredential, (credential) =>
   credential === "fixture-session"
@@ -152,14 +161,12 @@ export const fixtureHandlers = (fingerprint: string = CONTRACT_ID) =>
             params.profile,
             Effect.gen(function* () {
               if (payload.title === "Allocated Task id collision")
-                return yield* new Conflict({ latest: null });
+                return yield* Effect.fail(
+                  CreateConflict.make({ latest: null }),
+                );
               if (payload.external_id === "already-taken") {
                 return yield* new InvalidTask({
-                  message: "External id already exists",
-                  details: {
-                    external_id: payload.external_id,
-                    profile_id: params.profile,
-                  },
+                  message: "external_id_conflict",
                 });
               }
               return { ...newTask, title: payload.title };
@@ -169,22 +176,24 @@ export const fixtureHandlers = (fingerprint: string = CONTRACT_ID) =>
         .handle("edit", ({ params, payload }) =>
           withProfile(
             params.profile,
-            params.task === "unreadable"
-              ? Effect.fail(new Conflict({ latest: null }))
-              : payload.from_version !== 2
-                ? Effect.fail(new Conflict({ latest: task }))
-                : Effect.succeed({
-                    ...task,
-                    title: payload.changes.title ?? task.title,
-                    version: payload.from_version,
-                  }),
+            Effect.gen(function* () {
+              if (params.task !== "task-1")
+                return yield* new NotFound({ message: "Task not found" });
+              if (payload.from_version !== 2)
+                return yield* Effect.fail(TaskConflict.make({ latest: task }));
+              return {
+                ...task,
+                title: payload.changes.title ?? task.title,
+                version: payload.from_version,
+              };
+            }),
           ),
         )
         .handle("transition", ({ params, payload }) =>
           withProfile(
             params.profile,
             payload.from_version !== 2
-              ? Effect.fail(new Conflict({ latest: task }))
+              ? Effect.fail(TaskConflict.make({ latest: task }))
               : Effect.succeed({
                   ...task,
                   version: payload.from_version,
@@ -196,7 +205,7 @@ export const fixtureHandlers = (fingerprint: string = CONTRACT_ID) =>
           withProfile(
             params.profile,
             query.from_version !== 2
-              ? Effect.fail(new Conflict({ latest: task }))
+              ? Effect.fail(TaskConflict.make({ latest: task }))
               : Effect.succeed({
                   ...task,
                   version: query.from_version,

@@ -32,72 +32,75 @@ const errorFields = {
   message: Schema.NonEmptyString,
   ...exitStatusFields(2),
 };
-export const dependencyErrorMembers = <
+export const dependencyErrorVariants = <
   S extends Schema.Constraint,
   A extends Schema.Constraint,
 >(
   task: S,
   advice: A,
-) =>
-  [
-    Schema.Struct({
-      ...errorFields,
-      code: Schema.Literal("dependency_cycle"),
-      details: Schema.Struct({
-        dependent_id: TaskId,
-        blocker_id: TaskId,
-        path: Schema.Array(TaskId).check(Schema.isMinLength(2)),
-      }),
+) => ({
+  cycle: Schema.Struct({
+    ...errorFields,
+    code: Schema.Literal("dependency_cycle"),
+    details: Schema.Struct({
+      dependent_id: TaskId,
+      blocker_id: TaskId,
+      path: Schema.Array(TaskId).check(Schema.isMinLength(2)),
     }),
-    Schema.Struct({
-      ...errorFields,
-      code: Schema.Literal("too_many_dependencies"),
-      message: advice,
-      details: Schema.Struct({
-        dependent_id: TaskId,
-        count: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
-        limit: Schema.Literal(13),
-      }),
+  }),
+  tooMany: Schema.Struct({
+    ...errorFields,
+    code: Schema.Literal("too_many_dependencies"),
+    message: advice,
+    details: Schema.Struct({
+      dependent_id: TaskId,
+      count: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
+      limit: Schema.Literal(13),
     }),
-    Schema.Struct({
-      ...errorFields,
-      code: Schema.Literal("blocked"),
-      details: Schema.Struct({
-        task_id: TaskId,
-        blockers: Schema.Array(task).check(Schema.isMinLength(1)),
-      }),
+  }),
+  blocked: Schema.Struct({
+    ...errorFields,
+    code: Schema.Literal("blocked"),
+    details: Schema.Struct({
+      task_id: TaskId,
+      blockers: Schema.Array(task).check(Schema.isMinLength(1)),
     }),
-    Schema.Struct({
-      ...errorFields,
-      code: Schema.Literal("blocks_done_task"),
-      details: Schema.Struct({
-        task_id: TaskId,
-        done_dependents: Schema.Array(task).check(Schema.isMinLength(1)),
-        follow_up_depends_on: TaskId,
-      }),
+  }),
+  blocksDoneTask: Schema.Struct({
+    ...errorFields,
+    code: Schema.Literal("blocks_done_task"),
+    details: Schema.Struct({
+      task_id: TaskId,
+      done_dependents: Schema.Array(task).check(Schema.isMinLength(1)),
+      follow_up_depends_on: TaskId,
     }),
-    Schema.Struct({
-      ...errorFields,
-      code: Schema.Literal("has_dependencies"),
-      details: Schema.Struct({
-        task_id: TaskId,
-        dependencies: Schema.Array(Edge),
-        flag: Schema.Literal("--with-dependencies"),
-      }),
+  }),
+  hasDependencies: Schema.Struct({
+    ...errorFields,
+    code: Schema.Literal("has_dependencies"),
+    details: Schema.Struct({
+      task_id: TaskId,
+      dependencies: Schema.Array(Edge),
+      flag: Schema.Literal("--with-dependencies"),
     }),
-    Schema.Struct({
-      ...errorFields,
-      code: Schema.Literal("dependency_profile_mismatch"),
-      details: Schema.Struct({
-        dependent_id: TaskId,
-        blocker_id: TaskId,
-        profile_id: ProfileId,
-      }),
+  }),
+  profileMismatch: Schema.Struct({
+    ...errorFields,
+    code: Schema.Literal("dependency_profile_mismatch"),
+    details: Schema.Struct({
+      dependent_id: TaskId,
+      blocker_id: TaskId,
+      profile_id: ProfileId,
     }),
-  ] as const;
+  }),
+});
 
+export const taskDependencyErrors = dependencyErrorVariants(
+  Task,
+  DependencyAdvice,
+);
 export const DependencyError = Schema.Union(
-  dependencyErrorMembers(Task, DependencyAdvice),
+  Object.values(taskDependencyErrors),
 );
 export const DependencyWarning = Schema.Union([
   Schema.Struct({

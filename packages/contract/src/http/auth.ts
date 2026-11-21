@@ -9,34 +9,36 @@ import {
 import {
   Forbidden,
   InternalError,
+  QueryRejected,
   TooManySignIns,
   Unauthorized,
 } from "./errors.ts";
-import { Authorization } from "./middleware.ts";
+import { Authorization, RequestDecoding } from "./middleware.ts";
 export const SignIn = HttpApiGroup.make("signIn").add(
   HttpApiEndpoint.post("signIn", "/auth/sessions", {
     payload: Passphrase,
     success: IssuedCredential,
-    error: [Unauthorized, TooManySignIns, InternalError],
-  }),
+    error: [QueryRejected, Unauthorized, TooManySignIns, InternalError],
+  }).middleware(RequestDecoding),
 );
+const ownerErrors = [QueryRejected, Forbidden, InternalError];
 export const Credentials = HttpApiGroup.make("credentials")
   .add(
     HttpApiEndpoint.delete("signOut", "/auth/session", {
-      error: [Forbidden, InternalError],
+      error: ownerErrors,
     }),
     HttpApiEndpoint.post("issueToken", "/auth/tokens", {
       payload: TokenOptions,
       success: IssuedCredential,
-      error: [Forbidden, InternalError],
-    }),
+      error: ownerErrors,
+    }).middleware(RequestDecoding),
     HttpApiEndpoint.get("listTokens", "/auth/tokens", {
       success: Schema.Array(CredentialInfo),
-      error: [Forbidden, InternalError],
+      error: ownerErrors,
     }),
     HttpApiEndpoint.delete("revokeToken", "/auth/tokens/:name", {
       params: { name: Schema.NonEmptyString },
-      error: [Forbidden, InternalError],
-    }),
+      error: ownerErrors,
+    }).middleware(RequestDecoding),
   )
   .middleware(Authorization);

@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import {
   OperationEvent,
   ReadyEvent,
@@ -5,7 +6,6 @@ import {
   TodoApi,
   withContractMajor,
 } from "@todo/contract";
-import document from "@todo/contract/openapi.json";
 import { Context, Effect, Layer, Schema, Stream } from "effect";
 import {
   HttpEffect,
@@ -23,7 +23,12 @@ import {
 import { committed } from "./data.ts";
 import { fixtureHandlers } from "./handlers.ts";
 
-export function makeFixture(fingerprint?: string) {
+export function makeFixture(
+  fingerprint?: string,
+  documentBytes: Uint8Array = readFileSync(
+    new URL("../../openapi.json", import.meta.url),
+  ),
+) {
   const registered: string[] = [];
   const recordingRouter = Layer.effect(HttpRouter.HttpRouter)(
     Effect.map(HttpRouter.make, (router) => ({
@@ -50,7 +55,13 @@ export function makeFixture(fingerprint?: string) {
     })),
   );
   const publishedDocument = HttpRouter.use((router) =>
-    router.add("GET", "/openapi.json", HttpServerResponse.jsonUnsafe(document)),
+    router.add(
+      "GET",
+      "/openapi.json",
+      HttpServerResponse.uint8Array(documentBytes, {
+        contentType: "application/json",
+      }),
+    ),
   );
   const routes = Layer.merge(
     HttpApiBuilder.layer(TodoApi).pipe(

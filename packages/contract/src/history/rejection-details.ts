@@ -1,7 +1,7 @@
 import { Effect, Schema } from "effect";
 import {
   DependencyAdvice,
-  dependencyErrorMembers,
+  dependencyErrorVariants,
 } from "../task/dependencies.ts";
 import { HistoricalTask } from "./task-snapshot.ts";
 
@@ -15,16 +15,17 @@ const historicalAdvice = Schema.Union([
 ]);
 
 const StoredDependencyError = Schema.Union(
-  dependencyErrorMembers(HistoricalTask, historicalAdvice).map((member) =>
-    Schema.Struct({
-      ...member.fields,
-      exit_code: Schema.Literal(2).pipe(
-        Schema.withDecodingDefaultKey(Effect.succeed(2)),
-      ),
-      exit_meaning: Schema.Literal("validation or usage").pipe(
-        Schema.withDecodingDefaultKey(Effect.succeed("validation or usage")),
-      ),
-    }),
+  Object.values(dependencyErrorVariants(HistoricalTask, historicalAdvice)).map(
+    (member) =>
+      Schema.Struct({
+        ...member.fields,
+        exit_code: Schema.Literal(2).pipe(
+          Schema.withDecodingDefaultKey(Effect.succeed(2)),
+        ),
+        exit_meaning: Schema.Literal("validation or usage").pipe(
+          Schema.withDecodingDefaultKey(Effect.succeed("validation or usage")),
+        ),
+      }),
   ),
 ).annotate({ identifier: "StoredDependencyError" });
 

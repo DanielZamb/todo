@@ -195,7 +195,7 @@ export async function expectAuthAndErrors(fetch: Transport, origin: string) {
       {
         _tag: "InvalidTask",
         exit_code: 2,
-        details: { external_id: "already-taken", profile_id: "work" },
+        message: "external_id_conflict",
       },
     ],
   ] as const;
@@ -244,17 +244,6 @@ export async function expectAuthAndErrors(fetch: Transport, origin: string) {
       request(origin, taskPath, "PATCH", bearer, staleEdit),
       edited,
       "stale Version; retry with --expected-version 2",
-    ],
-    [
-      request(
-        origin,
-        "/profiles/work/tasks/unreadable",
-        "PATCH",
-        bearer,
-        staleEdit,
-      ),
-      null,
-      readVersion,
     ],
     [
       request(origin, "/profiles/work/tasks", "POST", bearer, {
@@ -320,7 +309,14 @@ export async function expectPublishedDocument(
   const response = await fetch(request(origin, "/openapi.json", "GET", ""));
   expect(response.status).toBe(200);
   expect(response.headers.get("X-Todo-Contract-Major")).toBe("1");
-  expect(await response.json()).toEqual(document);
+  expect(response.headers.get("content-type")).toContain("application/json");
+  const actual = Buffer.from(await response.arrayBuffer());
+  const expected = readFileSync(new URL("../openapi.json", import.meta.url));
+  expect(JSON.parse(actual.toString("utf8"))).toEqual(document);
+  expect(
+    actual.equals(expected),
+    "OpenAPI response equals committed bytes",
+  ).toBe(true);
 }
 
 export async function expectSseOpening(fetch: Transport, origin: string) {
@@ -371,3 +367,5 @@ export function generatedClientEdit(origin: string, fetch: Transport) {
     ),
   );
 }
+
+import { readFileSync } from "node:fs";

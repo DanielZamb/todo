@@ -62,11 +62,11 @@
             }
           },
           "400": {
-            "description": "BadRequest",
+            "description": "QueryRejected",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/BadRequestEncoded"
+                  "$ref": "#/components/schemas/QueryRejected"
                 }
               }
             },
@@ -206,11 +206,18 @@
             }
           },
           "400": {
-            "description": "BadRequest",
+            "description": "QueryRejected | BadRequest",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/BadRequestEncoded"
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/QueryRejected"
+                    },
+                    {
+                      "$ref": "#/components/schemas/BadRequestEncoded"
+                    }
+                  ]
                 }
               }
             },
@@ -336,11 +343,11 @@
             }
           },
           "400": {
-            "description": "BadRequest",
+            "description": "QueryRejected",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/BadRequestEncoded"
+                  "$ref": "#/components/schemas/QueryRejected"
                 }
               }
             },
@@ -544,11 +551,18 @@
             }
           },
           "400": {
-            "description": "BadRequest",
+            "description": "QueryRejected | BadRequest",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/BadRequestEncoded"
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/QueryRejected"
+                    },
+                    {
+                      "$ref": "#/components/schemas/BadRequestEncoded"
+                    }
+                  ]
                 }
               }
             },
@@ -782,11 +796,11 @@
             }
           },
           "400": {
-            "description": "BadRequest",
+            "description": "QueryRejected",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/BadRequestEncoded"
+                  "$ref": "#/components/schemas/QueryRejected"
                 }
               }
             },
@@ -901,11 +915,18 @@
             }
           },
           "400": {
-            "description": "BadRequest",
+            "description": "QueryRejected | BadRequest",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/BadRequestEncoded"
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/QueryRejected"
+                    },
+                    {
+                      "$ref": "#/components/schemas/BadRequestEncoded"
+                    }
+                  ]
                 }
               }
             },
@@ -1185,11 +1206,14 @@
             }
           },
           "400": {
-            "description": "FilterUsageError | BadRequest",
+            "description": "QueryRejected | FilterUsageError | BadRequest",
             "content": {
               "application/json": {
                 "schema": {
                   "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/QueryRejected"
+                    },
                     {
                       "$ref": "#/components/schemas/FilterUsageError"
                     },
@@ -1424,11 +1448,18 @@
             }
           },
           "400": {
-            "description": "BadRequest",
+            "description": "QueryRejected | BadRequest",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/BadRequestEncoded"
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/QueryRejected"
+                    },
+                    {
+                      "$ref": "#/components/schemas/BadRequestEncoded"
+                    }
+                  ]
                 }
               }
             },
@@ -1538,11 +1569,11 @@
             }
           },
           "409": {
-            "description": "Conflict",
+            "description": "CreateConflict",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ConflictEncoded"
+                  "$ref": "#/components/schemas/CreateConflict"
                 }
               }
             },
@@ -1558,16 +1589,141 @@
             }
           },
           "422": {
-            "description": "InvalidTask | DependencyError",
+            "description": "InvalidTaskInput",
             "content": {
               "application/json": {
                 "schema": {
                   "anyOf": [
                     {
-                      "$ref": "#/components/schemas/InvalidTaskEncoded"
+                      "$ref": "#/components/schemas/InvalidTaskInput"
                     },
                     {
-                      "$ref": "#/components/schemas/DependencyError"
+                      "type": "object",
+                      "properties": {
+                        "generated_at": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "exit_code": {
+                          "type": "number",
+                          "enum": [
+                            2
+                          ]
+                        },
+                        "exit_meaning": {
+                          "type": "string",
+                          "enum": [
+                            "validation or usage"
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "dependency_cycle"
+                          ]
+                        },
+                        "details": {
+                          "type": "object",
+                          "properties": {
+                            "dependent_id": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "blocker_id": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "path": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "minItems": 2
+                            }
+                          },
+                          "required": [
+                            "dependent_id",
+                            "blocker_id",
+                            "path"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "generated_at",
+                        "message",
+                        "exit_code",
+                        "exit_meaning",
+                        "code",
+                        "details"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "generated_at": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "exit_code": {
+                          "type": "number",
+                          "enum": [
+                            2
+                          ]
+                        },
+                        "exit_meaning": {
+                          "type": "string",
+                          "enum": [
+                            "validation or usage"
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "dependency_profile_mismatch"
+                          ]
+                        },
+                        "details": {
+                          "type": "object",
+                          "properties": {
+                            "dependent_id": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "blocker_id": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "profile_id": {
+                              "type": "string",
+                              "minLength": 1
+                            }
+                          },
+                          "required": [
+                            "dependent_id",
+                            "blocker_id",
+                            "profile_id"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "generated_at",
+                        "message",
+                        "exit_code",
+                        "exit_meaning",
+                        "code",
+                        "details"
+                      ],
+                      "additionalProperties": false
                     }
                   ]
                 }
@@ -1984,11 +2140,18 @@
             }
           },
           "400": {
-            "description": "BadRequest",
+            "description": "QueryRejected | BadRequest",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/BadRequestEncoded"
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/QueryRejected"
+                    },
+                    {
+                      "$ref": "#/components/schemas/BadRequestEncoded"
+                    }
+                  ]
                 }
               }
             },
@@ -2178,11 +2341,18 @@
             }
           },
           "400": {
-            "description": "BadRequest",
+            "description": "QueryRejected | BadRequest",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/BadRequestEncoded"
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/QueryRejected"
+                    },
+                    {
+                      "$ref": "#/components/schemas/BadRequestEncoded"
+                    }
+                  ]
                 }
               }
             },
@@ -2299,11 +2469,11 @@
             }
           },
           "409": {
-            "description": "Conflict",
+            "description": "TaskConflict",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ConflictEncoded"
+                  "$ref": "#/components/schemas/TaskConflict"
                 }
               }
             },
@@ -2319,18 +2489,11 @@
             }
           },
           "422": {
-            "description": "InvalidTask | DependencyError",
+            "description": "InvalidTaskInput",
             "content": {
               "application/json": {
                 "schema": {
-                  "anyOf": [
-                    {
-                      "$ref": "#/components/schemas/InvalidTaskEncoded"
-                    },
-                    {
-                      "$ref": "#/components/schemas/DependencyError"
-                    }
-                  ]
+                  "$ref": "#/components/schemas/InvalidTaskInput"
                 }
               }
             },
@@ -2688,11 +2851,18 @@
             }
           },
           "400": {
-            "description": "BadRequest",
+            "description": "QueryRejected | BadRequest",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/BadRequestEncoded"
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/QueryRejected"
+                    },
+                    {
+                      "$ref": "#/components/schemas/BadRequestEncoded"
+                    }
+                  ]
                 }
               }
             },
@@ -2809,11 +2979,11 @@
             }
           },
           "409": {
-            "description": "Conflict",
+            "description": "TaskConflict",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ConflictEncoded"
+                  "$ref": "#/components/schemas/TaskConflict"
                 }
               }
             },
@@ -2829,16 +2999,99 @@
             }
           },
           "422": {
-            "description": "InvalidTask | DependencyError",
+            "description": "InvalidTaskInput",
             "content": {
               "application/json": {
                 "schema": {
                   "anyOf": [
                     {
-                      "$ref": "#/components/schemas/InvalidTaskEncoded"
+                      "$ref": "#/components/schemas/InvalidTaskInput"
                     },
                     {
-                      "$ref": "#/components/schemas/DependencyError"
+                      "type": "object",
+                      "properties": {
+                        "generated_at": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "exit_code": {
+                          "type": "number",
+                          "enum": [
+                            2
+                          ]
+                        },
+                        "exit_meaning": {
+                          "type": "string",
+                          "enum": [
+                            "validation or usage"
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "has_dependencies"
+                          ]
+                        },
+                        "details": {
+                          "type": "object",
+                          "properties": {
+                            "task_id": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "dependencies": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "profile_id": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "dependent_id": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "blocker_id": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  }
+                                },
+                                "required": [
+                                  "profile_id",
+                                  "dependent_id",
+                                  "blocker_id"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "flag": {
+                              "type": "string",
+                              "enum": [
+                                "--with-dependencies"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "task_id",
+                            "dependencies",
+                            "flag"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "generated_at",
+                        "message",
+                        "exit_code",
+                        "exit_meaning",
+                        "code",
+                        "details"
+                      ],
+                      "additionalProperties": false
                     }
                   ]
                 }
@@ -2932,11 +3185,18 @@
             }
           },
           "400": {
-            "description": "BadRequest",
+            "description": "QueryRejected | BadRequest",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/BadRequestEncoded"
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/QueryRejected"
+                    },
+                    {
+                      "$ref": "#/components/schemas/BadRequestEncoded"
+                    }
+                  ]
                 }
               }
             },
@@ -3053,11 +3313,11 @@
             }
           },
           "409": {
-            "description": "Conflict",
+            "description": "TaskConflict",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ConflictEncoded"
+                  "$ref": "#/components/schemas/TaskConflict"
                 }
               }
             },
@@ -3073,16 +3333,812 @@
             }
           },
           "422": {
-            "description": "InvalidTask | DependencyError",
+            "description": "InvalidTaskInput",
             "content": {
               "application/json": {
                 "schema": {
                   "anyOf": [
                     {
-                      "$ref": "#/components/schemas/InvalidTaskEncoded"
+                      "$ref": "#/components/schemas/InvalidTaskInput"
                     },
                     {
-                      "$ref": "#/components/schemas/DependencyError"
+                      "type": "object",
+                      "properties": {
+                        "generated_at": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "exit_code": {
+                          "type": "number",
+                          "enum": [
+                            2
+                          ]
+                        },
+                        "exit_meaning": {
+                          "type": "string",
+                          "enum": [
+                            "validation or usage"
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "blocked"
+                          ]
+                        },
+                        "details": {
+                          "type": "object",
+                          "properties": {
+                            "task_id": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "blockers": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "title": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "description": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "project_id": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "minLength": 1
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "priority": {
+                                    "type": "string",
+                                    "enum": [
+                                      "P1",
+                                      "P2",
+                                      "P3",
+                                      "P4"
+                                    ]
+                                  },
+                                  "scheduled_at": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "kind": {
+                                            "type": "string",
+                                            "enum": [
+                                              "instant"
+                                            ]
+                                          },
+                                          "utc": {
+                                            "type": "string"
+                                          },
+                                          "time_zone": {
+                                            "type": "string"
+                                          }
+                                        },
+                                        "required": [
+                                          "kind",
+                                          "utc",
+                                          "time_zone"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "kind": {
+                                            "type": "string",
+                                            "enum": [
+                                              "date"
+                                            ]
+                                          },
+                                          "date": {
+                                            "type": "string"
+                                          }
+                                        },
+                                        "required": [
+                                          "kind",
+                                          "date"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "due_at": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "kind": {
+                                            "type": "string",
+                                            "enum": [
+                                              "instant"
+                                            ]
+                                          },
+                                          "utc": {
+                                            "type": "string"
+                                          },
+                                          "time_zone": {
+                                            "type": "string"
+                                          }
+                                        },
+                                        "required": [
+                                          "kind",
+                                          "utc",
+                                          "time_zone"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "kind": {
+                                            "type": "string",
+                                            "enum": [
+                                              "date"
+                                            ]
+                                          },
+                                          "date": {
+                                            "type": "string"
+                                          }
+                                        },
+                                        "required": [
+                                          "kind",
+                                          "date"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "energy": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 5
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "estimate_min": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer",
+                                        "maximum": 9007199254740991,
+                                        "exclusiveMinimum": 0
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "source": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "tags": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    }
+                                  },
+                                  "attachments": {
+                                    "type": "array",
+                                    "items": {
+                                      "$ref": "#/components/schemas/Attachment"
+                                    }
+                                  },
+                                  "external_id": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "minLength": 1
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "id": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "profile_id": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "version": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "status": {
+                                    "type": "string",
+                                    "enum": [
+                                      "open",
+                                      "done",
+                                      "cancelled",
+                                      "snoozed"
+                                    ]
+                                  },
+                                  "occurrence": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "id": {
+                                            "type": "string",
+                                            "minLength": 1
+                                          },
+                                          "series_id": {
+                                            "type": "string",
+                                            "minLength": 1
+                                          },
+                                          "date": {
+                                            "type": "string"
+                                          },
+                                          "time": {
+                                            "anyOf": [
+                                              {
+                                                "type": "object",
+                                                "properties": {
+                                                  "kind": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                      "instant"
+                                                    ]
+                                                  },
+                                                  "utc": {
+                                                    "type": "string"
+                                                  },
+                                                  "time_zone": {
+                                                    "type": "string"
+                                                  }
+                                                },
+                                                "required": [
+                                                  "kind",
+                                                  "utc",
+                                                  "time_zone"
+                                                ],
+                                                "additionalProperties": false
+                                              },
+                                              {
+                                                "type": "object",
+                                                "properties": {
+                                                  "kind": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                      "date"
+                                                    ]
+                                                  },
+                                                  "date": {
+                                                    "type": "string"
+                                                  }
+                                                },
+                                                "required": [
+                                                  "kind",
+                                                  "date"
+                                                ],
+                                                "additionalProperties": false
+                                              }
+                                            ]
+                                          }
+                                        },
+                                        "required": [
+                                          "id",
+                                          "series_id",
+                                          "date"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "legacy_series_detached": {
+                                    "type": "boolean",
+                                    "enum": [
+                                      true
+                                    ]
+                                  },
+                                  "created_at": {
+                                    "type": "string"
+                                  },
+                                  "updated_at": {
+                                    "type": "string"
+                                  },
+                                  "completed_at": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "deleted_at": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "title",
+                                  "description",
+                                  "project_id",
+                                  "priority",
+                                  "scheduled_at",
+                                  "due_at",
+                                  "energy",
+                                  "estimate_min",
+                                  "source",
+                                  "tags",
+                                  "id",
+                                  "profile_id",
+                                  "version",
+                                  "status",
+                                  "occurrence",
+                                  "created_at",
+                                  "updated_at",
+                                  "completed_at",
+                                  "deleted_at"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "minItems": 1
+                            }
+                          },
+                          "required": [
+                            "task_id",
+                            "blockers"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "generated_at",
+                        "message",
+                        "exit_code",
+                        "exit_meaning",
+                        "code",
+                        "details"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "generated_at": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "exit_code": {
+                          "type": "number",
+                          "enum": [
+                            2
+                          ]
+                        },
+                        "exit_meaning": {
+                          "type": "string",
+                          "enum": [
+                            "validation or usage"
+                          ]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "blocks_done_task"
+                          ]
+                        },
+                        "details": {
+                          "type": "object",
+                          "properties": {
+                            "task_id": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "done_dependents": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "title": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "description": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "project_id": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "minLength": 1
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "priority": {
+                                    "type": "string",
+                                    "enum": [
+                                      "P1",
+                                      "P2",
+                                      "P3",
+                                      "P4"
+                                    ]
+                                  },
+                                  "scheduled_at": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "kind": {
+                                            "type": "string",
+                                            "enum": [
+                                              "instant"
+                                            ]
+                                          },
+                                          "utc": {
+                                            "type": "string"
+                                          },
+                                          "time_zone": {
+                                            "type": "string"
+                                          }
+                                        },
+                                        "required": [
+                                          "kind",
+                                          "utc",
+                                          "time_zone"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "kind": {
+                                            "type": "string",
+                                            "enum": [
+                                              "date"
+                                            ]
+                                          },
+                                          "date": {
+                                            "type": "string"
+                                          }
+                                        },
+                                        "required": [
+                                          "kind",
+                                          "date"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "due_at": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "kind": {
+                                            "type": "string",
+                                            "enum": [
+                                              "instant"
+                                            ]
+                                          },
+                                          "utc": {
+                                            "type": "string"
+                                          },
+                                          "time_zone": {
+                                            "type": "string"
+                                          }
+                                        },
+                                        "required": [
+                                          "kind",
+                                          "utc",
+                                          "time_zone"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "kind": {
+                                            "type": "string",
+                                            "enum": [
+                                              "date"
+                                            ]
+                                          },
+                                          "date": {
+                                            "type": "string"
+                                          }
+                                        },
+                                        "required": [
+                                          "kind",
+                                          "date"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "energy": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 5
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "estimate_min": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer",
+                                        "maximum": 9007199254740991,
+                                        "exclusiveMinimum": 0
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "source": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "tags": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    }
+                                  },
+                                  "attachments": {
+                                    "type": "array",
+                                    "items": {
+                                      "$ref": "#/components/schemas/Attachment"
+                                    }
+                                  },
+                                  "external_id": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "minLength": 1
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "id": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "profile_id": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "version": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "status": {
+                                    "type": "string",
+                                    "enum": [
+                                      "open",
+                                      "done",
+                                      "cancelled",
+                                      "snoozed"
+                                    ]
+                                  },
+                                  "occurrence": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "id": {
+                                            "type": "string",
+                                            "minLength": 1
+                                          },
+                                          "series_id": {
+                                            "type": "string",
+                                            "minLength": 1
+                                          },
+                                          "date": {
+                                            "type": "string"
+                                          },
+                                          "time": {
+                                            "anyOf": [
+                                              {
+                                                "type": "object",
+                                                "properties": {
+                                                  "kind": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                      "instant"
+                                                    ]
+                                                  },
+                                                  "utc": {
+                                                    "type": "string"
+                                                  },
+                                                  "time_zone": {
+                                                    "type": "string"
+                                                  }
+                                                },
+                                                "required": [
+                                                  "kind",
+                                                  "utc",
+                                                  "time_zone"
+                                                ],
+                                                "additionalProperties": false
+                                              },
+                                              {
+                                                "type": "object",
+                                                "properties": {
+                                                  "kind": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                      "date"
+                                                    ]
+                                                  },
+                                                  "date": {
+                                                    "type": "string"
+                                                  }
+                                                },
+                                                "required": [
+                                                  "kind",
+                                                  "date"
+                                                ],
+                                                "additionalProperties": false
+                                              }
+                                            ]
+                                          }
+                                        },
+                                        "required": [
+                                          "id",
+                                          "series_id",
+                                          "date"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "legacy_series_detached": {
+                                    "type": "boolean",
+                                    "enum": [
+                                      true
+                                    ]
+                                  },
+                                  "created_at": {
+                                    "type": "string"
+                                  },
+                                  "updated_at": {
+                                    "type": "string"
+                                  },
+                                  "completed_at": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "deleted_at": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "title",
+                                  "description",
+                                  "project_id",
+                                  "priority",
+                                  "scheduled_at",
+                                  "due_at",
+                                  "energy",
+                                  "estimate_min",
+                                  "source",
+                                  "tags",
+                                  "id",
+                                  "profile_id",
+                                  "version",
+                                  "status",
+                                  "occurrence",
+                                  "created_at",
+                                  "updated_at",
+                                  "completed_at",
+                                  "deleted_at"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "minItems": 1
+                            },
+                            "follow_up_depends_on": {
+                              "type": "string",
+                              "minLength": 1
+                            }
+                          },
+                          "required": [
+                            "task_id",
+                            "done_dependents",
+                            "follow_up_depends_on"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "generated_at",
+                        "message",
+                        "exit_code",
+                        "exit_meaning",
+                        "code",
+                        "details"
+                      ],
+                      "additionalProperties": false
                     }
                   ]
                 }
@@ -3208,11 +4264,18 @@
             }
           },
           "400": {
-            "description": "BadRequest",
+            "description": "QueryRejected | BadRequest",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/BadRequestEncoded"
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/QueryRejected"
+                    },
+                    {
+                      "$ref": "#/components/schemas/BadRequestEncoded"
+                    }
+                  ]
                 }
               }
             },
@@ -3347,39 +4410,6 @@
   },
   "components": {
     "schemas": {
-      "BadRequestEncoded": {
-        "type": "object",
-        "properties": {
-          "_tag": {
-            "type": "string",
-            "enum": [
-              "BadRequest"
-            ]
-          },
-          "message": {
-            "type": "string"
-          },
-          "exit_code": {
-            "type": "number",
-            "enum": [
-              2
-            ]
-          },
-          "exit_meaning": {
-            "type": "string",
-            "enum": [
-              "validation or usage"
-            ]
-          }
-        },
-        "required": [
-          "_tag",
-          "message",
-          "exit_code",
-          "exit_meaning"
-        ],
-        "additionalProperties": false
-      },
       "UnauthorizedEncoded": {
         "type": "object",
         "properties": {
@@ -3476,6 +4506,63 @@
           "message",
           "exit_code",
           "exit_meaning"
+        ],
+        "additionalProperties": false
+      },
+      "BadRequestEncoded": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": [
+              "BadRequest"
+            ]
+          },
+          "message": {
+            "type": "string"
+          },
+          "exit_code": {
+            "type": "number",
+            "enum": [
+              2
+            ]
+          },
+          "exit_meaning": {
+            "type": "string",
+            "enum": [
+              "validation or usage"
+            ]
+          }
+        },
+        "required": [
+          "_tag",
+          "message",
+          "exit_code",
+          "exit_meaning"
+        ],
+        "additionalProperties": false
+      },
+      "QueryRejected": {
+        "type": "object",
+        "properties": {
+          "generated_at": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string",
+            "enum": [
+              "invalid_args",
+              "invalid_query"
+            ]
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "generated_at",
+          "code",
+          "message"
         ],
         "additionalProperties": false
       },
@@ -12100,7 +13187,7 @@
           }
         ]
       },
-      "ConflictEncoded": {
+      "TaskConflict": {
         "type": "object",
         "properties": {
           "_tag": {
@@ -12110,351 +13197,344 @@
             ]
           },
           "latest": {
-            "anyOf": [
-              {
-                "type": "object",
-                "properties": {
-                  "title": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "project_id": {
+                "anyOf": [
+                  {
                     "type": "string",
                     "minLength": 1
                   },
-                  "description": {
-                    "anyOf": [
-                      {
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "priority": {
+                "type": "string",
+                "enum": [
+                  "P1",
+                  "P2",
+                  "P3",
+                  "P4"
+                ]
+              },
+              "scheduled_at": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "instant"
+                        ]
+                      },
+                      "utc": {
                         "type": "string"
                       },
-                      {
-                        "type": "null"
+                      "time_zone": {
+                        "type": "string"
                       }
-                    ]
+                    },
+                    "required": [
+                      "kind",
+                      "utc",
+                      "time_zone"
+                    ],
+                    "additionalProperties": false
                   },
-                  "project_id": {
-                    "anyOf": [
-                      {
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
                         "type": "string",
-                        "minLength": 1
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  },
-                  "priority": {
-                    "type": "string",
-                    "enum": [
-                      "P1",
-                      "P2",
-                      "P3",
-                      "P4"
-                    ]
-                  },
-                  "scheduled_at": {
-                    "anyOf": [
-                      {
-                        "type": "object",
-                        "properties": {
-                          "kind": {
-                            "type": "string",
-                            "enum": [
-                              "instant"
-                            ]
-                          },
-                          "utc": {
-                            "type": "string"
-                          },
-                          "time_zone": {
-                            "type": "string"
-                          }
-                        },
-                        "required": [
-                          "kind",
-                          "utc",
-                          "time_zone"
-                        ],
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "kind": {
-                            "type": "string",
-                            "enum": [
-                              "date"
-                            ]
-                          },
-                          "date": {
-                            "type": "string"
-                          }
-                        },
-                        "required": [
-                          "kind",
+                        "enum": [
                           "date"
-                        ],
-                        "additionalProperties": false
+                        ]
                       },
-                      {
-                        "type": "null"
+                      "date": {
+                        "type": "string"
                       }
-                    ]
+                    },
+                    "required": [
+                      "kind",
+                      "date"
+                    ],
+                    "additionalProperties": false
                   },
-                  "due_at": {
-                    "anyOf": [
-                      {
-                        "type": "object",
-                        "properties": {
-                          "kind": {
-                            "type": "string",
-                            "enum": [
-                              "instant"
-                            ]
-                          },
-                          "utc": {
-                            "type": "string"
-                          },
-                          "time_zone": {
-                            "type": "string"
-                          }
-                        },
-                        "required": [
-                          "kind",
-                          "utc",
-                          "time_zone"
-                        ],
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "kind": {
-                            "type": "string",
-                            "enum": [
-                              "date"
-                            ]
-                          },
-                          "date": {
-                            "type": "string"
-                          }
-                        },
-                        "required": [
-                          "kind",
-                          "date"
-                        ],
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  },
-                  "energy": {
-                    "anyOf": [
-                      {
-                        "type": "integer",
-                        "minimum": 1,
-                        "maximum": 5
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  },
-                  "estimate_min": {
-                    "anyOf": [
-                      {
-                        "type": "integer",
-                        "maximum": 9007199254740991,
-                        "exclusiveMinimum": 0
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  },
-                  "source": {
-                    "type": "string",
-                    "minLength": 1
-                  },
-                  "tags": {
-                    "type": "array",
-                    "items": {
-                      "type": "string",
-                      "minLength": 1
-                    }
-                  },
-                  "attachments": {
-                    "type": "array",
-                    "items": {
-                      "$ref": "#/components/schemas/Attachment"
-                    }
-                  },
-                  "external_id": {
-                    "anyOf": [
-                      {
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "due_at": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
                         "type": "string",
-                        "minLength": 1
+                        "enum": [
+                          "instant"
+                        ]
                       },
-                      {
-                        "type": "null"
+                      "utc": {
+                        "type": "string"
+                      },
+                      "time_zone": {
+                        "type": "string"
                       }
-                    ]
+                    },
+                    "required": [
+                      "kind",
+                      "utc",
+                      "time_zone"
+                    ],
+                    "additionalProperties": false
                   },
-                  "id": {
-                    "type": "string",
-                    "minLength": 1
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "date"
+                        ]
+                      },
+                      "date": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "date"
+                    ],
+                    "additionalProperties": false
                   },
-                  "profile_id": {
-                    "type": "string",
-                    "minLength": 1
-                  },
-                  "version": {
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "energy": {
+                "anyOf": [
+                  {
                     "type": "integer",
                     "minimum": 1,
-                    "maximum": 9007199254740991
+                    "maximum": 5
                   },
-                  "status": {
-                    "type": "string",
-                    "enum": [
-                      "open",
-                      "done",
-                      "cancelled",
-                      "snoozed"
-                    ]
-                  },
-                  "occurrence": {
-                    "anyOf": [
-                      {
-                        "type": "object",
-                        "properties": {
-                          "id": {
-                            "type": "string",
-                            "minLength": 1
-                          },
-                          "series_id": {
-                            "type": "string",
-                            "minLength": 1
-                          },
-                          "date": {
-                            "type": "string"
-                          },
-                          "time": {
-                            "anyOf": [
-                              {
-                                "type": "object",
-                                "properties": {
-                                  "kind": {
-                                    "type": "string",
-                                    "enum": [
-                                      "instant"
-                                    ]
-                                  },
-                                  "utc": {
-                                    "type": "string"
-                                  },
-                                  "time_zone": {
-                                    "type": "string"
-                                  }
-                                },
-                                "required": [
-                                  "kind",
-                                  "utc",
-                                  "time_zone"
-                                ],
-                                "additionalProperties": false
-                              },
-                              {
-                                "type": "object",
-                                "properties": {
-                                  "kind": {
-                                    "type": "string",
-                                    "enum": [
-                                      "date"
-                                    ]
-                                  },
-                                  "date": {
-                                    "type": "string"
-                                  }
-                                },
-                                "required": [
-                                  "kind",
-                                  "date"
-                                ],
-                                "additionalProperties": false
-                              }
-                            ]
-                          }
-                        },
-                        "required": [
-                          "id",
-                          "series_id",
-                          "date"
-                        ],
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  },
-                  "legacy_series_detached": {
-                    "type": "boolean",
-                    "enum": [
-                      true
-                    ]
-                  },
-                  "created_at": {
-                    "type": "string"
-                  },
-                  "updated_at": {
-                    "type": "string"
-                  },
-                  "completed_at": {
-                    "anyOf": [
-                      {
-                        "type": "string"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  },
-                  "deleted_at": {
-                    "anyOf": [
-                      {
-                        "type": "string"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
+                  {
+                    "type": "null"
                   }
-                },
-                "required": [
-                  "title",
-                  "description",
-                  "project_id",
-                  "priority",
-                  "scheduled_at",
-                  "due_at",
-                  "energy",
-                  "estimate_min",
-                  "source",
-                  "tags",
-                  "id",
-                  "profile_id",
-                  "version",
-                  "status",
-                  "occurrence",
-                  "created_at",
-                  "updated_at",
-                  "completed_at",
-                  "deleted_at"
-                ],
-                "additionalProperties": false
+                ]
               },
-              {
-                "type": "null"
+              "estimate_min": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "maximum": 9007199254740991,
+                    "exclusiveMinimum": 0
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "source": {
+                "type": "string",
+                "minLength": 1
+              },
+              "tags": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "attachments": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Attachment"
+                }
+              },
+              "external_id": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "profile_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "version": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "open",
+                  "done",
+                  "cancelled",
+                  "snoozed"
+                ]
+              },
+              "occurrence": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "series_id": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "date": {
+                        "type": "string"
+                      },
+                      "time": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "instant"
+                                ]
+                              },
+                              "utc": {
+                                "type": "string"
+                              },
+                              "time_zone": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "utc",
+                              "time_zone"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "date"
+                                ]
+                              },
+                              "date": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "date"
+                            ],
+                            "additionalProperties": false
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "series_id",
+                      "date"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "legacy_series_detached": {
+                "type": "boolean",
+                "enum": [
+                  true
+                ]
+              },
+              "created_at": {
+                "type": "string"
+              },
+              "updated_at": {
+                "type": "string"
+              },
+              "completed_at": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "deleted_at": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               }
-            ]
+            },
+            "required": [
+              "title",
+              "description",
+              "project_id",
+              "priority",
+              "scheduled_at",
+              "due_at",
+              "energy",
+              "estimate_min",
+              "source",
+              "tags",
+              "id",
+              "profile_id",
+              "version",
+              "status",
+              "occurrence",
+              "created_at",
+              "updated_at",
+              "completed_at",
+              "deleted_at"
+            ],
+            "additionalProperties": false
           },
           "exit_code": {
             "type": "number",
@@ -12477,1089 +13557,7 @@
         ],
         "additionalProperties": false
       },
-      "DependencyError": {
-        "anyOf": [
-          {
-            "type": "object",
-            "properties": {
-              "generated_at": {
-                "type": "string"
-              },
-              "message": {
-                "type": "string",
-                "minLength": 1
-              },
-              "exit_code": {
-                "type": "number",
-                "enum": [
-                  2
-                ]
-              },
-              "exit_meaning": {
-                "type": "string",
-                "enum": [
-                  "validation or usage"
-                ]
-              },
-              "code": {
-                "type": "string",
-                "enum": [
-                  "dependency_cycle"
-                ]
-              },
-              "details": {
-                "type": "object",
-                "properties": {
-                  "dependent_id": {
-                    "type": "string",
-                    "minLength": 1
-                  },
-                  "blocker_id": {
-                    "type": "string",
-                    "minLength": 1
-                  },
-                  "path": {
-                    "type": "array",
-                    "items": {
-                      "type": "string",
-                      "minLength": 1
-                    },
-                    "minItems": 2
-                  }
-                },
-                "required": [
-                  "dependent_id",
-                  "blocker_id",
-                  "path"
-                ],
-                "additionalProperties": false
-              }
-            },
-            "required": [
-              "generated_at",
-              "message",
-              "exit_code",
-              "exit_meaning",
-              "code",
-              "details"
-            ],
-            "additionalProperties": false
-          },
-          {
-            "type": "object",
-            "properties": {
-              "generated_at": {
-                "type": "string"
-              },
-              "message": {
-                "type": "string",
-                "pattern": "^This Task depends on [0-9]+ Tasks[.] That's a lot for one Task[.] It might be a whole Project, or it might be clearer to add a few intermediate Tasks that each depend on part of this work[.]$"
-              },
-              "exit_code": {
-                "type": "number",
-                "enum": [
-                  2
-                ]
-              },
-              "exit_meaning": {
-                "type": "string",
-                "enum": [
-                  "validation or usage"
-                ]
-              },
-              "code": {
-                "type": "string",
-                "enum": [
-                  "too_many_dependencies"
-                ]
-              },
-              "details": {
-                "type": "object",
-                "properties": {
-                  "dependent_id": {
-                    "type": "string",
-                    "minLength": 1
-                  },
-                  "count": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "maximum": 9007199254740991
-                  },
-                  "limit": {
-                    "type": "number",
-                    "enum": [
-                      13
-                    ]
-                  }
-                },
-                "required": [
-                  "dependent_id",
-                  "count",
-                  "limit"
-                ],
-                "additionalProperties": false
-              }
-            },
-            "required": [
-              "generated_at",
-              "message",
-              "exit_code",
-              "exit_meaning",
-              "code",
-              "details"
-            ],
-            "additionalProperties": false
-          },
-          {
-            "type": "object",
-            "properties": {
-              "generated_at": {
-                "type": "string"
-              },
-              "message": {
-                "type": "string",
-                "minLength": 1
-              },
-              "exit_code": {
-                "type": "number",
-                "enum": [
-                  2
-                ]
-              },
-              "exit_meaning": {
-                "type": "string",
-                "enum": [
-                  "validation or usage"
-                ]
-              },
-              "code": {
-                "type": "string",
-                "enum": [
-                  "blocked"
-                ]
-              },
-              "details": {
-                "type": "object",
-                "properties": {
-                  "task_id": {
-                    "type": "string",
-                    "minLength": 1
-                  },
-                  "blockers": {
-                    "type": "array",
-                    "items": {
-                      "type": "object",
-                      "properties": {
-                        "title": {
-                          "type": "string",
-                          "minLength": 1
-                        },
-                        "description": {
-                          "anyOf": [
-                            {
-                              "type": "string"
-                            },
-                            {
-                              "type": "null"
-                            }
-                          ]
-                        },
-                        "project_id": {
-                          "anyOf": [
-                            {
-                              "type": "string",
-                              "minLength": 1
-                            },
-                            {
-                              "type": "null"
-                            }
-                          ]
-                        },
-                        "priority": {
-                          "type": "string",
-                          "enum": [
-                            "P1",
-                            "P2",
-                            "P3",
-                            "P4"
-                          ]
-                        },
-                        "scheduled_at": {
-                          "anyOf": [
-                            {
-                              "type": "object",
-                              "properties": {
-                                "kind": {
-                                  "type": "string",
-                                  "enum": [
-                                    "instant"
-                                  ]
-                                },
-                                "utc": {
-                                  "type": "string"
-                                },
-                                "time_zone": {
-                                  "type": "string"
-                                }
-                              },
-                              "required": [
-                                "kind",
-                                "utc",
-                                "time_zone"
-                              ],
-                              "additionalProperties": false
-                            },
-                            {
-                              "type": "object",
-                              "properties": {
-                                "kind": {
-                                  "type": "string",
-                                  "enum": [
-                                    "date"
-                                  ]
-                                },
-                                "date": {
-                                  "type": "string"
-                                }
-                              },
-                              "required": [
-                                "kind",
-                                "date"
-                              ],
-                              "additionalProperties": false
-                            },
-                            {
-                              "type": "null"
-                            }
-                          ]
-                        },
-                        "due_at": {
-                          "anyOf": [
-                            {
-                              "type": "object",
-                              "properties": {
-                                "kind": {
-                                  "type": "string",
-                                  "enum": [
-                                    "instant"
-                                  ]
-                                },
-                                "utc": {
-                                  "type": "string"
-                                },
-                                "time_zone": {
-                                  "type": "string"
-                                }
-                              },
-                              "required": [
-                                "kind",
-                                "utc",
-                                "time_zone"
-                              ],
-                              "additionalProperties": false
-                            },
-                            {
-                              "type": "object",
-                              "properties": {
-                                "kind": {
-                                  "type": "string",
-                                  "enum": [
-                                    "date"
-                                  ]
-                                },
-                                "date": {
-                                  "type": "string"
-                                }
-                              },
-                              "required": [
-                                "kind",
-                                "date"
-                              ],
-                              "additionalProperties": false
-                            },
-                            {
-                              "type": "null"
-                            }
-                          ]
-                        },
-                        "energy": {
-                          "anyOf": [
-                            {
-                              "type": "integer",
-                              "minimum": 1,
-                              "maximum": 5
-                            },
-                            {
-                              "type": "null"
-                            }
-                          ]
-                        },
-                        "estimate_min": {
-                          "anyOf": [
-                            {
-                              "type": "integer",
-                              "maximum": 9007199254740991,
-                              "exclusiveMinimum": 0
-                            },
-                            {
-                              "type": "null"
-                            }
-                          ]
-                        },
-                        "source": {
-                          "type": "string",
-                          "minLength": 1
-                        },
-                        "tags": {
-                          "type": "array",
-                          "items": {
-                            "type": "string",
-                            "minLength": 1
-                          }
-                        },
-                        "attachments": {
-                          "type": "array",
-                          "items": {
-                            "$ref": "#/components/schemas/Attachment"
-                          }
-                        },
-                        "external_id": {
-                          "anyOf": [
-                            {
-                              "type": "string",
-                              "minLength": 1
-                            },
-                            {
-                              "type": "null"
-                            }
-                          ]
-                        },
-                        "id": {
-                          "type": "string",
-                          "minLength": 1
-                        },
-                        "profile_id": {
-                          "type": "string",
-                          "minLength": 1
-                        },
-                        "version": {
-                          "type": "integer",
-                          "minimum": 1,
-                          "maximum": 9007199254740991
-                        },
-                        "status": {
-                          "type": "string",
-                          "enum": [
-                            "open",
-                            "done",
-                            "cancelled",
-                            "snoozed"
-                          ]
-                        },
-                        "occurrence": {
-                          "anyOf": [
-                            {
-                              "type": "object",
-                              "properties": {
-                                "id": {
-                                  "type": "string",
-                                  "minLength": 1
-                                },
-                                "series_id": {
-                                  "type": "string",
-                                  "minLength": 1
-                                },
-                                "date": {
-                                  "type": "string"
-                                },
-                                "time": {
-                                  "anyOf": [
-                                    {
-                                      "type": "object",
-                                      "properties": {
-                                        "kind": {
-                                          "type": "string",
-                                          "enum": [
-                                            "instant"
-                                          ]
-                                        },
-                                        "utc": {
-                                          "type": "string"
-                                        },
-                                        "time_zone": {
-                                          "type": "string"
-                                        }
-                                      },
-                                      "required": [
-                                        "kind",
-                                        "utc",
-                                        "time_zone"
-                                      ],
-                                      "additionalProperties": false
-                                    },
-                                    {
-                                      "type": "object",
-                                      "properties": {
-                                        "kind": {
-                                          "type": "string",
-                                          "enum": [
-                                            "date"
-                                          ]
-                                        },
-                                        "date": {
-                                          "type": "string"
-                                        }
-                                      },
-                                      "required": [
-                                        "kind",
-                                        "date"
-                                      ],
-                                      "additionalProperties": false
-                                    }
-                                  ]
-                                }
-                              },
-                              "required": [
-                                "id",
-                                "series_id",
-                                "date"
-                              ],
-                              "additionalProperties": false
-                            },
-                            {
-                              "type": "null"
-                            }
-                          ]
-                        },
-                        "legacy_series_detached": {
-                          "type": "boolean",
-                          "enum": [
-                            true
-                          ]
-                        },
-                        "created_at": {
-                          "type": "string"
-                        },
-                        "updated_at": {
-                          "type": "string"
-                        },
-                        "completed_at": {
-                          "anyOf": [
-                            {
-                              "type": "string"
-                            },
-                            {
-                              "type": "null"
-                            }
-                          ]
-                        },
-                        "deleted_at": {
-                          "anyOf": [
-                            {
-                              "type": "string"
-                            },
-                            {
-                              "type": "null"
-                            }
-                          ]
-                        }
-                      },
-                      "required": [
-                        "title",
-                        "description",
-                        "project_id",
-                        "priority",
-                        "scheduled_at",
-                        "due_at",
-                        "energy",
-                        "estimate_min",
-                        "source",
-                        "tags",
-                        "id",
-                        "profile_id",
-                        "version",
-                        "status",
-                        "occurrence",
-                        "created_at",
-                        "updated_at",
-                        "completed_at",
-                        "deleted_at"
-                      ],
-                      "additionalProperties": false
-                    },
-                    "minItems": 1
-                  }
-                },
-                "required": [
-                  "task_id",
-                  "blockers"
-                ],
-                "additionalProperties": false
-              }
-            },
-            "required": [
-              "generated_at",
-              "message",
-              "exit_code",
-              "exit_meaning",
-              "code",
-              "details"
-            ],
-            "additionalProperties": false
-          },
-          {
-            "type": "object",
-            "properties": {
-              "generated_at": {
-                "type": "string"
-              },
-              "message": {
-                "type": "string",
-                "minLength": 1
-              },
-              "exit_code": {
-                "type": "number",
-                "enum": [
-                  2
-                ]
-              },
-              "exit_meaning": {
-                "type": "string",
-                "enum": [
-                  "validation or usage"
-                ]
-              },
-              "code": {
-                "type": "string",
-                "enum": [
-                  "blocks_done_task"
-                ]
-              },
-              "details": {
-                "type": "object",
-                "properties": {
-                  "task_id": {
-                    "type": "string",
-                    "minLength": 1
-                  },
-                  "done_dependents": {
-                    "type": "array",
-                    "items": {
-                      "type": "object",
-                      "properties": {
-                        "title": {
-                          "type": "string",
-                          "minLength": 1
-                        },
-                        "description": {
-                          "anyOf": [
-                            {
-                              "type": "string"
-                            },
-                            {
-                              "type": "null"
-                            }
-                          ]
-                        },
-                        "project_id": {
-                          "anyOf": [
-                            {
-                              "type": "string",
-                              "minLength": 1
-                            },
-                            {
-                              "type": "null"
-                            }
-                          ]
-                        },
-                        "priority": {
-                          "type": "string",
-                          "enum": [
-                            "P1",
-                            "P2",
-                            "P3",
-                            "P4"
-                          ]
-                        },
-                        "scheduled_at": {
-                          "anyOf": [
-                            {
-                              "type": "object",
-                              "properties": {
-                                "kind": {
-                                  "type": "string",
-                                  "enum": [
-                                    "instant"
-                                  ]
-                                },
-                                "utc": {
-                                  "type": "string"
-                                },
-                                "time_zone": {
-                                  "type": "string"
-                                }
-                              },
-                              "required": [
-                                "kind",
-                                "utc",
-                                "time_zone"
-                              ],
-                              "additionalProperties": false
-                            },
-                            {
-                              "type": "object",
-                              "properties": {
-                                "kind": {
-                                  "type": "string",
-                                  "enum": [
-                                    "date"
-                                  ]
-                                },
-                                "date": {
-                                  "type": "string"
-                                }
-                              },
-                              "required": [
-                                "kind",
-                                "date"
-                              ],
-                              "additionalProperties": false
-                            },
-                            {
-                              "type": "null"
-                            }
-                          ]
-                        },
-                        "due_at": {
-                          "anyOf": [
-                            {
-                              "type": "object",
-                              "properties": {
-                                "kind": {
-                                  "type": "string",
-                                  "enum": [
-                                    "instant"
-                                  ]
-                                },
-                                "utc": {
-                                  "type": "string"
-                                },
-                                "time_zone": {
-                                  "type": "string"
-                                }
-                              },
-                              "required": [
-                                "kind",
-                                "utc",
-                                "time_zone"
-                              ],
-                              "additionalProperties": false
-                            },
-                            {
-                              "type": "object",
-                              "properties": {
-                                "kind": {
-                                  "type": "string",
-                                  "enum": [
-                                    "date"
-                                  ]
-                                },
-                                "date": {
-                                  "type": "string"
-                                }
-                              },
-                              "required": [
-                                "kind",
-                                "date"
-                              ],
-                              "additionalProperties": false
-                            },
-                            {
-                              "type": "null"
-                            }
-                          ]
-                        },
-                        "energy": {
-                          "anyOf": [
-                            {
-                              "type": "integer",
-                              "minimum": 1,
-                              "maximum": 5
-                            },
-                            {
-                              "type": "null"
-                            }
-                          ]
-                        },
-                        "estimate_min": {
-                          "anyOf": [
-                            {
-                              "type": "integer",
-                              "maximum": 9007199254740991,
-                              "exclusiveMinimum": 0
-                            },
-                            {
-                              "type": "null"
-                            }
-                          ]
-                        },
-                        "source": {
-                          "type": "string",
-                          "minLength": 1
-                        },
-                        "tags": {
-                          "type": "array",
-                          "items": {
-                            "type": "string",
-                            "minLength": 1
-                          }
-                        },
-                        "attachments": {
-                          "type": "array",
-                          "items": {
-                            "$ref": "#/components/schemas/Attachment"
-                          }
-                        },
-                        "external_id": {
-                          "anyOf": [
-                            {
-                              "type": "string",
-                              "minLength": 1
-                            },
-                            {
-                              "type": "null"
-                            }
-                          ]
-                        },
-                        "id": {
-                          "type": "string",
-                          "minLength": 1
-                        },
-                        "profile_id": {
-                          "type": "string",
-                          "minLength": 1
-                        },
-                        "version": {
-                          "type": "integer",
-                          "minimum": 1,
-                          "maximum": 9007199254740991
-                        },
-                        "status": {
-                          "type": "string",
-                          "enum": [
-                            "open",
-                            "done",
-                            "cancelled",
-                            "snoozed"
-                          ]
-                        },
-                        "occurrence": {
-                          "anyOf": [
-                            {
-                              "type": "object",
-                              "properties": {
-                                "id": {
-                                  "type": "string",
-                                  "minLength": 1
-                                },
-                                "series_id": {
-                                  "type": "string",
-                                  "minLength": 1
-                                },
-                                "date": {
-                                  "type": "string"
-                                },
-                                "time": {
-                                  "anyOf": [
-                                    {
-                                      "type": "object",
-                                      "properties": {
-                                        "kind": {
-                                          "type": "string",
-                                          "enum": [
-                                            "instant"
-                                          ]
-                                        },
-                                        "utc": {
-                                          "type": "string"
-                                        },
-                                        "time_zone": {
-                                          "type": "string"
-                                        }
-                                      },
-                                      "required": [
-                                        "kind",
-                                        "utc",
-                                        "time_zone"
-                                      ],
-                                      "additionalProperties": false
-                                    },
-                                    {
-                                      "type": "object",
-                                      "properties": {
-                                        "kind": {
-                                          "type": "string",
-                                          "enum": [
-                                            "date"
-                                          ]
-                                        },
-                                        "date": {
-                                          "type": "string"
-                                        }
-                                      },
-                                      "required": [
-                                        "kind",
-                                        "date"
-                                      ],
-                                      "additionalProperties": false
-                                    }
-                                  ]
-                                }
-                              },
-                              "required": [
-                                "id",
-                                "series_id",
-                                "date"
-                              ],
-                              "additionalProperties": false
-                            },
-                            {
-                              "type": "null"
-                            }
-                          ]
-                        },
-                        "legacy_series_detached": {
-                          "type": "boolean",
-                          "enum": [
-                            true
-                          ]
-                        },
-                        "created_at": {
-                          "type": "string"
-                        },
-                        "updated_at": {
-                          "type": "string"
-                        },
-                        "completed_at": {
-                          "anyOf": [
-                            {
-                              "type": "string"
-                            },
-                            {
-                              "type": "null"
-                            }
-                          ]
-                        },
-                        "deleted_at": {
-                          "anyOf": [
-                            {
-                              "type": "string"
-                            },
-                            {
-                              "type": "null"
-                            }
-                          ]
-                        }
-                      },
-                      "required": [
-                        "title",
-                        "description",
-                        "project_id",
-                        "priority",
-                        "scheduled_at",
-                        "due_at",
-                        "energy",
-                        "estimate_min",
-                        "source",
-                        "tags",
-                        "id",
-                        "profile_id",
-                        "version",
-                        "status",
-                        "occurrence",
-                        "created_at",
-                        "updated_at",
-                        "completed_at",
-                        "deleted_at"
-                      ],
-                      "additionalProperties": false
-                    },
-                    "minItems": 1
-                  },
-                  "follow_up_depends_on": {
-                    "type": "string",
-                    "minLength": 1
-                  }
-                },
-                "required": [
-                  "task_id",
-                  "done_dependents",
-                  "follow_up_depends_on"
-                ],
-                "additionalProperties": false
-              }
-            },
-            "required": [
-              "generated_at",
-              "message",
-              "exit_code",
-              "exit_meaning",
-              "code",
-              "details"
-            ],
-            "additionalProperties": false
-          },
-          {
-            "type": "object",
-            "properties": {
-              "generated_at": {
-                "type": "string"
-              },
-              "message": {
-                "type": "string",
-                "minLength": 1
-              },
-              "exit_code": {
-                "type": "number",
-                "enum": [
-                  2
-                ]
-              },
-              "exit_meaning": {
-                "type": "string",
-                "enum": [
-                  "validation or usage"
-                ]
-              },
-              "code": {
-                "type": "string",
-                "enum": [
-                  "has_dependencies"
-                ]
-              },
-              "details": {
-                "type": "object",
-                "properties": {
-                  "task_id": {
-                    "type": "string",
-                    "minLength": 1
-                  },
-                  "dependencies": {
-                    "type": "array",
-                    "items": {
-                      "type": "object",
-                      "properties": {
-                        "profile_id": {
-                          "type": "string",
-                          "minLength": 1
-                        },
-                        "dependent_id": {
-                          "type": "string",
-                          "minLength": 1
-                        },
-                        "blocker_id": {
-                          "type": "string",
-                          "minLength": 1
-                        }
-                      },
-                      "required": [
-                        "profile_id",
-                        "dependent_id",
-                        "blocker_id"
-                      ],
-                      "additionalProperties": false
-                    }
-                  },
-                  "flag": {
-                    "type": "string",
-                    "enum": [
-                      "--with-dependencies"
-                    ]
-                  }
-                },
-                "required": [
-                  "task_id",
-                  "dependencies",
-                  "flag"
-                ],
-                "additionalProperties": false
-              }
-            },
-            "required": [
-              "generated_at",
-              "message",
-              "exit_code",
-              "exit_meaning",
-              "code",
-              "details"
-            ],
-            "additionalProperties": false
-          },
-          {
-            "type": "object",
-            "properties": {
-              "generated_at": {
-                "type": "string"
-              },
-              "message": {
-                "type": "string",
-                "minLength": 1
-              },
-              "exit_code": {
-                "type": "number",
-                "enum": [
-                  2
-                ]
-              },
-              "exit_meaning": {
-                "type": "string",
-                "enum": [
-                  "validation or usage"
-                ]
-              },
-              "code": {
-                "type": "string",
-                "enum": [
-                  "dependency_profile_mismatch"
-                ]
-              },
-              "details": {
-                "type": "object",
-                "properties": {
-                  "dependent_id": {
-                    "type": "string",
-                    "minLength": 1
-                  },
-                  "blocker_id": {
-                    "type": "string",
-                    "minLength": 1
-                  },
-                  "profile_id": {
-                    "type": "string",
-                    "minLength": 1
-                  }
-                },
-                "required": [
-                  "dependent_id",
-                  "blocker_id",
-                  "profile_id"
-                ],
-                "additionalProperties": false
-              }
-            },
-            "required": [
-              "generated_at",
-              "message",
-              "exit_code",
-              "exit_meaning",
-              "code",
-              "details"
-            ],
-            "additionalProperties": false
-          }
-        ]
-      },
-      "InvalidTaskEncoded": {
+      "InvalidTaskInput": {
         "type": "object",
         "properties": {
           "_tag": {
@@ -13582,23 +13580,6 @@
           },
           "message": {
             "type": "string"
-          },
-          "details": {
-            "type": "object",
-            "properties": {
-              "external_id": {
-                "type": "string"
-              },
-              "profile_id": {
-                "type": "string",
-                "minLength": 1
-              }
-            },
-            "required": [
-              "external_id",
-              "profile_id"
-            ],
-            "additionalProperties": false
           }
         },
         "required": [
@@ -14179,6 +14160,39 @@
           "updated_at",
           "completed_at",
           "deleted_at"
+        ],
+        "additionalProperties": false
+      },
+      "CreateConflict": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": [
+              "Conflict"
+            ]
+          },
+          "latest": {
+            "type": "null"
+          },
+          "exit_code": {
+            "type": "number",
+            "enum": [
+              4
+            ]
+          },
+          "exit_meaning": {
+            "type": "string",
+            "enum": [
+              "Conflict"
+            ]
+          }
+        },
+        "required": [
+          "_tag",
+          "latest",
+          "exit_code",
+          "exit_meaning"
         ],
         "additionalProperties": false
       },

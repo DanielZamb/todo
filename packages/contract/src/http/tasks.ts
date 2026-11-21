@@ -2,6 +2,7 @@ import { ProfileId, TaskId } from "@todo/domain";
 import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup, OpenApi } from "effect/http-api";
 import { OpLogEntry } from "../history/entries.ts";
+import { taskDependencyErrors } from "../task/dependencies.ts";
 import { TaskFilters } from "../task/filters.ts";
 import {
   CreateTask,
@@ -12,22 +13,38 @@ import {
 } from "../task/intents.ts";
 import { TaskRead, TaskWrite } from "../task/replies.ts";
 import {
-  Conflict,
-  DependencyRejected,
+  CreateConflict,
   FilterUsageError,
   Forbidden,
   InternalError,
-  InvalidTask,
+  InvalidTaskInput,
   NotFound,
   ProfileNotFound,
+  QueryRejected,
   SearchTooBroadResponse,
+  TaskConflict,
 } from "./errors.ts";
-import { Authorization, ValidationHistory } from "./middleware.ts";
+import {
+  Authorization,
+  RequestDecoding,
+  ValidationHistory,
+} from "./middleware.ts";
 
 const profile = { profile: ProfileId };
 const target = { ...profile, task: TaskId };
-const scopedErrors = [Forbidden, ProfileNotFound, InternalError];
-const writeErrors = [...scopedErrors, InvalidTask, DependencyRejected];
+const scopedErrors = [QueryRejected, Forbidden, ProfileNotFound, InternalError];
+const writeErrors = [...scopedErrors, InvalidTaskInput];
+const createDependencyError = Schema.Union([
+  taskDependencyErrors.cycle,
+  taskDependencyErrors.profileMismatch,
+]).annotate({ httpApiStatus: 422 });
+const transitionDependencyError = Schema.Union([
+  taskDependencyErrors.blocked,
+  taskDependencyErrors.blocksDoneTask,
+]).annotate({ httpApiStatus: 422 });
+const deleteDependencyError = taskDependencyErrors.hasDependencies.annotate({
+  httpApiStatus: 422,
+});
 export const Tasks = HttpApiGroup.make("tasks")
   .add(
     HttpApiEndpoint.get("list", "/profiles/:profile/tasks", {
@@ -35,23 +52,23 @@ export const Tasks = HttpApiGroup.make("tasks")
       query: TaskFilters,
       success: Schema.Array(TaskRead),
       error: [...scopedErrors, FilterUsageError, SearchTooBroadResponse],
-    }),
+    }).middleware(RequestDecoding),
     HttpApiEndpoint.get("show", "/profiles/:profile/tasks/:task", {
       params: target,
       success: TaskRead,
       error: [...scopedErrors, NotFound],
-    }),
+    }).middleware(RequestDecoding),
     HttpApiEndpoint.post("create", "/profiles/:profile/tasks", {
       params: profile,
       payload: CreateTask,
       success: TaskWrite,
-      error: [...writeErrors, Conflict],
+      error: [...writeErrors, CreateConflict, createDependencyError],
     }).middleware(ValidationHistory),
     HttpApiEndpoint.patch("edit", "/profiles/:profile/tasks/:task", {
       params: target,
       payload: EditTask,
       success: TaskWrite,
-      error: [...writeErrors, NotFound, Conflict],
+      error: [...writeErrors, NotFound, TaskConflict],
     }).middleware(ValidationHistory),
     HttpApiEndpoint.post(
       "transition",
@@ -60,14 +77,19 @@ export const Tasks = HttpApiGroup.make("tasks")
         params: target,
         payload: TransitionTask,
         success: TaskWrite,
-        error: [...writeErrors, NotFound, Conflict],
+        error: [
+          ...writeErrors,
+          NotFound,
+          TaskConflict,
+          transitionDependencyError,
+        ],
       },
     ).middleware(ValidationHistory),
     HttpApiEndpoint.delete("delete", "/profiles/:profile/tasks/:task", {
       params: target,
       query: DeleteTask,
       success: TaskWrite,
-      error: [...writeErrors, NotFound, Conflict],
+      error: [...writeErrors, NotFound, TaskConflict, deleteDependencyError],
     })
       .middleware(ValidationHistory)
       .annotate(OpenApi.Description, DeletePreviewConfirmationDescription)
@@ -94,6 +116,6 @@ export const Reads = HttpApiGroup.make("reads")
       params: target,
       success: Schema.Array(OpLogEntry),
       error: scopedErrors,
-    }),
+    }).middleware(RequestDecoding),
   )
   .middleware(Authorization);

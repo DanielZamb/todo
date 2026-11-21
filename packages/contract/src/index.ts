@@ -26,14 +26,18 @@ export { describeTaskConflict } from "./http/cli-conflict.ts";
 export {
   BadRequest,
   Conflict,
+  CreateConflict,
   DependencyRejected,
   FilterUsageError,
   Forbidden,
   InternalError,
   InvalidTask,
+  InvalidTaskInput,
   NotFound,
   ProfileNotFound,
+  QueryRejected,
   SearchTooBroadResponse,
+  TaskConflict,
   TooManySignIns,
   Unauthorized,
 } from "./http/errors.ts";
