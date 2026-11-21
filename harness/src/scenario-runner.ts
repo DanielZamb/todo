@@ -1,6 +1,9 @@
 import { isDeepStrictEqual } from "node:util";
 import { Schema } from "effect";
-import { registeredNormalization } from "./oracle-volatility.ts";
+import {
+  registeredCapture,
+  registeredNormalization,
+} from "./oracle-volatility.ts";
 import { untilAborted } from "./process-group.ts";
 import {
   bindingDestination,
@@ -17,6 +20,7 @@ import {
   observedValue,
   readPointer,
 } from "./scenario-pointer.ts";
+import { type BuildRole, taskBindings } from "./scenario-task-bindings.ts";
 
 type Json = Schema.Json;
 type Observation = {
@@ -56,6 +60,7 @@ export type ScenarioDriver<Session> = (context: {
 }) => Promise<Json>;
 
 export type ScenarioRunOptions<Session> = {
+  buildRole?: BuildRole;
   withSession<A>(
     use: (session: Session) => Promise<A>,
     signal: AbortSignal,
@@ -79,20 +84,35 @@ function resolveBindings(
   bindings: readonly ScenarioBinding[],
   observations: ReadonlyMap<string, Json>,
   step: string,
+  versions?: ReturnType<typeof taskBindings>,
 ):
   | { kind: "resolved"; value: Json }
   | Extract<ExecutionFailure, { kind: "binding" }> {
   let resolved = template;
   for (const binding of bindings) {
     const previous = observations.get(binding.step);
-    const value =
-      previous === undefined ? undefined : readPointer(previous, binding.path);
+    const version = versions?.get(binding);
+    let value =
+      previous === undefined
+        ? undefined
+        : version
+          ? version.read(previous)
+          : readPointer(previous, binding.path);
+    if ("seqOffset" in binding && binding.seqOffset !== undefined) {
+      value =
+        typeof value === "number" &&
+        Number.isSafeInteger(value) &&
+        value > 0 &&
+        Number.isSafeInteger(value + binding.seqOffset)
+          ? value + binding.seqOffset
+          : undefined;
+    }
     if (value === undefined || !isJsonScalar(value))
       return {
         kind: "binding",
         step,
         fromStep: binding.step,
-        path: binding.path,
+        path: version?.path ?? binding.path,
       };
     resolved = bindPointer(resolved, bindingDestination(binding), value);
   }
@@ -149,10 +169,12 @@ export async function runScenario<Session>(
   {
     withSession,
     drivers,
+    buildRole,
     signal = new AbortController().signal,
   }: ScenarioRunOptions<Session>,
 ): Promise<ScenarioResult> {
   const scenario = decodeScenario(document);
+  const versions = taskBindings(scenario, buildRole);
   const plan = scenario.steps.map((step) => {
     const driver = drivers[step.surface];
     if (!driver)
@@ -226,6 +248,7 @@ export async function runScenario<Session>(
         step.bindings ?? [],
         observations,
         step.id,
+        versions,
       );
       if (input.kind === "binding") return input;
       const expectations = [];
@@ -259,6 +282,17 @@ export async function runScenario<Session>(
       }
       steps.push({ id: step.id, surface: step.surface, observed });
       const failed = differences(expectations, observed);
+      for (const { path, from } of step.equalsCapture ?? []) {
+        const expected = readPointer(observed, from);
+        if (expected === undefined || !isJsonScalar(expected))
+          return {
+            kind: "binding",
+            step: step.id,
+            fromStep: step.id,
+            path: from,
+          };
+        failed.push(...differences([{ path, value: expected }], observed));
+      }
       if (failed.length > 0)
         return { kind: "assertion", step: step.id, differences: failed };
       for (const { step: stepId, path } of scenario.normalize) {
@@ -277,7 +311,13 @@ export async function runScenario<Session>(
       }
       for (const path of step.capture ?? []) {
         const value = readPointer(observed, path);
-        if (value === undefined || value === null || !isJsonScalar(value))
+        const accepts = registeredCapture(step, path);
+        if (
+          value === undefined ||
+          value === null ||
+          !isJsonScalar(value) ||
+          (accepts && !accepts(value))
+        )
           return { kind: "binding", step: step.id, fromStep: step.id, path };
       }
       observations.set(step.id, observed);

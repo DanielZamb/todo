@@ -158,7 +158,7 @@
   "cli.task-version.done.task": {
     "candidate": {
       "scenario": "m1-9-cli-task-core",
-      "citation": "docs/units/M1-9.md#cli, done, /output/value/task with entity_version 1 and row_version 3"
+      "citation": "docs/units/M1-9.md#cli, Edit returned row_version 2. The command done --expected-version 2 exited 0 and returned a done Task with entity_version 1 and row_version 3"
     }
   },
   "cli.task-version.edit.task": {
@@ -227,6 +227,30 @@
       "citation": "docs/units/M1-9.md#http-and-stream, open-stream through close-stream, authenticated ready and six same-Profile committed Task operations"
     }
   },
+  "http.operation.credentials.listtokens": {
+    "candidate": {
+      "scenario": "m2-9-task-core",
+      "citation": "docs/units/M2-9-scenarios.md#task-core, credential and credential-after, the Owner's only visible Token has read-write scope and exactly eight public metadata fields"
+    },
+    "rewrite": {
+      "scenario": "m2-9-task-core",
+      "citation": "docs/units/M2-9-scenarios.md#task-core, credential and credential-after, the Owner's only visible Token has read-write scope and exactly eight public metadata fields",
+      "result": "green",
+      "kind": "differential"
+    }
+  },
+  "http.operation.credentials.revoketoken": {
+    "candidate": {
+      "scenario": "m2-9-scoped-token",
+      "citation": "docs/units/M2-9-scenarios.md#scoped-token-revocation, list-authorized then revoke-token and list-revoked on the same scoped Token"
+    },
+    "rewrite": {
+      "scenario": "m2-9-scoped-token",
+      "citation": "docs/units/M2-9-scenarios.md#scoped-token-revocation, two stock Oracle matches with 200, empty 204 and exact revoked 401",
+      "result": "green",
+      "kind": "differential"
+    }
+  },
   "http.operation.reads.history": {
     "candidate": {
       "scenario": "m1-9-http-task-core",
@@ -247,8 +271,14 @@
   },
   "http.operation.tasks.edit": {
     "candidate": {
-      "scenario": "m1-9-http-task-core",
-      "citation": "docs/units/M1-9.md#http-and-stream, edit and stale-edit, accepted title at Version 2 then Conflict 409 with latest"
+      "scenario": "m2-9-task-core",
+      "citation": "docs/units/M2-9-scenarios.md#task-core, edit and stale-edit, the accepted title advances Version 1 to 2 and a repeated Version 1 returns HTTP 409 with that latest Task"
+    },
+    "rewrite": {
+      "scenario": "m2-9-task-core",
+      "citation": "docs/units/M2-9-scenarios.md#task-core, edit and stale-edit, the accepted title advances Version 1 to 2 and a repeated Version 1 returns HTTP 409 with that latest Task",
+      "result": "green",
+      "kind": "differential"
     }
   },
   "http.operation.tasks.show": {
@@ -307,8 +337,14 @@
   },
   "http.task-version.tasks-create.200.body": {
     "candidate": {
-      "scenario": "m1-9-http-task-core",
-      "citation": "docs/units/M1-9.md#http-and-stream, create at Version 1 with entity_version 1 and refreshable row_version"
+      "scenario": "m2-9-task-core",
+      "citation": "docs/units/M2-9-scenarios.md#task-core, create 200 at /body, candidate entity_version 1 and row_version 1, rewrite version 1"
+    },
+    "rewrite": {
+      "scenario": "m2-9-task-core",
+      "citation": "docs/units/M2-9-scenarios.md#task-core, create 200 at /body, candidate entity_version 1 and row_version 1, rewrite version 1",
+      "result": "green",
+      "kind": "approved-difference"
     }
   },
   "http.task-version.tasks-delete.200.body": {
@@ -319,20 +355,38 @@
   },
   "http.task-version.tasks-edit.200.body": {
     "candidate": {
-      "scenario": "m1-9-http-task-core",
-      "citation": "docs/units/M1-9.md#http-and-stream, edit at Version 2 with entity_version 1 and refreshable row_version"
+      "scenario": "m2-9-task-core",
+      "citation": "docs/units/M2-9-scenarios.md#task-core, edit 200 at /body, candidate entity_version 1 and row_version 2, rewrite version 2"
+    },
+    "rewrite": {
+      "scenario": "m2-9-task-core",
+      "citation": "docs/units/M2-9-scenarios.md#task-core, edit 200 at /body, candidate entity_version 1 and row_version 2, rewrite version 2",
+      "result": "green",
+      "kind": "approved-difference"
     }
   },
   "http.task-version.tasks-edit.409.latest": {
     "candidate": {
-      "scenario": "m1-9-http-task-core",
-      "citation": "docs/units/M1-9.md#http-and-stream, stale-edit, /body/latest at Version 2 with entity_version 1 and refreshable row_version"
+      "scenario": "m2-9-task-core",
+      "citation": "docs/units/M2-9-scenarios.md#task-core, stale-edit 409 at /body/latest, candidate entity_version 1 and row_version 2, rewrite version 2"
+    },
+    "rewrite": {
+      "scenario": "m2-9-task-core",
+      "citation": "docs/units/M2-9-scenarios.md#task-core, stale-edit 409 at /body/latest, candidate entity_version 1 and row_version 2, rewrite version 2",
+      "result": "green",
+      "kind": "approved-difference"
     }
   },
   "http.task-version.tasks-show.200.body": {
     "candidate": {
-      "scenario": "m1-9-http-task-core",
-      "citation": "docs/units/M1-9.md#http-and-stream, show at Version 1 with entity_version 1 and refreshable row_version"
+      "scenario": "m2-9-task-core",
+      "citation": "docs/units/M2-9-scenarios.md#task-core, show 200 at /body, candidate entity_version 1 and row_version 1, rewrite version 1"
+    },
+    "rewrite": {
+      "scenario": "m2-9-task-core",
+      "citation": "docs/units/M2-9-scenarios.md#task-core, show 200 at /body, candidate entity_version 1 and row_version 1, rewrite version 1",
+      "result": "green",
+      "kind": "approved-difference"
     }
   },
   "http.task-version.tasks-transition.200.body": {

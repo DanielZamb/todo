@@ -53,12 +53,72 @@ export function registeredNormalization(step: ScenarioStep, path: string) {
   return normalization["cli init"].get(path);
 }
 
-export function canCapture(step: ScenarioStep, path: string) {
+const list = ["profiles", null, "tasks"] as const;
+const detail = [...list, null] as const;
+const history = [...detail, "history"] as const;
+const created = "/body/created_at";
+const updated = "/body/updated_at";
+const seq = "/body/operation_position/seq";
+const rejectedAt = "/body/2/event/occurred_at";
+const receivedAt = "/body/2/event/violations/0/received/occurred_at";
+const nonEmpty = Schema.is(Schema.NonEmptyString);
+const instant = Schema.is(utcInstant);
+const positive = (value: unknown) =>
+  typeof value === "number" && Number.isSafeInteger(value) && value > 0;
+
+export function registeredCapture(step: ScenarioStep, path: string) {
+  if (matchesHttpOperation(step, "POST", list)) {
+    if (path === "/body/id") return nonEmpty;
+    if (path === created) return instant;
+    if (path === seq) return positive;
+  }
+  if (path === updated && matchesHttpOperation(step, "PATCH", detail))
+    return instant;
+  if (path === rejectedAt && matchesHttpOperation(step, "GET", history))
+    return instant;
+  if (matchesHttpOperation(step, "GET", ["auth", "tokens"])) {
+    if (path === "/body/0/id") return nonEmpty;
+    if (path === "/body/0/created_at" || path === "/body/0/expires_at")
+      return instant;
+  }
+  if (path === "/body/build" && matchesHttpOperation(step, "GET", ["health"]))
+    return nonEmpty;
+  if (
+    path === "/body/generation" &&
+    matchesHttpOperation(step, "POST", ["snapshots", null, "restore"])
+  )
+    return nonEmpty;
+  return undefined;
+}
+
+export function isCaptureEquality(
+  step: ScenarioStep,
+  path: string,
+  from: string,
+) {
   return (
-    (path === "/body/build" && matchesHttpOperation(step, "GET", ["health"])) ||
-    (path === "/body/id" &&
-      matchesHttpOperation(step, "POST", ["profiles", null, "tasks"])) ||
-    (path === "/body/generation" &&
-      matchesHttpOperation(step, "POST", ["snapshots", null, "restore"]))
+    step.capture?.some((capture) => capture === from) &&
+    ((from === created &&
+      path === updated &&
+      matchesHttpOperation(step, "POST", list)) ||
+      (from === rejectedAt &&
+        path === receivedAt &&
+        matchesHttpOperation(step, "GET", history)))
+  );
+}
+
+export function isSequenceBinding(
+  source: ScenarioStep,
+  from: string,
+  target: ScenarioStep,
+  path: string,
+) {
+  return (
+    from === seq &&
+    source.capture?.some((capture) => capture === seq) &&
+    matchesHttpOperation(source, "POST", list) &&
+    ((path === seq && matchesHttpOperation(target, "PATCH", detail)) ||
+      (/^\/body\/(?:0|[1-9]\d*)\/seq$/u.test(path) &&
+        matchesHttpOperation(target, "GET", history)))
   );
 }

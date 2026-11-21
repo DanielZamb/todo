@@ -1,1 +1,22 @@
-export {};
+export { createClient } from "./client.ts";
+export type { ConnectOptions, StartServer } from "./discovery.ts";
+export {
+  ClientFailure,
+  HttpRefusal,
+  RequestNotSent,
+  serverRequired,
+} from "./failures.ts";
+export type {
+  ClientOptions,
+  HttpHost,
+  ScopeIdentity,
+  TodoHttpApi,
+} from "./http.ts";
+export type { LocalClientOptions, SocketExchange } from "./local-socket.ts";
+export type {
+  RequestOptions,
+  RequestTrace,
+  SpanObserver,
+} from "./observation.ts";
+export type { PatchFeedOptions } from "./patch-feed.ts";
+export { createLocalClient } from "./provisioning.ts";

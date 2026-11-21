@@ -23,7 +23,7 @@ export type OracleIdentity =
 
 export type OracleBuild<Session> = Omit<
   ScenarioRunOptions<Session>,
-  "signal"
+  "signal" | "buildRole"
 > & {
   readonly identity: OracleIdentity;
 };
@@ -203,9 +203,13 @@ export async function runOracle<
   const scenario = decodeScenario(document);
   const rules = oracleRules(scenario);
   const sessions = new WeakSet<object>();
-  async function run<Session extends object>(build: OracleBuild<Session>) {
+  async function run<Session extends object>(
+    build: OracleBuild<Session>,
+    buildRole: "candidate" | "rewrite",
+  ) {
     const identity = structuredClone(build.identity);
     const result = await runScenario(scenario, {
+      buildRole,
       drivers: build.drivers,
       ...(signal && { signal }),
       withSession: (use, active) =>
@@ -218,8 +222,8 @@ export async function runOracle<
     });
     return { identity, result };
   }
-  const left = await run(candidate);
-  const right = await run(rewrite);
+  const left = await run(candidate, "candidate");
+  const right = await run(rewrite, "rewrite");
   return {
     candidate: left,
     rewrite: right,

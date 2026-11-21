@@ -1,0 +1,285 @@
+import { TodoApi } from "@todo/contract";
+import type { ProfileId } from "@todo/domain";
+import { Cause, Effect, Exit, Schema } from "effect";
+import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
+import { HttpClientError } from "effect/http/HttpClientError";
+import { HttpApiClient } from "effect/http-api";
+import { untilAbort } from "./cancellation.ts";
+import {
+  assertHealthIdentity,
+  assertResponseCompatibility,
+} from "./compatibility.ts";
+import {
+  ClientFailure,
+  HttpRefusal,
+  invalidArgs,
+  invalidResponse,
+  RequestNotSent,
+  serverRequired,
+  unknownWriteOutcome,
+} from "./failures.ts";
+import {
+  observeAsync,
+  type RequestOptions,
+  type SpanObserver,
+  setTraceHeaders,
+  startSpan,
+} from "./observation.ts";
+import { discardBody, readBody } from "./response-body.ts";
+
+export type HttpHost = (request: Request) => Promise<Response>;
+
+const fetchHttp: HttpHost = (request) =>
+  fetch(request, { credentials: "omit" });
+
+export type ClientOptions = {
+  readonly baseUrl: string | URL;
+  readonly http?: HttpHost;
+  readonly observe?: SpanObserver;
+};
+
+export type ScopeIdentity<P extends ProfileId | null = ProfileId | null> = {
+  readonly credential: string | null;
+  readonly profile: P;
+};
+
+type RequestLifetime = {
+  readonly signal: AbortSignal;
+  assertCurrent(): void;
+};
+
+export function createHttp({
+  baseUrl,
+  http = fetchHttp,
+  observe,
+}: ClientOptions) {
+  let base: URL;
+  try {
+    base = new URL(baseUrl);
+  } catch {
+    throw invalidArgs("Todo server URL must be an HTTP origin.");
+  }
+  if (
+    (base.protocol !== "http:" && base.protocol !== "https:") ||
+    base.username ||
+    base.password ||
+    base.pathname !== "/" ||
+    base.hash ||
+    base.search
+  )
+    throw invalidArgs("Todo server URL must be an HTTP origin.");
+
+  return {
+    base,
+    observe,
+    async exchange(
+      encoded: Request,
+      identity: ScopeIdentity,
+      lifetime: RequestLifetime,
+      options: RequestOptions,
+      onDispatch?: () => void,
+    ) {
+      lifetime.assertCurrent();
+      const request = new Request(encoded, {
+        redirect: "error",
+        credentials: "omit",
+        cache: "no-store",
+        signal: lifetime.signal,
+      });
+      const url = new URL(request.url);
+      const profileSegment = /^\/profiles\/([^/]+)(?:\/|$)/u.exec(
+        url.pathname,
+      )?.[1];
+      if (
+        url.origin !== base.origin ||
+        (profileSegment !== undefined &&
+          decodeURIComponent(profileSegment) !== identity.profile)
+      )
+        throw invalidArgs(
+          "The Todo request targets a different origin or Profile.",
+        );
+      request.headers.delete("authorization");
+      if (identity.credential !== null)
+        request.headers.set("authorization", `Bearer ${identity.credential}`);
+      setTraceHeaders(request.headers, options.trace);
+      const write = request.method !== "GET" && request.method !== "HEAD";
+      const response = await observeAsync(
+        () => {
+          onDispatch?.();
+          const pending = send(request, write);
+          // The host can deliver headers after cancellation. Release that body too.
+          void pending.then(
+            (response) => {
+              if (lifetime.signal.aborted) discardBody(response);
+            },
+            () => {},
+          );
+          return untilAbort(pending, lifetime.signal);
+        },
+        startSpan(observe, options.trace, "response_handoff", lifetime.signal),
+      );
+      try {
+        lifetime.assertCurrent();
+        assertResponseCompatibility(response);
+        return response;
+      } catch (error) {
+        discardBody(response);
+        throw error;
+      }
+    },
+  };
+
+  async function send(request: Request, write: boolean) {
+    try {
+      return await http(request);
+    } catch (error) {
+      if (write && !(error instanceof RequestNotSent))
+        throw unknownWriteOutcome();
+      throw serverRequired();
+    }
+  }
+}
+
+type Http = ReturnType<typeof createHttp>;
+export type TodoHttpApi = HttpApiClient.ForApi<typeof TodoApi, ClientFailure>;
+
+export async function runRequest<P extends ProfileId | null, A, E>(
+  http: Http,
+  identity: ScopeIdentity<P>,
+  lifetime: RequestLifetime,
+  options: RequestOptions,
+  call: (api: TodoHttpApi, profile: P) => Effect.Effect<A, E>,
+): Promise<A> {
+  let attempted = false;
+  let pendingWrite = false;
+  let status: number | undefined;
+  const client = HttpClient.makeWith<never, never, ClientFailure, never>(
+    (request) =>
+      Effect.flatMap(request, (encoded) =>
+        Effect.tryPromise({
+          try: async () => {
+            const web = await Effect.runPromise(
+              HttpClientRequest.toWeb(encoded, { signal: lifetime.signal }),
+            );
+            const { origin, pathname } = new URL(web.url);
+            if (encoded.url !== `${origin}${pathname}`)
+              throw invalidArgs(
+                "The Todo request path changed during encoding.",
+              );
+            const write = web.method !== "GET" && web.method !== "HEAD";
+            const response = await http.exchange(
+              web,
+              identity,
+              lifetime,
+              options,
+              () => {
+                if (attempted)
+                  throw invalidArgs("Run one Todo HTTP call per request.");
+                attempted = true;
+                pendingWrite = write;
+              },
+            );
+            status = response.status;
+            let body: Uint8Array<ArrayBuffer> | null = null;
+            if (response.body !== null) {
+              try {
+                body = await observeAsync(
+                  () => readBody(response, lifetime.signal),
+                  startSpan(
+                    http.observe,
+                    options.trace,
+                    "body_completion",
+                    lifetime.signal,
+                  ),
+                );
+              } catch {
+                throw write
+                  ? unknownWriteOutcome()
+                  : invalidResponse("The Todo response body was interrupted.");
+              }
+            }
+            pendingWrite = false;
+            lifetime.assertCurrent();
+            if (
+              encoded.method === "GET" &&
+              new URL(web.url).pathname === "/health" &&
+              status === 200
+            ) {
+              let health: unknown;
+              try {
+                health = JSON.parse(
+                  new TextDecoder().decode(body ?? undefined),
+                );
+              } catch {
+                throw invalidResponse("The Todo health response is malformed.");
+              }
+              assertHealthIdentity(health);
+            }
+            return HttpClientResponse.fromWeb(
+              encoded,
+              new Response(body, {
+                status,
+                statusText: response.statusText,
+                headers: response.headers,
+              }),
+            );
+          },
+          catch: (error) =>
+            error instanceof ClientFailure
+              ? error
+              : invalidArgs("The Todo request could not be encoded."),
+        }),
+      ),
+    (request) => Effect.succeed(request),
+  );
+  lifetime.assertCurrent();
+  const api = Effect.runSync(
+    HttpApiClient.makeWith(TodoApi, {
+      baseUrl: http.base.origin,
+      httpClient: client,
+      transformResponse: (decoded) =>
+        Effect.suspend(() => {
+          const finish = startSpan(http.observe, options.trace, "decode");
+          return Effect.onExit(decoded, (exit) =>
+            Effect.sync(() => {
+              finish(Exit.isSuccess(exit) ? "completed" : "failed");
+            }),
+          );
+        }),
+    }),
+  );
+  const result = await Effect.runPromiseExit(call(api, identity.profile), {
+    signal: lifetime.signal,
+  });
+  try {
+    lifetime.assertCurrent();
+  } catch (error) {
+    if (
+      pendingWrite &&
+      error instanceof ClientFailure &&
+      error.code === "cancelled"
+    )
+      throw unknownWriteOutcome();
+    throw error;
+  }
+  if (Exit.isSuccess(result)) {
+    return result.value;
+  }
+  const cause = Cause.findErrorOption(result.cause);
+  if (cause._tag === "Some" && cause.value instanceof ClientFailure)
+    throw cause.value;
+  if (!attempted) throw invalidArgs("The Todo request could not be encoded.");
+  if (cause._tag === "Some") {
+    if (status === undefined)
+      throw invalidResponse("The Todo request did not complete.");
+    if (
+      cause.value instanceof Schema.SchemaError ||
+      cause.value instanceof HttpClientError
+    )
+      throw invalidResponse(
+        `The Todo response did not match the contract (HTTP ${status}).`,
+      );
+    throw new HttpRefusal(status, cause.value);
+  }
+  throw invalidResponse("The Todo request did not complete.");
+}
