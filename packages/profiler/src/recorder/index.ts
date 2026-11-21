@@ -1,0 +1,203 @@
+import { randomUUID } from "node:crypto";
+import { Schema } from "effect";
+import { decodeSpanSample, type SpanSample } from "../span.ts";
+import type { readTraceJoins } from "../trace-joins.ts";
+import { DiagnosticRunIdentity } from "../vocabulary.ts";
+import {
+  decodeIdentity,
+  decodeRunId,
+  prepareBatch,
+  recordingLimits,
+} from "./metadata.ts";
+import {
+  type Failure,
+  type OpenRecorder,
+  type ReadReply,
+  type Receipt,
+  type RunList,
+  workerKind,
+} from "./protocol.ts";
+import { RecorderQueue } from "./queue.ts";
+
+export { recordingLimits } from "./metadata.ts";
+export type { ReadReply, Receipt, RecordedRun, RunList } from "./protocol.ts";
+export { runRecorderWorker } from "./worker.ts";
+
+type OwnerSessionCheck<Credential> = (
+  credential: Credential,
+) => "current-owner-session" | "denied";
+type RecorderOptions = OpenRecorder & {
+  readonly entry: URL;
+  readonly build: string;
+  readonly contractId: string;
+};
+const position = (input: unknown): input is number =>
+  typeof input === "number" && Number.isSafeInteger(input) && input >= 0;
+
+export function startRecorder(options: RecorderOptions) {
+  const engine = decodeIdentity(options.engine);
+  const run = {
+    run_id: randomUUID(),
+    app: "server",
+    build_id: Schema.decodeUnknownSync(DiagnosticRunIdentity.fields.build_id)(
+      options.build,
+    ),
+    contract_id: Schema.decodeUnknownSync(
+      DiagnosticRunIdentity.fields.contract_id,
+    )(options.contractId),
+  };
+  const limits = { ...recordingLimits, ...options.limits };
+  const queue = new RecorderQueue(
+    options.entry,
+    {
+      kind: workerKind,
+      taskDatabase: options.taskDatabase,
+      engine,
+      limits,
+    },
+    options.now ?? Date.now,
+  );
+  let sequence = 0;
+
+  const unavailable = { kind: "unavailable" } as const;
+  const denied = { kind: "denied" } as const;
+  const ingest = async (
+    text: string,
+    trusted: boolean,
+    permit?: () => boolean,
+  ): Promise<Receipt> => {
+    const batch = prepareBatch(text, engine, limits, trusted);
+    if (!batch) return { kind: "invalid_batch" };
+    const result = await queue.submit({ kind: "ingest", batch }, permit);
+    if (
+      result.kind === "runs" ||
+      result.kind === "page" ||
+      result.kind === "missing" ||
+      result.kind === "closed"
+    )
+      return unavailable;
+    return result;
+  };
+
+  return {
+    async observe(
+      input: SpanSample,
+      joins: ReturnType<typeof readTraceJoins> = {},
+    ): Promise<Receipt> {
+      try {
+        const checked = decodeSpanSample(input);
+        if (checked._tag === "None") return { kind: "invalid_batch" };
+        const span = checked.value;
+        return await ingest(
+          JSON.stringify({
+            schema_version: 1,
+            batch_id: randomUUID(),
+            run,
+            events: [
+              {
+                ...span,
+                name: "span.finished",
+                schema_version: 1,
+                run_id: run.run_id,
+                process_role: "server",
+                build_id: run.build_id,
+                contract_id: run.contract_id,
+                mode: "headless",
+                input_kind: "background",
+                workload: span.stage === "engine_load" ? "cold" : "unknown",
+                category: { inventory_id: "unknown", subtype: "unknown" },
+                sequence: ++sequence,
+                monotonic_ms: performance.now(),
+                clock_unit: "ms",
+                trace_id: joins.trace_id ?? randomUUID(),
+                ...(joins.request_id && { request_id: joins.request_id }),
+                ...(joins.action_id && { action_id: joins.action_id }),
+                span_id: randomUUID(),
+                engine,
+              },
+            ],
+          }),
+          true,
+        );
+      } catch {
+        return unavailable;
+      }
+    },
+    owner<Credential>(check: OwnerSessionCheck<Credential>) {
+      const authorize = (credential: Credential) => () => {
+        try {
+          return check(credential) === "current-owner-session";
+        } catch {
+          return false;
+        }
+      };
+      return {
+        async ingest(
+          credential: Credential,
+          body: () => string | Promise<string>,
+        ): Promise<Receipt> {
+          const permit = authorize(credential);
+          if (!permit()) return denied;
+          let text: string;
+          try {
+            text = await body();
+          } catch {
+            return permit() ? { kind: "invalid_batch" } : denied;
+          }
+          if (!permit()) return denied;
+          const result = await ingest(text, false, permit);
+          return permit() ? result : denied;
+        },
+        async runs(
+          credential: Credential,
+          offset: unknown = 0,
+        ): Promise<RunList | Failure> {
+          const permit = authorize(credential);
+          if (!permit()) return denied;
+          if (!position(offset) || offset > limits.knownRuns)
+            return { kind: "invalid_read" };
+          const result = await queue.submit({ kind: "runs", offset }, permit);
+          if (!permit()) return denied;
+          if (result.kind === "runs") {
+            const status = queue.status();
+            result.loss.dropped_batches += status.dropped_batches;
+            result.loss.dropped_events += status.dropped_events;
+            result.loss.storage_failures += status.failures;
+            return result;
+          }
+          return result.kind === "denied" ||
+            result.kind === "deadline" ||
+            result.kind === "queue_full"
+            ? result
+            : unavailable;
+        },
+        async read(
+          credential: Credential,
+          runId: unknown,
+          after: unknown = 0,
+        ): Promise<ReadReply> {
+          const permit = authorize(credential);
+          if (!permit()) return denied;
+          const id = decodeRunId(runId);
+          if (id._tag === "None" || !position(after))
+            return { kind: "invalid_read" };
+          const result = await queue.submit(
+            { kind: "read", run: id.value, after },
+            permit,
+          );
+          if (!permit()) return denied;
+          return result.kind === "page" ||
+            result.kind === "missing" ||
+            result.kind === "expired_cursor" ||
+            result.kind === "denied" ||
+            result.kind === "deadline" ||
+            result.kind === "queue_full"
+            ? result
+            : unavailable;
+        },
+      };
+    },
+    status: () => queue.status(),
+    close: () => queue.close(),
+  };
+}

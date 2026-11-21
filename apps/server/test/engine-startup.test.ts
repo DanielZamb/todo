@@ -1,30 +1,23 @@
 import { spawnSync } from "node:child_process";
-import {
-  copyFileSync,
-  mkdirSync,
-  mkdtempSync,
-  realpathSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
-import { tmpdir } from "node:os";
+import { copyFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "@effect/vitest";
+import { createScratchDirectory } from "../../../scripts/scratch-directory.ts";
 
 const packageDir = process.env.TODO_ENGINE_TEST_PACKAGE ?? "";
 const sidecarName = "libtodo-sqlite3.dylib";
 
 // Run on the packaged binary under the proven startup sandbox.
 describe.skipIf(!packageDir)("packaged server Engine", () => {
-  let scratch: string;
+  let scratch: ReturnType<typeof createScratchDirectory>;
   let server: string;
   let sidecar: string;
   let cwd: string;
 
   beforeEach(() => {
-    scratch = realpathSync(mkdtempSync(join(tmpdir(), "todo-engine-startup-")));
-    const relocated = join(scratch, "relocated package");
-    cwd = join(scratch, "foreign cwd");
+    scratch = createScratchDirectory("todo-engine-startup-");
+    const relocated = join(scratch.path, "relocated package");
+    cwd = join(scratch.path, "foreign cwd");
     for (const directory of [relocated, cwd]) mkdirSync(directory);
     server = join(relocated, "todo-server");
     sidecar = join(relocated, sidecarName);
@@ -32,7 +25,7 @@ describe.skipIf(!packageDir)("packaged server Engine", () => {
   });
 
   afterEach(() => {
-    if (scratch) rmSync(scratch, { recursive: true, force: true });
+    scratch?.remove();
   });
 
   function startup() {
