@@ -58,6 +58,13 @@ const rules = [
     "shared refusal",
   ],
   [
+    "unknown-short-flag",
+    "argv",
+    'if (format === "json" && unknownShort)',
+    "if (false)",
+    "unknown short flags",
+  ],
+  [
     "terminal-control",
     "output",
     "safe += unsafe ?",

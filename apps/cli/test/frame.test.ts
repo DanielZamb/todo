@@ -68,6 +68,11 @@ it("recognizes the two enabled routing spellings before dispatch", () => {
   );
 });
 
+it("reports unknown short flags in the JSON usage contract", () => {
+  const argv = prepareArgv(["init", "-z", "--format=json"]);
+  expect(argv.validate).toThrow("unknown flag -z; run todo --help");
+});
+
 it("prints the same shared refusal in Markdown, JSON and table", () => {
   const failure = new CliFailure(
     4,

@@ -30,10 +30,20 @@ export function prepareArgv(input: readonly string[]) {
   const args = [...input];
   const flags = new Map<string, string[]>();
   let ambiguous: string | undefined;
+  let unknownShort: string | undefined;
   for (let index = 0; index < args.length; index++) {
     const arg = args[index];
     if (arg === undefined || arg === "--") break;
-    if (!arg.startsWith("--")) continue;
+    if (!arg.startsWith("--")) {
+      if (
+        /^-[^-]/u.test(arg) &&
+        !/^-\d+(?:\.\d+)?$/u.test(arg) &&
+        arg !== "-h" &&
+        arg !== "-v"
+      )
+        unknownShort ??= arg;
+      continue;
+    }
     const equals = arg.indexOf("=");
     const name = equals < 0 ? arg : arg.slice(0, equals);
     let value = equals < 0 ? "true" : arg.slice(equals + 1);
@@ -82,6 +92,8 @@ export function prepareArgv(input: readonly string[]) {
         throw invalidArgs(
           `${ambiguous} requires a value; use ${ambiguous}=<value> for a value starting with --`,
         );
+      if (format === "json" && unknownShort)
+        throw invalidArgs(`unknown flag ${unknownShort}; run todo --help`);
     },
   };
 }
