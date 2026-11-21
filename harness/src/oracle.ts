@@ -78,11 +78,20 @@ function compare(
   function seeSource({ step, path }: BindingSource) {
     const left = candidateSteps.get(step);
     const right = rewriteSteps.get(step);
+    if (left === undefined || right === undefined) return false;
+    const leftValue = readPointer(left, path);
+    const rightValue = readPointer(right, path);
+    const key = address(step, path);
+    if (isDeepStrictEqual(leftValue, rightValue) || bound.has(key)) return true;
+    // Both runners have validated the capture even when its key sorts after a consumer.
     return (
-      left !== undefined &&
-      right !== undefined &&
-      (isDeepStrictEqual(readPointer(left, path), readPointer(right, path)) ||
-        bound.has(address(step, path)))
+      completed &&
+      rules.at(step, path)?.kind === "capture" &&
+      leftValue != null &&
+      rightValue != null &&
+      isJsonScalar(leftValue) &&
+      isJsonScalar(rightValue) &&
+      typeof leftValue === typeof rightValue
     );
   }
 

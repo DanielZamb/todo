@@ -17,7 +17,22 @@ Both reads use a fixed UTC clock of `2026-06-01T12:00:00Z`. Catalog requests use
 
 Six contract-header witnesses and twelve Version-field witnesses cover the four exact Task locations. On the Today view, each Version witness checks the Task at its own indexed pointer. Array lengths independently assert membership even when both builds return the same unwanted extra Task. Input bindings with `format: "decimal"` can carry a safe nonnegative numeric Catalog position sequence into a Catalog `known_seq` query. The HTTP driver still receives regular string query parameters. All other output fields participate in the structural comparison.
 
-The local packet `M5-1/ordinary-overlap-first-c15-and-draft` contains 48 files. Its manifest is `e54c2095c3f463a463d33482759ab054c38c5b1c5a61110a36bd05d072d920eb`. A protected replay of the candidate and provisional rewrite response bytes completed six requests on each side with 18 witnesses and zero unexplained differences. Twelve changed responses failed, including duplicate membership on both builds, an incorrect Version only on the second Today copy, swapped Tag order, foreign data and an extra key on the unchanged response. The release census found both process groups empty and the scratch root gone. The focused run passed all 35 cases. All 15 source-rule removals failed at their selected assertion or registry check, with source SHA-256 and exit codes recorded in `m51-reviewed-mutants.log`. Earlier collectors expected a different assertion class and exited 1. The final collector exited 0. The two compiled stock comparisons remain with PLATFORM. Ledger assignments await those results.
+The local packet `M5-1/ordinary-overlap-first-c15-and-draft` contains 48 files. Its manifest is `e54c2095c3f463a463d33482759ab054c38c5b1c5a61110a36bd05d072d920eb`. A protected replay of the candidate and provisional rewrite response bytes completed six requests on each side with 18 witnesses and zero unexplained differences. Twelve changed responses failed, including duplicate membership on both builds, an incorrect Version only on the second Today copy, swapped Tag order, foreign data and an extra key on the unchanged response. The release census found both process groups empty and the scratch root gone. The focused run passed all 35 cases. All 15 source-rule removals failed at their selected assertion or registry check, with source SHA-256 and exit codes recorded in `m51-reviewed-mutants.log`. Earlier collectors expected a different assertion class and exited 1. The final collector exited 0.
+
+## Ordinary stock evidence
+
+Each of the two serial Oracle runs of `http-m51-catalog-views-ordinary` completed all six steps on both stock builds. Each matched 18 declared differences, with zero unexpected and zero unwitnessed differences. The 106-entry private archive `M5-1/ordinary-stock-aee46458` has manifest SHA-256 `3b22e3c51330dcf88bdbaa0e3eee1785894f2871392af814e325b8f0254fb358`. The combined results are `ba80de2d01bf54a17c2af4c274912ef2c2d29a528a7aeba5a10851330dc99879` and `7cc20c3b492f68e786764b6a2423fb419f8274fa52a638d7d6be4e9011b15aec`.
+
+| Build | Source | CLI SHA-256 | Server SHA-256 |
+| --- | --- | --- | --- |
+| Candidate 15 | `d9a9ef9a8f7f1c49ba309025d33016471389669f` | `fff88ee1700f96b41af5caa381f60e8dd0717ae2129ca9263bbe256ed893a1b3` | `e7a4950796a41fd034fbf3ab0cace927cbb83026807ad74e8e0e980eea0d41e1` |
+| Rewrite | `aee46458103b64f50e01c6697c54e9728f51d2e4` | `b288b9009139c353d19cebeb530c81d75dd4c6caa623e24864cca550def84ed1` | `485101a547ad6f11298deadfb355f8323489c71ed34eb9b9390229212cd4e807` |
+
+The harness was `50c1b3e34d803511bd2ce6171cb3adf53a89ba8d`. The Scenario SHA-256 was `29ad3acb23dc191ff16547f4ee84df3ca390e07932317bf2e7738ac109853d6f`. The rewrite Engine SHA-256 was `30f339f1b3d751830fb5dc9c56bbf0961e32ae0e3770d32c28ad9367f5bde4ff`.
+
+SURFACES verified the manifest, both Oracle digests, and each of the 24 saved HTTP bodies against its observed status, media type, header witness and parsed result. All four conditional requests used that build’s own position, day and stamp. The four Task ids and eight scoped Token ids were distinct. Each database had nine committed operations, including the foreign Task at sequence 8 and the compared Create at 9. The census accounts for 96 empty process groups and four closed listeners.
+
+The canonical assignment covers the scoped Projects and Tags reads, the independent Today membership rules for Catalog and view, and the two approved Task Version representations in those responses. The general Catalog and view rows still require their complete precedence and extreme-clock Scenarios. The header’s all-response requirement also stays open.
 
 ## Catalog error precedence
 
@@ -36,3 +51,18 @@ The parity witnesses below belong to `http.operation.reads.catalog`. Candidate 1
 The 35-file candidate packet `M5-1/calendar-candidate-d9a9ef9a` has manifest `aefeae7bb67b4dd954eb4b7099ba0969bec11c40c48ac614c47b84fd28da7cea`. Its 15-request matrix preserves each raw body under `m51-c15-clock-precedence`. `present-spill.body` has zero bytes, no content type and status 500. The separate valid partial-tuple candidate body has SHA-256 `68e1e481a4caa0d254f52ac73e309a7f0df10cd5f02f9d6309faaec408ca92ff`. Error messages, status, exit fields and any UTC response timestamp remain observable. This section records candidate evidence. The ordinary six-step Scenario exercises the successful conditional read.
 
 The partial-tuple matrix covers the same five authority classes. With only `known_seq=0`, both the ordinary clock and the below-minimum local day return the partial-tuple 400 in all five cases. Adding `time_zone=Unknown/Zone` makes the unknown-zone 400 win in all five. The 24-file `M5-1/partial-known-candidate-d9a9ef9a` packet has manifest `89b8f9ccf92fa7ba89d7c61b5ad1395eaa146ffc5a2829c6e423207935d60c6e`. Its `matrix/proof.json` and individual bodies identify each case, and `owner-requests.jsonl` preserves the two original Owner requests.
+
+## Supplemental stock probes
+
+The separate rewrite partial-tuple packet at `ea7d08a9` has 18 verified members and manifest `3c92dae6e41c05880ffae19f8d79024e8c9b8cdcbd0afed420a6db346813ab3e`. The 100-member integrated packet `M5-1/integrated-stock-e47cd7a8` has manifest `15e85e243e189324ae086a09982c6d9e5f0247c5a679a484df648799e2ffeb36`. Against the candidate packet, all 15 partial-tuple cases matched in query, status, media and stable body fields. All 13 non-success precedence cases outside the approved spill matched as well. The raw packets retain every response clock.
+
+The following ids came from each build’s four public Create responses. Each `/views/today` request returned 200 and echoed the exact clock. The table preserves the Overdue array order from each raw response. The ruling compares membership at the two extreme clocks.
+
+| Stock build | Request clock and zone | Overdue Task ids, in wire order |
+| --- | --- | --- |
+| candidate | `0000-01-01T00:30:00Z` in `America/New_York` | `102715ed-2a20-436c-ae4f-8d32babf227e` (early-date), `8362b2cd-15bb-4e15-96ae-fa0663cc9016` (after-max) |
+| candidate | `9999-12-31T23:30:00.123456Z` in `Pacific/Kiritimati` | `102715ed-2a20-436c-ae4f-8d32babf227e` (early-date) |
+| rewrite | `0000-01-01T00:30:00Z` in `America/New_York` | `[]` |
+| rewrite | `9999-12-31T23:30:00.123456Z` in `Pacific/Kiritimati` | `438d078e-aea9-42ed-85d5-cdd0a845af19` (early-date), `918d3abb-1efa-41fe-ab68-a19b7955c299` (ordinary), `cb4c9875-1d15-4a1e-91da-4e864a55abd9` (before-min) |
+
+These supplemental probes preserve exact membership and validation precedence for the later differential Scenarios. Ledger credit above comes from the two ordinary stock pairs.
