@@ -93,6 +93,37 @@ export {
 } from "./task-input/tag-name.ts";
 export { CreateTask, EditTask, TaskPatch } from "./task-input/task.ts";
 export {
+  EstimateFilterMinutes,
+  type FilterComparison,
+  type FilterDay,
+  FilterEnergy,
+  type FilterNumber,
+  type TaskFilter,
+  type TaskPredicate,
+} from "./task-query/filter/ast.ts";
+export {
+  type CatalogFilterGroup,
+  filterCatalogCandidates,
+  filterCatalogGroups,
+  filterListView,
+  filterTaskCandidates,
+  type ListViewFilter,
+  type TaskFilterClock,
+  type TaskFilterRead,
+} from "./task-query/filter/evaluate.ts";
+export {
+  formatTaskFilter,
+  formatTaskPredicate,
+} from "./task-query/filter/format.ts";
+export {
+  type MixedTaskQueryParse,
+  parseMixedTaskQuery,
+  parseTaskFilter,
+  type TaskFilterError,
+  type TaskFilterParse,
+  type TypedFilterWord,
+} from "./task-query/filter/parse.ts";
+export {
   matchTaskSearch,
   matchTaskSearchSteps,
   type SearchMatch,
