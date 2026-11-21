@@ -1,16 +1,10 @@
-import {
-  Instant,
-  ProfileId,
-  Project,
-  SeriesId,
-  Tag,
-  TaskDetails,
-  TaskId,
-  TaskTime,
-  Version,
-} from "@todo/domain";
 import { Schema } from "effect";
-import { DependencyChanges } from "../task/dependencies.ts";
+import { ProfileId, SeriesId, TaskId, Version } from "../entities/ids.ts";
+import { Project } from "../entities/project.ts";
+import { Tag } from "../entities/tag.ts";
+import { TaskDetails } from "../entities/task.ts";
+import { Instant, TaskTime } from "../entities/time.ts";
+import { DependencyChanges } from "./dependencies.ts";
 import { Sequence } from "./sequence.ts";
 import {
   HistoricalOccurrence as Occurrence,
