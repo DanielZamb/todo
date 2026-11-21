@@ -63,8 +63,10 @@ Unicode license URL. Candidate 15 carries the license reference in that header.
 [Unicode 17 case-fold data](https://www.unicode.org/Public/17.0.0/ucd/CaseFolding.txt),
 [Unicode license](https://www.unicode.org/license.txt).
 
-The [literal corpus](../../packages/domain/test/task-query/task-search-cases.ts)
+The [literal corpus](../../packages/domain/src/task-query/search/task-search-cases.ts)
 also compares byte-for-byte with candidate 15 (`cmp` exit 0).
+`@todo/domain` exports [`searchConformanceCorpus`](../../packages/domain/src/task-query/search/conformance-corpus.ts) for callers that compare runtimes. Its `cases` are those 61 original rows. Its `unicode` rows give the query, title, and expected UTF-16 Match ranges for seven more cases. Its `tooBroad` fixture describes the four ordered inputs and expected refusal from the packaged List test. The three large descriptions are constructed only by the caller. A Bun caller and a browser-target bundle executed in Node produced identical ranges, counters, and the `search_too_broad` refusal at 5,460,037.7 units. M3-9 owns the Electron renderer comparison.
+
 [Focused tests](../../packages/domain/test/task-query/task-search.test.ts)
 exercise the public package. Contract files and the lockfile compare unchanged
 against the baseline (exit 0). The OpenAPI SHA-256 is

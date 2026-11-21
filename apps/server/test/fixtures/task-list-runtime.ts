@@ -11,6 +11,7 @@ import {
   FilterEnergy,
   listTasks,
   parseTaskFilter,
+  searchConformanceCorpus,
   type TaskFilter,
   type TaskListRequest,
   Version,
@@ -266,23 +267,28 @@ async function ordered() {
 async function tooBroad() {
   return useStore(async (store) => {
     const call = caller(store);
+    const { first, repeated, text } = searchConformanceCorpus.tooBroad;
     committed(
       await call.create(
-        "a",
-        create({ title: "Rent", due_at: storedDay, project_name: "Narrow" }),
+        first.id,
+        create({
+          title: first.title,
+          due_at: storedDay,
+          project_name: "Narrow",
+        }),
       ),
     );
-    for (const id of ["b", "c", "d"])
+    for (const id of repeated.ids)
       committed(
         await call.create(
           id,
           create({
-            title: "Rent future",
-            description: "\uFDFA".repeat(100_000),
+            title: repeated.title,
+            description: repeated.descriptionUnit.repeat(repeated.repeatCount),
           }),
         ),
       );
-    const wire = decodeFilters({ text: "rent" });
+    const wire = decodeFilters({ text });
     const request = { ...idOrder, ...wire, view: { today: true } };
     const trace = collectSpans();
     const refused = read(store, request, trace.observe);
