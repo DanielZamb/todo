@@ -41,3 +41,7 @@ L2 reproduced the same exit 3 and top-level `auth_required` during the independe
 ## 2026-11-21, M3-3 isolated legacy stream fixture
 
 15. **Agent mistake during second Profile setup.** Candidate 15 `todo init --password-stdin --profile foreign --format json` exited 3 with `auth_required` after the fixture had initialized `work`. The helper reused the first Profile's initialization command. Candidate 15 `todo login --password-stdin --profile foreign --format json` signs in and provisions the second Profile. The `init` guide could state how to provision another Profile after Owner setup.
+
+## 2026-11-21, appending obligations to M6-3 and M6-4 (L3 coordinator)
+
+16. **No way to append to a Task description.** Adding one sentence to M6-3 and M6-4 needed `todo show --format json`, a Python read of `description` and `row_version`, then `todo edit --desc "<old> <new>" --expected-version <v>`. Fix: `todo edit --append-desc <text>` (with `--expected-version`), or `todo note add`, so a description can grow without a read-modify-write round trip.
