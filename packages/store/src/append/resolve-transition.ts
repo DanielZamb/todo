@@ -7,13 +7,13 @@ import {
   type TaskStatus,
   type TransitionTaskCommand,
 } from "@todo/domain";
+import { readTaskNeighborhood } from "../projection/task-neighborhood.ts";
 import { readVisibleTask } from "../projection/tasks.ts";
 import type { ReadLease } from "../sqlite/transactions.ts";
 import { decodeTransition } from "./command.ts";
 import { taskTransitioned, transitionEvents } from "./facts.ts";
 import type { AppendObservations } from "./observations.ts";
 import type { TaskResolution } from "./resolve.ts";
-import { readTaskNeighborhood } from "./task-neighborhood.ts";
 import { advanceTask } from "./task-version.ts";
 
 const statusByAction = {
