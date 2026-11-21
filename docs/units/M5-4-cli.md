@@ -88,6 +88,26 @@ The sensitivity build routes null through ordinary Edit. Its CLI SHA-256 was `61
 
 The last shipping run ended at 18:10:34 -05. The outside census found 130 empty groups, nine closed listeners, and 13 absent private roots, including both sensitivity runs. The 33-member proof manifest is `b93740f8dc3b27c7c757b35c133ea21570b0dddd36773ebda2a02eebb2f38a0a`. The receipts and runner source stay in `.scratch/evidence/M5-4-CLI/`. The frozen shipping product remains available for L2's independent audit and gate.
 
+## Review round 2 and replacement product
+
+L2 found that a 503 on the next Bootstrap could hide a confirmed write or Conflict. The worker reproduced it on the same stock server with L2's unchanged protected caller before editing. The request-only CLI retained Add exit 0 and stale Edit exit 4. The first shipping CLI returned exit 1 and `invalid_response` for both commands after receiving write responses of 200 and 409. Both writes were dispatched once. History recorded the same Create, Edit, and rejected attempt at sequences 3, 4, and 5. The red logs are `postwrite-precedence-red.log` and `postwrite-shipping-red.log`. Their outside census cleared 19 groups, four ports, and two roots.
+
+L3 approved best-effort recurrence enrichment after a confirmed write response. The replacement uses one 1,000 ms deadline for at most two read attempts. It keeps the authoritative Task and operation position from a 200 or the authorized current record and `occ_conflict` exit 4 from a 409. If enrichment fails, the receipt omits unverified metadata and keeps the actual Occurrence and its identifiers. The CLI writes one `enrichment_unavailable: recurrence omitted (server <status>)` line to stderr. The numeric status comes from client-core. Without received headers the spelling is `server unavailable`. Standalone Show and List still report their read failures. [Receipt enrichment](../../apps/cli/src/task-scope.ts) · [Patch status handling](../../packages/client-core/src/patch-feed.ts) · [Friction log](../../possible-improvements.md)
+
+The packaged test observed one 200 write and one 409 write in the 503 cases. Each made two enrichment requests and returned its authoritative result with the exact stderr line. It also verifies a successful retry with a live rule, an interrupted read before headers, a delayed 503 followed by a stalled retry under the shared deadline, and an empty stream after HTTP 200 headers. Both standalone reads returned their errors. The local locked `pnpm check` and the packaged test exited 0. [Packaged regression](../../apps/cli/test/packaged/task-cli-write-enrichment.ts)
+
+| Mutation | CLI SHA-256 | Compiled proof |
+| --- | --- | --- |
+| Replace the receipt with the enrichment failure | `9423458e6c6944751d448d9266383a8e7a51a0abea5466bf6db2785af0747fe2` | Exited 1 after Add returned exit 1 instead of the acknowledged result and warning |
+| Allow a third attempt | `39de6ddaabc02fff9c076396575615c81d79257a9824e09b3be9ba6b5c232a08` | Exited 1 at the third recorded 503 |
+| Start a fresh deadline on each attempt | `47f45b2f82f04df450e6a37600fb4f12f5b30e07ba085b6b26f9856db2ead6d9` | Exited 1 when the delayed 503 and stalled retry exceeded the test's deadline bound |
+
+The replacement product source is `5e5bfe27464349309217bb5c4f5d7a35486e5172`, tree `5f0ec99eb13c7c8a92988629e4c095a1051b9330`. Its CLI SHA-256 is `a15bc5f2eec5c339d1d0324f6fb6fb010b70877644861810908c5398d95a836b`, and its server SHA-256 is `c1bbad16e7c66caf3443396b3c922091f6e3c559292406b9b87cbcaded9c9fe6`. The Engine and contract identities match the previous shipping product.
+
+Both replacement serial pairs matched all seven commands per build with zero unexpected or unwitnessed differences. The replacement audit verified all 28 actual argv and process receipts, the four independent Stores, and all five raw History entries per side. The independently stored successor fixture again matched its six Show and List observations. Original receipts stay in place. The replacement per-side files are `ack-pair-{1,2}-{candidate,rewrite}-raw.json`, with combined observations and raw argv and setup in `ack-pair-{1,2}.{json,log}`. The successor is `ack-successor.json`.
+
+The last replacement run ended at 18:26:08 -05. The outside census found 184 empty groups, 13 closed listeners, and 11 absent roots across the replacement tests, stock runs, and mutants. The mutant binaries and Bun temporaries were removed. The replacement 30-member manifest `ack-SHA256SUMS` has SHA-256 `b6ed80acfbff299927f53322c5a557e6c45ab9eeeb75b1f9f797063d6f2581b8`.
+
 ## Proof levels and remaining work
 
 **Looks right in a capture.** The captured CLI JSON matches the Scenario and successor archive. This unit includes no renderer capture.
