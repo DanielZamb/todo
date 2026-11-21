@@ -18,6 +18,12 @@ import {
   fromBootstrap,
   type ProfileSnapshot,
 } from "./profile-store.ts";
+import { createTaskQueries } from "./query/task-query.ts";
+import type {
+  TaskQuery,
+  TaskQueryOptions,
+  TaskQueryResult,
+} from "./query/types.ts";
 
 export type SelectProfile = (input: {
   readonly previousProfile: ProfileId;
@@ -36,6 +42,10 @@ export type ProfileSync = {
   getSnapshot(): ProfileSnapshot | null;
   getPendingIntents(): readonly PendingIntent[];
   getScope(): SyncedProfileScope | null;
+  queryTasks(
+    query: TaskQuery,
+    options?: TaskQueryOptions,
+  ): Promise<TaskQueryResult>;
   subscribe(listener: () => void): () => void;
   stop(): void;
   readonly done: Promise<void>;
@@ -59,6 +69,7 @@ export function startProfileSync({
   readonly options: ProfileSyncOptions;
 }): ProfileSync {
   const store = createProfileStore();
+  const queries = createTaskQueries(observe);
   const intents = createIntents({
     getThrough: () => store.getSnapshot()?.through,
     publish: () => publish(store.getSnapshot()),
@@ -69,6 +80,8 @@ export function startProfileSync({
     "abort",
     () => {
       intents.clear("stale_scope");
+      queries.suspend();
+      queries.clear();
       publish(null);
     },
     { once: true },
@@ -76,6 +89,8 @@ export function startProfileSync({
 
   const done = run().catch((error: unknown) => {
     closeScope();
+    queries.suspend();
+    queries.clear();
     intents.clear("unknown");
     publish(store.getSnapshot());
     throw error;
@@ -85,6 +100,7 @@ export function startProfileSync({
   return {
     getSnapshot: store.getSnapshot,
     getPendingIntents: store.getPendingIntents,
+    queryTasks: queries.queryTasks,
     getScope: () =>
       store.getSnapshot() === null || !scope.commit(() => {}) ? null : scope,
     subscribe: store.subscribe,
@@ -116,6 +132,7 @@ export function startProfileSync({
           backoff = false;
           switch (envelope.kind) {
             case "bootstrap": {
+              const trace = openingTrace;
               const finish = startSpan(
                 observe,
                 openingTrace,
@@ -123,8 +140,17 @@ export function startProfileSync({
                 signal,
               );
               openingTrace = undefined;
+              queries.suspend();
+              queries.clear();
+              await queries.prepare(envelope.tasks, [], { signal, trace });
+              if (signal.aborted) {
+                finish("failed");
+                return;
+              }
+              const next = fromBootstrap(envelope);
               intents.advance(envelope.through, true);
-              publish(fromBootstrap(envelope));
+              queries.setCut(next);
+              publish(next);
               finish("completed");
               probing = false;
               scopeChanged = false;
@@ -134,20 +160,28 @@ export function startProfileSync({
               const before = store.getSnapshot();
               if (before === null)
                 throw invalidResponse("A Todo Patch requires a Bootstrap.");
-              const finish = startSpan(
-                observe,
+              const trace =
                 envelope.predecessor === before.cursor
                   ? intents.traceForPatch(before.through, envelope.through)
-                  : undefined,
-                "sync_patch",
-                signal,
-              );
+                  : undefined;
+              const finish = startSpan(observe, trace, "sync_patch", signal);
               const next = applyPatch(before, envelope);
               if (next === null) {
                 finish("failed");
                 continue connections;
               }
+              queries.suspend();
+              await queries.prepare(
+                envelope.tasks.upserted,
+                envelope.tasks.removed,
+                { signal, trace },
+              );
+              if (signal.aborted) {
+                finish("failed");
+                return;
+              }
               intents.advance(next.through, false);
+              queries.setCut(next);
               publish(next);
               finish("completed");
               break;
@@ -159,6 +193,8 @@ export function startProfileSync({
                 "sync_reset",
                 signal,
               );
+              queries.suspend();
+              queries.clear();
               scope = open(scope.profile);
               if (envelope.reason === "scope_changed")
                 intents.clear("stale_scope");

@@ -38,3 +38,9 @@ export type {
   SelectProfile,
 } from "./profile-sync.ts";
 export { createLocalClient } from "./provisioning.ts";
+export type {
+  TaskQuery,
+  TaskQueryOptions,
+  TaskQueryResult,
+  TaskQueryRow,
+} from "./query/types.ts";
