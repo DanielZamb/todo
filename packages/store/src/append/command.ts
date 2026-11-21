@@ -1,4 +1,10 @@
-import { Instant, TaskDetails, TaskId, Version } from "@todo/domain";
+import {
+  type DependencyIntent,
+  Instant,
+  TaskDetails,
+  TaskId,
+  Version,
+} from "@todo/domain";
 import { Schema, Struct } from "effect";
 
 const fields = {
@@ -44,9 +50,31 @@ const EditTask = Schema.Struct({
   changes: Schema.Struct(Struct.map(fields, Schema.optionalKey)),
 });
 
+const DependencyCommand = Schema.Struct({
+  kind: Schema.Literals(["AddDependency", "RemoveDependency"]),
+  dependent_id: taskIdInput,
+  blocker_id: taskIdInput,
+  expectedVersion: Version,
+});
+
+export type DependencyCommand = typeof DependencyCommand.Type;
+
+export function dependencyIntent(command: DependencyCommand): DependencyIntent {
+  return {
+    action: command.kind === "AddDependency" ? "add" : "remove",
+    dependent_id: command.dependent_id,
+    blocker_id: command.blocker_id,
+  };
+}
+
 const strict = { onExcessProperty: "error" } as const;
 export const decodeCreate = Schema.decodeUnknownOption(CreateTask, strict);
 export const decodeEdit = Schema.decodeUnknownOption(EditTask, strict);
 export const decodeEditTarget = Schema.decodeUnknownOption(editTarget);
+export const decodeDependency = Schema.decodeUnknownOption(
+  DependencyCommand,
+  strict,
+);
 
-export type TaskCommand = typeof CreateTask.Type | typeof EditTask.Type;
+export type TaskEditCommand = typeof CreateTask.Type | typeof EditTask.Type;
+export type TaskCommand = TaskEditCommand | DependencyCommand;
