@@ -13,7 +13,7 @@ import { readTaskNeighborhood } from "../projection/task-neighborhood.ts";
 import { readVisibleTask } from "../projection/tasks.ts";
 import type { ReadLease } from "../sqlite/transactions.ts";
 import { decodeDelete } from "./command.ts";
-import { taskDeleted } from "./facts.ts";
+import { missingTaskRefusal, taskDeleted } from "./facts.ts";
 import type { AppendObservations } from "./observations.ts";
 import type { TaskResolution } from "./resolve.ts";
 import { advanceTask } from "./task-version.ts";
@@ -78,7 +78,7 @@ export function resolveDelete(
     with_dependencies,
   } = parsed.value;
   const before = readVisibleTask(reader, profile, id);
-  if (!before) return { kind: "refused", reason: "profile_mismatch" };
+  if (!before) return missingTaskRefusal("TaskDeleted", id, occurredAt);
 
   const review = spans.phase(
     "graph",
