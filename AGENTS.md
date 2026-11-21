@@ -7,6 +7,13 @@ This repository is a rewrite of the Todo app (candidate 15 of the old `todo-cli`
 - Package manager is pnpm. Dependencies must be at least 7 days old, except `@ui-sdk/*`, which always installs its latest release. Tools never come from the network (no npx, pnpm dlx, bunx, npm exec).
 - No absolute machine paths in tracked files.
 
+## Read before changing code
+
+- `CONTEXT.md` (use its terms exactly) and `docs/adr/README.md` with the records your change touches. Candidate 15's records are in `docs/adr/c15/`; ADR-0015 says which still bind.
+- `docs/retrospective.md`: what slowed candidates 1 to 16, and what each rule here answers.
+- Commit gate: `pnpm check` (Biome, `scripts/check-structure.ts`, typecheck, tests). A commit counts when `scripts/gate-clean-clone.sh <sha>` passes on it.
+- No verifiers until the last milestone (owner): no `verify-*` skills, review seats or formal models before M8.
+
 ## ui-sdk
 
 The Electron renderer (`apps/electron`) builds on ui-sdk primitives. Before using ui-sdk, follow the ui-sdk skill if it is installed, and read `apps/electron/node_modules/@ui-sdk/react/docs/llms.txt`. To build a new component, also search `apps/electron/node_modules/@ui-sdk/react/docs/core.md` by heading, and read `rendering.md` next to it.

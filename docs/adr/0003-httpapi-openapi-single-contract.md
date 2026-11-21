@@ -1,0 +1,23 @@
+# 0003. One versioned contract: Effect HttpApi with generated OpenAPI
+
+Status: accepted, 2026-11-21 (carried from candidate 15 ADR-0003, amended)
+
+## Context
+
+Candidate 15 generated a Swift client and merged parts of it by hand. The Swift client is gone (ADR-0006). The primitives review asked for a written versioning rule and for wire schemas that do not mirror rows.
+
+## Decision
+
+- `packages/contract` holds the HttpApi groups, the OpenAPI document generated from them, the SSE event and Patch schemas, and field descriptors (ADR-0016). TypeScript clients import it; `pnpm check` fails if the committed OpenAPI document differs from a fresh generation.
+- Wire schemas describe what a caller needs, not table rows. A storage rename never changes the wire.
+- Versioning: the contract carries a major version, reported by `/health` and on every response. Within a major only additive changes are allowed (new optional fields, new routes, new event kinds that old clients may ignore). Removing or changing the meaning of anything bumps the major. client-core refuses a server whose major differs, with an error naming both versions.
+- Every candidate 15 endpoint keeps its observable behaviour for the Oracle (ADR-0010), whatever the internal shape.
+
+## Rejected
+
+- Hand-written TypeScript clients: drift.
+- GraphQL: no second schema language for one owner's data.
+
+## Consequences
+
+The mobile client later generates or imports from the same document.

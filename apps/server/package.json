@@ -1,0 +1,26 @@
+{
+  "name": "@todo/server",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "bun --bun ../../node_modules/typescript/bin/tsc --noEmit -p .",
+    "test": "bun --bun ./node_modules/vitest/vitest.mjs run --passWithNoTests",
+    "build": "bun ../../scripts/compile.ts src/main.ts ../../.scratch/bin/todo-server"
+  },
+  "dependencies": {
+    "effect": "4.1.4",
+    "@effect/platform-bun": "4.1.4",
+    "@todo/contract": "workspace:*",
+    "@todo/domain": "workspace:*",
+    "@todo/profiler": "workspace:*",
+    "@todo/store": "workspace:*",
+    "@todo/sync": "workspace:*"
+  },
+  "devDependencies": {
+    "@effect/vitest": "4.1.4",
+    "@types/bun": "1.4.3",
+    "vitest": "5.0.5"
+  },
+  "license": "MIT"
+}

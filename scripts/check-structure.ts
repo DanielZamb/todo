@@ -1,0 +1,147 @@
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join, relative, resolve, sep } from "node:path";
+
+const root = resolve(process.argv[2] ?? join(import.meta.dirname, ".."));
+
+type Rule = { readonly id: string; readonly text: string };
+const failures: Array<string> = [];
+const fail = (rule: Rule, detail: string) =>
+  failures.push(`${rule.id} ${rule.text}: ${detail}`);
+
+const PURE_DEPENDENCIES = new Set(["effect"]);
+const STORE_IMPORTERS = new Set(["apps/server", "packages/sync"]);
+// ADR-0009: the profiler's server-side recorder keeps its own SQLite file.
+const PROFILER_RECORDER = "packages/profiler/src/recorder/";
+const CLIENTS = ["apps/cli", "apps/electron", "packages/client-core"];
+
+const domainIsPure: Rule = {
+  id: "ADR-0001",
+  text: "packages/domain depends only on pure libraries",
+};
+const onlyServerOpensSqlite: Rule = {
+  id: "ADR-0002",
+  text: "only the server side imports @todo/store or bun:sqlite",
+};
+const clientsUseClientCore: Rule = {
+  id: "ADR-0017",
+  text: "clients never import @todo/store, @todo/sync, the profiler recorder or bun:sqlite",
+};
+const harnessIsDetached: Rule = {
+  id: "ADR-0010",
+  text: "harness imports no app code",
+};
+const noMachinePaths: Rule = {
+  id: "AGENTS.md",
+  text: "no absolute machine paths in tracked files",
+};
+
+const sourceFiles = (dir: string): Array<string> => {
+  const out: Array<string> = [];
+  const walk = (d: string) => {
+    for (const name of readdirSync(d)) {
+      if (name === "node_modules" || name === "dist" || name.startsWith("."))
+        continue;
+      const p = join(d, name);
+      if (statSync(p).isDirectory()) walk(p);
+      else if (/\.(ts|tsx|mts|cts|js|mjs)$/.test(name)) out.push(p);
+    }
+  };
+  walk(dir);
+  return out;
+};
+
+const importsOf = (file: string): Array<string> => {
+  const text = readFileSync(file, "utf8");
+  const found: Array<string> = [];
+  const pattern =
+    /(?:import|export)\s[^"'`]*?from\s*["']([^"']+)["']|import\s*\(\s*["']([^"']+)["']\s*\)|import\s+["']([^"']+)["']|require\(\s*["']([^"']+)["']\s*\)/g;
+  for (const m of text.matchAll(pattern)) {
+    const spec = m[1] ?? m[2] ?? m[3] ?? m[4];
+    if (spec) found.push(spec);
+  }
+  return found;
+};
+
+const workspaces = ["packages", "apps"].flatMap((group) =>
+  readdirSync(join(root, group))
+    .filter((name) => statSync(join(root, group, name)).isDirectory())
+    .map((name) => `${group}/${name}`),
+);
+
+const domainManifest = JSON.parse(
+  readFileSync(join(root, "packages/domain/package.json"), "utf8"),
+) as { dependencies?: Record<string, string> };
+for (const dep of Object.keys(domainManifest.dependencies ?? {}))
+  if (!PURE_DEPENDENCIES.has(dep)) fail(domainIsPure, `depends on ${dep}`);
+
+for (const ws of workspaces) {
+  const src = join(root, ws, "src");
+  let files: Array<string> = [];
+  try {
+    files = sourceFiles(src);
+  } catch {
+    continue;
+  }
+  for (const file of files) {
+    for (const spec of importsOf(file)) {
+      const where = relative(root, file);
+      const touchesStore = spec === "@todo/store" || spec === "bun:sqlite";
+      const serverOnly =
+        touchesStore ||
+        spec === "@todo/sync" ||
+        spec.startsWith("@todo/profiler/recorder");
+      if (CLIENTS.includes(ws) && serverOnly)
+        fail(clientsUseClientCore, `${where} imports ${spec}`);
+      else if (
+        touchesStore &&
+        !STORE_IMPORTERS.has(ws) &&
+        ws !== "packages/store" &&
+        !(spec === "bun:sqlite" && where.startsWith(PROFILER_RECORDER))
+      )
+        fail(onlyServerOpensSqlite, `${where} imports ${spec}`);
+      if (ws === "packages/domain" && /^(bun:|node:)/.test(spec))
+        fail(domainIsPure, `${where} imports ${spec}`);
+    }
+  }
+}
+
+const harnessRoot = join(root, "harness");
+for (const file of sourceFiles(harnessRoot)) {
+  for (const spec of importsOf(file)) {
+    const where = relative(root, file);
+    if (spec.startsWith("@todo/"))
+      fail(harnessIsDetached, `${where} imports ${spec}`);
+    if (spec.startsWith(".")) {
+      const target = resolve(join(file, ".."), spec);
+      if (!target.startsWith(harnessRoot + sep))
+        fail(harnessIsDetached, `${where} imports ${spec}`);
+    }
+  }
+}
+
+const tracked = Bun.spawnSync(["git", "ls-files", "-z"], { cwd: root })
+  .stdout.toString()
+  .split("\0")
+  .filter(Boolean);
+const machinePath = /\/Users\/[A-Za-z0-9._-]+\/|\/home\/[A-Za-z0-9._-]+\//;
+for (const path of tracked) {
+  if (/\.(png|jpg|jpeg|gif|ico|woff2?|lock|svg)$/.test(path)) continue;
+  if (path === "pnpm-lock.yaml" || path === "scripts/check-structure.ts")
+    continue;
+  let text: string;
+  try {
+    text = readFileSync(join(root, path), "utf8");
+  } catch {
+    continue;
+  }
+  if (machinePath.test(text)) fail(noMachinePaths, path);
+}
+
+if (failures.length > 0) {
+  for (const f of failures) console.error(f);
+  console.error(`check-structure: ${failures.length} violation(s)`);
+  process.exit(1);
+}
+console.log(
+  `check-structure ok: ${workspaces.length} workspaces, harness, ${tracked.length} tracked files`,
+);
