@@ -510,9 +510,27 @@ export async function probeTaskDetailsStock({
   );
   report({ kind: "stock-history-task-retired", task: other.id, version: 2 });
 
-  await win.click("button", "Navigate tasks");
-  await win.click("menuitem", "Expand window");
-  await win.click("button", `Open ${title}`);
+  async function expandAndOpen() {
+    await win.click("button", "Navigate tasks");
+    await win.click("menuitem", "Expand window");
+    await win.waitFor(
+      async () =>
+        (await win.evaluate(
+          'document.querySelector(".todo-shell").dataset.layout',
+        )) === "full",
+      "Wide layout after native expansion",
+    );
+    await win.click("button", `Open ${title}`);
+    await win.waitFor(
+      async () =>
+        (await win.evaluate(
+          'document.querySelector(".task-editor .task-identity code")?.textContent',
+        )) === task.id,
+      "The selected Task's editor is mounted after expansion",
+    );
+  }
+
+  await expandAndOpen();
   await win.capture(home, "m47-r2-wide-edit");
 
   async function captures(offset: 0 | 2, stage: string) {
@@ -586,9 +604,7 @@ export async function probeTaskDetailsStock({
   await captures(2, "Compact");
 
   await win.click("button", "Back to tasks");
-  await win.click("button", "Navigate tasks");
-  await win.click("menuitem", "Expand window");
-  await win.click("button", `Open ${title}`);
+  await expandAndOpen();
   const twin = object(
     await request(path, "POST", {
       title,
