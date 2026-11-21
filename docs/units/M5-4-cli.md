@@ -49,4 +49,49 @@ The canonical `cli-m54-set-recurrence` Scenario and classifier are at `9a93be3af
 
 The candidate recording in `M5-4/cli-set-recurrence-proposal` has 30 verified manifest members and manifest SHA-256 `34078be1512acab789af23ffc0ef448d04a92fc55b4118c43bae13777a782b1a`. The four-write typed client archive `M5-4/extension-client-50744879` has 21 verified members and manifest SHA-256 `f9251782a8765943e6cb85cf45d7574d3f2dc488e86dc079b013af5c92a33a71`. The live-rule successor proof uses the separate 28-member `M5-4/c15-arbitrary-successor-read` archive with manifest SHA-256 `631c5b76842093fa8bc2c82acb7228d16c68cc43d61317ff2c18e3976d748653`. [Canonical Scenario report](M5-4-scenarios.md)
 
-The CLI needs the authorized live Series definition to render recurrence and Series id after a write. The two shipping pairs await the integrated producer and shared client-core selector. The request-path evidence supports **logic passes** for CLI dispatch, CAS, and lost replies. The full output capture, hands-on use, and rendered Budget measurement await separate proof. The existing CLI Add and Edit Interactions share their Traces with `tasks.createSeries` and `tasks.setRecurrence` and use the established Budget rows.
+## Authorized Series reads
+
+Client-core indexes the live Series rules in the authorized Profile cut. Bootstrap replaces the map. Patch applies its Series upserts and removals with the same Profile, Generation, and predecessor checks as the rest of the cut. Reset and scope retirement clear the published snapshot. The selector uses the domain's `seriesIdForTask` to resolve explicit Occurrences and non-detached legacy Tasks. A missing live definition leaves recurrence and the top-level Series id absent.
+
+CLI Show, List, mutation replies, and current-record errors use that selector. Show and single-Task receipts materialize an empty Attachment array. List preserves an absent Attachment property. JSON schema describes both forms. CLI Show and mutation receipts read an authorized Bootstrap for the Series rule alongside the ordinary Task response. List uses its existing synchronized cut. [Client-core selector](../../packages/client-core/src/profile-store.ts) · [CLI view](../../apps/cli/src/task-output.ts)
+
+The map and its tests landed at `4ef94fe64d3137473fd897b273b7c1228110aae1`. The CLI consumer landed at `d8a788eb247d27af7ec61558f26677a2c147ec57`. Both packages typechecked, the three focused tests passed, and four mutations of the Series upsert, removal, legacy lookup, and Generation fence failed their intended tests. The full check and packaged lifecycle suite both exited 0 on the consumer commit. The recurrence-specific packaged proof also verified live rule output on literal and parsed Add, the stale Edit's current record, and the Show after one committed write lost its reply. [Profile sync tests](../../packages/client-core/test/series-rules.test.ts) · [Packaged recurrence proof](../../apps/cli/test/packaged/task-cli-recurrence.ts)
+
+## Shipping comparisons
+
+The frozen product source is the worker merge `f0df0f5d3ffdccecc930d9e8cef7c8fcadf4378d`, tree `5260494070028798604bb8a131bad688c8c6e8c0`. It merges main `dbbb736b6a62c2c499c95fa75656a20e17bd301d`, which contains the independently gated producer `28ebf47438b884de23b69630a968171c45f052d5`. The canonical Scenario and classifier match `9a93be3af8d424f346cad92a2036dd0d60759e4c` byte for byte.
+
+| Frozen artifact | SHA-256 |
+| --- | --- |
+| Candidate 15 CLI | `fff88ee1700f96b41af5caa381f60e8dd0717ae2129ca9263bbe256ed893a1b3` |
+| Candidate 15 server | `e7a4950796a41fd034fbf3ab0cace927cbb83026807ad74e8e0e980eea0d41e1` |
+| Rewrite CLI | `ebca365ea5afb13c53a50e9ca54319951f2d19767bcefe88b65d685bb71813d3` |
+| Rewrite server | `1e48002f91ed5e81926cff712ba7e847b14a50e573a51b72fc41577f89e2de85` |
+| Rewrite SQLite Engine | `30f339f1b3d751830fb5dc9c56bbf0961e32ae0e3770d32c28ad9367f5bde4ff` |
+
+Each serial pair matched seven requests on both genuine stock CLIs. The audit verified 28 literal process observations across four independent Stores, with separate Task ids and authenticated actors. Each pair had 67 bindings, nine captures, 15 approved Version differences, seven receipt clock normalizations, and zero unexpected or unwitnessed differences. The actual argv preserves both empty detach arguments. All 28 requests exited 0 with null signal and empty stderr. Each final History contains all five raw entries at sequences 3 through 7. The CLI preserves the historical `entity_version` and `row_version` keys inside those entries.
+
+The per-side receipts contain the full Oracle observations and raw stdout and stderr. The pair logs also hold actual argv, the setup commands, released private directories, and both served OpenAPI headers. The candidate served document SHA-256 is `7e7797d562a0278475a0ff97ac3e7ec3b368cd5c0203faedd8739bf2cac8b885`. The rewrite served document SHA-256 is `47c9ac662d657dfc201fb610bb8ecc7bdbcafbccbb98d83141a15fbe2d354259`. The rewrite response carries contract major 1.
+
+| Raw receipt | SHA-256 |
+| --- | --- |
+| `pair-1-candidate-raw.json` | `5961680430a1c64a7ba8bb5123841542e7045a9948ca00bfea6adfb78d5e5e9d` |
+| `pair-1-rewrite-raw.json` | `7edd85b9a8095929f79c7db0b232457027cc34a6ed14f43f7ab5c90f317dee80` |
+| `pair-2-candidate-raw.json` | `6fd17c8a4eea2d2c983bacfa0e9e89b66029c6cc4779ecffec7583e2052c6437` |
+| `pair-2-rewrite-raw.json` | `16f10015b687ab223d0ddac3c38b195995780af23135fe1271b02f04461c09cf` |
+| `shipping-successor.json` | `6cffb45ddc1418d5417bd7964b3ecb4981d484e1c083ffcdb8ab63c54f745910` |
+| `shipping-sensitivity.json` | `c760754aefa37e4410c80725d029f812f82edc382beecef7d7ece860f18c8c43` |
+
+In the separate successor run, the rewrite created COUNT=3 using stock CLI Add and completed the first Occurrence. The successor remained Version 1 with the same id, Occurrence, and timestamps. Whole Show records and matching List rows agreed with the candidate archive across COUNT=3, the sibling Edit to COUNT=5, and the sibling detach. The comparison binds allocated ids, the two stable timestamps, and the Version representation. Show includes `attachments: []`, and List omits the Attachment property on the successor. The final successor History contains only the completing operation that created it. L2 independently repeated the comparison, including the unchanged HTTP Task, on the frozen product. Its receipt SHA-256 is `ac350acee9091df4118c14db99d4e861a228d13724bd9f9ddd0df9211d71ee45`.
+
+The sensitivity build routes null through ordinary Edit. Its CLI SHA-256 was `6147c5da1a40e9009551c28ac181c4e12dacd36ec3c5f6a8372f5e4f76c069eb`. Both sides ran all seven commands. The rewrite retained the Occurrence on the first detach, omitted the Series tombstone from that History entry, and produced an extra successor on completion. The Oracle rejected the full final History. An initial wrapper expected the earlier detach step to fail first. The corrected check asserts the final History difference and exited 0 on a fresh pair. The compiled mutant and Bun temporaries were removed.
+
+The last shipping run ended at 18:10:34 -05. The outside census found 130 empty groups, nine closed listeners, and 13 absent private roots, including both sensitivity runs. The 33-member proof manifest is `b93740f8dc3b27c7c757b35c133ea21570b0dddd36773ebda2a02eebb2f38a0a`. The receipts and runner source stay in `.scratch/evidence/M5-4-CLI/`. The frozen shipping product remains available for L2's independent audit and gate.
+
+## Proof levels and remaining work
+
+**Looks right in a capture.** The captured CLI JSON matches the Scenario and successor archive. This unit includes no renderer capture.
+
+**Logic passes.** The paired stock Oracle, raw History sensitivity, packaged route and recovery tests, shared selector tests, and full local check passed their respective assertions. No files were added to `packages/domain` by the CLI and client-core work.
+
+**Used for real.** The proof ran against private Stores. Owner use and the renderer Details and dialog follow separately. The existing CLI Add and Edit Interactions share their Traces with `tasks.createSeries` and `tasks.setRecurrence`. No new Interaction or Budget row was needed, and the rendered Budget was not measured here.
