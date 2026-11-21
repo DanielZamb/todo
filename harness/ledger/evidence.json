@@ -53,6 +53,18 @@
       "citation": "docs/units/M1-1.md#calendar-edge-probes, raw Catalog HTTP 500 for both UTC clocks"
     }
   },
+  "http.reads.catalog.today-overlap": {
+    "candidate": {
+      "scenario": "http-reads-catalog-today-overlap",
+      "citation": "docs/units/M1-1.md#an-overdue-task-scheduled-today, Catalog group Task IDs"
+    }
+  },
+  "http.reads.view.today-overlap": {
+    "candidate": {
+      "scenario": "http-reads-view-today-overlap",
+      "citation": "docs/units/M1-1.md#an-overdue-task-scheduled-today, Today view group Task IDs"
+    }
+  },
   "http.task-time.calendar-edges": {
     "candidate": {
       "scenario": "candidate-calendar-task-dates",
