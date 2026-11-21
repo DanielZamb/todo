@@ -38,6 +38,25 @@ it("sends an actual single UTF-8 frame for the resolved database and clears the 
   expect(borrowed?.every((byte) => byte === 0)).toBe(true);
 });
 
+it.each([
+  [{ kind: "initialized" }, undefined],
+  [
+    {
+      kind: "initialized",
+      operation_position: { generation: "initial", seq: 1 },
+    },
+    { generation: "initial", seq: 1 },
+  ],
+] satisfies ReadonlyArray<readonly [ProvisioningReply, unknown]>)(
+  "exposes operation_position from the initialized reply %j",
+  async (reply, position) => {
+    const client = local(async () => encodeProvisioningFrame(reply));
+    const initialized = await client.initialize({ profile: "work" });
+    expect(initialized).toEqual(reply);
+    expect(initialized.operation_position).toEqual(position);
+  },
+);
+
 it("rejects an explicit empty Profile before exchange", async () => {
   let calls = 0;
   const client = local(async () => {

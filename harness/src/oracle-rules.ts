@@ -68,7 +68,7 @@ export function oracleRules(scenario: Scenario) {
       }
     }
     for (const path of capture ?? []) {
-      if (!registeredCapture(step, path))
+      if (!registeredCapture(scenario.id, step, path))
         invalid(`no capture registered for ${id}:${path} on this operation`);
       add(id, path, { kind: "capture" });
     }

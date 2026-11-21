@@ -1,3 +1,4 @@
+export type { ProfileScope } from "./client.ts";
 export { createClient } from "./client.ts";
 export type { ConnectOptions, StartServer } from "./discovery.ts";
 export {
@@ -19,4 +20,10 @@ export type {
   SpanObserver,
 } from "./observation.ts";
 export type { PatchFeedOptions } from "./patch-feed.ts";
+export { dependencyKey, type ProfileSnapshot } from "./profile-store.ts";
+export type {
+  ProfileSync,
+  ProfileSyncOptions,
+  SelectProfile,
+} from "./profile-sync.ts";
 export { createLocalClient } from "./provisioning.ts";
