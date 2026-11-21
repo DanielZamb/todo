@@ -20,7 +20,7 @@ Freeze ids when moving data or changing a proof. TSV sheets are in [data](data).
 
 ### Server executable
 
-The six `cli.server.` rows cover the separate `todo-server` executable. The 59 command records and 1,041 flag pairs count `todo` only. M6-7 owns the lifecycle proof for the server executable and the five related [Swift recommendations](mac-only.md). Use a fake launchctl with a scratch HOME. Candidate 15's executable hardcodes `/bin/launchctl`, so use the lifecycle module's injected runner for that part of the candidate proof and record the executable's argv dispatch from source. A replacement on PATH cannot intercept it.
+The six `cli.server.` rows cover the separate `todo-server` executable. The 59 command records and 1,041 flag pairs count `todo` only. M6-7 owns the lifecycle proof for the server executable and the related [owner rulings on Swift lifecycle behavior](mac-only.md). Use a fake launchctl with a scratch HOME. Candidate 15's executable hardcodes `/bin/launchctl`, so use the lifecycle module's injected runner for that part of the candidate proof and record the executable's argv dispatch from source. A replacement on PATH cannot intercept it.
 
 ## Read policy and proof
 
@@ -41,7 +41,7 @@ Start with the desired Capability, its Scenario id and the cited result. A produ
 
 Electron Scenarios and captures run through the Oracle must name their boundary exactly `candidate 15 verification host: in-memory credential, host main`. The host and the rewrite's scratch-home test mode are the test pair.
 
-The 20 stock Electron rows recommended for parity in owner review batch 5 use the candidate 15 source cited on each row as the reference. Each row calls for a run of the rewrite's stock main in the separate macOS test account from M4-8, followed by the owner's hands-on pass at M8-5. Both observations are required. All 25 policies in batch 5 remain open until the owner rules. Swift-only behavior has a separate [owner list](mac-only.md).
+The 20 stock Electron rows recommended for parity in owner review batch 5 use the candidate 15 source cited on each row as the reference. Each row calls for a run of the rewrite's stock main in the separate macOS test account from M4-8, followed by the owner's hands-on pass at M8-5. Both observations are required. All 25 policies in batch 5 remain open until the owner rules. The owner separately ruled on all 46 [Swift-only behaviors](mac-only.md) in RW-1.
 
 ## Audit against the pin
 

@@ -36,6 +36,33 @@ type TaskVersionSpec = {
 const pointer = Schema.decodeUnknownSync(JsonPointer);
 const missing = { kind: "missing" } as const;
 
+type TimingAuthority =
+  | "verified-owner-session"
+  | "token"
+  | "denied"
+  | "anonymous";
+const timingMetric =
+  /^(todo-(?:handler|auth|queue|domain|db|encode));dur=(\d+(?:\.\d{1,3})?)$/u;
+
+// Raw wire review supplies the authority established for this request on each build.
+export const serverTimingWitness = {
+  ruling: "0009-profiler-first-class.md",
+  path: pointer("/headers/server-timing"),
+  accepts(authority: TimingAuthority, response: Pick<Response, "headers">) {
+    const value = response.headers.get("server-timing");
+    if (value === null) return true;
+    if (authority !== "verified-owner-session") return false;
+    const phases = new Set<string>();
+    for (const entry of value.split(",")) {
+      const [, phase, duration] = timingMetric.exec(entry.trim()) ?? [];
+      if (!phase || phases.has(phase) || !Number.isFinite(Number(duration)))
+        return false;
+      phases.add(phase);
+    }
+    return phases.has("todo-handler");
+  },
+};
+
 function taskVersionSpec(
   appliesTo: WitnessSpec["appliesTo"],
   roots: string | readonly string[],

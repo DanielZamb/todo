@@ -323,6 +323,18 @@
       "result": "green"
     }
   },
+  "http.operation.reads.quickadd": {
+    "candidate": {
+      "scenario": "http-m53-quick-add",
+      "citation": "docs/units/M5-3-scenario.md#stock-comparison, the read-only Token parsed the six-field Bogotá draft and the enclosing Lists remained empty. The literal 400, 401, 403 and 422 responses matched twice on stock builds."
+    },
+    "rewrite": {
+      "scenario": "http-m53-quick-add",
+      "citation": "docs/units/M5-3-scenario.md#stock-comparison, the read-only Token parsed the six-field Bogotá draft and the enclosing Lists remained empty. The literal 400, 401, 403 and 422 responses matched twice on stock builds.",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
   "http.operation.reads.tags": {
     "candidate": {
       "scenario": "http-m51-catalog-views-ordinary",

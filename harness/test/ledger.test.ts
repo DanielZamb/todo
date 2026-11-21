@@ -13,6 +13,54 @@ import {
   httpTaskPaths,
   serverCliFacts,
 } from "../ledger/source-facts.ts";
+import { serverTimingWitness } from "../ledger/witness-specs.ts";
+
+it("checks raw Server-Timing against verified request authority on each build", () => {
+  const response = (status: number, timing?: string) =>
+    new Response(null, {
+      status,
+      headers: timing === undefined ? {} : { "Server-Timing": timing },
+    });
+  for (const status of [200, 404, 422]) {
+    expect(
+      serverTimingWitness.accepts("verified-owner-session", response(status)),
+    ).toBe(true);
+    expect(
+      serverTimingWitness.accepts(
+        "verified-owner-session",
+        response(status, "todo-handler;dur=1.203, todo-auth;dur=0"),
+      ),
+    ).toBe(true);
+    for (const role of ["token", "anonymous", "denied"] as const) {
+      expect(serverTimingWitness.accepts(role, response(status))).toBe(true);
+      expect(
+        serverTimingWitness.accepts(
+          role,
+          response(status, "todo-handler;dur=0"),
+        ),
+      ).toBe(false);
+    }
+  }
+  expect(
+    serverTimingWitness.accepts("denied", response(401, "todo-handler;dur=1")),
+  ).toBe(false);
+  for (const invalid of [
+    "",
+    "todo-auth;dur=1",
+    "todo-handler;dur=-1",
+    "todo-handler;dur=0.0001",
+    `todo-handler;dur=${"9".repeat(400)}`,
+    "todo-handler;dur=1, todo-handler;dur=2",
+    "todo-handler;dur=1, text;desc=secret",
+  ]) {
+    expect(
+      serverTimingWitness.accepts(
+        "verified-owner-session",
+        response(200, invalid),
+      ),
+    ).toBe(false);
+  }
+});
 
 const serverDispatch = `
   if (command === "--version" && process.argv.length === 3) {
