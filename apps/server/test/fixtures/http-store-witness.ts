@@ -5,7 +5,7 @@ import {
   exitStatus,
   InvalidTask,
 } from "@todo/contract";
-import document from "@todo/contract/openapi.json";
+import document from "@todo/contract/openapi.json" with { type: "text" };
 import {
   createTask,
   deleteTask,
@@ -29,6 +29,7 @@ import { HttpRouter } from "effect/http";
 import { withWriter } from "../../../../packages/store/src/sqlite/store.ts";
 import { todoRoutes } from "../../src/http/router.ts";
 import { httpSpans } from "../../src/http/tracing.ts";
+import { controlDatabase } from "./authority-provisioning.ts";
 import { recordProfileDeletion } from "./profile-deletion-record.ts";
 
 const instant = Schema.decodeUnknownSync(Instant);
@@ -38,9 +39,20 @@ const version = Schema.decodeUnknownSync(Version);
 const [mode, path] = process.argv.slice(2);
 if (!path) throw new Error("Expected a scratch database path");
 
-function installFault(store: Store) {
-  withWriter(store, (writer) =>
-    writer.run(`
+const documentPaths = Schema.decodeUnknownSync(
+  Schema.fromJsonString(
+    Schema.Struct({
+      paths: Schema.Record(
+        Schema.String,
+        Schema.Record(Schema.String, Schema.Unknown),
+      ),
+    }),
+  ),
+);
+
+function installFault(path: string) {
+  controlDatabase(path, (db) =>
+    db.exec(`
     CREATE TRIGGER scratch_fail_task_write BEFORE UPDATE ON tasks
     WHEN json_extract(NEW.payload, '$.title') = 'Refuse in projection'
     BEGIN SELECT RAISE(ABORT, 'controlled write failure'); END
@@ -83,8 +95,9 @@ function registeredRoutes(
         Layer.provide(observer),
       ),
     );
-    const expected = Object.entries(document.paths).flatMap(([path, routes]) =>
-      Object.keys(routes).map((method) => `${method.toUpperCase()} ${path}`),
+    const expected = Object.entries(documentPaths(document).paths).flatMap(
+      ([path, routes]) =>
+        Object.keys(routes).map((method) => `${method.toUpperCase()} ${path}`),
     );
     assert.equal(expected.length, 13);
     assert.deepEqual(methods.sort(), [...expected, "GET /openapi.json"].sort());
@@ -171,7 +184,6 @@ async function rejectionCases(store: Store) {
     },
   );
 
-  installFault(store);
   const beforeFailure = store.readCut(readPublicPosition).value;
   const failed = await editTask(
     task,
@@ -231,10 +243,16 @@ async function rejectionCases(store: Store) {
   assert.equal(saw.value?.version, 3);
 }
 
+const storeOptions = { path, walByteLimit: 64 * 1024 * 1024 };
+if (mode === "rules") {
+  await Effect.runPromise(Effect.scoped(openStore(storeOptions)));
+  installFault(path);
+}
+
 await Effect.runPromise(
   Effect.scoped(
     Effect.gen(function* () {
-      const store = yield* openStore({ path, walByteLimit: 64 * 1024 * 1024 });
+      const store = yield* openStore(storeOptions);
       if (mode === "seed") {
         const profileInfo = yield* Effect.sync(() =>
           withWriter(store, (writer) =>
@@ -273,10 +291,6 @@ await Effect.runPromise(
           instant(new Date().toISOString()),
           tokenIds,
         );
-        installFault(store);
-        process.stdout.write(
-          '{"seed":"committed-deletion-and-projection-fault"}\n',
-        );
       } else if (mode === "rules") {
         const registered = yield* registeredRoutes(
           store,
@@ -300,3 +314,8 @@ await Effect.runPromise(
     }),
   ),
 );
+
+if (mode === "seed") {
+  installFault(path);
+  process.stdout.write('{"seed":"committed-deletion-and-projection-fault"}\n');
+}

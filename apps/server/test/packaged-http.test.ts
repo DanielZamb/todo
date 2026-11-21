@@ -539,10 +539,16 @@ describe.skipIf(!binary)("real packaged HTTP", () => {
         expect(
           await largeRequest(ready.port, 28 * 1024 * 1024 + 1, chunked),
         ).toEqual({ status: 413, major: "1", bytes: 0 });
+        expect(
+          await largeRequest(ready.port, 29 * 1024 * 1024, chunked),
+        ).toEqual({ status: 413, major: "1", bytes: 0 });
       }
       expect(
         await largeRequest(ready.port, 29 * 1024 * 1024 + 1, false),
       ).toEqual({ status: 413, major: undefined, bytes: 0 });
+      expect(
+        await largeRequest(ready.port, 29 * 1024 * 1024 + 1, true),
+      ).toEqual({ status: 413, major: "1", bytes: 0 });
       const signIn = {
         payload: { passphrase: "inert-wrong-value" },
         authorization: null,

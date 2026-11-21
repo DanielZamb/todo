@@ -59,7 +59,7 @@ packaged("packaged recording startup", { timeout }, () => {
       });
       const folder = join(home.path, ".todo");
       const recording = join(folder, "diagnostic-recordings");
-      expect(readdirSync(folder)).toEqual([
+      expect(readdirSync(folder).sort()).toEqual([
         "diagnostic-recordings",
         "todo.db",
         "todo.db.owner",
