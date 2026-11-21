@@ -37,7 +37,8 @@ export function oracleRules(scenario: Scenario) {
   const steps = new Map(scenario.steps.map((step) => [step.id, step]));
   for (const { step, path } of scenario.normalize) {
     const planned = steps.get(step);
-    const normalization = planned && registeredNormalization(planned, path);
+    const normalization =
+      planned && registeredNormalization(planned, path, scenario.id);
     if (!normalization)
       invalid(
         `no normalization registered for ${step}:${path} on this operation`,

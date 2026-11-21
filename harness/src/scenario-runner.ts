@@ -351,7 +351,7 @@ export async function runScenario<Session>(
       for (const { step: stepId, path } of scenario.normalize) {
         if (stepId !== step.id) continue;
         const value = readPointer(observed, path);
-        const normalization = registeredNormalization(step, path);
+        const normalization = registeredNormalization(step, path, scenario.id);
         if (normalization && !normalization.accepts(value))
           return {
             kind: "normalization",
