@@ -177,6 +177,7 @@ async function run() {
         .map((row) => decodeDependency(row)),
       projects: readProjects(lease, profile.id),
       tags: readTags(lease, profile.id),
+      series: [],
       view_clock: previous.view_clock,
     })),
   );

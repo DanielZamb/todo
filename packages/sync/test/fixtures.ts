@@ -84,6 +84,7 @@ export const cut = (fields: Partial<ProfileCut> = {}): ProfileCut => ({
   projects: [],
   tags: [],
   dependencies: [],
+  series: [],
   view_clock: clock(),
   ...fields,
 });

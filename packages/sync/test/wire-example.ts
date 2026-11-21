@@ -36,6 +36,7 @@ export function wireExample() {
     tags: seed.catalog.tags.map(({ open_task_count: _, ...row }) => row),
     tasks: seed.tasks,
     dependencies: seed.dependencies,
+    series: seed.series ?? [],
     view_clock: seed.view_clock,
   };
   const position = { cursor: seed.cursor, through: seed.through };
@@ -82,7 +83,9 @@ export function wireExample() {
     view_clock: cut.view_clock,
   });
   return {
-    seed: decodeBootstrap(buildBootstrap(seed, position)),
+    seed: decodeBootstrap(
+      buildBootstrap({ ...seed, series: cut.series }, position),
+    ),
     removed: decodePatch(removed.patch),
     empty: decodePatch(empty.patch),
     final: decodeBootstrap(

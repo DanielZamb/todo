@@ -30,6 +30,7 @@ const derive = (tasks: readonly Task[]) =>
     dependencies: [],
     projects: [],
     tags: [],
+    series: [],
   });
 const note = (id: string, title: string, description: string | null) =>
   decodeTask({
@@ -63,7 +64,7 @@ export const reset = { kind: "reset", reason: "replay_expired" };
 
 export function wideBootstrap() {
   const description = "Notes from a completed review. ".repeat(300);
-  return buildBootstrap(
+  const { series: _, ...legacy } = buildBootstrap(
     derive(
       Array.from({ length: 1200 }, (_, i) =>
         note(`note-${i}`, `Review ${i}`, description),
@@ -74,6 +75,7 @@ export function wideBootstrap() {
       through: { generation: "initial", seq: 2400 },
     },
   );
+  return legacy;
 }
 
 export function event(kind: string, data: unknown, id?: string) {

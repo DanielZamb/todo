@@ -15,5 +15,6 @@ export {
   TaskHistoryRedacted,
 } from "./entries.ts";
 export { Sequence } from "./sequence.ts";
+export { type SeriesChange, seriesChanges } from "./series-facts.ts";
 export { Event } from "./task-events.ts";
 export { HistoricalTask } from "./task-snapshot.ts";
