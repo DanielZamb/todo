@@ -87,3 +87,7 @@ pnpm --dir "$WORKTREE/harness" exec bun "$WORKTREE/harness/scripts/scenario-cand
 ```
 
 The proof exercises success, a literal mismatch, a Driver refusal, and cancellation. It exits 0 when all four results and their session cleanup match the assertions. [M1-3 evidence](../docs/units/M1-3.md)
+
+## Capability Ledger
+
+Use the [candidate 15 Capability Ledger](ledger/README.md) to inspect planned Scenarios, policy, and recorded proof. It includes the pinned source audit and the compiled discovery command.
