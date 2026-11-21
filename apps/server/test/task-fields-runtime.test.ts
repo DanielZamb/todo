@@ -358,10 +358,27 @@ describe.skipIf(!binary || !profile)("packaged M2-4 Task fields", () => {
           history: [
             { outcome: "committed" },
             ...Array.from({ length: 5 }, () => ({ reason: "validation" })),
-            ...Array.from({ length: 3 }, () => ({
+            { reason: "conflict", outcome: "rejected" },
+            {
               reason: "conflict",
               outcome: "rejected",
-            })),
+              event: {
+                attempted_kind: "TaskEdited",
+                violations: [
+                  {
+                    field: "event",
+                    code: "conflict",
+                    received: {
+                      kind: "EditTask",
+                      id: "A",
+                      expectedVersion: 1,
+                      changes: { project_name: "ID collision" },
+                    },
+                  },
+                ],
+              },
+            },
+            { reason: "conflict", outcome: "rejected" },
           ],
         },
       },

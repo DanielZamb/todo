@@ -3,7 +3,6 @@ import { Version } from "@todo/domain";
 import type { TaskHistoryRedacted } from "@todo/domain/history";
 import { Schema } from "effect";
 import { taskHistorySchema } from "../../src/migrations/0005.ts";
-import { migrate } from "../../src/migrations/migrate.ts";
 import { taskHistorySql } from "../../src/queries/task-history.ts";
 import {
   created,
@@ -187,7 +186,7 @@ export async function purgeScenario(seedOnly = false) {
     useStore((store) => getHistory(store, ["A", "B", "unknown"]).value);
   const pre = await history();
   const beforeKeys = raw(keys);
-  raw((db) => migrate(db, 4));
+  raw((db) => db.transaction(() => db.exec(taskHistorySchema)).immediate());
   const migratedTwice = raw(keys);
   const version = raw((db) => db.query("PRAGMA user_version").get());
   const plan = raw((db) =>

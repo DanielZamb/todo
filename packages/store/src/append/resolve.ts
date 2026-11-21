@@ -17,7 +17,12 @@ import {
 } from "../projection/tasks.ts";
 import type { ReadLease } from "../sqlite/transactions.ts";
 import { decodeCreate, decodeEdit, decodeEditTarget } from "./command.ts";
-import { type TaskEvent, taskCreated, taskEdited } from "./facts.ts";
+import {
+  type StaleEditAttempt,
+  type TaskEvent,
+  taskCreated,
+  taskEdited,
+} from "./facts.ts";
 import { resolveInitialAttachments } from "./initial-attachments.ts";
 import { resolveInitialDependencies } from "./initial-dependencies.ts";
 import type { AppendObservations } from "./observations.ts";
@@ -60,6 +65,11 @@ export type TaskDecision =
       readonly dependency_warnings?: readonly DependencyWarning[];
     })
   | Extract<TaskResolution | GraphDecision, { kind: "refused" }>
+  | {
+      readonly kind: "refused";
+      readonly reason: "conflict";
+      readonly staleEdit: StaleEditAttempt;
+    }
   | { readonly kind: "refused"; readonly reason: "external_id_conflict" }
   | {
       readonly kind: "refused";
@@ -168,7 +178,17 @@ function edit(
   const before = readVisibleTask(reader, profile, target.value.id);
   if (!before) return { kind: "refused", reason: "profile_mismatch" };
   if (before.version !== target.value.expectedVersion)
-    return { kind: "refused", reason: "conflict" };
+    return {
+      kind: "refused",
+      reason: "conflict",
+      staleEdit: {
+        kind: "TaskEdited",
+        task_id: target.value.id,
+        from_version: target.value.expectedVersion,
+        occurred_at: occurredAt,
+        changes: command.changes,
+      },
+    };
 
   const parsed = decodeEdit(command);
   if (parsed._tag === "None") return invalid;
