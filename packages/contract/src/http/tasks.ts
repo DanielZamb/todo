@@ -89,7 +89,7 @@ export const Tasks = HttpApiGroup.make("tasks")
       params: target,
       query: DeleteTask,
       success: TaskWrite,
-      error: [...writeErrors, NotFound, TaskConflict, deleteDependencyError],
+      error: [...scopedErrors, NotFound, TaskConflict, deleteDependencyError],
     })
       .middleware(ValidationHistory)
       .annotate(OpenApi.Description, DeletePreviewConfirmationDescription)

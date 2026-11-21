@@ -1,10 +1,10 @@
 import type { TaskId } from "../entities/ids.ts";
 import type { DeleteTaskInput, TaskAppend } from "./task-append.ts";
 
-export function deleteTask(
+export function deleteTask<Result>(
   id: TaskId,
   { from_version, ...input }: DeleteTaskInput,
-  append: TaskAppend,
+  append: TaskAppend<Result>,
 ) {
   return append({
     ...input,
