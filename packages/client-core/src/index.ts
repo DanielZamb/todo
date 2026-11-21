@@ -1,5 +1,9 @@
 export type { ProfileScope } from "./client.ts";
 export { createClient } from "./client.ts";
+export {
+  type ClientProfilerOptions,
+  createClientProfiler,
+} from "./client-profiler.ts";
 export type { ConnectOptions, StartServer } from "./discovery.ts";
 export {
   ClientFailure,
