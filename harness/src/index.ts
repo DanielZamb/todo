@@ -4,6 +4,7 @@ export {
 } from "./candidate15.ts";
 export { withCandidate15Build } from "./candidate15-build.ts";
 export type { Candidate15Session } from "./candidate15-session.ts";
+export { httpDriver } from "./http/driver.ts";
 export {
   decodeScenario,
   loadScenario,

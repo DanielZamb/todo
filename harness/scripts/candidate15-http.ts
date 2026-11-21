@@ -8,6 +8,35 @@ export function requireClientPort(port: number) {
   return port;
 }
 
+async function readBody(response: Response, target: string) {
+  const media = response.headers.get("content-type")?.split(";", 1)[0];
+  if (media?.trim().toLowerCase() === "text/event-stream") {
+    await response.body?.cancel();
+    throw new Error(
+      `${target} HTTP ${response.status} /contentType: use the SSE Driver`,
+    );
+  }
+  if (!response.body) return "";
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  try {
+    for (;;) {
+      const chunk = await reader.read();
+      if (chunk.done) return Buffer.concat(chunks, size).toString("base64");
+      size += chunk.value.byteLength;
+      if (size > 16 * 1024 * 1024)
+        throw new Error(
+          `${target} HTTP ${response.status} /body: exceeds 16 MiB`,
+        );
+      chunks.push(chunk.value);
+    }
+  } finally {
+    await reader.cancel();
+    reader.releaseLock();
+  }
+}
+
 if (import.meta.main) {
   const port = requireClientPort(Number(process.argv[2]));
   const { path, method, headers, body } = JSON.parse(readFileSync(0, "utf8"));
@@ -27,7 +56,7 @@ if (import.meta.main) {
     JSON.stringify({
       status: response.status,
       headers: Array.from(response.headers),
-      body: Buffer.from(await response.arrayBuffer()).toString("base64"),
+      body: await readBody(response, `${method ?? "GET"} ${url.pathname}`),
     }),
   );
 }

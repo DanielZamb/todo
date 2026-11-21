@@ -88,6 +88,45 @@ pnpm --dir "$WORKTREE/harness" exec bun "$WORKTREE/harness/scripts/scenario-cand
 
 The proof exercises success, a literal mismatch, a Driver refusal, and cancellation. It exits 0 when all four results and their session cleanup match the assertions. [M1-3 evidence](../docs/units/M1-3.md)
 
+## HTTP Driver
+
+Register the exported `httpDriver` as `drivers: { http: httpDriver }`. Use the runner's `withSession` factory as above. The Driver uses the session's owned `request` method and loads `GET /openapi.json` once for that session. Give each server run its own session object.
+
+| Step input | Observation |
+| --- | --- |
+| `{ "kind": "request", "method": "GET", "path": "/health" }` | `status`, `contentType`, lowercase declared `headers`, and the raw parsed `body`. Bodyless responses have a null body. |
+| `{ "kind": "openapi" }` | HTTP 200, JSON media, parsed document in `body`, sorted `operations` as `METHOD /template` strings, and the served byte hash in `sha256`. Assert the phase's entire catalog at `/operations`. The publication operation is absent from the document. |
+| `{ "kind": "absent", "method": "POST", "path": "/local/nudge" }` | HTTP 404 and `operation: null`. The step fails if the operation appears in the served document or the request returns another status. |
+
+Both special steps expose `/headers/x-todo-contract-major` when the response supplies it. Assert `/headers` equals `{}` to check its absence on candidate 15. Use an `openapi` step with a literal `/sha256` when the build promises exact publication bytes. Compare the parsed document with an independent pin when formatting can differ.
+
+A `request` accepts a concrete `path` with an optional query or an array of unencoded `segments`. Each segment becomes one encoded path segment. Use the existing scalar bindings to fill a null segment with a returned id. The same binding mechanism accepts a raw Session credential at `/bearer` and a number at a slot such as `/json/from_version`.
+
+```json
+{
+  "id": "show-task",
+  "surface": "http",
+  "input": {
+    "kind": "request",
+    "method": "GET",
+    "segments": ["profiles", "m1-4-fixture", "tasks", null],
+    "bearer": null
+  },
+  "bindings": [
+    { "inputPath": "/segments/3", "step": "create-task", "path": "/body/id" },
+    { "inputPath": "/bearer", "step": "sign-in", "path": "/body/credential" }
+  ],
+  "expect": [
+    { "path": "/status", "value": 200 },
+    { "path": "/body/title", "value": "HTTP Driver fixture task" }
+  ]
+}
+```
+
+Use `headers` for literal headers and `body` for raw text. The `bearer` slot supplies the Authorization header, so choose one form. Choose either `body` or `json`. The `json` form also sets `application/json` when no Content-Type was supplied. The runner keeps observations for bindings. Record only selected fields when a Scenario includes sign-in.
+
+An ordinary step selects the operation by method and path template, then validates the actual status, media, body and declared response headers. A refusal names the request, status and invalid field as a JSON Pointer when available. The buffered transport caps bodies at 16 MiB and refuses event streams before reading them. See the [authenticated Scenario](fixtures/m1-4/candidate15-authenticated-task.json) and [M1-4 reproduction commands](../docs/units/M1-4.md).
+
 ## Capability Ledger
 
 Use the [candidate 15 Capability Ledger](ledger/README.md) to inspect planned Scenarios, policy, and recorded proof. It includes the pinned source audit and the compiled discovery command.
