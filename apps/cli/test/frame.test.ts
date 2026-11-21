@@ -117,17 +117,28 @@ it("publishes the status, error pair and command index as Draft 2020-12", () => 
   });
   expect(schemaOutput("", true)).toMatchObject({
     commands: [
+      "add",
+      "cancel",
       "config",
       "config get",
       "config set",
       "config show",
+      "done",
+      "edit",
       "error",
       "help",
+      "history",
       "init",
+      "list",
+      "login",
+      "logout",
       "man",
+      "reopen",
+      "rm",
       "schema",
+      "show",
     ],
-    inputs: [],
+    inputs: ["add-input", "list-input", "rm-input"],
   });
   expect(schemaOutput("missing", false)).toBeUndefined();
 });
@@ -171,4 +182,45 @@ it("resolves the database before discovery and preserves candidate override prec
       "/fixture/scratch",
     ),
   ).toThrow("TODO_DB must be absolute");
+});
+
+it("publishes the live Task Version and the typed Conflict details in the CLI schemas", () => {
+  const create = JSON.stringify(schemaOutput("add", false));
+  expect(create).toContain('"attachments"');
+  expect(create).toContain('"version"');
+  expect(create).not.toContain('"row_version"');
+  expect(create).not.toContain('"entity_version"');
+  const error = JSON.stringify(schemaOutput("error", false));
+  expect(error).toContain('"current_version"');
+  expect(error).toContain('"latest"');
+  expect(error).toContain('"version"');
+  expect(error).not.toContain('"row_version"');
+  const history = JSON.stringify(schemaOutput("history", false));
+  expect(history).toContain('"row_version"');
+  expect(history).toContain('"entity_version"');
+});
+
+it("keeps Quick add words together and does not consume the next flag", () => {
+  const result = prepareArgv([
+    "--profile",
+    "work",
+    "add",
+    "--parse",
+    "buy",
+    "milk",
+    "--priority",
+    "P1",
+    "--format=json",
+  ]);
+  expect(result.args).toEqual([
+    "--profile",
+    "work",
+    "add",
+    "--parse=buy milk",
+    "--priority",
+    "P1",
+    "--format=json",
+  ]);
+  expect(result.command).toBe("add");
+  result.validate();
 });

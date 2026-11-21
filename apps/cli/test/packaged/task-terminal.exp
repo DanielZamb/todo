@@ -1,0 +1,38 @@
+set timeout 6
+set mode [lindex $argv 0]
+set binary [lindex $argv 1]
+set database [lindex $argv 2]
+gets stdin input
+
+if {$mode eq "login"} {
+    spawn -noecho $binary login --db $database --profile terminal
+    set prompt "Owner passphrase"
+    set result "logged in as owner (expires"
+} else {
+    set task [lindex $argv 3]
+    spawn -noecho $binary rm $task --db $database --expected-version 5
+    set prompt "Delete Task and remove these Dependencies?"
+    set result "Cancelled"
+}
+set pid [exp_pid]
+send_user "\nPTY child $pid\n"
+set found 0
+expect {
+    -exact $prompt {
+        send -- "$input\r"
+        exp_continue
+    }
+    -exact $result {
+        set found 1
+        exp_continue
+    }
+    eof {}
+    timeout {
+        catch {exec /bin/kill -TERM $pid}
+        wait
+        exit 75
+    }
+}
+set status [wait]
+if {!$found} { exit 1 }
+exit [lindex $status 3]

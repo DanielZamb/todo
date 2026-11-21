@@ -1,5 +1,4 @@
 import { spawn } from "node:child_process";
-import { homedir } from "node:os";
 import { dirname, isAbsolute, join, resolve } from "node:path";
 import {
   ClientFailure,
@@ -75,19 +74,16 @@ export function siblingServer(
 }
 
 export function localServer({
-  db,
-  configured,
+  database,
   options,
   observe,
   startSpan,
 }: {
-  db: string | undefined;
-  configured: string | undefined;
+  database: string;
   options: RequestOptions;
   observe: SpanObserver | undefined;
   startSpan: () => (outcome: "completed" | "failed") => void;
 }) {
-  const database = resolveDatabase(db, configured, process.env, homedir());
   const local = createLocalClient({
     databasePath: database,
     platform: process.platform === "darwin" ? "macos" : "other",
@@ -96,6 +92,7 @@ export function localServer({
   });
   return {
     ...local,
+    database,
     async connect() {
       let finish: ReturnType<typeof startSpan> | undefined;
       let release: (() => void) | undefined;

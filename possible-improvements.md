@@ -51,3 +51,7 @@ L2 reproduced the same exit 3 and top-level `auth_required` during the independe
 ## 2026-11-21, appending obligations to M6-3 and M6-4 (L3 coordinator)
 
 18. **No way to append to a Task description.** Adding one sentence to M6-3 and M6-4 needed `todo show --format json`, a Python read of `description` and `row_version`, then `todo edit --desc "<old> <new>" --expected-version <v>`. Fix: `todo edit --append-desc <text>` (with `--expected-version`), or `todo note add`, so a description can grow without a read-modify-write round trip.
+
+## 2026-11-21, M4-2 packaged Task JSON
+
+19. **Draft Task rendering omitted empty Attachments.** In the scratch rewrite, `todo edit <id> --title 'Task core edited' --expected-version 1 --format json` exited 0 but omitted `task.attachments`. The same omission appeared in Done and the stale Edit's `details.latest`. The retained candidate returned `[]` each time. Use one CLI Task renderer that preserves the array, including when the HTTP Task omits empty Attachments.
