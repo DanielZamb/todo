@@ -215,6 +215,7 @@ export function Shell({
         />
       )}
       <main
+        hidden={compact && Boolean(detail) && !settingsOpen}
         className="shell-pane flex min-w-0 grow flex-col"
         aria-labelledby="view-title"
       >
@@ -328,7 +329,7 @@ export function Shell({
           </>
         )}
       </main>
-      {!compact && !settingsOpen && detail && (
+      {!settingsOpen && detail && (
         <aside className="shell-detail" aria-label="Task details">
           {detail}
         </aside>

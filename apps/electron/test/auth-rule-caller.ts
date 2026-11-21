@@ -10,10 +10,39 @@ import {
   desktopFailure,
   desktopReconnect,
   desktopScope,
+  lateSignOut,
+  retrySignOut,
 } from "./auth-session-cases.ts";
+import { attributionWitness } from "./keychain-attribution-cases.ts";
+import {
+  taskIntentOrder,
+  taskIntentRefusal,
+  taskIntentScope,
+} from "./task-intent-cases.ts";
 
 const requested = process.argv[2];
 switch (requested) {
+  case "response-first":
+  case "patch-first":
+    await taskIntentOrder(requested);
+    break;
+  case "conflict":
+  case "invalid":
+  case "lost":
+    await taskIntentRefusal(requested);
+    break;
+  case "task-scope":
+    await taskIntentScope();
+    break;
+  case "keychain-attribution":
+    attributionWitness();
+    break;
+  case "retry-sign-out":
+    await retrySignOut();
+    break;
+  case "late-sign-out":
+    await lateSignOut();
+    break;
   case "scope":
     await desktopScope();
     break;

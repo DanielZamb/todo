@@ -10,8 +10,11 @@ import {
   destinationRaces,
   reconnectVariants,
 } from "../../../packages/client-core/test/reconnect-cases.ts";
-import { removals } from "./auth-rule-removals.ts";
+import { removals as authRemovals } from "./auth-rule-removals.ts";
 import { digest, packageDirectory } from "./scratch-app.ts";
+import { taskRuleRemovals } from "./task-rule-removals.ts";
+
+const removals: typeof authRemovals = [...authRemovals, ...taskRuleRemovals];
 
 const worktree = fileURLToPath(new URL("../../..", import.meta.url));
 const caller = join(packageDirectory, "test/auth-rule-caller.ts");
@@ -51,6 +54,15 @@ await withScratch("m45-rules", async (root, env, cleanup) => {
         "scope",
         "failure",
         "reconnect",
+        "retry-sign-out",
+        "late-sign-out",
+        "response-first",
+        "patch-first",
+        "conflict",
+        "invalid",
+        "lost",
+        "task-scope",
+        "keychain-attribution",
         "unconfirmed",
         ...reconnectVariants,
         ...destinationRaces,
