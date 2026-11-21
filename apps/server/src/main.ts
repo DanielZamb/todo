@@ -1,12 +1,12 @@
-import { loadPackagedEngine } from "@todo/store";
 import { Console, Effect } from "effect";
+import { initializeEngine } from "./initialize-engine.ts";
 
 declare const TODO_BUILD_ID: string;
 
 const build = typeof TODO_BUILD_ID === "string" ? TODO_BUILD_ID : "dev";
 
 await Effect.runPromise(
-  Effect.try(loadPackagedEngine).pipe(
+  Effect.try(initializeEngine).pipe(
     Effect.matchEffect({
       onFailure: ({ cause }) =>
         Effect.andThen(
@@ -17,7 +17,7 @@ await Effect.runPromise(
             process.exitCode = 78;
           }),
         ),
-      onSuccess: (engine) =>
+      onSuccess: ({ engine }) =>
         Console.log(
           JSON.stringify({
             name: "todo-server",
