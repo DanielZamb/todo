@@ -28,6 +28,8 @@ function payload(
     entry.properties.event.enum.includes(kind),
   );
   if (!match) throw new Error(`Missing event ${kind}`);
+  if (!match.properties.data.contentSchema)
+    throw new Error(`Missing contentSchema for ${kind}`);
   const root = JsonSchema.fromSchemaOpenApi3_1(
     match.properties.data.contentSchema,
   );

@@ -177,6 +177,13 @@ export const replayCases = (store: Store) =>
         },
       );
       http.changeZone("Etc/GMT+1");
+      const afterZone = recordEvent(store, work, {
+        kind: "AuthChanged",
+        entity_version: 1,
+        occurred_at,
+        action: "read",
+        credential_id: null,
+      });
       http.wake.signal();
       const zone = await patch(stream);
       assert.deepEqual(
@@ -200,13 +207,18 @@ export const replayCases = (store: Store) =>
         },
       );
       assert.notEqual(zone.cursor, state.cursor);
+      const afterZonePatch = await patch(stream);
+      assert.deepEqual(
+        [afterZonePatch.through.seq, afterZonePatch.predecessor],
+        [afterZone, zone.cursor],
+      );
       fixture.advance(24 * 60 * 60 * 1000);
       http.wake.signal();
       const day = await patch(stream);
       assert.notEqual(day.view_clock.day, zone.view_clock.day);
       assert.deepEqual(
         [day.through, day.predecessor],
-        [zone.through, zone.cursor],
+        [afterZonePatch.through, afterZonePatch.cursor],
       );
       await Promise.all([stream.cancel(), resume.cancel(), raw.cancel()]);
       return {

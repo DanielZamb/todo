@@ -41,30 +41,14 @@ export function streamReader(response: Response) {
   const decoder = new TextDecoder();
   let buffer = "";
   let searchFrom = 0;
-  async function next(): Promise<Frame | undefined> {
+  async function nextMessage(): Promise<string | undefined> {
     while (true) {
       const boundary = buffer.indexOf("\n\n", searchFrom);
       if (boundary >= 0) {
         const raw = buffer.slice(0, boundary + 2);
         buffer = buffer.slice(boundary + 2);
         searchFrom = 0;
-        const fields = Object.fromEntries(
-          raw
-            .trimEnd()
-            .split("\n")
-            .map((line) => {
-              const at = line.indexOf(": ");
-              return [line.slice(0, at), line.slice(at + 2)];
-            }),
-        );
-        if (raw.startsWith(":")) continue;
-        assert(fields.event && fields.data);
-        return {
-          raw,
-          event: fields.event,
-          data: fields.data,
-          ...(fields.id === undefined ? {} : { id: fields.id }),
-        };
+        return raw;
       }
       searchFrom = Math.max(0, buffer.length - 1);
       const chunk = await reader.read();
@@ -75,8 +59,34 @@ export function streamReader(response: Response) {
       buffer += decoder.decode(chunk.value, { stream: true });
     }
   }
+  async function next(): Promise<Frame | undefined> {
+    for (
+      let raw = await nextMessage();
+      raw !== undefined;
+      raw = await nextMessage()
+    ) {
+      if (raw.startsWith(":")) continue;
+      const fields = Object.fromEntries(
+        raw
+          .trimEnd()
+          .split("\n")
+          .map((line) => {
+            const at = line.indexOf(": ");
+            return [line.slice(0, at), line.slice(at + 2)];
+          }),
+      );
+      assert(fields.event && fields.data);
+      return {
+        raw,
+        event: fields.event,
+        data: fields.data,
+        ...(fields.id === undefined ? {} : { id: fields.id }),
+      };
+    }
+  }
   return {
     next,
+    nextMessage,
     async frame() {
       const frame = await next();
       assert(frame, "Expected an SSE data frame before EOF");

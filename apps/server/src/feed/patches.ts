@@ -12,7 +12,7 @@ import type { HttpSpans } from "../http/tracing.ts";
 import { inspect, type Publications, type Subscription } from "./connection.ts";
 import type { CoveredCut, ReplayCoverage } from "./coverage.ts";
 import type { createCursorCodec } from "./cursor.ts";
-import { patchFrame } from "./wire.ts";
+import { patchFrame, resumeComment } from "./wire.ts";
 
 const viewSchema = 1;
 
@@ -121,6 +121,7 @@ export async function* patchPublications(
         if (yield reset(fence, decision.reason)) return;
         continue;
       }
+      if (!(yield { fence, bytes: resumeComment() })) continue;
       state = prior;
     }
   }

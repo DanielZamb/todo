@@ -119,6 +119,21 @@ describe.skipIf(!binary)("stock packaged SSE routes", () => {
         const other = caller(port);
         const secondSession = await other.login(secret);
         const token = await http.token("reader", null, "read-only");
+        const scoped = await http.token("work-only", "work", "read-only");
+        for (const route of ["events", "patches"]) {
+          expect(
+            (
+              await http.call("GET", `/profiles/foreign/${route}`, 403, {
+                authorization: scoped.credential,
+              })
+            ).body,
+          ).toEqual({
+            _tag: "Forbidden",
+            message: "profile_scope",
+            exit_code: 3,
+            exit_meaning: "not found or auth missing",
+          });
+        }
         for (const bad of [
           "-1",
           "01",
@@ -143,6 +158,13 @@ describe.skipIf(!binary)("stock packaged SSE routes", () => {
         const stream = connect(port);
         const raw = await stream("events", credential);
         expect((await raw.frame()).raw).toBe(ready);
+        expect(await legacy(raw)).toMatchObject({
+          event: "operation",
+          data: {
+            profile: "work",
+            event: { kind: "AuthChanged", action: "issueToken" },
+          },
+        });
         const historical = await legacy(raw);
         expect(historical.event).toBe("operation");
         if (
@@ -158,7 +180,22 @@ describe.skipIf(!binary)("stock packaged SSE routes", () => {
         ]).toEqual([String(before.operation_position.seq), before.id, 1, 1]);
         const firstFeed = await stream("patches", credential);
         const base = (await bootstrap(firstFeed)).value;
-        const resumedPromise = stream("patches", secondSession, base.cursor);
+        const resumedFeed = await stream(
+          "patches",
+          secondSession,
+          base.cursor,
+        ).catch((cause: unknown) => {
+          throw new Error(
+            "Covered Patch resume must open before the next write",
+            { cause },
+          );
+        });
+        expect(await resumedFeed.nextMessage()).toBe(":\n\n");
+        const invalid = await stream("patches", credential, "not-issued");
+        expect(await invalid.nextMessage()).toBe(
+          'event: reset\ndata: {"kind":"reset","reason":"cursor_invalid"}\n\n',
+        );
+        expect(await invalid.nextMessage()).toBeUndefined();
         const rawResumed = await stream("events", secondSession, historical.id);
         expect((await rawResumed.frame()).raw).toBe(ready);
 
@@ -172,7 +209,6 @@ describe.skipIf(!binary)("stock packaged SSE routes", () => {
           from_version: 1,
           changes: { title: "Second" },
         });
-        const resumedFeed = await resumedPromise;
         const published = await patch(firstFeed);
         expect(await patch(resumedFeed)).toEqual({
           ...published,
@@ -182,6 +218,7 @@ describe.skipIf(!binary)("stock packaged SSE routes", () => {
           }),
         });
         expect(published.through).toEqual(edited.operation_position);
+        expect(published.predecessor).toBe(base.cursor);
         expect(
           published.tasks.upserted.map(({ title, version }) => [
             title,
@@ -287,13 +324,13 @@ describe.skipIf(!binary)("stock packaged SSE routes", () => {
           const replacement = await stream("patches", credential);
           expect((await bootstrap(replacement)).value.cursor).toBe(old.cursor);
           await replacement.cancel();
-          const resume = stream("patches", credential, old.cursor);
+          const resumed = await stream("patches", credential, old.cursor);
+          expect(await resumed.nextMessage()).toBe(":\n\n");
           const writer = caller(nextPort);
           const created = await writer.call("POST", tasks, 200, {
             authorization: credential,
             payload: { title: "After restart" },
           });
-          const resumed = await resume;
           const first = await patch(resumed);
           expect(first.predecessor).toBe(old.cursor);
           expect(first.tasks.upserted.map((task) => task.title)).toEqual([
@@ -349,9 +386,11 @@ describe.skipIf(!binary)("stock packaged SSE routes", () => {
             0,
           ),
         ).toBe(36_000_000);
-        expect(
-          await reset(await open("patches", credential, value.cursor)),
-        ).toEqual({ kind: "reset", reason: "replay_expired" });
+        const uncovered = await open("patches", credential, value.cursor);
+        expect(await uncovered.nextMessage()).toBe(
+          'event: reset\ndata: {"kind":"reset","reason":"replay_expired"}\n\n',
+        );
+        expect(await uncovered.nextMessage()).toBeUndefined();
         const fresh = await open("patches", credential);
         const replacement = await bootstrap(fresh);
         expect([

@@ -159,6 +159,11 @@ export const boundaryCases = (store: Store) =>
         data: { generation, seq: restore },
       });
       await ahead.cancel();
+      const tokenTail = await http.open("events", unscoped.credential, {
+        "last-event-id": String(later.position.seq),
+        "x-todo-generation": generation,
+      });
+      assert.deepEqual(await legacy(tokenTail), { event: "ready", data: null });
       for (let index = 0; index < 130; index++)
         recordEvent(store, foreign, {
           kind: "AuthChanged",
@@ -204,6 +209,21 @@ export const boundaryCases = (store: Store) =>
         deleted,
       ]);
       const failure = await raw.frame();
+      const tokenOperations = [
+        await legacy(tokenTail),
+        await legacy(tokenTail),
+      ];
+      assert.deepEqual(
+        tokenOperations.map(
+          (entry) => entry.event === "operation" && Number(entry.id),
+        ),
+        [lastTask.position.seq, deleted],
+      );
+      assert.equal(
+        (await tokenTail.frame()).event,
+        "effect/http-api/stream/failure",
+      );
+      assert.equal(await tokenTail.next(), undefined);
       assert.equal(failure.event, "effect/http-api/stream/failure");
       assert.equal(failure.id, undefined);
       assert.match(failure.raw, /"generated_at":"\d{4}-\d{2}-\d{2}T[\d:.]+Z"/u);

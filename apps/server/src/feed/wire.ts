@@ -24,6 +24,7 @@ function frame(event: {
 }
 
 export const changeFrame = (event: ChangeEvent) => frame(encodeChange(event));
+export const resumeComment = () => utf8.encode(":\n\n");
 
 export function patchFrame(event: PatchEvent, observe: HttpSpans["observe"]) {
   return measureSpan(
