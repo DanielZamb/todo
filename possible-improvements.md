@@ -41,3 +41,9 @@ L2 reproduced the same exit 3 and top-level `auth_required` during the independe
 ## 2026-11-21, M3-3 isolated legacy stream fixture
 
 15. **Agent mistake during second Profile setup.** Candidate 15 `todo init --password-stdin --profile foreign --format json` exited 3 with `auth_required` after the fixture had initialized `work`. The helper reused the first Profile's initialization command. Candidate 15 `todo login --password-stdin --profile foreign --format json` signs in and provisions the second Profile. The `init` guide could state how to provision another Profile after Owner setup.
+
+## 2026-11-21, M4-1 first packaged launch
+
+16. **Draft regression in default boolean flags.** At 11:41 -05 the scratch rewrite `todo init --profile first --format json --password-stdin` exited 2 with `invalid_args` and `Missing required flag: --no-color`. The CLI frame omitted Effect's explicit false default. Restore the defaults and replay the ordinary invocation without compatibility flags.
+
+17. **Draft regression in lost provisioning replies.** At 11:47 -05 a controlled peer accepted the full scratch `todo init --profile café --format json` request and closed without a reply. The CLI exited 1 with `invalid_response` instead of `write_outcome_unknown`. Treat EOF before the first reply byte as lost transport so client-core can identify the unknown outcome. Keep this intentional disconnect and its replays in the test receipt.
