@@ -1,0 +1,147 @@
+{
+  "id": "http-m54-catalog-stamp-upgrade",
+  "boundary": "Run on the same populated work database immediately after its v7-to-v8 migration, with the existing scoped reader and no intervening writes.",
+  "steps": [
+    {
+      "id": "old-stamp",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "GET",
+        "segments": ["profiles", "work", "catalog"],
+        "bearer": "ordinary-read",
+        "query": {
+          "view": "today",
+          "tasks": "matching",
+          "now": "2026-06-01T12:00:00Z",
+          "time_zone": "UTC",
+          "known_generation": "initial",
+          "known_seq": "9",
+          "known_day": "2026-06-01",
+          "known_stamp": "173f94c6b17886fcf7755bf94ba804375d6eeddb7dea97d5eb0d1a8609b0bb2f"
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/unchanged",
+          "value": false
+        },
+        {
+          "path": "/body/position",
+          "value": {
+            "generation": "initial",
+            "seq": 9
+          }
+        },
+        {
+          "path": "/body/day",
+          "value": "2026-06-01"
+        },
+        {
+          "path": "/body/stamp",
+          "value": "cf9749bd948f0791996bd399aa2714b5b14b194fb3d38eb1ad846b186a0396db"
+        },
+        {
+          "path": "/body/tasks",
+          "arrayLength": 1
+        }
+      ]
+    },
+    {
+      "id": "returned-stamp",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "GET",
+        "segments": ["profiles", "work", "catalog"],
+        "bearer": "ordinary-read",
+        "query": {
+          "view": "today",
+          "tasks": "matching",
+          "now": "2026-06-01T12:00:00Z",
+          "time_zone": "UTC",
+          "known_generation": null,
+          "known_seq": null,
+          "known_day": null,
+          "known_stamp": null
+        }
+      },
+      "bindings": [
+        {
+          "inputPath": "/query/known_generation",
+          "step": "old-stamp",
+          "path": "/body/position/generation"
+        },
+        {
+          "inputPath": "/query/known_seq",
+          "step": "old-stamp",
+          "path": "/body/position/seq",
+          "format": "decimal"
+        },
+        {
+          "inputPath": "/query/known_day",
+          "step": "old-stamp",
+          "path": "/body/day"
+        },
+        {
+          "inputPath": "/query/known_stamp",
+          "step": "old-stamp",
+          "path": "/body/stamp"
+        }
+      ],
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body",
+          "value": {
+            "unchanged": true,
+            "position": {
+              "generation": null,
+              "seq": null
+            },
+            "day": null,
+            "stamp": null
+          },
+          "bindings": [
+            {
+              "valuePath": "/position/generation",
+              "step": "old-stamp",
+              "path": "/body/position/generation"
+            },
+            {
+              "valuePath": "/position/seq",
+              "step": "old-stamp",
+              "path": "/body/position/seq"
+            },
+            {
+              "valuePath": "/day",
+              "step": "old-stamp",
+              "path": "/body/day"
+            },
+            {
+              "valuePath": "/stamp",
+              "step": "old-stamp",
+              "path": "/body/stamp"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "normalize": []
+}

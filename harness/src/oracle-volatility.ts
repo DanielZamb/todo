@@ -1,7 +1,9 @@
+import { isDeepStrictEqual } from "node:util";
 import { Schema } from "effect";
 import { bindsSelector, matchesHttpOperation } from "./oracle-operation.ts";
 import { isOccurrenceStep, occurrenceScenario } from "./oracle-series.ts";
 import type { ScenarioStep } from "./scenario.ts";
+import type { BuildRole } from "./scenario-task-bindings.ts";
 
 const utcInstant = Schema.String.check(
   Schema.isPattern(
@@ -426,11 +428,44 @@ function receivedInstant(scenarioId: string, step: ScenarioStep, from: string) {
   return undefined;
 }
 
+const ordinaryCatalogInput = {
+  kind: "request",
+  method: "GET",
+  segments: ["profiles", "work", "catalog"],
+  bearer: "ordinary-read",
+  query: {
+    view: "today",
+    tasks: "matching",
+    now: "2026-06-01T12:00:00Z",
+    time_zone: "UTC",
+  },
+};
+
 export function registeredCapture(
   scenarioId: string,
   step: ScenarioStep,
   path: string,
+  role?: BuildRole,
 ) {
+  if (
+    scenarioId === "http-m51-catalog-views-ordinary" &&
+    step.id === "catalog" &&
+    path === "/body/stamp" &&
+    step.surface === "http" &&
+    !step.bindings?.length &&
+    isDeepStrictEqual(step.input, ordinaryCatalogInput) &&
+    expectsValue(step, "/status", 200) &&
+    expectsValue(step, "/body/unchanged", false) &&
+    expectsValue(step, "/body/day", "2026-06-01")
+  ) {
+    // The visible Profile tuple is fixed. Candidate 15 uses Store v7.
+    return (value: unknown) =>
+      value ===
+        "173f94c6b17886fcf7755bf94ba804375d6eeddb7dea97d5eb0d1a8609b0bb2f" ||
+      (role !== "candidate" &&
+        value ===
+          "cf9749bd948f0791996bd399aa2714b5b14b194fb3d38eb1ad846b186a0396db");
+  }
   if (scenarioId === occurrenceScenario) {
     if (isOccurrenceStep(scenarioId, step, "create-series")) {
       if (
