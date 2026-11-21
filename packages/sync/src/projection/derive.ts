@@ -1,4 +1,4 @@
-import type { Bootstrap, ViewClock } from "@todo/contract";
+import type { Bootstrap, SeriesRule, ViewClock } from "@todo/contract";
 import {
   compareCatalogTasks,
   type DependencyEdge,
@@ -11,13 +11,17 @@ import {
 } from "@todo/domain";
 import { deriveCatalog } from "./catalog.ts";
 import { deriveGraphRows } from "./graph-rows.ts";
+import { visibleSeries } from "./visible-series.ts";
 
-export type ProfileFacts = {
+export type CatalogFacts = {
   readonly profile: Profile;
   readonly tasks: readonly Task[];
   readonly projects: readonly Project[];
   readonly tags: readonly Tag[];
   readonly dependencies: readonly DependencyEdge[];
+};
+export type ProfileFacts = CatalogFacts & {
+  readonly series: readonly SeriesRule[];
 };
 
 export type ProfileCut = ProfileFacts & { readonly view_clock: ViewClock };
@@ -25,7 +29,7 @@ export type ProfileCut = ProfileFacts & { readonly view_clock: ViewClock };
 export type ProfileProjection = Pick<
   Bootstrap,
   "profile_id" | "view_clock" | "tasks" | "dependencies" | "graph" | "catalog"
->;
+> & { readonly series: readonly SeriesRule[] };
 
 /**
  * Derive the full view from complete facts at one authorized cut.
@@ -55,6 +59,7 @@ export function deriveProfile(cut: ProfileCut): ProfileProjection {
     profile_id: profile.id,
     view_clock,
     tasks,
+    series: visibleSeries(profile.id, tasks, cut.series),
     dependencies: graph.edges(),
     graph: [...rows.values()],
     catalog: {

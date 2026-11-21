@@ -23,13 +23,22 @@ export function resetCases(store: Store, observe: SpanObserver) {
       const { credential, authority } = fixture;
       const id = TaskId.make("era");
       const created = await appendCommand(fixture, {
-        kind: "CreateTask",
+        kind: "CreateSeries",
         id,
         title: "Due on the recorded Planning day",
         due_at: { kind: "date", date: CalendarDate.make("2026-11-21") },
+        recurrence: {
+          dtstart: { kind: "date", date: CalendarDate.make("2026-11-21") },
+          rrule: "FREQ=DAILY;COUNT=3",
+          exdate: [],
+        },
       });
       assert.equal(created.kind, "Committed");
       const start = await fullCut(http, credential);
+      assert.equal(
+        start.value.series?.[0]?.recurrence.rrule,
+        "FREQ=DAILY;COUNT=3",
+      );
       const priorRequests: (string | null)[] = [];
       let held: ReturnType<typeof Promise.withResolvers<void>> | undefined;
       const client = publicReader({
@@ -105,6 +114,7 @@ export function resetCases(store: Store, observe: SpanObserver) {
         );
         assert.equal(deleted.kind, "Committed");
         const beforePurge = await fullCut(http, credential);
+        assert.deepEqual(beforePurge.value.series, []);
         await client.waitFor(
           () => client.publications.length >= 4,
           "Delete before seeded Purge",
@@ -195,6 +205,7 @@ export function resetCases(store: Store, observe: SpanObserver) {
           5,
         );
         assert.deepEqual(purged.value.through, purgedWrite.position);
+        assert.deepEqual(purged.value.series, []);
         assert.deepEqual(
           purged.value.tasks.map(({ id }) => id),
           ["after-purge"],
@@ -230,6 +241,7 @@ export function resetCases(store: Store, observe: SpanObserver) {
           7,
         );
         assert.deepEqual(restored.value.through, restoredWrite.position);
+        assert.deepEqual(restored.value.series, []);
         assert.deepEqual(priorRequests, [null, null, null]);
         return {
           case: "reset",

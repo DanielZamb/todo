@@ -16,6 +16,7 @@ import { liveClient } from "./patch-property-live.ts";
 import { orderedDelivery } from "./patch-property-order.ts";
 import { expiredCase, resetCases } from "./patch-property-reset.ts";
 import { revokedBuffer } from "./patch-property-revocation.ts";
+import { seriesCutCases } from "./patch-property-series.ts";
 import { writerCases } from "./patch-property-writer.ts";
 
 const [mode, scratch, server] = process.argv.slice(2);
@@ -72,6 +73,7 @@ if (mode === "child-before-commit" || mode === "child-after-commit") {
     reset: () => runStore("reset", (store) => resetCases(store, observe)),
     expired: () => runStore("expired", (store) => expiredCase(store, observe)),
     revoked: () => runStore("revoked", revokedBuffer),
+    "series-cuts": () => runStore("series-cuts", seriesCutCases),
     crash: () =>
       Effect.promise(async () => [
         await crashCase(join(root, "pre"), "before-commit"),

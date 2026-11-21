@@ -16,7 +16,7 @@ import {
   type TaskSearchExecution,
 } from "@todo/domain";
 import { deriveCatalog } from "./catalog.ts";
-import type { ProfileFacts } from "./derive.ts";
+import type { CatalogFacts } from "./derive.ts";
 import { deriveGraphRows } from "./graph-rows.ts";
 
 type Select = {
@@ -28,7 +28,7 @@ type Select = {
 type Phase = "graph" | "projection" | "search_evaluation";
 
 export function selectCatalog(
-  facts: ProfileFacts,
+  facts: CatalogFacts,
   { view, tasks, day, request }: Select,
   options: {
     readonly search: TaskSearchExecution;

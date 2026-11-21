@@ -25,7 +25,7 @@ type Changes = {
   readonly dependencies?: typeof DependencyChanges.Type;
 };
 
-/** Resolved History changes inputs to the view. Series and version ledgers are outside it. */
+/** Task, Dependency, Project and Tag facts resolved by the committed operation. */
 export function eventFacts(event: ReplayEvent, profile: ProfileId): Changes {
   switch (event.kind) {
     case "TaskCreated":

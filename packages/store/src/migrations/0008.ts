@@ -1,8 +1,11 @@
 import type { Database } from "bun:sqlite";
 import { ProfileId } from "@todo/domain";
-import { Event, TaskHistoryRedacted } from "@todo/domain/history";
+import {
+  Event,
+  seriesChanges,
+  TaskHistoryRedacted,
+} from "@todo/domain/history";
 import { Schema } from "effect";
-import { seriesChanges } from "../projection/series-facts.ts";
 
 const schema = `
   CREATE TABLE series (
