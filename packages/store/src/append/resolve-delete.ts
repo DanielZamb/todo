@@ -13,7 +13,12 @@ import { readTaskNeighborhood } from "../projection/task-neighborhood.ts";
 import { readVisibleTask } from "../projection/tasks.ts";
 import type { ReadLease } from "../sqlite/transactions.ts";
 import { decodeDelete } from "./command.ts";
-import { missingTaskRefusal, taskDeleted } from "./facts.ts";
+import {
+  type DeleteAttempt,
+  missingTaskRefusal,
+  type StaleDeleteAttempt,
+  taskDeleted,
+} from "./facts.ts";
 import type { AppendObservations } from "./observations.ts";
 import type { TaskResolution } from "./resolve.ts";
 import { advanceTask } from "./task-version.ts";
@@ -28,7 +33,13 @@ type AcceptedDelete = Extract<TaskResolution, { kind: "accepted" }> & {
 
 export type DeleteDecision =
   | AcceptedDelete
-  | Extract<TaskResolution, { kind: "refused" }>
+  | ReturnType<typeof missingTaskRefusal>
+  | { readonly kind: "refused"; readonly reason: "validation" }
+  | {
+      readonly kind: "refused";
+      readonly reason: "conflict";
+      readonly received: StaleDeleteAttempt;
+    }
   | (DeleteReport & {
       readonly kind: "Preview";
       readonly seq: null;
@@ -39,6 +50,7 @@ export type DeleteDecision =
   | {
       readonly kind: "refused";
       readonly reason: "has_dependencies";
+      readonly received: DeleteAttempt;
       readonly witness: DeleteDependencyRefusal & {
         readonly generated_at: Instant;
       };
@@ -80,6 +92,12 @@ export function resolveDelete(
   const before = readVisibleTask(reader, profile, id);
   if (!before) return missingTaskRefusal("TaskDeleted", id, occurredAt);
 
+  const attemptedDelete = (): DeleteAttempt => ({
+    kind: "TaskDeleted",
+    occurred_at: occurredAt,
+    task_id: before.id,
+    from_version: expectedVersion,
+  });
   const review = spans.phase(
     "graph",
     () => {
@@ -98,6 +116,7 @@ export function resolveDelete(
     return {
       kind: "refused",
       reason: "has_dependencies",
+      received: attemptedDelete(),
       witness: {
         code: "has_dependencies",
         generated_at: occurredAt,
@@ -115,7 +134,11 @@ export function resolveDelete(
     };
   }
   if (before.version !== expectedVersion)
-    return { kind: "refused", reason: "conflict" };
+    return {
+      kind: "refused",
+      reason: "conflict",
+      received: { ...attemptedDelete(), changes: {} },
+    };
 
   const dependents = new Set(
     review.edges
