@@ -19,11 +19,12 @@ import {
   ValidationHistory,
 } from "@todo/contract";
 import { Instant } from "@todo/domain";
-import { Effect, Layer, Redacted, Schema } from "effect";
+import { Effect, Layer, Redacted, Schema, Stream } from "effect";
 import {
   HttpApiBuilder,
   type HttpApiError,
   HttpApiMiddleware,
+  HttpApiSchema,
 } from "effect/http-api";
 import { history, instant, newTask, session, task, token } from "./data.ts";
 
@@ -241,6 +242,35 @@ export const fixtureHandlers = (fingerprint: string = CONTRACT_ID) =>
         withProfile(
           params.profile,
           Effect.succeed(params.task === "task-1" ? history : []),
+        ),
+      ),
+    ),
+    HttpApiBuilder.group(TodoApi, "changes", (handlers) =>
+      handlers.handle("stream", ({ params }) =>
+        withProfile(
+          params.profile,
+          Effect.succeed(
+            HttpApiSchema.withHeaders({
+              headers: { "cache-control": "no-store" },
+              body: Stream.succeed({ event: "ready", data: null }),
+            }),
+          ),
+        ),
+      ),
+    ),
+    HttpApiBuilder.group(TodoApi, "patches", (handlers) =>
+      handlers.handle("stream", ({ params }) =>
+        withProfile(
+          params.profile,
+          Effect.succeed(
+            HttpApiSchema.withHeaders({
+              headers: { "cache-control": "no-store" },
+              body: Stream.succeed({
+                event: "reset",
+                data: { kind: "reset", reason: "cursor_invalid" },
+              }),
+            }),
+          ),
         ),
       ),
     ),

@@ -235,4 +235,6 @@ export const errorBodies: Readonly<
   "tasks.transition": { ...write, 422: [invalidTask, blocked, blocksDoneTask] },
   "tasks.delete": { ...write, 422: [hasDependencies] },
   "reads.history": scoped,
+  "changes.stream": scoped,
+  "patches.stream": scoped,
 };

@@ -1,0 +1,116 @@
+import type { ChangeStreamError } from "@todo/contract";
+import type { Authority, FeedDelivery, ProfileGrant } from "@todo/store";
+import { HttpServerResponse } from "effect/http";
+import { accessError, storageFailure } from "../http/errors.ts";
+import { failureFrame } from "./wire.ts";
+
+export type OpenFeed = Extract<
+  ReturnType<Authority["feed"]["open"]>,
+  { kind: "opened" }
+>;
+export type Subscription = {
+  readonly feed: Authority["feed"];
+  readonly grant: ProfileGrant;
+  readonly signal: AbortSignal;
+};
+
+type Refusal = Extract<
+  ReturnType<Authority["feed"]["open"]>,
+  { kind: "auth_refused" }
+>;
+
+export type Publication = {
+  readonly fence: FeedDelivery<unknown>;
+  readonly bytes: Uint8Array;
+  readonly sent?: () => void;
+};
+
+export type Publications = AsyncGenerator<
+  Publication,
+  Refusal | undefined,
+  boolean
+>;
+
+export function feedResponse({
+  open,
+  lifetime,
+  read,
+  request,
+  mode,
+}: {
+  readonly open: OpenFeed;
+  readonly lifetime: AbortController;
+  readonly request: AbortSignal;
+  readonly read: Publications;
+  readonly mode: "legacy" | "patch";
+}) {
+  let accepted = false;
+  let cancelled = false;
+  function release() {
+    lifetime.abort();
+    open.close();
+    request.removeEventListener("abort", release);
+  }
+  request.addEventListener("abort", release, { once: true });
+  if (request.aborted) release();
+
+  const stream = new ReadableStream<Uint8Array>(
+    {
+      async pull(controller) {
+        function finish(error?: typeof ChangeStreamError.Type) {
+          if (error && mode === "legacy" && !lifetime.signal.aborted)
+            controller.enqueue(failureFrame(error));
+          controller.close();
+          release();
+          void read.return(undefined);
+        }
+        try {
+          while (!lifetime.signal.aborted) {
+            const next = await read.next(accepted);
+            if (lifetime.signal.aborted) break;
+            if (next.done) {
+              finish(next.value && accessError(next.value));
+              return;
+            }
+            const frame = next.value;
+            const delivery = frame.fence.deliver(() => {
+              if (lifetime.signal.aborted) return false;
+              controller.enqueue(frame.bytes);
+              frame.sent?.();
+              return true;
+            });
+            if (delivery.kind === "auth_refused") {
+              finish(accessError(delivery));
+              return;
+            }
+            accepted = delivery.kind === "delivered" && delivery.value;
+            if (accepted) return;
+          }
+          finish();
+        } catch {
+          if (!cancelled)
+            finish(lifetime.signal.aborted ? undefined : storageFailure());
+        }
+      },
+      cancel() {
+        cancelled = true;
+        release();
+        return read.return(undefined).then(() => undefined);
+      },
+    },
+    { highWaterMark: 0 },
+  );
+  return HttpServerResponse.raw(stream, {
+    headers: {
+      "content-type": "text/event-stream",
+      "cache-control": "no-store",
+    },
+  });
+}
+
+export function inspect<A>(prepared: FeedDelivery<A>) {
+  const result = prepared.deliver((value) => ({ value }));
+  return result.kind === "delivered"
+    ? { kind: result.kind, value: result.value.value }
+    : result;
+}

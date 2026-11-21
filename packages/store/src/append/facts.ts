@@ -2,6 +2,7 @@ import type {
   DeleteReport,
   DependencyEdge,
   DependencyRefusal,
+  EditTaskCommand,
   Instant,
   Task,
   TaskId,
@@ -139,6 +140,14 @@ export function storedWitness(error: DependencyError, received: Json) {
     ? ({ witness, total, truncated: false } as const)
     : ({ witness: null, total, truncated: true } as const);
 }
+
+export type StaleEditAttempt = {
+  readonly kind: "TaskEdited";
+  readonly task_id: TaskId;
+  readonly from_version: Version;
+  readonly occurred_at: Instant;
+  readonly changes: EditTaskCommand["changes"];
+};
 
 export type TaskAttemptRejected = EventTime & {
   readonly kind: "TaskAttemptRejected";
