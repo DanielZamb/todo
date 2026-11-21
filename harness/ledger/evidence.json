@@ -257,6 +257,18 @@
       "citation": "docs/units/M1-9.md#http-and-stream, history, three lifecycle transitions, the stale Edit refusal and the recoverable Delete snapshot. Additional two-build evidence for five missing-Task refusals is in docs/units/M7-9-scenarios.md#stock-comparison. Dependency changes and Purge redaction remain open."
     }
   },
+  "http.operation.reads.profiles": {
+    "candidate": {
+      "scenario": "m6-5-profile-list",
+      "citation": "docs/units/M6-5-scenarios.md#stock-comparison, seven exact Profile list responses for Owner, unscoped, scoped read, scoped write and revoked credentials"
+    },
+    "rewrite": {
+      "scenario": "m6-5-profile-list",
+      "citation": "docs/units/M6-5-scenarios.md#stock-comparison, two stock comparisons preserve natural and directory ordering, counts, Project membership, credential scope and the revoked 401",
+      "result": "green",
+      "kind": "differential"
+    }
+  },
   "http.operation.tasks.create": {
     "candidate": {
       "scenario": "m1-9-http-task-core",
