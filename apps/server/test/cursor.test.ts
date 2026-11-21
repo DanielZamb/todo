@@ -96,6 +96,30 @@ it("returns generation_changed across a Restore or Purge barrier", () => {
   });
 });
 
+it("checks MAC before Generation and verified Generation before scope or coverage", () => {
+  const moved = {
+    ...authorized,
+    generation: "generation-B",
+    scope: "profile:personal",
+    covers: () => {
+      throw new Error("Coverage queried before checking the signed binding");
+    },
+  };
+  expect(cursor.decide(token, moved)).toEqual({
+    kind: "reset",
+    reason: "generation_changed",
+  });
+  const [version, payload, mac] = token.split(".");
+  const tampered = `${version}.${payload}.${mac?.startsWith("A") ? "B" : "A"}${mac?.slice(1)}`;
+  expect(cursor.decide(tampered, moved)).toEqual({
+    kind: "reset",
+    reason: "cursor_invalid",
+  });
+  expect(
+    cursor.decide(token, { ...moved, generation: binding.generation }),
+  ).toEqual({ kind: "reset", reason: "scope_changed" });
+});
+
 it("returns cursor_invalid after a view schema change", () => {
   expect(cursor.decide(token, { ...authorized, view_schema: 2 })).toEqual({
     kind: "reset",

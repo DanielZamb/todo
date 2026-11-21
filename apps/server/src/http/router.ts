@@ -19,6 +19,7 @@ import {
   authorityHttpHandlers,
   authorityHttpMiddleware,
 } from "../auth/handlers.ts";
+import { type FeedRoutes, feedRoutes } from "../feed/routes.ts";
 import { admitRequest } from "./admission.ts";
 import { historyHandlers, taskReadHandlers } from "./task-reads.ts";
 import { taskWriteHandlers } from "./task-writes.ts";
@@ -30,11 +31,13 @@ export function todoRoutes({
   store,
   spans,
   build,
+  feeds,
 }: {
   readonly authority: Authority;
   readonly store: Store;
   readonly spans: HttpSpans;
   readonly build: string;
+  readonly feeds: FeedRoutes;
 }) {
   const system = HttpApiBuilder.group(TodoApi, "system", (handlers) =>
     handlers.handle("health", () =>
@@ -49,7 +52,12 @@ export function todoRoutes({
   const tasks = HttpApiBuilder.group(TodoApi, "tasks", (handlers) =>
     handlers.handleAll({
       ...taskReadHandlers(authority, spans),
-      ...taskWriteHandlers({ authority, store, spans }),
+      ...taskWriteHandlers({
+        authority,
+        store,
+        spans,
+        wake: feeds.wake.signal,
+      }),
     }),
   );
   const api = HttpApiBuilder.layer(TodoApi).pipe(
@@ -58,6 +66,7 @@ export function todoRoutes({
       system,
       tasks,
       historyHandlers(authority, spans),
+      ...feedRoutes(authority, feeds),
     ]),
     Layer.provide(authorityHttpMiddleware),
     Layer.provide(validationHistory(authority, store)),

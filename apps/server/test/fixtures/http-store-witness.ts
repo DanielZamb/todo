@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createSecretKey } from "node:crypto";
 import {
   CreateConflict,
   DependencyRejected,
@@ -19,6 +20,7 @@ import {
 } from "@todo/domain";
 import {
   createAuthority,
+  FeedWake,
   initializeOwnerAndProfile,
   openStore,
   readPublicPosition,
@@ -27,6 +29,9 @@ import {
 import { Effect, Layer, Schema } from "effect";
 import { HttpRouter } from "effect/http";
 import { withWriter } from "../../../../packages/store/src/sqlite/store.ts";
+import { replayCoverage } from "../../src/feed/coverage.ts";
+import { createCursorCodec } from "../../src/feed/cursor.ts";
+import { viewClock } from "../../src/feed/view-clock.ts";
 import { todoRoutes } from "../../src/http/router.ts";
 import { httpSpans } from "../../src/http/tracing.ts";
 import { controlDatabase } from "./authority-provisioning.ts";
@@ -90,8 +95,19 @@ function registeredRoutes(
           ),
       })),
     );
+    const spans = httpSpans();
+    const feeds = {
+      signal: new AbortController().signal,
+      wake: new FeedWake(),
+      patch: {
+        codec: createCursorCodec(createSecretKey(Buffer.alloc(32))),
+        coverage: replayCoverage(spans.observe),
+        clock: viewClock,
+        observe: spans.observe,
+      },
+    };
     yield* Layer.build(
-      todoRoutes({ store, authority, build: "dev", spans: httpSpans() }).pipe(
+      todoRoutes({ store, authority, build: "dev", spans, feeds }).pipe(
         Layer.provide(observer),
       ),
     );
@@ -99,7 +115,7 @@ function registeredRoutes(
       ([path, routes]) =>
         Object.keys(routes).map((method) => `${method.toUpperCase()} ${path}`),
     );
-    assert.equal(expected.length, 13);
+    assert.equal(expected.length, 15);
     assert.deepEqual(methods.sort(), [...expected, "GET /openapi.json"].sort());
     return expected.length;
   });
