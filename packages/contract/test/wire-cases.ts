@@ -85,6 +85,35 @@ export async function expectTaskWire(fetch: Transport, origin: string) {
   expect(deleted.status).toBe(200);
   expect(await deleted.json()).toEqual({ ...edited, dry_run: true });
 
+  const needsConfirmation = await fetch(
+    request(
+      origin,
+      "/profiles/work/tasks/needs-confirmation?from_version=2",
+      "DELETE",
+      bearer,
+    ),
+  );
+  expect(needsConfirmation.status).toBe(422);
+  expect(needsConfirmation.headers.get("X-Todo-Contract-Major")).toBe("1");
+  expect(await needsConfirmation.json()).toEqual({
+    code: "has_dependencies",
+    message: "Confirm current Dependencies",
+    generated_at: edited.created_at,
+    exit_code: 2,
+    exit_meaning: "validation or usage",
+    details: {
+      task_id: "needs-confirmation",
+      dependencies: [
+        {
+          profile_id: "work",
+          blocker_id: "task-1",
+          dependent_id: "needs-confirmation",
+        },
+      ],
+      flag: "--with-dependencies",
+    },
+  });
+
   const cases = [
     request(origin, taskPath, "PATCH", bearer, {
       expected_version: 2,

@@ -95,11 +95,10 @@ const conflictExit = ["exit_code:4", 'exit_meaning:"Conflict"'];
 const message = "message:string";
 const generatedAt = "generated_at:string";
 
-const rawQuery = body(
-  'code:"invalid_args"|"invalid_query"',
-  generatedAt,
-  message,
-);
+const rawQuery = [
+  body('code:"invalid_args"', generatedAt, message),
+  body('code:"invalid_query"', ...validationExit, generatedAt, message),
+];
 const decoded = body('_tag:"BadRequest"', ...validationExit, message);
 const blankTag = body(
   'code:"invalid_args"',
@@ -199,27 +198,31 @@ const hasDependencies = body(
 );
 
 const owner = { 401: [unauthorized], 403: [forbidden], 500: [storage] };
-const scoped = { 400: [rawQuery, decoded], ...owner, 404: [profileNotFound] };
+const scoped = {
+  400: [...rawQuery, decoded],
+  ...owner,
+  404: [profileNotFound],
+};
 const target = { ...scoped, 404: [profileNotFound, taskNotFound] };
 const write = { ...target, 409: [taskConflict] };
 
 export const errorBodies: Readonly<
   Record<string, Readonly<Record<string, readonly string[]>>>
 > = {
-  "system.health": { 400: [rawQuery] },
+  "system.health": { 400: rawQuery },
   "signIn.signIn": {
-    400: [rawQuery, decoded],
+    400: [...rawQuery, decoded],
     401: [unauthorized],
     429: [locked],
     500: [storage],
   },
-  "credentials.signOut": { 400: [rawQuery], ...owner },
-  "credentials.issueToken": { 400: [rawQuery, decoded], ...owner },
-  "credentials.listTokens": { 400: [rawQuery], ...owner },
-  "credentials.revokeToken": { 400: [rawQuery, decoded], ...owner },
+  "credentials.signOut": { 400: rawQuery, ...owner },
+  "credentials.issueToken": { 400: [...rawQuery, decoded], ...owner },
+  "credentials.listTokens": { 400: rawQuery, ...owner },
+  "credentials.revokeToken": { 400: [...rawQuery, decoded], ...owner },
   "tasks.list": {
     ...scoped,
-    400: [rawQuery, decoded, blankTag],
+    400: [...rawQuery, decoded, blankTag],
     422: [broadSearch],
   },
   "tasks.show": target,
@@ -230,6 +233,6 @@ export const errorBodies: Readonly<
   },
   "tasks.edit": { ...write, 422: [invalidTask] },
   "tasks.transition": { ...write, 422: [invalidTask, blocked, blocksDoneTask] },
-  "tasks.delete": { ...write, 422: [invalidTask, hasDependencies] },
+  "tasks.delete": { ...write, 422: [hasDependencies] },
   "reads.history": scoped,
 };

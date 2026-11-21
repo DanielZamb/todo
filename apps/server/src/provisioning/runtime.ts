@@ -1,12 +1,33 @@
+import type { ProvisioningEndpoint } from "@todo/contract/provisioning";
 import {
   type AuthorityOptions,
   createAuthority,
   initializeOwnerAndProfile,
   openStore,
+  type Store,
   type StoreOptions,
 } from "@todo/store";
 import { Effect } from "effect";
 import { listenForProvisioning } from "./listener.ts";
+
+export function openProvisioning(
+  store: Store,
+  now?: AuthorityOptions["now"],
+  endpoint?: () => Promise<ProvisioningEndpoint | undefined>,
+) {
+  return Effect.acquireRelease(
+    Effect.tryPromise({
+      try: () =>
+        listenForProvisioning(
+          store,
+          (request) => initializeOwnerAndProfile(store, request, now),
+          endpoint,
+        ),
+      catch: (cause) => cause,
+    }),
+    (listener) => Effect.promise(listener.close),
+  );
+}
 
 export function openAuthorityRuntime(
   storeOptions: StoreOptions,
@@ -14,16 +35,7 @@ export function openAuthorityRuntime(
 ) {
   return Effect.gen(function* () {
     const store = yield* openStore(storeOptions);
-    const provisioning = yield* Effect.acquireRelease(
-      Effect.tryPromise({
-        try: () =>
-          listenForProvisioning(store, (request) =>
-            initializeOwnerAndProfile(store, request, options.now),
-          ),
-        catch: (cause) => cause,
-      }),
-      (listener) => Effect.promise(listener.close),
-    );
+    const provisioning = yield* openProvisioning(store, options.now);
     return { store, provisioning, authority: createAuthority(store, options) };
   });
 }

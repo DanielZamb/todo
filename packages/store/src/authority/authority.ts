@@ -2,6 +2,7 @@ import {
   type AuthorizedAppendInput,
   appendAuthorized,
 } from "../append/append.ts";
+import { rejectTaskValidation } from "../append/reject-validation.ts";
 import { feedReads } from "../feed/reads.ts";
 import type { Store } from "../sqlite/store.ts";
 import type { AuthorityOptions } from "./model.ts";
@@ -40,6 +41,10 @@ export function createAuthority(store: Store, options: AuthorityOptions = {}) {
     },
     append: (input: AuthorizedAppendInput, wake?: () => void | Promise<void>) =>
       appendAuthorized(store, input, options, wake),
+    rejectTaskValidation: (
+      access: Parameters<typeof rejectTaskValidation>[1],
+      attempt: Parameters<typeof rejectTaskValidation>[2],
+    ) => rejectTaskValidation(store, access, attempt, options),
   };
 }
 

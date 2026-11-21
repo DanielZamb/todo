@@ -1,4 +1,13 @@
-import type { ProfileId, TaskId } from "@todo/domain";
+import {
+  listTasks,
+  type ProfileId,
+  showTask,
+  type TaskFilterClock,
+  type TaskId,
+  type TaskListRequest,
+  taskHistory,
+} from "@todo/domain";
+import { readTaskList } from "../queries/list-tasks.ts";
 import { readTaskShow } from "../queries/show-task.ts";
 import { readTaskHistory } from "../queries/task-history.ts";
 import type { StorageObserver } from "../sqlite/measurements.ts";
@@ -63,6 +72,22 @@ export function profileReads(
   }
 
   return {
+    listTasks(
+      access: ProfileAccess,
+      query: TaskListRequest,
+      clock: TaskFilterClock,
+      observeRead?: StorageObserver,
+    ) {
+      return read(
+        access,
+        "read",
+        (reader, profile) =>
+          listTasks(query, clock, (request, time) =>
+            readTaskList(reader, profile, request, time),
+          ),
+        observeRead,
+      );
+    },
     showTask(
       access: ProfileAccess,
       task: TaskId,
@@ -71,7 +96,8 @@ export function profileReads(
       return read(
         access,
         "authenticate",
-        (reader, profile) => readTaskShow(reader, profile, task),
+        (reader, profile) =>
+          showTask(task, (id) => readTaskShow(reader, profile, id)),
         observeRead,
       );
     },
@@ -83,7 +109,8 @@ export function profileReads(
       return read(
         access,
         "read",
-        (reader, profile) => readTaskHistory(reader, profile, task),
+        (reader, profile) =>
+          taskHistory(task, (id) => readTaskHistory(reader, profile, id)),
         observeRead,
       );
     },

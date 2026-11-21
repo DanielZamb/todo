@@ -12,8 +12,9 @@ import {
 import { createServer, type Socket } from "node:net";
 import { dirname, join } from "node:path";
 import {
+  type ProvisioningEndpoint,
+  type ProvisioningInit,
   type ProvisioningReply,
-  type ProvisioningRequest,
   provisioningSocketPath,
 } from "@todo/contract/provisioning";
 import type { Store } from "@todo/store";
@@ -130,7 +131,8 @@ function recoverSocket(
 
 export async function listenForProvisioning(
   store: Store,
-  initialize: (input: ProvisioningRequest) => Promise<ProvisioningReply>,
+  initialize: (input: ProvisioningInit) => Promise<ProvisioningReply>,
+  endpoint?: () => Promise<ProvisioningEndpoint | undefined>,
 ) {
   const path = provisioningSocketPath(store.databasePath);
   checkSocketLength(path);
@@ -143,7 +145,7 @@ export async function listenForProvisioning(
   const staging = reserveStage(candidates);
   const stagedSocket = join(staging.path, "s");
   const sockets = new Set<Socket>();
-  let active: Socket | undefined;
+  const decoding = new Set<Socket>();
   let operation: Promise<void> | undefined;
   let published: Identity | undefined;
   let closing: Promise<void> | undefined;
@@ -152,17 +154,42 @@ export async function listenForProvisioning(
     socket.on("error", () => socket.destroy());
     socket.on("close", () => {
       sockets.delete(socket);
-      if (active === socket) active = undefined;
+      decoding.delete(socket);
     });
-    if (closing || active || operation) {
+    if (closing || (!endpoint && (decoding.size || operation))) {
       reply(socket, { kind: "refused", code: "busy" });
       return;
     }
-    active = socket;
-    acceptProvisioningFrame(socket, initialize, (request) => {
-      operation = request.finally(() => {
-        operation = undefined;
-      });
+    decoding.add(socket);
+    acceptProvisioningFrame(socket, (request) => {
+      const first = decoding.values().next().value === socket;
+      decoding.delete(socket);
+      const busy = { kind: "refused", code: "busy" } as const;
+      if (request.kind === "endpoint") {
+        if (!endpoint)
+          reply(socket, { kind: "refused", code: "invalid_request" });
+        else
+          void endpoint().then(
+            (address) => {
+              if (address) reply(socket, address);
+              else socket.destroy();
+            },
+            () => socket.destroy(),
+          );
+        return;
+      }
+      if (closing || !first || operation) {
+        reply(socket, busy);
+        return;
+      }
+      operation = initialize(request)
+        .then(
+          (result) => reply(socket, result),
+          () => reply(socket, { kind: "refused", code: "storage_failed" }),
+        )
+        .finally(() => {
+          operation = undefined;
+        });
     });
   });
 

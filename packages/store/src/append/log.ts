@@ -14,7 +14,13 @@ export function record(
         readonly fromVersion: Version | null;
         readonly toVersion: Version;
       }
-    | { readonly outcome: "rejected"; readonly refusal: Refusal },
+    | {
+        readonly outcome: "rejected";
+        readonly refusal: Pick<
+          Refusal,
+          "profile" | "event" | "fromVersion" | "reason"
+        >;
+      },
 ) {
   const { profile, event, fromVersion } =
     entry.outcome === "committed" ? entry : entry.refusal;
