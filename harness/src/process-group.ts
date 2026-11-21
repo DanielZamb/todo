@@ -1,5 +1,7 @@
 import childProcess from "node:child_process";
 import { setTimeout as delay } from "node:timers/promises";
+import { failAfterCleanup, withCleanup } from "./cleanup-error.mjs";
+import { protectScratch } from "./scratch.ts";
 
 export type GroupEvidence = (
   pgid: number,
@@ -220,17 +222,22 @@ export async function runGroupBytes(
   ]);
   signal.throwIfAborted();
   const child = startGroup(argv, options);
-  try {
-    const status = await untilAborted(signal, () => child.exited);
-    return { ...status, ...child.readBytes() };
-  } finally {
-    await stopGroup(child.pgid, options.evidence, options.owns).catch(
-      (error) => {
-        if (child.pgid !== undefined) options.onStopFailure?.(child.pgid);
-        throw error;
-      },
-    );
-  }
+  return withCleanup(
+    async () => {
+      const status = await untilAborted(signal, () => child.exited);
+      return { ...status, ...child.readBytes() };
+    },
+    () =>
+      protectScratch(options.cwd, async () => {
+        try {
+          await stopGroup(child.pgid, options.evidence, options.owns);
+        } catch (error) {
+          const pgid = child.pgid;
+          if (pgid === undefined) throw error;
+          return failAfterCleanup(error, () => options.onStopFailure?.(pgid));
+        }
+      }),
+  );
 }
 
 export function groupText({

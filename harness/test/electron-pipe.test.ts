@@ -1,12 +1,13 @@
 import { PassThrough } from "node:stream";
 import { expect, it } from "@effect/vitest";
+import { withCleanup } from "../src/cleanup-error.mjs";
 import { chromiumPipe } from "../src/index.ts";
 
 it("aborts an unanswered pipe command and discards a late reply", async () => {
   const read = new PassThrough();
   const write = new PassThrough();
   const pipe = chromiumPipe({ read, write });
-  try {
+  const run = async () => {
     const abort = new AbortController();
     const pending = pipe.send(
       "Accessibility.getFullAXTree",
@@ -29,11 +30,13 @@ it("aborts an unanswered pipe command and discards a late reply", async () => {
     );
     read.write('{"id":2,"result":{"value":"new"}}\0');
     expect(await next).toEqual({ value: "new" });
-  } finally {
-    pipe.close();
-    read.end();
-    write.end();
-  }
+  };
+  await withCleanup(
+    run,
+    () => pipe.close(),
+    () => read.end(),
+    () => write.end(),
+  );
 });
 
 it("rejects a pending command when its pipe closes", async () => {

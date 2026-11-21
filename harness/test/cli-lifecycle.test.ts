@@ -5,6 +5,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { expect, it } from "@effect/vitest";
 import { Schema } from "effect";
+import { combineFailures, rejectionReasons } from "../src/cleanup-error.mjs";
 import { verifyGroup } from "../src/cli/owned-groups.ts";
 import {
   cliDriver,
@@ -209,7 +210,7 @@ it("reaps both detached listeners on every Scenario path and keeps the other ses
                   cli: observed[1],
                 })}\n`,
               );
-              throw observed[0].reason;
+              throw combineFailures(rejectionReasons(observed));
             }
             serverGroups = observed[0].value;
           } else {

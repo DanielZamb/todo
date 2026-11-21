@@ -1,6 +1,6 @@
 import { fileURLToPath } from "node:url";
 import { Schema } from "effect";
-import { failAfterCleanup } from "../cleanup-error.ts";
+import { failAfterCleanup, withCleanup } from "../cleanup-error.mjs";
 import { contentType, isJsonMedia } from "../http/document.ts";
 import { sandboxExec } from "../isolation.ts";
 import { requireSupervisorPort } from "../listener.ts";
@@ -123,23 +123,29 @@ export function startSseConnection({
   }
 
   async function reap() {
-    try {
-      await untilAborted(active, () => child.exited);
-    } catch (cause) {
-      if (!active.aborted) throw cause;
-    } finally {
-      if (active.aborted) child.stdoutStream?.destroy();
-      const members = await stopGroup(
-        child.pgid,
-        evidence,
-        () => child.running,
-      ).catch((cause) => {
-        throw new ScratchCleanupRefused(
-          `Preserved scratch root ${root}: SSE client group cleanup failed`,
-          { cause },
-        );
-      });
-      if (child.pgid !== undefined && members) {
+    return withCleanup(
+      async () => {
+        try {
+          await untilAborted(active, () => child.exited);
+        } catch (cause) {
+          if (!active.aborted || cause !== active.reason) throw cause;
+        }
+      },
+      () => {
+        if (active.aborted) child.stdoutStream?.destroy();
+      },
+      async () => {
+        const members = await stopGroup(
+          child.pgid,
+          evidence,
+          () => child.running,
+        ).catch((cause) => {
+          throw new ScratchCleanupRefused(
+            `Preserved scratch root ${root}: SSE client group cleanup failed`,
+            { cause },
+          );
+        });
+        if (child.pgid === undefined || !members) return;
         const status = await child.exited;
         options?.onEvidence?.({
           kind: "stopped",
@@ -148,8 +154,8 @@ export function startSseConnection({
           ...status,
           elapsedMs: elapsedMs(),
         });
-      }
-    }
+      },
+    );
   }
 
   async function requireCleanExit() {

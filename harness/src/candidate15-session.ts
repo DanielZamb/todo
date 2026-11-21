@@ -6,8 +6,10 @@ import {
   type RequestOptions,
   requestCandidate15,
 } from "./candidate15-request.ts";
+import { withCleanup } from "./cleanup-error.mjs";
 import { sandboxExec } from "./isolation.ts";
 import { loopbackPort } from "./listener.ts";
+import { PendingOperations } from "./pending-operations.ts";
 import {
   type GroupEvidence,
   groupText,
@@ -17,7 +19,7 @@ import {
   stopGroup,
   untilAborted,
 } from "./process-group.ts";
-import { withScratch } from "./scratch.ts";
+import { isCleanupFailure, protectScratch, withScratch } from "./scratch.ts";
 import {
   type SseOpen,
   type SseOptions,
@@ -81,111 +83,94 @@ export function withCandidate15Session<A>(
     const database = join(root, "todo.db");
     const lifetime = new AbortController();
     const active = AbortSignal.any([signal, lifetime.signal]);
-    const pending = new Set<Promise<unknown>>();
-    const sseCleanup = new Set<Promise<void>>();
-    let sseCleanupFailure: unknown;
+    const pending = new PendingOperations();
+    const sseCleanup = new PendingOperations();
     function track<B>(operation: Promise<B>) {
-      pending.add(operation);
-      const remove = () => pending.delete(operation);
-      void operation.then(remove, remove);
-      return operation;
-    }
-    async function finishRequests() {
-      await Promise.allSettled(pending);
-      await Promise.allSettled(sseCleanup);
-      if (sseCleanupFailure !== undefined) throw sseCleanupFailure;
+      return pending.track(operation, isCleanupFailure);
     }
     const server = startGroup([sandboxExec, "-f", profile, binaries.server], {
       cwd: root,
       env: { ...env, TODO_DB: database, TODO_PORT: "0" },
     });
-    try {
-      const { pgid, port } = await waitForListener(server, active);
-      const base = new URL(`http://127.0.0.1:${port}`);
-      listening?.(pgid, port);
-      function assertOwned() {
-        active.throwIfAborted();
-        if (!server.running || loopbackPort(pgid) !== port)
-          throw new Error("Candidate 15 server lost its owned listener");
-      }
-      const request = (path: string, options?: RequestOptions) => {
-        assertOwned();
-        return track(
-          requestCandidate15({
-            root,
-            env,
-            profile,
-            port,
-            path,
-            options,
-            signal: active,
-            evidence,
-          }),
-        );
-      };
-      const health = await readCandidate15Health(
-        await request("/health"),
-        build,
-      );
-      active.throwIfAborted();
-      function cliBytes(args: readonly string[], options?: CliOptions) {
-        validateCliArgs(args);
-        assertOwned();
-        return track(
-          runGroupBytes([sandboxExec, "-f", profile, binaries.cli, ...args], {
-            cwd: root,
-            env: { ...env, TODO_DB: database, TODO_SERVER_URL: base.origin },
-            timeoutMs: 15_000,
-            signal: options?.signal
-              ? AbortSignal.any([active, options.signal])
-              : active,
-            ...(options?.stdin !== undefined && { stdin: options.stdin }),
-            ...(evidence && { evidence }),
-          }),
-        );
-      }
-      const session: Candidate15Session = {
-        home: env.HOME,
-        database,
-        port,
-        health,
-        cli(args, options) {
-          return cliBytes(args, options).then(groupText);
-        },
-        cliBytes,
-        request,
-        openSse(path, options) {
+    return withCleanup(
+      async () => {
+        const { pgid, port } = await waitForListener(server, active);
+        const base = new URL(`http://127.0.0.1:${port}`);
+        listening?.(pgid, port);
+        function assertOwned() {
+          active.throwIfAborted();
+          if (!server.running || loopbackPort(pgid) !== port)
+            throw new Error("Candidate 15 server lost its owned listener");
+        }
+        const request = (path: string, options?: RequestOptions) => {
           assertOwned();
-          return startSseConnection({
-            root,
-            env,
-            profile,
-            port,
-            path,
-            options,
-            signal: active,
-            evidence,
-            trackCleanup(closed) {
-              sseCleanup.add(closed);
-              void closed.then(
-                () => sseCleanup.delete(closed),
-                (cause) => {
-                  sseCleanupFailure ??= cause;
-                  sseCleanup.delete(closed);
-                },
-              );
-            },
-          });
-        },
-      };
-      return await untilAborted(active, () => use(session));
-    } finally {
-      lifetime.abort();
-      try {
-        await finishRequests();
-      } finally {
-        await stopGroup(server.pgid, evidence);
-      }
-    }
+          return track(
+            requestCandidate15({
+              root,
+              env,
+              profile,
+              port,
+              path,
+              options,
+              signal: active,
+              evidence,
+            }),
+          );
+        };
+        const health = await readCandidate15Health(
+          await request("/health"),
+          build,
+        );
+        active.throwIfAborted();
+        function cliBytes(args: readonly string[], options?: CliOptions) {
+          validateCliArgs(args);
+          assertOwned();
+          return track(
+            runGroupBytes([sandboxExec, "-f", profile, binaries.cli, ...args], {
+              cwd: root,
+              env: { ...env, TODO_DB: database, TODO_SERVER_URL: base.origin },
+              timeoutMs: 15_000,
+              signal: options?.signal
+                ? AbortSignal.any([active, options.signal])
+                : active,
+              ...(options?.stdin !== undefined && { stdin: options.stdin }),
+              ...(evidence && { evidence }),
+            }),
+          );
+        }
+        const session: Candidate15Session = {
+          home: env.HOME,
+          database,
+          port,
+          health,
+          cli(args, options) {
+            return cliBytes(args, options).then(groupText);
+          },
+          cliBytes,
+          request,
+          openSse(path, options) {
+            assertOwned();
+            return startSseConnection({
+              root,
+              env,
+              profile,
+              port,
+              path,
+              options,
+              signal: active,
+              evidence,
+              trackCleanup(closed) {
+                sseCleanup.track(closed, () => true);
+              },
+            });
+          },
+        };
+        return await untilAborted(active, () => use(session));
+      },
+      () => lifetime.abort(),
+      () => pending.finish(),
+      () => sseCleanup.finish(),
+      () => protectScratch(root, () => stopGroup(server.pgid, evidence)),
+    );
   });
 }

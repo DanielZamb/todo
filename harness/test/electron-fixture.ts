@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { PassThrough } from "node:stream";
 import type { Schema } from "effect";
+import { withCleanup } from "../src/cleanup-error.mjs";
 import {
   chromiumPipe,
   chromiumWindow,
@@ -31,7 +32,7 @@ export async function controlledScenario(
     drivers: { electron: electronDriver(0) },
     async withSession(use, signal) {
       let rootUsed: string | undefined;
-      try {
+      const run = async () => {
         return await withScratch("m1-7-controlled", async (root) => {
           rootUsed = root;
           const inbound = new PassThrough();
@@ -165,19 +166,20 @@ export async function controlledScenario(
               }
             }
           });
-          try {
-            return await use({
-              window: await chromiumWindow(pipe.send, page, signal),
-            });
-          } finally {
-            pipe.close();
-            outbound.end();
-            inbound.end();
-          }
+          return withCleanup(
+            async () =>
+              use({
+                window: await chromiumWindow(pipe.send, page, signal),
+              }),
+            () => pipe.close(),
+            () => outbound.end(),
+            () => inbound.end(),
+          );
         });
-      } finally {
+      };
+      return withCleanup(run, () => {
         if (rootUsed) options.afterCleanup?.(rootUsed);
-      }
+      });
     },
   });
 }

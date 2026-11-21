@@ -4,6 +4,7 @@ import { dirname, resolve } from "node:path";
 import { createInterface } from "node:readline";
 import { Readable, Writable } from "node:stream";
 import { pathToFileURL } from "node:url";
+import { withCleanup } from "../../src/cleanup-error.mjs";
 import {
   chromiumPipe,
   chromiumWindow,
@@ -68,7 +69,7 @@ const go = new Promise<void>((resolve, reject) => {
 });
 void go.catch(() => undefined);
 
-try {
+const run = async () => {
   const readiness = AbortSignal.timeout(120_000);
   await untilAborted(readiness, () =>
     Promise.race([
@@ -106,11 +107,18 @@ try {
   });
   report({ kind: "scenario", result });
   assert.equal(result.kind, "passed");
-} finally {
-  pipe.close();
-  input.end();
-  if (child.exitCode === null && child.signalCode === null) child.kill();
-  const status = await untilAborted(AbortSignal.timeout(4000), () => exited);
-  report({ kind: "electron-exit", ...status });
-  process.stdin.pause();
-}
+};
+
+await withCleanup(
+  run,
+  () => pipe.close(),
+  () => input.end(),
+  () => {
+    if (child.exitCode === null && child.signalCode === null) child.kill();
+  },
+  async () => {
+    const status = await untilAborted(AbortSignal.timeout(4000), () => exited);
+    report({ kind: "electron-exit", ...status });
+  },
+  () => process.stdin.pause(),
+);

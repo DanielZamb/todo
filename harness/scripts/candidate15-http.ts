@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { failAfterCleanup, withCleanup } from "../src/cleanup-error.mjs";
 
 export function requireClientPort(port: number) {
   if (port === 4310 || port === 14310)
@@ -11,30 +12,33 @@ export function requireClientPort(port: number) {
 async function readBody(response: Response, target: string) {
   const media = response.headers.get("content-type")?.split(";", 1)[0];
   if (media?.trim().toLowerCase() === "text/event-stream") {
-    await response.body?.cancel();
-    throw new Error(
-      `${target} HTTP ${response.status} /contentType: use the SSE Driver`,
+    return failAfterCleanup(
+      new Error(
+        `${target} HTTP ${response.status} /contentType: use the SSE Driver`,
+      ),
+      () => response.body?.cancel(),
     );
   }
   if (!response.body) return "";
   const reader = response.body.getReader();
   const chunks: Uint8Array[] = [];
   let size = 0;
-  try {
-    for (;;) {
-      const chunk = await reader.read();
-      if (chunk.done) return Buffer.concat(chunks, size).toString("base64");
-      size += chunk.value.byteLength;
-      if (size > 16 * 1024 * 1024)
-        throw new Error(
-          `${target} HTTP ${response.status} /body: exceeds 16 MiB`,
-        );
-      chunks.push(chunk.value);
-    }
-  } finally {
-    await reader.cancel();
-    reader.releaseLock();
-  }
+  return withCleanup(
+    async () => {
+      for (;;) {
+        const chunk = await reader.read();
+        if (chunk.done) return Buffer.concat(chunks, size).toString("base64");
+        size += chunk.value.byteLength;
+        if (size > 16 * 1024 * 1024)
+          throw new Error(
+            `${target} HTTP ${response.status} /body: exceeds 16 MiB`,
+          );
+        chunks.push(chunk.value);
+      }
+    },
+    () => reader.cancel(),
+    () => reader.releaseLock(),
+  );
 }
 
 export function ownedClientUrl(port: number, path: string) {

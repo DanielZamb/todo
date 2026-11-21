@@ -1,6 +1,7 @@
 import native from "node:child_process";
 import { expect, it } from "@effect/vitest";
 import { vi } from "vitest";
+import { withCleanup } from "../src/cleanup-error.mjs";
 import {
   runScenario,
   type SseOptions,
@@ -115,6 +116,79 @@ it.each([
     }),
   15_000,
 );
+
+it("keeps the wire failure and both closure errors in the public Scenario result", async () => {
+  await withFixture(async (owner) => {
+    const streamFailure = new Error("controlled stream close failure");
+    const sessionFailure = new Error("controlled session close failure");
+    const session: SseSession = {
+      request: owner.request,
+      async openSse(path, options) {
+        const opened = await owner.open(path, options);
+        if (opened.kind !== "stream")
+          throw new Error("Expected fixture stream");
+        return {
+          ...opened,
+          stream: {
+            read: () => opened.stream.read(),
+            async close() {
+              await opened.stream.close();
+              throw streamFailure;
+            },
+          },
+        };
+      },
+    };
+    const result = await runScenario(
+      {
+        id: "sse-two-closure-errors",
+        normalize: [],
+        steps: [
+          {
+            id: "open",
+            surface: "sse",
+            input: {
+              kind: "open",
+              stream: "events",
+              path: "/profiles/fixture/events?case=operation-missing-event",
+            },
+            expect: [],
+          },
+          {
+            id: "read",
+            surface: "sse",
+            input: { kind: "read", stream: "events" },
+            expect: [],
+          },
+        ],
+      },
+      {
+        drivers: { sse: sseDriver() },
+        signal: owner.signal,
+        async withSession(use) {
+          // Model a caller which reports its own closure error after the Driver rejects.
+          await Promise.allSettled([use(session)]);
+          await owner.finishStreams();
+          throw sessionFailure;
+        },
+      },
+    );
+    expect(result).toMatchObject({
+      kind: "failed",
+      failure: {
+        kind: "teardown",
+        during: {
+          kind: "driver",
+          step: "read",
+          surface: "sse",
+          message: "/frame/data/event does not satisfy served schema",
+        },
+        causes: [streamFailure.message, sessionFailure.message],
+      },
+    });
+    stopped(owner);
+  });
+}, 15_000);
 
 it(
   "observes terminal frame and clean EOF with raw bytes and headers kept as evidence",
@@ -303,7 +377,7 @@ it("preserves cancellation at the real client exit without signaling that group"
         if (client !== undefined && pid === -client) signals.push(signal);
         return kill(pid, signal);
       });
-    try {
+    const run = async () => {
       const driver = sseDriver();
       const input = { kind: "read", stream: "events" };
       const result = await runScenario<SseSession>(
@@ -346,21 +420,21 @@ it("preserves cancellation at the real client exit without signaling that group"
             },
           },
           signal: cancellation.signal,
-          async withSession(use) {
-            try {
-              return await use({
-                openSse: async (path, options) => {
-                  const opened = await owner.open(path, options);
-                  if (opened.kind !== "stream")
-                    throw new Error("Expected fixture stream");
-                  connection = opened.stream;
-                  return opened;
-                },
-                request: owner.request,
-              });
-            } finally {
-              await connection?.close();
-            }
+          withSession(use) {
+            return withCleanup(
+              () =>
+                use({
+                  openSse: async (path, options) => {
+                    const opened = await owner.open(path, options);
+                    if (opened.kind !== "stream")
+                      throw new Error("Expected fixture stream");
+                    connection = opened.stream;
+                    return opened;
+                  },
+                  request: owner.request,
+                }),
+              () => connection?.close(),
+            );
           },
         },
       );
@@ -378,10 +452,12 @@ it("preserves cancellation at the real client exit without signaling that group"
         remaining: 0,
         unreaped: 0,
       });
-    } finally {
-      killSpy.mockRestore();
-      spawnSpy.mockRestore();
-    }
+    };
+    await withCleanup(
+      run,
+      () => killSpy.mockRestore(),
+      () => spawnSpy.mockRestore(),
+    );
   });
 }, 15_000);
 

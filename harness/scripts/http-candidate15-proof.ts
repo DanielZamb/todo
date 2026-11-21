@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { isDeepStrictEqual } from "node:util";
+import { withCleanup } from "../src/cleanup-error.mjs";
 import {
   type Candidate15Session,
   httpDriver,
@@ -67,7 +68,7 @@ await withCandidate15Runner(
       passphrase?: string,
     ) {
       const before = roots.size;
-      try {
+      const run = async () => {
         return await runner.withSession(async (session) => {
           const root = dirname(session.home);
           assert.equal(roots.has(root), false);
@@ -90,10 +91,11 @@ await withCandidate15Runner(
           }
           return use(session);
         });
-      } finally {
+      };
+      return withCleanup(run, () => {
         assert.equal(roots.size, before + 1);
         for (const root of roots) assert.equal(existsSync(root), false);
-      }
+      });
     }
 
     const drivers = { http: httpDriver };

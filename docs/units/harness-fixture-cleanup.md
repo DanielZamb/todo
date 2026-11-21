@@ -116,3 +116,35 @@ The public regressions used that wrapper around a real §5 fixture stream. The o
 | Preserve the receiver on read failure | `e1d8917ca92564223b206505ecd0572270b9d1a015e4b68e94bab1736baaec2b` | 1, read failed with `this.raw` and open passed |
 
 The review finding closed in one round. Capture and logic proof cover both failures, and the public Driver exercised both on actual sandboxed processes. The mutant collector exited 0, and the locked check exited 0 with 220 passing harness tests in 26 files. The final audit exited 0 with 178 recorded groups, 50 recorded listener PIDs and 44 recorded scratch roots checked. It found zero remaining members, listeners or roots. The batch guard exited 0 at 45.9 GiB. This batch's separate receipts use the `receiver-` prefix in `.scratch/harness-fixture-cleanup/`. The committed clean clone and independent replay await L2.
+
+## Round 2 cleanup aggregation audit
+
+L3 counted the receiver correction as round 1. On `71f9a50307d78aeee85eaa05324faaf1f9198991`, L2's private caller subsequently exited 1 with `preserve controlled client scratch`. That receipt, `p2-independent-sse-receiver-final.log`, has SHA-256 `d48424d5eabe8b71fbf7306d9fbc963c567fc10534d0bea1318bedc669657abb`. Its aggregation discarded the rejected reasons. L2 owns that caller and its diagnostics.
+
+L2's separate read-only archive diagnostic on the same source recorded 20 first-attempt receiver-dependent cases, 16 native EPERMs and 58 successful, parseable fresh censuses. All 26 recorded groups reached zero and both roots were removed. The log and JSON hashes are `d7648ce3efc246fc38fdee2f626433aeb9f0e4f83177ebffec6cc1a6c8198b5e` and `3d2ffdd8729b6e67a50d5e36b0cd08fe9556eae914affc6a861733c822b15967`. This diagnostic is distinct from both earlier failed gates. Their native causes remain unknown.
+
+The audit covered `harness/src`, `harness/test` and `harness/scripts`, including closure-related `finally` blocks, `allSettled` callers and cleanup catches.
+
+| Boundary | Finding and correction |
+| --- | --- |
+| Candidate 15, CLI and process supervisors | The first failed close could replace the operation, or only the first rejected close would survive. Scopes now retain pending cleanup failures, join independent shutdown work and carry its distinct reasons through any later closure. |
+| SSE Driver, connection and test fixture | The active Scenario now remembers the Driver's cleanup cause before the session can reject separately. The existing `during` and `causes` fields expose the application rejection and both closure errors. The fixture also records nested reasons if its owned-group teardown fails. |
+| Scratch and candidate build | A removal refusal could replace the operation failure. Scratch now retains the operation and follows nested cause and aggregate entries to find a refusal before releasing a root. The build cleanup retains both tree and guard failures. |
+| Wire readers and runtime proofs | The HTTP and SSE clients run cancellation and lock release as separate closures. The Electron controls, proof helpers and fixture tests join their process, pipe or lease cleanup with the original operation. Reporting and audit assertions retain an existing operation failure when their own check rejects. |
+
+The remaining `finally` blocks reset state, unregister listeners, restore a single test double or record the completion of a controlled callback. They contain no closure aggregation. The shared cleanup module supports both Node and Bun with one implementation and a typed declaration.
+
+The public regression used a real sandboxed fixture that sent a committed operation missing its event. The wrapper closed the real stream, then injected a stream-close error. The session wrapper injected a distinct close error after joining its streams. The first test on the parent exited 1 because the Scenario retained the wire rejection under `during` and discarded the stream-close error. The corrected Scenario reports the same wire rejection and both closure messages. Scratch regressions also verified the actual root identity and marker after a nested refusal, and preserved both the operation error and a removal refusal after a directory replacement.
+
+| Rule removed | Mutated source SHA-256 | Test exit and outcome |
+| --- | --- | --- |
+| Join the Driver and session closure errors | `971e081f912e6f6de175325e8c4da79bf4ca135e233881ba1f8726c9b0e53479` | 1, missing the stream-close error |
+| Keep every closure error | `bb51d35f0c800a1e52d3a4e2dacf59f757d83fe3f4810853f8052ac4a312e78f` | 1, the second failure disappeared |
+| Follow nested scratch refusals | `a535ba9d378b9d3cc50caf0c4b611c3391861c0edf7c100c0e1a5a22707c1a42` | 1, ENOENT for the required retained identity |
+| Preserve the operation during root removal | `200768f5c5ff67b125cca6bc5289fa60a9e89d8cea3c3e3ac39a6d3054dcce2b` | 1, root refusal replaced the operation error |
+
+The collector exited 0. The first focused batch passed 61 tests, exit 0. The bounded natural batch passed 28 first-attempt tests with retry 0 and the four failure-injection cases excluded. It included 27 real SSE client exits across 26 fixture roots, the natural zombie-only EPERM, and the original CLI lifecycle cases. SSE fixture teardown required zero rescues. The locked check exited 0 with 221 harness tests in 26 files. Author formatting and type preflight failures were corrected before these batches.
+
+The structure review passed. The shared helper owns failure composition, the supervisors own their native closures, and Scratch owns directory identity. The post-implementation review passed. A public caller can identify the original wire failure and every distinct cleanup error without inspecting process internals. Nested scopes use the same composition and retain protection when a cause contains a refusal.
+
+Capture proof covers the two original receipts, the separate L2 diagnostic, and the reproduced cause loss. Logic proof covers the public regression, scratch identity and the four rule removals. Hands-on proof used actual sandboxed Node and Bun fixture processes. L2 owns the committed clean clone and independent replay. Round 2 evidence uses the `aggregate-` prefix in `.scratch/harness-fixture-cleanup/`. The final audit and disk guard exited 0. All 438 recorded groups, 128 listener PIDs and 108 roots were clear, and the guard reported 43.9 GiB free.

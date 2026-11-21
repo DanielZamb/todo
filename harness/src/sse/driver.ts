@@ -1,6 +1,9 @@
 import { Schema } from "effect";
 import type { Candidate15Session } from "../candidate15-session.ts";
-import { failAfterCleanup, OperationCleanupFailure } from "../cleanup-error.ts";
+import {
+  failAfterCleanup,
+  OperationCleanupFailure,
+} from "../cleanup-error.mjs";
 import {
   findRoute,
   matchResponse,

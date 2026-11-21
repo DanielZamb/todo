@@ -1,6 +1,11 @@
 import { isDeepStrictEqual } from "node:util";
 import { Schema } from "effect";
-import { errorCauses, OperationCleanupFailure } from "./cleanup-error.ts";
+import {
+  combineFailures,
+  errorCauses,
+  OperationCleanupFailure,
+  throwFailures,
+} from "./cleanup-error.mjs";
 import {
   registeredCapture,
   registeredNormalization,
@@ -43,7 +48,7 @@ type ExecutionFailure =
   | { kind: "aborted"; step: string | null; message: string };
 type ScenarioFailure =
   | ExecutionFailure
-  | { kind: "session"; message: string }
+  | { kind: "session"; message: string; causes?: readonly string[] }
   | {
       kind: "teardown";
       message: string;
@@ -203,6 +208,7 @@ export async function runScenario<Session>(
   let entered = false;
   let completed = false;
   let executionFailure: ExecutionFailure | undefined;
+  const driverCleanup: unknown[] = [];
   const aborted = (): Extract<ExecutionFailure, { kind: "aborted" }> => ({
     kind: "aborted",
     step: activeStep,
@@ -217,6 +223,7 @@ export async function runScenario<Session>(
       executionFailure = await execute(session);
       completed = true;
     }, signal);
+    throwFailures(driverCleanup);
     const failure =
       executionFailure ?? (signal.aborted ? aborted() : undefined);
     if (failure) return { ...report(), kind: "failed", failure };
@@ -232,11 +239,12 @@ export async function runScenario<Session>(
     return { ...report(), kind: "passed" };
   } catch (cause) {
     const interrupted = signal.aborted ? aborted() : undefined;
-    const message = describe(cause);
     const during = executionFailure ?? interrupted;
-    const causes = errorCauses(cause);
+    const cleanup = combineFailures([...driverCleanup, cause]);
+    const message = describe(cleanup);
+    const causes = errorCauses(cleanup);
     const failure: ScenarioFailure =
-      interrupted && cause === signal.reason
+      interrupted && cleanup === signal.reason
         ? (executionFailure ?? interrupted)
         : entered
           ? {
@@ -245,7 +253,7 @@ export async function runScenario<Session>(
               ...(during && { during }),
               ...(causes.length > 0 && { causes }),
             }
-          : { kind: "session", message };
+          : { kind: "session", message, ...(causes.length > 0 && { causes }) };
     return { ...report(), kind: "failed", failure };
   }
 
@@ -297,9 +305,13 @@ export async function runScenario<Session>(
             signal.aborted && cause.operation === signal.reason
               ? aborted()
               : driverFailure(cause.operation);
+          driverCleanup.push(cause.cleanup);
           throw cause.cleanup;
         }
-        if (cause instanceof ScratchCleanupRefused) throw cause;
+        if (cause instanceof ScratchCleanupRefused) {
+          driverCleanup.push(cause);
+          throw cause;
+        }
         return driverFailure(cause);
       }
       steps.push({ id: step.id, surface: step.surface, observed });

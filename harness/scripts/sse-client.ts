@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { Schema } from "effect";
+import { withCleanup } from "../src/cleanup-error.mjs";
 import { contentType } from "../src/http/document.ts";
 import { ownedClientUrl, requireClientPort } from "./candidate15-http.ts";
 
@@ -34,16 +35,17 @@ if (response.status === 200 && contentType(response) !== "text/event-stream") {
 } else if (response.body) {
   let remaining = response.status === 200 ? Infinity : maxBufferedBytes + 1;
   const reader = response.body.getReader();
-  try {
-    while (remaining > 0) {
-      const chunk = await reader.read();
-      if (chunk.done) break;
-      const bytes = chunk.value.subarray(0, remaining);
-      await send(bytes);
-      remaining -= bytes.length;
-    }
-  } finally {
-    await reader.cancel();
-    reader.releaseLock();
-  }
+  await withCleanup(
+    async () => {
+      while (remaining > 0) {
+        const chunk = await reader.read();
+        if (chunk.done) break;
+        const bytes = chunk.value.subarray(0, remaining);
+        await send(bytes);
+        remaining -= bytes.length;
+      }
+    },
+    () => reader.cancel(),
+    () => reader.releaseLock(),
+  );
 }

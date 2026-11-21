@@ -4,6 +4,7 @@ import { lstatSync, mkdirSync, realpathSync } from "node:fs";
 import { createConnection, createServer } from "node:net";
 import { join } from "node:path";
 import { promisify } from "node:util";
+import { withCleanup } from "../src/cleanup-error.mjs";
 
 const [mode, profile, marker, ephemeral, legacyHome, futureHome] =
   process.argv.slice(2);
@@ -82,7 +83,7 @@ if (mode === "inherited") {
 } else if (mode === "outside" || mode === "outside-electron") {
   const reserved = createServer((socket) => socket.end());
   const allowed = createServer((socket) => socket.end());
-  try {
+  const exerciseControls = async () => {
     if (futureHome) {
       assert.throws(() => lstatSync(futureHome), { code: "ENOENT" });
       console.log("outside: future Todo HOME absent before controls");
@@ -116,14 +117,18 @@ if (mode === "inherited") {
       );
       console.log(result.stdout.trim());
     }
-  } finally {
-    reserved.close();
-    allowed.close();
-    if (futureHome) {
-      assert.throws(() => lstatSync(futureHome), { code: "ENOENT" });
-      console.log("outside: future Todo HOME absent after controls");
-    }
-  }
+  };
+  await withCleanup(
+    exerciseControls,
+    () => reserved.close(),
+    () => allowed.close(),
+    () => {
+      if (futureHome) {
+        assert.throws(() => lstatSync(futureHome), { code: "ENOENT" });
+        console.log("outside: future Todo HOME absent after controls");
+      }
+    },
+  );
 } else {
   throw new Error("Expected isolation control mode");
 }

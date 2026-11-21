@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { requestCandidate15 } from "../src/candidate15-request.ts";
+import { withCleanup } from "../src/cleanup-error.mjs";
 import {
   httpDriver,
   loadScenario,
@@ -13,7 +14,11 @@ import {
 import { proveIsolation, sandboxExec } from "../src/isolation.ts";
 import { loopbackPort } from "../src/listener.ts";
 import { startGroup, stopGroup } from "../src/process-group.ts";
-import { withScratch } from "../src/scratch.ts";
+import {
+  isCleanupFailure,
+  protectScratch,
+  withScratch,
+} from "../src/scratch.ts";
 
 const [c15Document, rewriteDocument, mutant, ...extra] = process.argv.slice(2);
 if (
@@ -77,7 +82,7 @@ await withScratch("http-proof", async (root, env) => {
             },
           );
           let pending: Promise<Response> | undefined;
-          try {
+          const run = async () => {
             const pgid = server.pgid;
             assert.ok(pgid);
             const startup = AbortSignal.any([
@@ -111,10 +116,21 @@ await withScratch("http-proof", async (root, env) => {
                 return pending;
               },
             });
-          } finally {
-            await pending?.catch(() => undefined);
-            await stopGroup(server.pgid, evidence);
-          }
+          };
+          return withCleanup(
+            run,
+            async () => {
+              try {
+                await pending;
+              } catch (error) {
+                if (isCleanupFailure(error)) throw error;
+              }
+            },
+            () =>
+              protectScratch(sessionRoot, () =>
+                stopGroup(server.pgid, evidence),
+              ),
+          );
         }),
     });
     for (const path of roots) assert.equal(existsSync(path), false);

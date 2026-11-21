@@ -3,6 +3,7 @@ import { appendFileSync, existsSync } from "node:fs";
 import { expect, it } from "@effect/vitest";
 import type { Schema } from "effect";
 import { vi } from "vitest";
+import { withCleanup } from "../src/cleanup-error.mjs";
 import { runScenario, type ScenarioResult, sseDriver } from "../src/index.ts";
 import { loopbackPort } from "../src/listener.ts";
 import { type Fixture, withFixture } from "./sse-owned-fixture.ts";
@@ -50,12 +51,11 @@ function publish(
       {
         drivers: { sse: sseDriver((_, item) => observe?.(owner, item)) },
         signal: owner.signal,
-        async withSession(use) {
-          try {
-            return await use({ openSse: owner.open, request: owner.request });
-          } finally {
-            await owner.finishStreams();
-          }
+        withSession(use) {
+          return withCleanup(
+            () => use({ openSse: owner.open, request: owner.request }),
+            () => owner.finishStreams(),
+          );
         },
       },
     );
