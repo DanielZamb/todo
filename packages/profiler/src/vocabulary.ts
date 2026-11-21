@@ -141,6 +141,14 @@ export const DiagnosticStatement = Schema.Literals([
   "unknown",
 ]);
 export const DiagnosticMetadata = Schema.Struct({
+  reset_reason: Schema.optionalKey(
+    Schema.Literals([
+      "generation_changed",
+      "replay_expired",
+      "cursor_invalid",
+      "scope_changed",
+    ]),
+  ),
   first_use: Schema.optionalKey(Schema.Boolean),
   lock_holder: Schema.optionalKey(
     Schema.Literals(["external_or_unknown", "none"]),

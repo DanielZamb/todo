@@ -109,7 +109,10 @@ describe.skipIf(!binary)("real packaged HTTP", () => {
           profile: "work",
           passphrase: secret,
         }),
-      ).toEqual({ kind: "initialized" });
+      ).toEqual({
+        kind: "initialized",
+        operation_position: { generation: "initial", seq: 1 },
+      });
       expect(
         await provision(socket, {
           kind: "init",
@@ -392,7 +395,10 @@ describe.skipIf(!binary)("real packaged HTTP", () => {
           profile: "work",
           passphrase: secret,
         }),
-      ).toEqual({ kind: "initialized" });
+      ).toEqual({
+        kind: "initialized",
+        operation_position: { generation: "initial", seq: 1 },
+      });
       expect(
         await provision(socket, { kind: "init", profile: "foreign" }),
       ).toEqual({ kind: "initialized" });

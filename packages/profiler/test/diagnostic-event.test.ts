@@ -2,6 +2,8 @@ import { expect, it } from "@effect/vitest";
 import {
   type DiagnosticEvent,
   decodeDiagnosticEvent,
+  decodeInteractionObservation,
+  decodeSpanSample,
   diagnosticCategoryLabels,
   diagnosticSubtypeLabels,
   interactionCategories,
@@ -101,6 +103,83 @@ it("carries selection, inspector and layout observations as distinct names", () 
   expect(events.map(decodeDiagnosticEvent)).toEqual(
     events.map((event) => ({ kind: "known", event })),
   );
+});
+
+it("records sync and server startup phases under their initiating Interaction", () => {
+  for (const stage of [
+    "sync_bootstrap",
+    "sync_patch",
+    "sync_reset",
+    "server_start",
+  ]) {
+    const envelope =
+      stage === "server_start"
+        ? {
+            ...scope,
+            process_role: "cli",
+            input_kind: "command",
+            workload: "cold",
+            category: { inventory_id: "C02", subtype: "list" },
+          }
+        : scope;
+    const sample = { stage, duration_ms: 2, outcome: "completed" };
+    const start = { ...envelope, name: "span.started", stage };
+    const finish = { ...envelope, name: "span.finished", ...sample };
+    expect(decodeSpanSample(sample)).toMatchObject({
+      _tag: "Some",
+      value: sample,
+    });
+    for (const event of [start, finish]) {
+      expect(decodeDiagnosticEvent(event)).toEqual({ kind: "known", event });
+    }
+  }
+});
+
+it("retains only the four protocol Reset reasons in phase metadata", () => {
+  const sample = { stage: "sync_reset", duration_ms: 0, outcome: "completed" };
+  for (const reset_reason of [
+    "generation_changed",
+    "replay_expired",
+    "cursor_invalid",
+    "scope_changed",
+  ]) {
+    const phase = { ...sample, metadata: { reset_reason } };
+    expect(decodeSpanSample(phase)).toMatchObject({
+      _tag: "Some",
+      value: phase,
+    });
+    const event = { ...scope, name: "span.finished", ...phase };
+    expect(decodeDiagnosticEvent(event)).toEqual({ kind: "known", event });
+  }
+  const unexpected = {
+    ...sample,
+    metadata: { reset_reason: "an unbounded reason" },
+  };
+  expect(decodeSpanSample(unexpected)._tag).toBe("None");
+  expect(
+    decodeDiagnosticEvent({ ...scope, name: "span.finished", ...unexpected }),
+  ).toEqual(invalid);
+});
+
+it("records a background Patch without crediting an Interaction Budget", () => {
+  const { action_id: _action, ...background } = scope;
+  const event = {
+    ...background,
+    category: { inventory_id: "unknown", subtype: "unknown" },
+    input_kind: "background",
+    name: "span.finished",
+    stage: "sync_patch",
+    duration_ms: 1,
+    outcome: "completed",
+  };
+  expect(decodeDiagnosticEvent(event)).toEqual({ kind: "known", event });
+  expect(decodeInteractionObservation(event)._tag).toBe("None");
+  expect(
+    decodeDiagnosticEvent({
+      ...event,
+      category: { inventory_id: "I31", subtype: "sync" },
+    }),
+  ).toEqual(invalid);
 });
 
 it("decodes a full build and dev but refuses the seven-digit build mutant value", () => {

@@ -110,7 +110,10 @@ export async function generationCases(home: string, passphrase: string) {
     });
     assert.deepEqual(
       await init(provisioning.path, { profile: "work", passphrase }),
-      { kind: "initialized" },
+      {
+        kind: "initialized",
+        operation_position: { generation: restored, seq: 1 },
+      },
     );
     const session = await authority.signIn(passphrase);
     if (session.kind !== "issued") throw new Error("Expected an Owner Session");

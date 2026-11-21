@@ -1,4 +1,5 @@
 import { Schema } from "effect";
+import { operationPositionField } from "./history/position.ts";
 
 export const provisioningHeaderBytes = 4;
 export const provisioningPayloadLimit = 8 * 1024 * 1024;
@@ -33,7 +34,10 @@ export type ProvisioningEndpoint = typeof ProvisioningEndpoint.Type;
 
 export const ProvisioningReply = Schema.Union([
   ProvisioningEndpoint,
-  Schema.Struct({ kind: Schema.Literal("initialized") }),
+  Schema.Struct({
+    kind: Schema.Literal("initialized"),
+    ...operationPositionField,
+  }),
   Schema.Struct({
     kind: Schema.Literal("refused"),
     code: Schema.Literals([
