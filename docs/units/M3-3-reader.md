@@ -31,7 +31,7 @@ The packaged caller creates two Profiles and uses actual Append, credential issu
 | Packaged classifier, standalone and explicitly selected Vitest case | 0 each | `profile-runtime-final.txt`, `profile-selected.txt`, `profile-runtime-sha256.txt` |
 | Eight single-rule source mutants on the real scratch Engine | 1 each, driver 0 | `profile-mutants-results.txt`, `profile-mutant-*.txt` |
 | Locked full `pnpm check` | 0 | `profile-locked-check.txt` |
-| First implementation commit clean clone | Recorded at the committed SHA | `profile-clean-clone.txt` |
+| Classifier commit `acfc814a465bf3fe5b3c1df46fb4e10ea0f57fd0` clean clone | 0 | `profile-clean-clone.txt` |
 
 The opt-in packaged case is skipped in the default gate and counted separately. The mutants reached the literal lookup, scope, revocation, deleted-token issuance, provisioning reuse, write refusal or index checks. The initial packaged attempt reached the drop step but SQLite returned `SQLITE_LOCKED` with cached statements on the same handle. The rerun closed the inspection handle before dropping the index and passed.
 
@@ -54,8 +54,8 @@ deliveries. Passing the request's AbortSignal closes the grant on abort.
 | Operation | Result after a successful delivery check |
 | --- | --- |
 | `position(grant)` | Current Profile classification and `FeedPosition`, with the private Generation, public committed `through`, and legacy current and Restore sequences |
-| `cut(grant)` | One Profile's Tasks, Project and Tag definitions, and Dependencies at that position, suitable for `deriveProfile`; absent and gone results carry no projection facts |
-| `batch(grant, {after, publicGeneration})` | One ordered page with the scoped committed entries, scanned watermark, and a global generation-barrier flag; distinct reload, absent, and deleted results |
+| `cut(grant)` | One Profile's Tasks, Project and Tag definitions, and Dependencies at that position, suitable for `deriveProfile`. Absent and gone results carry no projection facts. |
+| `batch(grant, {after, publicGeneration})` | One ordered page with the scoped committed entries, scanned watermark, and a global generation-barrier flag. Reload, absent, and deleted each have distinct results. |
 
 Resolve a prepared result with `deliver(consume)` at synchronous
 handoff. It rechecks the same grant in a short, fresh cut and closes the
@@ -148,8 +148,10 @@ replacement, historical erasure, or a production deletion command.
 | Reader caller compile, isolated standalone and selected Vitest | 0 each | `feed-compile.txt`, `feed-runtime.txt`, `feed-selected.txt`, `feed-runtime-sha256.txt` |
 | Eighteen single-rule removals on the scratch Engine | 1 each, driver 0 | `feed-mutants-results.txt`, `feed-mutant-*.txt` |
 | Compiled removal of the fresh Generation check | Build 0, runtime 1 | `feed-compiled-mutant-generation.txt`, `feed-compiled-mutant-generation-sha256.txt` |
+| Compiled removal of raw Purge suppression | Build 0, runtime 1 | `feed-compiled-mutant-raw.txt`, `feed-compiled-mutant-raw-sha256.txt` |
 | Restored locked full `pnpm check` | 0 | `feed-locked-check.txt` |
-| Shared reader committed clean clone | See captured exit and exact SHA | `feed-clean-clone.txt` |
+| Shared reader commit `317361a30b686d533d5838d19d342dee9adec4a7` clean clone | 0 | `feed-clean-clone.txt` |
+| Author report head clean clone | Captured with the exact commit and exit | `feed-report-clean-clone.txt` |
 
 Each source mutant reached an assertion. These covered Profile
 filtering, invisible operations, watermark, page cap, immutability,
@@ -157,8 +159,11 @@ committed and Restore positions, all three barrier spellings, raw
 payload suppression, fresh Generation and scope checks, terminal cap,
 credential expiry, cancellation, listener cleanup and the production
 timer. The witness logs contain no foreign or erased sentinel.
-The compiled mutant failed at `pre-Restore batch delivered`. Its
-exit and SHA-256 were captured before removing the binary.
+The compiled mutants failed at `pre-Restore batch delivered` and
+`erased content omitted`. Each exit and SHA-256 was captured before
+removing the binary. The default gate ran 11 server tests and skipped
+28 gated cases. The isolated classifier and reader Vitest runs each
+ran one of those opt-in cases separately.
 
 The reader adds observations at existing `database` and
 `history_decode` Stages with route operation `stream` and statements
