@@ -19,7 +19,7 @@ export function createLocalClient(options: LocalClientOptions) {
     async initialize(
       { profile, passphrase }: Omit<ProvisioningInit, "kind">,
       requestOptions: RequestOptions = {},
-    ): Promise<{ readonly kind: "initialized" }> {
+    ) {
       if (profile === "") throw invalidArgs("--profile must name a Profile");
       const reply = await request(
         {

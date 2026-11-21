@@ -1,0 +1,198 @@
+import type { ProfileId } from "@todo/domain";
+import { untilAbort } from "./cancellation.ts";
+import type { ProfileScope } from "./client.ts";
+import { ClientFailure, HttpRefusal, invalidResponse } from "./failures.ts";
+import {
+  type RequestTrace,
+  type SpanObserver,
+  startSpan,
+} from "./observation.ts";
+import {
+  applyPatch,
+  createProfileStore,
+  fromBootstrap,
+  type ProfileSnapshot,
+} from "./profile-store.ts";
+
+export type SelectProfile = (input: {
+  readonly previousProfile: ProfileId;
+  readonly signal: AbortSignal;
+}) => Promise<ProfileId | null>;
+
+export type ProfileSyncOptions = {
+  readonly selectProfile?: SelectProfile;
+  readonly onCredentialRejected?: () => void;
+  /** Trace for the request that opens the Profile and its first Bootstrap. */
+  readonly trace?: RequestTrace;
+  readonly reconnectDelayMs?: number;
+};
+
+export type ProfileSync = {
+  getSnapshot(): ProfileSnapshot | null;
+  getScope(): ProfileScope | null;
+  subscribe(listener: () => void): () => void;
+  stop(): void;
+  readonly done: Promise<void>;
+};
+
+export function startProfileSync({
+  profile,
+  openScope,
+  closeScope,
+  signal,
+  stop,
+  observe,
+  options,
+}: {
+  readonly profile: ProfileId;
+  readonly openScope: (profile: ProfileId) => ProfileScope;
+  readonly closeScope: () => void;
+  readonly signal: AbortSignal;
+  readonly stop: (afterStop?: () => void) => void;
+  readonly observe: SpanObserver | undefined;
+  readonly options: ProfileSyncOptions;
+}): ProfileSync {
+  const store = createProfileStore();
+  let scope = openScope(profile);
+  signal.addEventListener("abort", () => store.publish(null), { once: true });
+
+  const done = run();
+  void done.catch(() => {});
+
+  return {
+    getSnapshot: store.getSnapshot,
+    getScope: () => (store.getSnapshot() === null ? null : scope),
+    subscribe: store.subscribe,
+    stop: () => stop(),
+    done,
+  };
+
+  async function run() {
+    let openingTrace = options.trace;
+    let reconnect = false;
+    let scopeChanged = false;
+    let backoff = false;
+
+    connections: while (!signal.aborted) {
+      const isReconnect = reconnect;
+      reconnect = true;
+      let probing = scopeChanged;
+      const cursor = store.getSnapshot()?.cursor;
+      try {
+        for await (const envelope of scope.patches({
+          ...(cursor === undefined ? {} : { cursor }),
+          ...(openingTrace === undefined ? {} : { trace: openingTrace }),
+        })) {
+          if (signal.aborted) return;
+          backoff = false;
+          switch (envelope.kind) {
+            case "bootstrap": {
+              const finish = startSpan(
+                observe,
+                openingTrace,
+                "sync_bootstrap",
+                signal,
+              );
+              openingTrace = undefined;
+              store.publish(fromBootstrap(envelope));
+              finish("completed");
+              probing = false;
+              scopeChanged = false;
+              break;
+            }
+            case "patch": {
+              const before = store.getSnapshot();
+              if (before === null)
+                throw invalidResponse("A Todo Patch requires a Bootstrap.");
+              const finish = startSpan(
+                observe,
+                undefined,
+                "sync_patch",
+                signal,
+              );
+              const next = applyPatch(before, envelope);
+              if (next === null) {
+                finish("failed");
+                continue connections;
+              }
+              store.publish(next);
+              finish("completed");
+              break;
+            }
+            case "reset": {
+              const finish = startSpan(
+                observe,
+                undefined,
+                "sync_reset",
+                signal,
+              );
+              scope = openScope(scope.profile);
+              store.publish(null);
+              finish("completed", { reset_reason: envelope.reason });
+              scopeChanged = envelope.reason === "scope_changed";
+              continue connections;
+            }
+          }
+        }
+        if (probing)
+          throw invalidResponse(
+            "The Todo Profile Bootstrap ended before a response was established.",
+          );
+      } catch (error) {
+        if (signal.aborted) return;
+        if (
+          isReconnect &&
+          error instanceof ClientFailure &&
+          error.code === "auth_required"
+        ) {
+          try {
+            stop(options.onCredentialRejected);
+          } catch {
+            // The host callback cannot replace the authentication failure.
+          }
+          throw error;
+        }
+        if (probing) {
+          if (!(error instanceof HttpRefusal) || error.status !== 404)
+            throw error;
+          const previousProfile = scope.profile;
+          closeScope();
+          if (!options.selectProfile) throw error;
+          const next = await untilAbort(
+            options.selectProfile({ previousProfile, signal }),
+            signal,
+          ).catch((failure: unknown) => {
+            if (signal.aborted) return null;
+            throw failure;
+          });
+          if (signal.aborted) return;
+          if (next === null || next === previousProfile) throw error;
+          scope = openScope(next);
+          scopeChanged = false;
+          continue;
+        }
+        if (
+          !(error instanceof ClientFailure) ||
+          error.code !== "server_required"
+        )
+          throw error;
+      }
+
+      if (backoff && !signal.aborted)
+        await waitToReconnect(options.reconnectDelayMs ?? 250, signal);
+      backoff = true;
+    }
+  }
+}
+
+function waitToReconnect(delay: number, signal: AbortSignal) {
+  return new Promise<void>((resolve) => {
+    const timer = setTimeout(finish, delay);
+    function finish() {
+      clearTimeout(timer);
+      signal.removeEventListener("abort", finish);
+      resolve();
+    }
+    signal.addEventListener("abort", finish, { once: true });
+  });
+}
