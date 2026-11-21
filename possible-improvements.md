@@ -63,3 +63,7 @@ The scratch candidate 15 probe repeated the second-Profile `todo init --profile 
 ## 2026-11-21, M4-2 packaged Task JSON
 
 20. **Draft Task rendering omitted empty Attachments.** In the scratch rewrite, `todo edit <id> --title 'Task core edited' --expected-version 1 --format json` exited 0 but omitted `task.attachments`. The same omission appeared in Done and the stale Edit's `details.latest`. The retained candidate returned `[]` each time. Use one CLI Task renderer that preserves the array, including when the HTTP Task omits empty Attachments.
+
+## 2026-11-21, progress visual (L3 coordinator)
+
+20. **`todo list --status all` is rejected though help says "(default all)".** `todo list --status all` returned exit 2 `invalid_args` ("Expected open | done | cancelled | snoozed | closed"). The help for `--status` lists `(default all)`. The workaround was to omit the flag. Fix: accept `all` as an explicit value, or drop "all" from the help text.
