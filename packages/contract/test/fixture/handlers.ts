@@ -238,12 +238,14 @@ export const fixtureHandlers = (fingerprint: string = CONTRACT_ID) =>
         ),
     ),
     HttpApiBuilder.group(TodoApi, "reads", (handlers) =>
-      handlers.handle("history", ({ params }) =>
-        withProfile(
-          params.profile,
-          Effect.succeed(params.task === "task-1" ? history : []),
+      handlers
+        .handle("profiles", () => Effect.succeed([]))
+        .handle("history", ({ params }) =>
+          withProfile(
+            params.profile,
+            Effect.succeed(params.task === "task-1" ? history : []),
+          ),
         ),
-      ),
     ),
     HttpApiBuilder.group(TodoApi, "changes", (handlers) =>
       handlers.handle("stream", ({ params }) =>

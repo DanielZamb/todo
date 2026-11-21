@@ -28,6 +28,7 @@
             "DELETE /profiles/{profile}/tasks/{task}",
             "GET /auth/tokens",
             "GET /health",
+            "GET /profiles",
             "GET /profiles/{profile}/events",
             "GET /profiles/{profile}/patches",
             "GET /profiles/{profile}/tasks",
@@ -42,7 +43,7 @@
         },
         {
           "path": "/sha256",
-          "value": "78bc486c80a6d1588225aa14277f7f815f735539b774f16e611bd1b2e8ea5cac"
+          "value": "4e30f99e32ea725859c3eecf19f7af43505dab6f3a734e4cf1db841bb7418a85"
         }
       ]
     },
@@ -71,7 +72,7 @@
           "path": "/body",
           "value": {
             "service": "todo-server",
-            "contract": "ee39e4271b35f719d6da5b17c431fdc4704a4c65b9a156d80fec9578f92bcd0e",
+            "contract": "bbe0182995f482d7a54f824190e0a5d6b136b2f57931deb37ee16f99590f893e",
             "build": "fixture-build",
             "contract_major": 1
           }
