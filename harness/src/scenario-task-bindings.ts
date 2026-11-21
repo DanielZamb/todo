@@ -27,7 +27,7 @@ export function taskBindings(scenario: Scenario, role: BuildRole | undefined) {
   }
   for (const step of scenario.steps) {
     for (const { path, from } of step.equalsCapture ?? []) {
-      if (!isCaptureEquality(step, path, from))
+      if (!isCaptureEquality(scenario.id, step, path, from))
         invalid(step.id, "unregistered equality to a capture in this response");
     }
     for (const expectation of step.expect) {

@@ -59,14 +59,41 @@ const history = [...detail, "history"] as const;
 const created = "/body/created_at";
 const updated = "/body/updated_at";
 const seq = "/body/operation_position/seq";
-const rejectedAt = "/body/2/event/occurred_at";
-const receivedAt = "/body/2/event/violations/0/received/occurred_at";
+const historyInstants = new Map<string, string>(
+  [0, 1, 2, 3, 4].map(
+    (row) =>
+      [
+        `/body/${row}/event/occurred_at`,
+        `/body/${row}/event/violations/0/received/occurred_at`,
+      ] as const,
+  ),
+);
 const nonEmpty = Schema.is(Schema.NonEmptyString);
 const instant = Schema.is(utcInstant);
 const positive = (value: unknown) =>
   typeof value === "number" && Number.isSafeInteger(value) && value > 0;
 
-export function registeredCapture(step: ScenarioStep, path: string) {
+function receivedInstant(scenarioId: string, step: ScenarioStep, from: string) {
+  if (
+    step.id !== "history" ||
+    !matchesHttpOperation(step, "GET", history) ||
+    !step.expect.some(
+      (check) =>
+        check.path === "/status" && "value" in check && check.value === 200,
+    )
+  )
+    return undefined;
+  if (scenarioId === "m7-9-missing-targets") return historyInstants.get(from);
+  if (scenarioId === "m2-9-task-core" && from === "/body/2/event/occurred_at")
+    return historyInstants.get(from);
+  return undefined;
+}
+
+export function registeredCapture(
+  scenarioId: string,
+  step: ScenarioStep,
+  path: string,
+) {
   if (matchesHttpOperation(step, "POST", list)) {
     if (path === "/body/id") return nonEmpty;
     if (path === created) return instant;
@@ -74,8 +101,7 @@ export function registeredCapture(step: ScenarioStep, path: string) {
   }
   if (path === updated && matchesHttpOperation(step, "PATCH", detail))
     return instant;
-  if (path === rejectedAt && matchesHttpOperation(step, "GET", history))
-    return instant;
+  if (receivedInstant(scenarioId, step, path)) return instant;
   if (matchesHttpOperation(step, "GET", ["auth", "tokens"])) {
     if (path === "/body/0/id") return nonEmpty;
     if (path === "/body/0/created_at" || path === "/body/0/expires_at")
@@ -92,6 +118,7 @@ export function registeredCapture(step: ScenarioStep, path: string) {
 }
 
 export function isCaptureEquality(
+  scenarioId: string,
   step: ScenarioStep,
   path: string,
   from: string,
@@ -101,9 +128,7 @@ export function isCaptureEquality(
     ((from === created &&
       path === updated &&
       matchesHttpOperation(step, "POST", list)) ||
-      (from === rejectedAt &&
-        path === receivedAt &&
-        matchesHttpOperation(step, "GET", history)))
+      receivedInstant(scenarioId, step, from) === path)
   );
 }
 
