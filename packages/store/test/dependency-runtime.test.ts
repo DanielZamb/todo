@@ -192,11 +192,13 @@ describe.skipIf(!binary || !profile)("packaged Dependency Append", () => {
       }),
     );
     expect(result).toMatchObject({
+      graphMeasured: [true, true],
       spans: [
         ["wal.queue", "completed"],
         ["wal.begin", "completed"],
         ["wal.body", "completed"],
         ["wal.commit", "completed"],
+        ["graph", "completed"],
         ["domain", "completed"],
         ["projection", "completed"],
         ["wal.queue", "completed"],
@@ -207,6 +209,7 @@ describe.skipIf(!binary || !profile)("packaged Dependency Append", () => {
         ["wal.begin", "completed"],
         ["wal.body", "completed"],
         ["wal.commit", "completed"],
+        ["graph", "refused"],
         ["domain", "refused"],
       ].map(([stage, outcome]) => ({
         stage,
@@ -214,6 +217,9 @@ describe.skipIf(!binary || !profile)("packaged Dependency Append", () => {
         decoded: true,
         start_ms: expect.any(Number),
         duration_ms: expect.any(Number),
+        ...(stage === "graph"
+          ? { metadata: { operation: "tasks.write", statement: "store.graph" } }
+          : {}),
       })),
     });
   });

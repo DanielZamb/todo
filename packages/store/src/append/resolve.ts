@@ -1,14 +1,22 @@
-import { type Instant, type ProfileId, type Task, Version } from "@todo/domain";
+import {
+  type CreateTaskCommand,
+  type EditTaskCommand,
+  type Instant,
+  type ProfileId,
+  type Task,
+  Version,
+} from "@todo/domain";
 import { Schema } from "effect";
-import { readTask } from "../projection/tasks.ts";
+import { readVisibleTask } from "../projection/tasks.ts";
 import type { ReadLease } from "../sqlite/transactions.ts";
 import {
   decodeCreate,
   decodeEdit,
   decodeEditTarget,
-  type TaskEditCommand,
+  hasDeferredFields,
 } from "./command.ts";
 import { type TaskEvent, taskCreated, taskEdited } from "./facts.ts";
+import { advanceTask } from "./task-version.ts";
 
 const version = Schema.decodeUnknownSync(Version);
 const firstVersion = version(1);
@@ -22,17 +30,23 @@ export type TaskDecision =
     }
   | {
       readonly kind: "refused";
-      readonly reason: "conflict" | "profile_mismatch" | "validation";
+      readonly reason:
+        | "conflict"
+        | "profile_mismatch"
+        | "validation"
+        | "invalid_args";
     };
 
 export function resolveTask(
   reader: ReadLease,
   profile: ProfileId,
   occurredAt: Instant,
-  command: TaskEditCommand,
+  command: CreateTaskCommand | EditTaskCommand,
 ): TaskDecision {
   switch (command.kind) {
     case "CreateTask": {
+      if (hasDeferredFields(command))
+        return { kind: "refused", reason: "invalid_args" };
       const parsed = decodeCreate(command);
       if (parsed._tag === "None")
         return { kind: "refused", reason: "validation" };
@@ -63,20 +77,19 @@ export function resolveTask(
       const target = decodeEditTarget(command);
       if (target._tag === "None")
         return { kind: "refused", reason: "validation" };
-      const before = readTask(reader, profile, target.value.id);
-      if (!before || before.deleted_at !== null)
-        return { kind: "refused", reason: "profile_mismatch" };
+      const before = readVisibleTask(reader, profile, target.value.id);
+      if (!before) return { kind: "refused", reason: "profile_mismatch" };
       if (before.version !== target.value.expectedVersion)
         return { kind: "refused", reason: "conflict" };
+      if (hasDeferredFields(command))
+        return { kind: "refused", reason: "invalid_args" };
 
       const parsed = decodeEdit(command);
       if (parsed._tag === "None")
         return { kind: "refused", reason: "validation" };
       const task = {
-        ...before,
+        ...advanceTask(before, occurredAt),
         ...parsed.value.changes,
-        version: version(before.version + 1),
-        updated_at: occurredAt,
       };
       return {
         kind: "accepted",

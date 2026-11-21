@@ -6,14 +6,13 @@ import {
   type ProfileId,
   type Task,
   TaskGraph,
-  Version,
 } from "@todo/domain";
-import { Schema } from "effect";
 import { readDependencies } from "../projection/dependencies.ts";
 import { readProfileTasks } from "../projection/tasks.ts";
 import type { ReadLease } from "../sqlite/transactions.ts";
 import { type DependencyCommand, dependencyIntent } from "./command.ts";
-import type { DependencyError, DependencyEvent } from "./facts.ts";
+import type { DependencyEvent } from "./facts.ts";
+import { advanceTask } from "./task-version.ts";
 
 type ReportFields = Pick<
   DependencyEvent,
@@ -46,15 +45,13 @@ export type DependencyResolution =
   | UnchangedDependency
   | {
       readonly kind: "refused";
-      readonly reason: DependencyError["code"];
-      readonly witness: DependencyError;
+      readonly reason: DependencyRefusal["code"];
+      readonly witness: DependencyRefusal & { readonly generated_at: Instant };
     }
   | {
       readonly kind: "refused";
       readonly reason: "conflict";
     };
-
-const version = Schema.decodeUnknownSync(Version);
 
 export function resolveDependency(
   reader: ReadLease,
@@ -104,11 +101,12 @@ export function resolveDependency(
     return { kind: "refused", reason: "conflict" };
   if (decision.kind === "refused") return refuse(decision.error);
 
-  const to_version = version(before.version + 1);
+  const task = advanceTask(before, occurredAt);
+  const to_version = task.version;
   return {
     kind: "accepted",
     before,
-    task: { ...before, updated_at: occurredAt, version: to_version },
+    task,
     event: {
       kind: decision.kind === "added" ? "DependencyAdded" : "DependencyRemoved",
       entity_version: 1,

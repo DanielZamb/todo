@@ -234,6 +234,19 @@ async function opposing() {
     results,
     reopened: await useStore(read),
     wakes,
+    graphMeasured: spans.flatMap((span, index) => {
+      if (span.stage !== "graph") return [];
+      const domain = spans[index + 1];
+      return [
+        span.start_ms !== undefined &&
+          span.duration_ms > 0 &&
+          domain?.stage === "domain" &&
+          domain.start_ms !== undefined &&
+          span.start_ms >= domain.start_ms &&
+          span.start_ms + span.duration_ms <=
+            domain.start_ms + domain.duration_ms,
+      ];
+    }),
     spans: spans.map((span) => ({
       ...span,
       decoded: decodeSpanSample(span)._tag === "Some",

@@ -1,8 +1,11 @@
 import type {
+  DeleteReport,
   DependencyRefusal,
   Instant,
   Task,
   TaskId,
+  TaskInputRefusal,
+  TaskMutationWitness,
   Version,
 } from "@todo/domain";
 import type { Json } from "effect/Schema";
@@ -22,49 +25,98 @@ export type DependencyEvent = EventTime & {
   readonly to_version: Version;
 };
 
-export type TaskEvent = EventTime &
+type BeforeAfter = {
+  readonly before: StoredTask;
+  readonly after: StoredTask;
+};
+
+export const transitionEvents = {
+  complete: "TaskCompleted",
+  cancel: "TaskCancelled",
+  reopen: "TaskReopened",
+} as const;
+
+export type TransitionEvent = EventTime &
+  BeforeAfter &
   (
     | {
-        readonly kind: "TaskCreated";
-        readonly task: StoredTask;
-        readonly series: null;
-        readonly project: null;
-        readonly tags: readonly [];
+        readonly kind: "TaskCompleted" | "TaskCancelled";
+        readonly next_occurrences: readonly [];
       }
-    | {
-        readonly kind: "TaskEdited";
-        readonly before: StoredTask;
-        readonly after: StoredTask;
-        readonly series_before: null;
-        readonly series_after: null;
-        readonly project_before: null;
-        readonly project_after: null;
-        readonly tags_before: readonly [];
-        readonly tags_after: readonly [];
-      }
-    | DependencyEvent
+    | { readonly kind: "TaskReopened" }
   );
+
+type DeleteEvent = Omit<EventTime, "entity_version"> &
+  BeforeAfter & { readonly kind: "TaskDeleted" } & (
+    | { readonly entity_version: 1 }
+    | {
+        readonly entity_version: 2;
+        readonly dependencies: {
+          readonly added: readonly [];
+          readonly removed: DeleteReport["removed_dependencies"];
+          readonly versions: DeleteReport["affected_versions"];
+        };
+      }
+  );
+
+export type TaskEvent =
+  | TransitionEvent
+  | DeleteEvent
+  | (EventTime &
+      (
+        | {
+            readonly kind: "TaskCreated";
+            readonly task: StoredTask;
+            readonly series: null;
+            readonly project: null;
+            readonly tags: readonly [];
+          }
+        | {
+            readonly kind: "TaskEdited";
+            readonly before: StoredTask;
+            readonly after: StoredTask;
+            readonly series_before: null;
+            readonly series_after: null;
+            readonly project_before: null;
+            readonly project_after: null;
+            readonly tags_before: readonly [];
+            readonly tags_after: readonly [];
+          }
+        | DependencyEvent
+      ));
 
 export type TaskRefusalReason =
   | "conflict"
-  | "profile_mismatch"
-  | "stale_generation"
-  | "validation"
-  | DependencyRefusal["code"];
+  | TaskInputRefusal
+  | DependencyError["code"];
 
-export type DependencyError = DependencyRefusal & {
-  readonly generated_at: Instant;
-};
+export type DependencyError =
+  | TaskMutationWitness
+  | (DependencyRefusal & {
+      readonly generated_at: Instant;
+    });
 
 function storedDependencyError(error: DependencyError) {
-  if (error.code !== "blocked") return error;
-  return {
-    ...error,
-    details: {
-      ...error.details,
-      blockers: error.details.blockers.map(storedTask),
-    },
-  };
+  switch (error.code) {
+    case "blocked":
+      return {
+        ...error,
+        details: {
+          ...error.details,
+          blockers: error.details.blockers.map(storedTask),
+        },
+      };
+    case "blocks_done_task":
+      return {
+        ...error,
+        details: {
+          ...error.details,
+          done_dependents: error.details.done_dependents.map(storedTask),
+        },
+      };
+    default:
+      return error;
+  }
 }
 
 export function storedWitness(error: DependencyError, received: Json) {
@@ -115,4 +167,44 @@ export function taskEdited(before: Task, after: Task): TaskEvent {
     tags_before: [],
     tags_after: [],
   };
+}
+
+export function taskTransitioned(
+  kind: TransitionEvent["kind"],
+  before: Task,
+  after: Task,
+): TransitionEvent {
+  const snapshots = {
+    entity_version: 1,
+    occurred_at: after.updated_at,
+    before: storedTask(before),
+    after: storedTask(after),
+  } as const;
+  return kind === "TaskReopened"
+    ? { ...snapshots, kind }
+    : { ...snapshots, kind, next_occurrences: [] };
+}
+
+export function taskDeleted(
+  before: Task,
+  after: Task,
+  report: DeleteReport,
+): DeleteEvent {
+  const snapshots = {
+    kind: "TaskDeleted",
+    occurred_at: after.updated_at,
+    before: storedTask(before),
+    after: storedTask(after),
+  } as const;
+  return report.removed_dependencies.length === 0
+    ? { ...snapshots, entity_version: 1 }
+    : {
+        ...snapshots,
+        entity_version: 2,
+        dependencies: {
+          added: [],
+          removed: report.removed_dependencies,
+          versions: report.affected_versions,
+        },
+      };
 }

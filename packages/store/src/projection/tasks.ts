@@ -15,6 +15,15 @@ export function readTask(reader: ReadLease, profile: ProfileId, id: TaskId) {
   return row === undefined ? null : taskRow(row).payload;
 }
 
+export function readVisibleTask(
+  reader: ReadLease,
+  profile: ProfileId,
+  id: TaskId,
+) {
+  const task = readTask(reader, profile, id);
+  return task?.deleted_at === null ? task : null;
+}
+
 export function readProfileTasks(reader: ReadLease, profile: ProfileId) {
   return reader
     .all("SELECT payload FROM tasks WHERE profile_id = ?", profile)
