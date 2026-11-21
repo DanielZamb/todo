@@ -1,0 +1,122 @@
+.shell-pane {
+  padding: 44px clamp(24px, 4vw, 64px) 0;
+  overflow-y: auto;
+}
+
+.shell-header {
+  flex: none;
+  position: relative;
+  margin-block-end: 28px;
+}
+
+.shell-header h1 {
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 38px;
+  letter-spacing: -0.035em;
+}
+
+.shell-eyebrow {
+  margin-block-end: 6px;
+  color: var(--muted-foreground);
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.shell-control[data-slot] {
+  gap: var(--near);
+  min-width: 32px;
+  min-height: 32px;
+  padding-inline: 8px;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--muted-foreground);
+}
+
+.shell-control[data-slot]:hover {
+  color: var(--foreground);
+  background: var(--muted);
+}
+
+.shell-sidebar-toggle {
+  margin-block-end: 8px;
+}
+
+.shell-pulses {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin-block-start: 10px;
+}
+
+.shell-pulse[data-slot] {
+  min-height: 24px;
+  gap: 6px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 9999px;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.shell-pulse::before {
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: currentColor;
+  content: "";
+}
+
+.shell-pulse[data-tone="primary"] {
+  background: var(--tint-primary);
+  color: var(--link);
+}
+
+.shell-pulse[data-tone="danger"] {
+  background: var(--tint-danger);
+  color: var(--destructive);
+}
+
+.shell-list {
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.shell-detail {
+  width: var(--detail-width);
+  max-width: 50%;
+  overflow-y: auto;
+  background: var(--card);
+}
+
+[data-layout="compact"] .shell-pane {
+  padding: 10px 12px 0;
+}
+
+[data-layout="compact"] .shell-header {
+  align-items: center;
+  margin-block-end: 8px;
+}
+
+[data-layout="compact"] .shell-header > :first-child {
+  flex: 1;
+}
+
+[data-layout="compact"] .shell-header h1:not(.sr-only) {
+  font-size: 24px;
+  line-height: 32px;
+}
+
+.shell-header:has(h1.sr-only:focus-visible) .shell-compact-title {
+  outline: 2px solid var(--focus-outline);
+  outline-offset: 2px;
+}
+
+[data-layout="compact"] .shell-list {
+  max-height: calc(3 * var(--row-height) + 2 * 10px);
+  scroll-snap-type: y mandatory;
+  overscroll-behavior: contain;
+}

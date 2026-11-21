@@ -1,0 +1,328 @@
+import type { InteractionCategory } from "@todo/profiler";
+import { Button } from "@ui-sdk/react/button";
+import {
+  type ReactNode,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
+import { wideWindowWidth } from "../../desktop/bridge.ts";
+import { type Appearance, AppearanceSettings } from "./appearance.tsx";
+import { Icon } from "./icons.tsx";
+import {
+  commitLayout,
+  inputKind,
+  type ShellInteraction,
+  type ShellProfiler,
+} from "./interaction.ts";
+import {
+  CompactNavigation,
+  type PlanningView,
+  type ProfileNavigation,
+  planningViews,
+  type ShellAction,
+  type ShellPage,
+  Sidebar,
+  type ViewCounts,
+} from "./navigation.tsx";
+import "./shell.css";
+
+const compactQuery = `(width < ${wideWindowWidth}px)`;
+
+type Focus = "heading" | "settings" | "mode";
+type Pending = {
+  interaction: ShellInteraction | undefined;
+  focus?: Focus;
+  compact?: boolean;
+};
+
+type PlanningContent = {
+  eyebrow?: string;
+  actions?: ReactNode;
+  toolbar?: ReactNode;
+  status?: ReactNode;
+  list?: ReactNode;
+  footer?: ReactNode;
+};
+
+export function Shell({
+  setCompact,
+  profiler,
+  profile,
+  counts,
+  projects,
+  compactActions,
+  planning,
+  detail,
+  settings,
+}: {
+  setCompact: (compact: boolean) => Promise<void>;
+  profiler?: ShellProfiler;
+  profile?: ProfileNavigation;
+  counts?: ViewCounts;
+  projects?: ReactNode;
+  compactActions?: readonly ShellAction[];
+  planning?: (view: PlanningView, compact: boolean) => PlanningContent;
+  detail?: ReactNode;
+  settings?: ReactNode;
+}) {
+  const [view, setView] = useState<PlanningView>("all");
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [compact, setCompactViewport] = useState(
+    () => matchMedia(compactQuery).matches,
+  );
+  const [sidebarShown, setSidebarShown] = useState(false);
+  const [appearance, setAppearance] = useState<Appearance>(() =>
+    matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light",
+  );
+  const [error, setError] = useState("");
+  const heading = useRef<HTMLHeadingElement>(null);
+  const settingsButton = useRef<HTMLButtonElement>(null);
+  const modeButton = useRef<HTMLButtonElement>(null);
+  const compactMenu = useRef<HTMLButtonElement>(null);
+  const backButton = useRef<HTMLButtonElement>(null);
+  const pending = useRef<Pending | undefined>(undefined);
+  const resizing = useRef(false);
+  const focusAfterResize = useRef(false);
+  const page = settingsOpen ? "settings" : view;
+  const sidebarVisible = !compact && (!detail || sidebarShown);
+  const content = settingsOpen ? undefined : planning?.(view, compact);
+
+  useLayoutEffect(() => {
+    const media = matchMedia(compactQuery);
+    const changed = () => {
+      focusAfterResize.current =
+        document.activeElement?.closest(
+          "[data-shell-navigation], .shell-menu",
+        ) != null;
+      setCompactViewport(media.matches);
+    };
+    media.addEventListener("change", changed);
+    return () => media.removeEventListener("change", changed);
+  }, []);
+
+  useEffect(
+    () => () => {
+      pending.current?.interaction?.end("superseded");
+      pending.current = undefined;
+    },
+    [],
+  );
+
+  useLayoutEffect(() => {
+    document.documentElement.dataset.appearance = appearance;
+    const result = pending.current;
+    const targetForMode = compact
+      ? settingsOpen
+        ? backButton.current
+        : compactMenu.current
+      : modeButton.current;
+    if (focusAfterResize.current) {
+      focusAfterResize.current = false;
+      targetForMode?.focus();
+    }
+    if (!result || (result.compact !== undefined && result.compact !== compact))
+      return;
+    pending.current = undefined;
+    if (result.focus === "heading") heading.current?.focus();
+    if (result.focus === "settings")
+      (compact ? compactMenu.current : settingsButton.current)?.focus();
+    if (result.focus === "mode") targetForMode?.focus();
+    if (result.interaction) {
+      heading.current?.getBoundingClientRect();
+      commitLayout(result.interaction, error ? "failed" : "completed");
+    }
+  });
+
+  function begin(
+    category: InteractionCategory,
+    event: Event | undefined,
+    target: Omit<Pending, "interaction"> = {},
+  ) {
+    pending.current?.interaction?.end("superseded");
+    pending.current = {
+      ...target,
+      interaction: profiler?.startInteraction(category, {
+        mode: compact ? "compact" : "full",
+        input_kind: inputKind(event),
+      }),
+    };
+    setError("");
+  }
+
+  function select(next: ShellPage, event: Event | undefined) {
+    if (next === page) return;
+    const category =
+      next === "settings"
+        ? ({ inventory_id: "I28", subtype: "openSettings" } as const)
+        : ({ inventory_id: "I04", subtype: "viewSwitch" } as const);
+    begin(category, event, { focus: "heading" });
+    setSettingsOpen(next === "settings");
+    if (next !== "settings") setView(next);
+  }
+
+  function closeSettings(event: Event) {
+    begin({ inventory_id: "I28", subtype: "closeSettings" }, event, {
+      focus: "settings",
+    });
+    setSettingsOpen(false);
+  }
+
+  async function changeMode(event: Event) {
+    if (resizing.current) return;
+    resizing.current = true;
+    const next = !compact;
+    begin({ inventory_id: "I08", subtype: "toggleCompact" }, event, {
+      compact: next,
+      focus: "mode",
+    });
+    const result = pending.current;
+    try {
+      await setCompact(next);
+      setCompactViewport(matchMedia(compactQuery).matches);
+    } catch {
+      if (result && pending.current === result) delete result.compact;
+      setError("Could not resize the window.");
+    } finally {
+      resizing.current = false;
+    }
+  }
+
+  return (
+    <div
+      className="todo-shell flex h-dvh overflow-hidden"
+      data-layout={compact ? "compact" : "full"}
+    >
+      {sidebarVisible && (
+        <Sidebar
+          page={page}
+          profile={profile}
+          counts={counts}
+          projects={projects}
+          select={select}
+          settingsRef={settingsButton}
+        />
+      )}
+      <main
+        className="shell-pane flex min-w-0 grow flex-col"
+        aria-labelledby="view-title"
+      >
+        <header className="shell-header flex justify-between gap-4">
+          <div className="min-w-0">
+            {compact && settingsOpen && (
+              <Button
+                ref={backButton}
+                className="shell-control shell-back"
+                data-shell-navigation
+                onClick={(event) => closeSettings(event.nativeEvent)}
+              >
+                <Icon name="back" />
+                Back to tasks
+              </Button>
+            )}
+            {compact && !settingsOpen && (
+              <div data-shell-navigation>
+                <CompactNavigation
+                  view={view}
+                  profile={profile}
+                  counts={counts}
+                  actions={compactActions}
+                  select={select}
+                  expand={(event) => {
+                    void changeMode(event);
+                  }}
+                  triggerRef={compactMenu}
+                  heading={heading}
+                />
+              </div>
+            )}
+            {!compact && detail && (
+              <Button
+                className="shell-control shell-sidebar-toggle"
+                aria-label={sidebarShown ? "Hide sidebar" : "Show sidebar"}
+                aria-expanded={sidebarShown}
+                onClick={() => setSidebarShown(!sidebarShown)}
+              >
+                <Icon name="panel" />
+              </Button>
+            )}
+            {content?.eyebrow && !compact && (
+              <p className="shell-eyebrow">{content.eyebrow}</p>
+            )}
+            <h1
+              ref={heading}
+              id="view-title"
+              tabIndex={-1}
+              className={compact && !settingsOpen ? "sr-only" : undefined}
+            >
+              {settingsOpen ? "Settings" : planningViews[view]}
+            </h1>
+            {counts && !compact && !settingsOpen && (
+              <div className="shell-pulses">
+                {view !== "overdue" && counts.overdue > 0 && (
+                  <Button
+                    className="shell-pulse"
+                    data-tone="danger"
+                    onClick={(event) => select("overdue", event.nativeEvent)}
+                  >
+                    {counts.overdue} overdue
+                  </Button>
+                )}
+                {view !== "today" && counts.today > 0 && (
+                  <Button
+                    className="shell-pulse"
+                    data-tone="primary"
+                    onClick={(event) => select("today", event.nativeEvent)}
+                  >
+                    {counts.today} for today
+                  </Button>
+                )}
+              </div>
+            )}
+          </div>
+          <div className="shell-actions flex items-start gap-2">
+            {!compact && (
+              <Button
+                ref={modeButton}
+                className="shell-control"
+                data-shell-navigation
+                aria-label="Compact mode"
+                title="Compact mode"
+                onClick={(event) => changeMode(event.nativeEvent)}
+              >
+                <Icon name="compact" />
+              </Button>
+            )}
+            {!settingsOpen && content?.actions}
+          </div>
+        </header>
+        <div role="alert">{error}</div>
+        {settingsOpen ? (
+          <>
+            <AppearanceSettings
+              appearance={appearance}
+              onChange={(next, event) => {
+                begin({ inventory_id: "I28", subtype: "theme" }, event);
+                setAppearance(next);
+              }}
+            />
+            {settings}
+          </>
+        ) : (
+          <>
+            {content?.toolbar}
+            {content?.status}
+            {content?.list && <div className="shell-list">{content.list}</div>}
+            {content?.footer}
+          </>
+        )}
+      </main>
+      {!compact && !settingsOpen && detail && (
+        <aside className="shell-detail" aria-label="Task details">
+          {detail}
+        </aside>
+      )}
+    </div>
+  );
+}

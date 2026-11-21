@@ -1,0 +1,183 @@
+.shell-sidebar {
+  display: flex;
+  flex: 0 0 var(--sidebar-width);
+  flex-direction: column;
+  gap: var(--apart);
+  padding: 18px 12px 14px;
+  overflow-y: auto;
+  background: var(--sidebar);
+  color: var(--sidebar-foreground);
+}
+
+.shell-nav-row[data-slot] {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  min-height: 34px;
+  padding-inline: 10px;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: inherit;
+  font-weight: 500;
+  text-align: start;
+}
+
+.shell-nav-row svg,
+.shell-nav-row small {
+  color: var(--muted-foreground);
+}
+
+.shell-nav-row small {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.shell-nav-row[data-slot]:hover {
+  background: var(--muted);
+}
+
+.shell-nav-row[aria-current="page"] {
+  background: var(--sidebar-accent);
+  color: var(--sidebar-accent-foreground);
+  font-weight: 650;
+}
+
+.shell-profile[data-slot],
+.shell-compact-title[data-slot] {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 4px 10px 4px 6px;
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: transparent;
+  color: inherit;
+  text-align: start;
+}
+
+.shell-profile[data-slot] {
+  min-height: 48px;
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.shell-profile-mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-xl);
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.shell-compact-title[data-slot] {
+  gap: var(--near);
+  width: fit-content;
+  max-width: 100%;
+  min-height: 44px;
+  margin-inline-start: -8px;
+  padding-inline: 8px;
+}
+
+.shell-compact-label {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.15;
+}
+
+.shell-compact-label > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shell-compact-label strong {
+  font-size: 19px;
+  font-weight: 750;
+  letter-spacing: -0.025em;
+}
+
+.shell-compact-label small {
+  margin-block-start: var(--bound);
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-weight: 550;
+}
+
+.shell-compact-title svg,
+.shell-profile svg {
+  flex: none;
+  color: var(--muted-foreground);
+}
+
+.shell-nav-row[aria-current="page"] svg {
+  color: var(--link);
+}
+
+.shell-profile[data-slot]:hover,
+.shell-compact-title[data-slot]:hover {
+  background: var(--muted);
+}
+
+.shell-menu[data-slot] {
+  z-index: 2;
+  padding: var(--bound);
+  border: 0;
+  border-radius: var(--radius-xl);
+  background: var(--foreground);
+  color: var(--background);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 16%);
+}
+
+.shell-profile-menu {
+  min-width: 232px;
+}
+
+.shell-compact-menu {
+  width: min(280px, calc(100vw - 24px));
+  max-height: min(var(--available-height, 100vh), calc(100vh - 68px));
+  overflow-y: auto;
+}
+
+.shell-menu [role="menuitem"],
+.shell-menu [role="menuitemradio"] {
+  display: flex;
+  gap: var(--near);
+  min-height: 32px;
+  padding: 4px 8px;
+  border-radius: var(--radius);
+  color: inherit;
+  overflow-wrap: anywhere;
+}
+
+.shell-menu [data-highlighted] {
+  background: color-mix(in oklch, var(--background) 16%, var(--foreground));
+}
+
+.shell-menu [data-slot="menu-group-label"] {
+  opacity: 0.8;
+}
+
+.shell-menu [data-slot="menu-separator"] {
+  margin-block: 4px;
+  background: color-mix(in oklch, var(--background) 18%, var(--foreground));
+}
+
+.shell-menu [data-destructive] {
+  color: var(--menu-danger);
+}
+
+.shell-menu [data-slot="menu-item-indicator"] {
+  position: static;
+  flex: none;
+  margin-inline-start: auto;
+}

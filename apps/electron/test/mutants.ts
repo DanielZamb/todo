@@ -130,6 +130,33 @@ const mutations = [
   ],
 ] as const;
 
+const windowModes = [
+  [
+    "remember-wide-only",
+    "window-mode",
+    "if (window.getContentBounds().width >= wideWindowWidth)",
+    "",
+    "restores the last settled wide bounds",
+  ],
+  [
+    "settled-wide-size",
+    "window-mode",
+    "if (!resizing) rememberWideBounds();",
+    "rememberWideBounds();",
+    "restores the last settled wide bounds",
+  ],
+  [
+    "keep-fullscreen",
+    "window-mode",
+    'if (window.isFullScreen()) throw new Error("Exit full screen to resize.");',
+    "",
+    "keeps fullscreen bounds",
+  ],
+] as const;
+const selectedMutations = process.argv.includes("--window-mode")
+  ? windowModes
+  : mutations;
+
 function guard() {
   const result = execFileSync("/bin/sh", [
     join(worktree, "scripts/disk-guard.sh"),
@@ -189,7 +216,7 @@ await withScratch("e43-mutants", async (root, scratch) => {
   assert.equal(baseline.exitCode, 0, baseline.stdout + baseline.stderr);
   process.stdout.write(JSON.stringify({ baseline: baseline.exitCode }) + "\n");
 
-  for (const [id, module, before, after, test] of mutations) {
+  for (const [id, module, before, after, test] of selectedMutations) {
     guard();
     const file = join(app, "desktop", `${module}.ts`);
     const source = await readFile(file, "utf8");
