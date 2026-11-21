@@ -1,6 +1,6 @@
 import { Schema } from "effect";
 import { ProfileId, SeriesId, Version } from "./ids.ts";
-import { TaskDetails } from "./task.ts";
+import { type Task, TaskDetails } from "./task.ts";
 import { Instant, TaskTime } from "./time.ts";
 
 const Recurrence = Schema.Struct({
@@ -23,3 +23,18 @@ export type Series = typeof Series.Type;
 
 export { Recurrence };
 export type Recurrence = typeof Recurrence.Type;
+
+export const legacySeriesPrefix = "legacy-series:";
+
+const decodeSeriesId = Schema.decodeUnknownSync(SeriesId);
+
+export function seriesIdForTask(
+  task: Pick<Task, "id" | "occurrence" | "legacy_series_detached">,
+): SeriesId | null {
+  return (
+    task.occurrence?.series_id ??
+    (task.legacy_series_detached
+      ? null
+      : decodeSeriesId(legacySeriesPrefix + task.id))
+  );
+}

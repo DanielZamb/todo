@@ -53,10 +53,10 @@ const advance = (view: ProfileCut, entry: ReturnType<typeof decodeEntry>) =>
 describe("resolved Profile replay", () => {
   it("reproduces the literal Bootstrap, sparse Delete and empty Patches, then both rollover Patches", () => {
     expect(wireExample()).toStrictEqual({
-      seed: bootstrap,
+      seed: { ...bootstrap, series: [] },
       removed: deletion,
       empty: unchanged,
-      final: finalRead,
+      final: { ...finalRead, series: [] },
       rollover: nextDay,
       zoneRollover: newZone,
     });

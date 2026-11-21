@@ -1,4 +1,4 @@
-import type { Series } from "@todo/domain";
+import type { Series } from "../entities/series.ts";
 
 export type SeriesChange = {
   readonly before: Series | null;

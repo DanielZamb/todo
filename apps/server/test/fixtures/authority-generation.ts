@@ -35,6 +35,7 @@ export async function generationCases(home: string, passphrase: string) {
           dependencies: [],
           projects: [],
           tags: [],
+          series: [],
           view_clock: clock,
         }),
       };

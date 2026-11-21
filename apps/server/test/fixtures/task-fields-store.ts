@@ -123,6 +123,7 @@ export function read(store: Store, profile = work) {
         projects,
         tags,
         dependencies,
+        series: [],
         view_clock: clock,
       }),
     };

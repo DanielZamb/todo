@@ -1,9 +1,17 @@
-import type { DependencyEdge, Profile, Project, Tag, Task } from "@todo/domain";
+import type {
+  DependencyEdge,
+  Profile,
+  Project,
+  Series,
+  Tag,
+  Task,
+} from "@todo/domain";
 import { readDependencies } from "../projection/dependencies.ts";
 import { readProjects, readTags } from "../projection/task-definitions.ts";
 import { readProfileTasks } from "../projection/tasks.ts";
 import type { ReadLease } from "../sqlite/transactions.ts";
 import type { FeedPosition } from "./position.ts";
+import { readLiveSeries } from "./series.ts";
 
 export type FeedCut =
   | {
@@ -20,6 +28,7 @@ type FeedFacts = {
   readonly projects: readonly Project[];
   readonly tags: readonly Tag[];
   readonly dependencies: readonly DependencyEdge[];
+  readonly series: readonly Pick<Series, "id" | "recurrence">[];
 };
 
 export function readProfileFacts(
@@ -37,6 +46,7 @@ export function readProfileFacts(
       projects: readProjects(lease, profile.id),
       tags: readTags(lease, profile.id),
       dependencies: readDependencies(lease, profile.id),
+      series: readLiveSeries(lease, profile.id),
     }),
   );
 }

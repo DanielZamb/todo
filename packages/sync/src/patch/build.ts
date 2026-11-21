@@ -4,6 +4,7 @@ import {
   GraphRow,
   type Patch,
   ProfileCatalog,
+  SeriesRule,
   type ViewClock,
 } from "@todo/contract";
 import { Task } from "@todo/domain";
@@ -17,10 +18,12 @@ import { edgeKey } from "../projection/edge-key.ts";
 
 export type CutPosition = Pick<Bootstrap, "cursor" | "through">;
 export type PositionedProjection = ProfileProjection & CutPosition;
+type PatchValues = Omit<ProfileProjection, "catalog">;
 
 const sameTask = Schema.toEquivalence(Task);
 const sameGraphRow = Schema.toEquivalence(GraphRow);
 const sameCatalog = Schema.toEquivalence(ProfileCatalog);
+const sameSeries = Schema.toEquivalence(SeriesRule);
 
 function samePlanningDay(a: ViewClock, b: ViewClock): boolean {
   return a.day === b.day && a.time_zone === b.time_zone;
@@ -52,6 +55,7 @@ export function buildBootstrap(
     dependencies,
     graph,
     catalog,
+    series,
   }: ProfileProjection,
   { cursor, through }: CutPosition,
 ): Bootstrap {
@@ -63,12 +67,13 @@ export function buildBootstrap(
     dependencies,
     graph,
     catalog,
+    series,
     cursor,
     through,
   };
 }
 
-function changesBetween(before: ProfileProjection, after: ProfileProjection) {
+function changesBetween(before: PatchValues, after: PatchValues) {
   const tasks = difference(
     before.tasks,
     after.tasks,
@@ -87,6 +92,12 @@ function changesBetween(before: ProfileProjection, after: ProfileProjection) {
     edgeKey,
     () => true,
   );
+  const series = difference(
+    before.series,
+    after.series,
+    (row) => row.id,
+    sameSeries,
+  );
   return {
     tasks: {
       upserted: tasks.upserted,
@@ -100,6 +111,14 @@ function changesBetween(before: ProfileProjection, after: ProfileProjection) {
       upserted: graph.upserted,
       removed: graph.removed.map((row) => row.task_id),
     },
+    ...(series.upserted.length || series.removed.length
+      ? {
+          series: {
+            upserted: series.upserted,
+            removed: series.removed.map(({ id }) => id),
+          },
+        }
+      : {}),
   };
 }
 
@@ -111,6 +130,18 @@ export function buildPatch({
   readonly before: PositionedProjection;
   readonly after: PositionedProjection;
 }): Patch {
+  return operationPatch(
+    before,
+    after,
+    sameCatalog(before.catalog, after.catalog) ? undefined : after.catalog,
+  );
+}
+
+export function operationPatch(
+  before: PatchValues & CutPosition,
+  after: PatchValues & CutPosition,
+  catalog?: ProfileCatalog,
+): Patch {
   if (
     before.profile_id !== after.profile_id ||
     before.through.generation !== after.through.generation ||
@@ -130,9 +161,7 @@ export function buildPatch({
     cursor: after.cursor,
     view_clock: after.view_clock,
     ...changesBetween(before, after),
-    ...(sameCatalog(before.catalog, after.catalog)
-      ? {}
-      : { catalog: after.catalog }),
+    ...(catalog === undefined ? {} : { catalog }),
   };
 }
 

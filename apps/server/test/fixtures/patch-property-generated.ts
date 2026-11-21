@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import type { SpanObserver } from "@todo/client-core";
+import type { Bootstrap } from "@todo/contract";
 import { CalendarDate } from "@todo/domain";
 import type { AppendObserver, Store } from "@todo/store";
 import { Effect } from "effect";
@@ -21,6 +22,11 @@ import {
   type FullCut,
 } from "./patch-property-scratch.ts";
 
+function rulesAt(cut: Bootstrap) {
+  assert(cut.series, "new Bootstrap supplies Series rules");
+  return new Map(cut.series.map((rule) => [rule.id, rule]));
+}
+
 function replay(
   http: FixtureHttp,
   credential: string,
@@ -32,6 +38,8 @@ function replay(
   assert(start && later.length);
   const requests: (string | null)[] = [];
   const seen: string[] = [];
+  const series = rulesAt(start.value);
+  const seriesCuts = [new Map(series)];
   const encoded = new TextEncoder();
   const client = publicReader({
     credential,
@@ -73,6 +81,10 @@ function replay(
               expected.value.cursor,
               `${label} Patch Cursor`,
             );
+            for (const id of patch.series?.removed ?? []) series.delete(id);
+            for (const rule of patch.series?.upserted ?? [])
+              series.set(rule.id, rule);
+            seriesCuts.push(new Map(series));
             predecessor = patch.cursor;
             seen.push(patch.cursor);
             controller.enqueue(encoded.encode(frame.raw));
@@ -84,7 +96,7 @@ function replay(
       return new Response(body, { headers: original.headers });
     },
   });
-  return { ...client, requests, seen };
+  return { ...client, requests, seen, seriesCuts };
 }
 
 const explicitDay = CalendarDate.make("2026-11-21");
@@ -150,6 +162,11 @@ export function generatedProperty(
               witness,
             );
             compareCut(client.publications[distance], target.value, witness);
+            assert.deepEqual(
+              client.seriesCuts[distance],
+              rulesAt(target.value),
+              `${witness} Series rules`,
+            );
             assert.equal(client.sync.getScope()?.profile, work);
             if (distance > 0) pairs++;
           }

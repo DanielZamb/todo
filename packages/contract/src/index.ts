@@ -88,6 +88,7 @@ export {
   SyncEnvelope,
 } from "./sync/envelopes.ts";
 export { PatchEvent } from "./sync/patch-events.ts";
+export { SeriesDelta, SeriesRule } from "./sync/series.ts";
 export { Cursor, GraphRow, Through, ViewClock } from "./sync/view.ts";
 export {
   AddedDependency,

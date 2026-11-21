@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { ClientFailure } from "@todo/client-core";
-import { TaskId } from "@todo/domain";
+import { CalendarDate, TaskId } from "@todo/domain";
 import type { Store } from "@todo/store";
 import { Effect } from "effect";
 import { feedHttp } from "./feed-runtime-http.ts";
@@ -79,9 +79,17 @@ export function revokedBuffer(store: Store) {
             await appendCommand(
               fixture,
               {
-                kind: "CreateTask",
+                kind: "CreateSeries",
                 id: buffered,
                 title: "Buffered and revoked",
+                recurrence: {
+                  dtstart: {
+                    kind: "date",
+                    date: CalendarDate.make("2026-11-21"),
+                  },
+                  rrule: "FREQ=DAILY;COUNT=3",
+                  exdate: [],
+                },
               },
               { wake: http.wake.signal },
             )
@@ -110,6 +118,10 @@ export function revokedBuffer(store: Store) {
           false,
         );
         const ownerRead = await fullCut(http, fixture.credential);
+        assert.equal(
+          ownerRead.value.series?.[0]?.recurrence.rrule,
+          "FREQ=DAILY;COUNT=3",
+        );
         assert.equal(
           ownerRead.value.tasks.find(({ id }) => id === buffered)?.title,
           "Buffered and revoked",

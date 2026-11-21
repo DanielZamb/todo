@@ -105,6 +105,7 @@ export function full({
     view_clock,
     projects: [],
     tags: [],
+    series: [],
   });
   return Schema.decodeUnknownSync(Bootstrap)({
     kind: "bootstrap",
