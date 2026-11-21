@@ -22,3 +22,8 @@ Candidate 15 clients refetched after each event: 8 to 10 requests per event, and
 ## Consequences
 
 Server-computed values that change with the clock are passed as explicit view-clock inputs.
+
+## Amendment, 2026-11-21: candidate 15's raw event stream stays
+
+- `GET /profiles/{profile}/events` (`changes.stream`) is carried with candidate 15's observable behaviour: framing, Profile scope, authorization, decimal `Last-Event-ID` resume, the reload on a generation change, and its event shapes. It is a thin adapter over the same committed `op_log` tail that Patches are built from.
+- The Patch stream has its own route, `GET /profiles/{profile}/patches` (`patches.stream`), with the opaque Cursor, predecessor, Bootstrap and Reset described above. client-core uses only this route.
