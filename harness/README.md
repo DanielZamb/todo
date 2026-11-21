@@ -78,6 +78,8 @@ bun harness/scripts/candidate15-smoke.ts --build "$C15_SOURCE_REPO" "$PNPM_STORE
 
 Use either smoke command for a run. The source build requires the packages in the local pnpm store. If `lsof` cannot confirm that a Bun build temporary is closed, the runner preserves the build root and prints its path. Keep raw logs in the ignored `.scratch/` directory. See [M1-2 evidence](../docs/units/M1-2.md) for results and test details.
 
+The scratch scope checks the allocated directory's identity and purpose prefix before removal. Build cleanup verifies the direct children it uses. A replacement directory or symlink at a cleanup target leaves the scratch root in place and reports the refused path.
+
 To run the M1-3 data fixtures on a pinned source build, set `WORKTREE` to the absolute path to this checkout. Use the same scratch HOME, TMPDIR, candidate repository, and pnpm store setup.
 
 ```sh

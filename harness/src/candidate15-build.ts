@@ -1,10 +1,15 @@
 import { spawnSync } from "node:child_process";
-import { readdir, realpath, rm } from "node:fs/promises";
+import { lstatSync, readdirSync, unlinkSync } from "node:fs";
+import { realpath } from "node:fs/promises";
 import { isAbsolute, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { candidate15Source } from "./candidate15-identity.ts";
 import { type GroupEvidence, runGroup } from "./process-group.ts";
-import { ScratchCleanupRefused, withScratch } from "./scratch.ts";
+import {
+  type ScratchCleanup,
+  ScratchCleanupRefused,
+  withScratch,
+} from "./scratch.ts";
 
 type BuildOptions = {
   sourceRepo: string;
@@ -18,33 +23,48 @@ const diskGuard = fileURLToPath(
   new URL("../../scripts/disk-guard.sh", import.meta.url),
 );
 
-export async function removeBuildTree(root: string) {
-  const bin = join(root, "bin");
-  const entries = await readdir(bin).catch((error: unknown) => {
-    if (error instanceof Error && "code" in error && error.code === "ENOENT")
-      return [];
-    throw error;
-  });
-  const temporaries = entries
-    .filter((entry) => /^\..*\.bun-build$/.test(entry))
-    .map((name) => join(bin, name));
-  for (const path of temporaries) {
-    const result = spawnSync("/usr/sbin/lsof", ["-t", "--", path], {
-      encoding: "utf8",
-      timeout: 1000,
-    });
-    if (result.status !== 1 || result.stderr)
-      throw new ScratchCleanupRefused(
-        `Preserved candidate 15 build root ${root}: cannot confirm unused Bun temporary ${path}`,
-      );
+export function removeBuildTree(cleanup: ScratchCleanup) {
+  const preserve = (reason: string, cause?: unknown) =>
+    new ScratchCleanupRefused(
+      `Preserved candidate 15 build root ${cleanup.root}: ${reason}`,
+      { cause },
+    );
+  try {
+    cleanup.childDirectory("c15");
+    const bin = cleanup.childDirectory("bin");
+    if (bin) {
+      const temporaries = readdirSync(bin)
+        .filter((entry) => /^\..*\.bun-build$/.test(entry))
+        .map((name) => join(bin, name));
+      for (const path of temporaries) {
+        if (!lstatSync(path).isFile())
+          throw preserve(`expected a regular Bun temporary at ${path}`);
+        const result = spawnSync("/usr/sbin/lsof", ["-t", "--", path], {
+          encoding: "utf8",
+          timeout: 1000,
+        });
+        if (result.status !== 1 || result.stderr)
+          throw preserve(`cannot confirm unused Bun temporary ${path}`);
+      }
+      for (const path of temporaries) {
+        if (cleanup.childDirectory("bin") !== bin || !lstatSync(path).isFile())
+          throw preserve(`Bun temporary changed at ${path}`);
+        unlinkSync(path);
+      }
+    }
+    cleanup.removeDirectory("c15");
+  } catch (cause) {
+    if (cause instanceof ScratchCleanupRefused) throw cause;
+    throw preserve("could not finish build cleanup", cause);
   }
-  for (const path of temporaries) await rm(path);
-  await rm(join(root, "c15"), { recursive: true, force: true });
 }
 
-async function finishBuild(root: string, guard: () => Promise<string>) {
+async function finishBuild(
+  cleanup: ScratchCleanup,
+  guard: () => Promise<string>,
+) {
   try {
-    await removeBuildTree(root);
+    removeBuildTree(cleanup);
   } catch (error) {
     await guard().catch(() => undefined);
     throw error;
@@ -56,7 +76,7 @@ export function withCandidate15Build<A>(
   { sourceRepo, pnpmStore, signal, onLog, onGroupExit }: BuildOptions,
   use: (binDirectory: string) => Promise<A>,
 ): Promise<A> {
-  return withScratch("c15-build", async (root, scratchEnv) => {
+  return withScratch("c15-build", async (root, scratchEnv, cleanup) => {
     if (!isAbsolute(sourceRepo) || !isAbsolute(pnpmStore))
       throw new Error(
         "Candidate 15 repository and pnpm store must be absolute",
@@ -141,7 +161,7 @@ export function withCandidate15Build<A>(
         90_000,
       );
     } finally {
-      await finishBuild(root, () => guard(AbortSignal.timeout(5000)));
+      await finishBuild(cleanup, () => guard(AbortSignal.timeout(5000)));
     }
     return await use(bin);
   });
