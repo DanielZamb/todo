@@ -1,5 +1,6 @@
 import {
   type DiagnosticActionId,
+  type DiagnosticMetadata,
   type DiagnosticRequestId,
   type DiagnosticTraceId,
   decodeSpanSample,
@@ -37,11 +38,15 @@ type ClientSpanStage =
   | "response_handoff"
   | "body_completion"
   | "decode"
+  | "domain"
+  | "graph"
   | "ipc"
+  | "search_evaluation"
+  | "search_preparation"
   | "sync_bootstrap"
   | "sync_patch"
   | "sync_reset";
-type Outcome = "completed" | "failed";
+type Outcome = "completed" | "failed" | "refused";
 
 export function startSpan(
   observer: SpanObserver | undefined,
@@ -55,10 +60,7 @@ export function startSpan(
   } catch {
     // An unavailable clock leaves a gap in the observation.
   }
-  return (
-    outcome: Outcome,
-    metadata?: { readonly reset_reason: import("@todo/contract").ResetReason },
-  ) => {
+  return (outcome: Outcome, metadata?: typeof DiagnosticMetadata.Type) => {
     if (!observer || start === undefined) return;
     try {
       const sample = decodeSpanSample({
