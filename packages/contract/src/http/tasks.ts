@@ -13,6 +13,12 @@ import {
 } from "../task/intents.ts";
 import { TaskRead, TaskWrite } from "../task/replies.ts";
 import {
+  readCatalog,
+  readPlanningView,
+  readProjects,
+  readTags,
+} from "./catalog.ts";
+import {
   CreateConflict,
   FilterUsageError,
   Forbidden,
@@ -119,5 +125,9 @@ export const Reads = HttpApiGroup.make("reads")
       error: scopedErrors,
     }).middleware(RequestDecoding),
     listProfiles,
+    readProjects,
+    readTags,
+    readCatalog,
+    readPlanningView,
   )
   .middleware(Authorization);

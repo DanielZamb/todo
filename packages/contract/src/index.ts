@@ -22,6 +22,17 @@ export {
   Passphrase,
   TokenOptions,
 } from "./http/auth-wire.ts";
+export {
+  CatalogChanged,
+  type CatalogQuery,
+  CatalogReply,
+  CatalogTask,
+  CatalogViewName,
+  PlanningView,
+  PlanningViewName,
+  Projects,
+  Tags,
+} from "./http/catalog.ts";
 export { describeTaskConflict } from "./http/cli-conflict.ts";
 export {
   BadRequest,

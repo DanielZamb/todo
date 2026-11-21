@@ -17,13 +17,14 @@ export function taskDay(time: TaskTime | null): TaskDay {
   return calendarDate(local);
 }
 
-/** Compare with a concrete Planning day. A missing date has no order. */
+/** Compare with the Planning day, which can fall outside the wire calendar. */
 export function compareTaskDay(
   date: TaskDay,
-  day: CalendarDate,
+  day: Exclude<TaskDay, null>,
 ): -1 | 0 | 1 | null {
   if (date === null) return null;
-  if (date === "before_min") return -1;
-  if (date === "after_max") return 1;
-  return date < day ? -1 : date > day ? 1 : 0;
+  if (date === day) return 0;
+  if (date === "before_min" || day === "after_max") return -1;
+  if (date === "after_max" || day === "before_min") return 1;
+  return date < day ? -1 : 1;
 }

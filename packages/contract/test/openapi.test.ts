@@ -51,6 +51,19 @@ const operationInventory = {
     "200,400,401,403,404,500",
   ],
   "GET /profiles": ["reads.profiles", "200,400,401,500"],
+  "GET /profiles/{profile}/projects": [
+    "reads.projects",
+    "200,400,401,403,404,500",
+  ],
+  "GET /profiles/{profile}/tags": ["reads.tags", "200,400,401,403,404,500"],
+  "GET /profiles/{profile}/catalog": [
+    "reads.catalog",
+    "200,400,401,403,404,422,500",
+  ],
+  "GET /profiles/{profile}/views/{view}": [
+    "reads.view",
+    "200,400,401,403,404,500",
+  ],
   "GET /profiles/{profile}/events": [
     "changes.stream",
     "200,400,401,403,404,500",
@@ -69,11 +82,43 @@ const operations = Object.entries(document.paths).flatMap(([path, methods]) =>
 
 it("pins the published OpenAPI bytes and contract ID", () => {
   const generated = `${JSON.stringify(OpenApi.fromApi(TodoApi), null, 2)}\n`;
-  expect(Buffer.byteLength(generated)).toBe(1_115_140);
+  expect(Buffer.byteLength(generated)).toBe(1_189_423);
   expect(createHash("sha256").update(generated).digest("hex")).toBe(
-    "4e30f99e32ea725859c3eecf19f7af43505dab6f3a734e4cf1db841bb7418a85",
+    "72a5f3bdf8be31d073af3b0831701c555edf6926d41771f06a67f3bd614cb50a",
   );
   expect(CONTRACT_ID).toBe(
+    "edbf719f8050371cac6ea2a1cebd7dcf249921192384651862603fda0b400e50",
+  );
+});
+
+it("preserves the sixteen preceding operations and their shared components", () => {
+  const {
+    "/profiles/{profile}/projects": _projects,
+    "/profiles/{profile}/tags": _tags,
+    "/profiles/{profile}/catalog": _catalog,
+    "/profiles/{profile}/views/{view}": _view,
+    ...paths
+  } = document.paths;
+  const {
+    Catalog: _changed,
+    CatalogUnchanged: _unchanged,
+    ...schemas
+  } = document.components.schemas;
+  const prior = {
+    ...document,
+    paths,
+    components: { ...document.components, schemas },
+  };
+  const canonical = JSON.stringify(prior, (_key, value: unknown) =>
+    value !== null && typeof value === "object" && !Array.isArray(value)
+      ? Object.fromEntries(
+          Object.entries(value).sort(([a], [b]) =>
+            a < b ? -1 : a > b ? 1 : 0,
+          ),
+        )
+      : value,
+  );
+  expect(createHash("sha256").update(canonical).digest("hex")).toBe(
     "bbe0182995f482d7a54f824190e0a5d6b136b2f57931deb37ee16f99590f893e",
   );
 });

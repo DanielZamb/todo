@@ -15,13 +15,12 @@ import {
   type TaskFilterClock,
 } from "../task-query/filter/evaluate.ts";
 import {
-  matchTaskSearch,
   type SearchMatch,
   type TaskSearchExecution,
   taskSearchExecution,
 } from "../task-query/search/match-task.ts";
-import { parseTaskSearch } from "../task-query/search/parse-search.ts";
 import { SearchTooBroad } from "../task-query/search/work.ts";
+import { searchTaskRows } from "./search-task-rows.ts";
 import { type TaskShow, taskShowFields } from "./show-task.ts";
 
 export type TaskListRequest = {
@@ -118,16 +117,9 @@ export function evaluateTaskList(
   let matches: readonly TaskListRow[] = candidates;
   if (text !== undefined) {
     try {
-      matches = measure("search_evaluation", () => {
-        const clauses = parseTaskSearch(text);
-        const execution = search ?? taskSearchExecution();
-        return candidates.flatMap((task) => {
-          const result = matchTaskSearch(task, clauses, execution);
-          return result.accepted
-            ? [{ ...task, search_matches: result.matches }]
-            : [];
-        });
-      });
+      matches = measure("search_evaluation", () =>
+        searchTaskRows(candidates, text, search ?? taskSearchExecution()),
+      );
     } catch (error) {
       if (error instanceof SearchTooBroad) return { ok: false, error };
       throw error;

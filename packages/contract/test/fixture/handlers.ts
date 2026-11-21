@@ -18,7 +18,7 @@ import {
   Unauthorized,
   ValidationHistory,
 } from "@todo/contract";
-import { Instant } from "@todo/domain";
+import { CalendarDate, Instant } from "@todo/domain";
 import { Effect, Layer, Redacted, Schema, Stream } from "effect";
 import {
   HttpApiBuilder,
@@ -240,6 +240,23 @@ export const fixtureHandlers = (fingerprint: string = CONTRACT_ID) =>
     HttpApiBuilder.group(TodoApi, "reads", (handlers) =>
       handlers
         .handle("profiles", () => Effect.succeed([]))
+        .handle("projects", () => Effect.succeed([]))
+        .handle("tags", () => Effect.succeed([]))
+        .handle("catalog", () =>
+          Effect.succeed({
+            unchanged: true as const,
+            day: Schema.decodeUnknownSync(CalendarDate)("2026-06-01"),
+            position: { generation: "initial", seq: 0 },
+            stamp: "fixture",
+          }),
+        )
+        .handle("view", ({ params, query }) =>
+          Effect.succeed({
+            name: params.view,
+            now: query.now ?? Schema.decodeUnknownSync(Instant)(instant),
+            groups: [],
+          }),
+        )
         .handle("history", ({ params }) =>
           withProfile(
             params.profile,

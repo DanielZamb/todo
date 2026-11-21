@@ -49,7 +49,7 @@ describe.skipIf(!binary || !witness)("packaged Store witnesses", () => {
           randomBytes(24).toString("base64url"),
         ),
       ).toEqual({
-        registered: 16,
+        registered: 20,
         create_conflict: 409,
         create_cycle: 422,
         delete_validation: "typed-refusal",
@@ -147,6 +147,30 @@ describe.skipIf(!binary || !witness)("packaged Store witnesses", () => {
             })
           ).body,
         ).toMatchObject({ _tag: "Forbidden", message: "profile_scope" });
+      }
+
+      for (const suffix of ["projects", "tags", "catalog", "views/today"]) {
+        const path = `/profiles/deleted/${suffix}`;
+        expect((await resumed.call("GET", path, 404)).body).toEqual({
+          code: "not_found",
+          message: "Profile not found; choose a Profile from GET /profiles",
+          exit_code: 3,
+          exit_meaning: "not found or auth missing",
+          generated_at: expect.any(String),
+        });
+        for (const [status, authorization, tag, message] of [
+          [401, scoped.credential, "Unauthorized", "revoked"],
+          [403, otherScope.credential, "Forbidden", "profile_scope"],
+        ] as const) {
+          expect(
+            (await resumed.call("GET", path, status, { authorization })).body,
+          ).toEqual({
+            _tag: tag,
+            message,
+            exit_code: 3,
+            exit_meaning: "not found or auth missing",
+          });
+        }
       }
 
       expect(
