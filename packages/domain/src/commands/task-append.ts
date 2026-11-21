@@ -1,32 +1,16 @@
-import type { Attachment } from "../entities/attachment.ts";
 import type { TaskId, Version } from "../entities/ids.ts";
-import type { Task, TaskDetails } from "../entities/task.ts";
+import type { Task } from "../entities/task.ts";
 import type { Instant } from "../entities/time.ts";
-import type { DependencyEdge, TaskStatusRefusal } from "../graph/dependency.ts";
+import type {
+  DependencyEdge,
+  DependencyRefusal,
+  DependencyWarning,
+  TaskStatusRefusal,
+} from "../graph/dependency.ts";
+import type { CreateTask, EditTask } from "../task-input/task.ts";
 
-type AttachmentInput<A extends Attachment = Attachment> = A extends Attachment
-  ? Omit<A, "id" | "added_at" | "byte_size">
-  : never;
-
-export type TaskChanges = Partial<
-  Omit<TaskDetails, "source"> & {
-    readonly source: "manual" | "agent" | "import";
-    readonly external_id: string | null;
-    readonly project_name: string;
-    readonly tag_names: readonly string[];
-  }
->;
-
-export type CreateTaskInput = TaskChanges & {
-  readonly title: string;
-  readonly depends_on?: readonly TaskId[];
-  readonly attachments?: readonly AttachmentInput[];
-};
-
-export type EditTaskInput = {
-  readonly from_version: Version;
-  readonly changes: TaskChanges;
-};
+export type CreateTaskInput = CreateTask;
+export type EditTaskInput = EditTask;
 
 export type TransitionTaskInput = {
   readonly from_version: Version;
@@ -47,7 +31,7 @@ export type CreateTaskCommand = CreateTaskInput & {
 };
 export type EditTaskCommand = Target & {
   readonly kind: "EditTask";
-  readonly changes: TaskChanges;
+  readonly changes: EditTaskInput["changes"];
 };
 export type TransitionTaskCommand = Target & {
   readonly kind: "TransitionTask";
@@ -89,6 +73,7 @@ export type DeleteDependencyRefusal = {
 
 export type TaskMutationWitness = (
   | TaskStatusRefusal
+  | DependencyRefusal
   | DeleteDependencyRefusal
 ) & {
   readonly generated_at: Instant;
@@ -98,7 +83,7 @@ export type TaskInputRefusal =
   | "profile_mismatch"
   | "stale_generation"
   | "validation"
-  | "invalid_args";
+  | "external_id_conflict";
 
 type Failure = {
   readonly kind: "Failed";
@@ -111,6 +96,7 @@ export type TaskWriteResult =
       readonly kind: "Committed";
       readonly seq: number;
       readonly task: Task;
+      readonly dependency_warnings?: readonly DependencyWarning[];
       readonly wake: "not_requested" | "delivered" | "failed";
     } & (
       | (DeleteReport & { readonly dry_run: false })
@@ -132,10 +118,15 @@ export type TaskWriteResult =
       readonly kind: "Refused";
       readonly seq: number | null;
     } & (
-      | { readonly reason: TaskInputRefusal; readonly dependency_error?: never }
+      | {
+          readonly reason: TaskInputRefusal;
+          readonly message?: string;
+          readonly dependency_error?: never;
+        }
       | {
           readonly reason: TaskMutationWitness["code"];
           readonly dependency_error: TaskMutationWitness;
+          readonly message?: never;
         }
     ))
   | Failure;
