@@ -25,15 +25,16 @@ export async function exerciseHostPolicy(root) {
   const wrongFile = pathToFileURL(join(root, "unapproved.html")).href;
   const policy = protectApp(origin, renderer, graph);
   const { webRequest } = session.defaultSession;
-  const request = (url) => {
+  const request = (url, details = {}) => {
     let actual;
-    webRequest.request({ url }, (result) => {
+    webRequest.request({ url, ...details }, (result) => {
       actual = result;
     });
     return actual;
   };
-  assert.deepEqual(request(pathToFileURL(page).href), { cancel: false });
-  assert.deepEqual(request(`${origin}/health`), { cancel: false });
+  assert.deepEqual(request(pathToFileURL(page).href), { cancel: true });
+  assert.deepEqual(request(`${origin}/health`), { cancel: true });
+  assert.deepEqual(request("about:blank"), { cancel: true });
   for (const url of [external, wrongLoopback, wrongFile]) {
     assert.deepEqual(request(url), { cancel: true });
   }
@@ -51,7 +52,7 @@ export async function exerciseHostPolicy(root) {
     );
     return actual;
   }
-  assert.deepEqual(redirect("/health"), { cancel: false });
+  assert.deepEqual(redirect("/health"), { cancel: true });
   assert.deepEqual(redirect(external), { cancel: true });
 
   const forwarded = [];
@@ -71,37 +72,67 @@ export async function exerciseHostPolicy(root) {
   }
 
   const contents = new EventEmitter();
+  contents.id = 42;
   contents.setWindowOpenHandler = (handle) => {
     contents.popup = handle;
   };
   contents.getOSProcessId = () => 123;
   let browserScript;
+  let loadedURL;
+  contents.getURL = () => loadedURL;
   const debuggerCalls = [];
   contents.debugger = {
     attach() {
       debuggerCalls.push("attach");
     },
-    async sendCommand(command, { source }) {
+    async sendCommand(command, options) {
+      debuggerCalls.push(command);
+      if (command === "Page.enable") return {};
       assert.equal(command, "Page.addScriptToEvaluateOnNewDocument");
-      browserScript = source;
+      browserScript = options.source;
+      return { identifier: "scratch guard" };
     },
     detach() {
       debuggerCalls.push("detach");
     },
   };
-  await loadProtectedWindow(
-    {
-      webContents: contents,
-      async loadFile(path) {
-        assert.equal(path, page);
-        assert.equal(typeof browserScript, "string");
-        debuggerCalls.push("load");
-      },
+  const window = {
+    webContents: contents,
+    showInactive() {
+      debuggerCalls.push("showInactive");
     },
-    page,
-    policy,
-  );
-  assert.deepEqual(debuggerCalls, ["attach", "load", "detach"]);
+    async loadURL(url) {
+      assert.equal(url, "about:blank");
+      const details = { webContentsId: contents.id, resourceType: "mainFrame" };
+      assert.deepEqual(request(url, details), { cancel: false });
+      assert.deepEqual(request(url, { ...details, webContentsId: 100 }), {
+        cancel: true,
+      });
+      assert.deepEqual(request(url, { ...details, resourceType: "subFrame" }), {
+        cancel: true,
+      });
+      debuggerCalls.push("blank");
+      loadedURL = url;
+    },
+    async loadFile(path) {
+      assert.equal(path, page);
+      assert.equal(typeof browserScript, "string");
+      debuggerCalls.push("load");
+    },
+  };
+  await loadProtectedWindow(window, page, policy);
+  assert.deepEqual(debuggerCalls, [
+    "showInactive",
+    "blank",
+    "attach",
+    "Page.enable",
+    "Page.addScriptToEvaluateOnNewDocument",
+    "load",
+    "detach",
+  ]);
+  assert.deepEqual(request(pathToFileURL(page).href), { cancel: false });
+  assert.deepEqual(request(`${origin}/health`), { cancel: false });
+  assert.deepEqual(redirect("/health"), { cancel: false });
 
   const cancelled = [];
   contents.emit("will-frame-navigate", {
@@ -133,7 +164,58 @@ export async function exerciseHostPolicy(root) {
   assert.deepEqual(contents.popup({ url: external }), { action: "deny" });
   await setImmediate();
   assert.deepEqual(cancelled, ["frame", "redirect", "webview", "download"]);
-  assert.deepEqual(exits, [78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78]);
+  assert.deepEqual(exits, Array(17).fill(78));
+
+  for (const condition of ["blank", "enable", "guard", "acknowledgement"]) {
+    const calls = [];
+    const control = {
+      ...policy,
+      loadInertBlank: async (_contents, use) => use(),
+      permitApplication: () => {
+        calls.push("permit");
+      },
+    };
+    const failing = {
+      ...window,
+      loadURL: async () => {
+        loadedURL = condition === "blank" ? "other" : "about:blank";
+      },
+      loadFile: async () => {
+        calls.push("load");
+      },
+    };
+    const guard = Promise.withResolvers();
+    contents.debugger = {
+      attach: () => {
+        calls.push("attach");
+      },
+      detach: () => {
+        calls.push("detach");
+      },
+      sendCommand(command) {
+        calls.push(command);
+        if (command === "Page.enable")
+          return condition === "enable"
+            ? new Promise(() => {})
+            : Promise.resolve({});
+        return condition === "guard" ? guard.promise : Promise.resolve({});
+      },
+    };
+    const errors = {
+      blank: /did not commit an inert blank/,
+      enable: /Page.enable exceeded/,
+      guard: /clipboard guard exceeded/,
+      acknowledgement: /Missing clipboard guard acknowledgement/,
+    };
+    await assert.rejects(
+      loadProtectedWindow(failing, page, control, 25),
+      errors[condition],
+    );
+    guard.resolve({ identifier: "too late" });
+    await setImmediate();
+    assert.equal(calls.includes("permit") || calls.includes("load"), false);
+    assert.equal(calls.includes("detach"), condition !== "blank");
+  }
 
   const ses = session.defaultSession;
   const permissions = [
