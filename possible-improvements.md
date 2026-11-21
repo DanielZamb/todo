@@ -22,3 +22,7 @@ Each entry: date, what was being done, what happened (command and exit code or t
 
 11. **The Version `todo done` checks is not the one `todo list` calls `entity_version`.** `todo list --format json` showed rw-m0-4 with `entity_version: 1, row_version: 2`; `todo done <id> --expected-version 1` → exit 4, `occ_conflict`, "stale Version; retry with --expected-version 2". The import that renamed M0-4 at 02:26 raised `row_version` only. Fix: one field named `version` in every read, equal to what `--expected-version` checks (CONTEXT.md's Version), or accept either and say which one the check used. For the rewrite: the contract exposes exactly one Version per Task.
 12. **Summaries still need Python** (same as entry 6): picking `external_id`, `id`, version and status out of `todo list --project "M0 Charter" --format json`, and outcome lines out of `todo import` reports, each took a Python one-liner.
+
+## 2026-11-21, M1-2 scratch credential isolation
+
+13. **Intentional negative case.** Candidate 15 `todo whoami --format json` in the second scratch HOME, before login, returned exit 3 while the first scratch HOME already had a Session. This is the documented refusal and needs no product fix. The initial smoke assertion guessed the JSON nesting incorrectly. The reruns, including the sandboxed HTTP smoke, confirmed the top-level `code: auth_required`.
