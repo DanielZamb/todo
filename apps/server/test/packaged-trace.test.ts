@@ -116,7 +116,10 @@ describe.skipIf(!packageDir)("packaged authenticated Task Trace", () => {
               profile,
               passphrase,
             }),
-          ).toEqual({ kind: "initialized" });
+          ).toEqual({
+            kind: "initialized",
+            operation_position: { generation: "initial", seq: 1 },
+          });
           const bearer = await http.login(passphrase);
           const created = await http.call("POST", tasks, 200, {
             headers: joins(create, trace),

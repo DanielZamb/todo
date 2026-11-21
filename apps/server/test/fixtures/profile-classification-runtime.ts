@@ -85,7 +85,10 @@ function raw<A>(run: (db: Database) => A) {
 const tombstone = await useStore(async (store) => {
   assert.deepEqual(
     await initializeOwnerAndProfile(store, { profile: work, passphrase }),
-    { kind: "initialized" },
+    {
+      kind: "initialized",
+      operation_position: { generation: "initial", seq: 1 },
+    },
   );
   await initializeOwnerAndProfile(store, { profile: foreign });
   const authority = createAuthority(store);
