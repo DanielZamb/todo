@@ -1,6 +1,7 @@
 import { DependencyEdge, ProfileId, TaskId } from "@todo/domain";
 import { Schema } from "effect";
 import { ProfileCatalog } from "./catalog.ts";
+import { SeriesDelta, SeriesRule } from "./series.ts";
 import { Cursor, GraphRow, Through, ViewClock, VisibleTask } from "./view.ts";
 
 const cut = {
@@ -17,6 +18,7 @@ const BootstrapFields = Schema.Struct({
   dependencies: Schema.Array(DependencyEdge),
   graph: Schema.Array(GraphRow),
   catalog: ProfileCatalog,
+  series: Schema.optionalKey(Schema.Array(SeriesRule)),
 });
 
 const PatchFields = Schema.Struct({
@@ -36,6 +38,7 @@ const PatchFields = Schema.Struct({
     removed: Schema.Array(TaskId),
   }),
   catalog: Schema.optionalKey(ProfileCatalog),
+  series: Schema.optionalKey(SeriesDelta),
 });
 
 const sameProfile = Schema.makeFilter(
@@ -79,7 +82,10 @@ export const Patch = PatchFields.check(
         patch.dependencies.added.length === 0 &&
         patch.dependencies.removed.length === 0 &&
         patch.graph.upserted.length === 0 &&
-        patch.graph.removed.length === 0),
+        patch.graph.removed.length === 0 &&
+        (patch.series === undefined ||
+          (patch.series.upserted.length === 0 &&
+            patch.series.removed.length === 0))),
     {
       message:
         "A Patch at position zero requires a rollover Catalog and empty changes",

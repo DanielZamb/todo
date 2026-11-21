@@ -46,10 +46,10 @@ it.skipIf(!binary || !server)(
       result: [1, 23, 1337, 12648430].map((seed) => ({
         case: "generated",
         seed,
-        starts: 19,
-        targets: 19,
-        issued: 20,
-        pairs: 190,
+        starts: 21,
+        targets: 21,
+        issued: 22,
+        pairs: 231,
       })),
     });
     expect(cases.map((entry) => entry.name).filter(Boolean)).toEqual([
@@ -60,6 +60,7 @@ it.skipIf(!binary || !server)(
       "reset",
       "expired",
       "revoked",
+      "series-cuts",
       "crash",
       "live",
       "spans",

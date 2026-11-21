@@ -5,8 +5,10 @@ import {
   type ProfileCut,
   type ProfileFacts,
 } from "../projection/derive.ts";
+import { visibleSeries } from "../projection/visible-series.ts";
 import { type ReplayBoundary, replayOperation } from "../replay/replay.ts";
-import { buildPatch, type CutPosition } from "./build.ts";
+import { buildPatch, type CutPosition, operationPatch } from "./build.ts";
+import { ruleEditTasks } from "./rule-edit.ts";
 
 export type ProfileAdvance =
   | ReplayBoundary
@@ -35,6 +37,34 @@ export function advanceProfile({
   const { view_clock, ...facts } = cut;
   const step = replayOperation(facts, entry);
   if (step.kind !== "applied") return step;
+  const next = { cursor, through: { generation, seq: step.seq } };
+  const edited = ruleEditTasks(entry, facts, step.facts);
+  if (edited) {
+    const profile_id = facts.profile.id;
+    const unchanged = { profile_id, view_clock, dependencies: [], graph: [] };
+    return {
+      kind: "patch",
+      facts: step.facts,
+      patch: operationPatch(
+        {
+          ...unchanged,
+          ...position,
+          tasks: [edited.before],
+          series: visibleSeries(profile_id, facts.tasks, facts.series),
+        },
+        {
+          ...unchanged,
+          ...next,
+          tasks: [edited.after],
+          series: visibleSeries(
+            profile_id,
+            step.facts.tasks,
+            step.facts.series,
+          ),
+        },
+      ),
+    };
+  }
   const before = deriveProfile(cut);
   const after = deriveProfile({ ...step.facts, view_clock });
   return {
@@ -42,7 +72,7 @@ export function advanceProfile({
     facts: step.facts,
     patch: buildPatch({
       before: { ...before, cursor: position.cursor, through: position.through },
-      after: { ...after, cursor, through: { generation, seq: step.seq } },
+      after: { ...after, ...next },
     }),
   };
 }

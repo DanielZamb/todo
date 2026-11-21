@@ -2,6 +2,12 @@ import { isDeepStrictEqual } from "node:util";
 import { Schema } from "effect";
 import { bindsSelector, matchesHttpOperation } from "./oracle-operation.ts";
 import { quickAddReceiptExit } from "./oracle-quick-add.ts";
+import {
+  matchesSetRecurrenceStep,
+  setRecurrenceCaptureType,
+  setRecurrenceEquality,
+  setRecurrenceScenario,
+} from "./oracle-recurrence-cli.ts";
 import { isOccurrenceStep, occurrenceScenario } from "./oracle-series.ts";
 import type { ScenarioStep } from "./scenario.ts";
 import type { BuildRole } from "./scenario-task-bindings.ts";
@@ -365,6 +371,19 @@ export function registeredNormalization(
   path: string,
   scenarioId?: string,
 ) {
+  if (scenarioId === setRecurrenceScenario) {
+    if (
+      path !== "/output/value/generated_at" ||
+      !matchesSetRecurrenceStep(step)
+    )
+      return undefined;
+    return {
+      valueType: "RFC 3339 UTC instant",
+      accepts: instant,
+      reason:
+        "The CLI samples the receipt clock when printing each mutation or History reply.",
+    };
+  }
   const spec = dependencyFields(scenarioId, step, path);
   if (spec?.normalized?.includes(path)) {
     return {
@@ -460,6 +479,20 @@ export function registeredCapture(
   path: string,
   role?: BuildRole,
 ) {
+  if (scenarioId === setRecurrenceScenario) {
+    if (!matchesSetRecurrenceStep(step)) return undefined;
+    switch (setRecurrenceCaptureType(step.id, path)) {
+      case "uuid":
+        return uuid;
+      case "instant":
+        return instant;
+      case "actor":
+        return (value: unknown) =>
+          typeof value === "string" && /^[a-f0-9]{32}$/u.test(value);
+      default:
+        return undefined;
+    }
+  }
   if (
     scenarioId === "http-m51-catalog-views-ordinary" &&
     step.id === "catalog" &&
@@ -554,6 +587,12 @@ export function isCaptureEquality(
   path: string,
   from: string,
 ) {
+  if (scenarioId === setRecurrenceScenario)
+    return (
+      matchesSetRecurrenceStep(step) &&
+      step.capture?.some((path) => path === from) === true &&
+      setRecurrenceEquality(step.id, path, from)
+    );
   if (
     from === responseClock &&
     step.capture?.some((capture) => capture === from) &&

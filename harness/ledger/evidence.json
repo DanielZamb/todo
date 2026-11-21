@@ -365,6 +365,18 @@
       "citation": "docs/units/M1-9.md#http-and-stream, create, plain Task 200 with open status at Version 1"
     }
   },
+  "http.operation.tasks.createseries": {
+    "candidate": {
+      "scenario": "http-m54-series-occurrences",
+      "citation": "docs/units/M5-4-scenarios.md#paired-stock-results, Create supplied COUNT=4 and the October 27 EXDATE, and returned the October 26 occurrence at Version 1. Its Series id survived Edit, Skip and successor Show."
+    },
+    "rewrite": {
+      "scenario": "http-m54-series-occurrences",
+      "citation": "docs/units/M5-4-scenarios.md#paired-stock-results, Create supplied COUNT=4 and the October 27 EXDATE, and returned the October 26 occurrence at Version 1. Its Series id survived Edit, Skip and successor Show.",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
   "http.operation.tasks.delete": {
     "candidate": {
       "scenario": "m1-9-http-task-core",
@@ -395,6 +407,18 @@
       "kind": "differential"
     }
   },
+  "http.operation.tasks.editseries": {
+    "candidate": {
+      "scenario": "http-m54-series-occurrences",
+      "citation": "docs/units/M5-4-scenarios.md#paired-stock-results, Edit changed the title to Review final and COUNT to 3 at Version 2. Show returned the edited Task. The supplemental opposed Edit returned 409 with the full current occurrence."
+    },
+    "rewrite": {
+      "scenario": "http-m54-series-occurrences",
+      "citation": "docs/units/M5-4-scenarios.md#paired-stock-results, Edit changed the title to Review final and COUNT to 3 at Version 2. Show returned the edited Task. The supplemental opposed Edit returned 409 with the full current occurrence.",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
   "http.operation.tasks.graph": {
     "candidate": {
       "scenario": "http-m55-dependencies",
@@ -411,6 +435,18 @@
     "candidate": {
       "scenario": "m1-9-http-task-core",
       "citation": "docs/units/M1-9.md#http-and-stream, show and hidden, bound full Task id yields 200 before Delete and NotFound 404 after"
+    }
+  },
+  "http.operation.tasks.skipoccurrence": {
+    "candidate": {
+      "scenario": "http-m54-series-occurrences",
+      "citation": "docs/units/M5-4-scenarios.md#paired-stock-results, Skip cancelled the October 26 occurrence at Version 3. List and Show returned the one open October 28 successor in the same Series with the edited title."
+    },
+    "rewrite": {
+      "scenario": "http-m54-series-occurrences",
+      "citation": "docs/units/M5-4-scenarios.md#paired-stock-results, Skip cancelled the October 26 occurrence at Version 3. List and Show returned the one open October 28 successor in the same Series with the edited title.",
+      "kind": "differential",
+      "result": "green"
     }
   },
   "http.operation.tasks.transition": {
@@ -521,6 +557,18 @@
       "kind": "approved-difference"
     }
   },
+  "http.task-version.tasks-createseries.200.body": {
+    "candidate": {
+      "scenario": "http-m54-series-occurrences",
+      "citation": "docs/units/M5-4-scenarios.md#paired-stock-results, At create-series /body, candidate entity_version=1 and row_version=1 correspond to rewrite version=1."
+    },
+    "rewrite": {
+      "scenario": "http-m54-series-occurrences",
+      "citation": "docs/units/M5-4-scenarios.md#paired-stock-results, At create-series /body, candidate entity_version=1 and row_version=1 correspond to rewrite version=1.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
   "http.task-version.tasks-delete.200.body": {
     "candidate": {
       "scenario": "m1-9-http-task-core",
@@ -575,6 +623,18 @@
       "kind": "approved-difference"
     }
   },
+  "http.task-version.tasks-editseries.200.body": {
+    "candidate": {
+      "scenario": "http-m54-series-occurrences",
+      "citation": "docs/units/M5-4-scenarios.md#paired-stock-results, At edit-series /body, candidate entity_version=1 and row_version=2 correspond to rewrite version=2."
+    },
+    "rewrite": {
+      "scenario": "http-m54-series-occurrences",
+      "citation": "docs/units/M5-4-scenarios.md#paired-stock-results, At edit-series /body, candidate entity_version=1 and row_version=2 correspond to rewrite version=2.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
   "http.task-version.tasks-graph.200.nodes.item.task": {
     "candidate": {
       "scenario": "http-m55-dependencies",
@@ -583,6 +643,18 @@
     "rewrite": {
       "scenario": "http-m55-dependencies",
       "citation": "docs/units/M5-5-scenarios.md#paired-stock-results, The five successful graph reads compared eleven Tasks at /body/nodes/{0,1,2}/task as present. Candidate 15 returned entity_version 1 and row_version. The rewrite returned only version with the same value, including tree-graph Versions 3, 1 and 5 in node order.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.tasks-list.200.item": {
+    "candidate": {
+      "scenario": "http-m54-series-occurrences",
+      "citation": "docs/units/M5-4-scenarios.md#paired-stock-results, At list-open /body/0 the October 28 successor has candidate entity_version=1 and row_version=1, and rewrite version=1. Show read the same Task."
+    },
+    "rewrite": {
+      "scenario": "http-m54-series-occurrences",
+      "citation": "docs/units/M5-4-scenarios.md#paired-stock-results, At list-open /body/0 the October 28 successor has candidate entity_version=1 and row_version=1, and rewrite version=1. Show read the same Task.",
       "kind": "approved-difference",
       "result": "green"
     }
@@ -597,6 +669,18 @@
       "citation": "docs/units/M2-9-scenarios.md#task-core, show 200 at /body, candidate entity_version 1 and row_version 1, rewrite version 1",
       "result": "green",
       "kind": "approved-difference"
+    }
+  },
+  "http.task-version.tasks-skipoccurrence.200.body": {
+    "candidate": {
+      "scenario": "http-m54-series-occurrences",
+      "citation": "docs/units/M5-4-scenarios.md#paired-stock-results, At skip-occurrence /body, candidate entity_version=1 and row_version=3 correspond to rewrite version=3."
+    },
+    "rewrite": {
+      "scenario": "http-m54-series-occurrences",
+      "citation": "docs/units/M5-4-scenarios.md#paired-stock-results, At skip-occurrence /body, candidate entity_version=1 and row_version=3 correspond to rewrite version=3.",
+      "kind": "approved-difference",
+      "result": "green"
     }
   },
   "http.task-version.tasks-transition.200.body": {

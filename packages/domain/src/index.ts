@@ -43,7 +43,12 @@ export {
 } from "./entities/ids.ts";
 export { Profile } from "./entities/profile.ts";
 export { Project } from "./entities/project.ts";
-export { Recurrence, Series } from "./entities/series.ts";
+export {
+  legacySeriesPrefix,
+  Recurrence,
+  Series,
+  seriesIdForTask,
+} from "./entities/series.ts";
 export { Tag } from "./entities/tag.ts";
 export {
   Occurrence,
