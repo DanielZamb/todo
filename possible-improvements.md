@@ -33,3 +33,8 @@ SURFACES used the same field projection with `jq` on its `todo list --tag surfac
 
 13. **Intentional negative case.** Candidate 15 `todo whoami --format json` in the second scratch HOME, before login, returned exit 3 while the first scratch HOME already had a Session. This is the documented refusal and needs no product fix. The initial smoke assertion guessed the JSON nesting incorrectly. The reruns, including the sandboxed HTTP smoke, confirmed the top-level `code: auth_required`.
 L2 reproduced the same exit 3 and top-level `auth_required` during the independent source-build smoke.
+
+## 2026-11-21, M1-1 compiled Ledger discovery
+
+14. **Intentional negative case at 04:04 -05.** The pinned scratch CLI ran `todo --direct --require-server --format json list` and returned exit 2, `invalid_args`. This is the documented mutually exclusive pair. The rewrite must retain the refusal under ADR-0017.
+15. **Repeat of entry 14, observed at 04:31 -05.** The retained pinned pair reproduced exit 2 and `invalid_args` for the same scratch command. This replay used a new protected HOME and server.

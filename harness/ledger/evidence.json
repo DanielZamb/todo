@@ -1,0 +1,50 @@
+{
+  "cli.error.invalid_args": {
+    "candidate": {
+      "scenario": "ledger-c15-discovery",
+      "citation": "docs/units/M1-1.md#compiled-candidate-15, cli-incompatible-routing-flags only"
+    }
+  },
+  "cli.exit.2": {
+    "candidate": {
+      "scenario": "ledger-c15-discovery",
+      "citation": "docs/units/M1-1.md#compiled-candidate-15, cli-incompatible-routing-flags"
+    }
+  },
+  "cli.flag.diagnostics-compare.help": {
+    "candidate": {
+      "scenario": "ledger-c15-discovery",
+      "citation": "docs/units/M1-1.md#compiled-candidate-15, cli-nested-help"
+    }
+  },
+  "cli.flag.todo.help": {
+    "candidate": {
+      "scenario": "ledger-c15-discovery",
+      "citation": "docs/units/M1-1.md#compiled-candidate-15, cli-root-help"
+    }
+  },
+  "cli.flag.todo.version": {
+    "candidate": {
+      "scenario": "ledger-c15-discovery",
+      "citation": "docs/units/M1-1.md#compiled-candidate-15, cli-version"
+    }
+  },
+  "cli.routing.conflicting-flags": {
+    "candidate": {
+      "scenario": "ledger-c15-discovery",
+      "citation": "docs/units/M1-1.md#compiled-candidate-15, cli-incompatible-routing-flags, separated flags"
+    }
+  },
+  "http.openapi.content": {
+    "candidate": {
+      "scenario": "ledger-c15-discovery",
+      "citation": "docs/units/M1-1.md#compiled-candidate-15, served-openapi and pinned document comparison"
+    }
+  },
+  "http.openapi.serving": {
+    "candidate": {
+      "scenario": "ledger-c15-discovery",
+      "citation": "docs/units/M1-1.md#compiled-candidate-15, served-openapi"
+    }
+  }
+}

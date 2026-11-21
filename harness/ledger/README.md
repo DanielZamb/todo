@@ -1,0 +1,62 @@
+# Candidate 15 Capability Ledger
+
+The Ledger inventories candidate 15 at the commit printed by `counts`. Its data and reader work from this checkout with the repository's regular dependencies. You don't need a candidate checkout, server, or app to read it.
+
+## Find a Capability
+
+Run these commands from the repository root.
+
+```sh
+pnpm exec bun harness/ledger/query.ts counts
+pnpm exec bun harness/ledger/query.ts list http.operation.local.
+pnpm exec bun harness/ledger/query.ts list cli.flag.diagnostics-compare.
+pnpm exec bun harness/ledger/query.ts show sse.event.taskcreated
+```
+
+Use `list` without a prefix to export the expanded Ledger as JSON. Each entry has a stable `id`, `surface`, candidate `source` in `path:line` form, intended `scenario` id, candidate behavior and concrete `expect` text. To look up a particular CLI flag, use its command path. For example, `cli.flag.diagnostics-compare.short-h` is the `-h` spelling on the nested `diagnostics compare` command. Each of the 1,041 accepted command/flag pairs has a row.
+
+Freeze ids when moving data or changing a proof. TSV sheets are in [data](data). The user-facing text in `candidate` and `expect` describes inputs, outputs and edge cases. The audit keys on the source-derived operation, command/flag, exit code, frame, event or path at the start of `candidate`. Those facts can be copied and compared independently of the explanatory text.
+
+## Read policy and proof
+
+`policy` is the destination. `disposition` stays `open` until the intended Scenario has a matching green result. `proof` reports `planned`, `c15-exercised`, or `green-rewrite`. The three local HTTP operations each have dropped policy and an open disposition until both 404 and document absence are demonstrated. [ADR-0010](../../docs/adr/0010-detached-harness-and-oracle.md), [ADR-0003](../../docs/adr/0003-httpapi-openapi-single-contract.md)
+
+| Destination | Evidence required |
+| --- | --- |
+| `parity` | A cited candidate execution and a green differential run of the intended Scenario, including its exact normalization paths. |
+| `approved-difference` | The cited ruling, the intended rewrite Scenario and its cited green result. |
+| `dropped` | The cited ruling and a cited green Scenario proving observable absence. |
+| `open` | A decision or proof remains. |
+
+Add reviewed execution citations to [evidence.json](evidence.json) by Capability id. A candidate discovery citation can specify a narrower Scenario and its step. To demonstrate parity, replace it with the execution citation for the intended differential Scenario once that runs. Include the Scenario file, result and the observed values in the cited unit report or artifact. Record candidate and rewrite build identities there. A help line, schema, one-build execution, or driver registration establishes only the behavior it actually exercises. A future Scenario id in the Ledger identifies planned work.
+
+### Follow a Capability to both product entry points
+
+Start with the desired Capability, its Scenario id and the cited result. A product Scenario should record the CLI command invoked in JSON mode, its exit and literal fields, plus the Electron controls operated by accessibility role and name and their observed results. When one result refers to other Scenarios, follow the cited companion ids and confirm both runs exercise the same Capability with the same preconditions. For example, follow `http.operation.tasks.depend` to `cli.command.depend` and `electron.dependency.picker`. Review the JSON Dependency edge, Version and refusal witnesses, then the picker's direction, selected Task and visible committed edge or refusal. A source citation, request trace or wire-only result can prove the route and still leave the product entry points unproven. User reachability under Parity requires both product entry points. [ADR-0005](../../docs/adr/0005-every-capability-in-cli-and-electron.md), [CONTEXT.md](../../CONTEXT.md)
+
+Each planned Electron Scenario and capture must name its boundary exactly `candidate 15 verification host: in-memory credential, host main`. The host and the rewrite's scratch-home test mode are the test pair. Rows under `electron.native.` that require the stock integration have open policy pending owner review. Swift-only behavior is a separate [owner list](mac-only.md).
+
+## Audit against the pin
+
+The source audit reads Git objects at the pinned commit with `git show`. It doesn't switch the candidate checkout or load its app modules.
+
+```sh
+pnpm exec bun harness/ledger/source-audit.ts "$C15_SOURCE_REPO"
+```
+
+The report has sorted `missing`, `extra`, `altered` and `duplicates`, plus missing or empty source anchors. It compares exact HTTP operation ids, paths and methods, all documented CLI command/flag pairs, CLI error codes and exits, authored and terminal SSE frame kinds, emitted nested event kinds and HTTP Task paths. The published CLI Task paths are also compared when you supply discovery captures. The renderer and Swift capabilities were traced in source. The audit checks their Ledger source anchors, while a source reviewer checks feature completeness. No app or fixture discovery marks a rewrite result green.
+
+To produce new discovery captures, use the retained verified candidate 15 binary directory and a scratch HOME and TMPDIR under the Darwin user temp folder. Keep the artifacts under your own ignored `.scratch/evidence`. The harness runs the isolation controls, opens two independent sessions with ephemeral ports, and closes its own process groups. The second session captures each safe help invocation and published schema. `reset-passphrase` is inventoried from source and its published schema. The harness skips its command invocation.
+
+```sh
+sh scripts/disk-guard.sh batch
+pnpm exec bun harness/ledger/discovery.ts --built "$C15_BIN_DIRECTORY" "$PWD/.scratch/evidence/ledger-discovery"
+pnpm exec bun harness/ledger/source-audit.ts "$C15_SOURCE_REPO" "$PWD/.scratch/evidence/ledger-discovery"
+sh scripts/disk-guard.sh batch
+```
+
+`discovery.ts --build <source repo> <pnpm store> <evidence directory>` is available when no retained pair exists and a build is authorized. The public builder clones the pin in user temp, installs offline under the pinned lockfile, compiles only CLI/server, and releases its own clone and binaries. Use the shared scratch cleanup script as its own shell command for manual cleanup. [Candidate runner](../README.md), [M1-1 proof](../../docs/units/M1-1.md)
+
+### Read Version paths
+
+A path in a Task Version row uses `[]` to describe array members. It is a source inventory path. In a Scenario, use exact JSON Pointers with a fixed array index. A live proof asserts an edited Task's `version: 2` and advances it with `--expected-version 2`. It checks absence of the old live fields at the exact path. Raw History and SSE event snapshots keep the event codec, including the then-current `row_version` and `entity_version: 1`. Schema evidence describes a declared branch. For example, the candidate's create Conflict can return `latest: null`, and its schema also advertises a nonnull Task. The approved proof for the nonnull branch checks document narrowing. The live parity proof checks 409 and literal null. See the `where the single Version applies` and `error responses declared but unreachable` headings in the decisions log.
