@@ -141,6 +141,7 @@ export {
   type TaskFilterParse,
   type TypedFilterWord,
 } from "./task-query/filter/parse.ts";
+export { searchConformanceCorpus } from "./task-query/search/conformance-corpus.ts";
 export {
   matchTaskSearch,
   matchTaskSearchSteps,
