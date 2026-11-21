@@ -254,7 +254,7 @@
   "http.operation.reads.history": {
     "candidate": {
       "scenario": "m1-9-http-task-core",
-      "citation": "docs/units/M1-9.md#http-and-stream, history, three lifecycle transitions, the stale Edit refusal and the recoverable Delete snapshot"
+      "citation": "docs/units/M1-9.md#http-and-stream, history, three lifecycle transitions, the stale Edit refusal and the recoverable Delete snapshot. Additional two-build evidence for five missing-Task refusals is in docs/units/M7-9-scenarios.md#stock-comparison. Dependency changes and Purge redaction remain open."
     }
   },
   "http.operation.tasks.create": {
