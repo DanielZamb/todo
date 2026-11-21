@@ -131,6 +131,27 @@ function installCommitFault(event: "projection" | "refusal") {
 }
 
 async function main() {
+  if (scenario === "foreign-v2") {
+    raw((db) =>
+      db.exec(`
+      CREATE TABLE foreign_data (value TEXT);
+      INSERT INTO foreign_data VALUES ('kept');
+      PRAGMA user_version = 2;
+    `),
+    );
+    let rejected: string | null = null;
+    try {
+      await withStore(() => undefined);
+    } catch (cause) {
+      rejected = cause instanceof Error ? cause.message : String(cause);
+    }
+    return raw((db) => ({
+      rejected,
+      data: db.query("SELECT value FROM foreign_data").all(),
+      version: db.query("PRAGMA user_version").get(),
+      mode: db.query("PRAGMA journal_mode").get(),
+    }));
+  }
   if (scenario === "fresh") {
     return withStore((store) =>
       store.readCut((lease) =>

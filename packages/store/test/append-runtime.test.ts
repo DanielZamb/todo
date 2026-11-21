@@ -568,6 +568,15 @@ describe.skipIf(!binary || !profile)("packaged Task Append", () => {
     });
   });
 
+  it("refuses a foreign version 2 database before changing journal mode", () => {
+    expect(run("foreign-v2")).toEqual({
+      rejected: "Unrecognized database schema",
+      data: [{ value: "kept" }],
+      version: { user_version: 2 },
+      mode: { journal_mode: "delete" },
+    });
+  });
+
   it("preserves existing version 1 Profile, Operation log and Generation data across migration and reopen", () => {
     expect(run("migration")).toMatchObject({
       result: {
