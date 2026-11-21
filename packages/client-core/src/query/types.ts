@@ -8,6 +8,7 @@ import type {
   TaskFilter,
   TaskFilterError,
   TaskListRequest,
+  TaskShow,
   TypedFilterWord,
 } from "@todo/domain";
 import type { RequestOptions } from "../observation.ts";
@@ -38,9 +39,11 @@ export type TaskQuery = {
   readonly input?: QueryInput;
 };
 
-export type TaskQueryRow = Task & {
+type Matches = {
   readonly search_matches?: readonly SearchMatch[];
 };
+export type TaskQueryRow = Task & Matches;
+type ListRow = TaskShow & Matches;
 
 type QueryCut = {
   readonly cursor: Cursor;
@@ -51,7 +54,7 @@ type QueryCut = {
 export type TaskQueryResult =
   | (QueryCut & {
       readonly kind: "list";
-      readonly tasks: readonly TaskQueryRow[];
+      readonly tasks: readonly ListRow[];
     })
   | (QueryCut & {
       readonly kind: "catalog";

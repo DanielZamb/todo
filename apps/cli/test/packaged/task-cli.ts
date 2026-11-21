@@ -21,6 +21,7 @@ import {
 import { proveCredentials } from "./task-cli-credentials.ts";
 import { proveDeferred } from "./task-cli-deferred.ts";
 import { proveLifecycle } from "./task-cli-lifecycle.ts";
+import { proveSearch } from "./task-cli-search.ts";
 import { proveTerminal } from "./task-cli-terminal.ts";
 import type { Invoke } from "./task-cli-types.ts";
 import { proveHistoryWire } from "./task-cli-wire.ts";
@@ -197,6 +198,10 @@ try {
       const bearer = readFileSync(file, "utf8");
       assert.match(bearer, /^\S+$/u);
       assert(!bearer.includes(secret));
+      if (selection === "search" || selection === "search-baseline") {
+        await proveSearch(invoke, a, selection === "search-baseline");
+        return;
+      }
       if (selection === "credentials" || selection === "all") {
         await proveCredentials({
           invoke,

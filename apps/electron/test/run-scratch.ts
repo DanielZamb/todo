@@ -28,6 +28,7 @@ import {
   type ScratchCase,
   scratchApp,
 } from "./scratch-app.ts";
+import { searchCaptures } from "./search-probe.ts";
 import { taskDetailsCaptures } from "./task-details-stock-probe.ts";
 import {
   taskStockCaptures,
@@ -59,6 +60,8 @@ const cases: ScratchCase[] = [
   "task-stock-tokens",
   "task-details-stock",
   "auth-controlled",
+  "search-fixture",
+  "search-stock",
   "renderer-fixture",
   "interrupted",
 ];
@@ -67,8 +70,18 @@ assert.ok(scenario, "Unknown scratch proof case.");
 const taskStockTokens = scenario === "task-stock-tokens";
 const taskDetails = scenario === "task-details-stock";
 const taskStock = scenario === "task-stock" || taskStockTokens || taskDetails;
-const visual = scenario === "auth-visual" || taskStock;
+const searchRun = scenario === "search-fixture" || scenario === "search-stock";
+const visual = scenario === "auth-visual" || taskStock || searchRun;
 const authStock = scenario === "auth-stock" || visual;
+const capturesByCase: Partial<Record<ScratchCase, readonly string[]>> = {
+  "auth-controlled": ["m45-reconnect"],
+  "auth-stock": authStockCaptures,
+  "auth-visual": authVisualCaptures,
+  "task-stock": taskStockCaptures,
+  "task-stock-tokens": taskStockTokenCaptures,
+  "task-details-stock": taskDetailsCaptures,
+  "search-stock": searchCaptures,
+};
 if (visual)
   assert.ok(
     removeRule && /^[0-9a-f]{64}$/u.test(removeRule),
@@ -159,9 +172,8 @@ try {
       scenario,
       mutant ? [mutant.plugin] : [],
     );
-    const frozenPackage = taskStock
-      ? await packageHashes(appDirectory)
-      : undefined;
+    const frozenPackage =
+      taskStock || searchRun ? await packageHashes(appDirectory) : undefined;
     if (frozenPackage)
       report("window-package", { phase: "before", files: frozenPackage });
     const driver = join(root, "renderer-driver.mjs");
@@ -241,7 +253,11 @@ try {
             join(
               packageDirectory,
               "test",
-              authStock ? "auth-seed.ts" : "seed.ts",
+              searchRun
+                ? "search-seed.ts"
+                : authStock
+                  ? "auth-seed.ts"
+                  : "seed.ts",
             ),
             ...(taskDetails ? [scenario] : []),
           ],
@@ -389,17 +405,7 @@ try {
               assert.ok(has("renderer-proof-passed"));
               assert.ok(has("window-closed"));
               if (authStock || scenario === "auth-controlled") {
-                const captures = taskDetails
-                  ? taskDetailsCaptures
-                  : taskStockTokens
-                    ? taskStockTokenCaptures
-                    : taskStock
-                      ? taskStockCaptures
-                      : visual
-                        ? authVisualCaptures
-                        : scenario === "auth-stock"
-                          ? authStockCaptures
-                          : ["m45-reconnect"];
+                const captures = capturesByCase[scenario] ?? [];
                 for (const name of captures) {
                   const output = join(
                     packageDirectory,

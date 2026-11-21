@@ -1,5 +1,6 @@
 import {
   compareCatalogTasks,
+  enrichTaskListRows,
   filterCatalogCandidates,
   filterCatalogGroups,
   filterListView,
@@ -118,7 +119,15 @@ export function createTaskQueries(observe: SpanObserver | undefined) {
           })
         : { candidates: filterTaskCandidates(input), groups: [] };
     finishFilter("completed", { rows: selection.candidates.length });
-    const tasks = selection.candidates;
+    const tasks =
+      view.kind === "list"
+        ? enrichTaskListRows(selection.candidates, {
+            graph: input.read.graph,
+            edgeCount: cut.dependencies.size,
+            order,
+            filter,
+          })
+        : selection.candidates;
     let matches: readonly TaskQueryRow[] = tasks;
     if (text !== undefined) {
       const execution = taskSearchExecution();
