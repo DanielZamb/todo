@@ -201,7 +201,7 @@ The highest-impact integration finding was a stale assertion in the recorder Sna
 
 The independent clean-clone gates on production `a357dfb139fa6399958541711c5d9b2643bad12b` and final worker head `3c278e7410d566e24dba20c232f1950bbb791105` both exited 0. All runs behind this review ended. The final run was the restored two-case packaged Snapshot/startup suite, exit 0. L2 evidence is in `.scratch/l2/gate-append-worker.log`, `.scratch/l2/append-consumer.log`, `.scratch/l2/append-version.log`, `.scratch/l2/append-snapshot-before.log`, `.scratch/l2/append-typed-extra.log`, `.scratch/l2/append-typed-recorder-table.log`, `.scratch/l2/append-snapshot-final.log` and `.scratch/l2/append-locked-final.log`.
 
-**M2-3 remains open.** The next slice must pass MP-1's shared edge policy the live Reader view under the Writer and prove that two opposing proposals produce one committed Dependency and one durable cycle refusal. Commands that introduce a Project, Tag or Series must resolve and store their associated facts when those commands ship. Owner use, visual capture, CLI/HTTP Parity and measured end-to-end Budgets remain open.
+M2-3 remained open at the unit 1 handoff. Unit 2 exercised MP-1's shared edge policy under the Writer and proved the opposing proposals against the reopened store. Commands that introduce a Project, Tag or Series must resolve and store their associated facts when those commands ship. Owner use, visual capture, CLI/HTTP Parity and measured end-to-end Budgets remain open. [Dependency Append](M2-3.md)
 
 ### Create ID collision
 

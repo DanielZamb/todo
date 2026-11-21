@@ -1,19 +1,49 @@
 import { Instant, type ProfileId, Version } from "@todo/domain";
 import { Schema } from "effect";
 import { instantInput, type TaskCommand, taskIdInput } from "./command.ts";
-import type { TaskAttemptRejected, TaskRefusalReason } from "./facts.ts";
+import {
+  type DependencyError,
+  storedWitness,
+  type TaskAttemptRejected,
+  type TaskRefusalReason,
+} from "./facts.ts";
 
 const receivedJson = Schema.decodeUnknownSync(
   Schema.fromJsonString(Schema.Json),
 );
 const readVersion = Schema.decodeUnknownOption(Version);
 const parseInstant = Schema.decodeUnknownSync(Instant);
+const readTarget = Schema.decodeUnknownOption(
+  Schema.Struct({ id: taskIdInput }),
+);
+const readDependent = Schema.decodeUnknownOption(
+  Schema.Struct({ dependent_id: taskIdInput }),
+);
+
+const attemptedKind = {
+  CreateTask: "TaskCreated",
+  EditTask: "TaskEdited",
+  AddDependency: "DependencyAdded",
+  RemoveDependency: "DependencyRemoved",
+} as const satisfies Record<
+  TaskCommand["kind"],
+  TaskAttemptRejected["attempted_kind"]
+>;
 
 function boundedReceived(command: TaskCommand) {
   const text = JSON.stringify(command);
   return text.length > 32_768
     ? { truncated: true, characters: text.length }
     : receivedJson(text);
+}
+
+function attemptedTaskId(command: TaskCommand) {
+  if (command.kind === "AddDependency" || command.kind === "RemoveDependency") {
+    const dependent = readDependent(command);
+    return dependent._tag === "Some" ? dependent.value.dependent_id : null;
+  }
+  const target = readTarget(command);
+  return target._tag === "Some" ? target.value.id : null;
 }
 
 export class Refusal extends Error {
@@ -26,30 +56,32 @@ export class Refusal extends Error {
     readonly profile: ProfileId | null,
     command: TaskCommand,
     occurredAt: Instant,
+    readonly witness?: DependencyError,
+    stale = false,
   ) {
     super(reason);
-    const redact = reason === "stale_generation" || profile === null;
-    const target = Schema.decodeUnknownOption(
-      Schema.Struct({ id: taskIdInput }),
-    )(command);
+    const redact = stale || profile === null;
     const expected =
-      !redact && command.kind === "EditTask"
+      !redact && command.kind !== "CreateTask"
         ? readVersion(command.expectedVersion)
         : undefined;
     this.fromVersion = expected?._tag === "Some" ? expected.value : null;
+    const received = redact ? null : boundedReceived(command);
     this.event = {
       kind: "TaskAttemptRejected",
       entity_version: 1,
       occurred_at: Schema.is(instantInput)(occurredAt)
         ? occurredAt
         : parseInstant(new Date().toISOString()),
-      attempted_kind:
-        command.kind === "CreateTask" ? "TaskCreated" : "TaskEdited",
-      task_id: !redact && target._tag === "Some" ? target.value.id : null,
+      attempted_kind: attemptedKind[command.kind],
+      task_id: redact ? null : attemptedTaskId(command),
+      ...(witness && !redact
+        ? { details: storedWitness(witness, received) }
+        : {}),
       violations: [
         {
           field: "event",
-          received: redact ? null : boundedReceived(command),
+          received,
           code: reason,
         },
       ],
