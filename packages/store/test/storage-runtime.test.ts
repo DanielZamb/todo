@@ -5,15 +5,14 @@ import {
   chmodSync,
   linkSync,
   mkdirSync,
-  mkdtempSync,
   readFileSync,
   rmSync,
   symlinkSync,
   writeFileSync,
 } from "node:fs";
-import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "@effect/vitest";
+import { createScratchDirectory } from "../../../scripts/scratch-directory.ts";
 
 const binary = process.env.TODO_STORAGE_TEST_BINARY;
 const engine = {
@@ -37,22 +36,22 @@ const capture = (
 
 // The fixture is compiled beside the Engine sidecar and run under the §5 profile.
 describe.skipIf(!binary)("packaged SQLite storage", () => {
-  let scratch: string;
+  let scratch: ReturnType<typeof createScratchDirectory>;
   let db: string;
   let snapshot: string;
   beforeEach(() => {
-    scratch = mkdtempSync(join(tmpdir(), "todo-store-runtime-"));
-    db = join(scratch, "todo.db");
-    snapshot = join(scratch, "staged.db");
+    scratch = createScratchDirectory("todo-store-runtime-");
+    db = join(scratch.path, "todo.db");
+    snapshot = join(scratch.path, "staged.db");
   });
   afterEach(() => {
-    rmSync(scratch, { recursive: true, force: true });
+    scratch?.remove();
   });
 
   function run(command: string, source = db, target = snapshot) {
     if (!binary) throw new Error("Set TODO_STORAGE_TEST_BINARY");
     const result = spawnSync(binary, [command, source, target], {
-      cwd: scratch,
+      cwd: scratch.path,
       encoding: "utf8",
       timeout: 5000,
     });
@@ -113,11 +112,11 @@ describe.skipIf(!binary)("packaged SQLite storage", () => {
 
   it("refuses hard-linked databases and symlinked files or sidecars", () => {
     writeFileSync(db, "", { mode: 0o600 });
-    const hardLink = join(scratch, "hard.db");
+    const hardLink = join(scratch.path, "hard.db");
     linkSync(db, hardLink);
     fails(db, "Expected a single-link regular 0600 file");
     rmSync(hardLink);
-    const symlink = join(scratch, "link.db");
+    const symlink = join(scratch.path, "link.db");
     symlinkSync(db, symlink);
     fails(symlink, "Expected a single-link regular 0600 file");
     symlinkSync(db, `${db}-wal`);
@@ -125,9 +124,9 @@ describe.skipIf(!binary)("packaged SQLite storage", () => {
   });
 
   it("refuses a shared directory and an overpermissive file", () => {
-    chmodSync(scratch, 0o755);
+    chmodSync(scratch.path, 0o755);
     fails(db, "Expected a private 0700 directory");
-    chmodSync(scratch, 0o700);
+    chmodSync(scratch.path, 0o700);
     writeFileSync(db, "", { mode: 0o644 });
     fails(db, "Expected a single-link regular 0600 file");
   });
@@ -144,7 +143,7 @@ describe.skipIf(!binary)("packaged SQLite storage", () => {
     it(`blocks another process and reacquires after ${finish}`, async () => {
       if (!binary) throw new Error("Set TODO_STORAGE_TEST_BINARY");
       const holder = spawn(binary, ["hold", db], {
-        cwd: scratch,
+        cwd: scratch.path,
         stdio: "pipe",
       });
       let stdout = "";
@@ -160,10 +159,10 @@ describe.skipIf(!binary)("packaged SQLite storage", () => {
       try {
         await Promise.race([once(holder.stdout, "data"), ended]);
         expect(stdout).toBe("held\n");
-        const alias = join(scratch, "alias");
-        symlinkSync(scratch, alias);
+        const alias = join(scratch.path, "alias");
+        symlinkSync(scratch.path, alias);
         fails(join(alias, "todo.db"), owned);
-        const other = join(scratch, "other", "todo.db");
+        const other = join(scratch.path, "other", "todo.db");
         mkdirSync(dirname(other), { mode: 0o700 });
         expect(result("open", other)).toEqual({ engine, cut: emptyCut });
         if (finish === "process death") holder.kill("SIGKILL");
