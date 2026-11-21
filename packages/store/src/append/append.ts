@@ -11,6 +11,7 @@ import {
 } from "@todo/domain";
 import { Schema } from "effect";
 import type { AuthorityOptions, AuthRefusal } from "../authority/model.ts";
+import { hasProfileId } from "../authority/profiles.ts";
 import { auditReadRefusal, authorizationSpans } from "../authority/resolve.ts";
 import {
   authorizeTaskWriter,
@@ -143,9 +144,8 @@ export type AuthorizedAppendInput = Omit<
 };
 type RefusedAuthority =
   | AuthRefusal
-  | {
-      readonly kind: "profile_absent";
-    };
+  | { readonly kind: "profile_absent" }
+  | { readonly kind: "profile_deleted" };
 export type AuthorizedAppendResult =
   | Positioned<StoreAppendResult>
   | RefusedAuthority;
@@ -253,7 +253,11 @@ async function commitTask(
   );
   const authorize = (writer: WriteLease) =>
     "actor" in authority
-      ? ({ kind: "allowed", actor: authority.actor } as const)
+      ? ({
+          kind: "allowed",
+          actor: authority.actor,
+          profile: hasProfileId(writer, profile) ? profile : null,
+        } as const)
       : authorizeTaskWriter(
           writer,
           authority.credential,
@@ -271,20 +275,14 @@ async function commitTask(
     | Preview
     | Conflict
     | RefusedWrite
-    | AuthRefusal
-    | { readonly kind: "profile_absent" };
+    | RefusedAuthority;
   try {
     written = withWriter(store, (writer) => {
       const access = authorize(writer);
       if (access.kind !== "allowed") return access;
-      const { actor } = access;
+      const { actor, profile: activeProfile } = access;
       const currentGeneration = generationOf(writer);
       const stale = generation !== currentGeneration;
-      const [profileRow] = writer.all(
-        "SELECT id FROM profiles WHERE id = ?",
-        profile,
-      );
-      const activeProfile = profileRow === undefined ? null : profile;
       const refuse = (
         reason: TaskRefusalReason,
         witness?: DependencyError,
@@ -520,7 +518,7 @@ async function commitTask(
         );
         return access.refusal;
       }
-      if (access.kind === "profile_absent") return access;
+      if (access.kind !== "allowed") return access;
       if (marker.generation !== generation)
         return { kind: "Refused", reason: "stale_generation", seq: null };
     } catch (cause) {

@@ -4,12 +4,14 @@ const [documentPath, mode] = process.argv.slice(2);
 if (!documentPath || !mode)
   throw new Error("Expected a document and fixture mode");
 const document = await Bun.file(documentPath).bytes();
+const rewrite = mode.startsWith("rewrite");
 const health = {
   service: "todo-server",
-  contract: "fixture-contract",
+  contract: rewrite
+    ? "f58c97ab04abb6a89cbcd0c47a3c41940265b37ad424df754ce2173a700312a0"
+    : "fixture-contract",
   build: "fixture-build",
 };
-const rewrite = mode.startsWith("rewrite");
 const headers = rewrite ? { "x-todo-contract-major": "1" } : {};
 
 Bun.serve({

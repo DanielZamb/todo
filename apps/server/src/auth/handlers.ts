@@ -1,31 +1,19 @@
 import {
   Authorization,
-  BadRequest,
   BearerCredential,
-  Forbidden,
-  InternalError,
+  CredentialInfo,
+  IssuedCredential,
   RequestDecoding,
   TodoApi,
   TooManySignIns,
   Unauthorized,
 } from "@todo/contract";
 import type { Authority, AuthRefusal } from "@todo/store";
-import { Effect, Layer, Redacted } from "effect";
+import { Effect, Layer, Redacted, Schema } from "effect";
 import { HttpApiBuilder, HttpApiMiddleware } from "effect/http-api";
-
-const storageFailure = () =>
-  new InternalError({ message: "Storage operation failed" });
-
-function ownerRefusal(refusal: AuthRefusal) {
-  const { detail } = refusal;
-  if (
-    detail === "owner_required" ||
-    detail === "profile_scope" ||
-    detail === "write_scope"
-  )
-    return new Forbidden({ message: detail });
-  return new Unauthorized({ message: detail });
-}
+import { accessError, storageFailure } from "../http/errors.ts";
+import { type HttpSpans, httpSpans, noteBearer } from "../http/tracing.ts";
+import { invalidRequest } from "../http/validation.ts";
 
 function signInRefusal(refusal: AuthRefusal) {
   if (refusal.detail === "sign_in_locked") {
@@ -52,7 +40,7 @@ function owner<A extends { readonly kind: string }>(
       try: () => operation(credential),
       catch: storageFailure,
     });
-    if (isAuthRefusal(value)) return yield* Effect.fail(ownerRefusal(value));
+    if (isAuthRefusal(value)) return yield* Effect.fail(accessError(value));
     return value;
   });
 }
@@ -66,19 +54,15 @@ export const authorityHttpMiddleware = Layer.merge(
     Authorization,
     Authorization.of({
       bearer: (effect, { credential }) =>
-        Effect.provideService(
-          effect,
-          BearerCredential,
-          Redacted.value(credential),
-        ),
+        Effect.suspend(() => {
+          const secret = Redacted.value(credential);
+          noteBearer(secret);
+          return Effect.provideService(effect, BearerCredential, secret);
+        }),
     }),
   ),
   HttpApiMiddleware.layerSchemaErrorTransform(RequestDecoding, (error) =>
-    Effect.fail(
-      new BadRequest({
-        message: `Invalid request ${error.kind.toLowerCase()}; check the endpoint schema and retry.`,
-      }),
-    ),
+    Effect.fail(invalidRequest(error.kind)),
   ),
 );
 
@@ -87,6 +71,7 @@ export function authorityHttpHandlers(
     Authority,
     "signIn" | "signOut" | "issueToken" | "listTokens" | "revokeToken"
   >,
+  spans: HttpSpans = httpSpans(),
 ) {
   return Layer.merge(
     HttpApiBuilder.group(TodoApi, "signIn", (handlers) =>
@@ -99,7 +84,7 @@ export function authorityHttpHandlers(
           if (result.kind === "auth_refused")
             return yield* Effect.fail(signInRefusal(result));
           return result.issued;
-        }),
+        }).pipe(spans.encode(IssuedCredential)),
       ),
     ),
     HttpApiBuilder.group(TodoApi, "credentials", (handlers) =>
@@ -111,10 +96,14 @@ export function authorityHttpHandlers(
               ...issued,
               operation_position: position,
             })),
+            spans.encode(IssuedCredential),
           ),
         )
         .handle("listTokens", () =>
-          owner(authority.listTokens).pipe(Effect.map((value) => value.tokens)),
+          owner(authority.listTokens).pipe(
+            Effect.map((value) => value.tokens),
+            spans.encode(Schema.Array(CredentialInfo)),
+          ),
         )
         .handle("revokeToken", ({ params }) =>
           owner((credential) =>

@@ -40,7 +40,7 @@
         },
         {
           "path": "/sha256",
-          "value": "c8d0d3c4c10c7e6aa00f3b0b9dfa0d14ea1ad3155872448906851532cf782b9e"
+          "value": "3515160f36de9d9540b5114853b6408100ff65e3a37af441ad4fd8691183f86c"
         }
       ]
     },
@@ -69,7 +69,7 @@
           "path": "/body",
           "value": {
             "service": "todo-server",
-            "contract": "fixture-contract",
+            "contract": "f58c97ab04abb6a89cbcd0c47a3c41940265b37ad424df754ce2173a700312a0",
             "build": "fixture-build",
             "contract_major": 1
           }

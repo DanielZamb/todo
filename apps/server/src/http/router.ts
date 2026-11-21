@@ -1,0 +1,95 @@
+import {
+  CONTRACT_ID,
+  CONTRACT_MAJOR,
+  Health,
+  TodoApi,
+  withContractMajor,
+} from "@todo/contract";
+import document from "@todo/contract/openapi.json" with { type: "text" };
+import type { Authority, Store } from "@todo/store";
+import { Effect, Layer, Schema } from "effect";
+import {
+  HttpEffect,
+  HttpRouter,
+  HttpServer,
+  HttpServerResponse,
+} from "effect/http";
+import { HttpApiBuilder } from "effect/http-api";
+import {
+  authorityHttpHandlers,
+  authorityHttpMiddleware,
+} from "../auth/handlers.ts";
+import { admitRequest } from "./admission.ts";
+import { historyHandlers, taskReadHandlers } from "./task-reads.ts";
+import { taskWriteHandlers } from "./task-writes.ts";
+import type { HttpSpans } from "./tracing.ts";
+import { validationHistory } from "./validation.ts";
+
+export function todoRoutes({
+  authority,
+  store,
+  spans,
+  build,
+}: {
+  readonly authority: Authority;
+  readonly store: Store;
+  readonly spans: HttpSpans;
+  readonly build: string;
+}) {
+  const system = HttpApiBuilder.group(TodoApi, "system", (handlers) =>
+    handlers.handle("health", () =>
+      Effect.succeed({
+        service: "todo-server",
+        contract: CONTRACT_ID,
+        build,
+        contract_major: CONTRACT_MAJOR,
+      } satisfies Health).pipe(spans.encode(Health)),
+    ),
+  );
+  const tasks = HttpApiBuilder.group(TodoApi, "tasks", (handlers) =>
+    handlers.handleAll({
+      ...taskReadHandlers(authority, spans),
+      ...taskWriteHandlers({ authority, store, spans }),
+    }),
+  );
+  const api = HttpApiBuilder.layer(TodoApi).pipe(
+    Layer.provide([
+      authorityHttpHandlers(authority, spans),
+      system,
+      tasks,
+      historyHandlers(authority, spans),
+    ]),
+    Layer.provide(authorityHttpMiddleware),
+    Layer.provide(validationHistory(authority, store)),
+    Layer.provide(HttpServer.layerServices),
+  );
+  const publication = HttpRouter.add(
+    "GET",
+    "/openapi.json",
+    HttpServerResponse.text(Schema.decodeUnknownSync(Schema.String)(document), {
+      contentType: "application/json",
+    }),
+  );
+  return Layer.merge(api, publication);
+}
+
+export function webHandler(
+  options: Parameters<typeof todoRoutes>[0] & {
+    readonly allowedHosts: ReadonlySet<string>;
+  },
+) {
+  return Effect.gen(function* () {
+    const context = yield* Layer.build(
+      todoRoutes(options).pipe(Layer.provideMerge(HttpRouter.layer)),
+    );
+    const router = yield* HttpRouter.HttpRouter.pipe(
+      Effect.provideContext(context),
+    );
+    const run = router
+      .asHttpEffect()
+      .pipe(options.spans.handler, admitRequest(options.allowedHosts));
+    return HttpEffect.toWebHandler(run, (effect) =>
+      withContractMajor(options.spans.withTiming(effect)),
+    );
+  });
+}

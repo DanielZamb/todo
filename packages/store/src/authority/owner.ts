@@ -12,10 +12,10 @@ import {
   instant,
   refused,
 } from "./model.ts";
+import { classifyProfile } from "./profiles.ts";
 import {
   auditReadRefusal,
   authorizationSpans,
-  profileById,
   resolveAuthority,
 } from "./resolve.ts";
 
@@ -112,7 +112,7 @@ export function ownerOperations(
           Date.parse(expires_at) <= attempt.time ||
           existing !== undefined ||
           (token.profile !== null &&
-            profileById(writer, token.profile) === null)
+            classifyProfile(writer, token.profile).kind !== "present")
         ) {
           authRejected(writer, attempt, "invalid_request");
           return refused("invalid_request");

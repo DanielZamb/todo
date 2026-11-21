@@ -58,14 +58,14 @@ const operations = Object.entries(document.paths).flatMap(([path, methods]) =>
   })),
 );
 
-it("preserves the published M2-6 OpenAPI bytes and contract ID after moving input codecs", () => {
+it("preserves the published M2-7 OpenAPI bytes and contract ID", () => {
   const generated = `${JSON.stringify(OpenApi.fromApi(TodoApi), null, 2)}\n`;
-  expect(Buffer.byteLength(generated)).toBe(578_960);
+  expect(Buffer.byteLength(generated)).toBe(579_447);
   expect(createHash("sha256").update(generated).digest("hex")).toBe(
-    "c8d0d3c4c10c7e6aa00f3b0b9dfa0d14ea1ad3155872448906851532cf782b9e",
+    "3515160f36de9d9540b5114853b6408100ff65e3a37af441ad4fd8691183f86c",
   );
   expect(CONTRACT_ID).toBe(
-    "c526a46f0e2aa1a908662d2f9e1c566d1bf0fffac00b705ec4b925bf8331fbdb",
+    "f58c97ab04abb6a89cbcd0c47a3c41940265b37ad424df754ce2173a700312a0",
   );
 });
 

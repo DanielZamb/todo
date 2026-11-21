@@ -41,6 +41,7 @@ export {
   TooManySignIns,
   Unauthorized,
 } from "./http/errors.ts";
+export { exitStatus } from "./http/exit-status.ts";
 export {
   CONTRACT_MAJOR,
   CONTRACT_MAJOR_HEADER,

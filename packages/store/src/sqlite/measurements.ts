@@ -49,7 +49,23 @@ type ListReadPhase =
       };
     };
 
-export type ReadPhase = PointReadPhase | ListReadPhase;
+type FeedReadPhase =
+  | {
+      readonly stage: "database";
+      readonly metadata: {
+        readonly operation: "stream";
+        readonly statement: "store.read";
+      };
+    }
+  | {
+      readonly stage: "database" | "history_decode";
+      readonly metadata: {
+        readonly operation: "stream";
+        readonly statement: "stream.tail";
+      };
+    };
+
+export type ReadPhase = PointReadPhase | ListReadPhase | FeedReadPhase;
 
 type ReadSample = ReadPhase & {
   readonly outcome: "completed" | "failed";
