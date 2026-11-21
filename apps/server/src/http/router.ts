@@ -25,6 +25,7 @@ import { catalogHandler } from "./catalog-read.ts";
 import { dependencyWriteHandlers } from "./dependency-writes.ts";
 import { planningReadHandlers } from "./planning-reads.ts";
 import { profileListHandler } from "./profile-list.ts";
+import { quickAddHandler } from "./quick-add.ts";
 import { graphHandler } from "./task-graph.ts";
 import { historyHandler, taskReadHandlers } from "./task-reads.ts";
 import { taskWriteHandlers } from "./task-writes.ts";
@@ -78,6 +79,7 @@ export function todoRoutes({
       profiles: profileListHandler(authority, spans),
       ...planningReadHandlers(authority, spans),
       catalog: catalogHandler(authority, spans),
+      quickAdd: quickAddHandler(authority, spans),
     }),
   );
   const api = HttpApiBuilder.layer(TodoApi).pipe(

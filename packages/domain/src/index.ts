@@ -91,6 +91,7 @@ export {
   taskShowFields,
 } from "./queries/show-task.ts";
 export { type TaskHistoryRead, taskHistory } from "./queries/task-history.ts";
+export { parseQuickAdd, QuickAddDraft, QuickAddInput } from "./quick-add.ts";
 export { AttachmentInput } from "./task-input/attachment.ts";
 export {
   DescriptionInput,

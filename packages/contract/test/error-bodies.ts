@@ -262,6 +262,7 @@ export const errorBodies: Readonly<
     422: [broadSearch],
   },
   "reads.view": { ...scoped, 400: [...rawQuery, decoded, blankTag] },
+  "reads.quickAdd": { ...scoped, 422: [invalidTask] },
   "reads.profiles": {
     400: [...rawQuery, decoded],
     401: [unauthorized],
