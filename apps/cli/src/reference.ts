@@ -1,8 +1,24 @@
-import { OperationPosition } from "@todo/contract";
+import {
+  CreateTask,
+  DeleteTask,
+  DependencyRejected,
+  NotFound,
+  OperationPosition,
+  TaskFilters,
+  Version,
+} from "@todo/contract";
 import { Schema } from "effect";
 import { Command } from "effect/cli";
 import { WriteMode } from "./config.ts";
 import { ErrorResponse, generatedAt } from "./output.ts";
+import {
+  HistoryResponse,
+  ListResponse,
+  RemoveResponse,
+  TaskCommandResponse,
+  TaskResponse,
+  TaskView,
+} from "./task-output.ts";
 
 export const StatusResponse = Schema.Struct({
   dry_run: Schema.optionalKey(Schema.Boolean),
@@ -13,6 +29,13 @@ export const StatusResponse = Schema.Struct({
 export const InitResponse = Schema.Struct({
   ...StatusResponse.fields,
   operation_position: Schema.optionalKey(OperationPosition),
+});
+
+export const LoginResponse = Schema.Struct({
+  generated_at: Schema.String,
+  owner: Schema.Literal("owner"),
+  profile: Schema.String,
+  expires_at: Schema.String,
 });
 
 export const TextResponse = Schema.Struct({
@@ -42,7 +65,7 @@ export const SchemaResponse = Schema.StructWithRest(
 const agentContract =
   'With --format json, each command writes one JSON object to stdout with generated_at. Diagnostics go to stderr. Errors use {"generated_at","code","message","exit_code","exit_meaning","details"?} on stdout. The --format flag can be supplied only once. Run todo schema --list to discover command names, todo schema <command> for its JSON Schema, or todo schema error for errors.';
 const credentialSelection =
-  "An explicitly empty --profile or --credential-profile is a usage error before prompts, authentication or Profile creation.";
+  "Global --credential-profile <name> selects the saved credential and overrides --profile for credential selection. The target Profile remains --profile. No other credential file is tried. An explicitly empty selector is a usage error before prompts, authentication or Profile creation.";
 const routing =
   "Global --direct and --require-server are mutually exclusive. Either emits a notice. All routing uses the Todo server through client-core. Config write-mode is stored for compatibility.";
 const globals = [
@@ -69,6 +92,23 @@ function reference(
   return { purpose, synopsis, flags, output, examples };
 }
 
+const versionFlag =
+  "--expected-version <N> (positive integer from the current Task)";
+const taskFlags = [
+  "--desc <text>",
+  "--external-id <value>",
+  "--project <name>",
+  "--priority P1|P2|P3|P4",
+  "--scheduled <date or time>",
+  "--due <date or time>",
+  "--recurrence <JSON>",
+  "--energy 1|2|3|4|5",
+  "--estimate <minutes>",
+  "--source manual|agent|import",
+  "--tag <name> (repeatable)",
+];
+const changeOutput =
+  "JSON returns generated_at, task and operation_position when the command commits History.";
 const guides = {
   todo: reference("Manage Tasks in a Profile.", "todo <command>"),
   init: reference(
@@ -84,6 +124,126 @@ const guides = {
       "printf '%s\\n' \"$TODO_PASSPHRASE\" | todo init --password-stdin",
       "todo init --profile personal",
     ],
+  ),
+  login: reference(
+    "Authenticate the Owner and save a private Session for the credential Profile.",
+    "todo login [--username <name>] [--password-stdin]",
+    [
+      "--username <name> (compatibility flag)",
+      "--password-stdin (read the first line on stdin instead of the masked prompt)",
+    ],
+    "JSON returns generated_at, owner, profile and expires_at. Markdown and table report the Session expiration.",
+    [
+      "todo login --profile work",
+      "todo login --password-stdin --profile work --credential-profile personal",
+    ],
+  ),
+  logout: reference(
+    "Revoke the selected Session and remove its local file after successful sign-out.",
+    "todo logout",
+    [],
+    "JSON returns generated_at and status logged_out. Markdown and table print logged out.",
+  ),
+  add: reference(
+    "Create a Task in the selected Profile. Literal words form the title.",
+    "todo add <title...> [flags] | todo add --parse <text...> [flags]",
+    [
+      "--parse <text> (opt in to Quick add)",
+      ...taskFlags,
+      "--depends-on <id> (repeatable)",
+      "--attach <path> (repeatable)",
+      "--link <URI> (repeatable)",
+      "--label <text> (label for the supplied Attachments)",
+    ],
+    changeOutput,
+    [
+      "todo add Pay rent --priority P1 --due 2030-01-01",
+      "todo add 'Ship CLI' --project work --tag cli --format json",
+    ],
+  ),
+  list: reference(
+    "List visible Tasks in the selected Profile. Filters combine.",
+    "todo list [filters]",
+    [
+      "--status open|closed|done|cancelled|snoozed",
+      "--project <name>",
+      "--tag <name>",
+      "--priority P1|P2|P3|P4",
+      "--today | --overdue | --inbox",
+      "--due YYYY-MM-DD|none",
+      "--scheduled YYYY-MM-DD|none",
+      "--attachment <text>",
+      "--text <query>",
+      "--prefix <hex>",
+      "--energy 1|2|3|4|5|none",
+      "--estimate <minutes>|none",
+      "--ready",
+      "--blocked",
+      "--order topo|lightest",
+    ],
+    "JSON always returns tasks and includes supplied filters. Markdown and table show the Task id and Version in every row.",
+    [
+      "todo list --status open --format json",
+      "todo list --inbox --project Work",
+    ],
+  ),
+  show: reference(
+    "Show one visible Task.",
+    "todo show <task-id>",
+    [],
+    "JSON returns generated_at and task.",
+    ["todo show TASK --format json"],
+  ),
+  edit: reference(
+    "Edit the supplied Task fields. Other fields keep their values.",
+    "todo edit <task-id> --expected-version <N> [flags]",
+    [versionFlag, "--title <title>", ...taskFlags],
+    changeOutput,
+    ["todo edit TASK --title Updated --expected-version 1"],
+  ),
+  done: reference(
+    "Complete a Task.",
+    "todo done <task-id> --expected-version <N>",
+    [versionFlag],
+    changeOutput,
+    ["todo done TASK --expected-version 2"],
+  ),
+  cancel: reference(
+    "Cancel a Task.",
+    "todo cancel <task-id> --expected-version <N>",
+    [versionFlag],
+    changeOutput,
+    ["todo cancel TASK --expected-version 2"],
+  ),
+  reopen: reference(
+    "Reopen a completed or cancelled Task.",
+    "todo reopen <task-id> --expected-version <N>",
+    [versionFlag],
+    changeOutput,
+    ["todo reopen TASK --expected-version 3"],
+  ),
+  rm: reference(
+    "Delete a Task recoverably. The --force form is reserved for Purge of an already deleted Task.",
+    "todo rm <task-id> --expected-version <N> [--with-dependencies] [--dry-run] [--force]",
+    [
+      versionFlag,
+      "--dry-run (preview without writing)",
+      "--with-dependencies (confirm removing incident Dependencies)",
+      "--dependency-fingerprint <sha256> (fingerprint from preview)",
+      "--force (Purge an already deleted Task)",
+    ],
+    "JSON returns the Task and the Delete report. Confirm a preview with confirm_from_version and dependency_fingerprint. Interactive Markdown can prompt before it removes Dependencies.",
+    [
+      "todo rm TASK --expected-version 3 --dry-run",
+      "todo rm TASK --expected-version 3 --with-dependencies --dependency-fingerprint SHA256",
+    ],
+  ),
+  history: reference(
+    "Read accepted and rejected Task History.",
+    "todo history <task-id>",
+    [],
+    "JSON returns generated_at and entries with raw event snapshots. Markdown and table show sequence, operation, outcome, Versions, time and reason.",
+    ["todo history TASK --format json"],
   ),
   config: reference(
     "Read or write CLI settings.",
@@ -109,16 +269,44 @@ const guides = {
   ),
 };
 
+const cliErrorDetails = Schema.Union([
+  Schema.Struct({ current_version: Version, latest: TaskView }),
+  NotFound.fields.details.schema,
+  ...DependencyRejected.members.map(({ fields }) => fields.details),
+]);
+const CliErrorResponse = Schema.Union(
+  ErrorResponse.members.map(({ fields }) =>
+    Schema.Struct({ ...fields, details: Schema.optionalKey(cliErrorDetails) }),
+  ),
+);
+
 const schemas = new Map<string, Schema.Constraint>([
   ["config", TextResponse],
   ["config get", ConfigResponse],
   ["config set", StatusResponse],
   ["config show", ConfigResponse],
-  ["error", ErrorResponse],
+  ["error", CliErrorResponse],
+  ["login", LoginResponse],
+  ["logout", InitResponse],
+  ["add", TaskCommandResponse],
+  ["list", ListResponse],
+  ["show", TaskResponse],
+  ["edit", TaskCommandResponse],
+  ["done", TaskCommandResponse],
+  ["cancel", TaskCommandResponse],
+  ["reopen", TaskCommandResponse],
+  ["rm", RemoveResponse],
+  ["history", HistoryResponse],
   ["help", TextResponse],
   ["init", InitResponse],
   ["man", TextResponse],
   ["schema", Schema.Union([SchemaResponse, SchemaListResponse])],
+]);
+
+const inputSchemas = new Map<string, Schema.Constraint>([
+  ["add-input", CreateTask],
+  ["list-input", TaskFilters],
+  ["rm-input", DeleteTask],
 ]);
 
 export function schemaOutput(name: string, list: boolean) {
@@ -126,9 +314,9 @@ export function schemaOutput(name: string, list: boolean) {
     return {
       generated_at: generatedAt(),
       commands: [...schemas.keys()].sort(),
-      inputs: [],
+      inputs: [...inputSchemas.keys()].sort(),
     };
-  const schema = schemas.get(name);
+  const schema = schemas.get(name) ?? inputSchemas.get(name);
   if (schema === undefined) return undefined;
   const { schema: root, definitions } = Schema.toJsonSchemaDocument(schema);
   return {
@@ -165,5 +353,5 @@ export function manualPage(name: string) {
       )}\n\nUse: todo man <command>\n\n## Agent contract\n\n${agentContract}\n\n## Exit codes\n\n${exitCodes}\n`;
   const guide = pages.find(([page]) => page === name)?.[1];
   if (!guide) return undefined;
-  return `# todo man ${name}\n\n## Synopsis\n\n${guide.synopsis}\n\n## Detailed behavior\n\n${guide.purpose}\n\n## Flags\n\n${[...globals, ...guide.flags].map((flag) => `- ${flag}`).join("\n")}\n\n## Output contracts\n\n${guide.output}\n\n## Agent contract\n\n${agentContract}\n\n## Concurrency\n\n${name === "init" ? "Initialization does not mutate Task Versions." : "No Task Versions change."}\n\n## Auth\n\nNo Session required.${name === "init" ? " The owner can be configured only once." : ""}\n\n## Practical examples\n\n${guide.examples.map((example) => `- ${example}`).join("\n")}\n\n## Exit codes\n\n${exitCodes}\n`;
+  return `# todo man ${name}\n\n## Synopsis\n\n${guide.synopsis}\n\n## Detailed behavior\n\n${guide.purpose}\n\n## Flags\n\n${[...globals, ...guide.flags].map((flag) => `- ${flag}`).join("\n")}\n\n## Output contracts\n\n${guide.output}\n\n## Agent contract\n\n${agentContract}\n\n## Concurrency\n\n${["edit", "done", "cancel", "reopen", "rm"].includes(name) ? "Pass the Task's current Version. A Conflict returns the latest Task and the Version to retry with." : name === "add" ? "A new Task starts at Version 1." : "No Task Versions change."}\n\n## Auth\n\n${["add", "list", "show", "edit", "done", "cancel", "reopen", "rm", "history"].includes(name) ? `A stored credential is required. ${credentialSelection}` : name === "login" ? `Use the Owner passphrase to sign in. ${credentialSelection}` : name === "logout" ? credentialSelection : name === "init" ? "No Session required. The Owner can be configured only once." : "No Session required."}\n\n## Practical examples\n\n${guide.examples.map((example) => `- ${example}`).join("\n")}\n\n## Exit codes\n\n${exitCodes}\n`;
 }

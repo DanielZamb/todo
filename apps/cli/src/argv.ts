@@ -24,12 +24,38 @@ const valueFlags = new Set([
   "--credential-profile",
   "--username",
   "--password",
+  "--title",
+  "--desc",
+  "--external-id",
+  "--project",
+  "--priority",
+  "--scheduled",
+  "--due",
+  "--recurrence",
+  "--energy",
+  "--estimate",
+  "--source",
+  "--tag",
+  "--depends-on",
+  "--attach",
+  "--link",
+  "--label",
+  "--parse",
+  "--expected-version",
+  "--dependency-fingerprint",
+  "--order",
+  "--status",
+  "--attachment",
+  "--text",
+  "--prefix",
 ]);
 
 export function prepareArgv(input: readonly string[]) {
-  const args = [...input];
+  const args = input[0] === "help" ? [...input.slice(1), "--help"] : [...input];
   const flags = new Map<string, string[]>();
   let ambiguous: string | undefined;
+  let command: string | undefined;
+  let invalidBoolean: string | undefined;
   let unknownShort: string | undefined;
   for (let index = 0; index < args.length; index++) {
     const arg = args[index];
@@ -42,12 +68,34 @@ export function prepareArgv(input: readonly string[]) {
         arg !== "-v"
       )
         unknownShort ??= arg;
+      if (!arg.startsWith("-")) command ??= arg;
       continue;
     }
     const equals = arg.indexOf("=");
     const name = equals < 0 ? arg : arg.slice(0, equals);
     let value = equals < 0 ? "true" : arg.slice(equals + 1);
-    if (equals < 0 && valueFlags.has(name)) {
+    if (name === "--parse" && command === "add") {
+      let end = equals < 0 ? index + 1 : index;
+      const first = equals < 0 ? args[end] : value;
+      if (first !== undefined && (equals >= 0 || !first.startsWith("--"))) {
+        const words = [first];
+        while (args[end + 1] !== undefined && !args[end + 1]?.startsWith("-")) {
+          words.push(args[++end] ?? "");
+        }
+        value = words.join(" ");
+        args.splice(index, end - index + 1, `--parse=${value}`);
+      }
+    }
+    if (
+      ["--ready", "--blocked"].includes(name) &&
+      (value === "false" || (equals < 0 && args[index + 1] === "false"))
+    )
+      invalidBoolean ??= name;
+    if (
+      equals < 0 &&
+      valueFlags.has(name) &&
+      !args[index]?.startsWith("--parse=")
+    ) {
       const next = args[index + 1];
       if (next?.startsWith("--")) ambiguous ??= name;
       value = next ?? "true";
@@ -73,6 +121,7 @@ export function prepareArgv(input: readonly string[]) {
 
   return {
     args,
+    command,
     format,
     humanHelp: enabled("--help-human-flag"),
     direct: enabled("--direct") ?? false,
@@ -91,6 +140,10 @@ export function prepareArgv(input: readonly string[]) {
       if (ambiguous)
         throw invalidArgs(
           `${ambiguous} requires a value; use ${ambiguous}=<value> for a value starting with --`,
+        );
+      if (invalidBoolean)
+        throw invalidArgs(
+          `${invalidBoolean} accepts true only. Use --blocked or --status for another set of Tasks.`,
         );
       if (format === "json" && unknownShort)
         throw invalidArgs(`unknown flag ${unknownShort}; run todo --help`);

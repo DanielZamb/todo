@@ -67,8 +67,26 @@
   },
   "cli.error.occ_conflict": {
     "candidate": {
-      "scenario": "m1-9-cli-task-core",
-      "citation": "docs/units/M1-9.md#cli, stale-edit, exit 4 with occ_conflict and latest at Version 2"
+      "scenario": "m4-2-cli-task-versions",
+      "citation": "docs/units/M4-2.md#independent-stock-comparison, Stale Edit at Version 1 returned occ_conflict, exit 4, current_version 2 and the literal stale Version; retry with --expected-version 2."
+    },
+    "rewrite": {
+      "scenario": "m4-2-cli-task-versions",
+      "citation": "docs/units/M4-2.md#independent-stock-comparison, Stale Edit at Version 1 returned occ_conflict, exit 4, current_version 2 and the literal stale Version; retry with --expected-version 2.",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "cli.exit.0": {
+    "candidate": {
+      "scenario": "m4-2-cli-task-versions",
+      "citation": "docs/units/M4-2.md#independent-stock-comparison, Add, Edit and Done exited 0 and their JSON omitted exit_code and exit_meaning."
+    },
+    "rewrite": {
+      "scenario": "m4-2-cli-task-versions",
+      "citation": "docs/units/M4-2.md#independent-stock-comparison, Add, Edit and Done exited 0 and their JSON omitted exit_code and exit_meaning.",
+      "kind": "differential",
+      "result": "green"
     }
   },
   "cli.exit.2": {
@@ -85,8 +103,14 @@
   },
   "cli.exit.4": {
     "candidate": {
-      "scenario": "m1-9-cli-task-core",
-      "citation": "docs/units/M1-9.md#cli, stale-edit, process exit and envelope both 4"
+      "scenario": "m4-2-cli-task-versions",
+      "citation": "docs/units/M4-2.md#independent-stock-comparison, Stale Edit exited 4 and returned exit_code 4 and exit_meaning Conflict on stdout with empty stderr."
+    },
+    "rewrite": {
+      "scenario": "m4-2-cli-task-versions",
+      "citation": "docs/units/M4-2.md#independent-stock-comparison, Stale Edit exited 4 and returned exit_code 4 and exit_meaning Conflict on stdout with empty stderr.",
+      "kind": "differential",
+      "result": "green"
     }
   },
   "cli.flag.diagnostics-compare.help": {
@@ -145,8 +169,14 @@
   },
   "cli.task-version.add.task": {
     "candidate": {
-      "scenario": "m1-9-cli-task-core",
-      "citation": "docs/units/M1-9.md#cli, add, /output/value/task with entity_version 1 and row_version 1"
+      "scenario": "m4-2-cli-task-versions",
+      "citation": "docs/units/M4-2.md#independent-stock-comparison, Add returned the same open Task, at row_version 1 with entity_version 1 on candidate 15 and version 1 on the rewrite, with no legacy aliases in the rewrite."
+    },
+    "rewrite": {
+      "scenario": "m4-2-cli-task-versions",
+      "citation": "docs/units/M4-2.md#independent-stock-comparison, Add returned the same open Task, at row_version 1 with entity_version 1 on candidate 15 and version 1 on the rewrite, with no legacy aliases in the rewrite.",
+      "kind": "approved-difference",
+      "result": "green"
     }
   },
   "cli.task-version.cancel.task": {
@@ -157,14 +187,26 @@
   },
   "cli.task-version.done.task": {
     "candidate": {
-      "scenario": "m1-9-cli-task-core",
-      "citation": "docs/units/M1-9.md#cli, Edit returned row_version 2. The command done --expected-version 2 exited 0 and returned a done Task with entity_version 1 and row_version 3"
+      "scenario": "m4-2-cli-task-versions",
+      "citation": "docs/units/M4-2.md#independent-stock-comparison, Done with literal --expected-version 2 succeeded at exit 0 and returned status done, candidate row_version 3 and rewrite version 3 with neither old field."
+    },
+    "rewrite": {
+      "scenario": "m4-2-cli-task-versions",
+      "citation": "docs/units/M4-2.md#independent-stock-comparison, Done with literal --expected-version 2 succeeded at exit 0 and returned status done, candidate row_version 3 and rewrite version 3 with neither old field.",
+      "kind": "approved-difference",
+      "result": "green"
     }
   },
   "cli.task-version.edit.task": {
     "candidate": {
-      "scenario": "m1-9-cli-task-core",
-      "citation": "docs/units/M1-9.md#cli, edit, /output/value/task with entity_version 1 and row_version 2"
+      "scenario": "m4-2-cli-task-versions",
+      "citation": "docs/units/M4-2.md#independent-stock-comparison, Edit with expected Version 1 returned the renamed Task at row_version 2 on candidate 15 and version 2 on the rewrite; both kept the original Task id and creation time."
+    },
+    "rewrite": {
+      "scenario": "m4-2-cli-task-versions",
+      "citation": "docs/units/M4-2.md#independent-stock-comparison, Edit with expected Version 1 returned the renamed Task at row_version 2 on candidate 15 and version 2 on the rewrite; both kept the original Task id and creation time.",
+      "kind": "approved-difference",
+      "result": "green"
     }
   },
   "cli.task-version.history.entries.item.event.after": {
