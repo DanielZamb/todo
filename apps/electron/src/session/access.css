@@ -1,0 +1,133 @@
+.access-page {
+  display: grid;
+  align-items: center;
+  justify-items: center;
+  min-height: 100dvh;
+  padding: var(--group);
+}
+
+.access-panel {
+  display: grid;
+  gap: var(--group);
+  width: min(100%, 24rem);
+}
+
+.access-panel h1 {
+  font-size: clamp(24px, 5vw, 32px);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.035em;
+}
+
+.access-form,
+.access-profiles {
+  display: grid;
+  gap: var(--near);
+}
+
+.access-form :is([data-slot="input"], [data-slot="button"]) {
+  height: 32px;
+  border-radius: var(--radius);
+}
+
+.access-form [data-slot="input"] {
+  width: 100%;
+  border-color: var(--muted-foreground);
+}
+
+.access-reveal {
+  display: flex;
+  align-items: center;
+  gap: var(--near);
+  cursor: pointer;
+}
+
+.access-reveal [data-slot="switch"] {
+  position: relative;
+  width: 36px;
+  height: 32px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+}
+
+.access-reveal [data-slot="switch"]::before {
+  position: absolute;
+  inset: 6px 0;
+  border: 1px solid var(--muted-foreground);
+  border-radius: 9999px;
+  background: var(--muted);
+  content: "";
+}
+
+.access-reveal [data-slot="switch"][data-checked]::before {
+  background: var(--primary);
+}
+
+.access-reveal [data-slot="switch-thumb"] {
+  position: relative;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--muted-foreground);
+}
+
+.access-reveal [data-slot="switch"][data-checked] [data-slot="switch-thumb"] {
+  margin-inline-start: auto;
+  background: var(--primary-foreground);
+}
+
+.access-primary[data-slot] {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.access-primary[data-slot]:hover {
+  background: var(--primary-active);
+}
+
+.access-method[data-slot] {
+  justify-self: center;
+  border: 0;
+  background: transparent;
+  color: var(--link);
+}
+
+.access-method[data-slot]:is(:hover, :focus-visible) {
+  background: var(--muted);
+  color: var(--foreground);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.access-secondary[data-slot] {
+  border-color: transparent;
+  color: var(--foreground);
+}
+
+.access-error {
+  color: var(--destructive);
+}
+
+.access-task {
+  display: grid;
+  gap: var(--bound);
+  min-height: var(--row-height);
+  align-content: center;
+  padding-block: var(--near);
+  border-block-end: 1px solid var(--border);
+}
+
+.access-task h2 {
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.access-connection {
+  display: grid;
+  justify-items: start;
+  gap: var(--near);
+  margin-block-end: var(--group);
+}

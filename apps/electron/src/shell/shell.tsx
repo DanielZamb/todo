@@ -56,6 +56,7 @@ export function Shell({
   planning,
   detail,
   settings,
+  focusOnMount,
 }: {
   setCompact: (compact: boolean) => Promise<void>;
   profiler?: ShellProfiler;
@@ -66,6 +67,7 @@ export function Shell({
   planning?: (view: PlanningView, compact: boolean) => PlanningContent;
   detail?: ReactNode;
   settings?: ReactNode;
+  focusOnMount?: boolean;
 }) {
   const [view, setView] = useState<PlanningView>("all");
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -74,7 +76,11 @@ export function Shell({
   );
   const [sidebarShown, setSidebarShown] = useState(false);
   const [appearance, setAppearance] = useState<Appearance>(() =>
-    matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light",
+    document.documentElement.dataset.appearance === "dark" ||
+    (document.documentElement.dataset.appearance !== "light" &&
+      matchMedia("(prefers-color-scheme: dark)").matches)
+      ? "dark"
+      : "light",
   );
   const [error, setError] = useState("");
   const heading = useRef<HTMLHeadingElement>(null);
@@ -88,6 +94,10 @@ export function Shell({
   const page = settingsOpen ? "settings" : view;
   const sidebarVisible = !compact && (!detail || sidebarShown);
   const content = settingsOpen ? undefined : planning?.(view, compact);
+
+  useLayoutEffect(() => {
+    if (focusOnMount) heading.current?.focus();
+  }, [focusOnMount]);
 
   useLayoutEffect(() => {
     const media = matchMedia(compactQuery);

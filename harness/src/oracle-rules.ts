@@ -57,7 +57,7 @@ export function oracleRules(scenario: Scenario) {
         );
         for (const part of from) sources.add(address(part.step, part.path));
         add(id, path, { kind: "bytes", from });
-      } else {
+      } else if ("value" in expectation) {
         for (const binding of expectation.bindings ?? []) {
           sources.add(address(binding.step, binding.path));
           add(id, path + binding.valuePath, {

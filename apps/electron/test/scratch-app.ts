@@ -13,11 +13,19 @@ export type ScratchCase =
   | "controlled"
   | "external"
   | "renderer"
+  | "auth-baseline"
+  | "auth-stock"
+  | "auth-visual"
+  | "auth-controlled"
   | "renderer-fixture"
   | "interrupted";
 
 export function isRendererCase(scenario: ScratchCase) {
-  return scenario === "renderer" || scenario === "renderer-fixture";
+  return (
+    scenario === "renderer" ||
+    scenario === "renderer-fixture" ||
+    scenario.startsWith("auth-")
+  );
 }
 
 export async function digest(file: string) {
@@ -58,11 +66,15 @@ export async function scratchApp(
       join(packageDirectory, "test/renderer-host.cjs"),
       join(desktop, "renderer-host.cjs"),
     );
-    if (scenario === "renderer-fixture") {
+    if (scenario === "renderer-fixture" || scenario === "auth-controlled") {
       const { build } = await import("vite");
       await build({
         configFile: join(packageDirectory, "vite.config.ts"),
-        root: join(packageDirectory, "test/fixtures/renderer"),
+        root: join(
+          packageDirectory,
+          "test/fixtures",
+          scenario === "auth-controlled" ? "auth" : "renderer",
+        ),
         plugins,
         build: { outDir: renderer },
       });

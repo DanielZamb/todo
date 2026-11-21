@@ -8,5 +8,5 @@
     "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.desktop.tsbuildinfo"
   },
   "include": ["desktop", "test"],
-  "exclude": ["test/fixtures/renderer"]
+  "exclude": ["test/fixtures/renderer", "test/fixtures/auth"]
 }
