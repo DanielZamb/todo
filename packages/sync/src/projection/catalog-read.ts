@@ -7,7 +7,8 @@ import {
   compareCatalogTasks,
   compareNames,
   dependencyOrder,
-  filterTaskCandidates,
+  filterCatalogCandidates,
+  filterCatalogGroups,
   searchTaskRows,
   TaskGraph,
   type TaskId,
@@ -63,7 +64,7 @@ export function selectCatalog(
           : sorted.map(({ id }) => id);
     return { graph, rows, ordered, sorted };
   });
-  const { catalog, candidates } = options.measure("projection", () => {
+  const { catalog, selection } = options.measure("projection", () => {
     const catalog = deriveCatalog({
       profile,
       projects,
@@ -71,39 +72,38 @@ export function selectCatalog(
       tasks: sorted,
       day,
     });
-    const member = new Set(
-      catalog.views[view].flatMap((group) => group.task_ids),
-    );
-    const candidates = filterTaskCandidates({
-      read: { graph, projects, tags },
-      clock: { day },
-      ...(filter === undefined ? {} : { filter }),
-      orderedTaskIds: ordered.filter((id) => member.has(id)),
-    });
-    return { catalog, candidates };
-  });
-  const matching =
-    text === undefined
-      ? candidates
-      : options.measure("search_evaluation", () =>
-          searchTaskRows(candidates, text, options.search),
-        );
-  return options.measure("projection", () => {
-    const matches = new Map<TaskId, CatalogTask>(
-      matching.map((task) => [task.id, task]),
-    );
     const groups: CatalogChanged["view"]["groups"] =
       view === "all" && (order === "topo" || order === "lightest")
         ? [
             {
               name: order === "topo" ? "Dependency order" : "Lightest first",
-              task_ids: matching.map(({ id }) => id),
+              task_ids: ordered,
             },
           ]
-        : catalog.views[view].map((group) => ({
-            name: group.name,
-            task_ids: group.task_ids.filter((id) => matches.has(id)),
-          }));
+        : catalog.views[view];
+    const selection = filterCatalogCandidates({
+      read: { graph, projects, tags },
+      clock: { day },
+      ...(filter === undefined ? {} : { filter }),
+      groups,
+      orderedTaskIds: ordered,
+    });
+    return { catalog, selection };
+  });
+  const matching =
+    text === undefined
+      ? selection.candidates
+      : options.measure("search_evaluation", () =>
+          searchTaskRows(selection.candidates, text, options.search),
+        );
+  return options.measure("projection", () => {
+    const matches = new Map<TaskId, CatalogTask>(
+      matching.map((task) => [task.id, task]),
+    );
+    const groups =
+      text === undefined
+        ? selection.groups
+        : filterCatalogGroups(selection.groups, new Set(matches.keys()));
     const tagNames = new Map(tags.map(({ id, name }) => [id, name]));
     const tagKey = (id: (typeof tags)[number]["id"]) => ({
       id,
