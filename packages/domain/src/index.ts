@@ -28,3 +28,22 @@ export {
   TimeZoneId,
   ZonedInstant,
 } from "./entities/time.ts";
+export { type CriticalPath, criticalPath } from "./graph/critical-path.ts";
+export {
+  type DependencyDecision,
+  DependencyEdge,
+  type DependencyIntent,
+  type DependencyRefusal,
+  type DependencyWarning,
+  type TaskStatusRefusal,
+} from "./graph/dependency.ts";
+export { dependencyOrder } from "./graph/dependency-order.ts";
+export {
+  dependencyState,
+  lightestNext,
+  type RemainingEnergy,
+  reachable,
+  remainingEnergy,
+} from "./graph/queries.ts";
+export { checkTaskStatusChange } from "./graph/status.ts";
+export { TaskGraph } from "./graph/task-graph.ts";
