@@ -11,6 +11,8 @@ const inputLimits = {
   path: 4_096,
   url: 8_192,
   searchText: 200,
+  rrule: 1_000,
+  exdates: 1_000,
   passphrase: 1_024,
   tagsPerTask: 100,
   attachmentsPerTask: 100,

@@ -1,7 +1,11 @@
 export {
+  CreateSeries,
   DependencyEdge,
+  EditSeries,
   QuickAddDraft,
   QuickAddInput,
+  SetRecurrence,
+  SkipOccurrence,
   Task,
   Version,
 } from "@todo/domain";

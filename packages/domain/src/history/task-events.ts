@@ -1,9 +1,9 @@
 import { Schema } from "effect";
-import { ProfileId, SeriesId, TaskId, Version } from "../entities/ids.ts";
+import { ProfileId, TaskId, Version } from "../entities/ids.ts";
 import { Project } from "../entities/project.ts";
+import { Series } from "../entities/series.ts";
 import { Tag } from "../entities/tag.ts";
-import { TaskDetails } from "../entities/task.ts";
-import { Instant, TaskTime } from "../entities/time.ts";
+import { Instant } from "../entities/time.ts";
 import { DependencyChanges } from "./dependencies.ts";
 import { Sequence } from "./sequence.ts";
 import {
@@ -11,23 +11,7 @@ import {
   HistoricalTask as Task,
 } from "./task-snapshot.ts";
 
-const Recurrence = Schema.Struct({
-  dtstart: TaskTime,
-  rrule: Schema.NonEmptyString,
-  exdate: Schema.Array(TaskTime),
-});
-export const Series = Schema.Struct({
-  id: SeriesId,
-  profile_id: ProfileId,
-  entity_version: Schema.Literal(1),
-  row_version: Version,
-  recurrence: Recurrence,
-  task: TaskDetails,
-  created_at: Instant,
-  updated_at: Instant,
-  deleted_at: Schema.NullOr(Instant),
-});
-export type Series = typeof Series.Type;
+export { Series };
 
 export const eventFields = {
   entity_version: Schema.Literal(1),

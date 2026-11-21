@@ -1,15 +1,25 @@
 export { createTask } from "./commands/create-task.ts";
 export { deleteTask } from "./commands/delete-task.ts";
 export { editTask } from "./commands/edit-task.ts";
+export {
+  createSeries,
+  editSeries,
+  setRecurrence,
+  skipOccurrence,
+} from "./commands/series.ts";
 export type {
+  CreateSeriesCommand,
   CreateTaskCommand,
   CreateTaskInput,
   DeleteDependencyRefusal,
   DeleteReport,
   DeleteTaskCommand,
   DeleteTaskInput,
+  EditSeriesCommand,
   EditTaskCommand,
   EditTaskInput,
+  SetRecurrenceCommand,
+  SkipOccurrenceCommand,
   TaskAppend,
   TaskInputRefusal,
   TaskMutationWitness,
@@ -33,6 +43,7 @@ export {
 } from "./entities/ids.ts";
 export { Profile } from "./entities/profile.ts";
 export { Project } from "./entities/project.ts";
+export { Recurrence, Series } from "./entities/series.ts";
 export { Tag } from "./entities/tag.ts";
 export {
   Occurrence,
@@ -92,6 +103,12 @@ export {
 } from "./queries/show-task.ts";
 export { type TaskHistoryRead, taskHistory } from "./queries/task-history.ts";
 export { parseQuickAdd, QuickAddDraft, QuickAddInput } from "./quick-add.ts";
+export {
+  nextOccurrenceTime,
+  occurrenceCursor,
+  occurrenceFields,
+  rebaseTaskDetails,
+} from "./rules/recurrence.ts";
 export { AttachmentInput } from "./task-input/attachment.ts";
 export {
   DescriptionInput,
@@ -107,6 +124,14 @@ export {
   TaskTimeInput,
   TitleInput,
 } from "./task-input/limits.ts";
+export {
+  CreateSeries,
+  EditSeries,
+  RecurrenceEditInput,
+  RecurrenceInput,
+  SetRecurrence,
+  SkipOccurrence,
+} from "./task-input/series.ts";
 export {
   tagKey,
   tagNameMatches,

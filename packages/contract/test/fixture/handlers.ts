@@ -191,6 +191,36 @@ export const fixtureHandlers = (fingerprint: string = CONTRACT_ID) =>
             }),
           ),
         )
+        .handle("createSeries", ({ params, payload }) =>
+          withProfile(
+            params.profile,
+            Effect.succeed({ ...newTask, title: payload.task.title }),
+          ),
+        )
+        .handle("editSeries", ({ params, payload }) =>
+          withProfile(
+            params.profile,
+            Effect.succeed({
+              ...task,
+              title: payload.changes.title ?? task.title,
+            }),
+          ),
+        )
+        .handle("setRecurrence", ({ params, payload }) =>
+          withProfile(
+            params.profile,
+            Effect.succeed({
+              ...task,
+              title: payload.changes.title ?? task.title,
+            }),
+          ),
+        )
+        .handle("skipOccurrence", ({ params }) =>
+          withProfile(
+            params.profile,
+            Effect.succeed({ ...task, status: "cancelled" as const }),
+          ),
+        )
         .handle("transition", ({ params, payload }) =>
           withProfile(
             params.profile,

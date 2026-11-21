@@ -8,7 +8,12 @@ const failures: Array<string> = [];
 const fail = (rule: Rule, detail: string) =>
   failures.push(`${rule.id} ${rule.text}: ${detail}`);
 
-const PURE_DEPENDENCIES = new Set(["effect"]);
+// ADR-0001: RRULE and Temporal evaluate calendar values without I/O.
+const PURE_DEPENDENCIES = new Set([
+  "effect",
+  "rrule-temporal",
+  "temporal-polyfill",
+]);
 const STORE_IMPORTERS = new Set(["apps/server", "packages/sync"]);
 // ADR-0009: the profiler's server-side recorder keeps its own SQLite file.
 const PROFILER_RECORDER = "packages/profiler/src/recorder/";
