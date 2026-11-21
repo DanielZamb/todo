@@ -26,3 +26,10 @@ Each entry: date, what was being done, what happened (command and exit code or t
 ## 2026-11-21, assigning the first platform Tasks
 
 The platform list and its `--ready` variant both exited 0. To send the worker briefs, L2 used `jq` in the shell to select each Task's external id, full id, title and row Version from `.tasks[]`. Candidate 15's `list` help declares filters and output formats but offers no field selection. The `--fields` option proposed in entry 6 would let a coordinator obtain these columns directly.
+
+SURFACES used the same field projection with `jq` on its `todo list --tag surfaces` and `--ready` results in Profile `rewrite`. Both commands exited 0.
+
+## 2026-11-21, M1-2 scratch credential isolation
+
+13. **Intentional negative case.** Candidate 15 `todo whoami --format json` in the second scratch HOME, before login, returned exit 3 while the first scratch HOME already had a Session. This is the documented refusal and needs no product fix. The initial smoke assertion guessed the JSON nesting incorrectly. The reruns, including the sandboxed HTTP smoke, confirmed the top-level `code: auth_required`.
+L2 reproduced the same exit 3 and top-level `auth_required` during the independent source-build smoke.
