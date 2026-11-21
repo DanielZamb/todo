@@ -26,6 +26,10 @@ const clientsUseClientCore: Rule = {
   id: "ADR-0017",
   text: "clients never import @todo/store, @todo/sync, the profiler recorder or bun:sqlite",
 };
+const serverTestsUseClientCore: Rule = {
+  id: "ADR-0017",
+  text: "apps/server may import @todo/client-core only in apps/server/test",
+};
 const harnessIsDetached: Rule = {
   id: "ADR-0010",
   text: "harness imports no app code",
@@ -110,6 +114,16 @@ for (const ws of workspaces) {
       )
         fail(domainIsPure, `${where} imports ${spec}`);
     }
+  }
+}
+
+const serverRoot = join(root, "apps", "server");
+const serverTests = join(serverRoot, "test") + sep;
+for (const file of sourceFiles(serverRoot)) {
+  if (file.startsWith(serverTests)) continue;
+  for (const spec of importsOf(file)) {
+    if (spec === "@todo/client-core" || spec.startsWith("@todo/client-core/"))
+      fail(serverTestsUseClientCore, `${relative(root, file)} imports ${spec}`);
   }
 }
 
