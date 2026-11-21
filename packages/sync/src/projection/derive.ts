@@ -1,5 +1,6 @@
 import type { Bootstrap, ViewClock } from "@todo/contract";
 import {
+  compareCatalogTasks,
   type DependencyEdge,
   dependencyOrder,
   type Profile,
@@ -9,7 +10,6 @@ import {
   TaskGraph,
 } from "@todo/domain";
 import { deriveCatalog } from "./catalog.ts";
-import { compareCatalogTasks } from "./catalog-order.ts";
 import { deriveGraphRows } from "./graph-rows.ts";
 
 export type ProfileFacts = {
