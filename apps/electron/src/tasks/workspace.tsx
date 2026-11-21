@@ -1,26 +1,65 @@
 import { Button } from "@ui-sdk/react/button";
-import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { type DesktopBridge, wideWindowWidth } from "../../desktop/bridge.ts";
 import type { DesktopSession } from "../App.tsx";
 import { TaskSearch } from "../search/task-search.tsx";
 import { Icon } from "../shell/icons.tsx";
-import {
-  inputKind,
-  type ShellInteraction,
-  type ShellProfiler,
-} from "../shell/interaction.ts";
+import { inputKind, type ShellProfiler } from "../shell/interaction.ts";
 import { Shell } from "../shell/shell.tsx";
 import { AddTask } from "./add-task.tsx";
 import type { Task } from "./commands.ts";
+import { HistoryEntry, HistoryView } from "./history-view.tsx";
 import { useTaskReceipt } from "./receipt.ts";
 import { type EditorDraft, TaskEditor } from "./task-editor.tsx";
 import { TaskList } from "./task-list.tsx";
 import { taskInteraction } from "./task-write.ts";
+import { useTaskHistory } from "./use-task-history.ts";
 
 type ProfileView = Extract<
   ReturnType<DesktopSession["getView"]>,
   { kind: "profile" }
 >;
+
+const compactQuery = `(width < ${wideWindowWidth}px)`;
+const compactNow = () => matchMedia(compactQuery).matches;
+
+function subscribeToLayout(listener: () => void) {
+  const media = matchMedia(compactQuery);
+  media.addEventListener("change", listener);
+  return () => media.removeEventListener("change", listener);
+}
+
+type TaskOpener = {
+  id: Task["id"];
+  button: HTMLElement;
+  group: string | null | undefined;
+};
+
+function enabled(element: HTMLElement | undefined) {
+  return (
+    element?.isConnected && !element.matches(':disabled,[aria-disabled="true"]')
+  );
+}
+
+function findTaskOpener(surface: HTMLElement | null, opener: TaskOpener) {
+  if (enabled(opener.button)) return opener.button;
+  if (!surface) return;
+  let first: HTMLElement | undefined;
+  for (const row of surface.querySelectorAll(".task-row")) {
+    if (
+      !row.getClientRects().length ||
+      row.querySelector(".task-id-copy")?.getAttribute("aria-label") !==
+        `Copy Task id ${opener.id}`
+    )
+      continue;
+    const button = row.querySelector<HTMLElement>(".task-open");
+    if (!button || !enabled(button)) continue;
+    if (row.closest(".task-group")?.getAttribute("aria-label") === opener.group)
+      return button;
+    first ??= button;
+  }
+  return first;
+}
 
 export function TaskWorkspace({
   bridge,
@@ -41,34 +80,25 @@ export function TaskWorkspace({
   );
   const [deleted, setDeleted] = useState(false);
   const addButton = useRef<HTMLButtonElement>(null);
-  const history = useRef<{
-    task: Task["id"];
-    life: AbortController;
-    observation?: ShellInteraction;
-  }>(null);
-  const returnTo = useRef<HTMLElement | null>(null);
+  const returnTo = useRef<TaskOpener | null>(null);
   const focusBack = useRef(false);
   const { receipt, surface } = useTaskReceipt<HTMLDivElement>();
   const task = selected && snapshot.tasks.get(selected);
-  const historyTask =
-    task?.id ?? (selected ? undefined : state.recovery?.recovery.task);
-  const historyState =
-    !state.signingOut && state.history?.task === historyTask
-      ? state.history
-      : undefined;
+  const recoveryTask = state.recovery?.recovery.task;
+  const historyTask = selected ? task?.id : recoveryTask;
+  const history = useTaskHistory({
+    session,
+    profiler,
+    state,
+    target: historyTask,
+  });
+  const compact = useSyncExternalStore(subscribeToLayout, compactNow);
   const pending = new Set(state.pending.map(({ task }) => task));
   const canWrite = state.canWrite && !state.reconnecting && !state.signingOut;
   const keyboard = (event: Event | undefined, compact: boolean) => ({
     input: inputKind(event),
     compact,
   });
-  const compactNow = () => matchMedia(`(width < ${wideWindowWidth}px)`).matches;
-  const cancelHistory = useCallback(() => {
-    const active = history.current;
-    history.current = null;
-    active?.observation?.end("superseded");
-    active?.life.abort();
-  }, []);
 
   useLayoutEffect(() => {
     if (selected && !task) {
@@ -78,62 +108,14 @@ export function TaskWorkspace({
     }
     if (!selected && !quickOpen && focusBack.current) {
       focusBack.current = false;
-      const trigger = returnTo.current;
-      (trigger?.isConnected && !trigger.matches(":disabled")
-        ? trigger
-        : addButton.current
+      const opener = returnTo.current;
+      returnTo.current = null;
+      (
+        (opener && findTaskOpener(surface.current, opener)) ??
+        addButton.current
       )?.focus();
     }
-  }, [selected, task, quickOpen]);
-
-  useLayoutEffect(() => {
-    const active = history.current;
-    if (active && (state.signingOut || active.task !== historyTask))
-      cancelHistory();
-    if (state.history && !historyState)
-      session.clearHistory(state.history.task);
-    if (
-      !active ||
-      active.task !== historyState?.task ||
-      historyState.kind === "loading"
-    )
-      return;
-    history.current = null;
-    if (active.observation) {
-      surface.current?.getBoundingClientRect();
-      const outcome = historyState.kind === "loaded" ? "completed" : "failed";
-      active.observation.resultCommitted({
-        correct: true,
-        render_stage: "layout_complete",
-        outcome,
-      });
-      active.observation.end(outcome);
-    }
-  }, [
-    cancelHistory,
-    historyState,
-    historyTask,
-    session,
-    state.history,
-    state.signingOut,
-    surface,
-  ]);
-  useLayoutEffect(() => cancelHistory, [cancelHistory]);
-
-  function openHistory(event: Event, id: Task["id"]) {
-    if (history.current) return;
-    const life = new AbortController();
-    const observation = taskInteraction(
-      profiler,
-      { inventory_id: "I15", subtype: "openHistory" },
-      event,
-    );
-    history.current = { task: id, life, observation };
-    void session.openHistory(id, {
-      ...observation?.request(life.signal),
-      signal: life.signal,
-    });
-  }
+  }, [selected, task, quickOpen, surface]);
 
   function dismiss(event: Event | undefined) {
     const observation = taskInteraction(
@@ -151,9 +133,7 @@ export function TaskWorkspace({
   }
 
   function closeEditor(draft?: EditorDraft) {
-    cancelHistory();
     if (selected) {
-      session.clearHistory(selected);
       if (draft || parked.has(selected)) {
         setParked((previous) => {
           const next = new Map(previous);
@@ -196,7 +176,11 @@ export function TaskWorkspace({
     );
     if (observation)
       receipt.current = { interaction: observation, outcome: "completed" };
-    returnTo.current = trigger;
+    returnTo.current = {
+      id: task.id,
+      button: trigger,
+      group: trigger.closest(".task-group")?.getAttribute("aria-label"),
+    };
     setDeleted(false);
     setSelected(task.id);
   }
@@ -213,31 +197,11 @@ export function TaskWorkspace({
       )}
       {state.recovery && <p role="status">{state.recovery.reason}</p>}
       {historyTask && (
-        <Button
-          className="shell-control task-history"
-          disabled={!canWrite}
-          onClick={(event) => openHistory(event.nativeEvent, historyTask)}
-        >
-          Open History
-        </Button>
-      )}
-      {historyState?.kind === "loading" && (
-        <p role="status">Loading History…</p>
-      )}
-      {historyState?.kind === "failed" && (
-        <p role="alert">Could not load History.</p>
-      )}
-      {historyState?.kind === "loaded" && (
-        <section aria-label="History" className="task-history-result">
-          <ul>
-            {historyState.entries.map(({ seq, event, outcome }) => (
-              <li key={seq}>
-                {seq} · {event.kind} · {outcome}
-              </li>
-            ))}
-          </ul>
-          {historyState.entries.length === 0 && <p>No History entries.</p>}
-        </section>
+        <HistoryEntry
+          disabled={!history.allowed}
+          drill={compact && Boolean(selected)}
+          open={history.open}
+        />
       )}
     </div>
   );
@@ -280,82 +244,99 @@ export function TaskWorkspace({
 
   return (
     <div ref={surface}>
-      <Shell
-        focusOnMount
-        setCompact={bridge.setCompact}
-        profiler={profiler}
-        counts={snapshot.catalog.counts}
-        profile={{
-          id: snapshot.profile_id,
-          name,
-          profiles: profiles.map(({ id, name }) => ({
-            id,
-            name:
-              profiles.filter((profile) => profile.name === name).length > 1
-                ? `${name} (${id})`
-                : name,
-            select: (event) =>
-              session.choose(id, keyboard(event, compactNow())),
-          })),
-          actions: [],
-          signOut: {
-            id: "session-sign-out",
-            name: state.signOutError ? "Retry sign-out" : "Sign out",
-            disabled: state.signingOut,
-            select: (event) => {
-              void session.signOut(keyboard(event, compactNow()));
+      <div hidden={Boolean(history.history)}>
+        <Shell
+          focusOnMount
+          setCompact={bridge.setCompact}
+          profiler={profiler}
+          counts={snapshot.catalog.counts}
+          profile={{
+            id: snapshot.profile_id,
+            name,
+            profiles: profiles.map(({ id, name }) => ({
+              id,
+              name:
+                profiles.filter((profile) => profile.name === name).length > 1
+                  ? `${name} (${id})`
+                  : name,
+              select: (event) =>
+                session.choose(id, keyboard(event, compactNow())),
+            })),
+            actions: [],
+            signOut: {
+              id: "session-sign-out",
+              name: state.signOutError ? "Retry sign-out" : "Sign out",
+              disabled: state.signingOut,
+              select: (event) => {
+                void session.signOut(keyboard(event, compactNow()));
+              },
             },
-          },
-        }}
-        detail={panel}
-        queryViewResult
-        planning={(view, compact, observation) => ({
-          actions: (
-            <>
-              <Button
-                className="shell-control"
-                disabled={state.reconnecting || state.signingOut}
-                onClick={(event) =>
-                  session.reconnect(keyboard(event.nativeEvent, compact))
-                }
-              >
-                Reconnect
-              </Button>
-              {quickAddButton(compact)}
-            </>
-          ),
-          status: !panel && connection,
-          list: (
-            <TaskSearch
-              snapshot={snapshot}
-              queryTasks={session.queryTasks}
-              view={view}
-              compact={compact}
-              profiler={profiler}
-              viewInteraction={observation}
-              renderResults={(result) => (
-                <TaskList
-                  result={result}
-                  bridge={bridge}
-                  profiler={profiler}
-                  selected={selected}
-                  pending={pending}
-                  open={open}
-                />
-              )}
-            />
-          ),
-        })}
-      />
-      <AddTask
-        profile={snapshot.profile_id}
-        profileName={name}
-        pending={pending.has(undefined)}
-        open={quickOpen}
-        onAdded={() => setQuickOpen(false)}
-        returnFocus={() => addButton.current}
-        {...host}
-      />
+          }}
+          detail={panel}
+          queryViewResult
+          planning={(view, compact, observation) => ({
+            actions: (
+              <>
+                <Button
+                  className="shell-control"
+                  disabled={state.reconnecting || state.signingOut}
+                  onClick={(event) =>
+                    session.reconnect(keyboard(event.nativeEvent, compact))
+                  }
+                >
+                  Reconnect
+                </Button>
+                {quickAddButton(compact)}
+              </>
+            ),
+            status: !panel && connection,
+            list: (
+              <TaskSearch
+                snapshot={snapshot}
+                queryTasks={session.queryTasks}
+                view={view}
+                compact={compact}
+                profiler={profiler}
+                viewInteraction={observation}
+                renderResults={(result) => (
+                  <TaskList
+                    result={result}
+                    bridge={bridge}
+                    profiler={profiler}
+                    selected={selected}
+                    pending={pending}
+                    open={open}
+                  />
+                )}
+              />
+            ),
+          })}
+        />
+        <AddTask
+          profile={snapshot.profile_id}
+          profileName={name}
+          pending={pending.has(undefined)}
+          open={quickOpen}
+          onAdded={() => setQuickOpen(false)}
+          returnFocus={() => addButton.current}
+          {...host}
+        />
+      </div>
+      {history.history && (
+        <HistoryView
+          history={history.history}
+          task={task || snapshot.tasks.get(history.history.task)}
+          compact={compact}
+          intoEditor={Boolean(task)}
+          result={history.result}
+          recovery={
+            historyTask === recoveryTask ? state.recovery?.reason : undefined
+          }
+          back={history.back}
+          copyText={bridge.copyText}
+          profiler={profiler}
+        />
+      )}
     </div>
   );
 }

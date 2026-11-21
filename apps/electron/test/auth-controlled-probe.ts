@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { ChromiumCommands } from "../../../harness/src/electron/chromium.ts";
 import { authWindow, object } from "./auth-window.ts";
+import { probeControlledHistory } from "./history-controlled-probe.ts";
 
 export async function probeControlledAuth({
   send,
@@ -144,13 +145,21 @@ export async function probeControlledAuth({
     recovery: "No History entries.",
   });
 
+  await win.click("button", "Back to Tasks");
+  await probeControlledHistory({
+    win,
+    peer: (path) => peer(path, replacement),
+    census,
+    report,
+  });
+
   await peer("hold-history", replacement);
   await win.click("button", "Open History");
-  await census("heldHistory", 1);
-  await win.click("button", "Profile: Shared");
-  await win.click("menuitem", "Sign out");
+  await census("heldHistory", 2);
+  await win.find("StaticText", "Loading History…");
+  await win.click("button", "Sign out from fixture");
   await win.find("textbox", "Passphrase");
-  await census("heldHistoryClosed", 1);
+  await census("heldHistoryClosed", 2);
   await peer("history-release", replacement);
   assert.ok(
     !(await win.elements()).some(

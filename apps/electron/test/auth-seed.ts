@@ -17,10 +17,10 @@ const details = process.argv[2] === "task-details-stock";
 const expected = details
   ? {
       contract:
-        "edbf719f8050371cac6ea2a1cebd7dcf249921192384651862603fda0b400e50",
+        "89b67d45a36c66d241270dd6086e76073ac2c6f08971dc99b7040c54dfff92ce",
       document:
-        "72a5f3bdf8be31d073af3b0831701c555edf6926d41771f06a67f3bd614cb50a",
-      operations: 20,
+        "a0f07a4959f1b2d9a68d0a3e58db16de395191b8ebe5f3d8df337b0797f3e005",
+      operations: 24,
     }
   : {
       contract:
