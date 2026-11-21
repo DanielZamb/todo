@@ -1,6 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { inputLimits, ProfileId } from "@todo/domain";
 import { Schema } from "effect";
+import {
+  type PublicPosition,
+  readPublicPosition,
+} from "../sqlite/generation.ts";
 import { type Store, withWriter } from "../sqlite/store.ts";
 import { authChanged, authRejected } from "./audit.ts";
 import { instant } from "./model.ts";
@@ -13,7 +17,10 @@ export interface InitializeInput {
 }
 
 export type InitializeResult =
-  | { readonly kind: "initialized" }
+  | {
+      readonly kind: "initialized";
+      readonly operation_position?: PublicPosition;
+    }
   | {
       readonly kind: "refused";
       readonly code: "invalid_passphrase" | "owner_exists";
@@ -31,6 +38,7 @@ export async function initializeOwnerAndProfile(
   { profile, passphrase }: InitializeInput,
   now: () => number = Date.now,
 ): Promise<InitializeResult> {
+  let initialized: InitializeResult = { kind: "initialized" };
   if (passphrase !== undefined) {
     const attempt = () =>
       ({
@@ -56,21 +64,22 @@ export async function initializeOwnerAndProfile(
       memoryCost: 65536,
       timeCost: 3,
     });
-    const exists = withWriter(store, (writer) => {
+    const position = withWriter(store, (writer) => {
       const record = attempt();
       if (ownerHash(writer) !== null) {
         authRejected(writer, record, "owner_exists");
-        return true;
+        return null;
       }
       writer.run("INSERT INTO owner VALUES (1, ?)", hash);
-      authChanged(writer, { ...record, actor: "owner" });
-      return false;
+      const seq = authChanged(writer, { ...record, actor: "owner" });
+      return readPublicPosition(writer, seq);
     });
-    if (exists) return { kind: "refused", code: "owner_exists" };
+    if (position === null) return { kind: "refused", code: "owner_exists" };
+    initialized = { kind: "initialized", operation_position: position };
   }
 
   return withWriter(store, (writer): InitializeResult => {
-    if (hasLiveProfile(writer, profile)) return { kind: "initialized" };
+    if (hasLiveProfile(writer, profile)) return initialized;
     if (profile.length === 0 || profile.length > inputLimits.name)
       return {
         kind: "refused",
@@ -86,6 +95,6 @@ export async function initializeOwnerAndProfile(
       time,
       time,
     );
-    return { kind: "initialized" };
+    return initialized;
   });
 }

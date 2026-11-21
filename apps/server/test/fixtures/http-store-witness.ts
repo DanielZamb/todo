@@ -132,7 +132,10 @@ async function rejectionCases(store: Store) {
       { profile, passphrase: secret },
       () => time,
     ),
-    { kind: "initialized" },
+    {
+      kind: "initialized",
+      operation_position: { generation: "initial", seq: 1 },
+    },
   );
   const authority = createAuthority(store, { now: () => time });
   const signed = await authority.signIn(secret);

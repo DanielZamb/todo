@@ -248,3 +248,31 @@ endpoint discovery, the full public server and the 13-operation acceptance
 run. Logic passes. Capture and hands-on use remain open.
 
 Review recorded 2026-11-21 07:30:20 -0500.
+
+## Owner setup position
+
+The local `initialized` reply can now carry `operation_position`. The
+owner setup Writer reads the public Generation in the same transaction
+that appended `AuthChanged`, using the sequence returned by that insert.
+The reply is sent after the separate Profile transaction succeeds.
+Profile-only initialization and all refusals omit the field, including
+an overlong Profile name after the owner has already been created.
+
+A public client made ten calls to the compiled server over three private
+Unix sockets. First setup returned `{generation:"initial",seq:1}`. After
+a short-passphrase rejection it returned `{generation:"initial",seq:2}`.
+The fixture read the rejected and committed History rows at 1 and 2.
+Fresh, existing and new Profile-only calls returned just `kind`. The client
+mapped the long name to exit 2 and the exact 200-character message, and a
+subsequent setup to `auth_required` with exit 3. A separate fixture
+preserved the restored public Generation. The CLI owns its `generated_at`
+clock and JSON presentation.
+
+The previous server failed the first-setup literal. Removing the reply
+field failed the same assertion, and substituting sequence 1 failed the
+post-refusal literal. Both compiled mutants exited 1 at the tests. The
+restored codec test, packaged authority, HTTP, lifetime, Store, Trace and
+feed suites and the locked check passed. Evidence includes
+`init-public-client.log`, `init-position-authority-green.log` and the
+two `init-*-mutant-assert.log` files under `.scratch/l2/`. The HTTP
+document and contract major are unchanged.
