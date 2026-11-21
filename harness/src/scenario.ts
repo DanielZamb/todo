@@ -18,6 +18,7 @@ const InputBinding = Schema.Struct({
   inputPath: JsonPointer,
   ...bindingSource,
   versionRow: Schema.optionalKey(Schema.NonEmptyString),
+  format: Schema.optionalKey(Schema.Literal("decimal")),
 });
 const ExpectedBinding = Schema.Struct({
   valuePath: JsonPointer,
@@ -35,7 +36,15 @@ const ByteExpectation = Schema.Struct({
   path: JsonPointer,
   bytes: Schema.Array(Schema.Union([Schema.String, BindingSource])),
 });
-const Expectation = Schema.Union([JsonExpectation, ByteExpectation]);
+const ArrayLengthExpectation = Schema.Struct({
+  path: JsonPointer,
+  arrayLength: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
+});
+const Expectation = Schema.Union([
+  JsonExpectation,
+  ByteExpectation,
+  ArrayLengthExpectation,
+]);
 const LiteralObservation = Schema.Union([
   Schema.Struct({ kind: Schema.Literal("missing") }),
   Schema.Struct({ kind: Schema.Literal("value"), value: Schema.Json }),
@@ -135,7 +144,7 @@ export function decodeScenario(document: unknown): Scenario {
                 `Step "${step.id}" binds to "${part.step}", which must be an earlier step`,
               );
           }
-        } else {
+        } else if ("value" in expectation) {
           validateSlots(
             step.id,
             earlier,

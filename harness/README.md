@@ -11,7 +11,7 @@ A Scenario is a JSON file. Its `id` identifies it in the Ledger. Keep that id st
 | `steps[].id` | Step id used in results, normalization entries, and bindings. |
 | `steps[].surface` | `http`, `cli`, `sse`, or `electron`. |
 | `steps[].input` | JSON value passed to the registered Driver for the surface. The Driver owns the input contract. |
-| `steps[].expect` | Exact checks on the observation. Each check has a `path`, a JSON `value`, and optional `bindings` that fill null slots in that value. Use `[]` to collect an observation without a check. |
+| `steps[].expect` | Exact checks on the observation. Each check has a `path`, a JSON `value`, and optional `bindings` that fill null slots in that value. For an array, `{ "path": "/body/tasks", "arrayLength": 1 }` checks its exact size while leaving individual entries available for other assertions. Use `[]` to collect an observation without a check. |
 | `steps[].bindings` | Optional array of earlier observations to use as this step's input values. |
 | `steps[].capture` | Optional array of generated scalar pointers. Each capture must feed a later binding in the same run. |
 | `normalize` | Array of registered normalization entries. Each entry names a `step` and one exact `path` in its observation. |
@@ -212,6 +212,8 @@ A `request` accepts a concrete `path` or an array of unencoded `segments`. Each 
   ]
 }
 ```
+
+A conditional Catalog query can bind its `/query/known_seq` with `format: "decimal"` to an earlier Catalog response at `/body/position/seq`. The sequence must be a nonnegative safe integer. The HTTP driver receives its decimal string.
 
 Use `headers` for literal headers and `body` for raw text. The `bearer` slot supplies the Authorization header, so choose one form. Choose either `body` or `json`. The `json` form also sets `application/json` when no Content-Type was supplied. The runner keeps observations for bindings. Record only selected fields when a Scenario includes sign-in.
 

@@ -52,6 +52,22 @@ export function taskBindings(scenario: Scenario, role: BuildRole | undefined) {
       }
     }
     for (const binding of step.bindings ?? []) {
+      if (binding.format === "decimal") {
+        const source = steps.get(binding.step);
+        const catalog = ["profiles", null, "catalog"] as const;
+        if (
+          !source ||
+          binding.path !== "/body/position/seq" ||
+          binding.inputPath !== "/query/known_seq" ||
+          !matchesHttpOperation(source, "GET", catalog) ||
+          !matchesHttpOperation(step, "GET", catalog)
+        ) {
+          invalid(
+            step.id,
+            "decimal binding requires a Catalog position sequence and a Catalog known_seq query",
+          );
+        }
+      }
       if (binding.versionRow === undefined) continue;
       if (!role) invalid(step.id, "a Version-row binding requires a buildRole");
       const source = steps.get(binding.step);
