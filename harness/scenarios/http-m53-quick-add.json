@@ -1,0 +1,418 @@
+{
+  "id": "http-m53-quick-add",
+  "normalize": [],
+  "steps": [
+    {
+      "id": "list-before",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "GET",
+        "path": "/profiles/default/tasks",
+        "bearer": "m53-reader"
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body",
+          "value": []
+        }
+      ]
+    },
+    {
+      "id": "parse-draft",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "POST",
+        "path": "/profiles/default/quick-add/parse",
+        "bearer": "m53-reader",
+        "json": {
+          "text": "Ship tomorrow scheduled:fri 10am p1 #Launch #launch @Client",
+          "now": "2026-10-27T02:00:00Z",
+          "time_zone": "America/Bogota"
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body",
+          "value": {
+            "title": "Ship",
+            "due_at": {
+              "kind": "date",
+              "date": "2026-10-27"
+            },
+            "scheduled_at": {
+              "kind": "instant",
+              "utc": "2026-10-30T15:00:00Z",
+              "time_zone": "America/Bogota"
+            },
+            "priority": "P1",
+            "tags": ["launch"],
+            "project": "Client"
+          }
+        }
+      ]
+    },
+    {
+      "id": "metadata-only",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "POST",
+        "path": "/profiles/default/quick-add/parse",
+        "bearer": "m53-reader",
+        "json": {
+          "text": "tomorrow",
+          "now": "2026-10-27T02:00:00Z",
+          "time_zone": "America/Bogota"
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 422
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body",
+          "value": {
+            "_tag": "InvalidTask",
+            "exit_code": 2,
+            "exit_meaning": "validation or usage",
+            "message": "Add a title. Dates, p1-p4, #tags and @project are not part of it."
+          }
+        }
+      ]
+    },
+    {
+      "id": "empty-input",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "POST",
+        "path": "/profiles/default/quick-add/parse",
+        "bearer": "m53-reader",
+        "json": {
+          "text": "",
+          "now": "2026-10-27T02:00:00Z",
+          "time_zone": "America/Bogota"
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 400
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body",
+          "value": {
+            "_tag": "BadRequest",
+            "message": "Invalid request payload; check the endpoint schema and retry.",
+            "exit_code": 2,
+            "exit_meaning": "validation or usage"
+          }
+        }
+      ]
+    },
+    {
+      "id": "whitespace-only",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "POST",
+        "path": "/profiles/default/quick-add/parse",
+        "bearer": "m53-reader",
+        "json": {
+          "text": "   ",
+          "now": "2026-10-27T02:00:00Z",
+          "time_zone": "America/Bogota"
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 422
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body",
+          "value": {
+            "_tag": "InvalidTask",
+            "exit_code": 2,
+            "exit_meaning": "validation or usage",
+            "message": "Add a title. Dates, p1-p4, #tags and @project are not part of it."
+          }
+        }
+      ]
+    },
+    {
+      "id": "list-after",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "GET",
+        "path": "/profiles/default/tasks",
+        "bearer": "m53-reader"
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body",
+          "value": []
+        }
+      ]
+    },
+    {
+      "id": "foreign-scope",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "POST",
+        "path": "/profiles/foreign/quick-add/parse",
+        "bearer": "m53-reader",
+        "json": {
+          "text": "Ship tomorrow scheduled:fri 10am p1 #Launch #launch @Client",
+          "now": "2026-10-27T02:00:00Z",
+          "time_zone": "America/Bogota"
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 403
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body",
+          "value": {
+            "_tag": "Forbidden",
+            "message": "profile_scope",
+            "exit_code": 3,
+            "exit_meaning": "not found or auth missing"
+          }
+        }
+      ]
+    },
+    {
+      "id": "missing-bearer",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "POST",
+        "path": "/profiles/default/quick-add/parse",
+        "json": {
+          "text": "Ship tomorrow scheduled:fri 10am p1 #Launch #launch @Client",
+          "now": "2026-10-27T02:00:00Z",
+          "time_zone": "America/Bogota"
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 401
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body",
+          "value": {
+            "_tag": "Unauthorized",
+            "message": "invalid_credential",
+            "exit_code": 3,
+            "exit_meaning": "not found or auth missing"
+          }
+        }
+      ]
+    },
+    {
+      "id": "empty-without-bearer",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "POST",
+        "path": "/profiles/default/quick-add/parse",
+        "json": {
+          "text": "",
+          "now": "2026-10-27T02:00:00Z",
+          "time_zone": "America/Bogota"
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 400
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body",
+          "value": {
+            "_tag": "BadRequest",
+            "message": "Invalid request payload; check the endpoint schema and retry.",
+            "exit_code": 2,
+            "exit_meaning": "validation or usage"
+          }
+        }
+      ]
+    }
+  ],
+  "differences": [
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "list-before",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "parse-draft",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "metadata-only",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "empty-input",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "whitespace-only",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "list-after",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "foreign-scope",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "missing-bearer",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "empty-without-bearer",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    }
+  ]
+}
