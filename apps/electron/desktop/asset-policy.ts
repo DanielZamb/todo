@@ -1,0 +1,39 @@
+import { realpathSync } from "node:fs";
+import { isAbsolute, relative, sep } from "node:path";
+import { fileURLToPath } from "node:url";
+
+export function assetPolicy(entry: string, origin: () => string | undefined) {
+  const root = realpathSync(fileURLToPath(new URL(".", entry)));
+
+  function entryPage(raw: string) {
+    try {
+      const url = new URL(raw);
+      url.hash = "";
+      return url.href === entry;
+    } catch {
+      return false;
+    }
+  }
+
+  return {
+    entryPage,
+    allowRequest(raw: string, resource: string) {
+      if (resource === "mainFrame") return entryPage(raw);
+      if (resource === "subFrame" || resource === "webSocket") return false;
+      try {
+        const url = new URL(raw);
+        if (url.protocol === "http:") return url.origin === origin();
+        if (url.protocol !== "file:" || url.host !== "") return false;
+        const path = relative(root, realpathSync(fileURLToPath(url)));
+        return (
+          path !== "" &&
+          path !== ".." &&
+          !path.startsWith(`..${sep}`) &&
+          !isAbsolute(path)
+        );
+      } catch {
+        return false;
+      }
+    },
+  };
+}

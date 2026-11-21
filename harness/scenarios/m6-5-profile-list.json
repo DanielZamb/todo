@@ -1,0 +1,491 @@
+{
+  "id": "m6-5-profile-list",
+  "normalize": [],
+  "steps": [
+    {
+      "id": "owner-default",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "GET",
+        "path": "/profiles",
+        "bearer": "profile-list-owner"
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body",
+          "value": [
+            {
+              "id": "accent",
+              "name": "Álpha",
+              "created_at": "2024-02-03T04:05:06.000Z",
+              "updated_at": "2024-02-04T05:06:07.000Z",
+              "open_task_count": 0,
+              "inbox_task_count": 0,
+              "visible_task_count": 0
+            },
+            {
+              "id": "team-2a",
+              "name": "Team 2",
+              "created_at": "2024-02-03T04:05:06.000Z",
+              "updated_at": "2024-02-04T05:06:07.000Z",
+              "open_task_count": 3,
+              "inbox_task_count": 1,
+              "visible_task_count": 6
+            },
+            {
+              "id": "team-2b",
+              "name": "Team 2",
+              "created_at": "2024-02-03T04:05:06.000Z",
+              "updated_at": "2024-02-04T05:06:07.000Z",
+              "open_task_count": 1,
+              "inbox_task_count": 1,
+              "visible_task_count": 1
+            },
+            {
+              "id": "team-10",
+              "name": "Team 10",
+              "created_at": "2024-02-03T04:05:06.000Z",
+              "updated_at": "2024-02-04T05:06:07.000Z",
+              "open_task_count": 0,
+              "inbox_task_count": 0,
+              "visible_task_count": 0
+            },
+            {
+              "id": "zed",
+              "name": "Zed",
+              "created_at": "2024-02-03T04:05:06.000Z",
+              "updated_at": "2024-02-04T05:06:07.000Z",
+              "open_task_count": 0,
+              "inbox_task_count": 0,
+              "visible_task_count": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "unscoped-false",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "GET",
+        "path": "/profiles?include_projects=false",
+        "bearer": "profile-list-unscoped"
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body",
+          "value": [
+            {
+              "id": "accent",
+              "name": "Álpha",
+              "created_at": "2024-02-03T04:05:06.000Z",
+              "updated_at": "2024-02-04T05:06:07.000Z",
+              "open_task_count": 0,
+              "inbox_task_count": 0,
+              "visible_task_count": 0
+            },
+            {
+              "id": "team-2a",
+              "name": "Team 2",
+              "created_at": "2024-02-03T04:05:06.000Z",
+              "updated_at": "2024-02-04T05:06:07.000Z",
+              "open_task_count": 3,
+              "inbox_task_count": 1,
+              "visible_task_count": 6
+            },
+            {
+              "id": "team-2b",
+              "name": "Team 2",
+              "created_at": "2024-02-03T04:05:06.000Z",
+              "updated_at": "2024-02-04T05:06:07.000Z",
+              "open_task_count": 1,
+              "inbox_task_count": 1,
+              "visible_task_count": 1
+            },
+            {
+              "id": "team-10",
+              "name": "Team 10",
+              "created_at": "2024-02-03T04:05:06.000Z",
+              "updated_at": "2024-02-04T05:06:07.000Z",
+              "open_task_count": 0,
+              "inbox_task_count": 0,
+              "visible_task_count": 0
+            },
+            {
+              "id": "zed",
+              "name": "Zed",
+              "created_at": "2024-02-03T04:05:06.000Z",
+              "updated_at": "2024-02-04T05:06:07.000Z",
+              "open_task_count": 0,
+              "inbox_task_count": 0,
+              "visible_task_count": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "owner-directory",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "GET",
+        "path": "/profiles?include_projects=true",
+        "bearer": "profile-list-owner"
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body",
+          "value": [
+            {
+              "id": "team-10",
+              "name": "Team 10",
+              "created_at": "2024-02-03T04:05:06.000Z",
+              "updated_at": "2024-02-04T05:06:07.000Z",
+              "open_task_count": 0,
+              "inbox_task_count": 0,
+              "visible_task_count": 0,
+              "projects": []
+            },
+            {
+              "id": "team-2a",
+              "name": "Team 2",
+              "created_at": "2024-02-03T04:05:06.000Z",
+              "updated_at": "2024-02-04T05:06:07.000Z",
+              "open_task_count": 3,
+              "inbox_task_count": 1,
+              "visible_task_count": 6,
+              "projects": [
+                {
+                  "id": "a-team-10",
+                  "name": "Team 10"
+                },
+                {
+                  "id": "a-team-2",
+                  "name": "Team 2"
+                },
+                {
+                  "id": "a-zed",
+                  "name": "Zed"
+                },
+                {
+                  "id": "a-accent",
+                  "name": "Álpha"
+                }
+              ]
+            },
+            {
+              "id": "team-2b",
+              "name": "Team 2",
+              "created_at": "2024-02-03T04:05:06.000Z",
+              "updated_at": "2024-02-04T05:06:07.000Z",
+              "open_task_count": 1,
+              "inbox_task_count": 1,
+              "visible_task_count": 1,
+              "projects": [
+                {
+                  "id": "b-team-2",
+                  "name": "Team 2"
+                }
+              ]
+            },
+            {
+              "id": "zed",
+              "name": "Zed",
+              "created_at": "2024-02-03T04:05:06.000Z",
+              "updated_at": "2024-02-04T05:06:07.000Z",
+              "open_task_count": 0,
+              "inbox_task_count": 0,
+              "visible_task_count": 0,
+              "projects": []
+            },
+            {
+              "id": "accent",
+              "name": "Álpha",
+              "created_at": "2024-02-03T04:05:06.000Z",
+              "updated_at": "2024-02-04T05:06:07.000Z",
+              "open_task_count": 0,
+              "inbox_task_count": 0,
+              "visible_task_count": 0,
+              "projects": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "scoped-default",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "GET",
+        "path": "/profiles",
+        "bearer": "profile-list-scoped"
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body",
+          "value": [
+            {
+              "id": "team-2a",
+              "name": "Team 2",
+              "created_at": "2024-02-03T04:05:06.000Z",
+              "updated_at": "2024-02-04T05:06:07.000Z",
+              "open_task_count": 3,
+              "inbox_task_count": 1,
+              "visible_task_count": 6
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "scoped-directory",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "GET",
+        "path": "/profiles?include_projects=true",
+        "bearer": "profile-list-scoped"
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body",
+          "value": [
+            {
+              "id": "team-2a",
+              "name": "Team 2",
+              "created_at": "2024-02-03T04:05:06.000Z",
+              "updated_at": "2024-02-04T05:06:07.000Z",
+              "open_task_count": 3,
+              "inbox_task_count": 1,
+              "visible_task_count": 6,
+              "projects": [
+                {
+                  "id": "a-team-10",
+                  "name": "Team 10"
+                },
+                {
+                  "id": "a-team-2",
+                  "name": "Team 2"
+                },
+                {
+                  "id": "a-zed",
+                  "name": "Zed"
+                },
+                {
+                  "id": "a-accent",
+                  "name": "Álpha"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "scoped-write-directory",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "GET",
+        "path": "/profiles?include_projects=true",
+        "bearer": "profile-list-scoped-write"
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body",
+          "value": [
+            {
+              "id": "team-2b",
+              "name": "Team 2",
+              "created_at": "2024-02-03T04:05:06.000Z",
+              "updated_at": "2024-02-04T05:06:07.000Z",
+              "open_task_count": 1,
+              "inbox_task_count": 1,
+              "visible_task_count": 1,
+              "projects": [
+                {
+                  "id": "b-team-2",
+                  "name": "Team 2"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "deleted-scope-revoked",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "GET",
+        "path": "/profiles",
+        "bearer": "profile-list-revoked"
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 401
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body",
+          "value": {
+            "_tag": "Unauthorized",
+            "message": "revoked",
+            "exit_code": 3,
+            "exit_meaning": "not found or auth missing"
+          }
+        }
+      ]
+    }
+  ],
+  "differences": [
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "owner-default",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "unscoped-false",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "owner-directory",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "scoped-default",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "scoped-directory",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "scoped-write-directory",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "deleted-scope-revoked",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    }
+  ]
+}

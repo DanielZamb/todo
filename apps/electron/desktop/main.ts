@@ -1,0 +1,171 @@
+import { createHash } from "node:crypto";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { isAbsolute, join, resolve } from "node:path";
+import { createInterface } from "node:readline";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { app, BrowserWindow, clipboard, Menu, safeStorage } from "electron";
+import { assetPolicy } from "./asset-policy.ts";
+import { encryptedCredentials, memoryCredentials } from "./credentials.ts";
+import { desktopTransport } from "./endpoint.ts";
+import { installBridge } from "./ipc.ts";
+import { configureScratch, scratchRecord } from "./scratch.ts";
+import { loadDesktopWindow } from "./window-load.ts";
+
+const scratchMode = process.argv.includes("--scratch");
+const entry = pathToFileURL(
+  join(app.getAppPath(), "dist/renderer/index.html"),
+).href;
+let startupPhase = "configure";
+
+async function main() {
+  const noSandbox = app.commandLine.hasSwitch("no-sandbox");
+  if (
+    scratchMode
+      ? !noSandbox ||
+        !app.commandLine.hasSwitch("disable-gpu") ||
+        !app.commandLine.hasSwitch("use-mock-keychain")
+      : noSandbox
+  )
+    throw new Error("Chromium launch flags do not match Todo's launch mode.");
+  const scratch = scratchMode ? configureScratch(app) : undefined;
+  const database =
+    scratch?.database ??
+    process.env.TODO_DB ??
+    join(app.getPath("home"), ".todo", "todo.db");
+  if (!isAbsolute(database)) throw new Error("TODO_DB must be absolute.");
+  const transport = desktopTransport(resolve(database), scratch?.port);
+  const policy = assetPolicy(entry, () => transport.current()?.origin);
+  const observe = scratch ? scratchRecord : () => {};
+  const signalQuit = () => app.quit();
+  process.once("SIGTERM", signalQuit);
+  process.once("SIGINT", signalQuit);
+
+  startupPhase = "when-ready";
+  await app.whenReady();
+  const userData = app.getPath("userData");
+  mkdirSync(userData, { recursive: true, mode: 0o700 });
+  const databaseKey = createHash("sha256")
+    .update(resolve(database))
+    .digest("hex");
+  const credentials = scratch
+    ? memoryCredentials()
+    : encryptedCredentials(
+        join(userData, `credential-${databaseKey}`),
+        safeStorage,
+      );
+  // The scratch clipboard is write-only to callers, as the native clipboard is here.
+  const scratchClipboard = memoryCredentials();
+  startupPhase = "create-window";
+  if (scratch) Menu.setApplicationMenu(null);
+
+  const window = new BrowserWindow({
+    width: 1100,
+    height: 750,
+    show: false,
+    webPreferences: {
+      partition: "todo-window",
+      preload: join(app.getAppPath(), "dist/desktop/preload.cjs"),
+      contextIsolation: true,
+      sandbox: true,
+      nodeIntegration: false,
+      webSecurity: true,
+      devTools: !scratch,
+      spellcheck: !scratch,
+      navigateOnDragDrop: false,
+    },
+  });
+  observe("window-created", { pid: process.pid });
+  startupPhase = "load-window";
+  installBridge({
+    contents: window.webContents,
+    credentials,
+    policy,
+    transport,
+    copyText: scratch
+      ? scratchClipboard.store
+      : (value) => clipboard.writeText(value),
+    observe(decision) {
+      observe("browser-policy", decision);
+      if (scratch && decision.kind === "blocked")
+        setImmediate(() => app.exit(1));
+    },
+  });
+  window.webContents.on("did-start-loading", () =>
+    observe("did-start-loading"),
+  );
+  window.webContents.on("dom-ready", () => observe("dom-ready"));
+  window.webContents.on("did-finish-load", () => observe("did-finish-load"));
+  window.webContents.on("did-stop-loading", () => observe("did-stop-loading"));
+  if (scratch) {
+    window.on("page-title-updated", (_event, title) =>
+      observe("page-title", {
+        sha256: createHash("sha256").update(title).digest("hex"),
+      }),
+    );
+  }
+  window.webContents.on(
+    "did-fail-load",
+    (_event, code, _description, _url, isMainFrame) =>
+      observe("did-fail-load", { code, isMainFrame }),
+  );
+  window.webContents.on(
+    "render-process-gone",
+    (_event, { reason, exitCode }) => {
+      observe("render-process-gone", { reason, exitCode });
+      app.exit(1);
+    },
+  );
+
+  app.on("window-all-closed", () => {});
+  const closed = new Promise<void>((done) => window.once("closed", done));
+  const input = scratch ? createInterface({ input: process.stdin }) : undefined;
+  input?.on("line", (line) => {
+    if (window.isDestroyed()) return;
+    if (line === "close") window.close();
+    if (line === "capture")
+      void window.webContents.capturePage().then(
+        (image) => {
+          writeFileSync(
+            join(app.getPath("home"), "capture.png"),
+            image.toPNG(),
+            { mode: 0o600 },
+          );
+          observe("capture", { ...image.getSize() });
+        },
+        () => observe("capture-failed"),
+      );
+  });
+  try {
+    const result = await loadDesktopWindow({
+      load: () => window.loadFile(fileURLToPath(entry)),
+      closed,
+    });
+    if (result === "loaded" && !window.isDestroyed()) {
+      window.show();
+      observe("renderer-loaded", {
+        rendererPid: window.webContents.getOSProcessId(),
+      });
+      await closed;
+    }
+    observe("window-closed", { phase: result });
+  } finally {
+    input?.close();
+    if (scratch) {
+      credentials.clear();
+      scratchClipboard.clear();
+    }
+  }
+  app.quit();
+}
+
+void main().catch((error: unknown) => {
+  process.stderr.write("Todo Desktop failed to start or load its window.\n");
+  if (scratchMode)
+    scratchRecord("startup-failed", {
+      phase: startupPhase,
+      ...(error instanceof Error &&
+        "code" in error &&
+        typeof error.code === "string" && { code: error.code }),
+    });
+  app.exit(1);
+});

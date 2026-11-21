@@ -1,5 +1,9 @@
 export type { ProfileScope } from "./client.ts";
 export { createClient } from "./client.ts";
+export {
+  type ClientProfilerOptions,
+  createClientProfiler,
+} from "./client-profiler.ts";
 export type { ConnectOptions, StartServer } from "./discovery.ts";
 export {
   ClientFailure,
@@ -13,6 +17,13 @@ export type {
   ScopeIdentity,
   TodoHttpApi,
 } from "./http.ts";
+export type {
+  IntentOptions,
+  IntentOutcome,
+  IntentSubmission,
+  PendingIntent,
+  SyncedProfileScope,
+} from "./intents.ts";
 export type { LocalClientOptions, SocketExchange } from "./local-socket.ts";
 export type {
   RequestOptions,
@@ -27,3 +38,9 @@ export type {
   SelectProfile,
 } from "./profile-sync.ts";
 export { createLocalClient } from "./provisioning.ts";
+export type {
+  TaskQuery,
+  TaskQueryOptions,
+  TaskQueryResult,
+  TaskQueryRow,
+} from "./query/types.ts";

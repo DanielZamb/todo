@@ -1,0 +1,343 @@
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { copyFile, readdir } from "node:fs/promises";
+import { dirname, isAbsolute, join } from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
+import {
+  openControlLease,
+  waitFor,
+} from "../../../harness/scripts/electron/control-lease.ts";
+import { withFinalKeychainWatch } from "../../../harness/scripts/electron/keychain-watch.ts";
+import { proveIsolation, sandboxExec } from "../../../harness/src/isolation.ts";
+import {
+  runGroup,
+  startGroup,
+  stopGroup,
+  untilAborted,
+} from "../../../harness/src/process-group.ts";
+import { withScratch } from "../../../harness/src/scratch.ts";
+import {
+  digest,
+  packageDirectory,
+  type ScratchCase,
+  scratchApp,
+} from "./scratch-app.ts";
+
+const [runtimeArg, serverArg, requested = "shell"] = process.argv.slice(2);
+assert.ok(
+  runtimeArg && isAbsolute(runtimeArg),
+  "Supply the absolute verified Electron executable.",
+);
+assert.ok(
+  serverArg && isAbsolute(serverArg),
+  "Supply the absolute stock todo-server executable.",
+);
+const runtime = runtimeArg;
+const server = serverArg;
+const cases: ScratchCase[] = [
+  "shell",
+  "stock",
+  "controlled",
+  "external",
+  "interrupted",
+];
+const scenario = cases.find((candidate) => candidate === requested);
+assert.ok(scenario, "Unknown scratch proof case.");
+const stock = scenario !== "controlled";
+const shell = scenario === "shell" || scenario === "interrupted";
+const bun = process.execPath;
+const sidecar = join(dirname(server), "libtodo-sqlite3.dylib");
+const checksums = {
+  electron: "113960c9bbaeb4c45e9d7080b2f94135a4b3c2cc285de312fb337fb834e3c34c",
+  server: "2236ed4c76732cfefecab8b1ad3859a5f944525c0c0a73a9c6c8368e3f508900",
+  sidecar: "30f339f1b3d751830fb5dc9c56bbf0961e32ae0e3770d32c28ad9367f5bde4ff",
+};
+function report(kind: string, fields = {}) {
+  process.stdout.write(`${JSON.stringify({ kind, ...fields })}\n`);
+}
+async function checkRuntime(phase: string) {
+  const observed = {
+    electron: await digest(runtime),
+    ...(stock && {
+      server: await digest(server),
+      sidecar: await digest(sidecar),
+    }),
+  };
+  assert.equal(observed.electron, checksums.electron);
+  if (stock) {
+    assert.equal(observed.server, checksums.server);
+    assert.equal(observed.sidecar, checksums.sidecar);
+  }
+  report("binary-identities", { phase, ...observed });
+}
+const interruption = new AbortController();
+const interrupted = () =>
+  interruption.abort(new Error("Scratch launch interrupted."));
+process.once("SIGINT", interrupted);
+process.once("SIGTERM", interrupted);
+
+const groupEvidence = (pgid: number, remaining: number, unreaped: number) => {
+  report("group-empty", { pgid, remaining, unreaped });
+  assert.equal(remaining + unreaped, 0);
+};
+const logPredicate =
+  'process == "SecurityAgent" OR (eventMessage CONTAINS[c] "keychain" AND eventMessage CONTAINS[c] "notification")';
+const fixtureTitle = (result: "passed" | "failed") =>
+  createHash("sha256").update(`todo-m43-fixture-${result}`).digest("hex");
+
+try {
+  await checkRuntime("before");
+  await withScratch("e43", async (root, env) => {
+    report("scratch-root", { root });
+    const appDirectory = await scratchApp(root, scenario);
+    const profile = await proveIsolation(
+      root,
+      env,
+      (controls) => {
+        report("server-controls", { controls });
+      },
+      groupEvidence,
+    );
+    const sandbox = [sandboxExec, "-f", profile] as const;
+    const service = startGroup(
+      stock
+        ? [...sandbox, server]
+        : [
+            ...sandbox,
+            bun,
+            join(packageDirectory, "test", "controlled-server.ts"),
+          ],
+      {
+        cwd: root,
+        env: { ...env, TODO_PORT: "0", TODO_DB: join(env.HOME, "t.db") },
+      },
+    );
+    try {
+      await waitFor(
+        () => service.stdout.includes('"state":"ready"') || !service.running,
+        AbortSignal.timeout(15_000),
+      );
+      assert.ok(service.running, service.stderr);
+      const ready: unknown = JSON.parse(
+        service.stdout.trim().split("\n")[0] ?? "",
+      );
+      assert.ok(
+        ready &&
+          typeof ready === "object" &&
+          "port" in ready &&
+          typeof ready.port === "number",
+      );
+      const { port } = ready;
+      assert.ok(port > 0 && port !== 4310 && port !== 14310);
+      report("server-ready", { requestedPort: 0, ...ready });
+      if (scenario === "stock") {
+        const seed = await runGroup(
+          [...sandbox, bun, join(packageDirectory, "test", "seed.ts")],
+          {
+            cwd: root,
+            env,
+            timeoutMs: 15_000,
+            evidence: groupEvidence,
+          },
+        );
+        assert.equal(seed.exitCode, 0, seed.stderr);
+        report("seed-exit", {
+          exitCode: seed.exitCode,
+          stdout: seed.stdout.trim(),
+        });
+      }
+
+      const lease = await openControlLease(root, env, groupEvidence);
+      const watch = startGroup(
+        [
+          "/usr/bin/log",
+          "stream",
+          "--level",
+          "info",
+          "--style",
+          "compact",
+          "--predicate",
+          logPredicate,
+        ],
+        { cwd: root, env },
+      );
+      const notification = () => /^\d{4}-\d{2}-\d{2}/mu.test(watch.stdout);
+      try {
+        await waitFor(
+          () =>
+            watch.stdout.includes("Filtering the log data") || !watch.running,
+          AbortSignal.timeout(5000),
+        );
+        assert.ok(
+          watch.running && !notification(),
+          "Keychain watch could not be armed.",
+        );
+        report("keychain-watch-armed", { pgid: watch.pgid });
+        const argv = [
+          "--no-sandbox",
+          "--disable-gpu",
+          "--use-mock-keychain",
+          appDirectory,
+          "--scratch",
+        ];
+        const start = performance.now();
+        report("electron-launch", {
+          argv,
+          scenario,
+          readinessDeadlineMs: 120_000,
+        });
+        const app = startGroup(
+          [sandboxExec, "-f", lease.profile, runtime, ...argv],
+          {
+            cwd: root,
+            env: {
+              ...env,
+              CFFIXED_USER_HOME: env.HOME,
+              TODO_ELECTRON_CONTROLS: lease.config,
+              TODO_ELECTRON_SCRATCH_PORT: String(port),
+            },
+            streamStdin: true,
+          },
+        );
+        const has = (kind: string) => app.stdout.includes(`"kind":"${kind}"`);
+        const dead = () => !app.running || notification() || !watch.running;
+        await withFinalKeychainWatch({
+          async use() {
+            await waitFor(
+              () => has("electron-main-controls") || dead(),
+              AbortSignal.timeout(25_000),
+            );
+            assert.ok(
+              has("electron-main-controls"),
+              "Electron did not complete its controls.",
+            );
+            const controls = await lease.close();
+            report("outside-control-lease", controls);
+            await waitFor(
+              () => has("renderer-loaded") || dead(),
+              AbortSignal.any([
+                interruption.signal,
+                AbortSignal.timeout(120_000),
+              ]),
+            );
+            assert.ok(
+              has("renderer-loaded"),
+              "Electron exited before the renderer loaded.",
+            );
+            report("readiness", {
+              elapsedMs: Math.round(performance.now() - start),
+            });
+            if (scenario === "interrupted") {
+              process.kill(process.pid, "SIGINT");
+              await waitFor(
+                () => interruption.signal.aborted,
+                AbortSignal.timeout(1000),
+              );
+              interruption.signal.throwIfAborted();
+            }
+            const limit = AbortSignal.any([
+              interruption.signal,
+              AbortSignal.timeout(25_000),
+            ]);
+            if (!shell && scenario !== "external") {
+              const passed = () => app.stdout.includes(fixtureTitle("passed"));
+              await waitFor(
+                () =>
+                  passed() ||
+                  app.stdout.includes(fixtureTitle("failed")) ||
+                  dead(),
+                limit,
+              );
+              assert.ok(passed(), "Scratch renderer caller did not pass.");
+              report("fixture-passed", { scenario });
+            }
+            if (scenario === "controlled") {
+              await waitFor(
+                () =>
+                  service.stdout.includes('"stream-cancelled"') ||
+                  service.stdout.includes('"request-aborted"'),
+                limit,
+              );
+              assert.ok(service.stdout.includes('"redirect-request"'));
+              assert.ok(!service.stdout.includes('"redirect-target-reached"'));
+            }
+            limit.throwIfAborted();
+            if (scenario !== "external") {
+              app.stdinStream?.write("capture\n");
+              await waitFor(
+                () => has("capture") || has("capture-failed") || dead(),
+                limit,
+              );
+              assert.ok(has("capture"), "Scratch capture failed.");
+              const capture = join(env.HOME, "capture.png");
+              const output = join(
+                packageDirectory,
+                "../../.scratch/evidence",
+                `m43-${scenario}-capture.png`,
+              );
+              await copyFile(capture, output);
+              report("capture-sha256", { sha256: await digest(output) });
+              app.stdinStream?.end("close\n");
+            }
+            const status = await untilAborted(limit, () => app.exited);
+            report("electron-exit", status);
+            assert.equal(status.exitCode, scenario === "external" ? 1 : 0);
+            if (scenario === "external")
+              assert.ok(
+                app.stdout.includes('"kind":"blocked","resource":"navigation"'),
+              );
+            else assert.ok(has("window-closed"));
+            const userData = await readdir(join(env.HOME, "user-data"));
+            assert.ok(!userData.some((name) => name.startsWith("credential-")));
+          },
+          async drain() {
+            const status = await stopGroup(app.pgid, groupEvidence);
+            report("electron-drained", { ...status, status: app.status });
+            const output = app.stdout + app.stderr;
+            const leaked =
+              /m43-(?:scratch-only-passphrase|memory-only-credential|memory-only-clipboard)|(?:tok|ses)_[\da-f]{64}/u.test(
+                output,
+              );
+            report("main-log-secret-scan", { leaked });
+            if (leaked)
+              throw new Error("Scratch secrets appeared in Electron logs.");
+            process.stdout.write(app.stdout);
+            process.stderr.write(app.stderr);
+            await delay(250);
+          },
+          snapshot: () => ({
+            notification: notification(),
+            running: watch.running,
+          }),
+          onFinal: (receipt) => report("keychain-watch", receipt),
+        });
+      } finally {
+        try {
+          await stopGroup(watch.pgid, groupEvidence);
+        } finally {
+          await lease.close();
+        }
+      }
+    } finally {
+      await stopGroup(service.pgid, groupEvidence);
+      process.stdout.write(service.stdout);
+      process.stderr.write(service.stderr);
+    }
+  });
+} catch (error) {
+  const reason = interruption.signal.reason;
+  if (
+    !interruption.signal.aborted ||
+    !(
+      error === reason ||
+      (error instanceof Error &&
+        error.name === "AbortError" &&
+        error.cause === reason)
+    )
+  )
+    throw error;
+  report("interrupted", { scenario });
+  process.exitCode = 130;
+} finally {
+  await checkRuntime("after");
+}

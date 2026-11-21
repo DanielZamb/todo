@@ -3,6 +3,11 @@ import { untilAbort } from "./cancellation.ts";
 import type { ProfileScope } from "./client.ts";
 import { ClientFailure, HttpRefusal, invalidResponse } from "./failures.ts";
 import {
+  createIntents,
+  type PendingIntent,
+  type SyncedProfileScope,
+} from "./intents.ts";
+import {
   type RequestTrace,
   type SpanObserver,
   startSpan,
@@ -13,6 +18,12 @@ import {
   fromBootstrap,
   type ProfileSnapshot,
 } from "./profile-store.ts";
+import { createTaskQueries } from "./query/task-query.ts";
+import type {
+  TaskQuery,
+  TaskQueryOptions,
+  TaskQueryResult,
+} from "./query/types.ts";
 
 export type SelectProfile = (input: {
   readonly previousProfile: ProfileId;
@@ -29,7 +40,12 @@ export type ProfileSyncOptions = {
 
 export type ProfileSync = {
   getSnapshot(): ProfileSnapshot | null;
-  getScope(): ProfileScope | null;
+  getPendingIntents(): readonly PendingIntent[];
+  getScope(): SyncedProfileScope | null;
+  queryTasks(
+    query: TaskQuery,
+    options?: TaskQueryOptions,
+  ): Promise<TaskQueryResult>;
   subscribe(listener: () => void): () => void;
   stop(): void;
   readonly done: Promise<void>;
@@ -53,19 +69,48 @@ export function startProfileSync({
   readonly options: ProfileSyncOptions;
 }): ProfileSync {
   const store = createProfileStore();
-  let scope = openScope(profile);
-  signal.addEventListener("abort", () => store.publish(null), { once: true });
+  const queries = createTaskQueries(observe);
+  const intents = createIntents({
+    getThrough: () => store.getSnapshot()?.through,
+    publish: () => publish(store.getSnapshot()),
+  });
+  const open = (profile: ProfileId) => intents.bind(openScope(profile));
+  let scope = open(profile);
+  signal.addEventListener(
+    "abort",
+    () => {
+      intents.clear("stale_scope");
+      queries.suspend();
+      queries.clear();
+      publish(null);
+    },
+    { once: true },
+  );
 
-  const done = run();
+  const done = run().catch((error: unknown) => {
+    closeScope();
+    queries.suspend();
+    queries.clear();
+    intents.clear("unknown");
+    publish(store.getSnapshot());
+    throw error;
+  });
   void done.catch(() => {});
 
   return {
     getSnapshot: store.getSnapshot,
-    getScope: () => (store.getSnapshot() === null ? null : scope),
+    getPendingIntents: store.getPendingIntents,
+    queryTasks: queries.queryTasks,
+    getScope: () =>
+      store.getSnapshot() === null || !scope.commit(() => {}) ? null : scope,
     subscribe: store.subscribe,
     stop: () => stop(),
     done,
   };
+
+  function publish(snapshot: ProfileSnapshot | null) {
+    store.publish(snapshot, snapshot === null ? [] : intents.getPending());
+  }
 
   async function run() {
     let openingTrace = options.trace;
@@ -87,6 +132,7 @@ export function startProfileSync({
           backoff = false;
           switch (envelope.kind) {
             case "bootstrap": {
+              const trace = openingTrace;
               const finish = startSpan(
                 observe,
                 openingTrace,
@@ -94,7 +140,17 @@ export function startProfileSync({
                 signal,
               );
               openingTrace = undefined;
-              store.publish(fromBootstrap(envelope));
+              queries.suspend();
+              queries.clear();
+              await queries.prepare(envelope.tasks, [], { signal, trace });
+              if (signal.aborted) {
+                finish("failed");
+                return;
+              }
+              const next = fromBootstrap(envelope);
+              intents.advance(envelope.through, true);
+              queries.setCut(next);
+              publish(next);
               finish("completed");
               probing = false;
               scopeChanged = false;
@@ -104,18 +160,29 @@ export function startProfileSync({
               const before = store.getSnapshot();
               if (before === null)
                 throw invalidResponse("A Todo Patch requires a Bootstrap.");
-              const finish = startSpan(
-                observe,
-                undefined,
-                "sync_patch",
-                signal,
-              );
+              const trace =
+                envelope.predecessor === before.cursor
+                  ? intents.traceForPatch(before.through, envelope.through)
+                  : undefined;
+              const finish = startSpan(observe, trace, "sync_patch", signal);
               const next = applyPatch(before, envelope);
               if (next === null) {
                 finish("failed");
                 continue connections;
               }
-              store.publish(next);
+              queries.suspend();
+              await queries.prepare(
+                envelope.tasks.upserted,
+                envelope.tasks.removed,
+                { signal, trace },
+              );
+              if (signal.aborted) {
+                finish("failed");
+                return;
+              }
+              intents.advance(next.through, false);
+              queries.setCut(next);
+              publish(next);
               finish("completed");
               break;
             }
@@ -126,8 +193,12 @@ export function startProfileSync({
                 "sync_reset",
                 signal,
               );
-              scope = openScope(scope.profile);
-              store.publish(null);
+              queries.suspend();
+              queries.clear();
+              scope = open(scope.profile);
+              if (envelope.reason === "scope_changed")
+                intents.clear("stale_scope");
+              publish(null);
               finish("completed", { reset_reason: envelope.reason });
               scopeChanged = envelope.reason === "scope_changed";
               continue connections;
@@ -167,7 +238,7 @@ export function startProfileSync({
           });
           if (signal.aborted) return;
           if (next === null || next === previousProfile) throw error;
-          scope = openScope(next);
+          scope = open(next);
           scopeChanged = false;
           continue;
         }
