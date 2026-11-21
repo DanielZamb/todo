@@ -45,14 +45,9 @@ export async function proveDeferred(
         "Quick-add text must not be empty",
       ],
       [
-        ["add", "recurring", "--recurrence", recurrence],
-        "not_yet_available",
-        "Recurrence is not available in this build (M5-4)",
-      ],
-      [
-        ["add", "--parse", "Review", "invoice", "--recurrence", recurrence],
-        "not_yet_available",
-        "Recurrence is not available in this build (M5-4)",
+        ["add", "recurring", "--recurrence", "invalid"],
+        "invalid_args",
+        `SyntaxError: JSON Parse error: Unexpected identifier "invalid"`,
       ],
       [
         ["add", "--parse=", "--recurrence", recurrence],
@@ -76,9 +71,16 @@ export async function proveDeferred(
         "--depends-on requires distinct nonempty Task ids, at most 13 and at most 200 characters each. Choose visible Tasks in this Profile and retry.",
       ],
       [
-        ["edit", "some-task", "--expected-version", "2", "--recurrence="],
-        "not_yet_available",
-        "Recurrence is not available in this build (M5-4)",
+        [
+          "edit",
+          "some-task",
+          "--expected-version",
+          "2",
+          "--recurrence",
+          "invalid",
+        ],
+        "invalid_args",
+        `SyntaxError: JSON Parse error: Unexpected identifier "invalid"`,
       ],
       [
         ["rm", "some-task", "--force", "--expected-version", "2", "--dry-run"],

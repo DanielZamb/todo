@@ -1,7 +1,6 @@
 import { CliFailure } from "./output.ts";
 
 const deferred = {
-  recurrence: { capability: "Recurrence", unit: "M5-4" },
   purge: { capability: "Purge", unit: "M6-3" },
 };
 

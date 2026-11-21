@@ -83,3 +83,7 @@ The scratch candidate 15 probe repeated the second-Profile `todo init --profile 
 ## 2026-11-21, checking M4 completion
 
 24. **An unnecessary `--all` flag on List returned a usage error.** `todo list --all --text M4-` returned `invalid_args`, exit 2. Omitting the flag returned both completed and open Tasks. The diagnostic could mention that List already includes all statuses by default.
+
+## 2026-11-21, M5-4 CLI request proof
+
+25. **The test proxy buffered the Profile Patch stream.** At 17:36 -05, the scratch `todo add --parse 'File invoice p1 @Draft #Parsed' --priority P4 --project= --tag Explicit --recurrence '<daily rule JSON>' --format json` committed a Series and exited 1 with `cancelled`. The test proxy waited for the entire SSE body while the CLI waited for Bootstrap to render Tags. Forward SSE chunks as they arrive and cancel the upstream read when the CLI closes the stream.

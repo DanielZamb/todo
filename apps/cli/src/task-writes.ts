@@ -6,15 +6,17 @@ import {
   serverRequired,
 } from "@todo/client-core";
 import {
+  CreateSeries,
   CreateTask,
   DeleteTask,
+  EditSeries,
   type EditTask,
   InvalidTaskInput,
   NotFound,
   type QuickAddDraft,
   QuickAddInput,
+  type SetRecurrence,
   Task,
-  type TransitionTask,
   Version,
 } from "@todo/contract";
 import { Effect, Option, Schema, Struct } from "effect";
@@ -28,7 +30,7 @@ import {
   attachments,
   badInput,
   optionalString,
-  refuseRecurrence,
+  recurrenceFlag,
   repeatedString,
   taskChanges,
   taskOptions,
@@ -48,6 +50,19 @@ const targetOptions = {
 
 const missingVersion =
   "--expected-version is required and must be > 0; read the Task's current Version";
+
+type TaskChange =
+  | {
+      name: "edit";
+      changes: EditTask["changes"];
+      recurrence: SetRecurrence["recurrence"] | undefined;
+    }
+  | { name: "done" | "cancel" | "reopen" };
+
+const decodeCreateRule = Schema.decodeUnknownSync(
+  CreateSeries.fields.recurrence,
+);
+const decodeEditRule = Schema.decodeUnknownSync(EditSeries.fields.recurrence);
 
 const currentTask = (
   host: CommandHost,
@@ -160,15 +175,15 @@ export function taskWrites(host: CommandHost) {
               "--depends-on requires distinct nonempty Task ids, at most 13 and at most 200 characters each. Choose visible Tasks in this Profile and retry.",
             );
           const attached = attachments(input.attach, input.link, input.label);
-          refuseRecurrence(input.recurrence, false);
-          return { changes, depends_on, attached };
+          const recurrence = recurrenceFlag(input.recurrence, decodeCreateRule);
+          return { changes, depends_on, attached, recurrence };
         };
         const prepare = (draft?: QuickAddDraft) => {
           try {
-            const { changes, depends_on, attached } = preflight(
+            const { changes, depends_on, attached, recurrence } = preflight(
               draft?.title ?? input.titleWords.join(" "),
             );
-            return Schema.decodeUnknownSync(CreateTask)({
+            const task = Schema.decodeUnknownSync(CreateTask)({
               ...(draft && {
                 due_at: draft.due_at,
                 scheduled_at: draft.scheduled_at,
@@ -184,6 +199,7 @@ export function taskWrites(host: CommandHost) {
                 depends_on: depends_on.value,
               }),
             });
+            return { task, recurrence };
           } catch (error) {
             throw badInput(error);
           }
@@ -211,13 +227,18 @@ export function taskWrites(host: CommandHost) {
         const text = yield* Effect.tryPromise({
           try: () =>
             scopedTask(host, cfg, async ({ scope }) => {
-              const payload =
+              const { task, recurrence } =
                 source.kind === "parse"
                   ? prepare(await quickDraft(host, scope, source.payload))
                   : source.payload;
               const result = await scope.request(
                 (api, profile) =>
-                  api.tasks.create({ params: { profile }, payload }),
+                  recurrence
+                    ? api.tasks.createSeries({
+                        params: { profile },
+                        payload: { task, recurrence },
+                      })
+                    : api.tasks.create({ params: { profile }, payload: task }),
                 host.trace.request(),
               );
               const catalog = await taskCatalog(host, scope, [result]);
@@ -234,12 +255,7 @@ export function taskWrites(host: CommandHost) {
       }),
   ).pipe(withGuide("add"));
 
-  const change = (
-    name: "edit" | "done" | "cancel" | "reopen",
-    id: string,
-    version: number,
-    changes?: EditTask["changes"],
-  ) =>
+  const change = (command: TaskChange, id: string, version: number) =>
     Effect.gen(function* () {
       const cfg = yield* cliRoot;
       const task = Task.fields.id.make(id);
@@ -253,25 +269,27 @@ export function taskWrites(host: CommandHost) {
               version,
             );
             const fields =
-              name === "edit"
-                ? await editChanges(host, scope, task, changes ?? {})
+              command.name === "edit"
+                ? await editChanges(host, scope, task, command.changes)
                 : {};
-            const result = await scope.request(
-              (api, profile) =>
-                name === "edit"
-                  ? api.tasks.edit({
-                      params: { profile, task },
-                      payload: { from_version, changes: fields },
-                    })
-                  : api.tasks.transition({
-                      params: { profile, task },
-                      payload: {
-                        from_version,
-                        action: name === "done" ? "complete" : name,
-                      } satisfies TransitionTask,
-                    }),
-              host.trace.request(),
-            );
+            const result = await scope.request((api, profile) => {
+              const params = { profile, task };
+              if (command.name !== "edit")
+                return api.tasks.transition({
+                  params,
+                  payload: {
+                    from_version,
+                    action: command.name === "done" ? "complete" : command.name,
+                  },
+                });
+              const payload = { from_version, changes: fields };
+              return command.recurrence === undefined
+                ? api.tasks.edit({ params, payload })
+                : api.tasks.setRecurrence({
+                    params,
+                    payload: { ...payload, recurrence: command.recurrence },
+                  });
+            }, host.trace.request());
             return renderTask(
               taskView(result, await taskCatalog(host, scope, [result])),
               cfg.format,
@@ -294,20 +312,18 @@ export function taskWrites(host: CommandHost) {
             input,
             Option.getOrUndefined(input.title),
           );
-          refuseRecurrence(input.recurrence, true);
-          return changes;
+          const recurrence = recurrenceFlag(input.recurrence, decodeEditRule);
+          return { name: "edit", changes, recurrence } as const;
         },
         catch: badInput,
       }).pipe(
-        Effect.flatMap((changes) =>
-          change("edit", input.id, input.expected, changes),
-        ),
+        Effect.flatMap((command) => change(command, input.id, input.expected)),
       ),
   ).pipe(withGuide("edit"));
 
   const transition = (name: "done" | "cancel" | "reopen") =>
     Command.make(name, targetOptions, ({ id, expected }) =>
-      change(name, id, expected),
+      change({ name }, id, expected),
     ).pipe(withGuide(name));
 
   return [

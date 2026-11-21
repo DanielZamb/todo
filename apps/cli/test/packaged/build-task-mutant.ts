@@ -136,10 +136,10 @@ const rules = {
     "time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,",
     'time_zone: "UTC",',
   ],
-  "recurrence-deferred": [
-    "task-input",
-    'if (isEdit || recurrence.value !== "") throw unavailable("recurrence");',
-    "",
+  "recurrence-detach-route": [
+    "task-writes",
+    "return command.recurrence === undefined",
+    "return command.recurrence == null",
   ],
   "purge-deferred": [
     "task-writes",
