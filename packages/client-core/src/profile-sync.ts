@@ -3,6 +3,7 @@ import { untilAbort } from "./cancellation.ts";
 import type { ProfileScope } from "./client.ts";
 import { ClientFailure, HttpRefusal, invalidResponse } from "./failures.ts";
 import {
+  type ConfirmedIntent,
   createIntents,
   type PendingIntent,
   type SyncedProfileScope,
@@ -31,6 +32,7 @@ export type SelectProfile = (input: {
 }) => Promise<ProfileId | null>;
 
 export type ProfileSyncOptions = {
+  readonly databaseIdentity?: string;
   readonly selectProfile?: SelectProfile;
   readonly onCredentialRejected?: () => void;
   /** Trace for the request that opens the Profile and its first Bootstrap. */
@@ -59,6 +61,7 @@ export function startProfileSync({
   stop,
   observe,
   options,
+  confirmed,
 }: {
   readonly profile: ProfileId;
   readonly openScope: (profile: ProfileId) => ProfileScope;
@@ -67,10 +70,12 @@ export function startProfileSync({
   readonly stop: (afterStop?: () => void) => void;
   readonly observe: SpanObserver | undefined;
   readonly options: ProfileSyncOptions;
-}): ProfileSync {
+  readonly confirmed?: readonly ConfirmedIntent[];
+}) {
   const store = createProfileStore();
   const queries = createTaskQueries(observe);
   const intents = createIntents({
+    ...(confirmed === undefined ? {} : { confirmed }),
     getThrough: () => store.getSnapshot()?.through,
     publish: () => publish(store.getSnapshot()),
   });
@@ -97,7 +102,7 @@ export function startProfileSync({
   });
   void done.catch(() => {});
 
-  return {
+  const sync: ProfileSync = {
     getSnapshot: store.getSnapshot,
     getPendingIntents: store.getPendingIntents,
     queryTasks: queries.queryTasks,
@@ -106,6 +111,11 @@ export function startProfileSync({
     subscribe: store.subscribe,
     stop: () => stop(),
     done,
+  };
+  return {
+    sync,
+    transfer: intents.transfer,
+    currentProfile: () => scope.profile,
   };
 
   function publish(snapshot: ProfileSnapshot | null) {

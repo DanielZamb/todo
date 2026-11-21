@@ -14,16 +14,22 @@ export function configureScratch(app: App) {
   const home = process.env.HOME;
   const tmp = process.env.TMPDIR;
   const port = Number(process.env.TODO_ELECTRON_SCRATCH_PORT);
+  const replacement = process.env.TODO_ELECTRON_SCRATCH_REPLACEMENT_PORT;
+  const ports =
+    replacement === undefined ? [port] : [port, Number(replacement)];
   const control = process.env.TODO_ELECTRON_CONTROLS;
   if (
     !home ||
     !tmp ||
     !control ||
-    !Number.isInteger(port) ||
-    port < 1 ||
-    port > 65535 ||
-    port === 4310 ||
-    port === 14310
+    ports.some(
+      (port) =>
+        !Number.isInteger(port) ||
+        port < 1 ||
+        port > 65535 ||
+        port === 4310 ||
+        port === 14310,
+    )
   )
     throw new Error("Scratch launch requires the scratch supervisor.");
 
@@ -86,5 +92,5 @@ export function configureScratch(app: App) {
     userData,
     port,
   });
-  return { port, database: join(home, "t.db") };
+  return { ports, database: join(home, "t.db") };
 }

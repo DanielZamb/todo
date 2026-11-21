@@ -4,8 +4,13 @@ import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { Readable, Writable } from "node:stream";
 import { pathToFileURL } from "node:url";
+import { chromiumWindow } from "../../../harness/src/electron/chromium.ts";
 import { chromiumPipe } from "../../../harness/src/electron/pipe.ts";
 import { untilAborted } from "../../../harness/src/process-group.ts";
+import { probeControlledAuth } from "./auth-controlled-probe.ts";
+import { probeStockAuth } from "./auth-stock-probe.ts";
+import { probeAuthVisual } from "./auth-visual-probe.ts";
+import { authWindow } from "./auth-window.ts";
 import { probeRenderer } from "./renderer-probe.ts";
 
 const [executable, appDir, scenario] = process.argv.slice(2);
@@ -67,14 +72,60 @@ try {
       }),
     ]),
   );
-  await probeRenderer({
-    send: pipe.send,
-    entry: pathToFileURL(join(appDir, "dist/renderer/index.html")),
-    signal,
-    fixture: scenario === "renderer-fixture",
-    native: { write, lines, home: process.env.HOME },
-    report,
-  });
+  const entry = pathToFileURL(join(appDir, "dist/renderer/index.html"));
+  if (scenario === "auth-baseline") {
+    const browser = await chromiumWindow(pipe.send, entry, signal);
+    const elements = await browser.elements(signal);
+    assert.ok(
+      elements.some(
+        ({ role, name }) => role === "heading" && name === "All tasks",
+      ),
+    );
+    assert.ok(
+      !elements.some(({ name }) => name === "Sign in" || name === "Passphrase"),
+    );
+    report({
+      kind: "auth-baseline",
+      heading: "All tasks",
+      signInControl: false,
+    });
+  } else if (scenario === "auth-stock") {
+    await probeStockAuth({
+      send: pipe.send,
+      entry,
+      signal,
+      home: process.env.HOME,
+      report,
+    });
+  } else if (scenario === "auth-visual") {
+    await probeAuthVisual({
+      send: pipe.send,
+      entry,
+      signal,
+      home: process.env.HOME,
+      report,
+    });
+  } else if (scenario === "auth-controlled") {
+    await probeControlledAuth({
+      send: pipe.send,
+      entry,
+      signal,
+      home: process.env.HOME,
+      report,
+    });
+  } else if (scenario === "renderer") {
+    const window = await authWindow(pipe.send, entry, signal);
+    await window.find("heading", "Sign in to Todo");
+    await window.find("textbox", "Passphrase");
+  } else
+    await probeRenderer({
+      send: pipe.send,
+      entry,
+      signal,
+      fixture: scenario === "renderer-fixture",
+      native: { write, lines, home: process.env.HOME },
+      report,
+    });
   report({ kind: "renderer-proof-passed", scenario });
 } finally {
   write("close");

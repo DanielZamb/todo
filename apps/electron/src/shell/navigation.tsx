@@ -30,14 +30,17 @@ export type ViewCounts = Readonly<Record<PlanningView, number>>;
 export type ShellAction = {
   id: string;
   name: string;
-  select: () => void;
+  select: (event: Event) => void;
   destructive?: boolean;
   disabled?: boolean;
 };
 
 export type ProfileNavigation = {
+  id: string;
   name: string;
-  profiles: readonly ShellAction[];
+  profiles: readonly (Pick<ShellAction, "id" | "name"> & {
+    select: (event: Event | undefined) => void;
+  })[];
   actions: readonly ShellAction[];
   signOut?: ShellAction;
   deleteProfile?: ShellAction;
@@ -64,10 +67,27 @@ function ActionItems({ actions }: { actions: readonly ShellAction[] }) {
 function ProfileItems({ profile }: { profile: ProfileNavigation }) {
   return (
     <>
-      <MenuGroup>
+      <MenuRadioGroup
+        name="profiles"
+        value={profile.id}
+        onValueChange={(next, details) =>
+          profile.profiles.find(({ id }) => id === next)?.select(details.event)
+        }
+      >
         <MenuGroupLabel>Profiles</MenuGroupLabel>
-        <ActionItems actions={profile.profiles} />
-      </MenuGroup>
+        {profile.profiles.map(({ id, name }) => (
+          <MenuRadioItem
+            key={id}
+            value={id}
+            label={name}
+            aria-label={name}
+            closeOnSelect
+          >
+            <span>{name}</span>
+            <MenuItemIndicator />
+          </MenuRadioItem>
+        ))}
+      </MenuRadioGroup>
       {profile.actions.length > 0 && (
         <>
           <MenuSeparator />
@@ -115,6 +135,12 @@ export function Sidebar({
             sideOffset={8}
           >
             <ProfileItems profile={profile} />
+            {profile.signOut && (
+              <>
+                <MenuSeparator />
+                <ActionItems actions={[profile.signOut]} />
+              </>
+            )}
             {profile.deleteProfile && (
               <>
                 <MenuSeparator />

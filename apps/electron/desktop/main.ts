@@ -34,7 +34,7 @@ async function main() {
     process.env.TODO_DB ??
     join(app.getPath("home"), ".todo", "todo.db");
   if (!isAbsolute(database)) throw new Error("TODO_DB must be absolute.");
-  const transport = desktopTransport(resolve(database), scratch?.port);
+  const transport = desktopTransport(resolve(database), scratch?.ports);
   const policy = assetPolicy(entry, () => transport.current()?.origin);
   const observe = scratch ? scratchRecord : () => {};
   const signalQuit = () => app.quit();

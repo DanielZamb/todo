@@ -1,0 +1,1059 @@
+{
+  "id": "http-m51-catalog-views-ordinary",
+  "steps": [
+    {
+      "id": "create-overlap",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "POST",
+        "segments": ["profiles", "work", "tasks"],
+        "bearer": "ordinary-writer",
+        "json": {
+          "title": "Follow up",
+          "due_at": {
+            "kind": "date",
+            "date": "2026-05-31"
+          },
+          "scheduled_at": {
+            "kind": "date",
+            "date": "2026-06-01"
+          },
+          "project_name": "Queue 2",
+          "tag_names": ["zeta", "alpha"]
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/title",
+          "value": "Follow up"
+        },
+        {
+          "path": "/body/description",
+          "value": null
+        },
+        {
+          "path": "/body/project_id",
+          "value": "20000000-0000-4000-8000-000000000002"
+        },
+        {
+          "path": "/body/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/body/scheduled_at",
+          "value": {
+            "kind": "date",
+            "date": "2026-06-01"
+          }
+        },
+        {
+          "path": "/body/due_at",
+          "value": {
+            "kind": "date",
+            "date": "2026-05-31"
+          }
+        },
+        {
+          "path": "/body/energy",
+          "value": null
+        },
+        {
+          "path": "/body/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/body/source",
+          "value": "manual"
+        },
+        {
+          "path": "/body/tags",
+          "value": [
+            "f0000000-0000-4000-8000-000000000001",
+            "a0000000-0000-4000-8000-000000000003"
+          ]
+        },
+        {
+          "path": "/body/profile_id",
+          "value": "work"
+        },
+        {
+          "path": "/body/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/occurrence",
+          "value": null
+        },
+        {
+          "path": "/body/completed_at",
+          "value": null
+        },
+        {
+          "path": "/body/deleted_at",
+          "value": null
+        },
+        {
+          "path": "/body/operation_position/generation",
+          "value": "initial"
+        },
+        {
+          "path": "/body/operation_position/seq",
+          "value": 9
+        }
+      ],
+      "capture": [
+        "/body/id",
+        "/body/created_at",
+        "/body/operation_position/seq"
+      ],
+      "equalsCapture": [
+        {
+          "path": "/body/updated_at",
+          "from": "/body/created_at"
+        }
+      ]
+    },
+    {
+      "id": "projects",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "GET",
+        "segments": ["profiles", "work", "projects"],
+        "bearer": "ordinary-read"
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body",
+          "value": [
+            {
+              "id": "20000000-0000-4000-8000-000000000002",
+              "profile_id": "work",
+              "name": "Queue 2",
+              "created_at": "2026-06-01T00:00:00Z",
+              "updated_at": "2026-06-01T00:00:00Z",
+              "open_task_count": 1
+            },
+            {
+              "id": "20000000-0000-4000-8000-000000000010",
+              "profile_id": "work",
+              "name": "Queue 10",
+              "created_at": "2026-06-01T00:00:00Z",
+              "updated_at": "2026-06-01T00:00:00Z",
+              "open_task_count": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tags",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "GET",
+        "segments": ["profiles", "work", "tags"],
+        "bearer": "ordinary-read"
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body",
+          "value": [
+            {
+              "id": "f0000000-0000-4000-8000-000000000001",
+              "profile_id": "work",
+              "name": "alpha",
+              "open_task_count": 1
+            },
+            {
+              "id": "b0000000-0000-4000-8000-000000000002",
+              "profile_id": "work",
+              "name": "empty",
+              "open_task_count": 0
+            },
+            {
+              "id": "a0000000-0000-4000-8000-000000000003",
+              "profile_id": "work",
+              "name": "zeta",
+              "open_task_count": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "today-view",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "GET",
+        "segments": ["profiles", "work", "views", "today"],
+        "bearer": "ordinary-read",
+        "query": {
+          "now": "2026-06-01T12:00:00Z",
+          "time_zone": "UTC"
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/name",
+          "value": "today"
+        },
+        {
+          "path": "/body/now",
+          "value": "2026-06-01T12:00:00Z"
+        },
+        {
+          "path": "/body/groups",
+          "arrayLength": 3
+        },
+        {
+          "path": "/body/groups/0/name",
+          "value": "Overdue"
+        },
+        {
+          "path": "/body/groups/0/tasks",
+          "arrayLength": 1
+        },
+        {
+          "path": "/body/groups/0/tasks/0/title",
+          "value": "Follow up"
+        },
+        {
+          "path": "/body/groups/0/tasks/0/description",
+          "value": null
+        },
+        {
+          "path": "/body/groups/0/tasks/0/project_id",
+          "value": "20000000-0000-4000-8000-000000000002"
+        },
+        {
+          "path": "/body/groups/0/tasks/0/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/body/groups/0/tasks/0/scheduled_at",
+          "value": {
+            "kind": "date",
+            "date": "2026-06-01"
+          }
+        },
+        {
+          "path": "/body/groups/0/tasks/0/due_at",
+          "value": {
+            "kind": "date",
+            "date": "2026-05-31"
+          }
+        },
+        {
+          "path": "/body/groups/0/tasks/0/energy",
+          "value": null
+        },
+        {
+          "path": "/body/groups/0/tasks/0/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/body/groups/0/tasks/0/source",
+          "value": "manual"
+        },
+        {
+          "path": "/body/groups/0/tasks/0/tags",
+          "value": [
+            "f0000000-0000-4000-8000-000000000001",
+            "a0000000-0000-4000-8000-000000000003"
+          ]
+        },
+        {
+          "path": "/body/groups/0/tasks/0/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create-overlap",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/groups/0/tasks/0/profile_id",
+          "value": "work"
+        },
+        {
+          "path": "/body/groups/0/tasks/0/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/groups/0/tasks/0/occurrence",
+          "value": null
+        },
+        {
+          "path": "/body/groups/0/tasks/0/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create-overlap",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/groups/0/tasks/0/updated_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create-overlap",
+              "path": "/body/updated_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/groups/0/tasks/0/completed_at",
+          "value": null
+        },
+        {
+          "path": "/body/groups/0/tasks/0/deleted_at",
+          "value": null
+        },
+        {
+          "path": "/body/groups/1",
+          "value": {
+            "name": "Due today",
+            "tasks": []
+          }
+        },
+        {
+          "path": "/body/groups/2/name",
+          "value": "Scheduled today"
+        },
+        {
+          "path": "/body/groups/2/tasks",
+          "arrayLength": 1
+        },
+        {
+          "path": "/body/groups/2/tasks/0/title",
+          "value": "Follow up"
+        },
+        {
+          "path": "/body/groups/2/tasks/0/description",
+          "value": null
+        },
+        {
+          "path": "/body/groups/2/tasks/0/project_id",
+          "value": "20000000-0000-4000-8000-000000000002"
+        },
+        {
+          "path": "/body/groups/2/tasks/0/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/body/groups/2/tasks/0/scheduled_at",
+          "value": {
+            "kind": "date",
+            "date": "2026-06-01"
+          }
+        },
+        {
+          "path": "/body/groups/2/tasks/0/due_at",
+          "value": {
+            "kind": "date",
+            "date": "2026-05-31"
+          }
+        },
+        {
+          "path": "/body/groups/2/tasks/0/energy",
+          "value": null
+        },
+        {
+          "path": "/body/groups/2/tasks/0/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/body/groups/2/tasks/0/source",
+          "value": "manual"
+        },
+        {
+          "path": "/body/groups/2/tasks/0/tags",
+          "value": [
+            "f0000000-0000-4000-8000-000000000001",
+            "a0000000-0000-4000-8000-000000000003"
+          ]
+        },
+        {
+          "path": "/body/groups/2/tasks/0/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create-overlap",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/groups/2/tasks/0/profile_id",
+          "value": "work"
+        },
+        {
+          "path": "/body/groups/2/tasks/0/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/groups/2/tasks/0/occurrence",
+          "value": null
+        },
+        {
+          "path": "/body/groups/2/tasks/0/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create-overlap",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/groups/2/tasks/0/updated_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create-overlap",
+              "path": "/body/updated_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/groups/2/tasks/0/completed_at",
+          "value": null
+        },
+        {
+          "path": "/body/groups/2/tasks/0/deleted_at",
+          "value": null
+        }
+      ]
+    },
+    {
+      "id": "catalog",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "GET",
+        "segments": ["profiles", "work", "catalog"],
+        "bearer": "ordinary-read",
+        "query": {
+          "view": "today",
+          "tasks": "matching",
+          "now": "2026-06-01T12:00:00Z",
+          "time_zone": "UTC"
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/unchanged",
+          "value": false
+        },
+        {
+          "path": "/body/position",
+          "value": {
+            "generation": null,
+            "seq": null
+          },
+          "bindings": [
+            {
+              "valuePath": "/generation",
+              "step": "create-overlap",
+              "path": "/body/operation_position/generation"
+            },
+            {
+              "valuePath": "/seq",
+              "step": "create-overlap",
+              "path": "/body/operation_position/seq"
+            }
+          ]
+        },
+        {
+          "path": "/body/day",
+          "value": "2026-06-01"
+        },
+        {
+          "path": "/body/stamp",
+          "value": "173f94c6b17886fcf7755bf94ba804375d6eeddb7dea97d5eb0d1a8609b0bb2f"
+        },
+        {
+          "path": "/body/now",
+          "value": "2026-06-01T12:00:00Z"
+        },
+        {
+          "path": "/body/profiles",
+          "value": [
+            {
+              "id": "work",
+              "name": "work",
+              "created_at": "2026-06-01T00:00:00Z",
+              "updated_at": "2026-06-01T00:00:00Z",
+              "open_task_count": 1,
+              "inbox_task_count": 0,
+              "visible_task_count": 2
+            }
+          ]
+        },
+        {
+          "path": "/body/projects",
+          "value": [
+            {
+              "id": "20000000-0000-4000-8000-000000000002",
+              "profile_id": "work",
+              "name": "Queue 2",
+              "created_at": "2026-06-01T00:00:00Z",
+              "updated_at": "2026-06-01T00:00:00Z",
+              "open_task_count": 1
+            },
+            {
+              "id": "20000000-0000-4000-8000-000000000010",
+              "profile_id": "work",
+              "name": "Queue 10",
+              "created_at": "2026-06-01T00:00:00Z",
+              "updated_at": "2026-06-01T00:00:00Z",
+              "open_task_count": 0
+            }
+          ]
+        },
+        {
+          "path": "/body/tags",
+          "value": [
+            {
+              "id": "f0000000-0000-4000-8000-000000000001",
+              "profile_id": "work",
+              "name": "alpha",
+              "open_task_count": 1
+            },
+            {
+              "id": "b0000000-0000-4000-8000-000000000002",
+              "profile_id": "work",
+              "name": "empty",
+              "open_task_count": 0
+            },
+            {
+              "id": "a0000000-0000-4000-8000-000000000003",
+              "profile_id": "work",
+              "name": "zeta",
+              "open_task_count": 1
+            }
+          ]
+        },
+        {
+          "path": "/body/counts",
+          "value": {
+            "all": 1,
+            "today": 1,
+            "overdue": 1,
+            "scheduled": 1,
+            "inbox": 0
+          }
+        },
+        {
+          "path": "/body/view",
+          "value": {
+            "name": "today",
+            "groups": [
+              {
+                "name": "Overdue",
+                "task_ids": [null]
+              },
+              {
+                "name": "Due today",
+                "task_ids": []
+              },
+              {
+                "name": "Scheduled today",
+                "task_ids": []
+              }
+            ]
+          },
+          "bindings": [
+            {
+              "valuePath": "/groups/0/task_ids/0",
+              "step": "create-overlap",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/tasks",
+          "arrayLength": 1
+        },
+        {
+          "path": "/body/tasks/0/title",
+          "value": "Follow up"
+        },
+        {
+          "path": "/body/tasks/0/description",
+          "value": null
+        },
+        {
+          "path": "/body/tasks/0/project_id",
+          "value": "20000000-0000-4000-8000-000000000002"
+        },
+        {
+          "path": "/body/tasks/0/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/body/tasks/0/scheduled_at",
+          "value": {
+            "kind": "date",
+            "date": "2026-06-01"
+          }
+        },
+        {
+          "path": "/body/tasks/0/due_at",
+          "value": {
+            "kind": "date",
+            "date": "2026-05-31"
+          }
+        },
+        {
+          "path": "/body/tasks/0/energy",
+          "value": null
+        },
+        {
+          "path": "/body/tasks/0/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/body/tasks/0/source",
+          "value": "manual"
+        },
+        {
+          "path": "/body/tasks/0/tags",
+          "value": [
+            "f0000000-0000-4000-8000-000000000001",
+            "a0000000-0000-4000-8000-000000000003"
+          ]
+        },
+        {
+          "path": "/body/tasks/0/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create-overlap",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/tasks/0/profile_id",
+          "value": "work"
+        },
+        {
+          "path": "/body/tasks/0/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/tasks/0/occurrence",
+          "value": null
+        },
+        {
+          "path": "/body/tasks/0/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create-overlap",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/tasks/0/updated_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create-overlap",
+              "path": "/body/updated_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/tasks/0/completed_at",
+          "value": null
+        },
+        {
+          "path": "/body/tasks/0/deleted_at",
+          "value": null
+        }
+      ]
+    },
+    {
+      "id": "unchanged",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "GET",
+        "segments": ["profiles", "work", "catalog"],
+        "bearer": "ordinary-read",
+        "query": {
+          "view": "today",
+          "tasks": "matching",
+          "now": "2026-06-01T12:00:00Z",
+          "time_zone": "UTC",
+          "known_generation": null,
+          "known_seq": null,
+          "known_day": null,
+          "known_stamp": null
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body",
+          "value": {
+            "unchanged": true,
+            "position": {
+              "generation": null,
+              "seq": null
+            },
+            "day": null,
+            "stamp": null
+          },
+          "bindings": [
+            {
+              "valuePath": "/position/generation",
+              "step": "catalog",
+              "path": "/body/position/generation"
+            },
+            {
+              "valuePath": "/position/seq",
+              "step": "catalog",
+              "path": "/body/position/seq"
+            },
+            {
+              "valuePath": "/day",
+              "step": "catalog",
+              "path": "/body/day"
+            },
+            {
+              "valuePath": "/stamp",
+              "step": "catalog",
+              "path": "/body/stamp"
+            }
+          ]
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/query/known_generation",
+          "step": "catalog",
+          "path": "/body/position/generation"
+        },
+        {
+          "inputPath": "/query/known_seq",
+          "step": "catalog",
+          "path": "/body/position/seq",
+          "format": "decimal"
+        },
+        {
+          "inputPath": "/query/known_day",
+          "step": "catalog",
+          "path": "/body/day"
+        },
+        {
+          "inputPath": "/query/known_stamp",
+          "step": "catalog",
+          "path": "/body/stamp"
+        }
+      ]
+    }
+  ],
+  "normalize": [],
+  "differences": [
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "create-overlap",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-create.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "create-overlap",
+      "path": "/body/entity_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-create.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "create-overlap",
+      "path": "/body/row_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-create.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "create-overlap",
+      "path": "/body/version",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 1
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "projects",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "tags",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "today-view",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.task-version.reads-view.200.groups.item.tasks.item",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "today-view",
+      "path": "/body/groups/0/tasks/0/entity_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.reads-view.200.groups.item.tasks.item",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "today-view",
+      "path": "/body/groups/0/tasks/0/row_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.reads-view.200.groups.item.tasks.item",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "today-view",
+      "path": "/body/groups/0/tasks/0/version",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 1
+      }
+    },
+    {
+      "row": "http.task-version.reads-view.200.groups.item.tasks.item",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "today-view",
+      "path": "/body/groups/2/tasks/0/entity_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.reads-view.200.groups.item.tasks.item",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "today-view",
+      "path": "/body/groups/2/tasks/0/row_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.reads-view.200.groups.item.tasks.item",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "today-view",
+      "path": "/body/groups/2/tasks/0/version",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 1
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "catalog",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.task-version.reads-catalog.200.tasks.item",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "catalog",
+      "path": "/body/tasks/0/entity_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.reads-catalog.200.tasks.item",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "catalog",
+      "path": "/body/tasks/0/row_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.reads-catalog.200.tasks.item",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "catalog",
+      "path": "/body/tasks/0/version",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 1
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "unchanged",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    }
+  ]
+}

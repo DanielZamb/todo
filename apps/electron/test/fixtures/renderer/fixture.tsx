@@ -41,6 +41,7 @@ function Fixture() {
       setCompact={window.todo.setCompact}
       profiler={profiler}
       profile={{
+        id: profile === "Work" ? "work" : "personal",
         name: profile,
         profiles: [
           { id: "work", name: "Work", select: () => setProfile("Work") },

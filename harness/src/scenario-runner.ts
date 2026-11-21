@@ -82,10 +82,11 @@ export type ScenarioRunOptions<Session> = {
 };
 
 const decodeObservation = Schema.decodeUnknownSync(Schema.Json);
-type ResolvedExpectation = {
-  path: ScenarioStep["expect"][number]["path"];
-  value: Json;
-};
+type Expectation = ScenarioStep["expect"][number];
+type ArrayLength = Extract<Expectation, { arrayLength: number }>;
+type ResolvedExpectation =
+  | { path: Expectation["path"]; value: Json }
+  | ArrayLength;
 
 function describe(cause: unknown) {
   return cause instanceof Error ? cause.message : String(cause);
@@ -119,6 +120,12 @@ function resolveBindings(
           ? value + binding.seqOffset
           : undefined;
     }
+    if ("format" in binding && binding.format === "decimal") {
+      value =
+        typeof value === "number" && Number.isSafeInteger(value) && value >= 0
+          ? String(value)
+          : undefined;
+    }
     if (value === undefined || !isJsonScalar(value))
       return {
         kind: "binding",
@@ -132,7 +139,7 @@ function resolveBindings(
 }
 
 function resolveExpectation(
-  expectation: ScenarioStep["expect"][number],
+  expectation: Exclude<Expectation, ArrayLength>,
   observations: ReadonlyMap<string, Json>,
   step: string,
 ): ReturnType<typeof resolveBindings> {
@@ -164,12 +171,20 @@ function differences(
   observed: Json,
 ) {
   const failures: Difference[] = [];
-  for (const { path, value } of expectations) {
+  for (const expectation of expectations) {
+    const { path } = expectation;
     const actual = readPointer(observed, path);
-    if (!isDeepStrictEqual(actual, value))
+    const matches =
+      "arrayLength" in expectation
+        ? Array.isArray(actual) && actual.length === expectation.arrayLength
+        : isDeepStrictEqual(actual, expectation.value);
+    if (!matches)
       failures.push({
         path,
-        expected: value,
+        expected:
+          "arrayLength" in expectation
+            ? { arrayLength: expectation.arrayLength }
+            : expectation.value,
         actual: observedValue(actual),
       });
   }
@@ -272,8 +287,12 @@ export async function runScenario<Session>(
         versions,
       );
       if (input.kind === "binding") return input;
-      const expectations = [];
+      const expectations: ResolvedExpectation[] = [];
       for (const expectation of step.expect) {
+        if ("arrayLength" in expectation) {
+          expectations.push(expectation);
+          continue;
+        }
         const expected = resolveExpectation(expectation, observations, step.id);
         if (expected.kind === "binding") return expected;
         expectations.push({ path: expectation.path, value: expected.value });

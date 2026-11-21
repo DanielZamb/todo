@@ -22,7 +22,7 @@ type WitnessSpec = {
     readonly method: string;
     readonly pathname: string;
   };
-  readonly taskVersion?: TaskVersionSpec;
+  readonly taskVersions?: readonly TaskVersionSpec[];
 };
 
 type TaskVersionSpec = {
@@ -38,28 +38,33 @@ const missing = { kind: "missing" } as const;
 
 function taskVersionSpec(
   appliesTo: WitnessSpec["appliesTo"],
-  task: string,
+  roots: string | readonly string[],
   statusPath: "/status" | "/exitCode",
   status: number,
 ): WitnessSpec {
-  return {
-    appliesTo,
-    locations: [
-      {
-        path: `${task}/entity_version`,
-        candidate: { kind: "value", value: 1 },
-        rewrite: missing,
-      },
-      { path: `${task}/row_version`, rewrite: missing },
-      { path: `${task}/version`, candidate: missing },
-    ],
-    taskVersion: {
+  const taskVersions = (typeof roots === "string" ? [roots] : roots).map(
+    (task) => ({
       entityVersion: pointer(`${task}/entity_version`),
       rowVersion: pointer(`${task}/row_version`),
       version: pointer(`${task}/version`),
       statusPath: pointer(statusPath),
       status,
-    },
+    }),
+  );
+  return {
+    appliesTo,
+    taskVersions,
+    locations: taskVersions.flatMap(
+      ({ entityVersion, rowVersion, version }): Location[] => [
+        {
+          path: entityVersion,
+          candidate: { kind: "value", value: 1 },
+          rewrite: missing,
+        },
+        { path: rowVersion, rewrite: missing },
+        { path: version, candidate: missing },
+      ],
+    ),
   };
 }
 
@@ -69,7 +74,7 @@ const taskVersionHttp = (
   method: string,
   path: readonly (string | null)[],
   status: 200 | 409,
-  body = "/body",
+  body: string | readonly string[] = "/body",
 ) =>
   taskVersionSpec(
     (step) => matchesHttpOperation(step, method, path),
@@ -106,6 +111,17 @@ const taskVersionCli = (
   );
 
 const specs: ReadonlyMap<string, WitnessSpec> = new Map<string, WitnessSpec>([
+  [
+    "http.task-version.reads-catalog.200.tasks.item",
+    taskVersionHttp("GET", ["profiles", null, "catalog"], 200, "/body/tasks/0"),
+  ],
+  [
+    "http.task-version.reads-view.200.groups.item.tasks.item",
+    taskVersionHttp("GET", ["profiles", null, "views", "today"], 200, [
+      "/body/groups/0/tasks/0",
+      "/body/groups/2/tasks/0",
+    ]),
+  ],
   [
     "http.task-version.tasks-create.200.body",
     taskVersionHttp("POST", taskList, 200),
@@ -202,7 +218,9 @@ export function witnessSpecProblem(step: ScenarioStep, witness: Witness) {
 
 export function taskVersionSource(row: string, step: ScenarioStep) {
   const spec = specs.get(row);
-  return spec?.appliesTo(step) ? spec.taskVersion : undefined;
+  return spec?.appliesTo(step) && spec.taskVersions?.length === 1
+    ? spec.taskVersions[0]
+    : undefined;
 }
 
 export function observedTaskVersion(
@@ -244,8 +262,14 @@ export function witnessHasEvidence(
   rewrite: ScenarioResult,
 ) {
   const spec = specs.get(witness.row);
-  const version = spec?.taskVersion;
-  if (version) {
+  if (spec?.taskVersions) {
+    const version = spec.taskVersions.find(
+      (entry) =>
+        witness.path === entry.entityVersion ||
+        witness.path === entry.rowVersion ||
+        witness.path === entry.version,
+    );
+    if (!version) return false;
     const left = candidate.steps.find(({ id }) => id === witness.step);
     const right = rewrite.steps.find(({ id }) => id === witness.step);
     if (!left || !right) return false;
