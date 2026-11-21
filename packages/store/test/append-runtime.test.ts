@@ -244,7 +244,6 @@ describe.skipIf(!binary || !profile)("packaged Task Append", () => {
   it("reopens stale Edit refusals with the attempted event and bounded changes", () => {
     const rejection = {
       profile: "work",
-      entity_version: 1,
       from_version: 1,
       to_version: null,
       outcome: "rejected",
@@ -616,11 +615,13 @@ describe.skipIf(!binary || !profile)("packaged Task Append", () => {
     ]);
   });
 
-  it("creates the version 5 projections in an empty database", () => {
+  it("creates the current Store schema in an empty database", () => {
     expect(run("fresh")).toEqual({
       marker: { generation: 1, seq: 0 },
       value: [
+        "credentials",
         "op_log",
+        "owner",
         "profiles",
         "projects",
         "sqlite_sequence",
