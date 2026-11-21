@@ -19,8 +19,9 @@ times, energy, estimate, and source. Candidate 15 defaults and
 applicable input limits are preserved.
 
 `Committed` returns the Task, Operation log sequence, and wake
-delivery status. `Conflict` returns the durable refusal sequence and
-the latest Task visible to that Profile, or null when there is none.
+delivery status. A stale Edit returns a `Conflict` with its durable
+refusal sequence and the current Task if it is visible to the Profile.
+A Create ID collision returns a `Conflict` with `latest: null`.
 `Refused` returns the durable refusal sequence and reason. `Failed`
 identifies command admission, the write transaction, or refusal
 persistence. Its cause is for the server. An unrecognized command
@@ -201,3 +202,9 @@ The highest-impact integration finding was a stale assertion in the recorder Sna
 The independent clean-clone gates on production `a357dfb139fa6399958541711c5d9b2643bad12b` and final worker head `3c278e7410d566e24dba20c232f1950bbb791105` both exited 0. All runs behind this review ended. The final run was the restored two-case packaged Snapshot/startup suite, exit 0. L2 evidence is in `.scratch/l2/gate-append-worker.log`, `.scratch/l2/append-consumer.log`, `.scratch/l2/append-version.log`, `.scratch/l2/append-snapshot-before.log`, `.scratch/l2/append-typed-extra.log`, `.scratch/l2/append-typed-recorder-table.log`, `.scratch/l2/append-snapshot-final.log` and `.scratch/l2/append-locked-final.log`.
 
 **M2-3 remains open.** The next slice must pass MP-1's shared edge policy the live Reader view under the Writer and prove that two opposing proposals produce one committed Dependency and one durable cycle refusal. Commands that introduce a Project, Tag or Series must resolve and store their associated facts when those commands ship. Owner use, visual capture, CLI/HTTP Parity and measured end-to-end Budgets remain open.
+
+### Create ID collision
+
+The M2-6 source audit found that candidate 15 passes null to the Conflict response for every rejected creation. The packaged Append on the reviewed head returned the existing same-Profile Task at Version 1. The corrected refusal keeps that Task at Version 1, records the refusal at sequence 2, returns `latest: null`, and sends zero wakes. A stale Edit still returns the visible Task and its Version. Append owns this distinction so every caller receives the same result.
+
+One fix round closed the finding. The original package and a compiled mutant with the Create guard removed each failed the literal null assertion with exit 1. All 17 packaged Append cases passed on the fix and after restoration. The locked full check exited 0. The first reproduction used a nonprivate database directory and the second reused its seeded fixture. A fresh mode-0700 directory produced the reported pre-fix result. All runs ended. The final run behind this review was the locked check. Evidence is in `.scratch/l2/create-identity-before.json`, `create-identity-red.log`, `create-identity-mutant.log`, `create-identity-restored.log` and `create-identity-check.log` under the same evidence directory.

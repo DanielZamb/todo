@@ -155,7 +155,7 @@ export async function append(
         });
         if (cause.reason !== "conflict")
           return { kind: "Refused", seq, reason: cause.reason };
-        const id = cause.event.task_id;
+        const id = command.kind === "CreateTask" ? null : cause.event.task_id;
         const latest = id === null ? null : readTask(writer, profile, id);
         return {
           kind: "Conflict",

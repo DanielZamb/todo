@@ -460,11 +460,9 @@ describe.skipIf(!binary || !profile)("packaged Task Append", () => {
     });
   });
 
-  it("returns the authorized Task on duplicate create and preserves Version 1", () => {
+  it("returns a null latest Task on a create ID collision and preserves Version 1", () => {
     expect(run("duplicate")).toMatchObject({
-      result: [
-        { kind: "Conflict", seq: 2, latest: { ...baseTask, version: 1 } },
-      ],
+      result: [{ kind: "Conflict", seq: 2, latest: null }],
       wakes: 0,
       reopened: {
         marker: { generation: 1, seq: 2 },
