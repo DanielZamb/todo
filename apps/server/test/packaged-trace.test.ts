@@ -13,13 +13,14 @@ import { launchServer } from "./fixtures/packaged-process.ts";
 
 const packageDir = process.env.TODO_RECORDER_TEST_PACKAGE ?? "";
 const trace = "98c26fb2-32bd-4b23-a009-12384d789000";
+const createAndConfirm = "98c26fb2-32bd-4b23-a009-12384d789002";
 const create = {
   request: "98c26fb2-32bd-4b23-a009-12384d789001",
-  action: "98c26fb2-32bd-4b23-a009-12384d789002",
+  action: createAndConfirm,
 };
 const show = {
   request: "98c26fb2-32bd-4b23-a009-12384d789003",
-  action: "98c26fb2-32bd-4b23-a009-12384d789004",
+  action: createAndConfirm,
 };
 const control = {
   request: "98c26fb2-32bd-4b23-a009-12384d789005",
