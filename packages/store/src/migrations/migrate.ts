@@ -3,16 +3,22 @@ import { initialSchema } from "./0001.ts";
 import { taskProjectionSchema } from "./0002.ts";
 import { dependencyProjectionSchema } from "./0003.ts";
 import { taskMetadataSchema } from "./0004.ts";
+import { taskHistorySchema } from "./0005.ts";
+import { authoritySchema } from "./0006.ts";
 
-const currentVersion = 4;
+const currentVersion = 6;
 const applicationId = 0x544f444f; // TODO
 
-export function pendingMigration(writer: Database): 0 | 1 | 2 | 3 | undefined {
+export function pendingMigration(
+  writer: Database,
+): 0 | 1 | 2 | 3 | 4 | 5 | undefined {
   const version = writer
     .query<{ user_version: number }, []>("PRAGMA user_version")
     .get()?.user_version;
   if (
     version !== currentVersion &&
+    version !== 5 &&
+    version !== 4 &&
     version !== 3 &&
     version !== 2 &&
     version !== 1 &&
@@ -39,7 +45,7 @@ export function pendingMigration(writer: Database): 0 | 1 | 2 | 3 | undefined {
   return 0;
 }
 
-export function migrate(writer: Database, previous: 0 | 1 | 2 | 3) {
+export function migrate(writer: Database, previous: 0 | 1 | 2 | 3 | 4 | 5) {
   writer.exec("BEGIN IMMEDIATE");
   try {
     if (previous === 0) {
@@ -48,7 +54,9 @@ export function migrate(writer: Database, previous: 0 | 1 | 2 | 3) {
     }
     if (previous < 2) writer.exec(taskProjectionSchema);
     if (previous < 3) writer.exec(dependencyProjectionSchema);
-    writer.exec(taskMetadataSchema);
+    if (previous < 4) writer.exec(taskMetadataSchema);
+    if (previous < 5) writer.exec(taskHistorySchema);
+    writer.exec(authoritySchema);
     writer.exec(`PRAGMA user_version = ${currentVersion}`);
     writer.exec("COMMIT");
   } finally {

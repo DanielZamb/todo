@@ -1,7 +1,7 @@
 import { ProfileId, TaskId } from "@todo/domain";
+import { OpLogEntry } from "@todo/domain/history";
 import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup, OpenApi } from "effect/http-api";
-import { OpLogEntry } from "../history/entries.ts";
 import { taskDependencyErrors } from "../task/dependencies.ts";
 import { TaskFilters } from "../task/filters.ts";
 import {

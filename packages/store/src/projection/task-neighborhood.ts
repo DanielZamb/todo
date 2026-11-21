@@ -1,7 +1,7 @@
 import type { DependencyEdge, Task, TaskId } from "@todo/domain";
-import { readIncidentDependencies } from "../projection/dependencies.ts";
-import { readVisibleTask } from "../projection/tasks.ts";
 import type { ReadLease } from "../sqlite/transactions.ts";
+import { readIncidentDependencies } from "./dependencies.ts";
+import { readVisibleTask } from "./tasks.ts";
 
 export function readTaskNeighborhood(reader: ReadLease, task: Task) {
   const neighbors = new Map<TaskId, Task | null>();

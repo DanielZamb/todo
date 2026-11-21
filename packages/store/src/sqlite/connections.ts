@@ -54,8 +54,15 @@ export function connect(
     if (!("function" in writer) || typeof writer.function !== "function") {
       throw new Error("Bun SQLite cannot register the domain write guard");
     }
-    writer.function("domain_write_allowed", () => Number(domainWriteAllowed()));
-    if (pending !== undefined) migrate(writer, pending);
+    let migrating = pending !== undefined;
+    writer.function("domain_write_allowed", () =>
+      Number(migrating || domainWriteAllowed()),
+    );
+    try {
+      if (pending !== undefined) migrate(writer, pending);
+    } finally {
+      migrating = false;
+    }
 
     reader = new Database(path, { readonly: true, strict: true });
     configure(reader, "reader");

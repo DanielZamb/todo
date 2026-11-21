@@ -1,14 +1,10 @@
-import {
-  Instant,
-  Profile,
-  ProfileId,
-  Project,
-  Tag,
-  TaskId,
-  Version,
-} from "@todo/domain";
 import { Schema } from "effect";
-import { DependencyChanges } from "../task/dependencies.ts";
+import { ProfileId, TaskId, Version } from "../entities/ids.ts";
+import { Profile } from "../entities/profile.ts";
+import { Project } from "../entities/project.ts";
+import { Tag } from "../entities/tag.ts";
+import { Instant } from "../entities/time.ts";
+import { DependencyChanges } from "./dependencies.ts";
 import { RejectionDetails } from "./rejection-details.ts";
 import { ActorId, Sequence } from "./sequence.ts";
 import {

@@ -1,0 +1,42 @@
+import {
+  type AuthorizedAppendInput,
+  appendAuthorized,
+} from "../append/append.ts";
+import type { Store } from "../sqlite/store.ts";
+import type { AuthorityOptions } from "./model.ts";
+import { ownerOperations } from "./owner.ts";
+import { profileReads } from "./reads.ts";
+import { authorizationSpans } from "./resolve.ts";
+import { signInFor } from "./sign-in.ts";
+
+export function createAuthority(store: Store, options: AuthorityOptions = {}) {
+  const now = options.now ?? Date.now;
+  const signIn = signInFor(store, now);
+  return {
+    ...ownerOperations(store, now, options.observe),
+    ...profileReads(store, now, options.observe),
+    async signIn(passphrase: string) {
+      if (!options.observe) return signIn(passphrase);
+      const spans = authorizationSpans(options.observe);
+      const start_ms = performance.now();
+      let outcome: "completed" | "refused" | "failed" = "failed";
+      try {
+        const result = await signIn(passphrase);
+        outcome = result.kind === "issued" ? "completed" : "refused";
+        return result;
+      } finally {
+        spans.collect?.({
+          stage: "authentication",
+          start_ms,
+          duration_ms: performance.now() - start_ms,
+          outcome,
+        });
+        spans.deliver();
+      }
+    },
+    append: (input: AuthorizedAppendInput, wake?: () => void | Promise<void>) =>
+      appendAuthorized(store, input, options, wake),
+  };
+}
+
+export type Authority = ReturnType<typeof createAuthority>;
