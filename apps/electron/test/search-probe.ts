@@ -44,6 +44,20 @@ export async function probeSearch({
     );
   };
   const search = (text: string) => win.fill("Search tasks", text);
+  async function selectView(name: "All tasks" | "Today") {
+    if (!stock) return win.click("button", name);
+    const control = (await win.elements()).find(
+      (element) =>
+        element.role === "button" &&
+        element.name.startsWith(name) &&
+        /^\d+$/u.test(element.name.slice(name.length).trim()),
+    );
+    assert.ok(
+      control,
+      `Expected the named ${name} navigation control with its count.`,
+    );
+    await win.click("button", control.name);
+  }
   const markerText = async () =>
     win.evaluate(
       `Array.from(document.querySelectorAll('.task-search-result mark'), mark => mark.textContent)`,
@@ -123,7 +137,7 @@ export async function probeSearch({
   await rows([review]);
   assert.deepEqual(await markerText(), ["Cafe\u0301"]);
   if (stock) await win.capture(home, searchCaptures[2]);
-  await win.click("button", "Today");
+  await selectView("Today");
   await win.waitFor(
     async () =>
       (await win.evaluate(
@@ -190,7 +204,7 @@ export async function probeSearch({
     assert.equal(created.status, 200);
     await created.body?.cancel();
   }
-  await win.click("button", "All tasks");
+  await selectView("All tasks");
   await win.waitFor(
     async () =>
       (await win.evaluate(

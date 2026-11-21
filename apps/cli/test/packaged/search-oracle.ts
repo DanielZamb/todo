@@ -32,7 +32,7 @@ const sha256 = (file: string) =>
   createHash("sha256").update(readFileSync(file)).digest("hex");
 const engine = resolve(rewriteDir, "libtodo-sqlite3.dylib");
 const initialEngine = sha256(engine);
-const version = `todo 0.1.0 build=${source} contract=${CONTRACT_ID}`;
+const version = `todo v0.1.0 build=${source} contract=${CONTRACT_ID}`;
 const identity = { cli: sha256(cli), server: sha256(server) };
 const signal = AbortSignal.timeout(60_000);
 const secret = crypto.randomUUID();
