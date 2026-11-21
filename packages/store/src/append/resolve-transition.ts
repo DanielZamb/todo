@@ -12,7 +12,7 @@ import type { ReadLease } from "../sqlite/transactions.ts";
 import { decodeTransition } from "./command.ts";
 import { taskTransitioned, transitionEvents } from "./facts.ts";
 import type { AppendObservations } from "./observations.ts";
-import type { TaskDecision } from "./resolve.ts";
+import type { TaskResolution } from "./resolve.ts";
 import { readTaskNeighborhood } from "./task-neighborhood.ts";
 import { advanceTask } from "./task-version.ts";
 
@@ -23,7 +23,7 @@ const statusByAction = {
 } as const satisfies Record<TransitionTaskCommand["action"], TaskStatus>;
 
 export type TransitionDecision =
-  | TaskDecision
+  | TaskResolution
   | {
       readonly kind: "refused";
       readonly reason: TaskMutationWitness["code"];

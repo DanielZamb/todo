@@ -2,16 +2,18 @@ import type { Database } from "bun:sqlite";
 import { initialSchema } from "./0001.ts";
 import { taskProjectionSchema } from "./0002.ts";
 import { dependencyProjectionSchema } from "./0003.ts";
+import { taskMetadataSchema } from "./0004.ts";
 
-const currentVersion = 3;
+const currentVersion = 4;
 const applicationId = 0x544f444f; // TODO
 
-export function pendingMigration(writer: Database): 0 | 1 | 2 | undefined {
+export function pendingMigration(writer: Database): 0 | 1 | 2 | 3 | undefined {
   const version = writer
     .query<{ user_version: number }, []>("PRAGMA user_version")
     .get()?.user_version;
   if (
     version !== currentVersion &&
+    version !== 3 &&
     version !== 2 &&
     version !== 1 &&
     version !== 0
@@ -37,7 +39,7 @@ export function pendingMigration(writer: Database): 0 | 1 | 2 | undefined {
   return 0;
 }
 
-export function migrate(writer: Database, previous: 0 | 1 | 2) {
+export function migrate(writer: Database, previous: 0 | 1 | 2 | 3) {
   writer.exec("BEGIN IMMEDIATE");
   try {
     if (previous === 0) {
@@ -45,7 +47,8 @@ export function migrate(writer: Database, previous: 0 | 1 | 2) {
       writer.exec(`PRAGMA application_id = ${applicationId}`);
     }
     if (previous < 2) writer.exec(taskProjectionSchema);
-    writer.exec(dependencyProjectionSchema);
+    if (previous < 3) writer.exec(dependencyProjectionSchema);
+    writer.exec(taskMetadataSchema);
     writer.exec(`PRAGMA user_version = ${currentVersion}`);
     writer.exec("COMMIT");
   } finally {
