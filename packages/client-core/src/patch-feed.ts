@@ -136,7 +136,11 @@ export async function* readPatchFeed(
             "incompatible_contract",
             "The Todo Patch stream sent an undeclared event for its contract major.",
           );
-        const finish = startSpan(http.observe, options.trace, "decode");
+        const finish = startSpan(
+          http.observe,
+          first ? options.trace : undefined,
+          "decode",
+        );
         let envelope: SyncEnvelope;
         try {
           const data: unknown = JSON.parse(frame.data);

@@ -33,13 +33,20 @@ export function setTraceHeaders(
   if (trace.action_id) headers.set(traceHeaders.action, trace.action_id);
 }
 
-type TransportStage = "response_handoff" | "body_completion" | "decode" | "ipc";
+type ClientSpanStage =
+  | "response_handoff"
+  | "body_completion"
+  | "decode"
+  | "ipc"
+  | "sync_bootstrap"
+  | "sync_patch"
+  | "sync_reset";
 type Outcome = "completed" | "failed";
 
 export function startSpan(
   observer: SpanObserver | undefined,
   trace: RequestTrace | undefined,
-  stage: TransportStage,
+  stage: ClientSpanStage,
   signal?: AbortSignal,
 ) {
   let start: number | undefined;
@@ -48,7 +55,10 @@ export function startSpan(
   } catch {
     // An unavailable clock leaves a gap in the observation.
   }
-  return (outcome: Outcome) => {
+  return (
+    outcome: Outcome,
+    metadata?: { readonly reset_reason: import("@todo/contract").ResetReason },
+  ) => {
     if (!observer || start === undefined) return;
     try {
       const sample = decodeSpanSample({
@@ -56,6 +66,7 @@ export function startSpan(
         start_ms: start,
         duration_ms: performance.now() - start,
         outcome: signal?.aborted ? "cancelled" : outcome,
+        ...(metadata === undefined ? {} : { metadata }),
       });
       if (sample._tag === "Some") observer(sample.value, trace);
     } catch {
