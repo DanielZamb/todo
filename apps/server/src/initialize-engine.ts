@@ -5,7 +5,10 @@ import {
 } from "@todo/profiler";
 import { loadPackagedEngine } from "@todo/store";
 
-export function initializeEngine() {
+export function initializeEngine(): {
+  engine: ReturnType<typeof loadPackagedEngine>;
+  engineSpan: EngineLoadSpan | null;
+} {
   let engineSpan: EngineLoadSpan | null = null;
   const engine = measureSpan(loadPackagedEngine, (interval, identity) => {
     const sample = decodeSpanSample({
