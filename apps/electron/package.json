@@ -5,9 +5,11 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && vite build && bun build desktop/main.ts desktop/preload.ts --target=node --format=cjs --external=electron --outdir=dist/desktop --entry-naming=[name].cjs",
     "preview": "vite preview",
-    "typecheck": "tsc -b"
+    "typecheck": "tsc -b",
+    "start:scratch": "bun test/run-scratch.ts",
+    "test": "bun --bun ./node_modules/vitest/vitest.mjs run"
   },
   "dependencies": {
     "@todo/client-core": "workspace:*",
@@ -27,5 +29,6 @@
     "typescript": "~7.0.2",
     "vite": "^8.3.6",
     "vitest": "5.0.5"
-  }
+  },
+  "main": "dist/desktop/main.cjs"
 }
