@@ -3,7 +3,17 @@ import { OpLogEntry } from "@todo/domain/history";
 import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup, OpenApi } from "effect/http-api";
 import { taskDependencyErrors } from "../task/dependencies.ts";
+import {
+  AddedDependency,
+  AdditionRefusal,
+  BatchEdgeReport,
+  BatchEdgeRequest,
+  DependRequest,
+  RemovalRefusal,
+  RemovedDependency,
+} from "../task/dependency-intents.ts";
 import { TaskFilters } from "../task/filters.ts";
+import { GraphReport } from "../task/graph.ts";
 import {
   CreateTask,
   DeletePreviewConfirmationDescription,
@@ -114,6 +124,41 @@ export const Tasks = HttpApiGroup.make("tasks")
           ),
         }),
       ),
+    HttpApiEndpoint.post(
+      "depend",
+      "/profiles/:profile/tasks/:task/dependencies",
+      {
+        params: target,
+        payload: DependRequest,
+        success: AddedDependency,
+        error: [...writeErrors, TaskConflict, AdditionRefusal],
+      },
+    ).middleware(ValidationHistory),
+    HttpApiEndpoint.post(
+      "undepend",
+      "/profiles/:profile/tasks/:task/dependencies/remove",
+      {
+        params: target,
+        payload: DependRequest,
+        success: RemovedDependency,
+        error: [...writeErrors, TaskConflict, RemovalRefusal],
+      },
+    ).middleware(ValidationHistory),
+    HttpApiEndpoint.post(
+      "batchDepend",
+      "/profiles/:profile/dependencies/batch",
+      {
+        params: profile,
+        payload: BatchEdgeRequest,
+        success: BatchEdgeReport,
+        error: scopedErrors,
+      },
+    ).middleware(RequestDecoding),
+    HttpApiEndpoint.get("graph", "/profiles/:profile/tasks/:task/graph", {
+      params: target,
+      success: GraphReport,
+      error: [...scopedErrors, NotFound],
+    }).middleware(RequestDecoding),
   )
   .middleware(Authorization);
 

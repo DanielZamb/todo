@@ -22,8 +22,10 @@ import {
 import { type FeedRoutes, feedRoutes } from "../feed/routes.ts";
 import { admitRequest } from "./admission.ts";
 import { catalogHandler } from "./catalog-read.ts";
+import { dependencyWriteHandlers } from "./dependency-writes.ts";
 import { planningReadHandlers } from "./planning-reads.ts";
 import { profileListHandler } from "./profile-list.ts";
+import { graphHandler } from "./task-graph.ts";
 import { historyHandler, taskReadHandlers } from "./task-reads.ts";
 import { taskWriteHandlers } from "./task-writes.ts";
 import type { HttpSpans } from "./tracing.ts";
@@ -61,6 +63,13 @@ export function todoRoutes({
         spans,
         wake: feeds.wake.signal,
       }),
+      ...dependencyWriteHandlers({
+        authority,
+        store,
+        spans,
+        wake: feeds.wake.signal,
+      }),
+      graph: graphHandler(authority, spans),
     }),
   );
   const reads = HttpApiBuilder.group(TodoApi, "reads", (handlers) =>

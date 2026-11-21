@@ -235,6 +235,24 @@ export const fixtureHandlers = (fingerprint: string = CONTRACT_ID) =>
               };
             }),
           ),
+        )
+        .handle("depend", () =>
+          Effect.fail(
+            new InternalError({ message: "Storage operation failed" }),
+          ),
+        )
+        .handle("undepend", () =>
+          Effect.fail(
+            new InternalError({ message: "Storage operation failed" }),
+          ),
+        )
+        .handle("batchDepend", () =>
+          Effect.fail(
+            new InternalError({ message: "Storage operation failed" }),
+          ),
+        )
+        .handle("graph", () =>
+          Effect.fail(new NotFound({ message: "Task not found" })),
         ),
     ),
     HttpApiBuilder.group(TodoApi, "reads", (handlers) =>

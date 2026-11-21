@@ -5,6 +5,35 @@ import { claimDatabase } from "./ownership.ts";
 import { checkSidecars, ensurePrivateFile, privatePath } from "./paths.ts";
 import { configure, requireWal } from "./pragmas.ts";
 
+export function connectDependencyPreview(
+  image: Uint8Array,
+  domainWriteAllowed: () => boolean,
+) {
+  const engine = loadPackagedEngine();
+  // A serialized WAL cut becomes a standalone in-memory database.
+  image[18] = 1;
+  image[19] = 1;
+  const db = Database.deserialize(image, { strict: true });
+  try {
+    configure(db, "dependency_preview");
+    if (!("function" in db) || typeof db.function !== "function") {
+      throw new Error("Bun SQLite cannot register the domain write guard");
+    }
+    db.function("domain_write_allowed", () => Number(domainWriteAllowed()));
+    return {
+      engine,
+      path: ":memory:",
+      writer: db,
+      reader: db,
+      check() {},
+      close: () => db.close(true),
+    };
+  } catch (error) {
+    db.close(true);
+    throw error;
+  }
+}
+
 export function openMaintenance(path: string) {
   const db = new Database(path, { readonly: true, strict: true });
   try {

@@ -17,6 +17,7 @@ import {
 } from "../queries/definition-counts.ts";
 import { readTaskList } from "../queries/list-tasks.ts";
 import { readTaskShow } from "../queries/show-task.ts";
+import { readTaskGraph } from "../queries/task-graph.ts";
 import { readTaskHistory } from "../queries/task-history.ts";
 import type { StorageObserver } from "../sqlite/measurements.ts";
 import type { Store } from "../sqlite/store.ts";
@@ -171,6 +172,9 @@ export function profileReads(
           taskHistory(task, (id) => readTaskHistory(reader, profile, id)),
         observeRead,
       );
+    },
+    taskGraph(access: ProfileAccess, observeRead?: StorageObserver) {
+      return read(access, "read", readTaskGraph, observeRead);
     },
     authorizeProfile(access: ProfileAccess) {
       return read(access, "authenticate", (_reader, profile, { credential }) =>
