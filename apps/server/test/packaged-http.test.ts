@@ -43,6 +43,27 @@ const internal = {
 };
 
 describe.skipIf(!binary)("real packaged HTTP", () => {
+  it("returns an empty 413 before any upload for declared oversize", {
+    timeout: 15000,
+  }, async () => {
+    const home = createScratchDirectory("p2-413-");
+    const server = launchServer(binary, home.path);
+    try {
+      const { port } = await server.ready;
+      expect(await largeRequest(port, 29_360_129, "headers-only")).toEqual({
+        status: 413,
+        major: "1",
+        bytes: 0,
+      });
+    } finally {
+      try {
+        await server.stop();
+      } finally {
+        home.remove();
+      }
+    }
+  });
+
   it("uses the provisioned Store for all thirteen operations and exposes raw History", {
     timeout: 35000,
   }, async () => {
@@ -538,23 +559,33 @@ describe.skipIf(!binary)("real packaged HTTP", () => {
         (await http.call("GET", `${tasks}?text=rent`, 422)).body,
       ).toMatchObject({ code: "search_too_broad", exit_code: 2 });
 
-      for (const chunked of [false, true]) {
+      const bodyLimit = 28 * 1024 * 1024;
+      const backstop = 29 * 1024 * 1024;
+      for (const framing of ["fixed", "chunked"] as const) {
         expect(
-          await largeRequest(ready.port, 28 * 1024 * 1024, chunked),
+          await largeRequest(ready.port, bodyLimit, framing),
         ).toMatchObject({ status: 401, major: "1" });
-        expect(
-          await largeRequest(ready.port, 28 * 1024 * 1024 + 1, chunked),
-        ).toEqual({ status: 413, major: "1", bytes: 0 });
-        expect(
-          await largeRequest(ready.port, 29 * 1024 * 1024, chunked),
-        ).toEqual({ status: 413, major: "1", bytes: 0 });
       }
+      const appRefusal = { status: 413, major: "1", bytes: 0 };
       expect(
-        await largeRequest(ready.port, 29 * 1024 * 1024 + 1, false),
+        await largeRequest(ready.port, bodyLimit + 1, "fixed-prefix"),
+      ).toEqual(appRefusal);
+      expect(
+        await largeRequest(ready.port, bodyLimit + 1, "chunked", {
+          waitForReplyAfter: bodyLimit + 1,
+        }),
+      ).toEqual(appRefusal);
+      expect(await largeRequest(ready.port, backstop, "fixed-prefix")).toEqual(
+        appRefusal,
+      );
+      expect(
+        await largeRequest(ready.port, backstop + 1, "headers-only"),
       ).toEqual({ status: 413, major: undefined, bytes: 0 });
       expect(
-        await largeRequest(ready.port, 29 * 1024 * 1024 + 1, true),
-      ).toEqual({ status: 413, major: "1", bytes: 0 });
+        await largeRequest(ready.port, backstop + 1, "chunked", {
+          waitForReplyAfter: bodyLimit + 1024,
+        }),
+      ).toEqual(appRefusal);
       const signIn = {
         payload: { passphrase: "inert-wrong-value" },
         authorization: null,

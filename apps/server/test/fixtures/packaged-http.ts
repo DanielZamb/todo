@@ -117,7 +117,13 @@ function issuedCredential(body: unknown) {
   }
 }
 
-export function largeRequest(port: number, bytes: number, chunked: boolean) {
+export function largeRequest(
+  port: number,
+  bytes: number,
+  framing: "fixed" | "chunked" | "headers-only" | "fixed-prefix",
+  { waitForReplyAfter }: { waitForReplyAfter?: number } = {},
+) {
+  const chunked = framing === "chunked";
   const first = '{"passphrase":"inert-wrong-value"}';
   const padding = Buffer.alloc(128 * 1024, 32);
   return new Promise<{
@@ -125,6 +131,7 @@ export function largeRequest(port: number, bytes: number, chunked: boolean) {
     major: string | string[] | undefined;
     bytes: number;
   }>((resolve, reject) => {
+    let replied = false;
     const request = nodeRequest(
       {
         host: "127.0.0.1",
@@ -137,42 +144,43 @@ export function largeRequest(port: number, bytes: number, chunked: boolean) {
             ? { "transfer-encoding": "chunked" }
             : { "content-length": bytes }),
         },
-        timeout: 6000,
+        agent: false,
+        timeout: framing === "headers-only" ? 1500 : 6000,
       },
       (response) => {
+        replied = true;
         let bytes = 0;
         response.on("data", (part: Buffer) => {
           bytes += part.length;
         });
         response.once("error", reject);
-        response.once("end", () =>
+        response.once("end", () => {
           resolve({
             status: response.statusCode,
             major: response.headers["x-todo-contract-major"],
             bytes,
-          }),
-        );
+          });
+          request.destroy();
+        });
       },
     );
     request.once("error", (cause) =>
       reject(
-        new Error(
-          `Request with ${bytes} bytes and ${chunked ? "chunked" : "fixed length"} failed`,
-          { cause },
-        ),
+        new Error(`Request with ${bytes} bytes (${framing}) failed`, { cause }),
       ),
     );
     request.once("timeout", () =>
       request.destroy(new Error("Large request timed out")),
     );
-    if (!chunked && bytes > 29 * 1024 * 1024) {
+    if (framing === "headers-only") {
       request.flushHeaders();
       return;
     }
     request.write(first);
-    let remaining = bytes - first.length;
+    if (framing === "fixed-prefix") return;
+    let remaining = (waitForReplyAfter ?? bytes) - first.length;
     function write() {
-      while (remaining > 0) {
+      while (!replied && remaining > 0) {
         const next = Math.min(remaining, padding.length);
         remaining -= next;
         if (!request.write(padding.subarray(0, next))) {
@@ -180,7 +188,7 @@ export function largeRequest(port: number, bytes: number, chunked: boolean) {
           return;
         }
       }
-      request.end();
+      if (!replied && waitForReplyAfter === undefined) request.end();
     }
     write();
   });
