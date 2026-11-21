@@ -11,6 +11,35 @@ type Exclusion = ProcessIdentity & { readonly line: string };
 const header =
   /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d+ +\w+ +([^[]+)\[(\d+):[\da-f]+\] +\[([^:\]]+):([^\]]+)\] (.*)$/u;
 
+const circleService =
+  /osservice<com\.apple\.security\.keychain-circle-notification\(\d+\)>/u;
+const signatures: readonly {
+  process: string;
+  subsystem: string;
+  category?: string;
+  message?: RegExp;
+}[] = [
+  {
+    process: "Keychain Circle Notification",
+    subsystem: "com.apple.launchservices",
+    category: "cas",
+  },
+  {
+    process: "runningboardd",
+    subsystem: "com.apple.runningboard",
+    category: "assertion",
+    message: circleService,
+  },
+  {
+    process: "runningboardd",
+    subsystem: "com.apple.runningboard",
+    message: new RegExp(
+      String.raw`(?:^|<RBProcessState\|[ \t]+)identity:${circleService.source}(?=[ \t]|$)`,
+      "u",
+    ),
+  },
+];
+
 export function classifyKeychainMatch(
   line: string,
   owned: ReadonlySet<number>,
@@ -18,18 +47,17 @@ export function classifyKeychainMatch(
 ): Exclusion | undefined {
   const [, process, pid, subsystem, category, message] =
     header.exec(line) ?? [];
-  const notification =
-    process === "Keychain Circle Notification" &&
-    subsystem === "com.apple.launchservices" &&
-    category === "cas";
-  const assertion =
-    process === "runningboardd" &&
-    subsystem === "com.apple.runningboard" &&
-    category === "assertion" &&
-    /osservice<com\.apple\.security\.keychain-circle-notification\(\d+\)>/u.test(
-      message ?? "",
-    );
-  if (!notification && !assertion) return;
+  if (
+    !signatures.some(
+      (signature) =>
+        process === signature.process &&
+        subsystem === signature.subsystem &&
+        (signature.category === undefined || category === signature.category) &&
+        (signature.message === undefined ||
+          signature.message.test(message ?? "")),
+    )
+  )
+    return;
 
   const source = processTable.get(Number(pid));
   if (!source || source.command.split("/").at(-1) !== process) return;

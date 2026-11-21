@@ -1,0 +1,5 @@
+{
+  "ordinary": { "tasks": 40, "projectCount": 4, "tagCount": 8 },
+  "large": { "tasks": 480, "projectCount": 12, "tagCount": 24 },
+  "recipe": "One closed Task in five, alternating done and cancelled. Priorities cycle P1–P4. One Project and two Tags per Task. Every third Task due on a distinct 2030 date. No Dependencies. Three open Tasks reserved for selection and editing."
+}
