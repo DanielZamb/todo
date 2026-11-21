@@ -4,18 +4,52 @@
     {
       "id": "http-health",
       "surface": "http",
-      "input": "/health",
+      "input": {
+        "kind": "request",
+        "method": "GET",
+        "path": "/health"
+      },
       "expect": [
-        { "path": "/status", "value": 200 },
-        { "path": "/body/service", "value": "wrong-service" }
-      ]
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/body/service",
+          "value": "wrong-service"
+        }
+      ],
+      "capture": ["/body/build"]
     },
     {
       "id": "skipped-cli-version",
       "surface": "cli",
-      "input": ["--version"],
-      "expect": [{ "path": "/exitCode", "value": 0 }]
+      "input": {
+        "argv": ["--version"],
+        "output": "bytes"
+      },
+      "expect": [
+        {
+          "path": "/exitCode",
+          "value": 0
+        },
+        {
+          "path": "/output/stdout/encoding",
+          "value": "utf8"
+        },
+        {
+          "path": "/output/stdout/data",
+          "bytes": [
+            "todo 0.1.0 build=",
+            {
+              "step": "http-health",
+              "path": "/body/build"
+            },
+            " contract=4c932cfc8b3dea7c53565e421b9f0c583c3b43e064d69b6034b76cfdde5cc0bc\n"
+          ]
+        }
+      ]
     }
   ],
-  "normalize": [{ "step": "http-health", "path": "/body/build" }]
+  "normalize": []
 }

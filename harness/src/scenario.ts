@@ -13,6 +13,7 @@ const Id = Schema.String.check(
 );
 const Surface = Schema.Literals(["http", "cli", "sse", "electron"]);
 const bindingSource = { step: Id, path: JsonPointer };
+const BindingSource = Schema.Struct(bindingSource);
 const InputBinding = Schema.Struct({
   inputPath: JsonPointer,
   ...bindingSource,
@@ -21,10 +22,26 @@ const ExpectedBinding = Schema.Struct({
   valuePath: JsonPointer,
   ...bindingSource,
 });
-const Expectation = Schema.Struct({
+const JsonExpectation = Schema.Struct({
   path: JsonPointer,
   value: Schema.Json,
   bindings: Schema.optionalKey(Schema.Array(ExpectedBinding)),
+});
+const ByteExpectation = Schema.Struct({
+  path: JsonPointer,
+  bytes: Schema.Array(Schema.Union([Schema.String, BindingSource])),
+});
+const Expectation = Schema.Union([JsonExpectation, ByteExpectation]);
+const LiteralObservation = Schema.Union([
+  Schema.Struct({ kind: Schema.Literal("missing") }),
+  Schema.Struct({ kind: Schema.Literal("value"), value: Schema.Json }),
+]);
+const LedgerDifference = Schema.Struct({
+  row: Schema.NonEmptyString,
+  ruling: Schema.NonEmptyString,
+  ...bindingSource,
+  candidate: LiteralObservation,
+  rewrite: LiteralObservation,
 });
 const Step = Schema.Struct({
   id: Id,
@@ -32,12 +49,14 @@ const Step = Schema.Struct({
   input: Schema.Json,
   expect: Schema.Array(Expectation),
   bindings: Schema.optionalKey(Schema.Array(InputBinding)),
+  capture: Schema.optionalKey(Schema.Array(JsonPointer)),
 });
 const Scenario = Schema.Struct({
   id: Id,
   boundary: Schema.optionalKey(Schema.NonEmptyString),
   steps: Schema.NonEmptyArray(Step),
   normalize: Schema.Array(Schema.Struct({ step: Id, path: NormalizedPointer })),
+  differences: Schema.optionalKey(Schema.Array(LedgerDifference)),
 });
 
 export type Scenario = typeof Scenario.Type;
@@ -96,14 +115,24 @@ export function decodeScenario(document: unknown): Scenario {
       if (earlier.has(step.id))
         throw new Error(`Duplicate step id "${step.id}"`);
       validateSlots(step.id, earlier, step.input, step.bindings ?? [], "input");
-      for (const { value, bindings } of step.expect)
-        validateSlots(
-          step.id,
-          earlier,
-          value,
-          bindings ?? [],
-          "expected value",
-        );
+      for (const expectation of step.expect) {
+        if ("bytes" in expectation) {
+          for (const part of expectation.bytes) {
+            if (typeof part !== "string" && !earlier.has(part.step))
+              throw new Error(
+                `Step "${step.id}" binds to "${part.step}", which must be an earlier step`,
+              );
+          }
+        } else {
+          validateSlots(
+            step.id,
+            earlier,
+            expectation.value,
+            expectation.bindings ?? [],
+            "expected value",
+          );
+        }
+      }
       earlier.add(step.id);
     }
     const normalized = new Set<string>();

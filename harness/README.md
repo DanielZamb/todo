@@ -13,9 +13,11 @@ A Scenario is a JSON file. Its `id` identifies it in the Ledger. Keep that id st
 | `steps[].input` | JSON value passed to the registered Driver for the surface. The Driver owns the input contract. |
 | `steps[].expect` | Exact checks on the observation. Each check has a `path`, a JSON `value`, and optional `bindings` that fill null slots in that value. Use `[]` to collect an observation without a check. |
 | `steps[].bindings` | Optional array of earlier observations to use as this step's input values. |
-| `normalize` | Array of exact normalization entries for the Oracle. Each entry has a `step` id and a `path` in that step's observation. Use `[]` when every path is significant. |
+| `steps[].capture` | Optional array of generated scalar pointers. Each capture must feed a later binding in the same run. |
+| `normalize` | Array of registered normalization entries. Each entry names a `step` and one exact `path` in its observation. |
+| `differences` | Optional Ledger witnesses. Each names `row`, `ruling`, `step`, `path`, `candidate`, and `rewrite`. |
 
-Paths are exact JSON Pointers. `/rows/1/id` picks the second row's id. Escape `~` as `~0` and `/` as `~1` in object keys. For example, `/a~1b/~01` addresses key `~1` inside key `a/b`. Array indices are decimal without leading zeros except for `0`. The empty pointer addresses the whole JSON value. The decoder rejects `*` anywhere in a pointer and rejects the empty pointer in `normalize`. Each normalization entry must resolve to a present scalar, including `null`. The runner checks the literal expectations against the original observation and returns the observation and normalization entries as recorded.
+Paths are exact JSON Pointers. `/rows/1/id` picks the second row's id. Escape `~` as `~0` and `/` as `~1` in object keys. For example, `/a~1b/~01` addresses key `~1` inside key `a/b`. Array indices are decimal without leading zeros except for `0`. The empty pointer addresses the whole JSON value. The decoder rejects `*` anywhere in a pointer and rejects the empty pointer in `normalize`. The runner checks literal expectations against the original observations.
 
 To reuse a generated value, put `null` at the destination in `input` and add a binding with `inputPath`, the earlier `step` id, and the source `path`. For example, a step with input `["show", null]` can use this binding:
 
@@ -49,19 +51,35 @@ Call `loadScenario(file)` with a path or file URL, or `decodeScenario(document)`
 Pass one `withSession(use, signal)` factory and a `drivers` record keyed by surface. The factory acquires a fresh session each time, calls and awaits `use(session)` once, and releases the session before it settles. Make acquisition honor the signal. Each Driver receives `{ session, input, signal }` and returns a JSON observation. Use the signal for cancellable work and have the session own any outstanding work that needs cleanup. The runner stops waiting on the active Driver when the signal aborts, then waits for the session factory to settle.
 
 ```ts
-import { loadScenario, runScenario } from "./harness/src/index.ts";
+import { cliDriver, httpDriver, loadScenario, runScenario } from "./harness/src/index.ts";
 
 const scenario = await loadScenario("harness/fixtures/m1-3/compiled-health.json");
 const result = await runScenario(scenario, {
   withSession: (use) => candidate.withSession(use),
-  drivers: { cli: observeVersion, http: observeHealth },
+  drivers: { cli: cliDriver(), http: httpDriver },
   signal,
 });
 ```
 
-In this example, `candidate` is the M1-2 runner, and `signal` is also passed to `withCandidate15Runner`. The smoke caller supplies the two Driver functions and demonstrates a run-specific abort. [Compiled proof caller](scripts/scenario-candidate15-smoke.ts)
+In this example, `candidate` is the M1-2 runner, and `signal` is also passed to `withCandidate15Runner`. The smoke reads the build from `GET /health` and binds it into the exact `todo --version` stdout. [Compiled proof caller](scripts/scenario-candidate15-smoke.ts)
 
-A result gives the Scenario id, the original normalization entries, and the ordered observations by step id. On an assertion failure it includes the failed step's raw observation and the literal expected and actual values at each mismatched path. A missing value has its own tag. Driver refusals, unavailable bindings, invalid normalization targets, and aborts each record the relevant step when one has started. A session acquisition or cleanup failure returns a session failure. The first failed step ends the run.
+A result gives the Scenario id, the original normalization entries, and the ordered observations by step id. On an assertion failure it includes the failed step's observation and the expected and actual values at each mismatched path. A missing value has its own tag. Driver refusals, unavailable bindings, invalid normalization values, and aborts each record the relevant step when one has started. A teardown failure retains any Scenario failure that preceded it. The first failed step ends the run.
+
+## Run the Oracle
+
+Pass one Scenario and two build adapters to `runOracle(document, { candidate, rewrite, signal })`. Each adapter supplies its own `identity`, `withSession` factory, and Drivers. For a compiled build, record its source, version, and CLI and server SHA-256 values. For a controlled fixture, name its source. Each factory owns the fresh session and waits for teardown before it settles.
+
+- `matched` requires two completed runs and a witness for every permitted difference the Scenario claims.
+- `different` means the runs completed and the Oracle found an unexpected difference or an unwitnessed claim.
+- `incomplete` reports a failure or cancellation on at least one side. Read each side's Scenario result for the step, raw observation, and failure.
+
+The result retains each build's original observations and raw Driver evidence. For CLI JSON, the Oracle compares parsed stdout, exit status, and stderr. Raw stdout stays in evidence. For md, table, help, or exact error lines, use a `bytes` expectation at the exact UTF-8 text pointer. Its parts are literal strings and earlier `{ step, path }` bindings. Each run must match the resulting bytes, including whitespace and line endings. See the `version` step in the [protected-session Scenario](fixtures/m1-8/protected-sessions.json).
+
+Use an explicit `capture` for a generated value that another step can verify. The registered sources cover the build from `GET /health`, the ID from Task Create, and the public Generation from Restore. The Oracle keeps their differences visible and checks their later uses against the same build's earlier observations. Use literal expectations for stable fields. The [volatility registry](src/oracle-volatility.ts) names the init receipt's UTC timestamp as intrinsically unbindable. It validates the timestamp on each run, even when both builds return the same value.
+
+Each `differences` entry names its actual Ledger row, exact ruling, step, pointer, and both observations. Use `{ "kind": "missing" }` for absence and `{ "kind": "value", "value": null }` for an actual null. The Ledger's witness specs own the eligible operations, pointers, and any fixed literals. The health example uses two distinct rows on the same response. A dropped route uses an HTTP `probe`, which validates the candidate's declared response and records whether the rewrite omitted the operation and returned 404. The Oracle keeps this evidence outside the public differences. [Health example](fixtures/m1-8/health-additions.json) [Ledger witness specs](ledger/witness-specs.ts)
+
+Keep raw results in a private directory under ignored `.scratch/evidence/`. Raw stdout and HTTP observations can contain scratch credentials. A controlled match or two runs of the same build demonstrate Oracle behavior. Rewrite Parity requires the compiled candidate and rewrite on the intended Ledger Scenario.
 
 ## Candidate 15 runner
 
@@ -97,10 +115,10 @@ Use either smoke command for a run. The source build requires the packages in th
 
 The scratch scope checks the allocated directory's identity and purpose prefix before removal. Build cleanup verifies the direct children it uses. A replacement directory or symlink at a cleanup target leaves the scratch root in place and reports the refused path.
 
-To run the M1-3 data fixtures on a pinned source build, set `WORKTREE` to the absolute path to this checkout. Use the same scratch HOME, TMPDIR, candidate repository, and pnpm store setup.
+To run the M1-3 data fixtures, set `WORKTREE` to the absolute path to this checkout. Use the retained pair under the same scratch HOME and TMPDIR.
 
 ```sh
-pnpm --dir "$WORKTREE/harness" exec bun "$WORKTREE/harness/scripts/scenario-candidate15-smoke.ts" "$C15_SOURCE_REPO" "$PNPM_STORE"
+pnpm --dir "$WORKTREE" exec bun "$WORKTREE/harness/scripts/scenario-candidate15-smoke.ts" --built "$C15_BIN_DIRECTORY"
 ```
 
 The proof exercises success, a literal mismatch, a Driver refusal, and cancellation. It exits 0 when all four results and their session cleanup match the assertions. [M1-3 evidence](../docs/units/M1-3.md)

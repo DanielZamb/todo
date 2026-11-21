@@ -1,7 +1,12 @@
 import { appendFileSync } from "node:fs";
 import { expect, it } from "@effect/vitest";
 import type { Schema } from "effect";
-import { loadScenario, runScenario } from "../src/index.ts";
+import {
+  loadScenario,
+  type OracleBuild,
+  runOracle,
+  runScenario,
+} from "../src/index.ts";
 
 const document = await loadScenario(
   new URL("../fixtures/m1-6/raw-events.json", import.meta.url),
@@ -25,6 +30,12 @@ const reloadFrame = {
   data: { generation: "fixture-restored", seq: 37 },
 };
 const reload = { kind: "frame", frame: reloadFrame };
+const reloadSteps = [
+  "live-reload",
+  "stale-reload",
+  "ahead-reload",
+  "missing-reload",
+] as const;
 
 function operation(id: string, event: Schema.Json) {
   return {
@@ -108,10 +119,22 @@ const transcript: Readonly<Record<string, Schema.Json>> = {
   "close-missing": closed,
   "open-after-restore": opened,
   "after-restore-ready": ready,
-  "write-new-generation": { ...ok, body: { title: "New Generation Task" } },
+  "write-new-generation": {
+    ...ok,
+    body: {
+      title: "New Generation Task",
+      operation_position: { generation: "fixture-restored" },
+    },
+  },
   "new-generation": created("38", "New Generation Task"),
   "close-after-restore": closed,
-  "write-next": { ...ok, body: { title: "Next Task" } },
+  "write-next": {
+    ...ok,
+    body: {
+      title: "Next Task",
+      operation_position: { generation: "fixture-restored" },
+    },
+  },
   "resume-new-generation": opened,
   "final-ready": ready,
   next: created("39", "Next Task"),
@@ -162,12 +185,7 @@ const faults = [
   },
 ];
 
-for (const step of [
-  "live-reload",
-  "stale-reload",
-  "ahead-reload",
-  "missing-reload",
-]) {
+for (const step of reloadSteps) {
   for (const { name, data } of faults) {
     it(`rejects ${name} at ${step} through the shared JSON alone`, async () => {
       const result = await play({ step, data });
@@ -189,3 +207,73 @@ for (const step of [
     });
   }
 }
+
+it("keeps the four full reload frame bindings in the Oracle", async () => {
+  function build(generation: string) {
+    return {
+      identity: { kind: "fixture", source: "M1-6 controlled transcript" },
+      withSession: async (use) => use({ step: 0 }),
+      drivers: {
+        http: reply,
+        sse: reply,
+      },
+    } satisfies OracleBuild<{ step: number }>;
+    async function reply({ session }: { session: { step: number } }) {
+      const item = document.steps[session.step++];
+      if (!item) throw new Error("Unexpected fixture step");
+      switch (item.id) {
+        case "restore":
+          return {
+            ...ok,
+            body: {
+              dry_run: false,
+              generation,
+              operation_position: { seq: 37 },
+            },
+          };
+        case "write-new-generation":
+          return {
+            ...ok,
+            body: {
+              title: "New Generation Task",
+              operation_position: { generation },
+            },
+          };
+        case "write-next":
+          return {
+            ...ok,
+            body: { title: "Next Task", operation_position: { generation } },
+          };
+        case "live-reload":
+        case "stale-reload":
+        case "ahead-reload":
+        case "missing-reload":
+          return {
+            kind: "frame",
+            frame: { event: "reload", data: { generation, seq: 37 } },
+          };
+        default: {
+          const observation = transcript[item.id];
+          if (observation === undefined)
+            throw new Error("No fixture observation");
+          return observation;
+        }
+      }
+    }
+  }
+  const result = await runOracle(document, {
+    candidate: build("left-restore"),
+    rewrite: build("right-restore"),
+  });
+  expect(result.kind).toBe("matched");
+  expect(
+    result.differences
+      .filter(({ step }) => reloadSteps.some((id) => id === step))
+      .map(({ step, path, kind }) => [step, path, kind]),
+  ).toEqual([
+    ["live-reload", "/frame/data/generation", "binding"],
+    ["stale-reload", "/frame/data/generation", "binding"],
+    ["ahead-reload", "/frame/data/generation", "binding"],
+    ["missing-reload", "/frame/data/generation", "binding"],
+  ]);
+});

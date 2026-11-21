@@ -59,10 +59,19 @@ describe("Scenario validation before acquiring a session", () => {
     ).resolves.toMatchObject({
       id: "m1-3-compiled-health",
       steps: [
-        { id: "cli-version", surface: "cli", input: ["--version"] },
-        { id: "http-health", surface: "http", input: "/health" },
+        {
+          id: "http-health",
+          surface: "http",
+          input: { kind: "request", method: "GET", path: "/health" },
+          capture: ["/body/build"],
+        },
+        {
+          id: "cli-version",
+          surface: "cli",
+          input: { argv: ["--version"], output: "bytes" },
+        },
       ],
-      normalize: [{ step: "http-health", path: "/body/build" }],
+      normalize: [],
     });
   });
 

@@ -14,7 +14,7 @@ const target = { method: Schema.Literals(methods), ...requestPathFields };
 const decode = Schema.decodeUnknownSync(
   Schema.Union([
     Schema.Struct({
-      kind: Schema.Literal("request"),
+      kind: Schema.Literals(["request", "probe"]),
       ...target,
       ...requestHeaderFields,
       body: Schema.optional(Schema.String),

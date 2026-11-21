@@ -362,6 +362,10 @@
         {
           "path": "/body/title",
           "value": "First Task"
+        },
+        {
+          "path": "/body/operation_position/generation",
+          "value": "initial"
         }
       ],
       "bindings": [
@@ -800,7 +804,8 @@
           "step": "snapshot",
           "path": "/body/id"
         }
-      ]
+      ],
+      "capture": ["/body/generation"]
     },
     {
       "id": "live-reload",
@@ -1306,6 +1311,17 @@
         {
           "path": "/body/title",
           "value": "New Generation Task"
+        },
+        {
+          "path": "/body/operation_position/generation",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "restore",
+              "path": "/body/generation"
+            }
+          ]
         }
       ],
       "bindings": [
@@ -1385,6 +1401,17 @@
         {
           "path": "/body/title",
           "value": "Next Task"
+        },
+        {
+          "path": "/body/operation_position/generation",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "restore",
+              "path": "/body/generation"
+            }
+          ]
         }
       ],
       "bindings": [
