@@ -5,7 +5,10 @@ import { Schema } from "effect";
 import sqlite from "../../../../vendor/sqlite/manifest.json";
 import { EngineIdentity, requireEngineIdentity } from "./engine-identity.ts";
 
-export function loadPackagedEngine(): EngineIdentity {
+let verifiedEngine: Readonly<EngineIdentity> | undefined;
+
+export function loadPackagedEngine(): Readonly<EngineIdentity> {
+  if (verifiedEngine) return verifiedEngine;
   const path = join(dirname(process.execPath), "libtodo-sqlite3.dylib");
   if (!statSync(path, { throwIfNoEntry: false })?.isFile()) {
     throw new Error(
@@ -17,17 +20,20 @@ export function loadPackagedEngine(): EngineIdentity {
   }
 
   const probe = new Database(":memory:");
+  let identity: EngineIdentity;
   try {
     const row = probe
       .query(
         "SELECT sqlite_version() AS version, sqlite_source_id() AS sourceId",
       )
       .get();
-    return requireEngineIdentity(
+    identity = requireEngineIdentity(
       Schema.decodeUnknownSync(EngineIdentity)(row),
       sqlite,
     );
   } finally {
     probe.close();
   }
+  verifiedEngine = Object.freeze(identity);
+  return verifiedEngine;
 }
