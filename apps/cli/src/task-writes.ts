@@ -1,0 +1,358 @@
+import { BunServices } from "@effect/platform-bun";
+import { HttpRefusal, type ProfileScope } from "@todo/client-core";
+import {
+  CreateTask,
+  DeleteTask,
+  type EditTask,
+  NotFound,
+  Task,
+  type TransitionTask,
+  Version,
+} from "@todo/contract";
+import { Effect, Option, Schema, Struct } from "effect";
+import { Argument, Command, Flag, Prompt } from "effect/cli";
+import { booleanFlag } from "./argv.ts";
+import { type CommandHost, cliRoot } from "./command-context.ts";
+import { unavailable } from "./deferred.ts";
+import { asCliFailure, invalidArgs } from "./output.ts";
+import { withGuide } from "./reference.ts";
+import {
+  attachments,
+  badInput,
+  optionalString,
+  refuseRecurrence,
+  repeatedString,
+  taskChanges,
+  taskOptions,
+} from "./task-input.ts";
+import { dueDay, renderRemove, renderTask, taskView } from "./task-output.ts";
+import {
+  bootstrap,
+  scopedTask,
+  taskCatalog,
+  withCurrent,
+} from "./task-scope.ts";
+
+const targetOptions = {
+  id: Argument.String("task-id"),
+  expected: Flag.Int("expected-version").pipe(Flag.withDefault(0)),
+};
+
+const missingVersion =
+  "--expected-version is required and must be > 0; read the Task's current Version";
+
+const currentTask = (
+  host: CommandHost,
+  scope: ProfileScope,
+  task: Task["id"],
+) =>
+  scope
+    .request(
+      (api, profile) => api.tasks.show({ params: { profile, task } }),
+      host.trace.request(),
+    )
+    .catch((error: unknown) => {
+      if (error instanceof HttpRefusal && Schema.is(NotFound)(error.body))
+        return undefined;
+      throw error;
+    });
+
+async function expectedVersion(
+  host: CommandHost,
+  scope: ProfileScope,
+  task: Task["id"],
+  expected: number,
+) {
+  if (Number.isSafeInteger(expected) && expected > 0)
+    return Version.make(expected);
+  const current = await currentTask(host, scope, task);
+  if (!current) throw invalidArgs(missingVersion);
+  throw withCurrent(
+    2,
+    "invalid_args",
+    `--expected-version is required; pass --expected-version ${current.version}`,
+    current,
+    await taskCatalog(host, scope, [current]),
+  );
+}
+
+async function editChanges(
+  host: CommandHost,
+  scope: ProfileScope,
+  task: Task["id"],
+  changes: EditTask["changes"],
+) {
+  if (changes.project_name !== undefined) return changes;
+  const current = await currentTask(host, scope, task).catch(
+    (error: unknown) => {
+      if (
+        error instanceof HttpRefusal &&
+        (error.status === 401 || error.status === 403)
+      )
+        return undefined;
+      throw error;
+    },
+  );
+  return current ? { ...changes, project_id: current.project_id } : changes;
+}
+
+export function taskWrites(host: CommandHost) {
+  const add = Command.make(
+    "add",
+    {
+      ...taskOptions,
+      dependsOn: repeatedString("depends-on"),
+      attach: repeatedString("attach"),
+      link: repeatedString("link"),
+      label: optionalString("label"),
+      titleWords: Argument.String("title").pipe(Argument.variadic()),
+      parse: optionalString("parse"),
+    },
+    (input) =>
+      Effect.gen(function* () {
+        const cfg = yield* cliRoot;
+        if (input.titleWords.length > 0 === Option.isSome(input.parse))
+          return yield* Effect.fail(
+            invalidArgs("Use a literal title or --parse <text>"),
+          );
+        const payload = yield* Effect.try({
+          try: () => {
+            if (Option.isSome(input.parse)) {
+              if (!input.parse.value || input.parse.value.length > 2000)
+                throw invalidArgs("Quick-add text must not be empty");
+            }
+            const changes = taskChanges(
+              input,
+              Option.isSome(input.parse)
+                ? undefined
+                : input.titleWords.join(" "),
+            );
+            const depends_on = Schema.decodeUnknownOption(
+              CreateTask.fields.depends_on.schema,
+            )(input.dependsOn);
+            if (Option.isNone(depends_on))
+              throw invalidArgs(
+                "--depends-on requires distinct nonempty Task ids, at most 13 and at most 200 characters each. Choose visible Tasks in this Profile and retry.",
+              );
+            const attached = attachments(input.attach, input.link, input.label);
+            refuseRecurrence(input.recurrence, false);
+            if (Option.isSome(input.parse)) throw unavailable("quickAdd");
+            return Schema.decodeUnknownSync(CreateTask)({
+              ...changes,
+              attachments: attached,
+              ...(depends_on.value.length > 0 && {
+                depends_on: depends_on.value,
+              }),
+            });
+          },
+          catch: badInput,
+        });
+        const text = yield* Effect.tryPromise({
+          try: () =>
+            scopedTask(host, cfg, async ({ scope }) => {
+              const result = await scope.request(
+                (api, profile) =>
+                  api.tasks.create({ params: { profile }, payload }),
+                host.trace.request(),
+              );
+              const catalog = await taskCatalog(host, scope, [result]);
+              return renderTask(
+                taskView(result, catalog, true),
+                cfg.format,
+                dueDay(result.due_at),
+                result,
+              );
+            }),
+          catch: asCliFailure,
+        });
+        yield* host.write(text);
+      }),
+  ).pipe(withGuide("add"));
+
+  const change = (
+    name: "edit" | "done" | "cancel" | "reopen",
+    id: string,
+    version: number,
+    changes?: EditTask["changes"],
+  ) =>
+    Effect.gen(function* () {
+      const cfg = yield* cliRoot;
+      const task = Task.fields.id.make(id);
+      const text = yield* Effect.tryPromise({
+        try: () =>
+          scopedTask(host, cfg, async ({ scope }) => {
+            const from_version = await expectedVersion(
+              host,
+              scope,
+              task,
+              version,
+            );
+            const fields =
+              name === "edit"
+                ? await editChanges(host, scope, task, changes ?? {})
+                : {};
+            const result = await scope.request(
+              (api, profile) =>
+                name === "edit"
+                  ? api.tasks.edit({
+                      params: { profile, task },
+                      payload: { from_version, changes: fields },
+                    })
+                  : api.tasks.transition({
+                      params: { profile, task },
+                      payload: {
+                        from_version,
+                        action: name === "done" ? "complete" : name,
+                      } satisfies TransitionTask,
+                    }),
+              host.trace.request(),
+            );
+            return renderTask(
+              taskView(result, await taskCatalog(host, scope, [result])),
+              cfg.format,
+              dueDay(result.due_at),
+              result,
+            );
+          }),
+        catch: asCliFailure,
+      });
+      yield* host.write(text);
+    });
+
+  const edit = Command.make(
+    "edit",
+    { ...taskOptions, ...targetOptions, title: optionalString("title") },
+    (input) =>
+      Effect.try({
+        try: () => {
+          const changes = taskChanges(
+            input,
+            Option.getOrUndefined(input.title),
+          );
+          refuseRecurrence(input.recurrence, true);
+          return changes;
+        },
+        catch: badInput,
+      }).pipe(
+        Effect.flatMap((changes) =>
+          change("edit", input.id, input.expected, changes),
+        ),
+      ),
+  ).pipe(withGuide("edit"));
+
+  const transition = (name: "done" | "cancel" | "reopen") =>
+    Command.make(name, targetOptions, ({ id, expected }) =>
+      change(name, id, expected),
+    ).pipe(withGuide(name));
+
+  return [
+    add,
+    edit,
+    transition("done"),
+    transition("cancel"),
+    transition("reopen"),
+    remove(host),
+  ] as const;
+}
+
+const DeleteOptions = Schema.Struct(
+  Struct.omit(DeleteTask.fields, ["from_version"]),
+);
+const removeUsage =
+  "rm requires a nonempty task-id, --expected-version <positive integer> and, when supplied, --dependency-fingerprint <64 lowercase hex characters>. Preview with --dry-run, then retry with the current Version and confirmation.";
+
+function remove(host: CommandHost) {
+  return Command.make(
+    "rm",
+    {
+      ...targetOptions,
+      force: booleanFlag("force"),
+      withDependencies: booleanFlag("with-dependencies"),
+      dryRun: booleanFlag("dry-run"),
+      fingerprint: optionalString("dependency-fingerprint"),
+    },
+    (input) =>
+      Effect.gen(function* () {
+        const cfg = yield* cliRoot;
+        const fingerprint = Option.getOrUndefined(input.fingerprint);
+        const options = Schema.decodeUnknownOption(DeleteOptions)({
+          with_dependencies: input.withDependencies,
+          dry_run: input.dryRun,
+          ...(fingerprint !== undefined && {
+            dependency_fingerprint: fingerprint,
+          }),
+        });
+        if (!input.id || Option.isNone(options))
+          return yield* Effect.fail(invalidArgs(removeUsage));
+        if (input.force)
+          return yield* Effect.fail(
+            input.expected > 0 && Number.isSafeInteger(input.expected)
+              ? unavailable("purge")
+              : invalidArgs(missingVersion),
+          );
+        const task = Task.fields.id.make(input.id);
+        const text = yield* Effect.tryPromise({
+          try: () =>
+            scopedTask(host, cfg, async ({ scope }) => {
+              const from_version = await expectedVersion(
+                host,
+                scope,
+                task,
+                input.expected,
+              );
+              const request = (query: typeof DeleteTask.Type) =>
+                scope.request(
+                  (api, profile) =>
+                    api.tasks.delete({ params: { profile, task }, query }),
+                  host.trace.request(),
+                );
+              let query = { from_version, ...options.value };
+              if (
+                !input.dryRun &&
+                !input.withDependencies &&
+                cfg.format === "md" &&
+                process.stdin.isTTY &&
+                process.stdout.isTTY
+              ) {
+                const preview = await request({ from_version, dry_run: true });
+                const edges = preview.removed_dependencies ?? [];
+                if (edges.length) {
+                  const { tasks } = await bootstrap(host, scope);
+                  const title = (id: string) =>
+                    tasks.find((task) => task.id === id)?.title ?? id;
+                  const confirmed = await Effect.runPromise(
+                    Effect.gen(function* () {
+                      yield* host.write(
+                        edges
+                          .map(
+                            ({ dependent_id, blocker_id }) =>
+                              `${title(dependent_id)} depends on ${title(blocker_id)} (${dependent_id} <- ${blocker_id})\n`,
+                          )
+                          .join(""),
+                        process.stdout,
+                        false,
+                      );
+                      return yield* Prompt.run(
+                        Prompt.Confirm({
+                          message: "Delete Task and remove these Dependencies?",
+                          initial: false,
+                          placeholder: { defaultDeny: "[y/N]" },
+                        }),
+                      ).pipe(Effect.catch(() => Effect.succeed(false)));
+                    }).pipe(Effect.provide(BunServices.layer)),
+                  );
+                  if (!confirmed) return "Cancelled\n";
+                  query = { ...query, with_dependencies: true };
+                }
+                const dependency_fingerprint = preview.dependency_fingerprint;
+                if (dependency_fingerprint)
+                  query = { ...query, dependency_fingerprint };
+              }
+              return renderRemove(await request(query), cfg.format);
+            }),
+          catch: asCliFailure,
+        });
+        yield* host.write(text);
+      }),
+  ).pipe(withGuide("rm"));
+}

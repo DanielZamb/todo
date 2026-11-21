@@ -1,4 +1,4 @@
-import { ClientFailure } from "@todo/client-core";
+import { ClientFailure, HttpRefusal } from "@todo/client-core";
 import { exitStatus } from "@todo/contract";
 import { Schema } from "effect";
 
@@ -11,6 +11,7 @@ export class CliFailure extends Error {
     readonly code: string,
     message: string,
     readonly details?: Readonly<Record<string, unknown>>,
+    readonly humanDetails?: (format: Exclude<Format, "json">) => string,
   ) {
     super(message);
   }
@@ -23,6 +24,20 @@ export function asCliFailure(error: unknown) {
   if (error instanceof CliFailure) return error;
   if (error instanceof ClientFailure)
     return new CliFailure(error.exitCode, error.code, error.message);
+  if (error instanceof HttpRefusal) {
+    if (error.status === 401 || error.status === 403)
+      return new CliFailure(3, "auth_required", "invalid or expired session");
+    if (error.status === 404)
+      return new CliFailure(
+        3,
+        "not_found",
+        "Profile not found; run todo init --profile <name>",
+      );
+    if (error.status === 400 || error.status === 422)
+      return invalidArgs(
+        "The Todo server refused the request. Check todo --help.",
+      );
+  }
   return new CliFailure(1, "runtime_error", "The Todo command failed.");
 }
 
@@ -48,7 +63,8 @@ export const ErrorResponse = Schema.Union([
   errorWithExit(4),
 ]);
 
-export const generatedAt = () => new Date().toISOString();
+export const iso = (value: string) => value.replace(/\.000Z$/u, "Z");
+export const generatedAt = () => iso(new Date().toISOString());
 export const json = (value: unknown) => `${JSON.stringify(value, null, 2)}\n`;
 
 export function renderFailure(failure: CliFailure, format: Format) {
@@ -57,14 +73,16 @@ export function renderFailure(failure: CliFailure, format: Format) {
   const line = `error ${exitCode} - ${status.exit_meaning}`;
   if (format === "json")
     return json({
-      ...status,
       generated_at: generatedAt(),
       code,
       message,
       ...(details && { details }),
+      ...status,
     });
-  if (format === "table") return `${line}\nERROR\t${code}\t${message}\n`;
-  return `# Error\n\n${line}\n\n- code: ${code}\n- message: ${message}\n`;
+  const extra = failure.humanDetails?.(format) ?? "";
+  if (format === "table")
+    return `${line}\nERROR\t${code}\t${message}\n${extra}`;
+  return `# Error\n\n${line}\n\n- code: ${code}\n- message: ${message}\n${extra}`;
 }
 
 export function terminalSafe(text: string) {

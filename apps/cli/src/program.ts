@@ -5,7 +5,8 @@ import { BunServices } from "@effect/platform-bun";
 import { CONTRACT_ID } from "@todo/contract";
 import { Console, Effect, Option, Schema } from "effect";
 import { Argument, CliError, Command, Flag } from "effect/cli";
-import { booleanFlag, prepareArgv, sharedFlags } from "./argv.ts";
+import { booleanFlag, prepareArgv } from "./argv.ts";
+import { commandHost, cliRoot as root } from "./command-context.ts";
 import { configKey, readConfig, writeConfig } from "./config.ts";
 import {
   asCliFailure,
@@ -27,7 +28,9 @@ import {
   TextResponse,
   withGuide,
 } from "./reference.ts";
-import { localServer } from "./server-host.ts";
+import { sessionCommands } from "./session-commands.ts";
+import { taskReads } from "./task-reads.ts";
+import { taskWrites } from "./task-writes.ts";
 import { cliTrace } from "./trace.ts";
 
 const firstRunNotice =
@@ -56,31 +59,47 @@ function firstRun(directory: string) {
 }
 
 export async function runCli(input: readonly string[], build: string) {
-  const trace = cliTrace();
-  const finishCommand = trace.start("command");
-  const { args, format, direct, requireServer, humanHelp, validate } =
+  const { args, command, format, direct, requireServer, humanHelp, validate } =
     prepareArgv(input);
+  const trace = cliTrace(
+    humanHelp || args.includes("--help") || args.includes("-h")
+      ? undefined
+      : command,
+    build,
+  );
+  const finishCommand = trace.start("command");
+  let result: "completed" | "refused" | "conflicted" | "failed" = "completed";
   const directory = join(homedir(), ".todo");
   const version = `0.1.0 build=${build} contract=${CONTRACT_ID}`;
-  const root = Command.make("todo").pipe(
-    withGuide("todo"),
-    Command.withSharedFlags(sharedFlags),
-  );
 
-  const write = (text: string, stream: NodeJS.WriteStream = process.stdout) =>
+  const write = (
+    text: string,
+    stream: NodeJS.WriteStream = process.stdout,
+    final = true,
+  ) =>
     Effect.tryPromise({
       try: () => {
         const finish = trace.start("stdout");
         return new Promise<void>((resolve, reject) => {
           stream.write(terminalSafe(text), (error) => {
             finish(error ? "failed" : "completed");
-            if (error) reject(error);
-            else resolve();
+            if (error) {
+              if (final) trace.end("failed");
+              reject(error);
+            } else {
+              if (final) {
+                if (stream === process.stdout) trace.drained(result);
+                else trace.end(result);
+              }
+              resolve();
+            }
           });
         });
       },
       catch: asCliFailure,
     });
+
+  const host = commandHost(directory, trace, write);
 
   const response = <S extends Schema.ConstraintEncoder<unknown>>(
     format: Format,
@@ -116,13 +135,7 @@ export async function runCli(input: readonly string[], build: string) {
             const supplied = Option.getOrUndefined(password);
             if (supplied) process.stderr.write(passwordNotice);
             const passphrase = passwordStdin ? readPassphrase() : supplied;
-            const local = localServer({
-              db: Option.getOrUndefined(cfg.db),
-              configured: readConfig(directory).db_path ?? undefined,
-              options: trace.request(),
-              observe: trace.observe,
-              startSpan: () => trace.start("server_start"),
-            });
+            const local = host.local(cfg);
             await local.connect();
             return local.initialize(
               {
@@ -216,7 +229,15 @@ export async function runCli(input: readonly string[], build: string) {
   ).pipe(withGuide("schema"));
 
   const app = root.pipe(
-    Command.withSubcommands([init, config, manual, schema]),
+    Command.withSubcommands([
+      init,
+      ...sessionCommands(host),
+      ...taskWrites(host),
+      ...taskReads(host),
+      config,
+      manual,
+      schema,
+    ]),
   );
 
   try {
@@ -268,6 +289,12 @@ export async function runCli(input: readonly string[], build: string) {
             : String(error),
         )
       : asCliFailure(error);
+    result =
+      failure.exitCode === 4
+        ? "conflicted"
+        : failure.exitCode === 2 || failure.exitCode === 3
+          ? "refused"
+          : "failed";
     await Effect.runPromise(
       write(
         renderFailure(failure, format),
