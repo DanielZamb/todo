@@ -110,6 +110,28 @@ it("selects the static path over the parameterized path and omits query for matc
   ]);
 });
 
+it("encodes query parameters on a segmented request", async () => {
+  const owner = session(() => jsonResponse(health));
+  await call(owner, {
+    kind: "request",
+    method: "GET",
+    segments: ["tasks", "current"],
+    query: { from_version: "5", filter: "a & b" },
+  });
+  expect(owner.requests).toEqual([
+    "/openapi.json",
+    "/tasks/current?from_version=5&filter=a+%26+b",
+  ]);
+});
+
+it("refuses an inline query combined with a query object", async () => {
+  const owner = session(() => jsonResponse(health));
+  await expect(
+    call(owner, { ...current, query: { from_version: "5" } }),
+  ).rejects.toThrow("HTTP Driver accepts one source of query parameters");
+  expect(owner.requests).toEqual([]);
+});
+
 it("rejects an undeclared method and path before sending the request", async () => {
   const owner = session(() => new Response(null, { status: 404 }));
   await expect(call(owner, { ...task, method: "DELETE" })).rejects.toThrow(

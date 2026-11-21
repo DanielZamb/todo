@@ -17,6 +17,7 @@ const decode = Schema.decodeUnknownSync(
       kind: Schema.Literals(["request", "probe"]),
       ...target,
       ...requestHeaderFields,
+      query: Schema.optional(Schema.Record(Schema.String, Schema.String)),
       body: Schema.optional(Schema.String),
       json: Schema.optional(Schema.Json),
     }),
@@ -63,6 +64,14 @@ export function readRequestHeaders(input: {
   return headers;
 }
 
+function withQuery(path: string, query: Record<string, string> | undefined) {
+  if (query === undefined) return path;
+  if (path.includes("?"))
+    throw new Error("HTTP Driver accepts one source of query parameters");
+  const encoded = new URLSearchParams(query).toString();
+  return encoded ? `${path}?${encoded}` : path;
+}
+
 export function readHttpInput(value: unknown) {
   let input: ReturnType<typeof decode>;
   try {
@@ -71,7 +80,10 @@ export function readHttpInput(value: unknown) {
     throw new Error("Invalid HTTP Driver input");
   }
   if (input.kind === "openapi") return input;
-  const path = readPath(input.path, input.segments);
+  const path = withQuery(
+    readPath(input.path, input.segments),
+    input.kind === "absent" ? undefined : input.query,
+  );
   const common = { method: input.method, path };
   if (input.kind === "absent") return { kind: input.kind, ...common };
   if (input.body !== undefined && input.json !== undefined)
