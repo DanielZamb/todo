@@ -1,0 +1,910 @@
+{
+  "id": "m1-9-cli-task-core",
+  "normalize": [],
+  "steps": [
+    {
+      "id": "initialize",
+      "surface": "cli",
+      "input": {
+        "argv": [
+          "init",
+          "--password-stdin",
+          "--profile",
+          "task-core",
+          "--format",
+          "json"
+        ],
+        "output": "json",
+        "stdin": "m1-9-fixture-only-passphrase\n"
+      },
+      "expect": [
+        {
+          "path": "/exitCode",
+          "value": 0
+        },
+        {
+          "path": "/output/value/status",
+          "value": "initialized"
+        }
+      ]
+    },
+    {
+      "id": "login",
+      "surface": "cli",
+      "input": {
+        "argv": [
+          "login",
+          "--password-stdin",
+          "--profile",
+          "task-core",
+          "--format",
+          "json"
+        ],
+        "output": "json",
+        "stdin": "m1-9-fixture-only-passphrase\n"
+      },
+      "expect": [
+        {
+          "path": "/exitCode",
+          "value": 0
+        },
+        {
+          "path": "/output/value/profile",
+          "value": "task-core"
+        }
+      ]
+    },
+    {
+      "id": "add",
+      "surface": "cli",
+      "input": {
+        "argv": [
+          "add",
+          "Task core fixture",
+          "--profile",
+          "task-core",
+          "--format",
+          "json"
+        ],
+        "output": "json"
+      },
+      "expect": [
+        {
+          "path": "/exitCode",
+          "value": 0
+        },
+        {
+          "path": "/output/value/task/title",
+          "value": "Task core fixture"
+        },
+        {
+          "path": "/output/value/task/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/output/value/task/row_version",
+          "value": 1
+        },
+        {
+          "path": "/output/value/task/status",
+          "value": "open"
+        }
+      ]
+    },
+    {
+      "id": "show",
+      "surface": "cli",
+      "input": {
+        "argv": ["show", null, "--profile", "task-core", "--format", "json"],
+        "output": "json"
+      },
+      "expect": [
+        {
+          "path": "/exitCode",
+          "value": 0
+        },
+        {
+          "path": "/output/value/task/title",
+          "value": "Task core fixture"
+        },
+        {
+          "path": "/output/value/task/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/output/value/task/row_version",
+          "value": 1
+        },
+        {
+          "path": "/output/value/task/status",
+          "value": "open"
+        },
+        {
+          "path": "/output/value/task/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add",
+              "path": "/output/value/task/id"
+            }
+          ]
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/argv/1",
+          "step": "add",
+          "path": "/output/value/task/id"
+        }
+      ]
+    },
+    {
+      "id": "edit",
+      "surface": "cli",
+      "input": {
+        "argv": [
+          "edit",
+          null,
+          "--expected-version",
+          "1",
+          "--title",
+          "Task core edited",
+          "--profile",
+          "task-core",
+          "--format",
+          "json"
+        ],
+        "output": "json"
+      },
+      "expect": [
+        {
+          "path": "/exitCode",
+          "value": 0
+        },
+        {
+          "path": "/output/value/task/title",
+          "value": "Task core edited"
+        },
+        {
+          "path": "/output/value/task/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/output/value/task/row_version",
+          "value": 2
+        },
+        {
+          "path": "/output/value/task/status",
+          "value": "open"
+        },
+        {
+          "path": "/output/value/task/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add",
+              "path": "/output/value/task/id"
+            }
+          ]
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/argv/1",
+          "step": "add",
+          "path": "/output/value/task/id"
+        }
+      ]
+    },
+    {
+      "id": "stale-edit",
+      "surface": "cli",
+      "input": {
+        "argv": [
+          "edit",
+          null,
+          "--expected-version",
+          "1",
+          "--title",
+          "Stale title must not land",
+          "--profile",
+          "task-core",
+          "--format",
+          "json"
+        ],
+        "output": "json"
+      },
+      "expect": [
+        {
+          "path": "/exitCode",
+          "value": 4
+        },
+        {
+          "path": "/output/value/exit_code",
+          "value": 4
+        },
+        {
+          "path": "/output/value/code",
+          "value": "occ_conflict"
+        },
+        {
+          "path": "/output/value/message",
+          "value": "stale Version; retry with --expected-version 2"
+        },
+        {
+          "path": "/output/value/details/current_version",
+          "value": 2
+        },
+        {
+          "path": "/output/value/details/latest/title",
+          "value": "Task core edited"
+        },
+        {
+          "path": "/output/value/details/latest/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/output/value/details/latest/row_version",
+          "value": 2
+        },
+        {
+          "path": "/output/value/details/latest/status",
+          "value": "open"
+        },
+        {
+          "path": "/output/value/details/latest/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add",
+              "path": "/output/value/task/id"
+            }
+          ]
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/argv/1",
+          "step": "add",
+          "path": "/output/value/task/id"
+        }
+      ]
+    },
+    {
+      "id": "done",
+      "surface": "cli",
+      "input": {
+        "argv": [
+          "done",
+          null,
+          "--expected-version",
+          "2",
+          "--profile",
+          "task-core",
+          "--format",
+          "json"
+        ],
+        "output": "json"
+      },
+      "expect": [
+        {
+          "path": "/exitCode",
+          "value": 0
+        },
+        {
+          "path": "/output/value/task/title",
+          "value": "Task core edited"
+        },
+        {
+          "path": "/output/value/task/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/output/value/task/row_version",
+          "value": 3
+        },
+        {
+          "path": "/output/value/task/status",
+          "value": "done"
+        },
+        {
+          "path": "/output/value/task/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add",
+              "path": "/output/value/task/id"
+            }
+          ]
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/argv/1",
+          "step": "add",
+          "path": "/output/value/task/id"
+        }
+      ]
+    },
+    {
+      "id": "reopen",
+      "surface": "cli",
+      "input": {
+        "argv": [
+          "reopen",
+          null,
+          "--expected-version",
+          "3",
+          "--profile",
+          "task-core",
+          "--format",
+          "json"
+        ],
+        "output": "json"
+      },
+      "expect": [
+        {
+          "path": "/exitCode",
+          "value": 0
+        },
+        {
+          "path": "/output/value/task/title",
+          "value": "Task core edited"
+        },
+        {
+          "path": "/output/value/task/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/output/value/task/row_version",
+          "value": 4
+        },
+        {
+          "path": "/output/value/task/status",
+          "value": "open"
+        },
+        {
+          "path": "/output/value/task/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add",
+              "path": "/output/value/task/id"
+            }
+          ]
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/argv/1",
+          "step": "add",
+          "path": "/output/value/task/id"
+        }
+      ]
+    },
+    {
+      "id": "cancel",
+      "surface": "cli",
+      "input": {
+        "argv": [
+          "cancel",
+          null,
+          "--expected-version",
+          "4",
+          "--profile",
+          "task-core",
+          "--format",
+          "json"
+        ],
+        "output": "json"
+      },
+      "expect": [
+        {
+          "path": "/exitCode",
+          "value": 0
+        },
+        {
+          "path": "/output/value/task/title",
+          "value": "Task core edited"
+        },
+        {
+          "path": "/output/value/task/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/output/value/task/row_version",
+          "value": 5
+        },
+        {
+          "path": "/output/value/task/status",
+          "value": "cancelled"
+        },
+        {
+          "path": "/output/value/task/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add",
+              "path": "/output/value/task/id"
+            }
+          ]
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/argv/1",
+          "step": "add",
+          "path": "/output/value/task/id"
+        }
+      ]
+    },
+    {
+      "id": "rm",
+      "surface": "cli",
+      "input": {
+        "argv": [
+          "rm",
+          null,
+          "--expected-version",
+          "5",
+          "--profile",
+          "task-core",
+          "--format",
+          "json"
+        ],
+        "output": "json"
+      },
+      "expect": [
+        {
+          "path": "/exitCode",
+          "value": 0
+        },
+        {
+          "path": "/output/value/task/title",
+          "value": "Task core edited"
+        },
+        {
+          "path": "/output/value/task/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/output/value/task/row_version",
+          "value": 6
+        },
+        {
+          "path": "/output/value/task/status",
+          "value": "cancelled"
+        },
+        {
+          "path": "/output/value/task/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add",
+              "path": "/output/value/task/id"
+            }
+          ]
+        },
+        {
+          "path": "/output/value/status",
+          "value": "deleted"
+        },
+        {
+          "path": "/output/value/dry_run",
+          "value": false
+        },
+        {
+          "path": "/output/value/removed_dependencies",
+          "value": []
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/argv/1",
+          "step": "add",
+          "path": "/output/value/task/id"
+        }
+      ]
+    },
+    {
+      "id": "hidden",
+      "surface": "cli",
+      "input": {
+        "argv": ["show", null, "--profile", "task-core", "--format", "json"],
+        "output": "json"
+      },
+      "expect": [
+        {
+          "path": "/exitCode",
+          "value": 3
+        },
+        {
+          "path": "/output/value/code",
+          "value": "not_found"
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/argv/1",
+          "step": "add",
+          "path": "/output/value/task/id"
+        }
+      ]
+    },
+    {
+      "id": "history",
+      "surface": "cli",
+      "input": {
+        "argv": ["history", null, "--profile", "task-core", "--format", "json"],
+        "output": "json"
+      },
+      "expect": [
+        {
+          "path": "/exitCode",
+          "value": 0
+        },
+        {
+          "path": "/output/value/entries/0/outcome",
+          "value": "committed"
+        },
+        {
+          "path": "/output/value/entries/0/event/kind",
+          "value": "TaskCreated"
+        },
+        {
+          "path": "/output/value/entries/0/event/task/title",
+          "value": "Task core fixture"
+        },
+        {
+          "path": "/output/value/entries/0/event/task/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/output/value/entries/0/event/task/row_version",
+          "value": 1
+        },
+        {
+          "path": "/output/value/entries/0/event/task/status",
+          "value": "open"
+        },
+        {
+          "path": "/output/value/entries/0/event/task/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add",
+              "path": "/output/value/task/id"
+            }
+          ]
+        },
+        {
+          "path": "/output/value/entries/1/outcome",
+          "value": "committed"
+        },
+        {
+          "path": "/output/value/entries/1/event/kind",
+          "value": "TaskEdited"
+        },
+        {
+          "path": "/output/value/entries/1/event/after/title",
+          "value": "Task core edited"
+        },
+        {
+          "path": "/output/value/entries/1/event/after/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/output/value/entries/1/event/after/row_version",
+          "value": 2
+        },
+        {
+          "path": "/output/value/entries/1/event/after/status",
+          "value": "open"
+        },
+        {
+          "path": "/output/value/entries/1/event/after/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add",
+              "path": "/output/value/task/id"
+            }
+          ]
+        },
+        {
+          "path": "/output/value/entries/1/event/before/title",
+          "value": "Task core fixture"
+        },
+        {
+          "path": "/output/value/entries/1/event/before/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/output/value/entries/1/event/before/row_version",
+          "value": 1
+        },
+        {
+          "path": "/output/value/entries/1/event/before/status",
+          "value": "open"
+        },
+        {
+          "path": "/output/value/entries/2/outcome",
+          "value": "rejected"
+        },
+        {
+          "path": "/output/value/entries/2/event/kind",
+          "value": "TaskAttemptRejected"
+        },
+        {
+          "path": "/output/value/entries/3/outcome",
+          "value": "committed"
+        },
+        {
+          "path": "/output/value/entries/3/event/kind",
+          "value": "TaskCompleted"
+        },
+        {
+          "path": "/output/value/entries/3/event/after/title",
+          "value": "Task core edited"
+        },
+        {
+          "path": "/output/value/entries/3/event/after/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/output/value/entries/3/event/after/row_version",
+          "value": 3
+        },
+        {
+          "path": "/output/value/entries/3/event/after/status",
+          "value": "done"
+        },
+        {
+          "path": "/output/value/entries/3/event/after/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add",
+              "path": "/output/value/task/id"
+            }
+          ]
+        },
+        {
+          "path": "/output/value/entries/3/event/before/title",
+          "value": "Task core edited"
+        },
+        {
+          "path": "/output/value/entries/3/event/before/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/output/value/entries/3/event/before/row_version",
+          "value": 2
+        },
+        {
+          "path": "/output/value/entries/3/event/before/status",
+          "value": "open"
+        },
+        {
+          "path": "/output/value/entries/4/outcome",
+          "value": "committed"
+        },
+        {
+          "path": "/output/value/entries/4/event/kind",
+          "value": "TaskReopened"
+        },
+        {
+          "path": "/output/value/entries/4/event/after/title",
+          "value": "Task core edited"
+        },
+        {
+          "path": "/output/value/entries/4/event/after/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/output/value/entries/4/event/after/row_version",
+          "value": 4
+        },
+        {
+          "path": "/output/value/entries/4/event/after/status",
+          "value": "open"
+        },
+        {
+          "path": "/output/value/entries/4/event/after/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add",
+              "path": "/output/value/task/id"
+            }
+          ]
+        },
+        {
+          "path": "/output/value/entries/4/event/before/title",
+          "value": "Task core edited"
+        },
+        {
+          "path": "/output/value/entries/4/event/before/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/output/value/entries/4/event/before/row_version",
+          "value": 3
+        },
+        {
+          "path": "/output/value/entries/4/event/before/status",
+          "value": "done"
+        },
+        {
+          "path": "/output/value/entries/5/outcome",
+          "value": "committed"
+        },
+        {
+          "path": "/output/value/entries/5/event/kind",
+          "value": "TaskCancelled"
+        },
+        {
+          "path": "/output/value/entries/5/event/after/title",
+          "value": "Task core edited"
+        },
+        {
+          "path": "/output/value/entries/5/event/after/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/output/value/entries/5/event/after/row_version",
+          "value": 5
+        },
+        {
+          "path": "/output/value/entries/5/event/after/status",
+          "value": "cancelled"
+        },
+        {
+          "path": "/output/value/entries/5/event/after/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add",
+              "path": "/output/value/task/id"
+            }
+          ]
+        },
+        {
+          "path": "/output/value/entries/5/event/before/title",
+          "value": "Task core edited"
+        },
+        {
+          "path": "/output/value/entries/5/event/before/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/output/value/entries/5/event/before/row_version",
+          "value": 4
+        },
+        {
+          "path": "/output/value/entries/5/event/before/status",
+          "value": "open"
+        },
+        {
+          "path": "/output/value/entries/6/outcome",
+          "value": "committed"
+        },
+        {
+          "path": "/output/value/entries/6/event/kind",
+          "value": "TaskDeleted"
+        },
+        {
+          "path": "/output/value/entries/6/event/after/title",
+          "value": "Task core edited"
+        },
+        {
+          "path": "/output/value/entries/6/event/after/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/output/value/entries/6/event/after/row_version",
+          "value": 6
+        },
+        {
+          "path": "/output/value/entries/6/event/after/status",
+          "value": "cancelled"
+        },
+        {
+          "path": "/output/value/entries/6/event/after/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add",
+              "path": "/output/value/task/id"
+            }
+          ]
+        },
+        {
+          "path": "/output/value/entries/6/event/before/title",
+          "value": "Task core edited"
+        },
+        {
+          "path": "/output/value/entries/6/event/before/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/output/value/entries/6/event/before/row_version",
+          "value": 5
+        },
+        {
+          "path": "/output/value/entries/6/event/before/status",
+          "value": "cancelled"
+        },
+        {
+          "path": "/output/value/entries/6/event/before/deleted_at",
+          "value": null
+        },
+        {
+          "path": "/output/value/entries/6/event/after/deleted_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "rm",
+              "path": "/output/value/task/deleted_at"
+            }
+          ]
+        },
+        {
+          "path": "/output/value/entries/2/event/attempted_kind",
+          "value": "TaskEdited"
+        },
+        {
+          "path": "/output/value/entries/2/event/violations/0/code",
+          "value": "conflict"
+        },
+        {
+          "path": "/output/value/entries/2/event/violations/0/received/from_version",
+          "value": 1
+        },
+        {
+          "path": "/output/value/entries/2/event/task_id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add",
+              "path": "/output/value/task/id"
+            }
+          ]
+        },
+        {
+          "path": "/output/value/entries/2/event/violations/0/received/task_id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add",
+              "path": "/output/value/task/id"
+            }
+          ]
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/argv/1",
+          "step": "add",
+          "path": "/output/value/task/id"
+        }
+      ]
+    }
+  ]
+}

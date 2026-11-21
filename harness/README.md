@@ -188,7 +188,7 @@ Register the exported `httpDriver` as `drivers: { http: httpDriver }`. Use the r
 
 Both special steps expose `/headers/x-todo-contract-major` when the response supplies it. Assert `/headers` equals `{}` to check its absence on candidate 15. Use an `openapi` step with a literal `/sha256` when the build promises exact publication bytes. Compare the parsed document with an independent pin when formatting can differ.
 
-A `request` accepts a concrete `path` with an optional query or an array of unencoded `segments`. Each segment becomes one encoded path segment. Use the existing scalar bindings to fill a null segment with a returned id. The same binding mechanism accepts a raw Session credential at `/bearer` and a number at a slot such as `/json/from_version`.
+A `request` accepts a concrete `path` or an array of unencoded `segments`. Each segment becomes one encoded path segment. Put query parameters in an inline query or a `query` object of string values. Use scalar bindings to fill a null segment with a returned id. The same binding mechanism accepts a raw Session credential at `/bearer` and a number at a slot such as `/json/from_version`. The [Task core HTTP Scenario](fixtures/m1-9/m1-9-http-task-core.json) sends Delete with a bound Task id and `query: { "from_version": "5" }`.
 
 ```json
 {
