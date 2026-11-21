@@ -1,0 +1,49 @@
+.appearance-settings {
+  max-width: 920px;
+}
+
+.appearance-settings h2 {
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 22px;
+}
+
+.appearance-options[data-slot] {
+  display: inline-flex;
+  flex-direction: row;
+  gap: var(--bound);
+  padding: var(--bound);
+  border-radius: var(--radius-lg);
+  background: var(--muted);
+}
+
+.appearance-option[data-slot] {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--near);
+  width: auto;
+  height: 32px;
+  padding-inline: 10px;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--muted-foreground);
+}
+
+.appearance-option[data-checked] {
+  color: var(--foreground);
+  background: var(--card);
+  font-weight: 650;
+}
+
+.appearance-option[data-slot]::before,
+.appearance-option[data-slot]::after {
+  content: none;
+}
+
+@media (max-width: 360px) {
+  .appearance-settings {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

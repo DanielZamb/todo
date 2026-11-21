@@ -1,0 +1,35 @@
+.task-identity {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--near);
+  min-width: 0;
+  font-size: 12px;
+}
+
+.task-identity code {
+  font-family: var(--font-mono);
+  overflow-wrap: anywhere;
+  user-select: text;
+  padding: 0;
+  background: transparent;
+}
+
+.task-id-copy[data-slot] {
+  display: inline-flex;
+  flex: none;
+  width: auto;
+  align-items: center;
+  gap: var(--bound);
+  height: 28px;
+  min-height: 28px;
+  padding-inline: 6px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--muted);
+  color: var(--foreground);
+}
+
+.task-id-copy svg {
+  flex: none;
+}

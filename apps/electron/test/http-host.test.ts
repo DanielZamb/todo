@@ -35,6 +35,7 @@ function setup(send: NonNullable<Parameters<typeof desktopHttpPipe>[1]>) {
       clear: async () => {},
     },
     copyText: async () => {},
+    setCompact: async () => {},
     http: {
       open: (request) => {
         opened++;

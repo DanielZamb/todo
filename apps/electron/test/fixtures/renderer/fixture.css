@@ -1,0 +1,56 @@
+.fixture-project {
+  padding-inline: 10px;
+}
+
+.fixture-quick-add[data-slot] {
+  min-height: 32px;
+  padding-inline: 12px;
+  border: 0;
+  border-radius: var(--radius-xl);
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+[data-layout="compact"] .fixture-quick-add[data-slot] {
+  width: 40px;
+  height: 40px;
+  border-radius: 9999px;
+}
+
+.fixture-toolbar {
+  display: flex;
+  gap: var(--near);
+  margin-block-end: var(--group);
+}
+
+.fixture-search[data-slot] {
+  min-width: 0;
+  flex: 1;
+  height: 36px;
+  border: 0;
+  border-radius: var(--radius-xl);
+  background: var(--muted);
+}
+
+.fixture-toolbar button {
+  border: 0;
+  border-radius: var(--radius);
+}
+
+.fixture-row {
+  min-height: var(--row-height);
+  padding: 4px 8px;
+  border-radius: var(--radius-xl);
+  scroll-snap-align: start;
+}
+
+.fixture-row h2 {
+  font-weight: 650;
+}
+
+.fixture-settings {
+  display: grid;
+  gap: var(--group);
+  margin-block-start: var(--apart);
+  justify-items: start;
+}

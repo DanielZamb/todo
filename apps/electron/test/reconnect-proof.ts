@@ -77,6 +77,7 @@ try {
       clear: async () => {},
     },
     copyText: async () => {},
+    setCompact: async () => {},
     http: {
       open(request) {
         opens.push({

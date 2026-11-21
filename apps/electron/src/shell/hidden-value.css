@@ -1,0 +1,9 @@
+.hidden-value {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bound);
+}
+
+.hidden-value [data-slot="switch"][data-checked] {
+  background: var(--primary);
+}
