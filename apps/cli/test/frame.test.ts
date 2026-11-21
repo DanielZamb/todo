@@ -139,23 +139,23 @@ it("publishes the init synopsis and the real local database default in the manua
 });
 
 it("resolves the database before discovery and preserves candidate override precedence", () => {
-  expect(resolveDatabase(undefined, undefined, {}, "/home/scratch")).toBe(
-    "/home/scratch/.todo/todo.db",
+  expect(resolveDatabase(undefined, undefined, {}, "/fixture/scratch")).toBe(
+    "/fixture/scratch/.todo/todo.db",
   );
   expect(
     resolveDatabase(
       undefined,
       "/config/a.db",
-      { TODO_DB: "/home/a/../b.db" },
-      "/home/scratch",
+      { TODO_DB: "/fixture/a/../b.db" },
+      "/fixture/scratch",
     ),
-  ).toBe("/home/b.db");
+  ).toBe("/fixture/b.db");
   expect(
     resolveDatabase(
       "/explicit/a.db",
       "/config/a.db",
       { TODO_DB: "bad" },
-      "/home/scratch",
+      "/fixture/scratch",
     ),
   ).toBe("/explicit/a.db");
   expect(() =>
@@ -163,7 +163,7 @@ it("resolves the database before discovery and preserves candidate override prec
       undefined,
       "/config/a.db",
       { TODO_DB: "relative.db" },
-      "/home/scratch",
+      "/fixture/scratch",
     ),
   ).toThrow("TODO_DB must be absolute");
 });
