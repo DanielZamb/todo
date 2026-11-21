@@ -5,14 +5,49 @@ import {
   witnessSpecProblem,
 } from "../ledger/witness-specs.ts";
 import { matchesHttpOperation } from "./oracle-operation.ts";
+import {
+  isOccurrenceStep,
+  occurrenceScenario,
+  occurrenceVersions,
+} from "./oracle-series.ts";
 import { isCaptureEquality, isSequenceBinding } from "./oracle-volatility.ts";
 import {
   type Scenario,
   type ScenarioBinding,
+  type ScenarioStep,
   ScenarioValidationError,
 } from "./scenario.ts";
 
 export type BuildRole = "candidate" | "rewrite";
+
+function acceptsVersionInput(
+  scenario: string,
+  source: ScenarioStep,
+  target: ScenarioStep,
+  row: string,
+) {
+  const operation = occurrenceVersions.find(([, id]) => id === row)?.[0];
+  if (scenario !== occurrenceScenario)
+    return (
+      operation === undefined &&
+      matchesHttpOperation(target, "PATCH", ["profiles", null, "tasks", null])
+    );
+  const sameTask = target.bindings?.some(
+    (binding) =>
+      binding.inputPath === "/segments/3" &&
+      binding.step === "create-series" &&
+      binding.path === "/body/id",
+  );
+  return (
+    sameTask &&
+    ((operation === "create-series" &&
+      isOccurrenceStep(scenario, source, "create-series") &&
+      isOccurrenceStep(scenario, target, "edit-series")) ||
+      (operation === "edit-series" &&
+        isOccurrenceStep(scenario, source, "edit-series") &&
+        isOccurrenceStep(scenario, target, "skip-occurrence")))
+  );
+}
 
 export function taskBindings(scenario: Scenario, role: BuildRole | undefined) {
   const steps = new Map(scenario.steps.map((step) => [step.id, step]));
@@ -78,7 +113,7 @@ export function taskBindings(scenario: Scenario, role: BuildRole | undefined) {
         !spec ||
         binding.path !== spec.rowVersion ||
         binding.inputPath !== "/json/from_version" ||
-        !matchesHttpOperation(step, "PATCH", ["profiles", null, "tasks", null])
+        !acceptsVersionInput(scenario.id, source, step, binding.versionRow)
       )
         invalid(
           step.id,

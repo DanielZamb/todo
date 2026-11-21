@@ -5,6 +5,10 @@ import {
   isResponseStep,
   matchesHttpOperation,
 } from "../src/oracle-operation.ts";
+import {
+  matchesOccurrenceOperation,
+  occurrenceVersions,
+} from "../src/oracle-series.ts";
 import type { Scenario, ScenarioStep } from "../src/scenario.ts";
 import { JsonPointer, readPointer } from "../src/scenario-pointer.ts";
 import type { ScenarioResult } from "../src/scenario-runner.ts";
@@ -138,6 +142,15 @@ const taskVersionCli = (
   );
 
 const specs: ReadonlyMap<string, WitnessSpec> = new Map<string, WitnessSpec>([
+  ...occurrenceVersions.map(([operation, row, root]): [string, WitnessSpec] => [
+    row,
+    taskVersionSpec(
+      (step) => matchesOccurrenceOperation(step, operation),
+      root,
+      "/status",
+      200,
+    ),
+  ]),
   [
     "http.task-version.tasks-graph.200.nodes.item.task",
     taskVersionHttp("GET", [...taskDetail, "graph"], 200, [
