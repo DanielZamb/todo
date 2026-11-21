@@ -212,7 +212,7 @@ _Avoid_: Offset, sequence number
 A Patch whose predecessor Cursor is not the client's current Cursor. The client stops applying and catches up from its last Cursor.
 
 **Generation**:
-A count that changes when the database is replaced under the clients: a Restore or a Purge. A new Generation starts with a Reset.
+A count that changes when content is replaced or erased under the clients: a Restore or a Purge. A new Generation starts with a Reset, and the private Cursor binds it. The public \`generation\` value in write responses, \`through\` and the legacy stream is candidate 15's: \`initial\` until the first Restore, then the identity of the latest Restore. A Purge changes the Generation but not the public value.
 
 **Reset**:
 The Patch that tells a client to drop its state for a scope and load an authorized full read at a new Cursor.
