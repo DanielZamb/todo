@@ -7,14 +7,32 @@ export function provisioningSocketPath(resolvedDatabasePath: string): string {
   return `${resolvedDatabasePath}.sock`;
 }
 
-export const ProvisioningRequest = Schema.Struct({
+export const ProvisioningInit = Schema.Struct({
   kind: Schema.Literal("init"),
   profile: Schema.String,
   passphrase: Schema.optionalKey(Schema.String),
 });
+export type ProvisioningInit = typeof ProvisioningInit.Type;
+
+export const ProvisioningRequest = Schema.Union([
+  ProvisioningInit,
+  Schema.Struct({ kind: Schema.Literal("endpoint") }),
+]);
 export type ProvisioningRequest = typeof ProvisioningRequest.Type;
 
+export const ProvisioningEndpoint = Schema.Struct({
+  kind: Schema.Literal("endpoint"),
+  port: Schema.Int.check(
+    Schema.isGreaterThanOrEqualTo(1),
+    Schema.isLessThanOrEqualTo(65535),
+  ),
+  build: Schema.NonEmptyString,
+  contract_major: Schema.Int,
+});
+export type ProvisioningEndpoint = typeof ProvisioningEndpoint.Type;
+
 export const ProvisioningReply = Schema.Union([
+  ProvisioningEndpoint,
   Schema.Struct({ kind: Schema.Literal("initialized") }),
   Schema.Struct({
     kind: Schema.Literal("refused"),

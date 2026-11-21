@@ -99,7 +99,7 @@ function exchange(path: string, frame?: Uint8Array) {
 
 export const init = (
   path: string,
-  request: Omit<ProvisioningRequest, "kind">,
+  request: Omit<Extract<ProvisioningRequest, { kind: "init" }>, "kind">,
 ) => exchange(path, encodeProvisioningFrame({ kind: "init", ...request }));
 
 const initialized = { kind: "initialized" };

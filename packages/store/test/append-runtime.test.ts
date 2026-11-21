@@ -614,7 +614,7 @@ describe.skipIf(!binary || !profile)("packaged Task Append", () => {
       },
       schema: {
         identity: { application_id: 1414480975 },
-        version: { user_version: 6 },
+        version: { user_version: 7 },
         profiles: ["personal", "work"].map((id) => ({
           id,
           name: id,

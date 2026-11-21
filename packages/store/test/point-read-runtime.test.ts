@@ -214,7 +214,7 @@ describe.skipIf(!binary || !isolation)("packaged Store point reads", () => {
       },
     };
     expect(result).toMatchObject({
-      version: { user_version: 6 },
+      version: { user_version: 7 },
       pre: {
         A: [
           {

@@ -1,0 +1,188 @@
+import type { ProfileId } from "@todo/domain";
+import {
+  type AuthorityOptions,
+  type AuthRefusal,
+  type ProfileAccess,
+  refused,
+} from "../authority/model.ts";
+import type {
+  ProfileGrant,
+  ProfileGrants,
+} from "../authority/profile-grants.ts";
+import type { classifyProfile } from "../authority/profiles.ts";
+import {
+  auditReadRefusal,
+  authorizationSpans,
+  resolveAuthority,
+} from "../authority/resolve.ts";
+import type { Store } from "../sqlite/store.ts";
+import {
+  type ReadLease,
+  requireSynchronous,
+  type SyncBody,
+} from "../sqlite/transactions.ts";
+import { type FeedBatch, type FeedRange, readFeedBatch } from "./batch.ts";
+import { type FeedCut, readProfileFacts } from "./cut.ts";
+import { readFeedPosition } from "./position.ts";
+
+type Scope = ReturnType<typeof classifyProfile>;
+type ValidGrant = {
+  readonly profile: ProfileId;
+  readonly scope: Scope;
+};
+
+export type FeedDelivery<A> = {
+  readonly kind: "prepared";
+  readonly deliver: <B>(
+    consume: SyncBody<A, B>,
+  ) =>
+    | { readonly kind: "delivered"; readonly value: B }
+    | { readonly kind: "stale" }
+    | AuthRefusal;
+};
+
+function freezeFacts<A>(value: A): A {
+  if (value !== null && typeof value === "object" && !Object.isFrozen(value)) {
+    for (const child of Object.values(value)) freezeFacts(child);
+    Object.freeze(value);
+  }
+  return value;
+}
+
+function sameScope(before: Scope, current: Scope) {
+  return before.kind === "deleted"
+    ? current.kind === "deleted" && before.seq === current.seq
+    : before.kind === current.kind;
+}
+
+const quiet = () => undefined;
+
+export function feedReads(
+  store: Store,
+  grants: ProfileGrants,
+  now: () => number,
+  observe: AuthorityOptions["observe"],
+) {
+  function inspect<A>(
+    grant: ProfileGrant,
+    select: (lease: ReadLease, access: ValidGrant) => A,
+    measured: boolean,
+  ) {
+    const spans = authorizationSpans(measured ? observe : undefined);
+    try {
+      const time = now();
+      return store.readCut(
+        (lease) => {
+          const resolved = grants.resolve(lease, grant, time, spans.collect);
+          if (resolved === null) return refused("invalid_credential");
+          const { authority, profile } = resolved;
+          if (authority.kind === "denied") return authority.refusal;
+          const scope = authority.profile;
+          if (scope === null) throw new Error("Expected a Profile feed grant");
+          if (scope.kind === "deleted" && authority.credential.profile !== null)
+            return refused("profile_deleted");
+          return {
+            kind: "selected",
+            scope,
+            data: select(lease, { profile, scope }),
+          } as const;
+        },
+        measured ? undefined : quiet,
+      );
+    } finally {
+      spans.deliver();
+    }
+  }
+
+  function prepare<A>(
+    grant: ProfileGrant,
+    select: (lease: ReadLease, access: ValidGrant) => A,
+  ): FeedDelivery<A> | AuthRefusal {
+    const { value, marker } = inspect(grant, select, true);
+    if (value.kind === "auth_refused") return value;
+    const data = freezeFacts(value.data);
+    const delivery: FeedDelivery<A> = {
+      kind: "prepared",
+      deliver(consume) {
+        const current = inspect(grant, quiet, false);
+        if (current.value.kind === "auth_refused") return current.value;
+        if (
+          current.marker.generation !== marker.generation ||
+          !sameScope(value.scope, current.value.scope)
+        )
+          return { kind: "stale" };
+        return {
+          kind: "delivered",
+          value: requireSynchronous(consume(data)),
+        };
+      },
+    };
+    return Object.freeze(delivery);
+  }
+
+  return {
+    open(access: ProfileAccess, signal?: AbortSignal) {
+      if (signal?.aborted) return { kind: "closed" } as const;
+      const time = now();
+      const spans = authorizationSpans(observe);
+      try {
+        const { value } = store.readCut((lease) =>
+          resolveAuthority(
+            lease,
+            { kind: "secret", secret: access.credential },
+            { kind: "read", profile: access.profile },
+            time,
+            spans.collect,
+          ),
+        );
+        if (value.kind === "denied") {
+          auditReadRefusal(
+            store,
+            {
+              action: "authenticate",
+              actor: value.actor,
+              profile: access.profile,
+              time,
+            },
+            value.refusal,
+          );
+          return value.refusal;
+        }
+        if (value.profile?.kind === "deleted")
+          return { kind: "profile_deleted" } as const;
+        if (signal?.aborted) return { kind: "closed" } as const;
+        const grant = grants.issue(access.profile, value.credential.id);
+        const close = () => {
+          signal?.removeEventListener("abort", close);
+          grants.close(grant);
+        };
+        signal?.addEventListener("abort", close, { once: true });
+        return { kind: "opened", grant, close } as const;
+      } finally {
+        spans.deliver();
+      }
+    },
+    position(grant: ProfileGrant) {
+      return prepare(grant, (lease, { scope }) => ({
+        scope: scope.kind,
+        position: readFeedPosition(lease),
+      }));
+    },
+    cut(grant: ProfileGrant) {
+      return prepare<FeedCut>(grant, (lease, { scope }) => {
+        if (scope.kind === "deleted") return { kind: "scope_gone" };
+        if (scope.kind === "absent") return { kind: "profile_absent" };
+        return {
+          kind: "cut",
+          position: readFeedPosition(lease),
+          facts: readProfileFacts(lease, scope.profile),
+        };
+      });
+    },
+    batch(grant: ProfileGrant, range: FeedRange) {
+      return prepare<FeedBatch>(grant, (lease, { profile, scope }) =>
+        readFeedBatch(lease, profile, scope, readFeedPosition(lease), range),
+      );
+    },
+  };
+}

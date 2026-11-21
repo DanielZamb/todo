@@ -1,4 +1,13 @@
-import type { ProfileId, TaskId } from "@todo/domain";
+import {
+  listTasks,
+  type ProfileId,
+  showTask,
+  type TaskFilterClock,
+  type TaskId,
+  type TaskListRequest,
+  taskHistory,
+} from "@todo/domain";
+import { readTaskList } from "../queries/list-tasks.ts";
 import { readTaskShow } from "../queries/show-task.ts";
 import { readTaskHistory } from "../queries/task-history.ts";
 import type { StorageObserver } from "../sqlite/measurements.ts";
@@ -6,25 +15,21 @@ import type { Store } from "../sqlite/store.ts";
 import type { ReadLease } from "../sqlite/transactions.ts";
 import type { AuthObservation, ProfileAccess } from "./model.ts";
 import { refused } from "./model.ts";
+import type { ProfileGrant, ProfileGrants } from "./profile-grants.ts";
 import {
   auditReadRefusal,
   authorizationSpans,
   resolveAuthority,
 } from "./resolve.ts";
 
-const credentialGrant = Symbol("verified credential grant");
-export type ProfileGrant = { readonly [credentialGrant]: true };
+export type { ProfileGrant } from "./profile-grants.ts";
 
 export function profileReads(
   store: Store,
   now: () => number,
+  grants: ProfileGrants,
   observe?: (sample: AuthObservation) => void,
 ) {
-  const grants = new WeakMap<
-    ProfileGrant,
-    { readonly id: string; readonly profile: ProfileId }
-  >();
-
   function read<A>(
     access: ProfileAccess,
     action: "authenticate" | "read",
@@ -44,12 +49,15 @@ export function profileReads(
           spans.collect,
         );
         if (authority.kind === "denied") return authority;
-        if (authority.profile === null)
+        if (authority.profile?.kind === "deleted")
+          return { kind: "profile_deleted" } as const;
+        if (authority.profile?.kind !== "present")
           return { kind: "profile_absent" } as const;
+        const verified = authority.profile.profile;
         return {
           kind: "read",
-          profile: authority.profile,
-          value: select(reader, authority.profile.id, authority.credential.id),
+          profile: verified,
+          value: select(reader, verified.id, authority.credential.id),
         } as const;
       }, observeRead);
       if (cut.value.kind === "denied") {
@@ -64,6 +72,22 @@ export function profileReads(
   }
 
   return {
+    listTasks(
+      access: ProfileAccess,
+      query: TaskListRequest,
+      clock: TaskFilterClock,
+      observeRead?: StorageObserver,
+    ) {
+      return read(
+        access,
+        "read",
+        (reader, profile) =>
+          listTasks(query, clock, (request, time) =>
+            readTaskList(reader, profile, request, time),
+          ),
+        observeRead,
+      );
+    },
     showTask(
       access: ProfileAccess,
       task: TaskId,
@@ -72,7 +96,8 @@ export function profileReads(
       return read(
         access,
         "authenticate",
-        (reader, profile) => readTaskShow(reader, profile, task),
+        (reader, profile) =>
+          showTask(task, (id) => readTaskShow(reader, profile, id)),
         observeRead,
       );
     },
@@ -84,35 +109,29 @@ export function profileReads(
       return read(
         access,
         "read",
-        (reader, profile) => readTaskHistory(reader, profile, task),
+        (reader, profile) =>
+          taskHistory(task, (id) => readTaskHistory(reader, profile, id)),
         observeRead,
       );
     },
     authorizeProfile(access: ProfileAccess) {
-      return read(access, "authenticate", (_reader, profile, id) => {
-        const grant: ProfileGrant = Object.freeze({ [credentialGrant]: true });
-        grants.set(grant, { id, profile });
-        return grant;
-      });
+      return read(access, "authenticate", (_reader, profile, id) =>
+        grants.issue(profile, id),
+      );
     },
     revalidate(grant: ProfileGrant) {
-      const access = grants.get(grant);
-      if (!access) return refused("invalid_credential");
       const spans = authorizationSpans(observe);
       try {
         const { value, marker } = store.readCut((reader) =>
-          resolveAuthority(
-            reader,
-            { kind: "verified_id", id: access.id },
-            { kind: "read", profile: access.profile },
-            now(),
-            spans.collect,
-          ),
+          grants.resolve(reader, grant, now(), spans.collect),
         );
-        if (value.kind === "denied") return value.refusal;
-        return value.profile === null
-          ? ({ kind: "profile_absent", marker } as const)
-          : ({ kind: "active", marker } as const);
+        if (value === null) return refused("invalid_credential");
+        if (value.authority.kind === "denied") return value.authority.refusal;
+        if (value.authority.profile?.kind === "deleted")
+          return { kind: "profile_deleted", marker } as const;
+        return value.authority.profile?.kind === "present"
+          ? ({ kind: "active", marker } as const)
+          : ({ kind: "profile_absent", marker } as const);
       } finally {
         spans.deliver();
       }

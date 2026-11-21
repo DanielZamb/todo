@@ -106,8 +106,16 @@ export const FilterUsageError = Schema.Struct({
   message: Schema.String,
 }).annotate({ httpApiStatus: 400, identifier: "FilterUsageError" });
 
-export const QueryRejected = Schema.Struct({
-  generated_at: Schema.String,
-  code: Schema.Literals(["invalid_args", "invalid_query"]),
-  message: Schema.String,
-}).annotate({ httpApiStatus: 400, identifier: "QueryRejected" });
+export const QueryRejected = Schema.Union([
+  Schema.Struct({
+    generated_at: Schema.String,
+    code: Schema.Literal("invalid_args"),
+    message: Schema.String,
+  }),
+  Schema.Struct({
+    ...exitStatusFields(2),
+    generated_at: Schema.String,
+    code: Schema.Literal("invalid_query"),
+    message: Schema.String,
+  }),
+]).annotate({ httpApiStatus: 400, identifier: "QueryRejected" });

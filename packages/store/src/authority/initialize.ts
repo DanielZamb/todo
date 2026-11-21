@@ -1,8 +1,10 @@
+import { randomUUID } from "node:crypto";
 import { inputLimits, ProfileId } from "@todo/domain";
 import { Schema } from "effect";
 import { type Store, withWriter } from "../sqlite/store.ts";
 import { authChanged, authRejected } from "./audit.ts";
 import { instant } from "./model.ts";
+import { hasLiveProfile, hasProfileId } from "./profiles.ts";
 import { ownerHash } from "./sign-in.ts";
 
 export interface InitializeInput {
@@ -68,12 +70,7 @@ export async function initializeOwnerAndProfile(
   }
 
   return withWriter(store, (writer): InitializeResult => {
-    const [existing] = writer.all(
-      "SELECT id FROM profiles WHERE name = ? OR id = ? ORDER BY id LIMIT 1",
-      profile,
-      profile,
-    );
-    if (existing !== undefined) return { kind: "initialized" };
+    if (hasLiveProfile(writer, profile)) return { kind: "initialized" };
     if (profile.length === 0 || profile.length > inputLimits.name)
       return {
         kind: "refused",
@@ -81,9 +78,10 @@ export async function initializeOwnerAndProfile(
         reason: profile.length === 0 ? "empty" : "too_long",
       };
     const time = instant(now());
+    const id = profileId(profile);
     writer.run(
       "INSERT INTO profiles(id, name, created_at, updated_at) VALUES (?, ?, ?, ?)",
-      profileId(profile),
+      hasProfileId(writer, id) ? profileId(randomUUID()) : id,
       profile,
       time,
       time,
