@@ -10,7 +10,9 @@ import { sandboxExec } from "./isolation.ts";
 import { loopbackPort } from "./listener.ts";
 import {
   type GroupEvidence,
-  runGroup,
+  groupText,
+  type runGroup,
+  runGroupBytes,
   startGroup,
   stopGroup,
   untilAborted,
@@ -26,6 +28,7 @@ type StartOptions = {
   listening?: (pgid: number, port: number) => void;
   signal: AbortSignal;
 };
+type CliOptions = { stdin?: string; signal?: AbortSignal };
 
 export type Candidate15Session = {
   readonly home: string;
@@ -34,8 +37,12 @@ export type Candidate15Session = {
   readonly health: Awaited<ReturnType<typeof readCandidate15Health>>;
   cli(
     args: readonly string[],
-    options?: { stdin?: string },
+    options?: CliOptions,
   ): ReturnType<typeof runGroup>;
+  cliBytes(
+    args: readonly string[],
+    options?: CliOptions,
+  ): ReturnType<typeof runGroupBytes>;
   request(path: string, options?: RequestOptions): Promise<Response>;
 };
 
@@ -108,27 +115,31 @@ export function withCandidate15Session<A>(
         build,
       );
       active.throwIfAborted();
+      function cliBytes(args: readonly string[], options?: CliOptions) {
+        validateCliArgs(args);
+        assertOwned();
+        return track(
+          runGroupBytes([sandboxExec, "-f", profile, binaries.cli, ...args], {
+            cwd: root,
+            env: { ...env, TODO_DB: database, TODO_SERVER_URL: base.origin },
+            timeoutMs: 15_000,
+            signal: options?.signal
+              ? AbortSignal.any([active, options.signal])
+              : active,
+            ...(options?.stdin !== undefined && { stdin: options.stdin }),
+            ...(evidence && { evidence }),
+          }),
+        );
+      }
       const session: Candidate15Session = {
         home: env.HOME,
         database,
         port,
         health,
         cli(args, options) {
-          validateCliArgs(args);
-          assertOwned();
-          const operation = runGroup(
-            [sandboxExec, "-f", profile, binaries.cli, ...args],
-            {
-              cwd: root,
-              env: { ...env, TODO_DB: database, TODO_SERVER_URL: base.origin },
-              timeoutMs: 15_000,
-              signal: active,
-              ...(options?.stdin !== undefined && { stdin: options.stdin }),
-              ...(evidence && { evidence }),
-            },
-          );
-          return track(operation);
+          return cliBytes(args, options).then(groupText);
         },
+        cliBytes,
         request,
       };
       return await untilAborted(active, () => use(session));

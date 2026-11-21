@@ -1,0 +1,85 @@
+{
+  "id": "candidate15-cli",
+  "normalize": [],
+  "steps": [
+    {
+      "id": "initialize",
+      "surface": "cli",
+      "input": {
+        "argv": [
+          "init",
+          "--profile",
+          "m1-5-fixture",
+          "--password-stdin",
+          "--format",
+          "json"
+        ],
+        "stdin": "m1-5-fixture-passphrase\n",
+        "output": "json"
+      },
+      "expect": [
+        { "path": "/exitCode", "value": 0 },
+        { "path": "/signal", "value": null },
+        { "path": "/output/value/status", "value": "initialized" }
+      ]
+    },
+    {
+      "id": "login",
+      "surface": "cli",
+      "input": {
+        "argv": [
+          "login",
+          "--profile",
+          "m1-5-fixture",
+          "--password-stdin",
+          "--format",
+          "json"
+        ],
+        "stdin": "m1-5-fixture-passphrase\n",
+        "output": "json"
+      },
+      "expect": [
+        { "path": "/exitCode", "value": 0 },
+        { "path": "/output/value/owner", "value": "owner" },
+        { "path": "/output/value/profile", "value": "m1-5-fixture" }
+      ]
+    },
+    {
+      "id": "invalid-flags",
+      "surface": "cli",
+      "input": {
+        "argv": ["--direct", "--require-server", "--format", "json", "list"],
+        "output": "json"
+      },
+      "expect": [
+        { "path": "/exitCode", "value": 2 },
+        { "path": "/signal", "value": null },
+        { "path": "/output/value/exit_code", "value": 2 },
+        { "path": "/output/value/code", "value": "invalid_args" },
+        {
+          "path": "/output/value/message",
+          "value": "--direct and --require-server are mutually exclusive"
+        }
+      ]
+    },
+    {
+      "id": "version",
+      "surface": "cli",
+      "input": { "argv": ["--version"], "output": "bytes" },
+      "expect": [
+        { "path": "/exitCode", "value": 0 },
+        {
+          "path": "/output",
+          "value": {
+            "kind": "bytes",
+            "stdout": {
+              "encoding": "utf8",
+              "data": "todo 0.1.0 build=d9a9ef9a8f7f1c49ba309025d33016471389669f contract=4c932cfc8b3dea7c53565e421b9f0c583c3b43e064d69b6034b76cfdde5cc0bc\n"
+            },
+            "stderr": { "encoding": "utf8", "data": "" }
+          }
+        }
+      ]
+    }
+  ]
+}
