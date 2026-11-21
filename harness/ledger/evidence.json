@@ -335,6 +335,18 @@
       "result": "green"
     }
   },
+  "http.operation.tasks.batchdepend": {
+    "candidate": {
+      "scenario": "http-m55-dependencies",
+      "citation": "docs/units/M5-5-scenarios.md#paired-stock-results, preview and mixed-batch reported the six ordered outcomes and per-item Versions. after-preview preserved the chain, mixed-batch committed at sequence 20 and dag-graph showed both added edges."
+    },
+    "rewrite": {
+      "scenario": "http-m55-dependencies",
+      "citation": "docs/units/M5-5-scenarios.md#paired-stock-results, preview and mixed-batch reported the six ordered outcomes and per-item Versions. after-preview preserved the chain, mixed-batch committed at sequence 20 and dag-graph showed both added edges.",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
   "http.operation.tasks.create": {
     "candidate": {
       "scenario": "m1-9-http-task-core",
@@ -345,6 +357,18 @@
     "candidate": {
       "scenario": "m1-9-http-task-core",
       "citation": "docs/units/M1-9.md#http-and-stream, delete and hidden, recoverable Delete 200 at Version 6 without Dependencies and ordinary Show 404"
+    }
+  },
+  "http.operation.tasks.depend": {
+    "candidate": {
+      "scenario": "http-m55-dependencies",
+      "citation": "docs/units/M5-5-scenarios.md#paired-stock-results, added advanced Sink from Version 1 to 2. cycle-current returned 422, cycle-stale returned 409 with the current blocker, and add-redundant reported the path Blocker-late, Blocker-early, Sink."
+    },
+    "rewrite": {
+      "scenario": "http-m55-dependencies",
+      "citation": "docs/units/M5-5-scenarios.md#paired-stock-results, added advanced Sink from Version 1 to 2. cycle-current returned 422, cycle-stale returned 409 with the current blocker, and add-redundant reported the path Blocker-late, Blocker-early, Sink.",
+      "kind": "differential",
+      "result": "green"
     }
   },
   "http.operation.tasks.edit": {
@@ -359,6 +383,18 @@
       "kind": "differential"
     }
   },
+  "http.operation.tasks.graph": {
+    "candidate": {
+      "scenario": "http-m55-dependencies",
+      "citation": "docs/units/M5-5-scenarios.md#paired-stock-results, single-graph, chain-graph, after-preview, dag-graph and tree-graph compared all ordered nodes, edges, Mermaid and the converging tree orientation. The disconnected Task stayed outside the component and cross-profile-graph returned 403."
+    },
+    "rewrite": {
+      "scenario": "http-m55-dependencies",
+      "citation": "docs/units/M5-5-scenarios.md#paired-stock-results, single-graph, chain-graph, after-preview, dag-graph and tree-graph compared all ordered nodes, edges, Mermaid and the converging tree orientation. The disconnected Task stayed outside the component and cross-profile-graph returned 403.",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
   "http.operation.tasks.show": {
     "candidate": {
       "scenario": "m1-9-http-task-core",
@@ -369,6 +405,18 @@
     "candidate": {
       "scenario": "m1-9-http-task-core",
       "citation": "docs/units/M1-9.md#http-and-stream, complete, reopen and cancel, ordinary Task at Versions 3, 4 and 5"
+    }
+  },
+  "http.operation.tasks.undepend": {
+    "candidate": {
+      "scenario": "http-m55-dependencies",
+      "citation": "docs/units/M5-5-scenarios.md#paired-stock-results, removed deleted the direct edge at sequence 23, taking Blocker-early from Version 2 to 3. remove-noop repeated the removal at Version 3 with null sequence and empty warnings."
+    },
+    "rewrite": {
+      "scenario": "http-m55-dependencies",
+      "citation": "docs/units/M5-5-scenarios.md#paired-stock-results, removed deleted the direct edge at sequence 23, taking Blocker-early from Version 2 to 3. remove-noop repeated the removal at Version 3 with null sequence and empty warnings.",
+      "kind": "differential",
+      "result": "green"
     }
   },
   "http.planning-clock.early-years": {
@@ -479,6 +527,18 @@
       "result": "green"
     }
   },
+  "http.task-version.tasks-depend.409.latest": {
+    "candidate": {
+      "scenario": "http-m55-dependencies",
+      "citation": "docs/units/M5-5-scenarios.md#paired-stock-results, cycle-stale compared the complete authorized blocker at /body/latest, with entity_version 1 and row_version 1 on candidate 15, and Version 1 in the sole version field on the rewrite."
+    },
+    "rewrite": {
+      "scenario": "http-m55-dependencies",
+      "citation": "docs/units/M5-5-scenarios.md#paired-stock-results, cycle-stale compared the complete authorized blocker at /body/latest, with entity_version 1 and row_version 1 on candidate 15, and Version 1 in the sole version field on the rewrite.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
   "http.task-version.tasks-edit.200.body": {
     "candidate": {
       "scenario": "m2-9-task-core",
@@ -501,6 +561,18 @@
       "citation": "docs/units/M2-9-scenarios.md#task-core, stale-edit 409 at /body/latest, candidate entity_version 1 and row_version 2, rewrite version 2",
       "result": "green",
       "kind": "approved-difference"
+    }
+  },
+  "http.task-version.tasks-graph.200.nodes.item.task": {
+    "candidate": {
+      "scenario": "http-m55-dependencies",
+      "citation": "docs/units/M5-5-scenarios.md#paired-stock-results, The five successful graph reads compared eleven Tasks at /body/nodes/{0,1,2}/task as present. Candidate 15 returned entity_version 1 and row_version. The rewrite returned only version with the same value, including tree-graph Versions 3, 1 and 5 in node order."
+    },
+    "rewrite": {
+      "scenario": "http-m55-dependencies",
+      "citation": "docs/units/M5-5-scenarios.md#paired-stock-results, The five successful graph reads compared eleven Tasks at /body/nodes/{0,1,2}/task as present. Candidate 15 returned entity_version 1 and row_version. The rewrite returned only version with the same value, including tree-graph Versions 3, 1 and 5 in node order.",
+      "kind": "approved-difference",
+      "result": "green"
     }
   },
   "http.task-version.tasks-show.200.body": {
