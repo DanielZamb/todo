@@ -21,6 +21,11 @@ export type { FeedPosition } from "./feed/position.ts";
 export type { FeedDelivery } from "./feed/reads.ts";
 export { FeedWake } from "./feed/wake.ts";
 export { readProjects, readTags } from "./projection/task-definitions.ts";
+export { materializeTasks } from "./projection/tasks.ts";
+export {
+  type CatalogKnown,
+  materializeCatalogFacts,
+} from "./queries/catalog.ts";
 export { readTaskList } from "./queries/list-tasks.ts";
 export { readTaskShow } from "./queries/show-task.ts";
 export { readTaskHistory } from "./queries/task-history.ts";

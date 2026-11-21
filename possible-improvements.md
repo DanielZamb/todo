@@ -51,3 +51,7 @@ L2 reproduced the same exit 3 and top-level `auth_required` during the independe
 ## 2026-11-21, appending obligations to M6-3 and M6-4 (L3 coordinator)
 
 18. **No way to append to a Task description.** Adding one sentence to M6-3 and M6-4 needed `todo show --format json`, a Python read of `description` and `row_version`, then `todo edit --desc "<old> <new>" --expected-version <v>`. Fix: `todo edit --append-desc <text>` (with `--expected-version`), or `todo note add`, so a description can grow without a read-modify-write round trip.
+
+## 2026-11-21, M5-1 scratch Catalog comparison
+
+The scratch candidate 15 probe repeated the second-Profile `todo init --profile foreign --password-stdin --format json` mistake from entry 15 at 13:58 -05. Both attempts exited 3. The second attempt still used `init` because the script edit missed its spacing. The corrected `login` invocation provisioned both additional Profiles and exited 0.
