@@ -40,10 +40,24 @@ if (!runRecorderWorker()) {
       );
     } else if (process.argv[2] === "read") {
       const list = await owner.runs(fixtureSession);
-      if (list.kind !== "runs") throw new Error("Run list unavailable");
+      if (list.kind !== "runs" || list.next !== null)
+        throw new Error("Run list unavailable or too large for the fixture");
       const pages = [];
-      for (const run of list.runs)
-        pages.push(await owner.read(fixtureSession, run.run_id));
+      for (const run of list.runs) {
+        const first = await owner.read(fixtureSession, run.run_id);
+        if (first.kind !== "page") throw new Error("Run read unavailable");
+        const events = [...first.events];
+        let next = first.next;
+        for (let reads = 1; next !== null; reads++) {
+          if (reads >= 256) throw new Error("Run too large for the fixture");
+          const page = await owner.read(fixtureSession, run.run_id, next);
+          if (page.kind !== "page" || (page.next !== null && page.next <= next))
+            throw new Error("Run continuation unavailable");
+          events.push(...page.events);
+          next = page.next;
+        }
+        pages.push({ ...first, events, next });
+      }
       console.log(JSON.stringify(pages));
     } else if (process.argv[2] === "snapshot") {
       const snapshot = join(homedir(), "snapshot.db");
