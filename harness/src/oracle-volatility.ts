@@ -15,18 +15,13 @@ const utcInstant = Schema.String.check(
     );
   }),
 );
-const normalization = {
-  "cli init": new Map([
-    [
-      "/output/value/generated_at",
-      {
-        valueType: "RFC 3339 UTC instant",
-        reason:
-          "The CLI reads the wall clock for each init receipt. No earlier operation returns that receipt's timestamp.",
-        accepts: Schema.is(utcInstant),
-      },
-    ],
-  ]),
+const receiptClocks = {
+  init: "The CLI reads the wall clock for each init receipt. No earlier operation returns that receipt's timestamp.",
+  add: "The CLI reads the clock when printing the Add receipt, after the Task's creation time has been assigned.",
+  edit: "The CLI reads the clock when printing the Edit receipt, after the Task's updated time has been assigned.",
+  conflict:
+    "The CLI reads the clock when printing the rejected Edit. The latest Task carries its earlier update time.",
+  done: "The CLI reads the clock when printing the Done receipt, after the Task's completion time has been assigned.",
 };
 
 const readInit = Schema.decodeUnknownOption(
@@ -43,14 +38,71 @@ const readInit = Schema.decodeUnknownOption(
   }),
 );
 
-export function registeredNormalization(step: ScenarioStep, path: string) {
+const title = Schema.String.check(Schema.isPattern(/^[^-\s].*$/su));
+const profile = Schema.NonEmptyString;
+const taskArg = Schema.NullOr(Schema.NonEmptyString);
+const expected = [
+  Schema.Literal("--expected-version"),
+  Schema.String.check(Schema.isPattern(/^[1-9]\d*$/u)),
+] as const;
+const format = [
+  Schema.Literal("--profile"),
+  profile,
+  Schema.Literal("--format"),
+  Schema.Literal("json"),
+] as const;
+const taskReceipt = Schema.decodeUnknownOption(
+  Schema.Struct({
+    output: Schema.Literal("json"),
+    argv: Schema.Union([
+      Schema.Tuple([Schema.Literal("add"), title, ...format]),
+      Schema.Tuple([
+        Schema.Literal("edit"),
+        taskArg,
+        Schema.Literal("--title"),
+        title,
+        ...expected,
+        ...format,
+      ]),
+      Schema.Tuple([Schema.Literal("done"), taskArg, ...expected, ...format]),
+    ]),
+  }),
+);
+
+function cliTaskReceipt(step: ScenarioStep) {
   if (
     step.surface !== "cli" ||
-    bindsSelector(step, "/argv", "/output") ||
-    readInit(step.input)._tag !== "Some"
+    step.bindings?.some(({ inputPath }) => inputPath !== "/argv/1")
   )
     return undefined;
-  return normalization["cli init"].get(path);
+  const input = taskReceipt(step.input);
+  if (input._tag !== "Some") return undefined;
+  const [command] = input.value.argv;
+  if (command === "add" && step.bindings?.length) return undefined;
+  if (expectsValue(step, "/exitCode", 0)) return command;
+  if (
+    command === "edit" &&
+    expectsValue(step, "/exitCode", 4) &&
+    expectsValue(step, "/output/value/code", "occ_conflict")
+  )
+    return "conflict";
+  return undefined;
+}
+
+export function registeredNormalization(step: ScenarioStep, path: string) {
+  if (step.surface !== "cli" || path !== "/output/value/generated_at")
+    return undefined;
+  const kind =
+    !bindsSelector(step, "/argv", "/output") &&
+    readInit(step.input)._tag === "Some"
+      ? "init"
+      : cliTaskReceipt(step);
+  if (!kind) return undefined;
+  return {
+    valueType: "RFC 3339 UTC instant",
+    reason: receiptClocks[kind],
+    accepts: instant,
+  };
 }
 
 const list = ["profiles", null, "tasks"] as const;
@@ -72,6 +124,7 @@ const nonEmpty = Schema.is(Schema.NonEmptyString);
 const instant = Schema.is(utcInstant);
 const positive = (value: unknown) =>
   typeof value === "number" && Number.isSafeInteger(value) && value > 0;
+const cliTask = "/output/value/task";
 
 function expectsValue(
   step: ScenarioStep,
@@ -106,6 +159,16 @@ export function registeredCapture(
   step: ScenarioStep,
   path: string,
 ) {
+  const receipt = cliTaskReceipt(step);
+  if (receipt === "add") {
+    if (path === `${cliTask}/id`) return nonEmpty;
+    if (path === `${cliTask}/created_at`) return instant;
+  }
+  if (
+    (receipt === "edit" || receipt === "done") &&
+    path === `${cliTask}/updated_at`
+  )
+    return instant;
   if (matchesHttpOperation(step, "POST", list)) {
     if (path === "/body/id") return nonEmpty;
     if (path === created) return instant;
@@ -144,11 +207,18 @@ export function isCaptureEquality(
   path: string,
   from: string,
 ) {
+  const receipt = cliTaskReceipt(step);
   return (
     step.capture?.some((capture) => capture === from) &&
     ((from === created &&
       path === updated &&
       matchesHttpOperation(step, "POST", list)) ||
+      (receipt === "add" &&
+        from === `${cliTask}/created_at` &&
+        path === `${cliTask}/updated_at`) ||
+      (receipt === "done" &&
+        from === `${cliTask}/updated_at` &&
+        path === `${cliTask}/completed_at`) ||
       receivedInstant(scenarioId, step, from) === path)
   );
 }

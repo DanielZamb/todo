@@ -1,0 +1,585 @@
+{
+  "id": "m4-2-cli-task-versions",
+  "steps": [
+    {
+      "id": "add",
+      "surface": "cli",
+      "input": {
+        "argv": [
+          "add",
+          "Task core fixture",
+          "--profile",
+          "task-core",
+          "--format",
+          "json"
+        ],
+        "output": "json"
+      },
+      "expect": [
+        {
+          "path": "/exitCode",
+          "value": 0
+        },
+        {
+          "path": "/signal",
+          "value": null
+        },
+        {
+          "path": "/output/kind",
+          "value": "json"
+        },
+        {
+          "path": "/output/stderr",
+          "value": {
+            "encoding": "utf8",
+            "data": ""
+          }
+        },
+        {
+          "path": "/output/value/operation_position",
+          "value": {
+            "generation": "initial",
+            "seq": 3
+          }
+        },
+        {
+          "path": "/output/value/task/attachments",
+          "value": []
+        },
+        {
+          "path": "/output/value/task/user_id",
+          "value": "task-core"
+        },
+        {
+          "path": "/output/value/task/title",
+          "value": "Task core fixture"
+        },
+        {
+          "path": "/output/value/task/status",
+          "value": "open"
+        },
+        {
+          "path": "/output/value/task/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/output/value/task/source",
+          "value": "manual"
+        }
+      ],
+      "capture": ["/output/value/task/id", "/output/value/task/created_at"],
+      "equalsCapture": [
+        {
+          "path": "/output/value/task/updated_at",
+          "from": "/output/value/task/created_at"
+        }
+      ]
+    },
+    {
+      "id": "edit",
+      "surface": "cli",
+      "input": {
+        "argv": [
+          "edit",
+          null,
+          "--title",
+          "Task core edited",
+          "--expected-version",
+          "1",
+          "--profile",
+          "task-core",
+          "--format",
+          "json"
+        ],
+        "output": "json"
+      },
+      "expect": [
+        {
+          "path": "/exitCode",
+          "value": 0
+        },
+        {
+          "path": "/signal",
+          "value": null
+        },
+        {
+          "path": "/output/kind",
+          "value": "json"
+        },
+        {
+          "path": "/output/stderr",
+          "value": {
+            "encoding": "utf8",
+            "data": ""
+          }
+        },
+        {
+          "path": "/output/value/operation_position",
+          "value": {
+            "generation": "initial",
+            "seq": 4
+          }
+        },
+        {
+          "path": "/output/value/task/attachments",
+          "value": []
+        },
+        {
+          "path": "/output/value/task/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add",
+              "path": "/output/value/task/id"
+            }
+          ]
+        },
+        {
+          "path": "/output/value/task/user_id",
+          "value": "task-core"
+        },
+        {
+          "path": "/output/value/task/title",
+          "value": "Task core edited"
+        },
+        {
+          "path": "/output/value/task/status",
+          "value": "open"
+        },
+        {
+          "path": "/output/value/task/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/output/value/task/source",
+          "value": "manual"
+        },
+        {
+          "path": "/output/value/task/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add",
+              "path": "/output/value/task/created_at"
+            }
+          ]
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/argv/1",
+          "step": "add",
+          "path": "/output/value/task/id"
+        }
+      ],
+      "capture": ["/output/value/task/updated_at"]
+    },
+    {
+      "id": "stale-edit",
+      "surface": "cli",
+      "input": {
+        "argv": [
+          "edit",
+          null,
+          "--title",
+          "Must not replace",
+          "--expected-version",
+          "1",
+          "--profile",
+          "task-core",
+          "--format",
+          "json"
+        ],
+        "output": "json"
+      },
+      "expect": [
+        {
+          "path": "/exitCode",
+          "value": 4
+        },
+        {
+          "path": "/signal",
+          "value": null
+        },
+        {
+          "path": "/output/kind",
+          "value": "json"
+        },
+        {
+          "path": "/output/stderr",
+          "value": {
+            "encoding": "utf8",
+            "data": ""
+          }
+        },
+        {
+          "path": "/output/value/code",
+          "value": "occ_conflict"
+        },
+        {
+          "path": "/output/value/message",
+          "value": "stale Version; retry with --expected-version 2"
+        },
+        {
+          "path": "/output/value/exit_code",
+          "value": 4
+        },
+        {
+          "path": "/output/value/exit_meaning",
+          "value": "Conflict"
+        },
+        {
+          "path": "/output/value/details/current_version",
+          "value": 2
+        },
+        {
+          "path": "/output/value/details/latest/attachments",
+          "value": []
+        },
+        {
+          "path": "/output/value/details/latest/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add",
+              "path": "/output/value/task/id"
+            }
+          ]
+        },
+        {
+          "path": "/output/value/details/latest/user_id",
+          "value": "task-core"
+        },
+        {
+          "path": "/output/value/details/latest/title",
+          "value": "Task core edited"
+        },
+        {
+          "path": "/output/value/details/latest/status",
+          "value": "open"
+        },
+        {
+          "path": "/output/value/details/latest/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/output/value/details/latest/source",
+          "value": "manual"
+        },
+        {
+          "path": "/output/value/details/latest/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add",
+              "path": "/output/value/task/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/output/value/details/latest/updated_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "edit",
+              "path": "/output/value/task/updated_at"
+            }
+          ]
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/argv/1",
+          "step": "add",
+          "path": "/output/value/task/id"
+        }
+      ]
+    },
+    {
+      "id": "done",
+      "surface": "cli",
+      "input": {
+        "argv": [
+          "done",
+          null,
+          "--expected-version",
+          "2",
+          "--profile",
+          "task-core",
+          "--format",
+          "json"
+        ],
+        "output": "json"
+      },
+      "expect": [
+        {
+          "path": "/exitCode",
+          "value": 0
+        },
+        {
+          "path": "/signal",
+          "value": null
+        },
+        {
+          "path": "/output/kind",
+          "value": "json"
+        },
+        {
+          "path": "/output/stderr",
+          "value": {
+            "encoding": "utf8",
+            "data": ""
+          }
+        },
+        {
+          "path": "/output/value/operation_position",
+          "value": {
+            "generation": "initial",
+            "seq": 6
+          }
+        },
+        {
+          "path": "/output/value/task/attachments",
+          "value": []
+        },
+        {
+          "path": "/output/value/task/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add",
+              "path": "/output/value/task/id"
+            }
+          ]
+        },
+        {
+          "path": "/output/value/task/user_id",
+          "value": "task-core"
+        },
+        {
+          "path": "/output/value/task/title",
+          "value": "Task core edited"
+        },
+        {
+          "path": "/output/value/task/status",
+          "value": "done"
+        },
+        {
+          "path": "/output/value/task/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/output/value/task/source",
+          "value": "manual"
+        },
+        {
+          "path": "/output/value/task/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add",
+              "path": "/output/value/task/created_at"
+            }
+          ]
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/argv/1",
+          "step": "add",
+          "path": "/output/value/task/id"
+        }
+      ],
+      "capture": ["/output/value/task/updated_at"],
+      "equalsCapture": [
+        {
+          "path": "/output/value/task/completed_at",
+          "from": "/output/value/task/updated_at"
+        }
+      ]
+    }
+  ],
+  "normalize": [
+    {
+      "step": "add",
+      "path": "/output/value/generated_at"
+    },
+    {
+      "step": "edit",
+      "path": "/output/value/generated_at"
+    },
+    {
+      "step": "stale-edit",
+      "path": "/output/value/generated_at"
+    },
+    {
+      "step": "done",
+      "path": "/output/value/generated_at"
+    }
+  ],
+  "differences": [
+    {
+      "row": "cli.task-version.add.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "add",
+      "path": "/output/value/task/entity_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "cli.task-version.add.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "add",
+      "path": "/output/value/task/row_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "cli.task-version.add.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "add",
+      "path": "/output/value/task/version",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 1
+      }
+    },
+    {
+      "row": "cli.task-version.edit.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "edit",
+      "path": "/output/value/task/entity_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "cli.task-version.edit.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "edit",
+      "path": "/output/value/task/row_version",
+      "candidate": {
+        "kind": "value",
+        "value": 2
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "cli.task-version.edit.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "edit",
+      "path": "/output/value/task/version",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 2
+      }
+    },
+    {
+      "row": "cli.task-error-version.edit.latest",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "stale-edit",
+      "path": "/output/value/details/latest/entity_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "cli.task-error-version.edit.latest",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "stale-edit",
+      "path": "/output/value/details/latest/row_version",
+      "candidate": {
+        "kind": "value",
+        "value": 2
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "cli.task-error-version.edit.latest",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "stale-edit",
+      "path": "/output/value/details/latest/version",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 2
+      }
+    },
+    {
+      "row": "cli.task-version.done.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "done",
+      "path": "/output/value/task/entity_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "cli.task-version.done.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "done",
+      "path": "/output/value/task/row_version",
+      "candidate": {
+        "kind": "value",
+        "value": 3
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "cli.task-version.done.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "done",
+      "path": "/output/value/task/version",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 3
+      }
+    }
+  ]
+}
