@@ -12,6 +12,9 @@ export function profileGrants() {
     { readonly id: string; readonly profile: ProfileId }
   >();
   return {
+    close(grant: ProfileGrant) {
+      grants.delete(grant);
+    },
     issue(profile: ProfileId, id: string) {
       const grant: ProfileGrant = Object.freeze({ [credentialGrant]: true });
       grants.set(grant, { id, profile });
