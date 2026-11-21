@@ -20,6 +20,9 @@ export type ScratchCase =
   | "task-stock-tokens"
   | "task-details-stock"
   | "auth-controlled"
+  | "search-fixture"
+  | "search-stock"
+  | "search-appearance"
   | "renderer-fixture"
   | "interrupted";
 
@@ -27,6 +30,9 @@ export function isRendererCase(scenario: ScratchCase) {
   return (
     scenario === "renderer" ||
     scenario === "renderer-fixture" ||
+    scenario === "search-fixture" ||
+    scenario === "search-stock" ||
+    scenario === "search-appearance" ||
     scenario.startsWith("auth-") ||
     scenario === "task-stock" ||
     scenario === "task-stock-tokens" ||
@@ -63,7 +69,9 @@ export async function scratchApp(
     JSON.stringify({
       name: "todo-scratch-test-window",
       main: rendererCase
-        ? "dist/desktop/renderer-host.cjs"
+        ? scenario === "search-fixture" || scenario === "search-appearance"
+          ? "dist/desktop/search-fixture-host.cjs"
+          : "dist/desktop/renderer-host.cjs"
         : "dist/desktop/main.cjs",
     }),
   );
@@ -72,14 +80,27 @@ export async function scratchApp(
       join(packageDirectory, "test/renderer-host.cjs"),
       join(desktop, "renderer-host.cjs"),
     );
-    if (scenario === "renderer-fixture" || scenario === "auth-controlled") {
+    if (scenario === "search-fixture" || scenario === "search-appearance")
+      await copyFile(
+        join(packageDirectory, "test/search-fixture-host.cjs"),
+        join(desktop, "search-fixture-host.cjs"),
+      );
+    if (
+      scenario === "renderer-fixture" ||
+      scenario === "auth-controlled" ||
+      scenario === "search-fixture"
+    ) {
       const { build } = await import("vite");
       await build({
         configFile: join(packageDirectory, "vite.config.ts"),
         root: join(
           packageDirectory,
           "test/fixtures",
-          scenario === "auth-controlled" ? "auth" : "renderer",
+          scenario === "auth-controlled"
+            ? "auth"
+            : scenario === "search-fixture"
+              ? "search"
+              : "renderer",
         ),
         plugins,
         build: { outDir: renderer },

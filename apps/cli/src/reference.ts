@@ -167,13 +167,14 @@ const guides = {
     [
       "--status open|closed|done|cancelled|snoozed",
       "--project <name>",
-      "--tag <name>",
+      "--tag <name> (repeatable, matches every supplied Tag)",
       "--priority P1|P2|P3|P4",
       "--today | --overdue | --inbox",
       "--due YYYY-MM-DD|none",
       "--scheduled YYYY-MM-DD|none",
       "--attachment <text>",
       "--text <query>",
+      "--filter <typed words>",
       "--prefix <hex>",
       "--energy 1|2|3|4|5|none",
       "--estimate <minutes>|none",
@@ -185,6 +186,7 @@ const guides = {
     [
       "todo list --status open --format json",
       "todo list --inbox --project Work",
+      "todo list --filter 'p1 #ops' --text 'renewal' --format json",
     ],
   ),
   show: reference(

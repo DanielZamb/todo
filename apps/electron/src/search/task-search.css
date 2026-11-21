@@ -1,0 +1,89 @@
+.shell-list:has(> .task-search) {
+  margin-block-start: calc(-1 * var(--bound));
+  margin-inline: calc(-1 * var(--bound));
+  padding-block-start: var(--bound);
+  padding-inline: var(--bound);
+}
+
+.task-search-toolbar {
+  padding-block-end: var(--group);
+}
+
+.task-search-field [data-slot="token-input-editor"] {
+  min-height: 36px;
+  padding: var(--bound) var(--near);
+  border: 1px solid var(--input);
+  border-radius: var(--radius);
+  background: var(--background);
+  color: var(--foreground);
+  overflow-wrap: anywhere;
+}
+
+.task-search-field [data-slot="token-input-editor"][data-empty]::before {
+  color: var(--muted-foreground);
+}
+
+.task-search-field [data-slot="token-input-editor"]:focus-visible,
+.task-search-chip-button:focus-visible {
+  outline: 2px solid var(--focus-outline);
+  outline-offset: 2px;
+}
+
+.task-search-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--bound);
+  margin-inline-end: var(--bound);
+  padding: 0 var(--bound);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--selection);
+  color: var(--selection-foreground);
+}
+
+.task-search-chip[data-selected] {
+  background: var(--tint-primary);
+  border-color: var(--primary);
+}
+
+.task-search-chip .task-search-chip-button {
+  min-height: 24px;
+  padding: 0 var(--bound);
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+.task-search-suggestions {
+  z-index: 10;
+  max-height: min(240px, 50dvh);
+  overflow: auto;
+}
+
+.task-search-edit,
+.task-search-error {
+  margin-block: var(--near);
+}
+
+.task-search-result[aria-busy="true"] > section {
+  opacity: 0.65;
+}
+
+.task-search-previous {
+  color: var(--muted-foreground);
+}
+
+.task-search-match {
+  background: var(--search-highlight);
+  color: var(--search-highlight-foreground);
+}
+
+.task-search-excerpt {
+  display: block;
+  overflow: hidden;
+  color: var(--muted-foreground);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

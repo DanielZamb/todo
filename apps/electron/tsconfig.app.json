@@ -21,5 +21,10 @@
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["src", "test/fixtures/renderer", "test/fixtures/auth"]
+  "include": [
+    "src",
+    "test/fixtures/renderer",
+    "test/fixtures/auth",
+    "test/fixtures/search"
+  ]
 }

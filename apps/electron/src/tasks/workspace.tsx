@@ -2,6 +2,7 @@ import { Button } from "@ui-sdk/react/button";
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { type DesktopBridge, wideWindowWidth } from "../../desktop/bridge.ts";
 import type { DesktopSession } from "../App.tsx";
+import { TaskSearch } from "../search/task-search.tsx";
 import { Icon } from "../shell/icons.tsx";
 import {
   inputKind,
@@ -307,7 +308,8 @@ export function TaskWorkspace({
           },
         }}
         detail={panel}
-        planning={(view, compact) => ({
+        queryViewResult
+        planning={(view, compact, observation) => ({
           actions: (
             <>
               <Button
@@ -324,15 +326,23 @@ export function TaskWorkspace({
           ),
           status: !panel && connection,
           list: (
-            <TaskList
+            <TaskSearch
               snapshot={snapshot}
-              session={session}
-              bridge={bridge}
-              profiler={profiler}
+              queryTasks={session.queryTasks}
               view={view}
-              selected={selected}
-              pending={pending}
-              open={open}
+              compact={compact}
+              profiler={profiler}
+              viewInteraction={observation}
+              renderResults={(result) => (
+                <TaskList
+                  result={result}
+                  bridge={bridge}
+                  profiler={profiler}
+                  selected={selected}
+                  pending={pending}
+                  open={open}
+                />
+              )}
             />
           ),
         })}

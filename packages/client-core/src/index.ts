@@ -1,3 +1,9 @@
+export {
+  formatTaskPredicate,
+  parseMixedTaskQuery,
+  parseTaskFilter,
+  type TaskPredicate,
+} from "@todo/domain";
 export type { ProfileScope } from "./client.ts";
 export { createClient } from "./client.ts";
 export {
