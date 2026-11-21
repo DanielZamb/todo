@@ -20,6 +20,7 @@ import {
 import { readPassphrase } from "./passphrase.ts";
 import {
   ConfigResponse,
+  InitResponse,
   manualPage,
   StatusResponse,
   schemaOutput,
@@ -108,7 +109,7 @@ export async function runCli(input: readonly string[], build: string) {
     ({ password, passwordStdin }) =>
       Effect.gen(function* () {
         const cfg = yield* root;
-        yield* Effect.tryPromise({
+        const initialized = yield* Effect.tryPromise({
           try: async () => {
             if (passwordStdin && Option.isSome(password))
               throw invalidArgs("use either --password or --password-stdin");
@@ -120,10 +121,10 @@ export async function runCli(input: readonly string[], build: string) {
               configured: readConfig(directory).db_path ?? undefined,
               options: trace.request(),
               observe: trace.observe,
-              startSpan: () => trace.start("job"),
+              startSpan: () => trace.start("server_start"),
             });
             await local.connect();
-            await local.initialize(
+            return local.initialize(
               {
                 profile: cfg.profile,
                 ...(passphrase && { passphrase }),
@@ -133,7 +134,17 @@ export async function runCli(input: readonly string[], build: string) {
           },
           catch: asCliFailure,
         });
-        yield* status(cfg.format, "initialized");
+        const { operation_position } = initialized;
+        yield* response(
+          cfg.format,
+          InitResponse,
+          {
+            generated_at: generatedAt(),
+            status: "initialized",
+            ...(operation_position && { operation_position }),
+          },
+          "initialized\n",
+        );
       }),
   ).pipe(withGuide("init"));
 

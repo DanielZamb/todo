@@ -85,6 +85,17 @@ await withScratch("m41-control", async (root, env) => {
     "Todo contract major mismatch: client expects 1, server reports 9.",
     9,
   );
+  await check(
+    {
+      kind: "initialized",
+      operation_position: { generation: "fixture-restored", seq: 37 },
+    },
+    0,
+    "",
+    "",
+    1,
+  );
+  await check({ kind: "initialized" }, 0, "", "", 1);
 
   async function check(
     answer: Reply,
@@ -174,20 +185,28 @@ await withScratch("m41-control", async (root, env) => {
           },
         );
         assert.equal(result.exitCode, exit, result.stdout);
-        const { generated_at, ...failure } = JSON.parse(result.stdout);
+        const { generated_at, ...output } = JSON.parse(result.stdout);
         assert.match(generated_at, /^\d{4}-\d\d-\d\dT/u);
-        assert.deepEqual(failure, {
-          code,
-          message,
-          exit_code: exit,
-          exit_meaning: meanings.get(exit),
-        });
+        if (typeof answer !== "string" && answer.kind === "initialized") {
+          const { operation_position } = answer;
+          assert.deepEqual(output, {
+            status: "initialized",
+            ...(operation_position && { operation_position }),
+          });
+        } else {
+          assert.deepEqual(output, {
+            code,
+            message,
+            exit_code: exit,
+            exit_meaning: meanings.get(exit),
+          });
+        }
         assert.deepEqual(
           requests,
           major === 9 ? ["endpoint"] : ["endpoint", "init"],
         );
         assert.equal(httpRequests, major === 9 ? 0 : 1);
-        console.log(JSON.stringify({ failure, httpRequests, requests }));
+        console.log(JSON.stringify({ output, httpRequests, requests }));
       } finally {
         for (const connection of connections) connection.destroy();
         await new Promise<void>((done) => socket.close(() => done()));
