@@ -85,6 +85,32 @@ function orderedIds(graph: TaskGraph, order: TaskListRequest["order"]) {
   }
 }
 
+/** Enrich the ordered List candidates using the full authorized cut's graph and edge count. */
+export function enrichTaskListRows(
+  candidates: readonly Task[],
+  {
+    graph,
+    edgeCount,
+    order,
+    filter,
+  }: Pick<TaskListRequest, "order" | "filter"> & {
+    readonly graph: TaskGraph;
+    readonly edgeCount: number;
+  },
+): readonly TaskShow[] {
+  const enrich =
+    edgeCount > 0 ||
+    order === "topo" ||
+    order === "lightest" ||
+    (filter?.predicates.some(
+      ({ kind }) => kind === "Ready" || kind === "Blocked",
+    ) ??
+      false);
+  return enrich
+    ? candidates.map((task) => taskShowFields(task, graph))
+    : candidates;
+}
+
 export function evaluateTaskList(
   facts: TaskListFacts,
   request: TaskListRequest,
@@ -95,23 +121,17 @@ export function evaluateTaskList(
   const { order, filter, text, view } = request;
   const candidates = measure("graph", () => {
     const graph = TaskGraph.from({ profile_id, tasks: tasksById, edges });
-    const enrich =
-      edges.length > 0 ||
-      order === "topo" ||
-      order === "lightest" ||
-      (filter?.predicates.some(
-        ({ kind }) => kind === "Ready" || kind === "Blocked",
-      ) ??
-        false);
     const candidates = filterTaskCandidates({
       read: { graph, projects, tags },
       clock,
       ...(filter === undefined ? {} : { filter }),
       orderedTaskIds: orderedIds(graph, order),
     });
-    return enrich
-      ? candidates.map((task) => taskShowFields(task, graph))
-      : candidates;
+    return enrichTaskListRows(candidates, {
+      ...request,
+      graph,
+      edgeCount: edges.length,
+    });
   });
 
   let matches: readonly TaskListRow[] = candidates;

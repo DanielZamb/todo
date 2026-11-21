@@ -3,6 +3,7 @@ import {
   type CatalogQuery,
   CatalogReply,
   exitStatus,
+  listRequest,
   TodoApi,
 } from "@todo/contract";
 import { SearchTooBroad, type TaskPredicate } from "@todo/domain";
@@ -17,7 +18,6 @@ import { HttpApiBuilder } from "effect/http-api";
 import { catalogSpans } from "./catalog-spans.ts";
 import { accessError, missingProfile, storageFailure } from "./errors.ts";
 import { filterUsage, planningClock } from "./planning-clock.ts";
-import { listRequest } from "./task-query.ts";
 import type { HttpSpans } from "./tracing.ts";
 
 function knownCatalog(query: CatalogQuery) {
