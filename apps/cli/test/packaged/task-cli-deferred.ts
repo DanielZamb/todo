@@ -9,6 +9,8 @@ export async function proveDeferred(
   sessionPath: (database: string, profile: string) => string,
 ) {
   const unused = db("unused");
+  const recurrence =
+    '{"dtstart":{"kind":"date","date":"2030-01-01"},"rrule":"FREQ=DAILY","exdate":[]}';
   let discoveries = 0;
   const connections = new Set<Socket>();
   const listener = createServer((socket) => {
@@ -31,25 +33,47 @@ export async function proveDeferred(
     });
     for (const [args, code, message] of [
       [
-        ["add", "--parse", "buy", "milk"],
-        "not_yet_available",
-        "Quick add parsing is not available in this build (M5-3)",
-      ],
-      [
         ["add", "literal", "--parse", "draft"],
         "invalid_args",
         "Use a literal title or --parse <text>",
       ],
+      [["add"], "invalid_args", "Use a literal title or --parse <text>"],
       [["add", "--parse="], "invalid_args", "Quick-add text must not be empty"],
+      [
+        ["add", `--parse=${"x".repeat(2001)}`],
+        "invalid_args",
+        "Quick-add text must not be empty",
+      ],
+      [
+        ["add", "recurring", "--recurrence", recurrence],
+        "not_yet_available",
+        "Recurrence is not available in this build (M5-4)",
+      ],
+      [
+        ["add", "--parse", "Review", "invoice", "--recurrence", recurrence],
+        "not_yet_available",
+        "Recurrence is not available in this build (M5-4)",
+      ],
+      [
+        ["add", "--parse=", "--recurrence", recurrence],
+        "invalid_args",
+        "Quick-add text must not be empty",
+      ],
       [
         [
           "add",
-          "recurring",
+          "--parse",
+          "Review",
+          "invoice",
           "--recurrence",
-          '{"dtstart":{"kind":"date","date":"2030-01-01"},"rrule":"FREQ=DAILY","exdate":[]}',
+          recurrence,
+          "--depends-on",
+          "same",
+          "--depends-on",
+          "same",
         ],
-        "not_yet_available",
-        "Recurrence is not available in this build (M5-4)",
+        "invalid_args",
+        "--depends-on requires distinct nonempty Task ids, at most 13 and at most 200 characters each. Choose visible Tasks in this Profile and retry.",
       ],
       [
         ["edit", "some-task", "--expected-version", "2", "--recurrence="],

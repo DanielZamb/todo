@@ -75,3 +75,7 @@ The scratch candidate 15 probe repeated the second-Profile `todo init --profile 
 ## 2026-11-21, closing M5-2 in the plan
 
 22. **A mutation given a Task id prefix returns not_found.** `todo done f2455697 --expected-version 5` returned `not_found`, exit 3. I passed the lookup prefix to a mutation. The diagnostic identified the full Task ID requirement. Repeating `done` with the ID from `todo list --prefix f2455697` succeeded at Version 6.
+
+## 2026-11-21, checking M4 completion
+
+23. **An unnecessary `--all` flag on List returned a usage error.** `todo list --all --text M4-` returned `invalid_args`, exit 2. Omitting the flag returned both completed and open Tasks. The diagnostic could mention that List already includes all statuses by default.

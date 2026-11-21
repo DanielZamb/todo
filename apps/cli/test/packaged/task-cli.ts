@@ -21,6 +21,7 @@ import {
 import { proveCredentials } from "./task-cli-credentials.ts";
 import { proveDeferred } from "./task-cli-deferred.ts";
 import { proveLifecycle } from "./task-cli-lifecycle.ts";
+import { proveQuickAddTransport, quickAddZone } from "./task-cli-quick-add.ts";
 import { proveSearch } from "./task-cli-search.ts";
 import { proveTerminal } from "./task-cli-terminal.ts";
 import type { Invoke } from "./task-cli-types.ts";
@@ -82,7 +83,11 @@ try {
         ],
         {
           cwd: root,
-          env,
+          env: {
+            ...env,
+            TODO_PORT: "0",
+            ...(selection === "quick-add-transport" && { TZ: quickAddZone }),
+          },
           timeoutMs: 9000,
           signal,
           evidence: group,
@@ -145,6 +150,9 @@ try {
       );
     try {
       if (selection === "reference" || selection === "all") {
+        const addHelp = await invoke(a, ["help", "add"]);
+        assert.equal(addHelp.exitCode, 0);
+        assert.match(addHelp.value.text, /--parse/u);
         const help = await invoke(a, ["help", "done"]);
         assert.equal(help.exitCode, 0);
         assert.match(help.value.text, /--expected-version/u);
@@ -198,6 +206,20 @@ try {
       const bearer = readFileSync(file, "utf8");
       assert.match(bearer, /^\S+$/u);
       assert(!bearer.includes(secret));
+      if (selection === "quick-add-transport") {
+        const ready = JSON.parse(servers[0]?.stdout.split("\n")[0] ?? "{}");
+        assert.equal(typeof ready.build, "string");
+        await proveQuickAddTransport({
+          invoke,
+          database: a,
+          proxied: b,
+          sessionPath: sessionPath(b, "default"),
+          port,
+          build: ready.build,
+          bearer,
+        });
+        return;
+      }
       if (selection === "search" || selection === "search-baseline") {
         await proveSearch(invoke, a, selection === "search-baseline");
         return;

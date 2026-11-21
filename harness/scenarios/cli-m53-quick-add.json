@@ -1,0 +1,1325 @@
+{
+  "id": "cli-m53-quick-add",
+  "steps": [
+    {
+      "id": "draft",
+      "surface": "cli",
+      "input": {
+        "argv": [
+          "add",
+          "--parse",
+          "Buy",
+          "oat",
+          "milk",
+          "2031-02-10",
+          "scheduled:2031-02-09",
+          "p1",
+          "@Groceries",
+          "#Errands",
+          "#errands",
+          "--profile",
+          "quick-fixture",
+          "--credential-profile",
+          "m53-session",
+          "--format",
+          "json"
+        ],
+        "output": "json"
+      },
+      "expect": [
+        {
+          "path": "/exitCode",
+          "value": 0
+        },
+        {
+          "path": "/signal",
+          "value": null
+        },
+        {
+          "path": "/output/kind",
+          "value": "json"
+        },
+        {
+          "path": "/output/stderr",
+          "value": {
+            "encoding": "utf8",
+            "data": ""
+          }
+        },
+        {
+          "path": "/output/value/operation_position",
+          "value": {
+            "generation": "initial",
+            "seq": 3
+          }
+        },
+        {
+          "path": "/output/value/task/user_id",
+          "value": "quick-fixture"
+        },
+        {
+          "path": "/output/value/task/status",
+          "value": "open"
+        },
+        {
+          "path": "/output/value/task/source",
+          "value": "manual"
+        },
+        {
+          "path": "/output/value/task/attachments",
+          "value": []
+        },
+        {
+          "path": "/output/value/task/title",
+          "value": "Buy oat milk"
+        },
+        {
+          "path": "/output/value/task/due_at",
+          "value": "2031-02-10"
+        },
+        {
+          "path": "/output/value/task/scheduled_at",
+          "value": "2031-02-09"
+        },
+        {
+          "path": "/output/value/task/priority",
+          "value": "P1"
+        },
+        {
+          "path": "/output/value/task/project",
+          "value": "Groceries"
+        },
+        {
+          "path": "/output/value/task/tags",
+          "value": ["errands"]
+        }
+      ],
+      "capture": ["/output/value/task/id", "/output/value/task/created_at"],
+      "equalsCapture": [
+        {
+          "path": "/output/value/task/updated_at",
+          "from": "/output/value/task/created_at"
+        }
+      ]
+    },
+    {
+      "id": "draft-table",
+      "surface": "cli",
+      "input": {
+        "argv": [
+          "show",
+          null,
+          "--profile",
+          "quick-fixture",
+          "--credential-profile",
+          "m53-session",
+          "--format",
+          "table"
+        ],
+        "output": "bytes"
+      },
+      "expect": [
+        {
+          "path": "/exitCode",
+          "value": 0
+        },
+        {
+          "path": "/signal",
+          "value": null
+        },
+        {
+          "path": "/output/kind",
+          "value": "bytes"
+        },
+        {
+          "path": "/output/stderr",
+          "value": {
+            "encoding": "utf8",
+            "data": ""
+          }
+        },
+        {
+          "path": "/output/stdout/data",
+          "bytes": [
+            "ID\tV\tSTATUS\tPRIO\tTITLE\n",
+            {
+              "step": "draft",
+              "path": "/output/value/task/id"
+            },
+            "\t1\topen\tP1\tBuy oat milk\n"
+          ]
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/argv/1",
+          "step": "draft",
+          "path": "/output/value/task/id"
+        }
+      ]
+    },
+    {
+      "id": "empty",
+      "surface": "cli",
+      "input": {
+        "argv": [
+          "add",
+          "--parse=",
+          "--profile",
+          "quick-fixture",
+          "--credential-profile",
+          "m53-session",
+          "--format",
+          "json"
+        ],
+        "output": "json"
+      },
+      "expect": [
+        {
+          "path": "/exitCode",
+          "value": 2
+        },
+        {
+          "path": "/signal",
+          "value": null
+        },
+        {
+          "path": "/output/kind",
+          "value": "json"
+        },
+        {
+          "path": "/output/stderr",
+          "value": {
+            "encoding": "utf8",
+            "data": ""
+          }
+        },
+        {
+          "path": "/output/value/code",
+          "value": "invalid_args"
+        },
+        {
+          "path": "/output/value/message",
+          "value": "Quick-add text must not be empty"
+        },
+        {
+          "path": "/output/value/exit_code",
+          "value": 2
+        },
+        {
+          "path": "/output/value/exit_meaning",
+          "value": "validation or usage"
+        }
+      ]
+    },
+    {
+      "id": "too-long",
+      "surface": "cli",
+      "input": {
+        "argv": [
+          "add",
+          "--parse=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "--profile",
+          "quick-fixture",
+          "--credential-profile",
+          "m53-session",
+          "--format",
+          "json"
+        ],
+        "output": "json"
+      },
+      "expect": [
+        {
+          "path": "/exitCode",
+          "value": 2
+        },
+        {
+          "path": "/signal",
+          "value": null
+        },
+        {
+          "path": "/output/kind",
+          "value": "json"
+        },
+        {
+          "path": "/output/stderr",
+          "value": {
+            "encoding": "utf8",
+            "data": ""
+          }
+        },
+        {
+          "path": "/output/value/code",
+          "value": "invalid_args"
+        },
+        {
+          "path": "/output/value/message",
+          "value": "Quick-add text must not be empty"
+        },
+        {
+          "path": "/output/value/exit_code",
+          "value": 2
+        },
+        {
+          "path": "/output/value/exit_meaning",
+          "value": "validation or usage"
+        }
+      ]
+    },
+    {
+      "id": "missing-title",
+      "surface": "cli",
+      "input": {
+        "argv": [
+          "add",
+          "--profile",
+          "quick-fixture",
+          "--credential-profile",
+          "m53-session",
+          "--format",
+          "json"
+        ],
+        "output": "json"
+      },
+      "expect": [
+        {
+          "path": "/exitCode",
+          "value": 2
+        },
+        {
+          "path": "/signal",
+          "value": null
+        },
+        {
+          "path": "/output/kind",
+          "value": "json"
+        },
+        {
+          "path": "/output/stderr",
+          "value": {
+            "encoding": "utf8",
+            "data": ""
+          }
+        },
+        {
+          "path": "/output/value/code",
+          "value": "invalid_args"
+        },
+        {
+          "path": "/output/value/message",
+          "value": "Use a literal title or --parse <text>"
+        },
+        {
+          "path": "/output/value/exit_code",
+          "value": 2
+        },
+        {
+          "path": "/output/value/exit_meaning",
+          "value": "validation or usage"
+        }
+      ]
+    },
+    {
+      "id": "title-and-parse",
+      "surface": "cli",
+      "input": {
+        "argv": [
+          "add",
+          "literal",
+          "--parse",
+          "draft",
+          "--profile",
+          "quick-fixture",
+          "--credential-profile",
+          "m53-session",
+          "--format",
+          "json"
+        ],
+        "output": "json"
+      },
+      "expect": [
+        {
+          "path": "/exitCode",
+          "value": 2
+        },
+        {
+          "path": "/signal",
+          "value": null
+        },
+        {
+          "path": "/output/kind",
+          "value": "json"
+        },
+        {
+          "path": "/output/stderr",
+          "value": {
+            "encoding": "utf8",
+            "data": ""
+          }
+        },
+        {
+          "path": "/output/value/code",
+          "value": "invalid_args"
+        },
+        {
+          "path": "/output/value/message",
+          "value": "Use a literal title or --parse <text>"
+        },
+        {
+          "path": "/output/value/exit_code",
+          "value": 2
+        },
+        {
+          "path": "/output/value/exit_meaning",
+          "value": "validation or usage"
+        }
+      ]
+    },
+    {
+      "id": "whitespace",
+      "surface": "cli",
+      "input": {
+        "argv": [
+          "add",
+          "--parse",
+          "  ",
+          "--profile",
+          "quick-fixture",
+          "--credential-profile",
+          "m53-session",
+          "--format",
+          "json"
+        ],
+        "output": "json"
+      },
+      "expect": [
+        {
+          "path": "/exitCode",
+          "value": 2
+        },
+        {
+          "path": "/signal",
+          "value": null
+        },
+        {
+          "path": "/output/kind",
+          "value": "json"
+        },
+        {
+          "path": "/output/stderr",
+          "value": {
+            "encoding": "utf8",
+            "data": ""
+          }
+        },
+        {
+          "path": "/output/value/code",
+          "value": "invalid_args"
+        },
+        {
+          "path": "/output/value/message",
+          "value": "Add a title. Dates, p1-p4, #tags and @project are not part of it."
+        },
+        {
+          "path": "/output/value/exit_code",
+          "value": 2
+        },
+        {
+          "path": "/output/value/exit_meaning",
+          "value": "validation or usage"
+        }
+      ]
+    },
+    {
+      "id": "metadata-only",
+      "surface": "cli",
+      "input": {
+        "argv": [
+          "add",
+          "--parse",
+          "p1",
+          "@Groceries",
+          "#errands",
+          "--profile",
+          "quick-fixture",
+          "--credential-profile",
+          "m53-session",
+          "--format",
+          "json"
+        ],
+        "output": "json"
+      },
+      "expect": [
+        {
+          "path": "/exitCode",
+          "value": 2
+        },
+        {
+          "path": "/signal",
+          "value": null
+        },
+        {
+          "path": "/output/kind",
+          "value": "json"
+        },
+        {
+          "path": "/output/stderr",
+          "value": {
+            "encoding": "utf8",
+            "data": ""
+          }
+        },
+        {
+          "path": "/output/value/code",
+          "value": "invalid_args"
+        },
+        {
+          "path": "/output/value/message",
+          "value": "Add a title. Dates, p1-p4, #tags and @project are not part of it."
+        },
+        {
+          "path": "/output/value/exit_code",
+          "value": 2
+        },
+        {
+          "path": "/output/value/exit_meaning",
+          "value": "validation or usage"
+        }
+      ]
+    },
+    {
+      "id": "parse-first",
+      "surface": "cli",
+      "input": {
+        "argv": [
+          "add",
+          "--parse",
+          "Pay",
+          "p1",
+          "p2",
+          "--due",
+          "bad",
+          "--profile",
+          "quick-fixture",
+          "--credential-profile",
+          "m53-session",
+          "--format",
+          "json"
+        ],
+        "output": "json"
+      },
+      "expect": [
+        {
+          "path": "/exitCode",
+          "value": 2
+        },
+        {
+          "path": "/signal",
+          "value": null
+        },
+        {
+          "path": "/output/kind",
+          "value": "json"
+        },
+        {
+          "path": "/output/stderr",
+          "value": {
+            "encoding": "utf8",
+            "data": ""
+          }
+        },
+        {
+          "path": "/output/value/code",
+          "value": "invalid_args"
+        },
+        {
+          "path": "/output/value/message",
+          "value": "Use one priority"
+        },
+        {
+          "path": "/output/value/exit_code",
+          "value": 2
+        },
+        {
+          "path": "/output/value/exit_meaning",
+          "value": "validation or usage"
+        }
+      ]
+    },
+    {
+      "id": "bad-hour",
+      "surface": "cli",
+      "input": {
+        "argv": [
+          "add",
+          "--parse",
+          "Pay",
+          "2031-02-10",
+          "13pm",
+          "--profile",
+          "quick-fixture",
+          "--credential-profile",
+          "m53-session",
+          "--format",
+          "json"
+        ],
+        "output": "json"
+      },
+      "expect": [
+        {
+          "path": "/exitCode",
+          "value": 2
+        },
+        {
+          "path": "/signal",
+          "value": null
+        },
+        {
+          "path": "/output/kind",
+          "value": "json"
+        },
+        {
+          "path": "/output/stderr",
+          "value": {
+            "encoding": "utf8",
+            "data": ""
+          }
+        },
+        {
+          "path": "/output/value/code",
+          "value": "invalid_args"
+        },
+        {
+          "path": "/output/value/message",
+          "value": "Hour must be between 1 and 12"
+        },
+        {
+          "path": "/output/value/exit_code",
+          "value": 2
+        },
+        {
+          "path": "/output/value/exit_meaning",
+          "value": "validation or usage"
+        }
+      ]
+    },
+    {
+      "id": "dependency-preflight",
+      "surface": "cli",
+      "input": {
+        "argv": [
+          "add",
+          "--parse",
+          "Pay",
+          "invoice",
+          "--depends-on",
+          "same",
+          "--depends-on",
+          "same",
+          "--profile",
+          "quick-fixture",
+          "--credential-profile",
+          "m53-session",
+          "--format",
+          "json"
+        ],
+        "output": "json"
+      },
+      "expect": [
+        {
+          "path": "/exitCode",
+          "value": 2
+        },
+        {
+          "path": "/signal",
+          "value": null
+        },
+        {
+          "path": "/output/kind",
+          "value": "json"
+        },
+        {
+          "path": "/output/stderr",
+          "value": {
+            "encoding": "utf8",
+            "data": ""
+          }
+        },
+        {
+          "path": "/output/value/code",
+          "value": "invalid_args"
+        },
+        {
+          "path": "/output/value/message",
+          "value": "--depends-on requires distinct nonempty Task ids, at most 13 and at most 200 characters each. Choose visible Tasks in this Profile and retry."
+        },
+        {
+          "path": "/output/value/exit_code",
+          "value": 2
+        },
+        {
+          "path": "/output/value/exit_meaning",
+          "value": "validation or usage"
+        }
+      ]
+    },
+    {
+      "id": "overrides",
+      "surface": "cli",
+      "input": {
+        "argv": [
+          "add",
+          "--parse=Send",
+          "invoice",
+          "2031-02-10",
+          "scheduled:2031-02-09",
+          "p1",
+          "@Draft",
+          "#Original",
+          "#Both",
+          "--due",
+          "2031-03-03",
+          "--scheduled",
+          "2031-03-02",
+          "--priority",
+          "P4",
+          "--project",
+          "Actual",
+          "--tag",
+          "both, New",
+          "--profile",
+          "quick-fixture",
+          "--credential-profile",
+          "m53-session",
+          "--format",
+          "json"
+        ],
+        "output": "json"
+      },
+      "expect": [
+        {
+          "path": "/exitCode",
+          "value": 0
+        },
+        {
+          "path": "/signal",
+          "value": null
+        },
+        {
+          "path": "/output/kind",
+          "value": "json"
+        },
+        {
+          "path": "/output/stderr",
+          "value": {
+            "encoding": "utf8",
+            "data": ""
+          }
+        },
+        {
+          "path": "/output/value/operation_position",
+          "value": {
+            "generation": "initial",
+            "seq": 4
+          }
+        },
+        {
+          "path": "/output/value/task/user_id",
+          "value": "quick-fixture"
+        },
+        {
+          "path": "/output/value/task/status",
+          "value": "open"
+        },
+        {
+          "path": "/output/value/task/source",
+          "value": "manual"
+        },
+        {
+          "path": "/output/value/task/attachments",
+          "value": []
+        },
+        {
+          "path": "/output/value/task/title",
+          "value": "Send invoice"
+        },
+        {
+          "path": "/output/value/task/due_at",
+          "value": "2031-03-03"
+        },
+        {
+          "path": "/output/value/task/scheduled_at",
+          "value": "2031-03-02"
+        },
+        {
+          "path": "/output/value/task/priority",
+          "value": "P4"
+        },
+        {
+          "path": "/output/value/task/project",
+          "value": "Actual"
+        },
+        {
+          "path": "/output/value/task/tags",
+          "value": ["both", "new", "original"]
+        }
+      ],
+      "capture": ["/output/value/task/id", "/output/value/task/created_at"],
+      "equalsCapture": [
+        {
+          "path": "/output/value/task/updated_at",
+          "from": "/output/value/task/created_at"
+        }
+      ]
+    },
+    {
+      "id": "overrides-table",
+      "surface": "cli",
+      "input": {
+        "argv": [
+          "show",
+          null,
+          "--profile",
+          "quick-fixture",
+          "--credential-profile",
+          "m53-session",
+          "--format",
+          "table"
+        ],
+        "output": "bytes"
+      },
+      "expect": [
+        {
+          "path": "/exitCode",
+          "value": 0
+        },
+        {
+          "path": "/signal",
+          "value": null
+        },
+        {
+          "path": "/output/kind",
+          "value": "bytes"
+        },
+        {
+          "path": "/output/stderr",
+          "value": {
+            "encoding": "utf8",
+            "data": ""
+          }
+        },
+        {
+          "path": "/output/stdout/data",
+          "bytes": [
+            "ID\tV\tSTATUS\tPRIO\tTITLE\n",
+            {
+              "step": "overrides",
+              "path": "/output/value/task/id"
+            },
+            "\t1\topen\tP4\tSend invoice\n"
+          ]
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/argv/1",
+          "step": "overrides",
+          "path": "/output/value/task/id"
+        }
+      ]
+    },
+    {
+      "id": "clears",
+      "surface": "cli",
+      "input": {
+        "argv": [
+          "add",
+          "--parse",
+          "Clear",
+          "draft",
+          "dates",
+          "2031-02-10",
+          "scheduled:2031-02-09",
+          "@Draft",
+          "#parsed",
+          "--due=",
+          "--scheduled=",
+          "--project=",
+          "--tag=",
+          "--profile",
+          "quick-fixture",
+          "--credential-profile",
+          "m53-session",
+          "--format",
+          "json"
+        ],
+        "output": "json"
+      },
+      "expect": [
+        {
+          "path": "/exitCode",
+          "value": 0
+        },
+        {
+          "path": "/signal",
+          "value": null
+        },
+        {
+          "path": "/output/kind",
+          "value": "json"
+        },
+        {
+          "path": "/output/stderr",
+          "value": {
+            "encoding": "utf8",
+            "data": ""
+          }
+        },
+        {
+          "path": "/output/value/operation_position",
+          "value": {
+            "generation": "initial",
+            "seq": 5
+          }
+        },
+        {
+          "path": "/output/value/task/user_id",
+          "value": "quick-fixture"
+        },
+        {
+          "path": "/output/value/task/status",
+          "value": "open"
+        },
+        {
+          "path": "/output/value/task/source",
+          "value": "manual"
+        },
+        {
+          "path": "/output/value/task/attachments",
+          "value": []
+        },
+        {
+          "path": "/output/value/task/title",
+          "value": "Clear draft dates"
+        },
+        {
+          "path": "/output/value/task/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/output/value/task/tags",
+          "value": ["parsed"]
+        }
+      ],
+      "capture": ["/output/value/task/id", "/output/value/task/created_at"],
+      "equalsCapture": [
+        {
+          "path": "/output/value/task/updated_at",
+          "from": "/output/value/task/created_at"
+        }
+      ]
+    },
+    {
+      "id": "clears-table",
+      "surface": "cli",
+      "input": {
+        "argv": [
+          "show",
+          null,
+          "--profile",
+          "quick-fixture",
+          "--credential-profile",
+          "m53-session",
+          "--format",
+          "table"
+        ],
+        "output": "bytes"
+      },
+      "expect": [
+        {
+          "path": "/exitCode",
+          "value": 0
+        },
+        {
+          "path": "/signal",
+          "value": null
+        },
+        {
+          "path": "/output/kind",
+          "value": "bytes"
+        },
+        {
+          "path": "/output/stderr",
+          "value": {
+            "encoding": "utf8",
+            "data": ""
+          }
+        },
+        {
+          "path": "/output/stdout/data",
+          "bytes": [
+            "ID\tV\tSTATUS\tPRIO\tTITLE\n",
+            {
+              "step": "clears",
+              "path": "/output/value/task/id"
+            },
+            "\t1\topen\tP3\tClear draft dates\n"
+          ]
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/argv/1",
+          "step": "clears",
+          "path": "/output/value/task/id"
+        }
+      ]
+    },
+    {
+      "id": "literal",
+      "surface": "cli",
+      "input": {
+        "argv": [
+          "add",
+          "literal",
+          "p1",
+          "2031-03-03",
+          "--profile",
+          "quick-fixture",
+          "--credential-profile",
+          "m53-session",
+          "--format",
+          "json"
+        ],
+        "output": "json"
+      },
+      "expect": [
+        {
+          "path": "/exitCode",
+          "value": 0
+        },
+        {
+          "path": "/signal",
+          "value": null
+        },
+        {
+          "path": "/output/kind",
+          "value": "json"
+        },
+        {
+          "path": "/output/stderr",
+          "value": {
+            "encoding": "utf8",
+            "data": ""
+          }
+        },
+        {
+          "path": "/output/value/operation_position",
+          "value": {
+            "generation": "initial",
+            "seq": 6
+          }
+        },
+        {
+          "path": "/output/value/task/user_id",
+          "value": "quick-fixture"
+        },
+        {
+          "path": "/output/value/task/status",
+          "value": "open"
+        },
+        {
+          "path": "/output/value/task/source",
+          "value": "manual"
+        },
+        {
+          "path": "/output/value/task/attachments",
+          "value": []
+        },
+        {
+          "path": "/output/value/task/title",
+          "value": "literal p1 2031-03-03"
+        },
+        {
+          "path": "/output/value/task/priority",
+          "value": "P3"
+        }
+      ],
+      "capture": ["/output/value/task/id", "/output/value/task/created_at"],
+      "equalsCapture": [
+        {
+          "path": "/output/value/task/updated_at",
+          "from": "/output/value/task/created_at"
+        }
+      ]
+    },
+    {
+      "id": "literal-table",
+      "surface": "cli",
+      "input": {
+        "argv": [
+          "show",
+          null,
+          "--profile",
+          "quick-fixture",
+          "--credential-profile",
+          "m53-session",
+          "--format",
+          "table"
+        ],
+        "output": "bytes"
+      },
+      "expect": [
+        {
+          "path": "/exitCode",
+          "value": 0
+        },
+        {
+          "path": "/signal",
+          "value": null
+        },
+        {
+          "path": "/output/kind",
+          "value": "bytes"
+        },
+        {
+          "path": "/output/stderr",
+          "value": {
+            "encoding": "utf8",
+            "data": ""
+          }
+        },
+        {
+          "path": "/output/stdout/data",
+          "bytes": [
+            "ID\tV\tSTATUS\tPRIO\tTITLE\n",
+            {
+              "step": "literal",
+              "path": "/output/value/task/id"
+            },
+            "\t1\topen\tP3\tliteral p1 2031-03-03\n"
+          ]
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/argv/1",
+          "step": "literal",
+          "path": "/output/value/task/id"
+        }
+      ]
+    }
+  ],
+  "normalize": [
+    {
+      "step": "draft",
+      "path": "/output/value/generated_at"
+    },
+    {
+      "step": "empty",
+      "path": "/output/value/generated_at"
+    },
+    {
+      "step": "too-long",
+      "path": "/output/value/generated_at"
+    },
+    {
+      "step": "missing-title",
+      "path": "/output/value/generated_at"
+    },
+    {
+      "step": "title-and-parse",
+      "path": "/output/value/generated_at"
+    },
+    {
+      "step": "whitespace",
+      "path": "/output/value/generated_at"
+    },
+    {
+      "step": "metadata-only",
+      "path": "/output/value/generated_at"
+    },
+    {
+      "step": "parse-first",
+      "path": "/output/value/generated_at"
+    },
+    {
+      "step": "bad-hour",
+      "path": "/output/value/generated_at"
+    },
+    {
+      "step": "dependency-preflight",
+      "path": "/output/value/generated_at"
+    },
+    {
+      "step": "overrides",
+      "path": "/output/value/generated_at"
+    },
+    {
+      "step": "clears",
+      "path": "/output/value/generated_at"
+    },
+    {
+      "step": "literal",
+      "path": "/output/value/generated_at"
+    }
+  ],
+  "differences": [
+    {
+      "row": "cli.task-version.add.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "draft",
+      "path": "/output/value/task/entity_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "cli.task-version.add.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "draft",
+      "path": "/output/value/task/row_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "cli.task-version.add.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "draft",
+      "path": "/output/value/task/version",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 1
+      }
+    },
+    {
+      "row": "cli.task-version.add.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "overrides",
+      "path": "/output/value/task/entity_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "cli.task-version.add.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "overrides",
+      "path": "/output/value/task/row_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "cli.task-version.add.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "overrides",
+      "path": "/output/value/task/version",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 1
+      }
+    },
+    {
+      "row": "cli.task-version.add.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "clears",
+      "path": "/output/value/task/entity_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "cli.task-version.add.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "clears",
+      "path": "/output/value/task/row_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "cli.task-version.add.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "clears",
+      "path": "/output/value/task/version",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 1
+      }
+    },
+    {
+      "row": "cli.task-version.add.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "literal",
+      "path": "/output/value/task/entity_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "cli.task-version.add.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "literal",
+      "path": "/output/value/task/row_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "cli.task-version.add.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "literal",
+      "path": "/output/value/task/version",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 1
+      }
+    }
+  ]
+}
