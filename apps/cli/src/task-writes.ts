@@ -150,21 +150,24 @@ export function taskWrites(host: CommandHost) {
           return yield* Effect.fail(
             invalidArgs("Use a literal title or --parse <text>"),
           );
+        const preflight = (title?: string) => {
+          const changes = taskChanges(input, title);
+          const depends_on = Schema.decodeUnknownOption(
+            CreateTask.fields.depends_on.schema,
+          )(input.dependsOn);
+          if (Option.isNone(depends_on))
+            throw invalidArgs(
+              "--depends-on requires distinct nonempty Task ids, at most 13 and at most 200 characters each. Choose visible Tasks in this Profile and retry.",
+            );
+          const attached = attachments(input.attach, input.link, input.label);
+          refuseRecurrence(input.recurrence, false);
+          return { changes, depends_on, attached };
+        };
         const prepare = (draft?: QuickAddDraft) => {
           try {
-            const changes = taskChanges(
-              input,
+            const { changes, depends_on, attached } = preflight(
               draft?.title ?? input.titleWords.join(" "),
             );
-            const depends_on = Schema.decodeUnknownOption(
-              CreateTask.fields.depends_on.schema,
-            )(input.dependsOn);
-            if (Option.isNone(depends_on))
-              throw invalidArgs(
-                "--depends-on requires distinct nonempty Task ids, at most 13 and at most 200 characters each. Choose visible Tasks in this Profile and retry.",
-              );
-            const attached = attachments(input.attach, input.link, input.label);
-            refuseRecurrence(input.recurrence, false);
             return Schema.decodeUnknownSync(CreateTask)({
               ...(draft && {
                 due_at: draft.due_at,
@@ -196,6 +199,11 @@ export function taskWrites(host: CommandHost) {
             });
             if (Option.isNone(parsed))
               throw invalidArgs("Quick-add text must not be empty");
+            if (
+              Option.isSome(input.recurrence) &&
+              input.recurrence.value !== ""
+            )
+              preflight();
             return { kind: "parse", payload: parsed.value } as const;
           },
           catch: badInput,
