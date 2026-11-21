@@ -1,8 +1,12 @@
 import { CONTRACT_MAJOR, CONTRACT_MAJOR_HEADER } from "@todo/contract";
 import type { ProvisioningEndpoint } from "@todo/contract/provisioning";
-import { createAuthority, openStore } from "@todo/store";
+import { createAuthority, FeedWake, openStore } from "@todo/store";
 import { Effect } from "effect";
 import type { serverConfig } from "./config.ts";
+import { replayCoverage } from "./feed/coverage.ts";
+import { createCursorCodec } from "./feed/cursor.ts";
+import { loadCursorKey } from "./feed/key.ts";
+import { viewClock } from "./feed/view-clock.ts";
 import { webHandler } from "./http/router.ts";
 import { httpSpans, traceRequest } from "./http/tracing.ts";
 import type { initializeEngine } from "./initialize-engine.ts";
@@ -47,6 +51,9 @@ export function serveTodo(
         walByteLimit,
         observe: spans.observeStorage,
       });
+      const codec = yield* Effect.try(() =>
+        createCursorCodec(loadCursorKey(store.databasePath)),
+      );
       const recording = yield* Effect.acquireRelease(
         Effect.sync(() =>
           initializeRecording(entry, build, initialized, store.databasePath),
@@ -57,12 +64,23 @@ export function serveTodo(
           }),
       );
       recorder = recording?.recorder;
+      const feeds = new AbortController();
       const handle = yield* webHandler({
         authority: createAuthority(store, { observe: spans.observe }),
         store,
         spans,
         build,
         allowedHosts: config.allowedHosts,
+        feeds: {
+          signal: feeds.signal,
+          wake: new FeedWake(),
+          patch: {
+            codec,
+            coverage: replayCoverage(spans.observe),
+            clock: viewClock,
+            observe: spans.observe,
+          },
+        },
       });
       const endpoint = Promise.withResolvers<
         ProvisioningEndpoint | undefined
@@ -81,8 +99,17 @@ export function serveTodo(
               port: config.port,
               development: false,
               maxRequestBodySize: nativeBodyBackstop,
-              fetch(request) {
-                const reply = traceRequest(request, () => handle(request));
+              fetch(request, listener) {
+                const reply = traceRequest(request, () => handle(request)).then(
+                  (response) => {
+                    if (
+                      response.headers.get("content-type") ===
+                      "text/event-stream"
+                    )
+                      listener.timeout(request, 0);
+                    return response;
+                  },
+                );
                 active.add(reply);
                 const remove = () => {
                   active.delete(reply);
@@ -101,6 +128,7 @@ export function serveTodo(
         }),
         (listener) =>
           Effect.promise(async () => {
+            feeds.abort();
             await listener.stop(true);
             await Promise.allSettled(active);
           }),

@@ -44,10 +44,12 @@ export function taskWriteHandlers({
   authority,
   store,
   spans,
+  wake,
 }: {
   readonly authority: Authority;
   readonly store: Store;
   readonly spans: HttpSpans;
+  readonly wake?: () => void;
 }) {
   function append(
     profile: ProfileId,
@@ -61,14 +63,17 @@ export function taskWriteHandlers({
         try: () => {
           const { marker } = store.readCut(() => undefined);
           return command((command) =>
-            authority.append({
-              credential,
-              profile,
-              generation: marker.generation,
-              occurredAt: instant(new Date().toISOString()),
-              command,
-              observe: spans.observe,
-            }),
+            authority.append(
+              {
+                credential,
+                profile,
+                generation: marker.generation,
+                occurredAt: instant(new Date().toISOString()),
+                command,
+                observe: spans.observe,
+              },
+              wake,
+            ),
           );
         },
         catch: storageFailure,
