@@ -235,6 +235,14 @@ export const errorBodies: Readonly<
   "tasks.transition": { ...write, 422: [invalidTask, blocked, blocksDoneTask] },
   "tasks.delete": { ...write, 422: [hasDependencies] },
   "reads.history": scoped,
+  "reads.projects": scoped,
+  "reads.tags": scoped,
+  "reads.catalog": {
+    ...scoped,
+    400: [...rawQuery, decoded, blankTag],
+    422: [broadSearch],
+  },
+  "reads.view": { ...scoped, 400: [...rawQuery, decoded, blankTag] },
   "reads.profiles": {
     400: [...rawQuery, decoded],
     401: [unauthorized],

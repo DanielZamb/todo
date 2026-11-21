@@ -67,3 +67,19 @@ it("pads representable years and orders both spills outside every Planning day",
     { name: "Scheduled today", task_ids: [] },
   ]);
 });
+
+it("treats equal spill sentinels as the same day for standalone Today", () => {
+  const before = "before_min";
+  const after = "after_max";
+  const ordinary = clock("2026-06-01").day;
+  expect([
+    compareTaskDay(before, before),
+    compareTaskDay(after, after),
+    compareTaskDay(before, after),
+    compareTaskDay(after, before),
+    compareTaskDay(before, ordinary),
+    compareTaskDay(ordinary, ordinary),
+    compareTaskDay(after, ordinary),
+    compareTaskDay(null, ordinary),
+  ]).toEqual([0, 0, -1, 1, -1, 0, 1, null]);
+});
