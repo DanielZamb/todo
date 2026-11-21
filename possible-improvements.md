@@ -1,0 +1,17 @@
+# Possible improvements
+
+Every time an agent hits an error using the `todo` CLI, or has to use Python or Bash to make up for something it lacks, it adds an entry here (owner, 2026-11-21). The rewrite reads this file when designing each CLI and client-core capability.
+
+Each entry: date, what was being done, what happened (command and exit code or the workaround), and what would fix it. Mark the ones caused by the agent's own mistake as such: they point at discoverability.
+
+## 2026-11-21, loading the rewrite plan (candidate 15 CLI)
+
+1. **Expired Session gives no next step.** `todo whoami --format json` → exit 3, `auth_required`, "invalid or expired session". Fix: the error names the command to run (`todo login --profile <p>`), and the Session expiry is shown before it lapses.
+2. **No way to create a Profile except `init`.** `todo import … --profile rewrite` → exit 3, "Profile not found; run todo init --profile <name>". `todo profile` has only `list` and `delete`. Fix: `todo profile create <name>` (dry run, JSON), or `import --create-profile`.
+3. **Ruled by the owner, not a gap: parent and subtask are replaced by Task Dependencies in the DAG.** A milestone is a Task that depends on its subtasks. What remains is tooling: a Python script generated the import file for 82 Tasks with their Dependencies. Possible fix: a way to see a Task's direct prerequisites as its "parts" (`todo graph` with depth 1), and a bulk add with Dependencies in one step.
+4. **No whole-Profile graph view.** `todo graph` shows one connected group from one Task; the plan pages were drawn by a custom Python renderer from the plan data. Fix: a Profile-wide DAG view (CLI JSON + Electron), with levels and the critical path by energy.
+5. **No critical path.** The longest path by energy was computed in Python. Fix: the graph primitive returns it (`todo graph --critical`).
+6. **Field selection needs Python.** Every summary of JSON output (counts, outcomes, keys) was piped through Python. Fix: `--fields a,b` or a compact table mode for every command.
+7. **Agent mistake (discoverability): `--ready` exists.** I computed ready Tasks in Python without seeing `todo list --ready` / `--blocked`. I also guessed the wrong count field in `profile list` (`open_task_count`). Fix: the agent contract in `todo man` lists the filters near the top; help text without repeated global-flag paragraphs.
+8. **Help and man pages repeat the `--direct | --require-server` paragraph on every page,** which buries the command's own flags when searching. Fix: global flags shown once, by reference.
+9. **The import report does not name the Snapshot it takes.** `todo man import` says "Apply creates an owner Snapshot first"; the apply report has `generated_at, dry_run, items, totals, operation_position` and no Snapshot id. Fix: include `snapshot_id` so a bad import is one restore away.

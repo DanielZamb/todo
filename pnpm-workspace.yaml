@@ -1,0 +1,9 @@
+packages:
+  - packages/*
+  - apps/*
+
+minimumReleaseAge: 10080
+
+# Owner exception, 2026-11-21: ui-sdk always installs its latest release.
+minimumReleaseAgeExclude:
+  - "@ui-sdk/*"
