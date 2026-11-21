@@ -88,6 +88,59 @@ pnpm --dir "$WORKTREE/harness" exec bun "$WORKTREE/harness/scripts/scenario-cand
 
 The proof exercises success, a literal mismatch, a Driver refusal, and cancellation. It exits 0 when all four results and their session cleanup match the assertions. [M1-3 evidence](../docs/units/M1-3.md)
 
+## CLI Driver
+
+Register `cliDriver()` as `drivers: { cli: cliDriver() }`. Use
+`(use) => candidate.withSession(use)` for candidate 15. The on-demand runner
+supplies its own `withSession` function. Each step supplies the executable's
+arguments as a JSON array. Keep an argument with spaces in one array element.
+Use the CLI's own option syntax for literal values that start with a dash. The
+Driver passes `--` and every other argument through unchanged.
+
+```json
+{
+  "id": "list",
+  "surface": "cli",
+  "input": { "argv": ["list", "--format", "json"], "output": "json" },
+  "expect": [
+    { "path": "/exitCode", "value": 0 },
+    { "path": "/signal", "value": null }
+  ]
+}
+```
+
+`output` selects the observation only. Add `--format json` to `argv` when the
+command needs it. `exitCode` is numeric for a normal exit, even on a CLI refusal.
+A signal exit has null `exitCode` and a signal name. An optional `stdin` string
+is sent as UTF-8 and followed by EOF. Use it for fixture passphrases with
+`--password-stdin`.
+
+| Output | Observation below `/output` |
+| --- | --- |
+| `json` | `{ kind: "json", value, stderr }`. The value is the parsed stdout, including the CLI's own error envelope. Stderr retains its exact bytes. Assert fields at exact pointers such as `/output/value/code` for candidate 15. |
+| `json` with empty, invalid, or non-UTF-8 stdout | The step fails after the Driver sends the raw receipt to the evidence callback. |
+| `bytes` | `{ kind: "bytes", stdout, stderr }`. Use this for Markdown, table, plain help, version, and exact error text. Each stream is `{ encoding, data }`, with exact UTF-8 text or base64 for other bytes. Include trailing newlines in assertions. |
+
+Pass `cliDriver(recordEvidence)` to retain stdout and stderr for each completed
+process in the ignored evidence directory. The callback receives the exit
+status and both streams in the same byte representation. JSON mode keeps
+the original stdout only in the receipt. Use fixtures whose output is safe
+to retain. The Driver passes no argv or stdin to the evidence callback.
+
+The macOS supervisor proves the sandbox profile before use. The on-demand
+runner provides a fresh working directory, HOME, database path, and
+`TODO_PORT=0` to the CLI and its descendants. The test fixture passes
+descriptor 3 to each descendant and keeps it open for that process's
+lifetime. The supervisor
+uses the per-launch file identity to find detached groups after CLI exit
+and after a working-directory change. It checks that every group member
+holds that identity before each signal and verifies that the groups end
+before removing scratch. A teardown refusal preserves the scratch directory.
+The Driver makes no HTTP requests.
+
+See [M1-5 proof and reproduction](../docs/units/M1-5.md) for the compiled
+consumer, the on-demand fixture, and the M4-8 product startup proof boundary.
+
 ## HTTP Driver
 
 Register the exported `httpDriver` as `drivers: { http: httpDriver }`. Use the runner's `withSession` factory as above. The Driver uses the session's owned `request` method and loads `GET /openapi.json` once for that session. Give each server run its own session object.

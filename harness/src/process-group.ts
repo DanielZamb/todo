@@ -3,26 +3,33 @@ import { setTimeout as delay } from "node:timers/promises";
 
 export type GroupEvidence = (pgid: number, remaining: number) => void;
 type Environment = Record<string, string>;
-type ProcessOptions = { cwd: string; env: Environment; stdin?: string };
+type GroupOwnership = (pgid: number) => boolean | Promise<boolean>;
+type ProcessOptions = {
+  cwd: string;
+  env: Environment;
+  stdin?: string;
+  launchFd?: number;
+};
 
 export function startGroup(
   [file, ...args]: readonly [string, ...string[]],
-  { cwd, env, stdin }: ProcessOptions,
+  { cwd, env, stdin, launchFd }: ProcessOptions,
 ) {
   const child = spawn(file, args, {
     cwd,
     env,
     detached: true,
-    stdio: [stdin === undefined ? "ignore" : "pipe", "pipe", "pipe"],
+    stdio: [
+      stdin === undefined ? "ignore" : "pipe",
+      "pipe",
+      "pipe",
+      ...(launchFd === undefined ? [] : [launchFd]),
+    ],
   });
-  let stdout = "";
-  let stderr = "";
-  child.stdout?.setEncoding("utf8").on("data", (chunk: string) => {
-    stdout += chunk;
-  });
-  child.stderr?.setEncoding("utf8").on("data", (chunk: string) => {
-    stderr += chunk;
-  });
+  const stdout: Buffer[] = [];
+  const stderr: Buffer[] = [];
+  child.stdout?.on("data", (chunk: Buffer) => stdout.push(chunk));
+  child.stderr?.on("data", (chunk: Buffer) => stderr.push(chunk));
   child.stdin?.on("error", () => undefined);
   child.stdin?.end(stdin);
   const exited = new Promise<{
@@ -43,10 +50,16 @@ export function startGroup(
       return child.exitCode ?? child.signalCode;
     },
     get stdout() {
-      return stdout;
+      return Buffer.concat(stdout).toString("utf8");
     },
     get stderr() {
-      return stderr;
+      return Buffer.concat(stderr).toString("utf8");
+    },
+    readBytes() {
+      return {
+        stdoutBytes: Buffer.concat(stdout),
+        stderrBytes: Buffer.concat(stderr),
+      };
     },
     exited,
   };
@@ -66,13 +79,14 @@ function signalGroup(pgid: number, signal: NodeJS.Signals | 0) {
 export async function stopGroup(
   pgid: number | undefined,
   evidence?: GroupEvidence,
+  owns?: GroupOwnership,
 ) {
   if (pgid === undefined) return;
-  if (signalGroup(pgid, "SIGTERM")) {
+  if ((await (owns?.(pgid) ?? true)) && signalGroup(pgid, "SIGTERM")) {
     const deadline = performance.now() + 500;
     while (signalGroup(pgid, 0) && performance.now() < deadline)
       await delay(25);
-    signalGroup(pgid, "SIGKILL");
+    if (await (owns?.(pgid) ?? true)) signalGroup(pgid, "SIGKILL");
   }
   const deadline = performance.now() + 1500;
   let remaining: number;
@@ -111,12 +125,14 @@ export async function untilAborted<A>(
   }
 }
 
-export async function runGroup(
+export async function runGroupBytes(
   argv: readonly [string, ...string[]],
   options: ProcessOptions & {
     timeoutMs: number;
     signal?: AbortSignal;
     evidence?: GroupEvidence;
+    owns?: GroupOwnership;
+    onStopFailure?: (pgid: number) => void;
   },
 ) {
   const signal = AbortSignal.any([
@@ -127,8 +143,29 @@ export async function runGroup(
   const child = startGroup(argv, options);
   try {
     const status = await untilAborted(signal, () => child.exited);
-    return { ...status, stdout: child.stdout, stderr: child.stderr };
+    return { ...status, ...child.readBytes() };
   } finally {
-    await stopGroup(child.pgid, options.evidence);
+    await stopGroup(child.pgid, options.evidence, options.owns).catch(
+      (error) => {
+        if (child.pgid !== undefined) options.onStopFailure?.(child.pgid);
+        throw error;
+      },
+    );
   }
+}
+
+export function groupText({
+  stdoutBytes,
+  stderrBytes,
+  ...status
+}: Awaited<ReturnType<typeof runGroupBytes>>) {
+  return {
+    ...status,
+    stdout: stdoutBytes.toString("utf8"),
+    stderr: stderrBytes.toString("utf8"),
+  };
+}
+
+export function runGroup(...args: Parameters<typeof runGroupBytes>) {
+  return runGroupBytes(...args).then(groupText);
 }
