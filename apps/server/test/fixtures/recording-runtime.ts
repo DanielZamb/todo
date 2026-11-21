@@ -47,7 +47,9 @@ if (!runRecorderWorker()) {
       console.log(JSON.stringify(pages));
     } else if (process.argv[2] === "snapshot") {
       const snapshot = join(homedir(), "snapshot.db");
-      const cut = await Effect.runPromise(
+      const tableNames =
+        "SELECT name FROM sqlite_schema WHERE type='table' ORDER BY name";
+      const source = await Effect.runPromise(
         Effect.scoped(
           Effect.gen(function* () {
             const store = yield* openStore({
@@ -57,21 +59,19 @@ if (!runRecorderWorker()) {
                 throw new Error("simulated observer failure");
               },
             });
-            const result = store.readCut(() => "original Task read result");
+            const cut = store.readCut(() => "original Task read result");
+            const { value: sourceTables } = store.readCut((reader) =>
+              reader.all(tableNames),
+            );
             store.copySnapshot(snapshot);
-            return result;
+            return { cut, sourceTables };
           }),
         ),
       );
       const db = new Database(snapshot, { readonly: true });
       try {
-        const tables = db
-          .query<{ name: string }, []>(
-            "SELECT name FROM sqlite_schema WHERE type='table' ORDER BY name",
-          )
-          .all()
-          .map(({ name }) => name);
-        console.log(JSON.stringify({ cut, tables }));
+        const tables = db.query<{ name: string }, []>(tableNames).all();
+        console.log(JSON.stringify({ ...source, tables }));
       } finally {
         db.close();
       }

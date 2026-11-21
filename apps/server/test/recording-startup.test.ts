@@ -11,6 +11,7 @@ import { describe, expect, it } from "@effect/vitest";
 import { createScratchDirectory } from "../../../scripts/scratch-directory.ts";
 
 const packageDir = process.env.TODO_RECORDER_TEST_PACKAGE ?? "";
+const processTimeoutMs = 9000;
 const engine = {
   version: "3.54.1",
   sourceId:
@@ -22,7 +23,7 @@ function run(home: string, name: string, ...args: string[]) {
     cwd: home,
     env: { ...process.env, HOME: home },
     encoding: "utf8",
-    timeout: 9000,
+    timeout: processTimeoutMs,
   });
   expect(result.error).toBeUndefined();
   expect(result.signal).toBeNull();
@@ -31,7 +32,9 @@ function run(home: string, name: string, ...args: string[]) {
 }
 
 // Run the test process under the proven isolation profile. The child binaries inherit it.
-describe.skipIf(!packageDir)("packaged recording startup", () => {
+const packaged = describe.skipIf(!packageDir);
+const timeout = 5 * processTimeoutMs + 5000;
+packaged("packaged recording startup", { timeout }, () => {
   it("reopens real startup and WAL observations and excludes them from a staged Task Snapshot", () => {
     const home = createScratchDirectory("todo-m28-package-");
     try {
@@ -105,13 +108,15 @@ describe.skipIf(!packageDir)("packaged recording startup", () => {
       expect(JSON.parse(reopened.stdout)).toHaveLength(2);
 
       const snapshot = run(home.path, "recording-runtime", "snapshot");
-      expect(JSON.parse(snapshot.stdout)).toEqual({
-        cut: {
-          marker: { generation: 1, seq: 0 },
-          value: "original Task read result",
-        },
-        tables: ["op_log", "profiles", "sqlite_sequence", "store_state"],
+      const { cut, sourceTables, tables } = JSON.parse(snapshot.stdout);
+      expect(cut).toEqual({
+        marker: { generation: 1, seq: 0 },
+        value: "original Task read result",
       });
+      expect(tables).toEqual(sourceTables);
+      expect(tables).toContainEqual({ name: "op_log" });
+      for (const name of ["runs", "events", "batches", "counters"])
+        expect(tables).not.toContainEqual({ name });
       expect(
         JSON.parse(run(home.path, "recording-runtime", "read").stdout),
       ).toEqual(JSON.parse(reopened.stdout));
