@@ -18,6 +18,7 @@ const utcInstant = Schema.String.check(
 const receiptClocks = {
   init: "The CLI reads the wall clock for each init receipt. No earlier operation returns that receipt's timestamp.",
   add: "The CLI reads the clock when printing the Add receipt, after the Task's creation time has been assigned.",
+  list: "Each List samples the CLI clock when it renders its reply. Its Tasks keep the timestamps from their earlier writes.",
   edit: "The CLI reads the clock when printing the Edit receipt, after the Task's updated time has been assigned.",
   conflict:
     "The CLI reads the clock when printing the rejected Edit. The latest Task carries its earlier update time.",
@@ -69,14 +70,71 @@ const taskReceipt = Schema.decodeUnknownOption(
   }),
 );
 
-function cliTaskReceipt(step: ScenarioStep) {
+const tagFlag = [Schema.Literal("--tag"), title] as const;
+const projectFlag = [Schema.Literal("--project"), title] as const;
+const textFlag = [Schema.Literal("--text"), title] as const;
+const dueFlag = [
+  Schema.Literal("--due"),
+  Schema.Literal("2026-11-21"),
+] as const;
+const priorityFlag = [
+  Schema.Literal("--priority"),
+  Schema.Literals(["P1", "P4"]),
+] as const;
+const searchReceipt = Schema.decodeUnknownOption(
+  Schema.Struct({
+    output: Schema.Literal("json"),
+    argv: Schema.Union([
+      Schema.Tuple([
+        Schema.Literal("add"),
+        title,
+        ...priorityFlag,
+        ...tagFlag,
+        ...format,
+      ]),
+      Schema.Tuple([
+        Schema.Literal("add"),
+        title,
+        Schema.Literal("--desc"),
+        title,
+        ...priorityFlag,
+        ...tagFlag,
+        ...projectFlag,
+        ...dueFlag,
+        ...format,
+      ]),
+      Schema.Tuple([Schema.Literal("list"), ...textFlag, ...format]),
+      Schema.Tuple([
+        Schema.Literal("list"),
+        ...projectFlag,
+        Schema.Literal("--tag"),
+        Schema.Literal(" OPS "),
+        ...dueFlag,
+        ...textFlag,
+        ...format,
+      ]),
+    ]),
+  }),
+);
+
+function cliTaskReceipt(step: ScenarioStep, scenarioId?: string) {
   if (
     step.surface !== "cli" ||
     step.bindings?.some(({ inputPath }) => inputPath !== "/argv/1")
   )
     return undefined;
   const input = taskReceipt(step.input);
-  if (input._tag !== "Some") return undefined;
+  if (input._tag !== "Some") {
+    if (
+      scenarioId === "m52-cli-legacy-search" &&
+      !step.bindings?.length &&
+      expectsValue(step, "/exitCode", 0)
+    ) {
+      const search = searchReceipt(step.input);
+      if (search._tag === "Some") return search.value.argv[0];
+    }
+    return undefined;
+  }
   const [command] = input.value.argv;
   if (command === "add" && step.bindings?.length) return undefined;
   if (expectsValue(step, "/exitCode", 0)) return command;
@@ -308,7 +366,7 @@ export function registeredNormalization(
     !bindsSelector(step, "/argv", "/output") &&
     readInit(step.input)._tag === "Some"
       ? "init"
-      : cliTaskReceipt(step);
+      : cliTaskReceipt(step, scenarioId);
   if (!kind) return undefined;
   return {
     valueType: "RFC 3339 UTC instant",
@@ -374,7 +432,7 @@ export function registeredCapture(
   const dependency = dependencyFields(scenarioId, step, path);
   if (dependency?.captured?.includes(path))
     return path === positionSeq ? positive : instant;
-  const receipt = cliTaskReceipt(step);
+  const receipt = cliTaskReceipt(step, scenarioId);
   if (receipt === "add") {
     if (path === `${cliTask}/id`) return nonEmpty;
     if (path === `${cliTask}/created_at`) return instant;
@@ -428,7 +486,7 @@ export function isCaptureEquality(
     dependencyFields(scenarioId, step, path)?.sameClock === path
   )
     return true;
-  const receipt = cliTaskReceipt(step);
+  const receipt = cliTaskReceipt(step, scenarioId);
   return (
     step.capture?.some((capture) => capture === from) &&
     ((from === created &&
