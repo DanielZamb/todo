@@ -79,7 +79,10 @@ async function serverCase(
         profile: "work",
         passphrase: secret,
       }),
-    ).toEqual({ kind: "initialized" });
+    ).toEqual({
+      kind: "initialized",
+      operation_position: { generation: "initial", seq: 1 },
+    });
     const http = caller(port);
     const credential = await http.login(secret);
     await run({

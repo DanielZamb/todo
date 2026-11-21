@@ -249,6 +249,24 @@ export async function provisioningCases(
     );
     assert.deepEqual(
       await init(provisioning.path, { profile: "work", passphrase: line }),
+      {
+        kind: "initialized",
+        operation_position: { generation: "initial", seq: 2 },
+      },
+    );
+    assert.deepEqual(
+      store.readCut((lease) =>
+        lease.all(
+          "SELECT seq, json_extract(event, '$.kind') AS kind FROM op_log ORDER BY seq",
+        ),
+      ).value,
+      [
+        { seq: 1, kind: "AuthAttemptRejected" },
+        { seq: 2, kind: "AuthChanged" },
+      ],
+    );
+    assert.deepEqual(
+      await init(provisioning.path, { profile: "work" }),
       initialized,
     );
     assert.deepEqual(

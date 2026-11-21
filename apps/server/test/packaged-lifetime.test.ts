@@ -199,7 +199,10 @@ describe.skipIf(!binary || !node)(
             port: ready.port,
           });
           expect(completedInit).toBe(false);
-          expect(await completion).toEqual({ kind: "initialized" });
+          expect(await completion).toEqual({
+            kind: "initialized",
+            operation_position: { generation: "initial", seq: 1 },
+          });
         } finally {
           reserved.socket.destroy();
           init.fill(0);

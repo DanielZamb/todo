@@ -10,9 +10,16 @@ import { WalCheckpointMetadata, WalPhase, WalPhaseMetadata } from "./wal.ts";
 
 const engineLoad = Schema.Literal("engine_load");
 const walCheckpoint = Schema.Literal("wal.checkpoint");
+const phaseStage = Schema.Literals([
+  ...CarriedSpanStage.literals,
+  "sync_bootstrap",
+  "sync_patch",
+  "sync_reset",
+  "server_start",
+]);
 
 export const DiagnosticStage = Schema.Literals([
-  ...CarriedSpanStage.literals,
+  ...phaseStage.literals,
   engineLoad.literal,
   ...WalPhase.literals,
   walCheckpoint.literal,
@@ -40,7 +47,7 @@ export type EngineLoadSpan = typeof EngineLoadSpan.Type;
 
 export const SpanSample = Schema.Union([
   Schema.Struct({
-    stage: CarriedSpanStage,
+    stage: phaseStage,
     ...carriedTiming,
     metadata: Schema.optionalKey(DiagnosticMetadata),
   }),

@@ -174,3 +174,21 @@ L2 reviewed worker head `becac12ca466b728aeca1f7128675272da03f0f3`. Its clean-cl
 **Post-implementation.** Completion, usability, form, simplicity, soundness, naming, and composition pass for the scoped interface. In a fresh checkout L2 built a Trace join from request headers, generated the literal owner timing header, and verified that a missing handler and an Access Token each produced no header. The strict WAL decoder refused an undeclared SQL field. In the same consumer a CLI group with three different markers produced a legacy summary equal field-for-field to candidate 15. Under the Budget policy, one layout and one stdout drain yielded two starts, one completed sample, one marker mismatch and a median of 8 ms for the synthetic fixture.
 
 The review found two issues. An optional handler could produce a header without its required metric. Making category-specific markers unconditional changed legacy read results. The worker corrected each in one round and produced a rule-removal failure for each. All L2 runs ended, with the clean-clone gate and the public consumer both exiting 0. Evidence is in `.scratch/l2/gate-spans-worker.log` and `.scratch/l2/spans-consumer.log`. Proof is **logic passes**. The fixture exercises counting rules and supplies no end-to-end performance measurement.
+
+## Sync phases and server startup
+
+`sync_bootstrap`, `sync_patch`, `sync_reset` and `server_start` are
+available on both started and finished Spans. A caller may set
+`metadata.reset_reason` to `generation_changed`, `replay_expired`,
+`cursor_invalid` or `scope_changed`. Cold server startup uses the initiating
+CLI command's existing C01–C08 category. A sync phase can carry the
+Interaction's Trace and Action. A background Patch with no user input
+produces a Span and supplies no terminal observation for a Budget.
+
+Literal codec tests cover the four stages, all four reasons, rejection
+of free text, and the background Patch. A separate private recorder run
+persisted and reopened seven events with their original metadata and
+Interaction assignments. Removing each stage or reason and accepting
+free text produced nine targeted failures. The tests passed after
+restoration. See `profiler-vocab-codecs.log`, `profiler-vocab-durable.log`
+and `phase-rule-*.log` under `.scratch/l2/`.

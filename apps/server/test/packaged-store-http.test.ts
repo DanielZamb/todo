@@ -79,7 +79,10 @@ describe.skipIf(!binary || !witness)("packaged Store witnesses", () => {
           profile: "deleted",
           passphrase: secret,
         }),
-      ).toEqual({ kind: "initialized" });
+      ).toEqual({
+        kind: "initialized",
+        operation_position: { generation: "initial", seq: 1 },
+      });
       expect(
         await provision(socket, { kind: "init", profile: "work" }),
       ).toEqual({ kind: "initialized" });
