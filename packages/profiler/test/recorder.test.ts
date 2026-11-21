@@ -1,0 +1,638 @@
+// Admission and lifecycle cases share the same private store and worker fixture.
+import { Database } from "bun:sqlite";
+import { randomUUID } from "node:crypto";
+import { once } from "node:events";
+import {
+  lstatSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
+import { join } from "node:path";
+import { Worker } from "node:worker_threads";
+import { afterEach, beforeEach, describe, expect, it } from "@effect/vitest";
+import { createScratchDirectory } from "../../../scripts/scratch-directory.ts";
+import { measureSpan, readTraceJoins } from "../src/index.ts";
+import { recordingLimits, startRecorder } from "../src/recorder/index.ts";
+import { prepareBatch } from "../src/recorder/metadata.ts";
+import type { OpenRecorder } from "../src/recorder/protocol.ts";
+
+const entry = new URL("./fixtures/recorder-worker.ts", import.meta.url);
+const testLibrary = process.env.TODO_RECORDER_TEST_DYLIB;
+const build = "deadbeef";
+const contractId = "unknown";
+const trace = "c1000000-0000-4000-8000-000000000001";
+const start = 100_000;
+const action = "c1000000-0000-4000-8000-000000000002";
+const wal = {
+  stage: "wal.commit",
+  start_ms: 7,
+  duration_ms: 2,
+  outcome: "completed",
+  metadata: { busy_count: null },
+} as const;
+const engine = {
+  version: "3.54.1",
+  sourceId:
+    "2026-10-16 14:45:20 555e07ef33f69a0957d24d8e555b702464a131d6f1607f4c3c1e4551e8e6ca76",
+};
+if (testLibrary && !Database.setCustomSQLite(testLibrary))
+  throw new Error("Could not load test Engine");
+
+function cli() {
+  const run = {
+    run_id: randomUUID(),
+    app: "cli",
+    build_id: build,
+    contract_id: contractId,
+  };
+  const payload = (sequence: number, duration_ms = 2) => ({
+    name: "span.finished",
+    schema_version: 1,
+    run_id: run.run_id,
+    process_role: "cli",
+    build_id: build,
+    contract_id: contractId,
+    mode: "terminal",
+    input_kind: "command",
+    workload: "cold",
+    category: { inventory_id: "unknown", subtype: "unknown" },
+    sequence,
+    monotonic_ms: 10,
+    clock_unit: "ms",
+    trace_id: trace,
+    span_id: randomUUID(),
+    ...wal,
+    duration_ms,
+  });
+  const batch = (events: unknown[], batch_id: string = randomUUID()) => ({
+    schema_version: 1,
+    batch_id,
+    run,
+    events,
+  });
+  return { run, payload, batch };
+}
+
+type Credential = "owner" | "expired" | "revoked" | "access-token" | "trace";
+const current = (credential: Credential) =>
+  credential === "owner" ? "current-owner-session" : "denied";
+
+it("uses the carried defaults", () => {
+  expect(recordingLimits).toEqual({
+    batchBytes: 131072,
+    batchEvents: 128,
+    queueBytes: 1048576,
+    pendingBatches: 1024,
+    knownRuns: 5120,
+    appBytes: 33554432,
+    totalBytes: 268435456,
+    retentionMs: 604800000,
+    batches: 4096,
+  });
+});
+
+it("validates the complete versioned batch with the shared event schema", () => {
+  const { batch, payload } = cli();
+  const event = payload(1);
+  const input = batch([event]);
+  expect(
+    prepareBatch(JSON.stringify(input), engine, recordingLimits, false),
+  ).toEqual({
+    ...input,
+    run: { ...input.run, engine },
+  });
+  expect(
+    prepareBatch(
+      JSON.stringify(batch([{ ...event, task_id: trace }])),
+      engine,
+      recordingLimits,
+      false,
+    ),
+  ).toBeNull();
+});
+
+describe.skipIf(!testLibrary || process.platform !== "darwin")(
+  "server recorder",
+  () => {
+    let scratch: ReturnType<typeof createScratchDirectory>;
+    let root: string;
+    let taskDatabase: string;
+    let directory: string;
+    let path: string;
+    let now: number;
+    const recorders: ReturnType<typeof startRecorder>[] = [];
+    beforeEach(() => {
+      scratch = createScratchDirectory("todo-m28-test-");
+      root = scratch.path;
+      taskDatabase = join(root, "todo.db");
+      directory = join(root, "diagnostic-recordings");
+      path = join(directory, "recordings.db");
+      now = start;
+    });
+    afterEach(async () => {
+      await Promise.all(
+        recorders.splice(0).map((recorder) => recorder.close()),
+      );
+      scratch.remove();
+    });
+    function open(options: Partial<OpenRecorder> = {}, workerEntry = entry) {
+      const recorder = startRecorder({
+        entry: workerEntry,
+        taskDatabase,
+        engine,
+        build,
+        contractId,
+        now: () => now,
+        ...options,
+      });
+      recorders.push(recorder);
+      const owner = recorder.owner(current);
+      return { recorder, owner };
+    }
+
+    it("publishes an exact committed retry once and decodes approved metadata after reopen", async () => {
+      const { recorder, owner } = open();
+      const { batch, run, payload } = cli();
+      const event = payload(1);
+      const original = batch([event]);
+      const send = () => JSON.stringify(original);
+      expect(await owner.ingest("owner", send)).toEqual({
+        kind: "stored",
+        duplicate: false,
+        events: 1,
+      });
+      expect(await owner.ingest("owner", send)).toEqual({
+        kind: "stored",
+        duplicate: true,
+        events: 1,
+      });
+      await recorder.close();
+
+      const reopened = open().owner;
+      const page = await reopened.read("owner", run.run_id);
+      expect(page).toEqual({
+        kind: "page",
+        run: {
+          ...run,
+          engine,
+          admission: {
+            schema_version: 1,
+            policy: "whole_batch",
+            refused_batches: 0,
+            unadmitted_events: 0,
+            incomplete: false,
+          },
+        },
+        events: [event],
+        next: null,
+      });
+      expect(await reopened.runs("owner")).toMatchObject({
+        kind: "runs",
+        loss: { duplicate_batches: 1 },
+      });
+    });
+
+    it("marks a conflicting sequence without publishing any accompanying event", async () => {
+      const { recorder, owner } = open();
+      const { batch, run, payload } = cli();
+      const first = payload(1);
+      await owner.ingest("owner", () => JSON.stringify(batch([first])));
+      const changed = { ...first, duration_ms: 3 };
+      expect(
+        await owner.ingest("owner", () =>
+          JSON.stringify(batch([payload(2), changed])),
+        ),
+      ).toEqual({
+        kind: "sequence_conflict",
+        recovery:
+          "The whole batch was refused. Retry its non-conflicting events unchanged with a new batch id.",
+      });
+      await recorder.close();
+      const reopened = open().owner;
+      const page = await reopened.read("owner", run.run_id);
+      expect(page).toMatchObject({
+        events: [first],
+        run: {
+          admission: {
+            schema_version: 1,
+            policy: "whole_batch",
+            refused_batches: 1,
+            unadmitted_events: 2,
+            incomplete: true,
+          },
+        },
+      });
+      expect(
+        await reopened.ingest("owner", () =>
+          JSON.stringify(batch([payload(2)])),
+        ),
+      ).toEqual({
+        kind: "stored",
+        duplicate: false,
+        events: 1,
+      });
+      expect(await reopened.runs("owner")).toMatchObject({
+        loss: { dropped_batches: 1, dropped_events: 2 },
+      });
+    });
+
+    it("checks batch identity and repeated action phases before admitting a whole batch", async () => {
+      const { owner } = open();
+      const { batch, run, payload } = cli();
+      const first = batch([payload(1)]);
+      await owner.ingest("owner", () => JSON.stringify(first));
+      expect(
+        await owner.ingest("owner", () =>
+          JSON.stringify(batch([payload(2)], first.batch_id)),
+        ),
+      ).toMatchObject({ kind: "batch_conflict" });
+      const { stage, start_ms, duration_ms, outcome, metadata, ...envelope } =
+        payload(3);
+      void [stage, start_ms, duration_ms, outcome, metadata];
+      const phase = {
+        ...envelope,
+        name: "ui.action.started",
+        action_id: action,
+      };
+      expect(
+        await owner.ingest("owner", () => JSON.stringify(batch([phase]))),
+      ).toMatchObject({ kind: "stored" });
+      expect(
+        await owner.ingest("owner", () =>
+          JSON.stringify(batch([payload(4), { ...phase, sequence: 5 }])),
+        ),
+      ).toMatchObject({ kind: "action_conflict" });
+      expect(await owner.read("owner", run.run_id)).toMatchObject({
+        events: first.events,
+        next: expect.any(Number),
+      });
+    });
+
+    it("authorizes before invoking the body reader and again before publishing an async read", async () => {
+      const { recorder, owner } = open();
+      const { batch, run, payload } = cli();
+      await owner.ingest("owner", () => JSON.stringify(batch([payload(1)])));
+      let reads = 0;
+      for (const credential of [
+        "access-token",
+        "expired",
+        "revoked",
+        "trace",
+      ] as const) {
+        expect(
+          await owner.ingest(credential, () => {
+            reads++;
+            return "invalid";
+          }),
+        ).toEqual({ kind: "denied" });
+        expect(await owner.read(credential, "bad id")).toEqual({
+          kind: "denied",
+        });
+        expect(await owner.runs(credential, -1)).toEqual({ kind: "denied" });
+      }
+      expect(reads).toBe(0);
+      let admitted = true;
+      const session = recorder.owner(() =>
+        admitted ? "current-owner-session" : "denied",
+      );
+      const inFlight = session.read("server-verified request", run.run_id);
+      admitted = false;
+      expect(await inFlight).toEqual({ kind: "denied" });
+
+      admitted = true;
+      const result = await session.ingest(
+        "server-verified request",
+        async () => {
+          admitted = false;
+          return JSON.stringify(batch([payload(2)]));
+        },
+      );
+      expect(result).toEqual({ kind: "denied" });
+    });
+
+    it("refuses content and added Engine fields before a run can be published", async () => {
+      const { owner } = open();
+      const { run, batch, payload } = cli();
+      for (const extra of [
+        { task_id: trace },
+        { title: "secret" },
+        { sql: "SELECT private" },
+        { path: "/example/private" },
+        { credential: "secret" },
+      ]) {
+        expect(
+          await owner.ingest("owner", () =>
+            JSON.stringify(batch([{ ...payload(1), ...extra }])),
+          ),
+        ).toEqual({ kind: "invalid_batch" });
+      }
+      const nested = {
+        ...payload(1),
+        metadata: { busy_count: null, sql: "SELECT private" },
+      };
+      expect(
+        await owner.ingest("owner", () => JSON.stringify(batch([nested]))),
+      ).toEqual({ kind: "invalid_batch" });
+      const forged = { ...run, engine };
+      expect(
+        await owner.ingest("owner", () =>
+          JSON.stringify({ ...batch([payload(1)]), run: forged }),
+        ),
+      ).toEqual({ kind: "invalid_batch" });
+      const server = { ...run, app: "server" };
+      expect(
+        await owner.ingest("owner", () =>
+          JSON.stringify({
+            ...batch([{ ...payload(1), process_role: "server" }]),
+            run: server,
+          }),
+        ),
+      ).toEqual({ kind: "invalid_batch" });
+      expect(await owner.runs("owner")).toMatchObject({ runs: [] });
+    });
+
+    it("enforces wire bytes, event count and queue slots before publication", async () => {
+      const { owner } = open({
+        limits: { batchBytes: 2048, batchEvents: 1, pendingBatches: 1 },
+      });
+      const { batch, payload } = cli();
+      const text = JSON.stringify(batch([payload(1)]));
+      expect(await owner.ingest("owner", () => text.padEnd(2049, " "))).toEqual(
+        {
+          kind: "invalid_batch",
+        },
+      );
+      expect(
+        await owner.ingest("owner", () =>
+          JSON.stringify(batch([payload(1), payload(2)])),
+        ),
+      ).toEqual({ kind: "invalid_batch" });
+      const first = owner.ingest("owner", () => text);
+      const second = owner.ingest("owner", () =>
+        JSON.stringify(batch([payload(2)])),
+      );
+      expect(await second).toEqual({ kind: "queue_full" });
+      expect(await first).toEqual({
+        kind: "stored",
+        duplicate: false,
+        events: 1,
+      });
+      expect(await owner.runs("owner")).toMatchObject({
+        loss: { dropped_batches: 1, dropped_events: 1 },
+      });
+    });
+
+    it("applies the byte reservation to the encoded request", async () => {
+      const { owner } = open({ limits: { queueBytes: 500 } });
+      const { batch, payload } = cli();
+      expect(
+        await owner.ingest("owner", () => JSON.stringify(batch([payload(1)]))),
+      ).toEqual({ kind: "queue_full" });
+      expect(await owner.runs("owner")).toMatchObject({ runs: [] });
+    });
+
+    it("evicts oldest batches, keeps coverage marks and hides expired records", async () => {
+      const { recorder, owner } = open({
+        limits: { batches: 1, retentionMs: 100 },
+      });
+      const a = cli();
+      const b = cli();
+      await owner.ingest("owner", () =>
+        JSON.stringify(a.batch([a.payload(1)])),
+      );
+      now++;
+      await owner.ingest("owner", () =>
+        JSON.stringify(b.batch([b.payload(1)])),
+      );
+      expect(await owner.read("owner", a.run.run_id)).toMatchObject({
+        kind: "page",
+        events: [],
+        run: { admission: { incomplete: true } },
+      });
+      expect(await owner.runs("owner")).toMatchObject({
+        loss: { capacity_events: 1 },
+      });
+      now += 101;
+      expect(await owner.read("owner", b.run.run_id)).toEqual({
+        kind: "missing",
+      });
+      expect(await owner.runs("owner")).toMatchObject({ runs: [] });
+      await recorder.close();
+      const reopened = open({ limits: { retentionMs: 100 } }).owner;
+      expect(await reopened.read("owner", b.run.run_id)).toEqual({
+        kind: "missing",
+      });
+    });
+
+    it("limits known runs and app row charges transactionally", async () => {
+      for (const limits of [{ knownRuns: 1 }, { appBytes: 15_000 }]) {
+        const { recorder, owner } = open({ limits });
+        const a = cli();
+        const b = cli();
+        const result = await owner.ingest("owner", () =>
+          JSON.stringify(a.batch([a.payload(1)])),
+        );
+        expect(result).toMatchObject({ kind: "stored" });
+        const second = await owner.ingest("owner", () =>
+          JSON.stringify(b.batch([b.payload(1)])),
+        );
+        expect(second).toEqual({ kind: "capacity" });
+        expect(await owner.read("owner", b.run.run_id)).toEqual({
+          kind: "missing",
+        });
+        expect(await owner.read("owner", a.run.run_id)).toMatchObject({
+          events: [expect.objectContaining({ sequence: 1 })],
+        });
+        await recorder.close();
+        now += recordingLimits.retentionMs + 1;
+      }
+    });
+
+    it("rolls back a transaction that would exceed the physical file ceiling", async () => {
+      const { owner } = open({ limits: { totalBytes: 160_000 } });
+      const { batch, payload, run } = cli();
+      expect(
+        await owner.ingest("owner", () =>
+          JSON.stringify(
+            batch(Array.from({ length: 20 }, (_, i) => payload(i + 1))),
+          ),
+        ),
+      ).toEqual({ kind: "capacity" });
+      expect(await owner.read("owner", run.run_id)).toEqual({
+        kind: "missing",
+      });
+      expect(await owner.runs("owner")).toMatchObject({
+        loss: { capacity_events: 20 },
+      });
+    });
+
+    it("hides stale events and refuses their cursor while a Writer prevents deletion", async () => {
+      const { owner } = open({ limits: { retentionMs: 100 } });
+      const { batch, payload, run } = cli();
+      await owner.ingest("owner", () => JSON.stringify(batch([payload(1)])));
+      now += 80;
+      const last = payload(2);
+      await owner.ingest("owner", () => JSON.stringify(batch([last])));
+      const first = await owner.read("owner", run.run_id);
+      if (first.kind !== "page" || first.next === null)
+        throw new Error("Missing cursor");
+      const holder = new Worker(entry, { workerData: { kind: "hold", path } });
+      const released = once(holder, "exit");
+      try {
+        expect(await once(holder, "message")).toEqual(["held"]);
+        now += 21;
+        expect(await owner.read("owner", run.run_id)).toMatchObject({
+          events: [last],
+          next: null,
+          run: { admission: { incomplete: true } },
+        });
+        expect(await owner.read("owner", run.run_id, first.next)).toEqual({
+          kind: "expired_cursor",
+        });
+      } finally {
+        holder.postMessage("release");
+        await released;
+      }
+    });
+
+    it("refuses a foreign database without changing its files or their modes", async () => {
+      mkdirSync(directory, { mode: 0o700 });
+      writeFileSync(path, "foreign marker", { mode: 0o600 });
+      const side = `${path}-wal`;
+      writeFileSync(side, "foreign sidecar", { mode: 0o600 });
+      const { recorder, owner } = open();
+      expect(await owner.runs("owner")).toEqual({ kind: "unavailable" });
+      expect(recorder.status().reason).toBe("foreign_database");
+      expect(readFileSync(path, "utf8")).toBe("foreign marker");
+      expect(readFileSync(side, "utf8")).toBe("foreign sidecar");
+      expect(readdirSync(directory).sort()).toEqual([
+        "recordings.db",
+        "recordings.db-wal",
+      ]);
+      expect(lstatSync(path).mode & 0o777).toBe(0o600);
+    });
+
+    it("refuses a non-private file and preserves the original mode and contents", async () => {
+      mkdirSync(directory, { mode: 0o700 });
+      writeFileSync(path, "unsafe marker", { mode: 0o644 });
+      const { recorder, owner } = open();
+      expect(await owner.runs("owner")).toEqual({ kind: "unavailable" });
+      expect(recorder.status().reason).toBe("unsafe_files");
+      expect(lstatSync(path).mode & 0o777).toBe(0o644);
+      expect(readFileSync(path, "utf8")).toBe("unsafe marker");
+    });
+
+    it("refuses a foreign catalog committed in WAL without modifying the named files", async () => {
+      const { recorder } = open();
+      expect(await recorder.observe(wal)).toMatchObject({ kind: "stored" });
+      await recorder.close();
+      const holder = new Worker(entry, {
+        workerData: { kind: "foreign-catalog", path },
+      });
+      const released = once(holder, "exit");
+      try {
+        expect(await once(holder, "message")).toEqual(["held"]);
+        const names = [
+          "recordings.db",
+          "recordings.db-shm",
+          "recordings.db-wal",
+        ];
+        const bytes = names.map((name) => readFileSync(join(directory, name)));
+        const reopening = open();
+        expect(await reopening.owner.runs("owner")).toEqual({
+          kind: "unavailable",
+        });
+        expect(reopening.recorder.status().reason).toBe("foreign_database");
+        expect(readdirSync(directory).sort()).toEqual(names);
+        expect(
+          names.map((name) => readFileSync(join(directory, name))),
+        ).toEqual(bytes);
+      } finally {
+        holder.postMessage("release");
+        await released;
+      }
+    });
+
+    it("requires the worker's verified Engine pair before opening a file", async () => {
+      const { recorder, owner } = open({
+        engine: { ...engine, version: "1.0.0" },
+      });
+      expect(await owner.runs("owner")).toEqual({ kind: "unavailable" });
+      expect(recorder.status().reason).toBe("engine_mismatch");
+      expect(readdirSync(root)).toEqual([]);
+    });
+
+    it("keeps a Task result unchanged when the recorder is locked or cannot start", async () => {
+      const { recorder } = open();
+      expect(await recorder.observe(wal)).toMatchObject({ kind: "stored" });
+      for (const file of [path, `${path}-wal`, `${path}-shm`]) {
+        expect(lstatSync(file).mode & 0o777).toBe(0o600);
+      }
+      expect(lstatSync(directory).mode & 0o777).toBe(0o700);
+      const holder = new Worker(entry, { workerData: { kind: "hold", path } });
+      const released = once(holder, "exit");
+      try {
+        expect(await once(holder, "message")).toEqual(["held"]);
+        let receipt: ReturnType<typeof recorder.observe> | undefined;
+        const task = measureSpan(
+          () => ({ version: 8, status: "done" }),
+          () => {
+            receipt = recorder.observe(wal);
+            throw new Error("simulated observer failure");
+          },
+        );
+        expect(task).toEqual({ version: 8, status: "done" });
+        expect(await receipt).toEqual({ kind: "unavailable" });
+      } finally {
+        holder.postMessage("release");
+        await released;
+      }
+      expect(await recorder.observe(wal)).toMatchObject({ kind: "stored" });
+      const broken = open({}, new URL("./fixtures/absent.ts", import.meta.url));
+      expect(await broken.recorder.observe(wal)).toEqual({
+        kind: "unavailable",
+      });
+    });
+
+    it("retains the admitted Trace and request and action joins across separate Spans", async () => {
+      const { recorder, owner } = open();
+      const request = "c1000000-0000-4000-8000-000000000003";
+      const joins = readTraceJoins(
+        new Headers({
+          "X-Todo-Trace": trace,
+          "X-Todo-Request": request,
+          "X-Todo-Action": action,
+        }),
+      );
+      expect(
+        await recorder.observe({ ...wal, stage: "wal.begin" }, joins),
+      ).toMatchObject({ kind: "stored" });
+      expect(await recorder.observe(wal, joins)).toMatchObject({
+        kind: "stored",
+      });
+      const listing = await owner.runs("owner");
+      if (listing.kind !== "runs" || !listing.runs[0])
+        throw new Error("Missing server run");
+      const { run_id } = listing.runs[0];
+      const first = await owner.read("owner", run_id);
+      if (first.kind !== "page" || first.next === null)
+        throw new Error("Missing next page");
+      const second = await owner.read("owner", run_id, first.next);
+      if (second.kind !== "page") throw new Error("Missing second page");
+      const fields = {
+        trace_id: trace,
+        request_id: request,
+        action_id: action,
+      };
+      expect(first.events).toMatchObject([
+        { ...fields, stage: "wal.begin", sequence: 1 },
+      ]);
+      expect(second.events).toMatchObject([
+        { ...fields, stage: "wal.commit", sequence: 2 },
+      ]);
+      expect(first.events[0]?.span_id).not.toBe(second.events[0]?.span_id);
+    });
+  },
+);

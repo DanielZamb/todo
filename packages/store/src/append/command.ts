@@ -1,0 +1,52 @@
+import { Instant, TaskDetails, TaskId, Version } from "@todo/domain";
+import { Schema, Struct } from "effect";
+
+const fields = {
+  title: TaskDetails.fields.title.check(
+    Schema.isPattern(/\S/),
+    Schema.isMaxLength(1_000),
+  ),
+  description: Schema.NullOr(Schema.String.check(Schema.isMaxLength(100_000))),
+  priority: TaskDetails.fields.priority,
+  energy: TaskDetails.fields.energy,
+  estimate_min: TaskDetails.fields.estimate_min,
+  source: Schema.Literals(["manual", "agent", "import"]),
+  scheduled_at: TaskDetails.fields.scheduled_at.check(
+    Schema.makeFilter(
+      (time) => time === null || JSON.stringify(time).length <= 128,
+    ),
+  ),
+  due_at: TaskDetails.fields.due_at.check(
+    Schema.makeFilter(
+      (time) => time === null || JSON.stringify(time).length <= 128,
+    ),
+  ),
+};
+
+export const taskIdInput = TaskId.check(Schema.isMaxLength(200));
+export const instantInput = Instant.check(Schema.isMaxLength(40));
+
+const CreateTask = Schema.Struct({
+  ...Struct.map(fields, Schema.optionalKey),
+  kind: Schema.Literal("CreateTask"),
+  id: taskIdInput,
+  title: fields.title,
+});
+
+const editTarget = Schema.Struct({
+  kind: Schema.Literal("EditTask"),
+  id: taskIdInput,
+  expectedVersion: Version,
+});
+
+const EditTask = Schema.Struct({
+  ...editTarget.fields,
+  changes: Schema.Struct(Struct.map(fields, Schema.optionalKey)),
+});
+
+const strict = { onExcessProperty: "error" } as const;
+export const decodeCreate = Schema.decodeUnknownOption(CreateTask, strict);
+export const decodeEdit = Schema.decodeUnknownOption(EditTask, strict);
+export const decodeEditTarget = Schema.decodeUnknownOption(editTarget);
+
+export type TaskCommand = typeof CreateTask.Type | typeof EditTask.Type;

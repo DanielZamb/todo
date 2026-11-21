@@ -1,0 +1,38 @@
+import { type ProfileId, Task, type TaskId } from "@todo/domain";
+import { Schema } from "effect";
+import type { ReadLease, WriteLease } from "../sqlite/transactions.ts";
+
+const taskRow = Schema.decodeUnknownSync(
+  Schema.Struct({ payload: Schema.fromJsonString(Task) }),
+);
+
+export function readTask(reader: ReadLease, profile: ProfileId, id: TaskId) {
+  const [row] = reader.all(
+    "SELECT payload FROM tasks WHERE id = ? AND profile_id = ?",
+    id,
+    profile,
+  );
+  return row === undefined ? null : taskRow(row).payload;
+}
+
+export function insertTask(writer: WriteLease, task: Task) {
+  return (
+    writer.run(
+      "INSERT INTO tasks(id, profile_id, payload) VALUES (?, ?, ?) ON CONFLICT(id) DO NOTHING",
+      task.id,
+      task.profile_id,
+      JSON.stringify(task),
+    ).changes === 1
+  );
+}
+
+export function updateTask(writer: WriteLease, before: Task, after: Task) {
+  const { changes } = writer.run(
+    "UPDATE tasks SET payload = ? WHERE id = ? AND profile_id = ? AND version = ?",
+    JSON.stringify(after),
+    before.id,
+    before.profile_id,
+    before.version,
+  );
+  if (changes !== 1) throw new Error("Task projection compare-and-swap failed");
+}
