@@ -169,6 +169,7 @@ export async function taskIntentRefusal(mode: "conflict" | "lost" | "invalid") {
       await model.openHistory();
       assert.deepEqual((await at(model, "A-work")).history, {
         kind: "loaded",
+        task: target,
         entries: [],
       });
       assert.deepEqual(fixture.requests.slice(-2), [

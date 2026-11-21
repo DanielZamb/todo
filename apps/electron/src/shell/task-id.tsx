@@ -1,5 +1,5 @@
 import { Button } from "@ui-sdk/react/button";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Icon } from "./icons.tsx";
 import {
   commitLayout,
@@ -31,11 +31,27 @@ function TaskId({
     observation?: ShellInteraction;
   }>();
   const status = useRef<HTMLSpanElement>(null);
+  const pending = useRef<{ observation?: ShellInteraction } | null>(null);
 
   useLayoutEffect(() => {
     if (!receipt) return;
+    pending.current = null;
     status.current?.getBoundingClientRect();
     commitLayout(receipt.observation, receipt.outcome);
+  }, [receipt]);
+
+  useLayoutEffect(
+    () => () => {
+      pending.current?.observation?.end("superseded");
+      pending.current = null;
+    },
+    [],
+  );
+
+  useEffect(() => {
+    if (receipt?.outcome !== "completed") return;
+    const timer = setTimeout(() => setReceipt(undefined), 2000);
+    return () => clearTimeout(timer);
   }, [receipt]);
 
   return (
@@ -45,15 +61,21 @@ function TaskId({
         className="task-id-copy"
         aria-label={`Copy Task id ${id}`}
         onClick={async (event) => {
+          pending.current?.observation?.end("superseded");
           const observation = profiler?.startInteraction(
             { inventory_id: "I09", subtype: "copyTaskId" },
             { input_kind: inputKind(event.nativeEvent) },
           );
+          const request = { observation };
+          pending.current = request;
+          setReceipt(undefined);
           try {
             await copyText(id);
-            setReceipt({ outcome: "completed", observation });
+            if (pending.current === request)
+              setReceipt({ outcome: "completed", observation });
           } catch {
-            setReceipt({ outcome: "failed", observation });
+            if (pending.current === request)
+              setReceipt({ outcome: "failed", observation });
           }
         }}
       >

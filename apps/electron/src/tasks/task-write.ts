@@ -83,5 +83,5 @@ export function useTaskWrite(
     });
   }
 
-  return { state, submit, ...layout };
+  return { state, submit, reset: () => setState({ kind: "idle" }), ...layout };
 }
