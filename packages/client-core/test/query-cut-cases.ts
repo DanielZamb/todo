@@ -84,7 +84,15 @@ export async function patchFields(check: Check) {
   const removed = task("b", work.id, { title: "🧭 Straße", priority: "P1" });
   const cut = full({ tasks: [prior, removed] });
   const stream = openFeed(frame(cut));
-  const { sync } = setup([stream.respond]);
+  const preparation: string[] = [];
+  const { sync } = setup(
+    [stream.respond],
+    {},
+    undefined,
+    ({ stage, outcome }) => {
+      if (stage === "search_preparation") preparation.push(outcome);
+    },
+  );
   try {
     await snapshotAt(sync, cut.cursor);
     check(
@@ -100,6 +108,7 @@ export async function patchFields(check: Check) {
     check(matching(await sync.queryTasks(query)), [
       ["a", [{ field: "title", start: 0, end: 6 }]],
     ]);
+    check(preparation, ["completed", "completed"]);
   } finally {
     sync.stop();
     await sync.done;
@@ -169,7 +178,7 @@ export async function superseded(check: Check) {
   const stream = openFeed(frame(cut));
   const seen: string[] = [];
   const { sync } = setup([stream.respond], {}, undefined, ({ stage }) => {
-    if (stage === "search_evaluation") seen.push(stage);
+    if (stage === "search_evaluation" || stage === "domain") seen.push(stage);
   });
   try {
     await snapshotAt(sync, cut.cursor);
@@ -188,7 +197,7 @@ export async function superseded(check: Check) {
     check(matching(await latest), [
       ["a", [{ field: "title", start: 0, end: 6 }]],
     ]);
-    check(seen, ["search_evaluation", "new publish"]);
+    check(seen, ["domain", "search_evaluation", "new publish"]);
   } finally {
     sync.stop();
     await sync.done;
