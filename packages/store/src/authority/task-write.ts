@@ -2,7 +2,8 @@ import type { ProfileId } from "@todo/domain";
 import type { ReadLease, WriteLease } from "../sqlite/transactions.ts";
 import { authRejected } from "./audit.ts";
 import type { AuthObservation } from "./model.ts";
-import { profileById, resolveAuthority } from "./resolve.ts";
+import { hasProfileId } from "./profiles.ts";
+import { resolveAuthority } from "./resolve.ts";
 
 export function taskWriteAuthority(
   lease: ReadLease,
@@ -19,9 +20,15 @@ export function taskWriteAuthority(
     observe,
   );
   if (resolved.kind === "denied") return resolved;
-  return resolved.profile === null
-    ? ({ kind: "profile_absent" } as const)
-    : ({ kind: "allowed", actor: resolved.credential.id } as const);
+  if (resolved.profile?.kind === "deleted")
+    return { kind: "profile_deleted" } as const;
+  if (resolved.profile?.kind !== "present")
+    return { kind: "profile_absent" } as const;
+  return {
+    kind: "allowed",
+    actor: resolved.credential.id,
+    profile: resolved.profile.profile.id,
+  } as const;
 }
 
 export function authorizeTaskWriter(
@@ -44,7 +51,7 @@ export function authorizeTaskWriter(
     {
       action: "mutate",
       actor: authority.actor,
-      profile: profileById(writer, profile) === null ? null : profile,
+      profile: hasProfileId(writer, profile) ? profile : null,
       time,
     },
     authority.refusal.detail,

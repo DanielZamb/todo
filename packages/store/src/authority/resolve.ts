@@ -1,6 +1,5 @@
-import { Profile, type ProfileId } from "@todo/domain";
+import type { ProfileId } from "@todo/domain";
 import { measureSpan } from "@todo/profiler";
-import { Schema } from "effect";
 import { type Store, withWriter } from "../sqlite/store.ts";
 import type { ReadLease } from "../sqlite/transactions.ts";
 import {
@@ -15,6 +14,7 @@ import {
   credentialPattern,
   refused,
 } from "./model.ts";
+import { classifyProfile, hasProfileId } from "./profiles.ts";
 
 type Access =
   | { readonly kind: "owner" }
@@ -23,16 +23,6 @@ type Access =
 type CredentialLookup =
   | { readonly kind: "secret"; readonly secret: string }
   | { readonly kind: "verified_id"; readonly id: string };
-
-const decodeProfile = Schema.decodeUnknownSync(Profile);
-
-export function profileById(reader: ReadLease, id: ProfileId) {
-  const [row] = reader.all(
-    "SELECT id, name, created_at, updated_at FROM profiles WHERE id = ?",
-    id,
-  );
-  return row === undefined ? null : decodeProfile(row);
-}
 
 export function resolveAuthority(
   reader: ReadLease,
@@ -89,7 +79,7 @@ function checkAuthority(
     return denied("write_scope", credential.id);
 
   const profile =
-    access.kind === "owner" ? null : profileById(reader, access.profile);
+    access.kind === "owner" ? null : classifyProfile(reader, access.profile);
   return { kind: "allowed", credential, profile } as const;
 }
 
@@ -100,7 +90,7 @@ export function auditReadRefusal(
 ) {
   const cut = store.readCut((reader) => {
     const profile =
-      attempt.profile !== null && profileById(reader, attempt.profile)
+      attempt.profile !== null && hasProfileId(reader, attempt.profile)
         ? attempt.profile
         : null;
     const event = { ...attempt, profile };
