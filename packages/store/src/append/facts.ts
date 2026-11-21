@@ -149,6 +149,29 @@ export type StaleEditAttempt = {
   readonly changes: EditTaskCommand["changes"];
 };
 
+type MissingTaskAttempt = {
+  readonly kind:
+    | "TaskEdited"
+    | "TaskDeleted"
+    | (typeof transitionEvents)[keyof typeof transitionEvents];
+  readonly task_id: TaskId;
+  readonly occurred_at: Instant;
+};
+
+export type TaskRefusalFact = StaleEditAttempt | MissingTaskAttempt;
+
+export function missingTaskRefusal(
+  kind: MissingTaskAttempt["kind"],
+  taskId: TaskId,
+  occurredAt: Instant,
+) {
+  return {
+    kind: "refused",
+    reason: "profile_mismatch",
+    received: { kind, task_id: taskId, occurred_at: occurredAt },
+  } as const;
+}
+
 export type TaskAttemptRejected = EventTime & {
   readonly kind: "TaskAttemptRejected";
   readonly attempted_kind: TaskEvent["kind"];

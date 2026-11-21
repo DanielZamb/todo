@@ -11,7 +11,11 @@ import { readTaskNeighborhood } from "../projection/task-neighborhood.ts";
 import { readVisibleTask } from "../projection/tasks.ts";
 import type { ReadLease } from "../sqlite/transactions.ts";
 import { decodeTransition } from "./command.ts";
-import { taskTransitioned, transitionEvents } from "./facts.ts";
+import {
+  missingTaskRefusal,
+  taskTransitioned,
+  transitionEvents,
+} from "./facts.ts";
 import type { AppendObservations } from "./observations.ts";
 import type { TaskResolution } from "./resolve.ts";
 import { advanceTask } from "./task-version.ts";
@@ -42,7 +46,8 @@ export function resolveTransition(
 
   const { id, action, expectedVersion } = parsed.value;
   const before = readVisibleTask(reader, profile, id);
-  if (!before) return { kind: "refused", reason: "profile_mismatch" };
+  if (!before)
+    return missingTaskRefusal(transitionEvents[action], id, occurredAt);
   if (before.version !== expectedVersion)
     return { kind: "refused", reason: "conflict" };
 
