@@ -69,4 +69,22 @@ export {
 } from "./graph/queries.ts";
 export { checkTaskStatusChange } from "./graph/status.ts";
 export { TaskGraph } from "./graph/task-graph.ts";
+export {
+  matchTaskSearch,
+  matchTaskSearchSteps,
+  type SearchMatch,
+  type TaskSearchExecution,
+  type TaskSearchInput,
+  type TaskSearchResult,
+  taskSearchExecution,
+} from "./task-query/search/match-task.ts";
+export {
+  parseTaskSearch,
+  type SearchClause,
+} from "./task-query/search/parse-search.ts";
+export {
+  fieldWords,
+  type PreparedField,
+} from "./task-query/search/prepare-field.ts";
+export { SearchTooBroad, TaskSearchWork } from "./task-query/search/work.ts";
 export { compareTaskDay, type TaskDay, taskDay } from "./time/task-day.ts";
