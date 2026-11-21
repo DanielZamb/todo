@@ -87,14 +87,6 @@
   font-size: 12px;
 }
 
-.task-scope-status .task-history {
-  margin-inline-start: calc(-1 * var(--near));
-}
-
-.task-history-result {
-  margin-block-start: var(--near);
-}
-
 .task-editor .shell-control:is(:disabled, [aria-disabled="true"]),
 .quick-add-trigger[data-slot]:disabled {
   color: var(--muted-foreground);

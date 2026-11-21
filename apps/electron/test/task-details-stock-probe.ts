@@ -5,6 +5,10 @@ import { createContrast } from "./auth-visual-metrics.ts";
 import { authWindow, object } from "./auth-window.ts";
 import { expectControlRadius } from "./control-token-probe.ts";
 import {
+  historyCaptures,
+  probeHistoryNavigation,
+} from "./history-stock-probe.ts";
+import {
   compactQuickAddGeometry,
   panelGeometry,
   revealColumns,
@@ -16,7 +20,7 @@ export const taskDetailsCaptures = [
   "m47-r2-compact-rest",
   "m47-r2-compact-revealed",
   "m47-r2-wide-edit",
-  "m47-r2-compact-history",
+  ...historyCaptures,
 ] as const;
 
 type Probe = Parameters<typeof authWindow>;
@@ -27,7 +31,7 @@ function controlMetrics(contrast: ReturnType<typeof createContrast>) {
       button.getAttribute("aria-label") ?? button.textContent?.trim();
     if (
       !name ||
-      !["Add task", "Task actions", "Open History"].includes(name) ||
+      !["Add task", "Task actions", "Open History", "History"].includes(name) ||
       !button.getClientRects().length ||
       button.closest("[hidden], [inert]")
     )
@@ -86,7 +90,12 @@ export async function probeTaskDetailsStock({
   );
 
   let credential: string | undefined;
-  async function request(path: string, method = "GET", body?: object) {
+  async function request(
+    path: string,
+    method = "GET",
+    body?: object,
+    status = method === "DELETE" ? 204 : 200,
+  ) {
     const response = await fetch(`http://127.0.0.1:${port}${path}`, {
       method,
       signal,
@@ -97,11 +106,7 @@ export async function probeTaskDetailsStock({
       },
       ...(body && { body: JSON.stringify(body) }),
     });
-    assert.equal(
-      response.status,
-      method === "DELETE" ? 204 : 200,
-      `${method} ${path}`,
-    );
+    assert.equal(response.status, status, `${method} ${path}`);
     return method === "DELETE" ? undefined : response.json();
   }
   const issued = object(
@@ -146,6 +151,9 @@ export async function probeTaskDetailsStock({
   await win.fill("Passphrase", input.passphrase);
   await win.key("Enter");
   await win.click("button", "Team 2");
+  await win.find("button", `Open ${title}`);
+  await win.evaluate(`window.originalPlanningTaskOpener = Array.from(document.querySelectorAll(".task-open"))
+    .find(node => node.getAttribute("aria-label") === ${JSON.stringify(`Open ${title}`)}); true`);
   await win.click("button", `Open ${title}`);
   await win.find("textbox", "Title");
   await win.find("textbox", "Description");
@@ -202,23 +210,6 @@ export async function probeTaskDetailsStock({
       `Expected ${name} absent`,
     );
   }
-  const historyRow = () =>
-    win.evaluate(
-      "document.querySelector('section[aria-label=\"History\"] li')?.textContent",
-    );
-  async function readHistoryRow(seq: number) {
-    await win.click("button", "Open History");
-    await win.find("region", "History");
-    await win.waitFor(
-      async () => (await historyRow()) === `${seq} · TaskCreated · committed`,
-      `Expected History row ${seq}`,
-    );
-    const gap =
-      await win.evaluate(`document.querySelector(".task-history-result").getBoundingClientRect().top -
-      document.querySelector(".task-history").getBoundingClientRect().bottom`);
-    assert.equal(gap, 8, "History uses the near gap");
-    report({ kind: "m47-history-gap", seq, gap });
-  }
   const detailText = JSON.stringify([
     ["Due", "November 25, 2026"],
     ["Scheduled", "November 24, 2026 at 9:00 AM · America/Bogota"],
@@ -263,7 +254,7 @@ export async function probeTaskDetailsStock({
       [
         "Back to tasks",
         "Task actions",
-        "Open History",
+        stage.startsWith("Compact") ? "History" : "Open History",
         "Reveal External id",
         "Reveal Release notes",
       ],
@@ -277,9 +268,33 @@ export async function probeTaskDetailsStock({
     "Open History": false,
   });
   await details("Wide, at rest");
-  await readHistoryRow(8);
   const wideDraft = "Keep my wide draft";
+  const historyTask = { id: task.id, title };
   await win.fill("Title", wideDraft);
+  await win.fill("Search tasks", "notes");
+  await win.find("button", `Open ${title}`);
+  await probeHistoryNavigation({
+    win,
+    home,
+    mode: "full",
+    task: historyTask,
+    draft: wideDraft,
+    rows: [["8", "Created", null]],
+    stats: [
+      ["Changes", "1"],
+      ["Rejected", "0"],
+      ["Version", "1"],
+    ],
+    report,
+  });
+  assert.equal(
+    await win.evaluate(
+      "document.querySelector('[aria-label=\"Search tasks\"]').textContent",
+    ),
+    "notes",
+    "History preserves established Task search text",
+  );
+  await win.fill("Search tasks", "");
   await controls("Wide dirty", {
     "Add task": false,
     "Task actions": true,
@@ -308,6 +323,11 @@ export async function probeTaskDetailsStock({
   await win.key("Enter");
   await absent("Add task", "dialog");
   await win.find("button", "Open Created beside the wide draft");
+  assert.equal(
+    await win.evaluate("window.originalPlanningTaskOpener?.isConnected"),
+    false,
+    "Quick add publishes replacement planning rows before Back",
+  );
   assert.equal(await fieldValue("title"), wideDraft);
   const stored = object(await request(`${path}/${task.id}`));
   assert.deepEqual([stored.title, stored.version], [title, 1]);
@@ -390,9 +410,20 @@ export async function probeTaskDetailsStock({
 
   await controls("Compact dirty", {
     "Task actions": true,
-    "Open History": false,
+    History: false,
   });
   await absent("Add task", "button");
+  await probeHistoryNavigation({
+    win,
+    home,
+    mode: "compact",
+    task: historyTask,
+    draft: wideDraft,
+    rows: [["8", "Created", null]],
+    stats: [],
+    report,
+  });
+  assert.equal(await fieldValue("description"), "Keep my description draft");
   await backAndCreate("Compact", "Created aside the Compact draft");
   assert.equal(await fieldValue("description"), "Keep my description draft");
   const listed = await request(path);
@@ -417,24 +448,93 @@ export async function probeTaskDetailsStock({
   await win.click("button", copy);
   await win.find("StaticText", "Task id copied");
   await win.click("button", "Cancel");
-  await win.click("button", "Open Review Team 2 release");
+  const otherTitle = "Review Team 2 release";
+  const other = listed.map(object).find(({ title }) => title === otherTitle);
+  assert.ok(other && typeof other.id === "string" && other.id !== task.id);
+  const otherPath = `${path}/${other.id}`;
+  await request(otherPath, "PATCH", {
+    from_version: 1,
+    changes: { description: "Accepted for the other Task" },
+  });
+  await request(
+    otherPath,
+    "PATCH",
+    {
+      from_version: 1,
+      changes: { description: "Rejected for the other Task" },
+    },
+    409,
+  );
+  const otherWire = await request(`${otherPath}/history`);
+  assert.ok(Array.isArray(otherWire));
+  const otherRows = otherWire.map(object);
+  assert.deepEqual(
+    otherRows.map(({ seq, event, outcome, to_version }) => [
+      seq,
+      object(event).kind,
+      outcome,
+      to_version,
+    ]),
+    [
+      [4, "TaskCreated", "committed", 1],
+      [13, "TaskEdited", "committed", 2],
+      [14, "TaskAttemptRejected", "rejected", null],
+    ],
+  );
+  await win.click("button", `Open ${otherTitle}`);
   await absent("Task id copied");
-  assert.equal(await fieldValue("title"), "Review Team 2 release");
+  assert.equal(await fieldValue("title"), otherTitle);
+  await absent("History entries", "list");
+  await probeHistoryNavigation({
+    win,
+    home,
+    mode: "compact",
+    task: { id: other.id, title: otherTitle },
+    rows: [
+      [
+        "14",
+        "Edited",
+        "Rejected attempt. The task changed before this attempt was saved.",
+      ],
+      ["13", "Edited", null],
+      ["4", "Created", null],
+    ],
+    stats: [],
+    report,
+  });
+  await win.click("button", "History");
+  await win.find("list", "History entries");
+  await request(`${otherPath}?from_version=2`, "DELETE", undefined, 200);
+  await win.find("StaticText", "The selected Task is no longer available.");
+  await absent("History entries", "list");
+  await absent(`Open ${otherTitle}`, "button");
   assert.equal(
-    await historyRow(),
-    undefined,
-    "History clears on selection retirement",
+    await win.evaluate('document.querySelector(".history-view") === null'),
+    true,
   );
-  await readHistoryRow(4);
-  await win.evaluate(
-    'document.querySelector(".shell-detail").scrollTo(0, 0); true',
-  );
-  await win.capture(home, "m47-r2-compact-history");
+  report({ kind: "stock-history-task-retired", task: other.id, version: 2 });
 
-  await win.click("button", "Cancel");
-  await win.click("button", "Navigate tasks");
-  await win.click("menuitem", "Expand window");
-  await win.click("button", `Open ${title}`);
+  async function expandAndOpen() {
+    await win.click("button", "Navigate tasks");
+    await win.click("menuitem", "Expand window");
+    await win.waitFor(
+      async () =>
+        (await win.evaluate(
+          'document.querySelector(".todo-shell").dataset.layout',
+        )) === "full",
+      "Wide layout after native expansion",
+    );
+    await win.click("button", `Open ${title}`);
+    await win.waitFor(
+      async () =>
+        (await win.evaluate(
+          'document.querySelector(".task-editor .task-identity code")?.textContent',
+        )) === task.id,
+      "The selected Task's editor is mounted after expansion",
+    );
+  }
+
+  await expandAndOpen();
   await win.capture(home, "m47-r2-wide-edit");
 
   async function captures(offset: 0 | 2, stage: string) {
@@ -507,6 +607,35 @@ export async function probeTaskDetailsStock({
   );
   await captures(2, "Compact");
 
+  await win.click("button", "Back to tasks");
+  await expandAndOpen();
+  const twin = object(
+    await request(path, "POST", {
+      title,
+      description: "Distinct witness identity",
+    }),
+  );
+  assert.equal(typeof twin.id, "string");
+  await win.fill("Search tasks", "witness identity");
+  await win.waitFor(
+    async () =>
+      (await win.evaluate(
+        `Array.from(document.querySelectorAll(".task-row .task-id-copy"), button => button.getAttribute("aria-label")).join(",")`,
+      )) === `Copy Task id ${twin.id}`,
+    "Only the other Task with the same title is in the filtered list",
+  );
+  await win.click("button", "Back to tasks");
+  assert.equal(
+    await win.evaluate("document.activeElement.textContent.trim()"),
+    "Add task",
+    "A filtered Task returns focus to Add instead of a different Task with the same title",
+  );
+  report({
+    kind: "stock-filtered-task-back",
+    sameTitle: true,
+    focus: "Add task",
+  });
+
   await request("/auth/session", "DELETE");
   const observations = await win.evaluate("window.taskObservations");
   assert.ok(Array.isArray(observations));
@@ -518,7 +647,10 @@ export async function probeTaskDetailsStock({
     ["I09", "cancelDraft", "keyboard", "full"],
     ["I07", "closeInspector", "pointer", "full"],
     ["I07", "compactBack", "pointer", "compact"],
-    ["I15", "openHistory", "pointer", "full"],
+    ["I15", "openHistory", "keyboard", "full"],
+    ["I15", "openHistory", "keyboard", "compact"],
+    ["I04", "viewSwitch", "keyboard", "full"],
+    ["I04", "viewSwitch", "keyboard", "compact"],
     ["I09", "copyTaskId", "pointer", undefined],
     ["I08", "toggleMetadata", "pointer", undefined],
   ]) {
