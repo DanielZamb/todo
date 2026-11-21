@@ -1,0 +1,117 @@
+import { it } from "@effect/vitest";
+import document from "@todo/contract/openapi.json";
+import { expect } from "vitest";
+import { makeFixture } from "./fixture/router.ts";
+
+const operationInventory = {
+  "GET /health": ["system.health", "200,400"],
+  "POST /auth/sessions": ["signIn.signIn", "200,400,401,429,500"],
+  "DELETE /auth/session": ["credentials.signOut", "204,400,401,403,500"],
+  "POST /auth/tokens": ["credentials.issueToken", "200,400,401,403,500"],
+  "GET /auth/tokens": ["credentials.listTokens", "200,400,401,403,500"],
+  "DELETE /auth/tokens/{name}": [
+    "credentials.revokeToken",
+    "204,400,401,403,500",
+  ],
+  "GET /profiles/{profile}/tasks": [
+    "tasks.list",
+    "200,400,401,403,404,422,500",
+  ],
+  "GET /profiles/{profile}/tasks/{task}": [
+    "tasks.show",
+    "200,400,401,403,404,500",
+  ],
+  "POST /profiles/{profile}/tasks": [
+    "tasks.create",
+    "200,400,401,403,404,409,422,500",
+  ],
+  "PATCH /profiles/{profile}/tasks/{task}": [
+    "tasks.edit",
+    "200,400,401,403,404,409,422,500",
+  ],
+  "POST /profiles/{profile}/tasks/{task}/transition": [
+    "tasks.transition",
+    "200,400,401,403,404,409,422,500",
+  ],
+  "DELETE /profiles/{profile}/tasks/{task}": [
+    "tasks.delete",
+    "200,400,401,403,404,409,422,500",
+  ],
+  "GET /profiles/{profile}/tasks/{task}/history": [
+    "reads.history",
+    "200,400,401,403,404,500",
+  ],
+};
+const operations = Object.entries(document.paths).flatMap(([path, methods]) =>
+  Object.entries(methods).map(([method, operation]) => ({
+    key: `${method.toUpperCase()} ${path}`,
+    operation,
+  })),
+);
+
+it("publishes the reviewed Methods, operation IDs and per-operation statuses", () => {
+  expect(
+    Object.fromEntries(
+      operations.map(({ key, operation }) => [
+        key,
+        [operation.operationId, Object.keys(operation.responses).join(",")],
+      ]),
+    ),
+  ).toEqual(operationInventory);
+});
+
+it("advertises bearer and the major header on every declared response", () => {
+  expect(document.info.version).toBe("1.0.0");
+  expect(document.components.securitySchemes.bearer).toEqual({
+    type: "http",
+    scheme: "Bearer",
+  });
+  for (const { key, operation } of operations) {
+    expect(operation.security, key).toEqual(
+      key === "GET /health" || key === "POST /auth/sessions"
+        ? []
+        : [{ bearer: [] }],
+    );
+    for (const response of Object.values(operation.responses)) {
+      expect(response).toMatchObject({
+        headers: {
+          "X-Todo-Contract-Major": {
+            required: true,
+            schema: { const: "1", type: "string" },
+          },
+        },
+      });
+    }
+  }
+});
+
+it("matches actual registered routes to the served document in both directions", async () => {
+  const fixture = makeFixture();
+  try {
+    const response = await fixture.handler(
+      new Request("http://fixture.test/openapi.json"),
+    );
+    expect(response.status).toBe(200);
+    expect(response.headers.get("X-Todo-Contract-Major")).toBe("1");
+    expect(await response.json()).toEqual(document);
+    expect(
+      fixture.registered.filter((key) => key === "GET /openapi.json"),
+    ).toHaveLength(1);
+
+    const documented = operations.map(({ key }) => key);
+    const registered = fixture.registered.filter(
+      (key) => key !== "GET /openapi.json",
+    );
+    expect(
+      documented.filter((key) => !registered.includes(key)),
+      "documented without a handler",
+    ).toEqual([]);
+    expect(
+      registered.filter((key) => !documented.includes(key)),
+      "handler absent from the document",
+    ).toEqual([]);
+    expect(registered).toHaveLength(documented.length);
+  } finally {
+    await fixture.dispose();
+  }
+});
