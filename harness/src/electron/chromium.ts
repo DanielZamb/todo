@@ -54,7 +54,7 @@ export async function chromiumWindow(
   command: ChromiumCommands,
   renderer: URL,
   signal: AbortSignal,
-): Promise<ElectronWindow> {
+): Promise<ElectronWindow & { command: ChromiumCommands }> {
   const result = targets(await command("Target.getTargets", {}, signal));
   const matches = result.targetInfos.filter(
     (target) => target.type === "page" && target.url === renderer.href,
@@ -74,6 +74,7 @@ export async function chromiumWindow(
   const send = (method: string, args: Schema.Json, active: AbortSignal) =>
     command(method, args, active, sessionId);
   return {
+    command: send,
     async elements(active) {
       const { nodes } = tree(
         await send("Accessibility.getFullAXTree", {}, active),
