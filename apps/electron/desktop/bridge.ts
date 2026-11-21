@@ -20,6 +20,7 @@ export type HeaderPair = [name: string, value: string];
 export type DesktopEndpoint = {
   readonly origin: string;
   readonly pin: string;
+  readonly databaseIdentity?: string;
 };
 
 export type HttpExchange = {

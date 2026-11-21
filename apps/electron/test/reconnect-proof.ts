@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { rename, writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
 import { join } from "node:path";
 import {
@@ -23,6 +24,7 @@ import { reconnectPeer } from "./reconnect-peer.ts";
 const home = process.env.HOME;
 assert.ok(home && process.env.TODO_PORT === "0");
 const database = join(home, "t.db");
+await writeFile(database, "controlled database file identity", { flag: "wx" });
 const report = (fields: Record<string, unknown>) =>
   process.stdout.write(`${JSON.stringify(fields)}\n`);
 
@@ -164,6 +166,8 @@ try {
       "Socket rediscovery did not publish peer B",
     );
     assert.notEqual(currentPin.pin, oldPin.pin);
+    assert.ok(oldPin.databaseIdentity);
+    assert.equal(currentPin.databaseIdentity, oldPin.databaseIdentity);
     assert.equal(socketReads, 2);
     await untilAborted(signal, () =>
       Promise.all([first.feedClosed, first.writeClosed]),
@@ -206,6 +210,22 @@ try {
       RequestNotSent,
     );
 
+    phase = "replace database file at the same endpoint";
+    const staged = join(home, "replacement.db");
+    await writeFile(staged, "different controlled database identity", {
+      flag: "wx",
+    });
+    await rename(staged, database);
+    const replacedFile = await bridge.endpoint();
+    assert.equal(replacedFile.origin, nextPin.origin);
+    assert.notEqual(
+      replacedFile.pin,
+      nextPin.pin,
+      "A replaced database at the same port needs a fresh pin",
+    );
+    assert.notEqual(replacedFile.databaseIdentity, nextPin.databaseIdentity);
+    assert.equal(socketReads, 5);
+
     assert.deepEqual(first.requests, [
       "GET /health",
       "GET /profiles/work/patches",
@@ -222,6 +242,7 @@ try {
       replacementFeedClosed: true,
       outcome: outcome.code,
       dispatches: 1,
+      changedFileAtSamePort: true,
       requests: { A: first.requests, B: selected.requests },
     });
   } catch (error) {

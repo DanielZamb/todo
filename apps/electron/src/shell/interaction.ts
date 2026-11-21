@@ -3,7 +3,9 @@ import type { createClientProfiler } from "@todo/client-core";
 export type ShellProfiler = ReturnType<typeof createClientProfiler>;
 export type ShellInteraction = ReturnType<ShellProfiler["startInteraction"]>;
 
-export function inputKind(event: Event | undefined) {
+export function inputKind(
+  event: Event | undefined,
+): "keyboard" | "pointer" | "unknown" {
   if (!event?.isTrusted) return "unknown";
   if (event instanceof KeyboardEvent) return "keyboard";
   if (event instanceof MouseEvent)

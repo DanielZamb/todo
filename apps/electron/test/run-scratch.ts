@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { copyFile, readdir } from "node:fs/promises";
+import { copyFile, readdir, readFile } from "node:fs/promises";
 import { dirname, isAbsolute, join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import {
@@ -16,6 +16,8 @@ import {
   untilAborted,
 } from "../../../harness/src/process-group.ts";
 import { withScratch } from "../../../harness/src/scratch.ts";
+import { authStockCaptures } from "./auth-stock-probe.ts";
+import { object } from "./auth-window.ts";
 import { rendererMutation } from "./renderer-mutations.ts";
 import {
   digest,
@@ -43,6 +45,9 @@ const cases: ScratchCase[] = [
   "controlled",
   "external",
   "renderer",
+  "auth-baseline",
+  "auth-stock",
+  "auth-controlled",
   "renderer-fixture",
   "interrupted",
 ];
@@ -53,16 +58,19 @@ assert.ok(
   "Rule removal requires the renderer fixture.",
 );
 const mutant = removeRule && rendererMutation(removeRule);
-const stock = scenario !== "controlled";
+const stock = scenario !== "controlled" && scenario !== "auth-controlled";
 const rendererCase = isRendererCase(scenario);
 const shell = scenario === "shell" || scenario === "interrupted";
 const bun = process.execPath;
 const sidecar = join(dirname(server), "libtodo-sqlite3.dylib");
 const checksums = {
   electron: "113960c9bbaeb4c45e9d7080b2f94135a4b3c2cc285de312fb337fb834e3c34c",
-  server: rendererCase
-    ? "a59e24cec4307f69ec05d9d79b766176fd325b4359bc30a6bb68b8aa44a61017"
-    : "2236ed4c76732cfefecab8b1ad3859a5f944525c0c0a73a9c6c8368e3f508900",
+  server:
+    scenario === "auth-baseline" || scenario === "auth-stock"
+      ? "9dec0a46ec14eff50a3952cbea95d1c1348947bbab95898e390f43d5552401f0"
+      : rendererCase
+        ? "a59e24cec4307f69ec05d9d79b766176fd325b4359bc30a6bb68b8aa44a61017"
+        : "2236ed4c76732cfefecab8b1ad3859a5f944525c0c0a73a9c6c8368e3f508900",
   sidecar: "30f339f1b3d751830fb5dc9c56bbf0961e32ae0e3770d32c28ad9367f5bde4ff",
 };
 function report(kind: string, fields = {}) {
@@ -134,7 +142,13 @@ try {
         : [
             ...sandbox,
             bun,
-            join(packageDirectory, "test", "controlled-server.ts"),
+            join(
+              packageDirectory,
+              "test",
+              scenario === "auth-controlled"
+                ? "auth-controlled-peer.ts"
+                : "controlled-server.ts",
+            ),
           ],
       {
         cwd: root,
@@ -158,10 +172,28 @@ try {
       );
       const { port } = ready;
       assert.ok(port > 0 && port !== 4310 && port !== 14310);
+      const replacementPort =
+        "replacementPort" in ready && typeof ready.replacementPort === "number"
+          ? ready.replacementPort
+          : undefined;
+      if (scenario === "auth-controlled")
+        assert.ok(
+          replacementPort &&
+            replacementPort > 0 &&
+            ![port, 4310, 14310].includes(replacementPort),
+        );
       report("server-ready", { requestedPort: 0, ...ready });
-      if (scenario === "stock") {
+      if (scenario === "stock" || scenario === "auth-stock") {
         const seed = await runGroup(
-          [...sandbox, bun, join(packageDirectory, "test", "seed.ts")],
+          [
+            ...sandbox,
+            bun,
+            join(
+              packageDirectory,
+              "test",
+              scenario === "auth-stock" ? "auth-seed.ts" : "seed.ts",
+            ),
+          ],
           {
             cwd: root,
             env,
@@ -227,6 +259,12 @@ try {
             CFFIXED_USER_HOME: env.HOME,
             TODO_ELECTRON_CONTROLS: lease.config,
             TODO_ELECTRON_SCRATCH_PORT: String(port),
+            ...(replacementPort === undefined
+              ? {}
+              : {
+                  TODO_ELECTRON_SCRATCH_REPLACEMENT_PORT:
+                    String(replacementPort),
+                }),
           },
           streamStdin: true,
         });
@@ -294,6 +332,22 @@ try {
               assert.equal(status.exitCode, 0, app.stdout + app.stderr);
               assert.ok(has("renderer-proof-passed"));
               assert.ok(has("window-closed"));
+              if (scenario === "auth-stock" || scenario === "auth-controlled") {
+                for (const name of scenario === "auth-stock"
+                  ? authStockCaptures
+                  : ["m45-reconnect"]) {
+                  const output = join(
+                    packageDirectory,
+                    "../../.scratch/evidence",
+                    `${name}.png`,
+                  );
+                  await copyFile(join(env.HOME, `${name}.png`), output);
+                  report("capture-sha256", {
+                    name,
+                    sha256: await digest(output),
+                  });
+                }
+              }
               if (scenario === "renderer-fixture") {
                 for (const capture of [
                   "wide-light",
@@ -376,7 +430,24 @@ try {
             const status = await stopGroup(app.pgid, groupEvidence);
             report("electron-drained", { ...status, status: app.status });
             const output = app.stdout + app.stderr;
+            const inputs =
+              scenario === "auth-stock" || scenario === "auth-controlled"
+                ? Object.values(
+                    object(
+                      JSON.parse(
+                        await readFile(
+                          join(env.HOME, "auth-input.json"),
+                          "utf8",
+                        ),
+                      ),
+                    ),
+                  )
+                : [];
             const leaked =
+              inputs.some(
+                (secret) =>
+                  typeof secret === "string" && output.includes(secret),
+              ) ||
               /m43-(?:scratch-only-passphrase|memory-only-credential|memory-only-clipboard)|(?:tok|ses)_[\da-f]{64}/u.test(
                 output,
               );

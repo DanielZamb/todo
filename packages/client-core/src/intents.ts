@@ -48,6 +48,15 @@ type Intent = PendingIntent & {
   readonly trace: RequestTrace | undefined;
   readonly finish: (outcome: IntentOutcome) => void;
   position: OperationPosition | undefined;
+  readonly transmission?: AbortController;
+  sent?: Promise<void>;
+};
+
+export type ConfirmedIntent = Omit<
+  Intent,
+  "transmission" | "sent" | "position"
+> & {
+  readonly position: OperationPosition;
 };
 
 const emptyPending: readonly PendingIntent[] = [];
@@ -60,13 +69,18 @@ const decodeReason = Schema.decodeUnknownOption(
 export function createIntents({
   getThrough,
   publish,
+  confirmed = [],
 }: {
   readonly getThrough: () => Through | undefined;
   readonly publish: () => void;
+  readonly confirmed?: readonly ConfirmedIntent[];
 }) {
-  let nextId = 0;
-  const pending = new Map<number, Intent>();
+  let nextId = confirmed.reduce((last, intent) => Math.max(last, intent.id), 0);
+  const pending = new Map<number, Intent>(
+    confirmed.map((intent) => [intent.id, intent]),
+  );
   let visible: readonly PendingIntent[] = emptyPending;
+  let transferring = false;
 
   function refresh() {
     visible =
@@ -76,6 +90,7 @@ export function createIntents({
             task === undefined ? { id } : { id, task },
           );
   }
+  refresh();
 
   return {
     getPending: () => visible,
@@ -96,18 +111,29 @@ export function createIntents({
         submitIntent(call, options = {}) {
           const id = ++nextId;
           const result = new Promise<IntentOutcome>((finish) => {
+            if (transferring) {
+              finish(stale);
+              return;
+            }
             const admitted = scope.commit(() => {
+              const transmission = new AbortController();
               const intent: Intent = {
                 id,
                 ...(options.task === undefined ? {} : { task: options.task }),
                 trace: options.trace,
                 finish,
                 position: undefined,
+                transmission,
               };
               pending.set(id, intent);
               refresh();
+              const signal = options.signal
+                ? AbortSignal.any([transmission.signal, options.signal])
+                : transmission.signal;
+              intent.sent = Promise.resolve().then(() =>
+                send(scope, intent, call, { ...options, signal }),
+              );
               publish();
-              void send(scope, intent, call, options);
             });
             if (!admitted) finish(stale);
           });
@@ -132,9 +158,40 @@ export function createIntents({
     },
     clear(reason: "stale_scope" | "unknown") {
       for (const intent of pending.values()) {
-        finish(intent, reason === "stale_scope" ? stale : unknown(intent));
+        const carried =
+          intent.position !== undefined &&
+          (transferring || !intent.transmission);
+        finish(
+          intent,
+          reason === "unknown" || carried ? unknown(intent) : stale,
+        );
       }
       refresh();
+    },
+    async transfer(preserve: boolean) {
+      if (transferring) return [];
+      transferring = true;
+      const sending = [...pending.values()].filter(
+        (intent) => !intent.position,
+      );
+      for (const intent of sending) intent.transmission?.abort();
+      await Promise.all(sending.map((intent) => intent.sent));
+      const carried: ConfirmedIntent[] = [];
+      for (const intent of pending.values()) {
+        const { position, id, task, trace, finish: resolve } = intent;
+        if (preserve && position) {
+          carried.push({
+            id,
+            ...(task === undefined ? {} : { task }),
+            trace,
+            finish: resolve,
+            position,
+          });
+          pending.delete(id);
+        } else finish(intent, unknown(intent));
+      }
+      refresh();
+      return carried;
     },
   };
 
@@ -201,6 +258,10 @@ function unknown({ task }: PendingIntent): IntentOutcome {
     recovery:
       task === undefined ? { kind: "history" } : { kind: "history", task },
   };
+}
+
+export function retireConfirmation(intent: ConfirmedIntent) {
+  intent.finish(unknown(intent));
 }
 
 function refusal(error: unknown, intent: PendingIntent): IntentOutcome {

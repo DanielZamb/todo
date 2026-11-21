@@ -30,7 +30,7 @@ export type ViewCounts = Readonly<Record<PlanningView, number>>;
 export type ShellAction = {
   id: string;
   name: string;
-  select: () => void;
+  select: (event: Event) => void;
   destructive?: boolean;
   disabled?: boolean;
 };
@@ -115,6 +115,12 @@ export function Sidebar({
             sideOffset={8}
           >
             <ProfileItems profile={profile} />
+            {profile.signOut && (
+              <>
+                <MenuSeparator />
+                <ActionItems actions={[profile.signOut]} />
+              </>
+            )}
             {profile.deleteProfile && (
               <>
                 <MenuSeparator />
