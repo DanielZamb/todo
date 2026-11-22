@@ -1,8 +1,7 @@
 import { extname, resolve } from "node:path";
-import { CreateTask, EditTask, Task } from "@todo/contract";
+import { CreateTask, EditTask } from "@todo/contract";
 import { DateTime, Option, Schema } from "effect";
 import { Flag } from "effect/cli";
-import { unavailable } from "./deferred.ts";
 import { CliFailure, invalidArgs } from "./output.ts";
 
 export const optionalString = (name: string) =>
@@ -175,31 +174,12 @@ export function taskChanges(input: TaskOptions, title?: string): Changes {
   });
 }
 
-const recurrenceFields = {
-  dtstart: Task.fields.due_at.members[0],
-  rrule: Schema.NonEmptyString.check(Schema.isMaxLength(1000)),
-};
-const recurrenceCreate = Schema.Struct({
-  ...recurrenceFields,
-  exdate: Schema.Array(recurrenceFields.dtstart).check(
-    Schema.isMaxLength(1000),
-  ),
-});
-const recurrenceEdit = Schema.Struct({
-  ...recurrenceFields,
-  exdate: Schema.Array(recurrenceFields.dtstart),
-});
-
-export function refuseRecurrence(
-  recurrence: Option.Option<string>,
-  isEdit: boolean,
-) {
-  if (Option.isNone(recurrence)) return;
-  if (recurrence.value !== "")
-    Schema.decodeUnknownSync(isEdit ? recurrenceEdit : recurrenceCreate)(
-      JSON.parse(recurrence.value),
-    );
-  if (isEdit || recurrence.value !== "") throw unavailable("recurrence");
+export function recurrenceFlag<R>(
+  flag: Option.Option<string>,
+  decode: (input: unknown) => R,
+): R | null | undefined {
+  if (Option.isNone(flag)) return undefined;
+  return flag.value === "" ? null : decode(JSON.parse(flag.value));
 }
 
 const imageExtensions = new Set([".png", ".jpg", ".jpeg", ".gif", ".webp"]);

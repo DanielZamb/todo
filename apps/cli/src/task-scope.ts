@@ -1,4 +1,10 @@
-import { HttpRefusal, type ProfileScope } from "@todo/client-core";
+import {
+  HttpRefusal,
+  httpFailureStatus,
+  type ProfileScope,
+  profileSnapshotFromBootstrap,
+  type RequestOptions,
+} from "@todo/client-core";
 import {
   DependencyRejected,
   describeTaskConflict,
@@ -8,7 +14,7 @@ import {
   Task,
   TaskConflict,
 } from "@todo/contract";
-import { Option, Schema } from "effect";
+import { Effect, Option, Schema } from "effect";
 import { type CommandHost, selectedSession } from "./command-context.ts";
 import { asCliFailure, CliFailure } from "./output.ts";
 import { dueDay, renderTask, taskView } from "./task-output.ts";
@@ -42,8 +48,15 @@ export async function taskScope(host: CommandHost, cfg: Settings) {
   return { client, scope, credential };
 }
 
-export async function bootstrap(host: CommandHost, scope: ProfileScope) {
-  const feed = scope.patches(host.trace.request(AbortSignal.timeout(5_000)));
+export async function bootstrap(
+  host: CommandHost,
+  scope: ProfileScope,
+  request: RequestOptions = host.trace.request(AbortSignal.timeout(5_000)),
+) {
+  const feed = scope.patches({
+    ...request,
+    requireBootstrap: true,
+  });
   try {
     const { value } = await feed.next();
     if (value?.kind === "bootstrap") return value;
@@ -57,15 +70,32 @@ export async function bootstrap(host: CommandHost, scope: ProfileScope) {
   }
 }
 
-export async function taskCatalog(
+export async function taskCut(
   host: CommandHost,
   scope: ProfileScope,
-  tasks: readonly Task[],
+  request?: RequestOptions,
 ) {
-  if (
-    tasks.some(({ project_id, tags }) => project_id !== null || tags.length > 0)
-  )
-    return (await bootstrap(host, scope)).catalog;
+  return profileSnapshotFromBootstrap(await bootstrap(host, scope, request));
+}
+
+export async function writeReceiptCut(host: CommandHost, scope: ProfileScope) {
+  const signal = AbortSignal.timeout(1_000);
+  let status: number | undefined;
+  for (let attempt = 0; attempt < 2 && !signal.aborted; attempt++) {
+    try {
+      return await taskCut(host, scope, {
+        ...host.trace.request(signal),
+        freshConnection: true,
+      });
+    } catch (error) {
+      status = httpFailureStatus(error) ?? status;
+    }
+  }
+  const diagnostic = `enrichment_unavailable: recurrence omitted (server ${status ?? "unavailable"})\n`;
+  await Effect.runPromise(
+    host.write(diagnostic, process.stderr, false).pipe(Effect.ignore),
+  );
+  return undefined;
 }
 
 export function withCurrent(
@@ -73,10 +103,10 @@ export function withCurrent(
   code: string,
   message: string,
   task?: Task,
-  catalog?: Awaited<ReturnType<typeof taskCatalog>>,
+  cut?: Awaited<ReturnType<typeof taskCut>>,
 ) {
   if (!task) return new CliFailure(exit, code, message);
-  const latest = taskView(task, catalog);
+  const latest = taskView(task, cut);
   return new CliFailure(
     exit,
     code,
@@ -106,7 +136,7 @@ export async function taskFailure(
         "occ_conflict",
         describeTaskConflict(conflict.value).message,
         latest,
-        await taskCatalog(host, scope, [latest]),
+        await writeReceiptCut(host, scope),
       );
     }
     if (error.status === 409)
