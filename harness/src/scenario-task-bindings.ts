@@ -9,6 +9,7 @@ import {
   attachmentScenario,
   attachmentVersionInput,
 } from "./oracle-attachments.ts";
+import { bulkVersionInput, isBulkScenario } from "./oracle-bulk.ts";
 import { matchesHttpOperation } from "./oracle-operation.ts";
 import {
   isOccurrenceStep,
@@ -32,6 +33,8 @@ function acceptsVersionInput(
   row: string,
   inputPath: string,
 ) {
+  if (isBulkScenario(scenario))
+    return bulkVersionInput(scenario, source, target, row, inputPath);
   if (scenario === attachmentScenario)
     return attachmentVersionInput(source, target, row, inputPath);
   if (

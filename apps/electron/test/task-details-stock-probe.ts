@@ -31,7 +31,9 @@ function controlMetrics(contrast: ReturnType<typeof createContrast>) {
       button.getAttribute("aria-label") ?? button.textContent?.trim();
     if (
       !name ||
-      !["Add task", "Task actions", "Open History", "History"].includes(name) ||
+      !["Quick add", "Task actions", "Open History", "History"].includes(
+        name,
+      ) ||
       !button.getClientRects().length ||
       button.closest("[hidden], [inert]")
     )
@@ -263,7 +265,7 @@ export async function probeTaskDetailsStock({
   }
 
   await controls("Wide selected", {
-    "Add task": false,
+    "Quick add": false,
     "Task actions": false,
     "Open History": false,
   });
@@ -296,11 +298,11 @@ export async function probeTaskDetailsStock({
   );
   await win.fill("Search tasks", "");
   await controls("Wide dirty", {
-    "Add task": false,
+    "Quick add": false,
     "Task actions": true,
     "Open History": false,
   });
-  await win.click("button", "Add task");
+  await win.click("button", "Quick add");
   await win.find("dialog", "Add task");
   assert.equal(
     await win.evaluate("document.activeElement.getAttribute('name')"),
@@ -310,7 +312,7 @@ export async function probeTaskDetailsStock({
   await win.fillFocused("Paused scratch add");
   await win.key("Escape");
   await absent("Add task", "dialog");
-  assert.deepEqual(await focus(), [null, "Add task", true]);
+  assert.deepEqual(await focus(), [null, "Quick add", true]);
   assert.equal(await fieldValue("title"), wideDraft);
 
   await win.key("Enter");
@@ -349,14 +351,14 @@ export async function probeTaskDetailsStock({
       );
       report({ kind: "m47-compact-quick-add", geometry });
     }
-    await controls(`${mode} list`, { "Add task": false });
-    await win.click("button", "Add task");
+    await controls(`${mode} list`, { "Quick add": false });
+    await win.click("button", "Quick add");
     await win.find("dialog", "Add task");
     assert.equal(await win.evaluate("document.activeElement.value"), "");
     if (mode === "Compact") {
       await win.click("button", "Cancel");
       await absent("Add task", "dialog");
-      await win.click("button", "Add task");
+      await win.click("button", "Quick add");
       await win.find("dialog", "Add task");
     }
     await win.fillFocused(newTitle);
@@ -412,7 +414,7 @@ export async function probeTaskDetailsStock({
     "Task actions": true,
     History: false,
   });
-  await absent("Add task", "button");
+  await absent("Quick add", "button");
   await probeHistoryNavigation({
     win,
     home,
@@ -620,20 +622,20 @@ export async function probeTaskDetailsStock({
   await win.waitFor(
     async () =>
       (await win.evaluate(
-        `Array.from(document.querySelectorAll(".task-row .task-id-copy"), button => button.getAttribute("aria-label")).join(",")`,
+        `Array.from(document.querySelectorAll(".task-row .task-row-id-copy"), button => button.getAttribute("aria-label")).join(",")`,
       )) === `Copy Task id ${twin.id}`,
     "Only the other Task with the same title is in the filtered list",
   );
   await win.click("button", "Back to tasks");
   assert.equal(
     await win.evaluate("document.activeElement.textContent.trim()"),
-    "Add task",
+    "Quick add",
     "A filtered Task returns focus to Add instead of a different Task with the same title",
   );
   report({
     kind: "stock-filtered-task-back",
     sameTitle: true,
-    focus: "Add task",
+    focus: "Quick add",
   });
 
   await request("/auth/session", "DELETE");

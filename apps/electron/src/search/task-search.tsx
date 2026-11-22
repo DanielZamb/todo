@@ -1,4 +1,8 @@
-import type { ProfileSnapshot, TaskQuery } from "@todo/client-core";
+import type {
+  ProfileSnapshot,
+  TaskPredicate,
+  TaskQuery,
+} from "@todo/client-core";
 import type { InteractionCategory } from "@todo/profiler";
 import { Button } from "@ui-sdk/react/button";
 import {
@@ -6,7 +10,6 @@ import {
   SelectContent,
   SelectItem,
   SelectTrigger,
-  SelectValue,
 } from "@ui-sdk/react/select";
 import {
   createTokenInputController,
@@ -26,15 +29,19 @@ import {
   type ReactNode,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
 } from "react";
+import { Icon } from "../shell/icons.tsx";
 import {
   inputKind,
   type ShellInteraction,
   type ShellProfiler,
 } from "../shell/interaction.ts";
+import { type OrderControl, planningOrders } from "../shell/navigation.tsx";
+import { displayCatalogGroups } from "./catalog-display.ts";
 import { ChipEditor } from "./chip-editor.tsx";
 import {
   commitChips,
@@ -43,6 +50,7 @@ import {
   replaceChip,
   searchInput,
 } from "./search-input.ts";
+import { TaskFilters } from "./task-filters.tsx";
 import {
   type CatalogSearchResult,
   type QueryCatalog,
@@ -51,12 +59,6 @@ import {
 import "./task-search.css";
 
 type CatalogView = Extract<TaskQuery["view"], { kind: "catalog" }>["name"];
-type Order = "planning" | "topo" | "lightest";
-const orders: ReadonlyArray<readonly [Order, string]> = [
-  ["planning", "Planning"],
-  ["topo", "Dependency order"],
-  ["lightest", "Lightest first"],
-];
 const category = {
   search: { inventory_id: "I06", subtype: "search" },
   paste: { inventory_id: "I06", subtype: "pasteSearch" },
@@ -64,36 +66,45 @@ const category = {
   retry: { inventory_id: "I06", subtype: "retrySearch" },
   apply: { inventory_id: "I05", subtype: "applyFilters" },
   clearFilters: { inventory_id: "I05", subtype: "clearFilters" },
-  order: { inventory_id: "I05", subtype: "order" },
 } satisfies Record<string, InteractionCategory>;
 
 type Props = {
   readonly snapshot: ProfileSnapshot;
   readonly queryTasks: QueryCatalog;
   readonly view: CatalogView;
+  readonly project?: ProfileSnapshot["catalog"]["projects"][number]["id"];
   readonly compact: boolean;
+  readonly order: OrderControl;
   readonly profiler?: ShellProfiler;
   readonly viewInteraction?: ShellInteraction;
+  readonly onVisibleCount?: (count: number | undefined) => void;
   readonly renderResults: (result: CatalogSearchResult) => ReactNode;
 };
 
 export function TaskSearch(props: Props) {
-  return <ProfileTaskSearch key={props.snapshot.profile_id} {...props} />;
+  return (
+    <ProfileTaskSearch
+      key={props.project ?? props.snapshot.profile_id}
+      {...props}
+    />
+  );
 }
 
 function ProfileTaskSearch({
   snapshot,
   queryTasks,
   view,
+  project,
   compact,
+  order: { value: order, select: selectOrder },
   profiler,
   viewInteraction,
+  onVisibleCount,
   renderResults,
 }: Props) {
   const [controller] = useState(() => createTokenInputController());
   const [value, setValue] = useState<TokenInputValue>([]);
   const [edit, setEdit] = useState<Token>();
-  const [order, setOrder] = useState<Order>("planning");
   const [retry, setRetry] = useState(0);
   const draft = useMemo(() => searchInput(value), [value]);
   const suggestions = useMemo(
@@ -103,16 +114,19 @@ function ProfileTaskSearch({
   const pending = useRef<ShellInteraction>(undefined);
   const usedView = useRef<ShellInteraction>(undefined);
   const editor = useRef<HTMLDivElement>(null);
-  const query = useMemo(
-    () => ({
+  const query = useMemo(() => {
+    const predicates: readonly TaskPredicate[] =
+      project === undefined
+        ? draft.predicates
+        : [...draft.predicates, { kind: "ProjectId", id: project }];
+    return {
       view: { kind: "catalog" as const, name: view },
       ...(view === "all" && { order }),
-      filter: { kind: "And" as const, predicates: draft.predicates },
+      filter: { kind: "And" as const, predicates },
       ...(draft.input && { input: draft.input }),
       retry,
-    }),
-    [view, order, draft, retry],
-  );
+    };
+  }, [view, order, draft, retry, project]);
   const takeInteraction = useCallback(() => {
     const action = pending.current;
     pending.current = undefined;
@@ -128,6 +142,16 @@ function ProfileTaskSearch({
     run: queryTasks,
     takeInteraction,
   });
+  const displayed = useMemo(() => {
+    const rows = result.rows;
+    if (!rows || result.pending || result.message) return rows;
+    const groups = displayCatalogGroups(rows.groups, query);
+    return groups === rows.groups ? rows : { ...rows, groups };
+  }, [query, result.rows, result.pending, result.message]);
+  const visibleCount = result.rows?.tasks.length;
+  useLayoutEffect(() => {
+    onVisibleCount?.(visibleCount);
+  }, [onVisibleCount, visibleCount]);
 
   useEffect(
     () => () => {
@@ -156,11 +180,19 @@ function ProfileTaskSearch({
     setEdit(undefined);
     controller.focus();
   }
+  function applyFilters(filters: readonly Token[], event: Event) {
+    const source = draft.draft.ok ? draft.draft.text : draft.source;
+    controller.setValue([...filters, ...(source ? [source] : [])], {
+      reason: filters.length ? "item-press" : "remove-press",
+      event,
+    });
+  }
 
   return (
     <div className="task-search">
-      <div className="task-search-toolbar flex flex-wrap items-center gap-2">
-        <div className="task-search-field min-w-0 grow">
+      <div className="task-search-toolbar">
+        <div className="task-search-field">
+          <Icon name="search" />
           <TokenInput
             controller={controller}
             value={value}
@@ -238,51 +270,48 @@ function ProfileTaskSearch({
               </TriggerMenuContent>
             </TriggerMenu>
           </TokenInput>
+          {draft.source && (
+            <Button
+              className="shell-control task-search-clear"
+              aria-label="Clear search"
+              title="Clear search"
+              onClick={(event) => {
+                const applied = commitChips(value);
+                controller.setValue(
+                  applied ? searchInput(applied).chips : draft.chips,
+                  { event: event.nativeEvent },
+                );
+                controller.focus();
+              }}
+            >
+              ×
+            </Button>
+          )}
         </div>
-        {draft.source && (
-          <Button
-            className="shell-control"
-            onClick={(event) => {
-              controller.setValue(draft.chips, { event: event.nativeEvent });
-              controller.focus();
-            }}
-          >
-            Clear search
-          </Button>
-        )}
-        {draft.chips.length > 0 && (
-          <Button
-            className="shell-control"
-            onClick={(event) => {
-              controller.setValue(draft.source ? [draft.source] : [], {
-                reason: "remove-press",
-                event: event.nativeEvent,
-              });
-              controller.focus();
-            }}
-          >
-            Clear filters
-          </Button>
-        )}
-        {view === "all" && (
+        <TaskFilters
+          chips={draft.chips}
+          projects={snapshot.catalog.projects}
+          apply={applyFilters}
+        />
+        {!compact && view === "all" && (
           <Select
             value={order}
             onValueChange={(next, details) => {
-              if (next !== "planning" && next !== "topo" && next !== "lightest")
-                return;
-              observe(
-                category.order,
-                details.event,
-                details.source === "keyboard",
-              );
-              setOrder(next);
+              const choice = planningOrders.find(([id]) => id === next);
+              if (choice) selectOrder(choice[0], details.event);
             }}
           >
-            <SelectTrigger aria-label="Task order" className="shell-control">
-              <SelectValue />
+            <SelectTrigger
+              aria-label="Task order"
+              aria-description={
+                planningOrders.find(([id]) => id === order)?.[1]
+              }
+              className="shell-control task-toolbar-control"
+            >
+              Order
             </SelectTrigger>
             <SelectContent className="task-search-suggestions">
-              {orders.map(([id, label]) => (
+              {planningOrders.map(([id, label]) => (
                 <SelectItem key={id} value={id}>
                   {label}
                 </SelectItem>
@@ -291,6 +320,17 @@ function ProfileTaskSearch({
           </Select>
         )}
       </div>
+      {draft.chips.length > 0 && (
+        <Button
+          className="shell-control task-clear-filters"
+          onClick={(event) => {
+            applyFilters([], event.nativeEvent);
+            controller.focus();
+          }}
+        >
+          Clear filters
+        </Button>
+      )}
       {edit && (
         <ChipEditor
           key={edit.id}
@@ -332,7 +372,7 @@ function ProfileTaskSearch({
             )}
           </div>
         )}
-        {result.rows && renderResults(result.rows)}
+        {displayed && renderResults(displayed)}
       </div>
     </div>
   );

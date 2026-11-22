@@ -2,7 +2,6 @@ import {
   AttachManyItem,
   type AttachManyRequest,
   inputLimits,
-  sameAttachment,
   TaskId,
   Version,
 } from "@todo/domain";
@@ -31,15 +30,12 @@ import {
   withWriter,
 } from "../sqlite/store.ts";
 import type { ReadLease } from "../sqlite/transactions.ts";
+import { rejectAttachment } from "./attachment-facts.ts";
 import {
-  changedAttachments,
-  commitAttachments,
-  rejectAttachment,
-} from "./attachment-facts.ts";
-import {
-  newAttachment,
-  validAttachmentReference,
-} from "./initial-attachments.ts";
+  appendAttachmentReferences,
+  missingAttachmentReferences,
+} from "./attachment-references.ts";
+import { validAttachmentReference } from "./initial-attachments.ts";
 import { type AppendObserver, appendObservations } from "./observations.ts";
 import { publishTaskCommit } from "./publication.ts";
 
@@ -148,22 +144,18 @@ function appendGroup(
       return spans.phase(
         "projection",
         () => {
-          let task = decision.before;
-          let seq: number | undefined;
-          let attached = 0;
-          for (const reference of decision.attachments) {
-            const previous = task.attachments ?? [];
-            if (previous.some((entry) => sameAttachment(entry, reference)))
-              continue;
-            const at = instant(now());
-            const after = changedAttachments(task, at, [
-              ...previous,
-              newAttachment(reference, at),
-            ]);
-            seq = commitAttachments(writer, access, kind, task, after);
-            task = after;
-            attached++;
-          }
+          const missing = missingAttachmentReferences(
+            decision.before,
+            decision.attachments,
+          );
+          const { task, seq } = appendAttachmentReferences(
+            writer,
+            access,
+            decision.before,
+            missing,
+            () => instant(now()),
+          );
+          const attached = missing.length;
           return seq === undefined
             ? ({ kind: "unchanged", ...base, attached } as const)
             : ({

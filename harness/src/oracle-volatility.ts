@@ -7,6 +7,12 @@ import {
   attachmentScenario,
   matchesAttachmentSetup,
 } from "./oracle-attachments.ts";
+import {
+  bulkCapture,
+  bulkReceiptClock,
+  isBulkScenario,
+  matchesBulkSetup,
+} from "./oracle-bulk.ts";
 import { bindsSelector, matchesHttpOperation } from "./oracle-operation.ts";
 import { quickAddReceiptExit } from "./oracle-quick-add.ts";
 import {
@@ -378,6 +384,15 @@ export function registeredNormalization(
   path: string,
   scenarioId?: string,
 ) {
+  if (scenarioId && isBulkScenario(scenarioId))
+    return bulkReceiptClock(scenarioId, step, path)
+      ? {
+          valueType: "RFC 3339 UTC instant",
+          accepts: instant,
+          reason:
+            "This bulk report takes an independent UTC clock with no consumer in a later response.",
+        }
+      : undefined;
   if (scenarioId === attachmentScenario)
     return attachmentBatchClock(step, path)
       ? {
@@ -496,6 +511,15 @@ export function registeredCapture(
   role?: BuildRole,
   context?: AttachmentCaptureContext,
 ) {
+  if (isBulkScenario(scenarioId)) {
+    const kind = bulkCapture(scenarioId, step, path)?.kind;
+    if (kind === "uuid") return uuid;
+    if (kind === "instant") return instant;
+    if (kind === "stamp" || kind === "writer")
+      return (value: unknown) =>
+        matchesBulkSetup(scenarioId, kind, value, role, context);
+    return undefined;
+  }
   if (scenarioId === attachmentScenario) {
     const kind = attachmentCapture(step, path)?.kind;
     if (kind === "instant") return instant;
@@ -612,6 +636,11 @@ export function isCaptureEquality(
   path: string,
   from: string,
 ) {
+  if (isBulkScenario(scenarioId))
+    return (
+      step.capture?.some((capture) => capture === from) === true &&
+      bulkCapture(scenarioId, step, from)?.equal?.includes(path) === true
+    );
   if (scenarioId === attachmentScenario)
     return (
       step.capture?.some((capture) => capture === from) === true &&

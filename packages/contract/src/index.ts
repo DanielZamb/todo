@@ -1,7 +1,11 @@
 export {
+  BatchEditRequest,
   CreateSeries,
   DependencyEdge,
   EditSeries,
+  ImportCancellation,
+  ImportItem,
+  ImportRequest,
   QuickAddDraft,
   QuickAddInput,
   SetRecurrence,
@@ -95,6 +99,12 @@ export {
   AttachManyRow,
   AttachmentImage,
 } from "./task/attachments.ts";
+export {
+  BatchEditReport,
+  BatchEditRow,
+  ImportReport,
+  ImportRow,
+} from "./task/bulk-replies.ts";
 export {
   AddedDependency,
   AdditionRefusal,

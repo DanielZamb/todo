@@ -20,6 +20,7 @@ import {
   type ScenarioSurface,
   ScenarioValidationError,
 } from "./scenario.ts";
+import { importOrderRule } from "./scenario-import-order.ts";
 import {
   bindPointer,
   isJsonScalar,
@@ -139,7 +140,7 @@ function resolveBindings(
 }
 
 function resolveExpectation(
-  expectation: Exclude<Expectation, ArrayLength>,
+  expectation: Exclude<Expectation, ArrayLength | { readonly derived: string }>,
   observations: ReadonlyMap<string, Json>,
   step: string,
 ): ReturnType<typeof resolveBindings> {
@@ -289,6 +290,23 @@ export async function runScenario<Session>(
       if (input.kind === "binding") return input;
       const expectations: ResolvedExpectation[] = [];
       for (const expectation of step.expect) {
+        if ("derived" in expectation) {
+          const rule = importOrderRule(scenario.id, step, expectation.path);
+          if (!rule)
+            throw new ScenarioValidationError(
+              `Unregistered public order at ${step.id}:${expectation.path}`,
+            );
+          const value = rule.read(observations);
+          if (value === undefined)
+            return {
+              kind: "binding",
+              step: step.id,
+              fromStep: rule.from[0]?.step ?? step.id,
+              path: expectation.path,
+            };
+          expectations.push({ path: expectation.path, value });
+          continue;
+        }
         if ("arrayLength" in expectation) {
           expectations.push(expectation);
           continue;

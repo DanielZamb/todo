@@ -114,7 +114,8 @@ export async function probeControlledAuth({
   await win.click("button", "Dispatch fixture write");
   await census("uploads", 1);
   await peer("select-b");
-  await win.click("button", "Reconnect");
+  await win.click("button", "More actions");
+  await win.click("menuitem", "Reconnect");
   await win.find("heading", "Authorized Home on new port");
   await win.find(
     "StaticText",
@@ -187,7 +188,8 @@ export async function probeControlledAuth({
   await win.key("Enter");
   await win.find("heading", "Authorized Home on new port");
   await peer("drop-directory", replacement);
-  await win.click("button", "Reconnect");
+  await win.click("button", "More actions");
+  await win.click("menuitem", "Reconnect");
   await win.find(
     "StaticText",
     "Could not complete the request. Check the Todo server and try again.",

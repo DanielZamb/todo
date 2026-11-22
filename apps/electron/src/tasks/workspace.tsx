@@ -1,14 +1,22 @@
 import { Button } from "@ui-sdk/react/button";
+import {
+  Menu,
+  MenuContent,
+  MenuSeparator,
+  MenuTrigger,
+} from "@ui-sdk/react/menu";
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { type DesktopBridge, wideWindowWidth } from "../../desktop/bridge.ts";
 import type { DesktopSession } from "../App.tsx";
 import { TaskSearch } from "../search/task-search.tsx";
 import { Icon } from "../shell/icons.tsx";
 import { inputKind, type ShellProfiler } from "../shell/interaction.ts";
+import { type ShellAction, ShellActions } from "../shell/navigation.tsx";
 import { Shell } from "../shell/shell.tsx";
 import { AddTask } from "./add-task.tsx";
 import type { Task } from "./commands.ts";
 import { HistoryEntry, HistoryView } from "./history-view.tsx";
+import { viewDate } from "./list-signals.ts";
 import { useTaskReceipt } from "./receipt.ts";
 import { type EditorDraft, TaskEditor } from "./task-editor.tsx";
 import { TaskList } from "./task-list.tsx";
@@ -19,6 +27,21 @@ type ProfileView = Extract<
   ReturnType<DesktopSession["getView"]>,
   { kind: "profile" }
 >;
+
+const unavailableActions: readonly ShellAction[] = [
+  {
+    id: "edit-tasks",
+    name: "Edit Tasks…",
+    disabled: true,
+    description: "Batch editing is unavailable in Electron.",
+  },
+  {
+    id: "import",
+    name: "Import…",
+    disabled: true,
+    description: "Import is unavailable in Electron.",
+  },
+];
 
 const compactQuery = `(width < ${wideWindowWidth}px)`;
 const compactNow = () => matchMedia(compactQuery).matches;
@@ -48,8 +71,7 @@ function findTaskOpener(surface: HTMLElement | null, opener: TaskOpener) {
   for (const row of surface.querySelectorAll(".task-row")) {
     if (
       !row.getClientRects().length ||
-      row.querySelector(".task-id-copy")?.getAttribute("aria-label") !==
-        `Copy Task id ${opener.id}`
+      row.getAttribute("data-task-id") !== opener.id
     )
       continue;
     const button = row.querySelector<HTMLElement>(".task-open");
@@ -186,9 +208,36 @@ export function TaskWorkspace({
   }
 
   const name = snapshot.catalog.profile.name;
+  const counts = {
+    ...snapshot.catalog.counts,
+    all: snapshot.catalog.views.all.reduce(
+      (total, group) => total + group.task_ids.length,
+      0,
+    ),
+  };
+  const reconnect = (event: Event) =>
+    session.reconnect(keyboard(event, compactNow()));
+  const reconnecting = state.reconnecting || state.signingOut;
+  const reconnectAction: ShellAction = {
+    id: "reconnect",
+    name: "Reconnect",
+    disabled: reconnecting,
+    select: reconnect,
+  };
   const connection = (
     <div className={task ? "task-scope-status" : "access-connection"}>
       {state.reconnecting && <p role="status">Reconnecting…</p>}
+      {!canWrite && !reconnecting && (
+        <div className="shell-offline">
+          <p role="status">Offline (read only)</p>
+          <Button
+            className="shell-control"
+            onClick={(event) => reconnect(event.nativeEvent)}
+          >
+            Reconnect
+          </Button>
+        </div>
+      )}
       {state.signingOut && <p role="status">Signing out…</p>}
       {state.connectionError && <p role="alert">{state.connectionError}</p>}
       {state.signOutError && <p role="alert">{state.signOutError}</p>}
@@ -211,8 +260,8 @@ export function TaskWorkspace({
       ref={addButton}
       className="quick-add-trigger"
       data-variant="solid"
-      aria-label={compact ? "Add task" : undefined}
-      title={compact ? "Add task" : undefined}
+      aria-label={compact ? "Quick add" : undefined}
+      title={compact ? "Quick add" : undefined}
       disabled={!canWrite || pending.has(undefined)}
       onClick={(event) => {
         const observation = taskInteraction(
@@ -226,7 +275,8 @@ export function TaskWorkspace({
         setQuickOpen(true);
       }}
     >
-      {compact ? <Icon name="add" /> : "Add task"}
+      <Icon name="add" />
+      {!compact && "Quick add"}
     </Button>
   );
   const panel = task && (
@@ -249,7 +299,9 @@ export function TaskWorkspace({
           focusOnMount
           setCompact={bridge.setCompact}
           profiler={profiler}
-          counts={snapshot.catalog.counts}
+          counts={counts}
+          projects={snapshot.catalog.projects}
+          compactActions={[...unavailableActions, reconnectAction]}
           profile={{
             id: snapshot.profile_id,
             name,
@@ -274,18 +326,38 @@ export function TaskWorkspace({
           }}
           detail={panel}
           queryViewResult
-          planning={(view, compact, observation) => ({
+          planning={(
+            view,
+            compact,
+            observation,
+            project,
+            setVisibleCount,
+            order,
+          ) => ({
+            eyebrow: viewDate(snapshot.view_clock.day),
             actions: (
               <>
-                <Button
-                  className="shell-control"
-                  disabled={state.reconnecting || state.signingOut}
-                  onClick={(event) =>
-                    session.reconnect(keyboard(event.nativeEvent, compact))
-                  }
-                >
-                  Reconnect
-                </Button>
+                {!compact && (
+                  <Menu>
+                    <MenuTrigger
+                      className="shell-control shell-more-trigger"
+                      aria-label="More actions"
+                      title="More actions"
+                    >
+                      <Icon name="more" />
+                    </MenuTrigger>
+                    <MenuContent
+                      className="shell-menu shell-more-menu"
+                      align="end"
+                      sideOffset={8}
+                      collisionPadding={12}
+                    >
+                      <ShellActions actions={unavailableActions} />
+                      <MenuSeparator />
+                      <ShellActions actions={[reconnectAction]} />
+                    </MenuContent>
+                  </Menu>
+                )}
                 {quickAddButton(compact)}
               </>
             ),
@@ -295,16 +367,22 @@ export function TaskWorkspace({
                 snapshot={snapshot}
                 queryTasks={session.queryTasks}
                 view={view}
+                order={order}
+                project={project}
                 compact={compact}
                 profiler={profiler}
                 viewInteraction={observation}
+                onVisibleCount={setVisibleCount}
                 renderResults={(result) => (
                   <TaskList
                     result={result}
+                    snapshot={snapshot}
                     bridge={bridge}
+                    session={session}
                     profiler={profiler}
                     selected={selected}
                     pending={pending}
+                    canWrite={canWrite && !quickOpen}
                     open={open}
                   />
                 )}

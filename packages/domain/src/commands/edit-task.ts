@@ -1,10 +1,10 @@
 import type { TaskId } from "../entities/ids.ts";
-import type { EditTaskInput, TaskAppend } from "./task-append.ts";
+import type { EditTaskCommand, EditTaskInput } from "./task-append.ts";
 
 export function editTask<Result>(
   id: TaskId,
   { from_version, ...input }: EditTaskInput,
-  append: TaskAppend<Result>,
+  append: (command: EditTaskCommand) => Result,
 ) {
   return append({
     ...input,

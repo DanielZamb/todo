@@ -274,7 +274,6 @@ async function commitTask(
           authority.now(),
           authSpans.collect,
         );
-  const preview = command.kind === "DeleteTask" && command.dry_run === true;
   let written:
     | ({
         readonly kind: "applied";
@@ -290,200 +289,19 @@ async function commitTask(
       const access = authorize(writer);
       if (access.kind !== "allowed") return access;
       const { actor, profile: activeProfile } = access;
-      const currentGeneration = generationOf(writer);
-      const stale = generation !== currentGeneration;
-      const refuse = (
-        reason: TaskRefusalReason,
-        witness?: DependencyError,
-        message?: string,
-        fact?: TaskRefusalFact,
-      ) =>
-        new Refusal(
-          reason,
-          currentGeneration,
-          activeProfile,
-          command,
-          occurredAt,
-          witness,
-          stale,
-          message,
-          fact,
-        );
-
-      const decision = spans.phase<
-        | TaskDecision
-        | DependencyResolution
-        | TransitionDecision
-        | DeleteDecision
-        | {
-            readonly kind: "refused";
-            readonly reason: "stale_generation" | "profile_mismatch";
-          }
-      >(
-        "domain",
-        () => {
-          if (stale)
-            return { kind: "refused", reason: "stale_generation" } as const;
-          const validTime = Schema.is(instantInput)(occurredAt);
-          const dependency =
-            command.kind === "AddDependency" ||
-            command.kind === "RemoveDependency"
-              ? decodeDependency(command)
-              : undefined;
-          if (dependency && (dependency._tag === "None" || !validTime))
-            return { kind: "refused", reason: "validation" } as const;
-          if (activeProfile === null)
-            return { kind: "refused", reason: "profile_mismatch" } as const;
-          if (dependency?._tag === "Some")
-            return spans.phase(
-              "graph",
-              () =>
-                resolveDependency(
-                  writer,
-                  activeProfile,
-                  occurredAt,
-                  dependency.value,
-                ),
-              decisionOutcome,
-            );
-          if (!validTime)
-            return { kind: "refused", reason: "validation" } as const;
-          if (
-            command.kind === "CreateTask" ||
-            command.kind === "EditTask" ||
-            command.kind === "CreateSeries" ||
-            command.kind === "EditSeries" ||
-            command.kind === "SetRecurrence"
-          )
-            return resolveTask(
-              writer,
-              activeProfile,
-              occurredAt,
-              command,
-              spans,
-            );
-          if (
-            command.kind === "TransitionTask" ||
-            command.kind === "SkipOccurrence"
-          )
-            return resolveTransition(
-              writer,
-              activeProfile,
-              occurredAt,
-              command,
-              spans,
-            );
-          if (command.kind === "DeleteTask")
-            return resolveDelete(
-              writer,
-              activeProfile,
-              occurredAt,
-              command,
-              spans,
-            );
-          throw new Error("Dependency command was not decoded");
-        },
-        decisionOutcome,
-      );
-      if (decision.kind === "refused") {
-        const witness = "witness" in decision ? decision.witness : undefined;
-        if (preview) {
-          if (decision.reason === "conflict") {
-            return {
-              kind: "Conflict",
-              seq: null,
-              latest: readVisibleTask(writer, profile, command.id),
-            } as const;
-          }
-          return {
-            kind: "Refused",
-            seq: null,
-            reason: decision.reason,
-            ...(witness ? { dependency_error: witness } : {}),
-          } as const;
-        }
-        throw refuse(
-          decision.reason,
-          witness,
-          "message" in decision ? decision.message : undefined,
-          "received" in decision ? decision.received : undefined,
-        );
-      }
-      if (decision.kind === "Unchanged" || decision.kind === "Preview")
-        return decision;
-
-      const { before, event, task } = decision;
-      const seq = record(writer, actor, {
-        outcome: "committed",
+      return applyTaskCommand(writer, {
+        actor,
+        activeProfile,
         profile,
-        event,
-        fromVersion: before?.version ?? null,
-        toVersion: task.version,
+        generation,
+        occurredAt,
+        command,
+        spans,
+        includePosition:
+          "credential" in authority ||
+          ("includeOperationPosition" in input &&
+            input.includeOperationPosition === true),
       });
-      const applied = spans.phase(
-        "projection",
-        () => {
-          if ("newDefinitions" in decision)
-            projectDefinitions(writer, decision.newDefinitions);
-          if (before) updateTask(writer, before, task);
-          else if (!insertTask(writer, task)) return false;
-          if (event.kind === "TaskCreated" || event.kind === "TaskEdited") {
-            for (const change of seriesChanges(event))
-              if (!projectSeries(writer, profile, change)) return false;
-          }
-          if (
-            event.kind === "TaskCompleted" ||
-            event.kind === "TaskCancelled"
-          ) {
-            for (const {
-              entity_version: _entity,
-              row_version: version,
-              ...next
-            } of event.next_occurrences)
-              if (!insertTask(writer, { ...next, version })) return false;
-          }
-          if (event.kind === "TaskCreated" && event.entity_version === 2) {
-            for (const edge of event.dependencies.added)
-              projectDependency(writer, "added", edge);
-          }
-          if ("dependency" in decision) {
-            const { edge, report } = decision.dependency;
-            projectDependency(writer, report.outcome, edge);
-          }
-          if ("deletion" in decision) {
-            for (const edge of decision.deletion.report.removed_dependencies)
-              projectDependency(writer, "removed", edge);
-            for (const { before, after } of decision.deletion.neighbors)
-              updateTask(writer, before, after);
-          }
-          return true;
-        },
-        (applied) => (applied ? "completed" : "conflicted"),
-      );
-      if (!applied) throw refuse("conflict");
-      const includePosition =
-        "credential" in authority ||
-        ("includeOperationPosition" in input &&
-          input.includeOperationPosition === true);
-      const result = {
-        kind: "applied",
-        seq,
-        task,
-        ...(includePosition
-          ? { position: readPublicPosition(writer, seq) }
-          : {}),
-      } as const;
-      if ("dependency" in decision)
-        return { ...result, ...decision.dependency.report };
-      if ("deletion" in decision)
-        return {
-          ...result,
-          ...decision.deletion.report,
-          dry_run: false as const,
-        };
-      if ("dependency_warnings" in decision)
-        return { ...result, dependency_warnings: decision.dependency_warnings };
-      return result;
     });
   } catch (cause) {
     if (!(cause instanceof Refusal))
@@ -545,4 +363,200 @@ async function commitTask(
   return publication.kind === "publish"
     ? { ...written, kind: "Committed", wake: publication.delivery }
     : publication;
+}
+
+export function applyTaskCommand(
+  writer: WriteLease,
+  {
+    actor,
+    activeProfile,
+    profile,
+    generation,
+    occurredAt,
+    command,
+    spans,
+    includePosition,
+  }: {
+    readonly actor: string;
+    readonly activeProfile: ProfileId | null;
+    readonly profile: ProfileId;
+    readonly generation: number;
+    readonly occurredAt: Instant;
+    readonly command: TaskCommand;
+    readonly spans: ReturnType<typeof appendObservations>;
+    readonly includePosition: boolean;
+  },
+) {
+  const preview = command.kind === "DeleteTask" && command.dry_run === true;
+  const currentGeneration = generationOf(writer);
+  const stale = generation !== currentGeneration;
+  const refuse = (
+    reason: TaskRefusalReason,
+    witness?: DependencyError,
+    message?: string,
+    fact?: TaskRefusalFact,
+  ) =>
+    new Refusal(
+      reason,
+      currentGeneration,
+      activeProfile,
+      command,
+      occurredAt,
+      witness,
+      stale,
+      message,
+      fact,
+    );
+
+  const decision = spans.phase<
+    | TaskDecision
+    | DependencyResolution
+    | TransitionDecision
+    | DeleteDecision
+    | {
+        readonly kind: "refused";
+        readonly reason: "stale_generation" | "profile_mismatch";
+      }
+  >(
+    "domain",
+    () => {
+      if (stale)
+        return { kind: "refused", reason: "stale_generation" } as const;
+      const validTime = Schema.is(instantInput)(occurredAt);
+      const dependency =
+        command.kind === "AddDependency" || command.kind === "RemoveDependency"
+          ? decodeDependency(command)
+          : undefined;
+      if (dependency && (dependency._tag === "None" || !validTime))
+        return { kind: "refused", reason: "validation" } as const;
+      if (activeProfile === null)
+        return { kind: "refused", reason: "profile_mismatch" } as const;
+      if (dependency?._tag === "Some")
+        return spans.phase(
+          "graph",
+          () =>
+            resolveDependency(
+              writer,
+              activeProfile,
+              occurredAt,
+              dependency.value,
+            ),
+          decisionOutcome,
+        );
+      if (!validTime) return { kind: "refused", reason: "validation" } as const;
+      if (
+        command.kind === "CreateTask" ||
+        command.kind === "EditTask" ||
+        command.kind === "CreateSeries" ||
+        command.kind === "EditSeries" ||
+        command.kind === "SetRecurrence"
+      )
+        return resolveTask(writer, activeProfile, occurredAt, command, spans);
+      if (
+        command.kind === "TransitionTask" ||
+        command.kind === "SkipOccurrence"
+      )
+        return resolveTransition(
+          writer,
+          activeProfile,
+          occurredAt,
+          command,
+          spans,
+        );
+      if (command.kind === "DeleteTask")
+        return resolveDelete(writer, activeProfile, occurredAt, command, spans);
+      throw new Error("Dependency command was not decoded");
+    },
+    decisionOutcome,
+  );
+  if (decision.kind === "refused") {
+    const witness = "witness" in decision ? decision.witness : undefined;
+    if (preview) {
+      if (decision.reason === "conflict") {
+        return {
+          kind: "Conflict",
+          seq: null,
+          latest: readVisibleTask(writer, profile, command.id),
+        } as const;
+      }
+      return {
+        kind: "Refused",
+        seq: null,
+        reason: decision.reason,
+        ...(witness ? { dependency_error: witness } : {}),
+      } as const;
+    }
+    throw refuse(
+      decision.reason,
+      witness,
+      "message" in decision ? decision.message : undefined,
+      "received" in decision ? decision.received : undefined,
+    );
+  }
+  if (decision.kind === "Unchanged" || decision.kind === "Preview")
+    return decision;
+
+  const { before, event, task } = decision;
+  const seq = record(writer, actor, {
+    outcome: "committed",
+    profile,
+    event,
+    fromVersion: before?.version ?? null,
+    toVersion: task.version,
+  });
+  const applied = spans.phase(
+    "projection",
+    () => {
+      if ("newDefinitions" in decision)
+        projectDefinitions(writer, decision.newDefinitions);
+      if (before) updateTask(writer, before, task);
+      else if (!insertTask(writer, task)) return false;
+      if (event.kind === "TaskCreated" || event.kind === "TaskEdited") {
+        for (const change of seriesChanges(event))
+          if (!projectSeries(writer, profile, change)) return false;
+      }
+      if (event.kind === "TaskCompleted" || event.kind === "TaskCancelled") {
+        for (const {
+          entity_version: _entity,
+          row_version: version,
+          ...next
+        } of event.next_occurrences)
+          if (!insertTask(writer, { ...next, version })) return false;
+      }
+      if (event.kind === "TaskCreated" && event.entity_version === 2) {
+        for (const edge of event.dependencies.added)
+          projectDependency(writer, "added", edge);
+      }
+      if ("dependency" in decision) {
+        const { edge, report } = decision.dependency;
+        projectDependency(writer, report.outcome, edge);
+      }
+      if ("deletion" in decision) {
+        for (const edge of decision.deletion.report.removed_dependencies)
+          projectDependency(writer, "removed", edge);
+        for (const { before, after } of decision.deletion.neighbors)
+          updateTask(writer, before, after);
+      }
+      return true;
+    },
+    (applied) => (applied ? "completed" : "conflicted"),
+  );
+  if (!applied) throw refuse("conflict");
+  const result = {
+    kind: "applied",
+    seq,
+    task,
+    ...(includePosition ? { position: readPublicPosition(writer, seq) } : {}),
+  } as const;
+  if ("dependency" in decision)
+    return { ...result, ...decision.dependency.report };
+  if ("deletion" in decision)
+    return {
+      ...result,
+      ...decision.deletion.report,
+      dry_run: false as const,
+    };
+  if ("dependency_warnings" in decision)
+    return { ...result, dependency_warnings: decision.dependency_warnings };
+  return result;
 }

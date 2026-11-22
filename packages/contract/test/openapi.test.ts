@@ -61,6 +61,14 @@ const operationInventory = {
     "credentials.revokeToken",
     "204,400,401,403,500",
   ],
+  "POST /profiles/{profile}/batch-edit": [
+    "tasks.batchEdit",
+    "200,400,401,403,404,500",
+  ],
+  "POST /profiles/{profile}/import": [
+    "tasks.importTasks",
+    "200,400,401,403,404,500",
+  ],
   "GET /profiles/{profile}/tasks": [
     "tasks.list",
     "200,400,401,403,404,422,500",
@@ -157,17 +165,32 @@ const operations = Object.entries(document.paths).flatMap(([path, methods]) =>
 
 it("pins the published OpenAPI bytes and contract ID", () => {
   const generated = `${JSON.stringify(OpenApi.fromApi(TodoApi), null, 2)}\n`;
-  expect(Buffer.byteLength(generated)).toBe(1_601_266);
+  expect(Buffer.byteLength(generated)).toBe(1_809_524);
   expect(createHash("sha256").update(generated).digest("hex")).toBe(
-    "785cf3be9033dc0676f9edfcf84269a9e4fdebafebc6678ee32132ec049059e6",
+    "b0e30c002d694fecd4053aa0cbb23e9e75a8b15cc90d11d12732e1e8c853b01f",
   );
   expect(CONTRACT_ID).toBe(
-    "73d02d85996fbc6b5d1c8d1694a5a7895b016caa8843918f1bbeac3c2d8c1187",
+    "6ba259dd4cddcbfda8f486a9483d6cf12ae2e6be44cb84a3b4223d61bfd1bee5",
+  );
+});
+
+function beforeBulkWrites() {
+  const previous = structuredClone(document);
+  Reflect.deleteProperty(previous.paths, "/profiles/{profile}/batch-edit");
+  Reflect.deleteProperty(previous.paths, "/profiles/{profile}/import");
+  return previous;
+}
+
+it("preserves every previous OpenAPI byte after removing the two bulk write paths", () => {
+  const previous = `${JSON.stringify(beforeBulkWrites(), null, 2)}\n`;
+  expect(Buffer.byteLength(previous)).toBe(1_601_266);
+  expect(createHash("sha256").update(previous).digest("hex")).toBe(
+    "785cf3be9033dc0676f9edfcf84269a9e4fdebafebc6678ee32132ec049059e6",
   );
 });
 
 function beforeAttachments() {
-  const previous = structuredClone(document);
+  const previous = beforeBulkWrites();
   for (const path of Object.keys(attachmentPaths))
     Reflect.deleteProperty(previous.paths, path);
   return previous;

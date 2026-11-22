@@ -26,6 +26,32 @@ function TaskId({
   copyText,
   profiler,
 }: Parameters<typeof TaskIdentity>[0]) {
+  const { copy, message, status } = useCopyTaskId({ id, copyText, profiler });
+  return (
+    <span className="task-identity">
+      <code>{id}</code>
+      <Button
+        className="task-id-copy"
+        aria-label={`Copy Task id ${id}`}
+        onClick={(event) => {
+          void copy(event.nativeEvent);
+        }}
+      >
+        <Icon name="copy" />
+        Copy
+      </Button>
+      <span ref={status} role="status">
+        {message}
+      </span>
+    </span>
+  );
+}
+
+export function useCopyTaskId({
+  id,
+  copyText,
+  profiler,
+}: Parameters<typeof TaskIdentity>[0]) {
   const [receipt, setReceipt] = useState<{
     outcome: "completed" | "failed";
     observation?: ShellInteraction;
@@ -54,40 +80,32 @@ function TaskId({
     return () => clearTimeout(timer);
   }, [receipt]);
 
-  return (
-    <span className="task-identity">
-      <code>{id}</code>
-      <Button
-        className="task-id-copy"
-        aria-label={`Copy Task id ${id}`}
-        onClick={async (event) => {
-          pending.current?.observation?.end("superseded");
-          const observation = profiler?.startInteraction(
-            { inventory_id: "I09", subtype: "copyTaskId" },
-            { input_kind: inputKind(event.nativeEvent) },
-          );
-          const request = { observation };
-          pending.current = request;
-          setReceipt(undefined);
-          try {
-            await copyText(id);
-            if (pending.current === request)
-              setReceipt({ outcome: "completed", observation });
-          } catch {
-            if (pending.current === request)
-              setReceipt({ outcome: "failed", observation });
-          }
-        }}
-      >
-        <Icon name="copy" />
-        Copy
-      </Button>
-      <span ref={status} role="status">
-        {receipt &&
-          (receipt.outcome === "completed"
-            ? "Task id copied"
-            : "Could not copy Task id")}
-      </span>
-    </span>
-  );
+  async function copy(event: Event) {
+    pending.current?.observation?.end("superseded");
+    const observation = profiler?.startInteraction(
+      { inventory_id: "I09", subtype: "copyTaskId" },
+      { input_kind: inputKind(event) },
+    );
+    const request = { observation };
+    pending.current = request;
+    setReceipt(undefined);
+    try {
+      await copyText(id);
+      if (pending.current === request)
+        setReceipt({ outcome: "completed", observation });
+    } catch {
+      if (pending.current === request)
+        setReceipt({ outcome: "failed", observation });
+    }
+  }
+
+  return {
+    copy,
+    status,
+    message:
+      receipt &&
+      (receipt.outcome === "completed"
+        ? "Task id copied"
+        : "Could not copy Task id"),
+  };
 }

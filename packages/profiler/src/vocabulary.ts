@@ -131,6 +131,8 @@ export const DiagnosticRouteOperation = Schema.Literals([
   "tasks.uploadAttachment",
   "tasks.attachmentImage",
   "tasks.attachMany",
+  "tasks.batchEdit",
+  "tasks.importTasks",
   "reads.projects",
   "reads.tags",
   "reads.catalog",

@@ -44,6 +44,10 @@ const Expectation = Schema.Union([
   JsonExpectation,
   ByteExpectation,
   ArrayLengthExpectation,
+  Schema.Struct({
+    path: JsonPointer,
+    derived: Schema.Literal("import-public-order"),
+  }),
 ]);
 const LiteralObservation = Schema.Union([
   Schema.Struct({ kind: Schema.Literal("missing") }),

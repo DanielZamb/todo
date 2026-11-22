@@ -9,6 +9,11 @@ import { dependencyOrder } from "./dependency-order.ts";
 import { checkDependencyChange } from "./dependency-policy.ts";
 
 type Adjacency = ReadonlyMap<TaskId, readonly TaskId[]>;
+type GraphFacts = {
+  readonly profile_id: ProfileId;
+  readonly tasks: readonly Task[];
+  readonly edges: readonly DependencyEdge[];
+};
 type DependencyChange =
   | Extract<DependencyDecision, { kind: "refused" }>
   | (Exclude<DependencyDecision, { kind: "refused" }> & {
@@ -56,11 +61,16 @@ export class TaskGraph {
   }
 
   /** Build from committed facts. Hidden Tasks and their incident edges are omitted. */
-  static from(input: {
-    readonly profile_id: ProfileId;
-    readonly tasks: readonly Task[];
-    readonly edges: readonly DependencyEdge[];
-  }): TaskGraph {
+  static from(input: GraphFacts): TaskGraph {
+    const graph = TaskGraph.proposed(input);
+    if (dependencyOrder(graph).length !== graph.#tasks.size) {
+      throw new RangeError("Committed Dependencies contain a cycle");
+    }
+    return graph;
+  }
+
+  /** Index an Import proposal so its cycles can be reported to the caller. */
+  static proposed(input: GraphFacts): TaskGraph {
     const { profile_id } = input;
     const tasks = new Map<TaskId, Task>();
     for (const task of input.tasks) {
@@ -82,16 +92,12 @@ export class TaskGraph {
       addNeighbor(upstream, dependent_id, blocker_id);
       addNeighbor(downstream, blocker_id, dependent_id);
     }
-    const graph = new TaskGraph(
+    return new TaskGraph(
       profile_id,
       tasks,
       sortedNeighbors(upstream),
       sortedNeighbors(downstream),
     );
-    if (dependencyOrder(graph).length !== tasks.size) {
-      throw new RangeError("Committed Dependencies contain a cycle");
-    }
-    return graph;
   }
 
   task(id: TaskId): Task | undefined {

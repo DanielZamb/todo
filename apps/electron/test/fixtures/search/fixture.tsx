@@ -14,6 +14,7 @@ import type { CatalogSearchResult } from "../../../src/search/use-search-results
 import { SignIn } from "../../../src/session/access.tsx";
 import { createDesktopSession } from "../../../src/session/session.ts";
 import type { ShellInteraction } from "../../../src/shell/interaction.ts";
+import type { PlanningOrder } from "../../../src/shell/navigation.tsx";
 
 const events: DiagnosticEvent[] = [];
 const profiler = createClientProfiler({
@@ -66,6 +67,7 @@ function Results({ result }: { result: CatalogSearchResult }) {
 function Fixture() {
   const state = useSyncExternalStore(session.subscribe, session.getView);
   const [view, setView] = useState<"all" | "today">("all");
+  const [order, setOrder] = useState<PlanningOrder>("planning");
   const [interaction, setInteraction] = useState<ShellInteraction>();
   useEffect(() => {
     void session.restore();
@@ -119,6 +121,7 @@ function Fixture() {
             queryTasks={session.queryTasks}
             snapshot={state.snapshot}
             view={view}
+            order={{ value: order, select: setOrder }}
             compact={false}
             profiler={profiler}
             viewInteraction={interaction}

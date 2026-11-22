@@ -1,6 +1,7 @@
 export { createTask } from "./commands/create-task.ts";
 export { deleteTask } from "./commands/delete-task.ts";
 export { editTask } from "./commands/edit-task.ts";
+export { initialTask } from "./commands/initial-task.ts";
 export {
   createSeries,
   editSeries,
@@ -88,6 +89,8 @@ export {
 export { graphReport } from "./graph/report.ts";
 export { checkTaskStatusChange, unresolved } from "./graph/status.ts";
 export { TaskGraph } from "./graph/task-graph.ts";
+export { importChanges } from "./import/changes.ts";
+export { type ImportWitness, planImport } from "./import/plan.ts";
 export { definitionSummaries } from "./queries/definition-counts.ts";
 export { type ExportScope, selectExportTasks } from "./queries/export-tasks.ts";
 export {
@@ -131,6 +134,13 @@ export {
   validAttachmentLocation,
   withAttachmentLabel,
 } from "./task-input/attachment.ts";
+export { BatchEditRequest } from "./task-input/batch-edit.ts";
+export {
+  ImportCancellation,
+  ImportItem,
+  ImportRequest,
+  importHasWork,
+} from "./task-input/import.ts";
 export {
   DescriptionInput,
   ExternalIdInput,

@@ -7,6 +7,7 @@ import {
 } from "./oracle-volatility.ts";
 import type { Scenario, ScenarioBinding } from "./scenario.ts";
 import { ScenarioValidationError } from "./scenario.ts";
+import { importOrderRule } from "./scenario-import-order.ts";
 
 type Witness = NonNullable<Scenario["differences"]>[number];
 export type BindingSource = Pick<ScenarioBinding, "step" | "path">;
@@ -52,7 +53,13 @@ export function oracleRules(scenario: Scenario) {
       sources.add(address(binding.step, binding.path));
     for (const expectation of expect) {
       const { path } = expectation;
-      if ("bytes" in expectation) {
+      if ("derived" in expectation) {
+        const rule = importOrderRule(scenario.id, step, path);
+        if (!rule) invalid(`unregistered public order at ${id}:${path}`);
+        for (const source of rule.from)
+          sources.add(address(source.step, source.path));
+        add(id, path, { kind: "binding", from: rule.from });
+      } else if ("bytes" in expectation) {
         const from = expectation.bytes.filter(
           (part) => typeof part !== "string",
         );
