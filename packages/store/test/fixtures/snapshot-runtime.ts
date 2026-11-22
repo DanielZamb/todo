@@ -663,6 +663,18 @@ async function purgeCost() {
   });
 }
 
+// Measurement, not a rule: what opening an existing Store costs, open to close.
+async function openCost() {
+  const opens = Number(extra[0] ?? 5);
+  const ms: number[] = [];
+  for (let index = 0; index < opens; index++) {
+    const started = performance.now();
+    await using(64 * 1024 * 1024, async () => undefined);
+    ms.push(performance.now() - started);
+  }
+  return { case: "open-cost", opens, ms };
+}
+
 const cases = {
   "wal-order": walOrder,
   "wal-large": walLarge,
@@ -678,6 +690,7 @@ const cases = {
   "open-reads": openReads,
   populate,
   "purge-cost": purgeCost,
+  "open-cost": openCost,
 } as const;
 const run = cases[mode as keyof typeof cases];
 if (!run) throw new Error(`Unknown case ${mode}`);
