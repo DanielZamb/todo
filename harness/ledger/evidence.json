@@ -1488,5 +1488,77 @@
       "scenario": "m1-9-http-task-core",
       "citation": "docs/units/M1-9.md#http-and-stream, stale-edit, completed and history, rejected Task Edit appears in History between committed operations and is skipped by the next stream read"
     }
+  },
+  "cli.audit.refused-read-label": {
+    "candidate": {
+      "scenario": "cli-profile-scope",
+      "citation": "docs/units/P1-886e3d5a.md#oracle-runs, the opposed Oracle of cli-profile-scope on candidate 15 d9a9ef9a and the rewrite compiled at c87cf16a, matched in both runs (142 of 142 steps, 90 witnesses, 0 unwitnessed), results 6a85a028d08897cad7d8220e2224fcececead92f54c1d43d435dd02b9780d392 and 4e212afe3a6af7ccc08064241e49045c16dc4bc1f8f440df61d6b5c086228808. Arms A, B, D01 to D06, H and E: the rejected row's action is `read` on candidate 15 and `authenticate` on the rewrite, witnessed at each location (TEMPORARY, PLATFORM P1 dc37e014)."
+    },
+    "rewrite": {
+      "scenario": "cli-profile-scope",
+      "citation": "docs/units/P1-886e3d5a.md#oracle-runs, the opposed Oracle of cli-profile-scope on candidate 15 d9a9ef9a and the rewrite compiled at c87cf16a, matched in both runs (142 of 142 steps, 90 witnesses, 0 unwitnessed), results 6a85a028d08897cad7d8220e2224fcececead92f54c1d43d435dd02b9780d392 and 4e212afe3a6af7ccc08064241e49045c16dc4bc1f8f440df61d6b5c086228808. Arms A, B, D01 to D06, H and E: the rejected row's action is `read` on candidate 15 and `authenticate` on the rewrite, witnessed at each location (TEMPORARY, PLATFORM P1 dc37e014).",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.audit.destination-label": {
+    "candidate": {
+      "scenario": "cli-profile-scope",
+      "citation": "docs/units/P1-886e3d5a.md#oracle-runs, the opposed Oracle of cli-profile-scope on candidate 15 d9a9ef9a and the rewrite compiled at c87cf16a, matched in both runs (142 of 142 steps, 90 witnesses, 0 unwitnessed), results 6a85a028d08897cad7d8220e2224fcececead92f54c1d43d435dd02b9780d392 and 4e212afe3a6af7ccc08064241e49045c16dc4bc1f8f440df61d6b5c086228808. Arms E and G: a refused destination is filed `authenticate` by candidate 15 and `mutate` by the rewrite, and a reader's destination row is the rewrite's source write_scope row (TEMPORARY, PLATFORM P1 dc37e014)."
+    },
+    "rewrite": {
+      "scenario": "cli-profile-scope",
+      "citation": "docs/units/P1-886e3d5a.md#oracle-runs, the opposed Oracle of cli-profile-scope on candidate 15 d9a9ef9a and the rewrite compiled at c87cf16a, matched in both runs (142 of 142 steps, 90 witnesses, 0 unwitnessed), results 6a85a028d08897cad7d8220e2224fcececead92f54c1d43d435dd02b9780d392 and 4e212afe3a6af7ccc08064241e49045c16dc4bc1f8f440df61d6b5c086228808. Arms E and G: a refused destination is filed `authenticate` by candidate 15 and `mutate` by the rewrite, and a reader's destination row is the rewrite's source write_scope row (TEMPORARY, PLATFORM P1 dc37e014).",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.audit.row-profile-by-name": {
+    "candidate": {
+      "scenario": "cli-profile-scope",
+      "citation": "docs/units/P1-886e3d5a.md#oracle-runs, the opposed Oracle of cli-profile-scope on candidate 15 d9a9ef9a and the rewrite compiled at c87cf16a, matched in both runs (142 of 142 steps, 90 witnesses, 0 unwitnessed), results 6a85a028d08897cad7d8220e2224fcececead92f54c1d43d435dd02b9780d392 and 4e212afe3a6af7ccc08064241e49045c16dc4bc1f8f440df61d6b5c086228808. Arm F: a refusal named by NAME for a Profile made again is filed under the reserved deleted id by the rewrite (TEMPORARY, PLATFORM P1 dc37e014)."
+    },
+    "rewrite": {
+      "scenario": "cli-profile-scope",
+      "citation": "docs/units/P1-886e3d5a.md#oracle-runs, the opposed Oracle of cli-profile-scope on candidate 15 d9a9ef9a and the rewrite compiled at c87cf16a, matched in both runs (142 of 142 steps, 90 witnesses, 0 unwitnessed), results 6a85a028d08897cad7d8220e2224fcececead92f54c1d43d435dd02b9780d392 and 4e212afe3a6af7ccc08064241e49045c16dc4bc1f8f440df61d6b5c086228808. Arm F: a refusal named by NAME for a Profile made again is filed under the reserved deleted id by the rewrite (TEMPORARY, PLATFORM P1 dc37e014).",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.audit.preparatory-read": {
+    "candidate": {
+      "scenario": "cli-profile-scope",
+      "citation": "docs/units/P1-886e3d5a.md#oracle-runs, the opposed Oracle of cli-profile-scope on candidate 15 d9a9ef9a and the rewrite compiled at c87cf16a, matched in both runs (142 of 142 steps, 90 witnesses, 0 unwitnessed), results 6a85a028d08897cad7d8220e2224fcececead92f54c1d43d435dd02b9780d392 and 4e212afe3a6af7ccc08064241e49045c16dc4bc1f8f440df61d6b5c086228808. Arms C and D: a refused edit writes the read's row and then its own mutate row; add --parse, revert and done, edit and rm --force without a Version record the read's action."
+    },
+    "rewrite": {
+      "scenario": "cli-profile-scope",
+      "citation": "docs/units/P1-886e3d5a.md#oracle-runs, the opposed Oracle of cli-profile-scope on candidate 15 d9a9ef9a and the rewrite compiled at c87cf16a, matched in both runs (142 of 142 steps, 90 witnesses, 0 unwitnessed), results 6a85a028d08897cad7d8220e2224fcececead92f54c1d43d435dd02b9780d392 and 4e212afe3a6af7ccc08064241e49045c16dc4bc1f8f440df61d6b5c086228808. Arms C and D: a refused edit writes the read's row and then its own mutate row; add --parse, revert and done, edit and rm --force without a Version record the read's action.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.audit.unscoped-absent-destination": {
+    "candidate": {
+      "scenario": "cli-profile-scope",
+      "citation": "docs/units/P1-886e3d5a.md#oracle-runs, the opposed Oracle of cli-profile-scope on candidate 15 d9a9ef9a and the rewrite compiled at c87cf16a, matched in both runs (142 of 142 steps, 90 witnesses, 0 unwitnessed), results 6a85a028d08897cad7d8220e2224fcececead92f54c1d43d435dd02b9780d392 and 4e212afe3a6af7ccc08064241e49045c16dc4bc1f8f440df61d6b5c086228808. Arm G, ps-g-cli-unscoped-absent: the rewrite records one rejected Task row where candidate 15's CLI checks locally."
+    },
+    "rewrite": {
+      "scenario": "cli-profile-scope",
+      "citation": "docs/units/P1-886e3d5a.md#oracle-runs, the opposed Oracle of cli-profile-scope on candidate 15 d9a9ef9a and the rewrite compiled at c87cf16a, matched in both runs (142 of 142 steps, 90 witnesses, 0 unwitnessed), results 6a85a028d08897cad7d8220e2224fcececead92f54c1d43d435dd02b9780d392 and 4e212afe3a6af7ccc08064241e49045c16dc4bc1f8f440df61d6b5c086228808. Arm G, ps-g-cli-unscoped-absent: the rewrite records one rejected Task row where candidate 15's CLI checks locally.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.error.profile-not-found": {
+    "candidate": {
+      "scenario": "cli-profile-scope",
+      "citation": "docs/units/P1-886e3d5a.md#oracle-runs, the opposed Oracle of cli-profile-scope on candidate 15 d9a9ef9a and the rewrite compiled at c87cf16a, matched in both runs (142 of 142 steps, 90 witnesses, 0 unwitnessed), results 6a85a028d08897cad7d8220e2224fcececead92f54c1d43d435dd02b9780d392 and 4e212afe3a6af7ccc08064241e49045c16dc4bc1f8f440df61d6b5c086228808. Arms A to G in JSON, ps-h-show-md in Markdown, ps-h-show-table in a table, and arm D for every Profile-scoped command: the same text and exit code 3 on both builds."
+    },
+    "rewrite": {
+      "scenario": "cli-profile-scope",
+      "citation": "docs/units/P1-886e3d5a.md#oracle-runs, the opposed Oracle of cli-profile-scope on candidate 15 d9a9ef9a and the rewrite compiled at c87cf16a, matched in both runs (142 of 142 steps, 90 witnesses, 0 unwitnessed), results 6a85a028d08897cad7d8220e2224fcececead92f54c1d43d435dd02b9780d392 and 4e212afe3a6af7ccc08064241e49045c16dc4bc1f8f440df61d6b5c086228808. Arms A to G in JSON, ps-h-show-md in Markdown, ps-h-show-table in a table, and arm D for every Profile-scoped command: the same text and exit code 3 on both builds.",
+      "kind": "differential",
+      "result": "green"
+    }
   }
 }
