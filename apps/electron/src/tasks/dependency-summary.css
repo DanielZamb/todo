@@ -1,0 +1,136 @@
+/* Candidate 16's Dependencies tab (shell.css:1271-1342): the direct Dependencies of one Task. */
+.dependency-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.dependency-state {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--radius-xl);
+  background: var(--tint-primary);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.dependency-state[data-state="blocked"] {
+  background: var(--tint-warning);
+  color: color-mix(in oklch, var(--warning) 70%, var(--foreground));
+}
+
+.dependency-list h4 {
+  display: flex;
+  align-items: center;
+  gap: var(--near);
+  margin: 0 0 6px;
+  color: var(--muted-foreground);
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.dependency-list h4 span {
+  color: var(--foreground);
+}
+
+.dependency-list p {
+  margin: 0;
+}
+
+.dependency-list ul {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The row is the main list's: its id and Copy show on hover and on keyboard focus, and the menu holds Copy too. */
+.dependency-row {
+  position: relative;
+}
+
+.dependency-link[data-slot] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "title chevron"
+    "meta chevron";
+  align-items: center;
+  column-gap: var(--near);
+  width: 100%;
+  min-height: 44px;
+  height: auto;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: var(--radius-xl);
+  background: var(--surface-sunk);
+  color: inherit;
+  text-align: start;
+}
+
+.dependency-link[data-slot]:hover:not(:disabled) {
+  background: var(--muted);
+}
+
+.dependency-title {
+  grid-area: title;
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dependency-meta {
+  grid-area: meta;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.dependency-chevron {
+  grid-area: chevron;
+  display: flex;
+  color: var(--muted-foreground);
+}
+
+.dependency-row:is(:hover, :focus-within) .task-row-actions {
+  opacity: 1;
+}
+
+.dependency-row:is(:hover, :focus-within) .dependency-chevron {
+  opacity: 0;
+}
+
+.dependency-row[data-state="blocked"] .dependency-link {
+  outline: 1.5px dashed
+    color-mix(in oklch, var(--muted-foreground) 55%, transparent);
+  outline-offset: -2px;
+}
+
+.dependency-row:is([data-state="done"], [data-state="cancelled"])
+  .dependency-title {
+  color: var(--muted-foreground);
+  text-decoration: line-through;
+}
+
+.dependency-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--near);
+}
+
+.dependency-actions [aria-disabled="true"] {
+  opacity: 0.55;
+}
+
+.dependency-actions small {
+  flex-basis: 100%;
+  color: var(--muted-foreground);
+  font-size: 12px;
+}

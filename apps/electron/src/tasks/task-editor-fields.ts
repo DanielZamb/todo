@@ -46,6 +46,10 @@ const options = {
     icon: "attachment",
     keys: ["attachments"],
   },
+  // Sections of the detail panel that are no descriptor of the Task: Wide draws them as tabs, Compact as drill rows
+  // (Dependencies as a view of the editor, History as the full History view).
+  dependencies: { label: "Dependencies", icon: "network", keys: [] },
+  history: { label: "History", icon: "history", keys: [] },
 } as const satisfies Record<
   CompactField,
   { label: string; icon: IconName; keys: readonly string[] }
@@ -78,12 +82,44 @@ export const compactFieldOf = new Map<string, CompactField>(
   ),
 );
 
+// The sections that are not a field of the Task. The editor never writes them, and History opens its own view.
+export const sectionFields: ReadonlySet<CompactField> = new Set([
+  "dependencies",
+  "history",
+]);
+
+// The drilled view that is a section, not a field: Compact gives it candidate 16's header (the Task's title as the way
+// back, the section's name, the menu) instead of the field chips.
+export const drilledSection = (compact: boolean, field: CompactField | null) =>
+  compact && field !== null && sectionFields.has(field) ? field : null;
+
+// What that header says: the way back is named for the Task (its title is drawn beside the arrow) and the section is
+// named on the right.
+export function sectionHeading(
+  compact: boolean,
+  field: CompactField | null,
+  title: string,
+) {
+  const section = drilledSection(compact, field);
+  if (section === null) return null;
+  return {
+    section,
+    backLabel: "Back to Task",
+    backTitle: title,
+    name: compactOptions.find(({ key }) => key === section)?.label ?? section,
+  };
+}
+
+// History is not a view of the editor: its row opens the full History view, and Back returns to the row.
+export const opensHistoryView = (field: CompactField) => field === "history";
+
 export function compactSummary(
   field: CompactField,
   task: Task,
   values: TaskDraft,
   catalog: Catalog,
   time: Parameters<typeof timeLabel>[1] = {},
+  relations = 0,
 ): string {
   switch (field) {
     case "title":
@@ -123,5 +159,9 @@ export function compactSummary(
       return task.attachments?.length
         ? `${task.attachments.length} attached`
         : "None";
+    case "dependencies":
+      return relations > 0 ? String(relations) : "None";
+    case "history":
+      return "";
   }
 }

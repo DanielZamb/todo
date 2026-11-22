@@ -93,8 +93,10 @@ export function launchServer(
       const deadline = setTimeout(() => child.kill("SIGKILL"), 5000);
       try {
         const end = await result;
-        assert.equal(end.code, 0);
+        // The signal first: an exit by signal has a null code, and `null !== 0`
+        // would not say which signal ended the server.
         assert.equal(end.signal, null);
+        assert.equal(end.code, 0);
         return end;
       } finally {
         clearTimeout(deadline);

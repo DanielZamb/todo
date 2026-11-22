@@ -31,24 +31,30 @@ function controlMetrics(contrast: ReturnType<typeof createContrast>) {
       button.getAttribute("aria-label") ?? button.textContent?.trim();
     if (
       !name ||
-      !["Quick add", "Task actions", "Open History", "History"].includes(
-        name,
-      ) ||
+      !["Quick add", "Task actions", "History"].includes(name) ||
       !button.getClientRects().length ||
       button.closest("[hidden], [inert]")
     )
       return [];
     const css = getComputedStyle(button);
-    let parent: Element | null = button;
-    let fill = css.backgroundColor;
-    while (parent && fill === "rgba(0, 0, 0, 0)") {
-      parent = parent.parentElement;
-      if (parent) fill = getComputedStyle(parent).backgroundColor;
+    // The fill the text sits on: every layer from the page down to the control painted over the one above, because a
+    // control can carry a translucent tint (the Compact History row's well) that contrast cannot be computed from alone.
+    const layers: string[] = [];
+    for (let node: Element | null = button; node; node = node.parentElement)
+      layers.unshift(getComputedStyle(node).backgroundColor);
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 1;
+    const paint = canvas.getContext("2d", { willReadFrequently: true });
+    if (!paint) throw new Error("Missing color conversion.");
+    paint.fillStyle = "rgb(255, 255, 255)";
+    paint.fillRect(0, 0, 1, 1);
+    for (const layer of layers) {
+      paint.fillStyle = layer;
+      paint.fillRect(0, 0, 1, 1);
     }
+    const [red, green, blue] = paint.getImageData(0, 0, 1, 1).data;
+    const fill = `rgb(${red}, ${green}, ${blue})`;
     const disabled = button.matches(":disabled,[aria-disabled=true]");
-    const range = document.createRange();
-    range.selectNodeContents(button);
-    const form = document.querySelector(".task-editor form");
     return [
       {
         name,
@@ -56,11 +62,6 @@ function controlMetrics(contrast: ReturnType<typeof createContrast>) {
         opacity: css.opacity,
         textContrast: contrast(css.color, fill),
         height: button.getBoundingClientRect().height,
-        textOffset:
-          name === "Open History" && form
-            ? range.getBoundingClientRect().left -
-              form.getBoundingClientRect().left
-            : null,
         focusVisible: button.matches(":focus-visible"),
         outline: css.outlineWidth,
       },
@@ -182,12 +183,6 @@ export async function probeTaskDetailsStock({
         );
       }
       assert.ok(Number(control.height) >= 32, `${stage} ${name} target height`);
-      if (name === "Open History")
-        assert.equal(
-          control.textOffset,
-          0,
-          "Open History text aligns with the form",
-        );
     }
     report({ kind: "m47-control-state", stage, actual });
   }
@@ -212,25 +207,51 @@ export async function probeTaskDetailsStock({
       `Expected ${name} absent`,
     );
   }
-  const detailText = JSON.stringify([
-    ["Due", "November 25, 2026"],
-    ["Scheduled", "November 24, 2026 at 9:00 AM · America/Bogota"],
-    ["Recurrence", "—"],
-    ["Priority", "P1"],
-    ["Project", "Launch"],
-    ["Tags", "ops"],
-    ["External id", ""],
-    ["Energy", "2"],
-    ["Estimate", "45 min"],
-    ["Attachments", "Release notes"],
-  ]);
-  async function details(stage: string) {
+  // The Details rows of the Task. Closing the editor parks its draft (it never drops one), so once the probe has set the
+  // Priority to P2 in the Compact draft the Task opens with that value on show, the saved Version still 1.
+  const detailText = (priority: "P1" | "P2") =>
+    JSON.stringify([
+      ["Due", "November 25"],
+      ["Scheduled", "November 24 at 9:00 AM"],
+      ["Recurrence", "OnceCreate Series…"],
+      ["Priority", priority],
+      ["Project", "Launch"],
+      ["Tags", "ops"],
+      ["External id", ""],
+      ["Energy", "2"],
+      ["Estimate", "45 min"],
+    ]);
+  async function details(stage: string, priority: "P1" | "P2" = "P1") {
     const rows =
       await win.evaluate(`Array.from(document.querySelectorAll(".task-details section > dl > div")).map(row => [
       row.querySelector("dt")?.textContent,
       row.querySelector('dd [role="radio"][aria-checked="true"]')?.textContent ?? row.querySelector("dd")?.textContent,
     ])`);
-    assert.deepEqual(rows, JSON.parse(detailText), stage);
+    const compact = stage.startsWith("Compact");
+    // Wide draws Attachments as the first tab of the detail panel, not as a group of the Details; Compact keeps them as the
+    // last Details row, drilled into (round 4).
+    assert.deepEqual(
+      rows,
+      compact
+        ? [
+            ...JSON.parse(detailText(priority)),
+            ["Attachments", "Release notes"],
+          ]
+        : JSON.parse(detailText(priority)),
+      stage,
+    );
+    assert.equal(
+      await win.evaluate(
+        compact
+          ? `[document.querySelector('.task-details [data-group="Attachments"]') !== null,
+            document.querySelector(".task-detail-tabs") === null].join()`
+          : `[document.querySelector('.task-details [data-group="Attachments"]') === null,
+            document.querySelector('.task-detail-tabs [role="tab"][aria-selected="true"]')?.textContent.replace(/\\d+$/, ""),
+            document.querySelector(".task-detail-tabs .task-detail-attachments")?.textContent.includes("Release notes")].join()`,
+      ),
+      compact ? "true,true" : "true,Attachments,true",
+      `${stage} Attachments are ${compact ? "a Details group" : "the first tab"}`,
+    );
     assert.equal(
       await win.evaluate(
         `document.querySelector(".task-editor")?.textContent.includes("Profile · Team 2")`,
@@ -257,7 +278,6 @@ export async function probeTaskDetailsStock({
       [
         "Back to tasks",
         "Task actions",
-        stage.startsWith("Compact") ? "History" : "Open History",
         ...(stage.startsWith("Compact")
           ? []
           : ["Reveal External id", "Reveal Release notes"]),
@@ -269,11 +289,15 @@ export async function probeTaskDetailsStock({
   await controls("Wide selected", {
     "Quick add": false,
     "Task actions": false,
-    "Open History": false,
   });
   await details("Wide, at rest");
   const wideDraft = "Keep my wide draft";
   const historyTask = { id: task.id, title };
+  // The Task's own creation says what it set (fix round 1, R1): the History entry's lines are read from the entry.
+  const createdContent = [
+    ["8", "Title", title],
+    ["8", "Priority", "P1"],
+  ] as const;
   await win.fill("Title", wideDraft);
   await win.fill("Search tasks", "notes");
   await win.find("button", `Open ${title}`);
@@ -289,6 +313,8 @@ export async function probeTaskDetailsStock({
       ["Rejected", "0"],
       ["Version", "1"],
     ],
+    created: String(task.created_at),
+    content: createdContent,
     report,
   });
   assert.equal(
@@ -302,7 +328,6 @@ export async function probeTaskDetailsStock({
   await controls("Wide dirty", {
     "Quick add": false,
     "Task actions": false,
-    "Open History": false,
   });
   await win.click("button", "Quick add");
   await win.find("dialog", "Add task");
@@ -457,6 +482,7 @@ export async function probeTaskDetailsStock({
     draft: wideDraft,
     rows: [["8", "Created", null]],
     stats: [],
+    content: createdContent,
     report,
   });
   assert.equal(await fieldValue("description"), "Keep my description draft");
@@ -472,6 +498,8 @@ export async function probeTaskDetailsStock({
     1,
   );
 
+  // A drilled field is shown alone, without the Task id record: All fields returns to the overview, where the record ends.
+  await win.click("button", "All fields");
   await win.click("button", copy);
   await win.find("StaticText", "Task id copied");
   assert.equal(
@@ -536,6 +564,8 @@ export async function probeTaskDetailsStock({
       ["4", "Created", null],
     ],
     stats: [],
+    content: [["13", "Description", '"Accepted for the other Task"']],
+    reverts: ["13"],
     report,
   });
   await win.click("button", "History");
@@ -574,7 +604,7 @@ export async function probeTaskDetailsStock({
   await win.capture(home, "m47-r2-wide-edit");
 
   async function captures(offset: 0 | 2, stage: string) {
-    await details(`${stage}, at rest`);
+    await details(`${stage}, at rest`, "P2");
     const before = object(await win.evaluate(`(${panelGeometry})()`));
     await win.evaluate(
       'document.querySelector(".task-details").scrollIntoView({block:"start"}); true',
@@ -622,16 +652,21 @@ export async function probeTaskDetailsStock({
     await expectControlRadius(
       win,
       `${stage}, revealed`,
-      ["Reveal External id", "Reveal Release notes"],
+      // Compact drills into Attachments alone, where the External id's switch is not drawn.
+      stage === "Compact"
+        ? ["Reveal Release notes"]
+        : ["Reveal External id", "Reveal Release notes"],
       report,
       "Reveal Release notes",
     );
     const revealed = object(await win.evaluate(`(${revealColumns})()`));
-    assert.deepEqual(
-      [revealed.externalValue, revealed.attachmentValue],
-      [columns.priority, columns.priority],
-      "Revealed values share the value column",
-    );
+    // Compact drills into one field at a time (the other rows are not drawn), so a shared value column is a Wide check.
+    if (offset === 0)
+      assert.deepEqual(
+        [revealed.externalValue, revealed.attachmentValue],
+        [columns.priority, columns.priority],
+        "Revealed values share the value column",
+      );
     report({ kind: "m47-round2-revealed", stage, revealed });
     await win.capture(home, taskDetailsCaptures[offset === 0 ? 1 : 3]);
   }

@@ -16,6 +16,15 @@ function failed(error: unknown, code: number) {
 }
 
 if (!runRecorderWorker()) {
+  // The CLI starts the server detached and destroys its end of stderr once the
+  // server is up, so a later stderr write fails with EPIPE. Bun raises that as an
+  // unhandled `error` event on process.stderr; the process exits 1 at its next
+  // exit, and may stop at once. stderr is a diagnostic channel: whatever fails on
+  // it (EPIPE, EBADF, ENOSPC), losing a line must never stop a serving server or
+  // change its exit code, so every stderr error is ignored. Nothing is logged:
+  // stderr is the only place to log. This is the server's thread only: the
+  // recorder's worker re-enters this file, writes no stderr and is left untouched.
+  process.stderr.on("error", () => undefined);
   const engine = Effect.runSyncExit(
     Effect.try({
       try: initializeEngine,

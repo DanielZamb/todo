@@ -18,20 +18,27 @@ import { initializeRecording } from "./recording.ts";
 const walByteLimit = 64 * 1024 * 1024;
 const nativeBodyBackstop = 29 * 1024 * 1024;
 
-function waitForStop() {
-  return Effect.callback<void>((resume) => {
-    function removeListeners() {
-      process.off("SIGTERM", stop);
-      process.off("SIGINT", stop);
-    }
-    function stop() {
-      removeListeners();
-      resume(Effect.void);
-    }
-    process.once("SIGTERM", stop);
-    process.once("SIGINT", stop);
-    return Effect.sync(removeListeners);
-  });
+/**
+ * Listens for SIGTERM and SIGINT from the moment it is called and remembers the
+ * first one. It is called before the endpoint is published and the ready line is
+ * written: a client sends SIGTERM as soon as it has read either, and with no
+ * listener yet the default action ends the process by the signal (exit code null)
+ * instead of stopping it cleanly. The first signal removes both listeners, so a
+ * second one during a slow shutdown ends the process at once.
+ */
+function listenForStop() {
+  const requested = Promise.withResolvers<void>();
+  function release() {
+    process.off("SIGTERM", stop);
+    process.off("SIGINT", stop);
+  }
+  function stop() {
+    release();
+    requested.resolve();
+  }
+  process.once("SIGTERM", stop);
+  process.once("SIGINT", stop);
+  return { requested: requested.promise, release };
 }
 
 export function serveTodo(
@@ -149,6 +156,12 @@ export function serveTodo(
         return yield* Effect.fail(
           new Error("HTTP did not bind a loopback port"),
         );
+      // Before anything announces readiness (the endpoint, then the ready line),
+      // never after it: see listenForStop.
+      const stop = yield* Effect.acquireRelease(
+        Effect.sync(listenForStop),
+        ({ release }) => Effect.sync(release),
+      );
       endpoint.resolve({
         kind: "endpoint",
         port,
@@ -172,7 +185,7 @@ export function serveTodo(
             process.stderr.write("todo-server: recording unavailable\n");
         });
       }
-      yield* waitForStop();
+      yield* Effect.promise(() => stop.requested);
     }),
   );
 }
