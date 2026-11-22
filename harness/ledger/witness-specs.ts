@@ -1,5 +1,6 @@
 import { isDeepStrictEqual } from "node:util";
 import { Schema } from "effect";
+import { attachmentOperations } from "../src/oracle-attachments.ts";
 import {
   bindsSelector,
   isResponseStep,
@@ -142,6 +143,19 @@ const taskVersionCli = (
   );
 
 const specs: ReadonlyMap<string, WitnessSpec> = new Map<string, WitnessSpec>([
+  ...attachmentOperations.flatMap(([operation, suffix]) => {
+    const route = [...taskDetail, "attachments", ...suffix];
+    return [
+      [
+        `http.task-version.tasks-${operation}.200.body`,
+        taskVersionHttp("POST", route, 200),
+      ],
+      [
+        `http.task-version.tasks-${operation}.409.latest`,
+        taskVersionHttp("POST", route, 409, "/body/latest"),
+      ],
+    ] satisfies [string, WitnessSpec][];
+  }),
   ...occurrenceVersions.map(([operation, row, root]): [string, WitnessSpec] => [
     row,
     taskVersionSpec(

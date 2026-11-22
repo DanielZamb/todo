@@ -4,6 +4,11 @@ import {
   taskVersionSource,
   witnessSpecProblem,
 } from "../ledger/witness-specs.ts";
+import {
+  attachmentOperations,
+  attachmentScenario,
+  attachmentVersionInput,
+} from "./oracle-attachments.ts";
 import { matchesHttpOperation } from "./oracle-operation.ts";
 import {
   isOccurrenceStep,
@@ -25,7 +30,19 @@ function acceptsVersionInput(
   source: ScenarioStep,
   target: ScenarioStep,
   row: string,
+  inputPath: string,
 ) {
+  if (scenario === attachmentScenario)
+    return attachmentVersionInput(source, target, row, inputPath);
+  if (
+    inputPath !== "/json/from_version" ||
+    attachmentOperations.some(
+      ([operation]) =>
+        row === `http.task-version.tasks-${operation}.200.body` ||
+        row === `http.task-version.tasks-${operation}.409.latest`,
+    )
+  )
+    return false;
   const operation = occurrenceVersions.find(([, id]) => id === row)?.[0];
   if (scenario !== occurrenceScenario)
     return (
@@ -112,8 +129,13 @@ export function taskBindings(scenario: Scenario, role: BuildRole | undefined) {
         !source ||
         !spec ||
         binding.path !== spec.rowVersion ||
-        binding.inputPath !== "/json/from_version" ||
-        !acceptsVersionInput(scenario.id, source, step, binding.versionRow)
+        !acceptsVersionInput(
+          scenario.id,
+          source,
+          step,
+          binding.versionRow,
+          binding.inputPath,
+        )
       )
         invalid(
           step.id,
