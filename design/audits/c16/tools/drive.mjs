@@ -127,23 +127,38 @@ async function stableHit(selector) {
   throw new Error("Named Task button has no stable unobstructed hit point");
 }
 
-// Round 4, RW-4 (L3 12:25, option A), rewrite only, Wide Light: a Dependencies neighbour row draws its Task id with Copy on
-// hover, on keyboard focus and in the row's menu, and never at rest. The Blocks list of the History Task, scrolled into view:
-// at rest, the pointer over its first row, keyboard focus on that row's menu button with the menu open.
+// Round 4, RW-4 (L3 12:25, option A), rewrite only, Wide Light: a Dependencies neighbour row draws its Task id with Copy on hover,
+// on keyboard focus and in the row's menu, and never at rest (the main list row's own rule: the actions show with the row, and the id
+// shows beside the Copy button while it is hovered or holds focus). The Blocks list of the History Task, scrolled into view: at rest,
+// the pointer on the first row's Copy button, keyboard focus on that button, keyboard focus on the row's menu button with the menu open.
 async function captureNeighbourRows() {
   const row = '.dependency-list[aria-label="Blocks"] .dependency-row';
+  const copy = `${row} .task-row-id-copy`;
+  const trigger = `${row} .task-row-actions button[aria-label^="Task actions for"]`;
+  // The row's actions' opacity and whether the id is drawn.
+  const drawn = () => evaluate(`(() => {
+    const row = document.querySelector(${JSON.stringify(row)});
+    return [getComputedStyle(row.querySelector(".task-row-actions")).opacity,
+      getComputedStyle(row.querySelector(".task-row-identity code")).visibility];
+  })()`);
   await scrollIntoView(row, "Blocks neighbour row");
+  await pause(150);
   await shot("dependencies", "rows-rest");
+  assert.deepEqual(await drawn(), ["0", "hidden"], "RW-4: a neighbour row draws no id and no actions at rest");
   const centre = await evaluate(`(() => {
-    const { left, top, width, height } = document.querySelector(${JSON.stringify(row)}).getBoundingClientRect();
+    const { left, top, width, height } = document.querySelector(${JSON.stringify(copy)}).getBoundingClientRect();
     return { x: left + width / 2, y: top + height / 2 };
   })()`);
   await page.command("Input.dispatchMouseEvent", { type: "mouseMoved", ...centre }, signal);
   await pause(150);
   await shot("dependencies", "rows-hover");
+  assert.deepEqual(await drawn(), ["1", "visible"], "RW-4: a neighbour row draws its id with Copy under the pointer");
   await page.command("Input.dispatchMouseEvent", { type: "mouseMoved", x: 2, y: 2 }, signal);
   await key("Shift", "ShiftLeft", 16);
-  const trigger = `${row} .task-row-actions button[aria-label^="Task actions for"]`;
+  await evaluate(`document.querySelector(${JSON.stringify(copy)}).focus()`);
+  await pause(150);
+  await shot("dependencies", "rows-focus");
+  assert.deepEqual(await drawn(), ["1", "visible"], "RW-4: a neighbour row draws its id with Copy on keyboard focus");
   await evaluate(`document.querySelector(${JSON.stringify(trigger)}).focus()`);
   await key("ArrowDown", "ArrowDown", 40);
   if (!(await find("menuitem", /^Copy Task id/, false))) await selectorClick(trigger, "neighbour row menu");
