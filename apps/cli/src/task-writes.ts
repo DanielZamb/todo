@@ -370,23 +370,28 @@ function remove(host: CommandHost) {
         if (input.force) {
           const text = yield* Effect.tryPromise({
             try: () =>
-              scopedTask(host, cfg, async ({ scope }) => {
-                const from_version = Version.make(
-                  await purgeVersion(host, scope, task, input.expected),
-                );
-                const report = await scope.request(
-                  (api, profile) =>
-                    api.tasks.purge({
-                      params: { profile, task },
-                      payload: {
-                        from_version,
-                        ...(input.dryRun && { dry_run: true as const }),
-                      },
-                    }),
-                  host.trace.request(),
-                );
-                return renderPurge(report, cfg.format);
-              }),
+              scopedTask(
+                host,
+                cfg,
+                async ({ scope }) => {
+                  const from_version = Version.make(
+                    await purgeVersion(host, scope, task, input.expected),
+                  );
+                  const report = await scope.request(
+                    (api, profile) =>
+                      api.tasks.purge({
+                        params: { profile, task },
+                        payload: {
+                          from_version,
+                          ...(input.dryRun && { dry_run: true as const }),
+                        },
+                      }),
+                    host.trace.request(),
+                  );
+                  return renderPurge(report, cfg.format);
+                },
+                "sparse",
+              ),
             catch: asCliFailure,
           });
           return yield* host.write(text);

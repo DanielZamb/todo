@@ -81,5 +81,6 @@ export async function purgeVersion(
     `--expected-version is required; pass --expected-version ${current.version}`,
     current.latest,
     await taskCut(host, scope),
+    "sparse",
   );
 }

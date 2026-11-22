@@ -160,6 +160,7 @@ export const m63CliPlans: readonly M63CliPlan[] = [
     "--expected-version",
     "1",
   ]),
+  cli("create-v2m", ["add", "m63-v2-move"]),
   cli("edit-v2m", [
     "edit",
     null,
@@ -169,6 +170,7 @@ export const m63CliPlans: readonly M63CliPlan[] = [
     "1",
   ]),
   cli("move-v2", ["move", null, "--to", "m63-b", "--expected-version", "2"]),
+  cli("create-v2c", ["add", "m63-v2-copy"]),
   cli("edit-v2c", [
     "edit",
     null,
@@ -178,6 +180,7 @@ export const m63CliPlans: readonly M63CliPlan[] = [
     "1",
   ]),
   cli("copy-v2", ["copy", null, "--to", "m63-b", "--expected-version", "2"]),
+  cli("create-v2r", ["add", "m63-v2-revert"]),
   cli("edit-v2r", [
     "edit",
     null,
@@ -234,6 +237,25 @@ export const m63CliPlans: readonly M63CliPlan[] = [
   }),
   cli("copy-series", ["copy", null, "--to", "m63-b"]),
   cli("move-series", ["move", null, "--to", "m63-b"]),
+  cli("add-cli", ["add", "m63-cli-made"]),
+  cli("move-stale-cli", [
+    "move",
+    null,
+    "--to",
+    "m63-b",
+    "--expected-version",
+    "99",
+  ]),
+  cli("copy-stale-cli", [
+    "copy",
+    null,
+    "--to",
+    "m63-b",
+    "--expected-version",
+    "99",
+  ]),
+  cli("revert-stale-cli", ["revert", null, "--expected-version", "99"]),
+  cli("force-cli-live", ["rm", null, "--force", "--expected-version", "1"]),
   cli("move-read-only", ["move", null, "--to", "m63-b"], {
     cred: "m63-reader",
   }),
@@ -353,27 +375,6 @@ export const m63CliHttpPlans: readonly M63Plan[] = [
     "owner",
   ),
   plan(
-    "create-v2m",
-    "request",
-    "POST",
-    ["profiles", "m63-a", "tasks"],
-    "owner",
-  ),
-  plan(
-    "create-v2c",
-    "request",
-    "POST",
-    ["profiles", "m63-a", "tasks"],
-    "owner",
-  ),
-  plan(
-    "create-v2r",
-    "request",
-    "POST",
-    ["profiles", "m63-a", "tasks"],
-    "owner",
-  ),
-  plan(
     "history-v2r",
     "request",
     "GET",
@@ -485,6 +486,13 @@ export const m63CliHttpPlans: readonly M63Plan[] = [
     "request",
     "POST",
     ["profiles", "m63-a", "series"],
+    "owner",
+  ),
+  plan(
+    "history-cli",
+    "request",
+    "GET",
+    ["profiles", "m63-a", "tasks", null, "history"],
     "owner",
   ),
   plan(

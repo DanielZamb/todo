@@ -148,3 +148,34 @@ it("maps a live Task's Purge refusal to exit 2 update_failed with the Task's cur
   expect(plain).toMatchObject({ exitCode: 2, code: "update_failed" });
   expect((plain as CliFailure).details).toBeUndefined();
 });
+
+it("lists a Purge refusal's Task without an empty attachments list, and an Edit's with one", async () => {
+  const live = Schema.encodeSync(Task)(
+    task("t", undefined, { version: 4 as never }),
+  );
+  const refusals = [
+    new HttpRefusal(422, {
+      _tag: "InvalidTask",
+      exit_code: 2,
+      exit_meaning: "validation or usage",
+      message: "validation",
+      latest: live,
+    }),
+    new HttpRefusal(409, {
+      _tag: "Conflict",
+      exit_code: 4,
+      exit_meaning: "Conflict",
+      latest: live,
+    }),
+  ];
+  const latestKeys = (failure: unknown) =>
+    Object.keys((failure as { details: { latest: object } }).details.latest);
+  for (const refusal of refusals) {
+    expect(latestKeys(await taskFailure(host, cfg, scope, refusal))).toContain(
+      "attachments",
+    );
+    expect(
+      latestKeys(await taskFailure(host, cfg, scope, refusal, "sparse")),
+    ).not.toContain("attachments");
+  }
+});

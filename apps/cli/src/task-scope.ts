@@ -150,6 +150,7 @@ export async function taskFailure(
   cfg: TaskSettings,
   scope: ProfileScope,
   error: unknown,
+  attachmentMode?: Parameters<typeof taskView>[2],
 ) {
   if (error instanceof HttpRefusal) {
     const conflict = Schema.decodeUnknownOption(TaskConflict)(error.body);
@@ -161,6 +162,7 @@ export async function taskFailure(
         describeTaskConflict(conflict.value).message,
         latest,
         await writeReceiptCut(host, scope),
+        attachmentMode,
       );
     }
     if (error.status === 409)
@@ -177,6 +179,7 @@ export async function taskFailure(
         live.value.message,
         live.value.latest,
         await writeReceiptCut(host, scope),
+        attachmentMode,
       );
     const missing = Schema.decodeUnknownOption(NotFound)(error.body);
     if (Option.isSome(missing)) {
@@ -207,12 +210,14 @@ export async function scopedTask<A>(
   host: CommandHost,
   cfg: TaskSettings,
   run: (bound: Awaited<ReturnType<typeof taskScope>>) => Promise<A>,
+  /** How a refusal that carries a Task lists its attachments (`sparse` for Purge). */
+  attachmentMode?: Parameters<typeof taskView>[2],
 ) {
   const bound = await taskScope(host, cfg);
   try {
     return await run(bound);
   } catch (error) {
-    throw await taskFailure(host, cfg, bound.scope, error);
+    throw await taskFailure(host, cfg, bound.scope, error, attachmentMode);
   } finally {
     bound.client.signOut();
   }
