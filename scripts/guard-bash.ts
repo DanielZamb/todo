@@ -15,11 +15,26 @@
 // This is a backstop, not the rule. The deletion rule still binds where the
 // guard cannot see: `bash -c 'rm x; ls'` and `echo "$(rm x)"` pass it.
 //
+// It also refuses any command whose text names the owner's real-home Todo
+// folders (STANDING-ORDERS section 4; P1 ba1339c6): `~/.todo-cli`, `~/.todo`,
+// `$HOME/` or `${HOME}/` followed by either, and the account's own home path
+// followed by either. The whole text is read: quotes, heredocs and comments are
+// not masked, so a commit message or an echo that names them is refused too, and
+// `HOME=<scratch> ls ~/.todo` is refused because the guard cannot prove what `~`
+// expands to. Passes: paths under a scratch root, `.todo-routing`, `.todos`, a
+// bare `.todo-cli` with no real-home prefix. Known gaps, which only the
+// standing order covers: `cd ~ && ls .todo-cli`, `ls $(echo ~)/.todo-cli`,
+// `d=.todo-cli; ls ~/$d`, and the Read, Edit, Write, Glob and Grep tools, which
+// this hook does not watch.
+//
 // Exit 2 blocks the call and shows the reason to the agent. The guard fails
 // open twice over: unreadable hook input exits 0 here, and a missing bun or a
 // missing script gives a non-2 exit, which Claude Code does not treat as a block.
 
+import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
+import { userInfo } from "node:os";
+import { folderSource } from "./owner-folder-rule.ts";
 
 const DELETERS = new Set(["rm", "rmdir", "unlink"]);
 const WRAPPERS = new Set([
@@ -38,6 +53,56 @@ const FIND_EXEC = new Set(["-exec", "-execdir", "-ok", "-okdir"]);
 
 export const REASON =
   "Refused by scripts/guard-bash.ts: a deletion (rm, rmdir or unlink) shares this command with other commands (;, &&, ||, |, &, a newline, $( or a backtick). Run each deletion as its own Bash call on literal paths, or use `sh scripts/remove-scratch.sh <dir> <prefix>`. `git rm` is allowed.";
+
+export const OWNER_REASON =
+  "Refused by scripts/guard-bash.ts: this command names the owner's real-home Todo folder (the legacy ~/.todo-cli or the future ~/.todo, STANDING-ORDERS section 4). No command names it, not even to list, stat or check it unchanged; the section 5 controls are the proof of isolation. Use a scratch HOME under the user temp folder.";
+
+const escapeRegExp = (text: string): string =>
+  text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+// Bun's userInfo() follows $HOME, so a hook started with another HOME would guard that one. Node asks the account
+// database, as harness/src/isolation.ts does for the same reason.
+const accountHome = (): string => {
+  try {
+    const node = Bun.which("node");
+    if (node === null) return "";
+    return execFileSync(node, ["-p", "require('node:os').userInfo().homedir"], {
+      encoding: "utf8",
+      timeout: 1000,
+      stdio: ["ignore", "pipe", "ignore"],
+    }).trim();
+  } catch {
+    return "";
+  }
+};
+
+/** The account's home, Bun's view of it and $HOME, each once: never written in a tracked file. */
+export const realHomes = (): string[] => {
+  const found = [process.env.HOME ?? "", accountHome()];
+  try {
+    found.push(userInfo().homedir);
+  } catch {
+    // no account record: the others alone
+  }
+  return [...new Set(found.map((home) => home.replace(/\/+$/, "")))].filter(
+    (home) => home.startsWith("/"),
+  );
+};
+
+/** `undefined` when the command names no real-home Todo folder, or the reason it is refused. */
+export const ownerFolderRefusal = (
+  command: string,
+  homes: readonly string[],
+): string | undefined => {
+  const prefixes = [
+    "~",
+    "\\$HOME\\b[\"']?",
+    "\\$\\{HOME[^}]*\\}[\"']?",
+    ...homes.map(escapeRegExp),
+  ];
+  const named = new RegExp(`(?:${prefixes.join("|")})/+${folderSource}`);
+  return named.test(command) ? OWNER_REASON : undefined;
+};
 
 // Removes each heredoc body and its terminator line, wherever the operator sits.
 const stripHeredocs = (text: string): string => {
@@ -133,7 +198,12 @@ const deletes = (segment: string): boolean => {
 };
 
 /** `undefined` when the command may run, or the reason it is refused. */
-export const refusal = (command: string): string | undefined => {
+export const refusal = (
+  command: string,
+  homes: readonly string[] = realHomes(),
+): string | undefined => {
+  const owner = ownerFolderRefusal(command, homes);
+  if (owner !== undefined) return owner;
   const masked = mask(command);
   const compound = /[;&|\n`]|\$\(/.test(masked);
   if (!compound) return undefined;
