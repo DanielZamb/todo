@@ -70,6 +70,7 @@ export type TaskEvent =
   | TransitionEvent
   | DeleteEvent
   | TaskCreated
+  | AttachmentEvent
   | (EventTime &
       (
         | {
@@ -105,6 +106,8 @@ type TaskCreated = Omit<EventTime, "entity_version"> &
 
 export type TaskRefusalReason =
   | "conflict"
+  | "attachment_not_found"
+  | "not_found"
   | TaskInputRefusal
   | DependencyError["code"];
 
@@ -213,6 +216,23 @@ export type TaskAttemptRejected = EventTime & {
     },
   ];
 };
+
+type AttachmentEvent = EventTime &
+  BeforeAfter & { readonly kind: "AttachmentAdded" | "AttachmentRemoved" };
+
+export function attachmentChanged(
+  kind: AttachmentEvent["kind"],
+  before: Task,
+  after: Task,
+): AttachmentEvent {
+  return {
+    kind,
+    entity_version: 1,
+    occurred_at: after.updated_at,
+    before: storedTask(before),
+    after: storedTask(after),
+  };
+}
 
 export function taskCreated(
   task: Task,

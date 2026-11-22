@@ -14,7 +14,11 @@ import {
   storage,
   storageFailure,
 } from "./errors.ts";
-import { noteExpectedRefusal, noteTaskOperation } from "./tracing.ts";
+import {
+  type AttachmentOperation,
+  noteExpectedRefusal,
+  noteTaskOperation,
+} from "./tracing.ts";
 
 type Attempt = Parameters<Authority["rejectTaskValidation"]>[1];
 const attempts = new Map<string, Attempt["kind"]>([
@@ -28,6 +32,16 @@ const attempts = new Map<string, Attempt["kind"]>([
   ["delete", "TaskDeleted"],
   ["depend", "DependencyAdded"],
   ["undepend", "DependencyRemoved"],
+  ["attach", "AttachmentAdded"],
+  ["detach", "AttachmentRemoved"],
+  ["labelAttachment", "TaskEdited"],
+  ["uploadAttachment", "AttachmentAdded"],
+]);
+const attachmentOperations = new Map<string, AttachmentOperation>([
+  ["attach", "tasks.attach"],
+  ["detach", "tasks.detach"],
+  ["labelAttachment", "tasks.labelAttachment"],
+  ["uploadAttachment", "tasks.uploadAttachment"],
 ]);
 const readFields = Schema.decodeUnknownSync(
   Schema.Struct({
@@ -61,6 +75,10 @@ export const validationHistory = (authority: Authority, store: Store) =>
     (error, { endpoint }) =>
       Effect.gen(function* () {
         const schema = error.kind;
+        const attachmentOperation = attachmentOperations.get(
+          endpoint.identifier,
+        );
+        if (attachmentOperation) noteTaskOperation(attachmentOperation);
         if (endpoint.identifier === "depend") noteTaskOperation("tasks.depend");
         if (endpoint.identifier === "undepend")
           noteTaskOperation("tasks.undepend");
@@ -129,7 +147,9 @@ export const validationHistory = (authority: Authority, store: Store) =>
               return yield* Effect.fail(accessError(result));
             if (
               result.kind === "profile_absent" &&
-              (kind === "DependencyAdded" || kind === "DependencyRemoved")
+              (kind === "DependencyAdded" ||
+                kind === "DependencyRemoved" ||
+                attachmentOperation)
             ) {
               noteExpectedRefusal();
               return yield* Effect.fail(storageFailure());
