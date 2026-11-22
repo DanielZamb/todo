@@ -171,6 +171,14 @@ const purgeRequiresDelete = body(
   "latest:object",
   "latest.version:integer",
 );
+const purgeStoppedBySnapshot = body(
+  '_tag:"InvalidTask"',
+  ...validationExit,
+  message,
+  'code:"invalid_snapshot"',
+  "details:object",
+  "details.snapshot_id:string",
+);
 const profileDeleteRefused = body(
   'code:"last_profile"|"profile_not_empty"',
   ...validationExit,
@@ -327,7 +335,7 @@ export const errorBodies: Readonly<
   },
   "tasks.purge": {
     ...attachmentWrite,
-    422: [purgeRequiresDelete, invalidTask],
+    422: [purgeRequiresDelete, purgeStoppedBySnapshot, invalidTask],
   },
   "tasks.depend": {
     ...scoped,

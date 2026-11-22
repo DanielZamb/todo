@@ -12,6 +12,7 @@ import {
   NotFound,
   type ProfileSummary,
   PurgeRequiresDelete,
+  PurgeStoppedBySnapshot,
   SearchTooBroadResponse,
   Task,
   TaskConflict,
@@ -203,6 +204,14 @@ export async function taskFailure(
     );
     if (Option.isSome(broad))
       return new CliFailure(2, broad.value.code, broad.value.message);
+    // A Purge stopped by a stored Snapshot whose checksum fails. `InvalidTaskInput` decodes this body too, so it has to
+    // come first. Candidate 15 prints `invalid_snapshot` with the message that names the Snapshot and no `details`: the
+    // body's `details.snapshot_id` is for other callers, and this one maps on the code, never on the message text.
+    const snapshot = Schema.decodeUnknownOption(PurgeStoppedBySnapshot)(
+      error.body,
+    );
+    if (Option.isSome(snapshot))
+      return new CliFailure(2, snapshot.value.code, snapshot.value.message);
     const invalid = Schema.decodeUnknownOption(InvalidTaskInput)(error.body);
     if (Option.isSome(invalid))
       return new CliFailure(2, "update_failed", invalid.value.message);

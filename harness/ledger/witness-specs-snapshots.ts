@@ -5,38 +5,6 @@ import { attachmentsKey } from "./witness-specs-attachments.ts";
 const value = (literal: string | number) =>
   ({ kind: "value", value: literal }) as const;
 
-/** The step whose refusal the rewrite words differently, and nowhere else. */
-export const snapshotFaultStep = "snap-force-fault";
-
-/**
- * TEMPORARY. Candidate 15 refuses the Purge when an older Snapshot's checksum
- * fails with `invalid_snapshot` and a message naming the Snapshot (shown here as
- * the token the Driver puts in its place, see `m63.snapshot`). The rewrite
- * answers HTTP 500, so its CLI exits 1. PLATFORM P2
- * fc31e89c-a6a5-4f5b-ba48-2d11447f73b9 retires this row: the server refuses with
- * a typed 4xx and the CLI maps it to exit 2 with candidate 15's text.
- */
-export const snapshotFaultPaths = [
-  ["/exitCode", 2, 1],
-  ["/output/value/code", "invalid_snapshot", "runtime_error"],
-  [
-    "/output/value/message",
-    "Snapshot <snapshot> checksum mismatch; Purge stopped",
-    "The Todo command failed.",
-  ],
-  ["/output/value/exit_code", 2, 1],
-  ["/output/value/exit_meaning", "validation or usage", "runtime failure"],
-] as const;
-
-export const snapshotFault: WitnessSpec = {
-  appliesTo: (step) => step.id === snapshotFaultStep && matchesM63Step(step),
-  locations: snapshotFaultPaths.map(([path, candidate, rewrite]) => ({
-    path,
-    candidate: value(candidate),
-    rewrite: value(rewrite),
-  })),
-};
-
 /**
  * The daily Snapshot's position, at its place in each listing of the files step
  * (newest first, so after every Snapshot the Scenario made; `dr-files` of
@@ -97,7 +65,6 @@ export const snapshotPurgeJournal: WitnessSpec = {
 /** The Ledger rows of the M6-3 CLI Scenarios that carry a witness spec of their own. */
 export const m63CliSpecs: readonly (readonly [string, WitnessSpec])[] = [
   ["cli.json.empty-attachments-key", attachmentsKey],
-  ["cli.rm-force.snapshot-checksum", snapshotFault],
   ["http.snapshots.daily-after-init", snapshotDailySeq],
   ["http.snapshots.purged-journal-at-purge", snapshotPurgeJournal],
 ];
