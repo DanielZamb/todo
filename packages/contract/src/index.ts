@@ -142,5 +142,9 @@ export {
   TransitionTask,
 } from "./task/intents.ts";
 export { listRequest } from "./task/list-request.ts";
-export { PurgeReport, PurgeRequiresDelete } from "./task/purge.ts";
+export {
+  PurgeReport,
+  PurgeRequiresDelete,
+  PurgeStoppedBySnapshot,
+} from "./task/purge.ts";
 export { TaskRead, TaskWrite } from "./task/replies.ts";

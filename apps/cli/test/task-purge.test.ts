@@ -4,7 +4,7 @@ import type { OpLogEntry } from "@todo/contract";
 import { Task } from "@todo/contract";
 import { Effect, Schema } from "effect";
 import { now, task } from "../../../packages/client-core/test/sync-fixture.ts";
-import { CliFailure } from "../src/output.ts";
+import { CliFailure, renderFailure } from "../src/output.ts";
 import {
   currentFromHistory,
   renderPurge,
@@ -151,6 +151,66 @@ it("maps a live Task's Purge refusal to exit 2 update_failed with the Task's cur
   );
   expect(plain).toMatchObject({ exitCode: 2, code: "update_failed" });
   expect((plain as CliFailure).details).toBeUndefined();
+});
+
+it("maps a Purge stopped by a stored Snapshot whose checksum fails to exit 2 invalid_snapshot, printed as candidate 15 prints it", async () => {
+  const snapshot = "8f3c0a52-5d1e-4b6a-9c47-2e0d1b7a6f10";
+  const message = `Snapshot ${snapshot} checksum mismatch; Purge stopped`;
+  const stopped = {
+    _tag: "InvalidTask",
+    exit_code: 2,
+    exit_meaning: "validation or usage",
+    message,
+    code: "invalid_snapshot",
+    details: { snapshot_id: snapshot },
+  };
+  const failure = await taskFailure(
+    host,
+    cfg,
+    scope,
+    new HttpRefusal(422, stopped),
+  );
+  expect(failure).toBeInstanceOf(CliFailure);
+  expect(failure).toMatchObject({
+    exitCode: 2,
+    code: "invalid_snapshot",
+    message,
+  });
+  // Candidate 15 prints no details (its archived stock run, row 15): the Snapshot id stays in the message.
+  expect((failure as CliFailure).details).toBeUndefined();
+  const printed = JSON.parse(renderFailure(failure as CliFailure, "json"));
+  expect(Object.keys(printed)).toEqual([
+    "generated_at",
+    "code",
+    "message",
+    "exit_code",
+    "exit_meaning",
+  ]);
+  expect(printed).toMatchObject({
+    code: "invalid_snapshot",
+    message,
+    exit_code: 2,
+    exit_meaning: "validation or usage",
+  });
+  // The map is on the body's code, never on its words: the same message with another code, or with no code, is the
+  // ordinary validation refusal.
+  for (const body of [
+    { ...stopped, code: "invalid_input" },
+    (({ code: _code, details: _details, ...rest }) => rest)(stopped),
+  ]) {
+    const ordinary = await taskFailure(
+      host,
+      cfg,
+      scope,
+      new HttpRefusal(422, body),
+    );
+    expect(ordinary).toMatchObject({
+      exitCode: 2,
+      code: "update_failed",
+      message,
+    });
+    expect((ordinary as CliFailure).details).toBeUndefined();
+  }
 });
 
 it("lists a Purge refusal's Task without an empty attachments list, and an Edit's with one", async () => {
