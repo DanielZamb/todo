@@ -21,6 +21,7 @@ import {
 import { proveCredentials } from "./task-cli-credentials.ts";
 import { proveDeferred } from "./task-cli-deferred.ts";
 import { proveLifecycle } from "./task-cli-lifecycle.ts";
+import { provePlanning } from "./task-cli-planning.ts";
 import { proveQuickAddTransport, quickAddZone } from "./task-cli-quick-add.ts";
 import { proveRecurrence } from "./task-cli-recurrence.ts";
 import { proveSearch } from "./task-cli-search.ts";
@@ -70,18 +71,9 @@ try {
       input?: string,
     ) => {
       signal.throwIfAborted();
+      const argv = [...args, "--db", database, "--format", format];
       const result = await runGroup(
-        [
-          sandboxExec,
-          "-f",
-          sandbox,
-          cli,
-          ...args,
-          "--db",
-          database,
-          "--format",
-          format,
-        ],
+        [sandboxExec, "-f", sandbox, cli, ...argv],
         {
           cwd: root,
           env: {
@@ -113,7 +105,14 @@ try {
         events,
         ...(format === "json" && { value: JSON.parse(result.stdout) }),
       };
-      console.log(JSON.stringify({ args, format, observation }));
+      console.log(
+        JSON.stringify({
+          args,
+          format,
+          observation,
+          ...(selection === "planning" && { argv, signal: result.signal }),
+        }),
+      );
       return observation;
     };
     const start = async (database: string) => {
@@ -150,6 +149,25 @@ try {
         `session-${createHash("sha256").update(profile).digest("hex")}`,
       );
     try {
+      if (selection === "planning") {
+        const argv = ["--version"];
+        const version = await runGroup(
+          [sandboxExec, "-f", sandbox, cli, ...argv],
+          {
+            cwd: root,
+            env,
+            timeoutMs: 5000,
+            signal,
+            evidence: group,
+          },
+        );
+        assert.equal(version.exitCode, 0);
+        assert.match(
+          version.stdout,
+          /^todo 0\.1\.0 build=[0-9a-f]{40} contract=[0-9a-f]{64}\n$/u,
+        );
+        console.log(JSON.stringify({ argv, ...version }));
+      }
       if (selection === "reference" || selection === "all") {
         const addHelp = await invoke(a, ["help", "add"]);
         assert.equal(addHelp.exitCode, 0);
@@ -207,6 +225,10 @@ try {
       const bearer = readFileSync(file, "utf8");
       assert.match(bearer, /^\S+$/u);
       assert(!bearer.includes(secret));
+      if (selection === "planning") {
+        await provePlanning(invoke, a);
+        return;
+      }
       if (selection === "recurrence") {
         const ready = JSON.parse(servers[0]?.stdout.split("\n")[0] ?? "{}");
         assert.equal(typeof ready.build, "string");
@@ -323,7 +345,7 @@ try {
         await protectScratch(root, () => stopGroup(server.pgid, group));
         assert(server.pgid);
         assert.equal(loopbackPort(server.pgid), undefined);
-        if (selection === "recurrence")
+        if (selection === "recurrence" || selection === "planning")
           console.log(JSON.stringify({ serverExit: await server.exited }));
       }
     }

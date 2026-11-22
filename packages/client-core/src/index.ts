@@ -1,7 +1,12 @@
 export {
+  type ExportScope,
   formatTaskPredicate,
+  graphMermaid,
   parseMixedTaskQuery,
   parseTaskFilter,
+  type ReviewPeriod,
+  reviewTaskGroups,
+  selectExportTasks,
   type TaskPredicate,
 } from "@todo/domain";
 export type { ProfileScope } from "./client.ts";
