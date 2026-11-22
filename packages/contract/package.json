@@ -6,6 +6,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./openapi.json": "./openapi.json",
+    "./lifecycle": "./src/lifecycle.ts",
     "./provisioning": "./src/provisioning.ts"
   },
   "scripts": {
