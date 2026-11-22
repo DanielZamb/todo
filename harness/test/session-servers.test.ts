@@ -1,5 +1,5 @@
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, realpathSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
@@ -104,6 +104,14 @@ it("stops a detached server that holds the session's socket, before the root is 
     const socket = serverSocket(database);
     expect(socket).toBe(`${database}.sock`);
     const pid = await startHolder(socket, root);
+    // The scratch root and the working directory lsof reports are both canonical, so they compare equal.
+    expect(realpathSync(root)).toBe(root);
+    const reported = spawnSync(
+      "/usr/sbin/lsof",
+      ["-nP", "-a", "-d", "cwd", "-p", String(pid), "-Fn"],
+      { encoding: "utf8" },
+    ).stdout.split("\n");
+    expect(reported).toContain(`n${root}`);
     expect(await ownsSessionServer(root, socket, pid)).toBe(true);
     const evidence: number[][] = [];
     await stopSessionServers(cleanup, database, (...record) =>
