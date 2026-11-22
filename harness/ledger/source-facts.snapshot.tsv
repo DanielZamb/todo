@@ -1,0 +1,1456 @@
+# Candidate 15 source facts, derived at the pinned commit. Do not edit: regenerate.
+# pin	d9a9ef9a8f7f1c49ba309025d33016471389669f
+# derivation	bun harness/ledger/source-audit.ts --regenerate <candidate-15-repo>
+# input	apps/cli/src/attachments.ts
+# input	apps/cli/src/catalog.ts
+# input	apps/cli/src/credential-profile.ts
+# input	apps/cli/src/database-selection.ts
+# input	apps/cli/src/diagnostic-recordings.ts
+# input	apps/cli/src/diagnostics.ts
+# input	apps/cli/src/import.ts
+# input	apps/cli/src/input.ts
+# input	apps/cli/src/main.ts
+# input	apps/cli/src/profile-selection.ts
+# input	apps/cli/src/server-connection.ts
+# input	apps/cli/test/fixtures/cli-flag-contract.json
+# input	apps/server/src/main.ts
+# input	packages/api/openapi.json
+# input	packages/domain/src/commands.ts
+# input	packages/domain/src/dependencies.ts
+# input	packages/domain/src/dependency-commands.ts
+# input	packages/domain/src/events.ts
+# input	packages/domain/src/import-tasks.ts
+# input	packages/domain/src/store/snapshots.ts
+# input	packages/domain/src/store/store.ts
+# input	packages/domain/src/task-search.ts
+# sha256	2ffd4bf70c3024a2f1766ee780caf83a2b37bf8d0a4be704beb51f89a9134b2b
+fact	http.operation.system.health	system.health GET /health
+fact	http.operation.signin.signin	signIn.signIn POST /auth/sessions
+fact	http.operation.credentials.signout	credentials.signOut DELETE /auth/session
+fact	http.operation.credentials.issuetoken	credentials.issueToken POST /auth/tokens
+fact	http.operation.credentials.listtokens	credentials.listTokens GET /auth/tokens
+fact	http.operation.credentials.revoketoken	credentials.revokeToken DELETE /auth/tokens/{name}
+fact	http.operation.tasks.depend	tasks.depend POST /profiles/{profile}/tasks/{task}/dependencies
+fact	http.operation.tasks.undepend	tasks.undepend POST /profiles/{profile}/tasks/{task}/dependencies/remove
+fact	http.operation.tasks.batchdepend	tasks.batchDepend POST /profiles/{profile}/dependencies/batch
+fact	http.operation.tasks.graph	tasks.graph GET /profiles/{profile}/tasks/{task}/graph
+fact	http.operation.tasks.attachmany	tasks.attachMany POST /profiles/{profile}/attachments/batch
+fact	http.operation.tasks.attach	tasks.attach POST /profiles/{profile}/tasks/{task}/attachments
+fact	http.operation.tasks.detach	tasks.detach POST /profiles/{profile}/tasks/{task}/attachments/detach
+fact	http.operation.tasks.labelattachment	tasks.labelAttachment POST /profiles/{profile}/tasks/{task}/attachments/label
+fact	http.operation.tasks.uploadattachment	tasks.uploadAttachment POST /profiles/{profile}/tasks/{task}/attachments/upload
+fact	http.operation.tasks.attachmentimage	tasks.attachmentImage GET /profiles/{profile}/tasks/{task}/attachments/{attachment}/image
+fact	http.operation.tasks.batchedit	tasks.batchEdit POST /profiles/{profile}/batch-edit
+fact	http.operation.tasks.importtasks	tasks.importTasks POST /profiles/{profile}/import
+fact	http.operation.tasks.list	tasks.list GET /profiles/{profile}/tasks
+fact	http.operation.tasks.create	tasks.create POST /profiles/{profile}/tasks
+fact	http.operation.tasks.show	tasks.show GET /profiles/{profile}/tasks/{task}
+fact	http.operation.tasks.edit	tasks.edit PATCH /profiles/{profile}/tasks/{task}
+fact	http.operation.tasks.delete	tasks.delete DELETE /profiles/{profile}/tasks/{task}
+fact	http.operation.tasks.transition	tasks.transition POST /profiles/{profile}/tasks/{task}/transition
+fact	http.operation.tasks.move	tasks.move POST /profiles/{profile}/tasks/{task}/move
+fact	http.operation.tasks.copy	tasks.copy POST /profiles/{profile}/tasks/{task}/copy
+fact	http.operation.tasks.revert	tasks.revert POST /profiles/{profile}/tasks/{task}/revert
+fact	http.operation.tasks.createseries	tasks.createSeries POST /profiles/{profile}/series
+fact	http.operation.tasks.editseries	tasks.editSeries PATCH /profiles/{profile}/tasks/{task}/series
+fact	http.operation.tasks.skipoccurrence	tasks.skipOccurrence POST /profiles/{profile}/tasks/{task}/skip
+fact	http.operation.changes.stream	changes.stream GET /profiles/{profile}/events
+fact	http.operation.reads.lookup	reads.lookup GET /tasks/lookup
+fact	http.operation.reads.deleteprofile	reads.deleteProfile DELETE /profiles/{profile}
+fact	http.operation.reads.profiles	reads.profiles GET /profiles
+fact	http.operation.reads.projects	reads.projects GET /profiles/{profile}/projects
+fact	http.operation.reads.tags	reads.tags GET /profiles/{profile}/tags
+fact	http.operation.reads.catalog	reads.catalog GET /profiles/{profile}/catalog
+fact	http.operation.reads.view	reads.view GET /profiles/{profile}/views/{view}
+fact	http.operation.reads.history	reads.history GET /profiles/{profile}/tasks/{task}/history
+fact	http.operation.reads.quickadd	reads.quickAdd POST /profiles/{profile}/quick-add/parse
+fact	http.operation.diagnostics.snapshot	diagnostics.snapshot GET /diagnostics
+fact	http.operation.profiler.ingest	profiler.ingest POST /diagnostics/profiler/ingest
+fact	http.operation.profiler.runs	profiler.runs GET /diagnostics/profiler/runs
+fact	http.operation.profiler.show	profiler.show GET /diagnostics/profiler/runs/{run}
+fact	http.operation.profiler.export	profiler.export GET /diagnostics/profiler/runs/{run}/export
+fact	http.operation.profiler.compare	profiler.compare GET /diagnostics/profiler/compare
+fact	http.operation.snapshots.list	snapshots.list GET /snapshots
+fact	http.operation.snapshots.create	snapshots.create POST /snapshots
+fact	http.operation.snapshots.show	snapshots.show GET /snapshots/{snapshot}
+fact	http.operation.snapshots.restore	snapshots.restore POST /snapshots/{snapshot}/restore
+fact	http.operation.snapshots.prune	snapshots.prune POST /snapshots/prune
+fact	http.operation.local.databaseproof	local.databaseProof POST /local/database-proof
+fact	http.operation.local.nudge	local.nudge POST /local/nudge
+fact	http.operation.local.runcommand	local.runCommand POST /local/commands
+fact	cli.command.todo	todo
+fact	cli.flag.todo.completions	todo --completions
+fact	cli.flag.todo.credential-profile	todo --credential-profile
+fact	cli.flag.todo.db	todo --db
+fact	cli.flag.todo.direct	todo --direct
+fact	cli.flag.todo.format	todo --format
+fact	cli.flag.todo.help	todo --help
+fact	cli.flag.todo.help-human-flag	todo --help-human-flag
+fact	cli.flag.todo.log-level	todo --log-level
+fact	cli.flag.todo.no-color	todo --no-color
+fact	cli.flag.todo.profile	todo --profile
+fact	cli.flag.todo.require-server	todo --require-server
+fact	cli.flag.todo.version	todo --version
+fact	cli.flag.todo.wizard	todo --wizard
+fact	cli.flag.todo.short-h	todo -h
+fact	cli.flag.todo.short-v	todo -v
+fact	cli.command.diagnostics	diagnostics
+fact	cli.flag.diagnostics.completions	diagnostics --completions
+fact	cli.flag.diagnostics.credential-profile	diagnostics --credential-profile
+fact	cli.flag.diagnostics.db	diagnostics --db
+fact	cli.flag.diagnostics.detail	diagnostics --detail
+fact	cli.flag.diagnostics.direct	diagnostics --direct
+fact	cli.flag.diagnostics.follow	diagnostics --follow
+fact	cli.flag.diagnostics.format	diagnostics --format
+fact	cli.flag.diagnostics.help	diagnostics --help
+fact	cli.flag.diagnostics.help-human-flag	diagnostics --help-human-flag
+fact	cli.flag.diagnostics.log-level	diagnostics --log-level
+fact	cli.flag.diagnostics.no-color	diagnostics --no-color
+fact	cli.flag.diagnostics.profile	diagnostics --profile
+fact	cli.flag.diagnostics.require-server	diagnostics --require-server
+fact	cli.flag.diagnostics.server	diagnostics --server
+fact	cli.flag.diagnostics.version	diagnostics --version
+fact	cli.flag.diagnostics.wizard	diagnostics --wizard
+fact	cli.flag.diagnostics.short-h	diagnostics -h
+fact	cli.flag.diagnostics.short-v	diagnostics -v
+fact	cli.command.top	top
+fact	cli.flag.top.completions	top --completions
+fact	cli.flag.top.credential-profile	top --credential-profile
+fact	cli.flag.top.db	top --db
+fact	cli.flag.top.direct	top --direct
+fact	cli.flag.top.format	top --format
+fact	cli.flag.top.help	top --help
+fact	cli.flag.top.help-human-flag	top --help-human-flag
+fact	cli.flag.top.log-level	top --log-level
+fact	cli.flag.top.no-color	top --no-color
+fact	cli.flag.top.profile	top --profile
+fact	cli.flag.top.require-server	top --require-server
+fact	cli.flag.top.server	top --server
+fact	cli.flag.top.version	top --version
+fact	cli.flag.top.wizard	top --wizard
+fact	cli.flag.top.short-h	top -h
+fact	cli.flag.top.short-v	top -v
+fact	cli.command.schema	schema
+fact	cli.flag.schema.completions	schema --completions
+fact	cli.flag.schema.credential-profile	schema --credential-profile
+fact	cli.flag.schema.db	schema --db
+fact	cli.flag.schema.direct	schema --direct
+fact	cli.flag.schema.format	schema --format
+fact	cli.flag.schema.help	schema --help
+fact	cli.flag.schema.help-human-flag	schema --help-human-flag
+fact	cli.flag.schema.list	schema --list
+fact	cli.flag.schema.log-level	schema --log-level
+fact	cli.flag.schema.no-color	schema --no-color
+fact	cli.flag.schema.profile	schema --profile
+fact	cli.flag.schema.require-server	schema --require-server
+fact	cli.flag.schema.version	schema --version
+fact	cli.flag.schema.wizard	schema --wizard
+fact	cli.flag.schema.short-h	schema -h
+fact	cli.flag.schema.short-v	schema -v
+fact	cli.command.snapshot	snapshot
+fact	cli.flag.snapshot.completions	snapshot --completions
+fact	cli.flag.snapshot.credential-profile	snapshot --credential-profile
+fact	cli.flag.snapshot.db	snapshot --db
+fact	cli.flag.snapshot.direct	snapshot --direct
+fact	cli.flag.snapshot.format	snapshot --format
+fact	cli.flag.snapshot.help	snapshot --help
+fact	cli.flag.snapshot.help-human-flag	snapshot --help-human-flag
+fact	cli.flag.snapshot.log-level	snapshot --log-level
+fact	cli.flag.snapshot.no-color	snapshot --no-color
+fact	cli.flag.snapshot.profile	snapshot --profile
+fact	cli.flag.snapshot.require-server	snapshot --require-server
+fact	cli.flag.snapshot.version	snapshot --version
+fact	cli.flag.snapshot.wizard	snapshot --wizard
+fact	cli.flag.snapshot.short-h	snapshot -h
+fact	cli.flag.snapshot.short-v	snapshot -v
+fact	cli.command.init	init
+fact	cli.flag.init.completions	init --completions
+fact	cli.flag.init.credential-profile	init --credential-profile
+fact	cli.flag.init.db	init --db
+fact	cli.flag.init.direct	init --direct
+fact	cli.flag.init.format	init --format
+fact	cli.flag.init.help	init --help
+fact	cli.flag.init.help-human-flag	init --help-human-flag
+fact	cli.flag.init.log-level	init --log-level
+fact	cli.flag.init.no-color	init --no-color
+fact	cli.flag.init.password	init --password
+fact	cli.flag.init.password-stdin	init --password-stdin
+fact	cli.flag.init.profile	init --profile
+fact	cli.flag.init.require-server	init --require-server
+fact	cli.flag.init.username	init --username
+fact	cli.flag.init.version	init --version
+fact	cli.flag.init.wizard	init --wizard
+fact	cli.flag.init.short-h	init -h
+fact	cli.flag.init.short-v	init -v
+fact	cli.command.login	login
+fact	cli.flag.login.completions	login --completions
+fact	cli.flag.login.credential-profile	login --credential-profile
+fact	cli.flag.login.db	login --db
+fact	cli.flag.login.direct	login --direct
+fact	cli.flag.login.format	login --format
+fact	cli.flag.login.help	login --help
+fact	cli.flag.login.help-human-flag	login --help-human-flag
+fact	cli.flag.login.log-level	login --log-level
+fact	cli.flag.login.no-color	login --no-color
+fact	cli.flag.login.password-stdin	login --password-stdin
+fact	cli.flag.login.profile	login --profile
+fact	cli.flag.login.require-server	login --require-server
+fact	cli.flag.login.username	login --username
+fact	cli.flag.login.version	login --version
+fact	cli.flag.login.wizard	login --wizard
+fact	cli.flag.login.short-h	login -h
+fact	cli.flag.login.short-v	login -v
+fact	cli.command.logout	logout
+fact	cli.flag.logout.completions	logout --completions
+fact	cli.flag.logout.credential-profile	logout --credential-profile
+fact	cli.flag.logout.db	logout --db
+fact	cli.flag.logout.direct	logout --direct
+fact	cli.flag.logout.format	logout --format
+fact	cli.flag.logout.help	logout --help
+fact	cli.flag.logout.help-human-flag	logout --help-human-flag
+fact	cli.flag.logout.log-level	logout --log-level
+fact	cli.flag.logout.no-color	logout --no-color
+fact	cli.flag.logout.profile	logout --profile
+fact	cli.flag.logout.require-server	logout --require-server
+fact	cli.flag.logout.version	logout --version
+fact	cli.flag.logout.wizard	logout --wizard
+fact	cli.flag.logout.short-h	logout -h
+fact	cli.flag.logout.short-v	logout -v
+fact	cli.command.reset-passphrase	reset-passphrase
+fact	cli.flag.reset-passphrase.completions	reset-passphrase --completions
+fact	cli.flag.reset-passphrase.credential-profile	reset-passphrase --credential-profile
+fact	cli.flag.reset-passphrase.db	reset-passphrase --db
+fact	cli.flag.reset-passphrase.direct	reset-passphrase --direct
+fact	cli.flag.reset-passphrase.format	reset-passphrase --format
+fact	cli.flag.reset-passphrase.help	reset-passphrase --help
+fact	cli.flag.reset-passphrase.help-human-flag	reset-passphrase --help-human-flag
+fact	cli.flag.reset-passphrase.log-level	reset-passphrase --log-level
+fact	cli.flag.reset-passphrase.no-color	reset-passphrase --no-color
+fact	cli.flag.reset-passphrase.password-stdin	reset-passphrase --password-stdin
+fact	cli.flag.reset-passphrase.profile	reset-passphrase --profile
+fact	cli.flag.reset-passphrase.require-server	reset-passphrase --require-server
+fact	cli.flag.reset-passphrase.version	reset-passphrase --version
+fact	cli.flag.reset-passphrase.wizard	reset-passphrase --wizard
+fact	cli.flag.reset-passphrase.short-h	reset-passphrase -h
+fact	cli.flag.reset-passphrase.short-v	reset-passphrase -v
+fact	cli.command.whoami	whoami
+fact	cli.flag.whoami.completions	whoami --completions
+fact	cli.flag.whoami.credential-profile	whoami --credential-profile
+fact	cli.flag.whoami.db	whoami --db
+fact	cli.flag.whoami.direct	whoami --direct
+fact	cli.flag.whoami.format	whoami --format
+fact	cli.flag.whoami.help	whoami --help
+fact	cli.flag.whoami.help-human-flag	whoami --help-human-flag
+fact	cli.flag.whoami.log-level	whoami --log-level
+fact	cli.flag.whoami.no-color	whoami --no-color
+fact	cli.flag.whoami.profile	whoami --profile
+fact	cli.flag.whoami.require-server	whoami --require-server
+fact	cli.flag.whoami.version	whoami --version
+fact	cli.flag.whoami.wizard	whoami --wizard
+fact	cli.flag.whoami.short-h	whoami -h
+fact	cli.flag.whoami.short-v	whoami -v
+fact	cli.command.import	import
+fact	cli.flag.import.close-missing	import --close-missing
+fact	cli.flag.import.completions	import --completions
+fact	cli.flag.import.credential-profile	import --credential-profile
+fact	cli.flag.import.db	import --db
+fact	cli.flag.import.direct	import --direct
+fact	cli.flag.import.dry-run	import --dry-run
+fact	cli.flag.import.format	import --format
+fact	cli.flag.import.help	import --help
+fact	cli.flag.import.help-human-flag	import --help-human-flag
+fact	cli.flag.import.log-level	import --log-level
+fact	cli.flag.import.no-color	import --no-color
+fact	cli.flag.import.profile	import --profile
+fact	cli.flag.import.require-server	import --require-server
+fact	cli.flag.import.version	import --version
+fact	cli.flag.import.wizard	import --wizard
+fact	cli.flag.import.short-h	import -h
+fact	cli.flag.import.short-v	import -v
+fact	cli.command.catalog	catalog
+fact	cli.flag.catalog.attachment	catalog --attachment
+fact	cli.flag.catalog.blocked	catalog --blocked
+fact	cli.flag.catalog.completions	catalog --completions
+fact	cli.flag.catalog.credential-profile	catalog --credential-profile
+fact	cli.flag.catalog.db	catalog --db
+fact	cli.flag.catalog.direct	catalog --direct
+fact	cli.flag.catalog.due	catalog --due
+fact	cli.flag.catalog.energy	catalog --energy
+fact	cli.flag.catalog.estimate	catalog --estimate
+fact	cli.flag.catalog.format	catalog --format
+fact	cli.flag.catalog.help	catalog --help
+fact	cli.flag.catalog.help-human-flag	catalog --help-human-flag
+fact	cli.flag.catalog.known-day	catalog --known-day
+fact	cli.flag.catalog.known-generation	catalog --known-generation
+fact	cli.flag.catalog.known-seq	catalog --known-seq
+fact	cli.flag.catalog.known-stamp	catalog --known-stamp
+fact	cli.flag.catalog.log-level	catalog --log-level
+fact	cli.flag.catalog.no-color	catalog --no-color
+fact	cli.flag.catalog.now	catalog --now
+fact	cli.flag.catalog.order	catalog --order
+fact	cli.flag.catalog.prefix	catalog --prefix
+fact	cli.flag.catalog.priority	catalog --priority
+fact	cli.flag.catalog.profile	catalog --profile
+fact	cli.flag.catalog.project	catalog --project
+fact	cli.flag.catalog.project-id	catalog --project-id
+fact	cli.flag.catalog.ready	catalog --ready
+fact	cli.flag.catalog.require-server	catalog --require-server
+fact	cli.flag.catalog.scheduled	catalog --scheduled
+fact	cli.flag.catalog.status	catalog --status
+fact	cli.flag.catalog.tag	catalog --tag
+fact	cli.flag.catalog.tag-id	catalog --tag-id
+fact	cli.flag.catalog.tasks	catalog --tasks
+fact	cli.flag.catalog.text	catalog --text
+fact	cli.flag.catalog.time-zone	catalog --time-zone
+fact	cli.flag.catalog.version	catalog --version
+fact	cli.flag.catalog.view	catalog --view
+fact	cli.flag.catalog.wizard	catalog --wizard
+fact	cli.flag.catalog.short-h	catalog -h
+fact	cli.flag.catalog.short-v	catalog -v
+fact	cli.command.profile	profile
+fact	cli.flag.profile.completions	profile --completions
+fact	cli.flag.profile.credential-profile	profile --credential-profile
+fact	cli.flag.profile.db	profile --db
+fact	cli.flag.profile.direct	profile --direct
+fact	cli.flag.profile.format	profile --format
+fact	cli.flag.profile.help	profile --help
+fact	cli.flag.profile.help-human-flag	profile --help-human-flag
+fact	cli.flag.profile.log-level	profile --log-level
+fact	cli.flag.profile.no-color	profile --no-color
+fact	cli.flag.profile.profile	profile --profile
+fact	cli.flag.profile.require-server	profile --require-server
+fact	cli.flag.profile.version	profile --version
+fact	cli.flag.profile.wizard	profile --wizard
+fact	cli.flag.profile.short-h	profile -h
+fact	cli.flag.profile.short-v	profile -v
+fact	cli.command.lookup	lookup
+fact	cli.flag.lookup.completions	lookup --completions
+fact	cli.flag.lookup.credential-profile	lookup --credential-profile
+fact	cli.flag.lookup.db	lookup --db
+fact	cli.flag.lookup.direct	lookup --direct
+fact	cli.flag.lookup.format	lookup --format
+fact	cli.flag.lookup.help	lookup --help
+fact	cli.flag.lookup.help-human-flag	lookup --help-human-flag
+fact	cli.flag.lookup.log-level	lookup --log-level
+fact	cli.flag.lookup.no-color	lookup --no-color
+fact	cli.flag.lookup.prefix	lookup --prefix
+fact	cli.flag.lookup.profile	lookup --profile
+fact	cli.flag.lookup.require-server	lookup --require-server
+fact	cli.flag.lookup.version	lookup --version
+fact	cli.flag.lookup.wizard	lookup --wizard
+fact	cli.flag.lookup.short-h	lookup -h
+fact	cli.flag.lookup.short-v	lookup -v
+fact	cli.command.add	add
+fact	cli.flag.add.attach	add --attach
+fact	cli.flag.add.completions	add --completions
+fact	cli.flag.add.credential-profile	add --credential-profile
+fact	cli.flag.add.db	add --db
+fact	cli.flag.add.depends-on	add --depends-on
+fact	cli.flag.add.desc	add --desc
+fact	cli.flag.add.direct	add --direct
+fact	cli.flag.add.due	add --due
+fact	cli.flag.add.energy	add --energy
+fact	cli.flag.add.estimate	add --estimate
+fact	cli.flag.add.external-id	add --external-id
+fact	cli.flag.add.format	add --format
+fact	cli.flag.add.help	add --help
+fact	cli.flag.add.help-human-flag	add --help-human-flag
+fact	cli.flag.add.label	add --label
+fact	cli.flag.add.link	add --link
+fact	cli.flag.add.log-level	add --log-level
+fact	cli.flag.add.no-color	add --no-color
+fact	cli.flag.add.parse	add --parse
+fact	cli.flag.add.priority	add --priority
+fact	cli.flag.add.profile	add --profile
+fact	cli.flag.add.project	add --project
+fact	cli.flag.add.recurrence	add --recurrence
+fact	cli.flag.add.require-server	add --require-server
+fact	cli.flag.add.scheduled	add --scheduled
+fact	cli.flag.add.source	add --source
+fact	cli.flag.add.tag	add --tag
+fact	cli.flag.add.version	add --version
+fact	cli.flag.add.wizard	add --wizard
+fact	cli.flag.add.short-h	add -h
+fact	cli.flag.add.short-v	add -v
+fact	cli.command.parse	parse
+fact	cli.flag.parse.completions	parse --completions
+fact	cli.flag.parse.credential-profile	parse --credential-profile
+fact	cli.flag.parse.db	parse --db
+fact	cli.flag.parse.direct	parse --direct
+fact	cli.flag.parse.format	parse --format
+fact	cli.flag.parse.help	parse --help
+fact	cli.flag.parse.help-human-flag	parse --help-human-flag
+fact	cli.flag.parse.log-level	parse --log-level
+fact	cli.flag.parse.no-color	parse --no-color
+fact	cli.flag.parse.profile	parse --profile
+fact	cli.flag.parse.require-server	parse --require-server
+fact	cli.flag.parse.version	parse --version
+fact	cli.flag.parse.wizard	parse --wizard
+fact	cli.flag.parse.short-h	parse -h
+fact	cli.flag.parse.short-v	parse -v
+fact	cli.command.list	list
+fact	cli.flag.list.attachment	list --attachment
+fact	cli.flag.list.blocked	list --blocked
+fact	cli.flag.list.completions	list --completions
+fact	cli.flag.list.credential-profile	list --credential-profile
+fact	cli.flag.list.db	list --db
+fact	cli.flag.list.direct	list --direct
+fact	cli.flag.list.due	list --due
+fact	cli.flag.list.energy	list --energy
+fact	cli.flag.list.estimate	list --estimate
+fact	cli.flag.list.format	list --format
+fact	cli.flag.list.help	list --help
+fact	cli.flag.list.help-human-flag	list --help-human-flag
+fact	cli.flag.list.inbox	list --inbox
+fact	cli.flag.list.log-level	list --log-level
+fact	cli.flag.list.no-color	list --no-color
+fact	cli.flag.list.order	list --order
+fact	cli.flag.list.overdue	list --overdue
+fact	cli.flag.list.prefix	list --prefix
+fact	cli.flag.list.priority	list --priority
+fact	cli.flag.list.profile	list --profile
+fact	cli.flag.list.project	list --project
+fact	cli.flag.list.ready	list --ready
+fact	cli.flag.list.require-server	list --require-server
+fact	cli.flag.list.scheduled	list --scheduled
+fact	cli.flag.list.status	list --status
+fact	cli.flag.list.tag	list --tag
+fact	cli.flag.list.text	list --text
+fact	cli.flag.list.today	list --today
+fact	cli.flag.list.version	list --version
+fact	cli.flag.list.wizard	list --wizard
+fact	cli.flag.list.short-h	list -h
+fact	cli.flag.list.short-v	list -v
+fact	cli.command.show	show
+fact	cli.flag.show.completions	show --completions
+fact	cli.flag.show.credential-profile	show --credential-profile
+fact	cli.flag.show.db	show --db
+fact	cli.flag.show.direct	show --direct
+fact	cli.flag.show.format	show --format
+fact	cli.flag.show.help	show --help
+fact	cli.flag.show.help-human-flag	show --help-human-flag
+fact	cli.flag.show.log-level	show --log-level
+fact	cli.flag.show.no-color	show --no-color
+fact	cli.flag.show.profile	show --profile
+fact	cli.flag.show.require-server	show --require-server
+fact	cli.flag.show.version	show --version
+fact	cli.flag.show.wizard	show --wizard
+fact	cli.flag.show.short-h	show -h
+fact	cli.flag.show.short-v	show -v
+fact	cli.command.batch-edit	batch-edit
+fact	cli.flag.batch-edit.completions	batch-edit --completions
+fact	cli.flag.batch-edit.credential-profile	batch-edit --credential-profile
+fact	cli.flag.batch-edit.db	batch-edit --db
+fact	cli.flag.batch-edit.direct	batch-edit --direct
+fact	cli.flag.batch-edit.dry-run	batch-edit --dry-run
+fact	cli.flag.batch-edit.format	batch-edit --format
+fact	cli.flag.batch-edit.help	batch-edit --help
+fact	cli.flag.batch-edit.help-human-flag	batch-edit --help-human-flag
+fact	cli.flag.batch-edit.log-level	batch-edit --log-level
+fact	cli.flag.batch-edit.no-color	batch-edit --no-color
+fact	cli.flag.batch-edit.profile	batch-edit --profile
+fact	cli.flag.batch-edit.require-server	batch-edit --require-server
+fact	cli.flag.batch-edit.version	batch-edit --version
+fact	cli.flag.batch-edit.wizard	batch-edit --wizard
+fact	cli.flag.batch-edit.short-h	batch-edit -h
+fact	cli.flag.batch-edit.short-v	batch-edit -v
+fact	cli.command.attach-many	attach-many
+fact	cli.flag.attach-many.completions	attach-many --completions
+fact	cli.flag.attach-many.credential-profile	attach-many --credential-profile
+fact	cli.flag.attach-many.db	attach-many --db
+fact	cli.flag.attach-many.direct	attach-many --direct
+fact	cli.flag.attach-many.dry-run	attach-many --dry-run
+fact	cli.flag.attach-many.format	attach-many --format
+fact	cli.flag.attach-many.help	attach-many --help
+fact	cli.flag.attach-many.help-human-flag	attach-many --help-human-flag
+fact	cli.flag.attach-many.log-level	attach-many --log-level
+fact	cli.flag.attach-many.no-color	attach-many --no-color
+fact	cli.flag.attach-many.profile	attach-many --profile
+fact	cli.flag.attach-many.require-server	attach-many --require-server
+fact	cli.flag.attach-many.version	attach-many --version
+fact	cli.flag.attach-many.wizard	attach-many --wizard
+fact	cli.flag.attach-many.short-h	attach-many -h
+fact	cli.flag.attach-many.short-v	attach-many -v
+fact	cli.command.attach	attach
+fact	cli.flag.attach.completions	attach --completions
+fact	cli.flag.attach.credential-profile	attach --credential-profile
+fact	cli.flag.attach.db	attach --db
+fact	cli.flag.attach.direct	attach --direct
+fact	cli.flag.attach.expected-version	attach --expected-version
+fact	cli.flag.attach.format	attach --format
+fact	cli.flag.attach.help	attach --help
+fact	cli.flag.attach.help-human-flag	attach --help-human-flag
+fact	cli.flag.attach.label	attach --label
+fact	cli.flag.attach.log-level	attach --log-level
+fact	cli.flag.attach.no-color	attach --no-color
+fact	cli.flag.attach.profile	attach --profile
+fact	cli.flag.attach.require-server	attach --require-server
+fact	cli.flag.attach.version	attach --version
+fact	cli.flag.attach.wizard	attach --wizard
+fact	cli.flag.attach.short-h	attach -h
+fact	cli.flag.attach.short-v	attach -v
+fact	cli.command.detach	detach
+fact	cli.flag.detach.completions	detach --completions
+fact	cli.flag.detach.credential-profile	detach --credential-profile
+fact	cli.flag.detach.db	detach --db
+fact	cli.flag.detach.direct	detach --direct
+fact	cli.flag.detach.dry-run	detach --dry-run
+fact	cli.flag.detach.expected-version	detach --expected-version
+fact	cli.flag.detach.format	detach --format
+fact	cli.flag.detach.help	detach --help
+fact	cli.flag.detach.help-human-flag	detach --help-human-flag
+fact	cli.flag.detach.log-level	detach --log-level
+fact	cli.flag.detach.no-color	detach --no-color
+fact	cli.flag.detach.profile	detach --profile
+fact	cli.flag.detach.require-server	detach --require-server
+fact	cli.flag.detach.version	detach --version
+fact	cli.flag.detach.wizard	detach --wizard
+fact	cli.flag.detach.short-h	detach -h
+fact	cli.flag.detach.short-v	detach -v
+fact	cli.command.label-attachment	label-attachment
+fact	cli.flag.label-attachment.completions	label-attachment --completions
+fact	cli.flag.label-attachment.credential-profile	label-attachment --credential-profile
+fact	cli.flag.label-attachment.db	label-attachment --db
+fact	cli.flag.label-attachment.direct	label-attachment --direct
+fact	cli.flag.label-attachment.expected-version	label-attachment --expected-version
+fact	cli.flag.label-attachment.format	label-attachment --format
+fact	cli.flag.label-attachment.help	label-attachment --help
+fact	cli.flag.label-attachment.help-human-flag	label-attachment --help-human-flag
+fact	cli.flag.label-attachment.label	label-attachment --label
+fact	cli.flag.label-attachment.log-level	label-attachment --log-level
+fact	cli.flag.label-attachment.no-color	label-attachment --no-color
+fact	cli.flag.label-attachment.profile	label-attachment --profile
+fact	cli.flag.label-attachment.require-server	label-attachment --require-server
+fact	cli.flag.label-attachment.version	label-attachment --version
+fact	cli.flag.label-attachment.wizard	label-attachment --wizard
+fact	cli.flag.label-attachment.short-h	label-attachment -h
+fact	cli.flag.label-attachment.short-v	label-attachment -v
+fact	cli.command.move	move
+fact	cli.flag.move.completions	move --completions
+fact	cli.flag.move.credential-profile	move --credential-profile
+fact	cli.flag.move.db	move --db
+fact	cli.flag.move.direct	move --direct
+fact	cli.flag.move.dry-run	move --dry-run
+fact	cli.flag.move.expected-version	move --expected-version
+fact	cli.flag.move.format	move --format
+fact	cli.flag.move.help	move --help
+fact	cli.flag.move.help-human-flag	move --help-human-flag
+fact	cli.flag.move.inbox	move --inbox
+fact	cli.flag.move.log-level	move --log-level
+fact	cli.flag.move.no-color	move --no-color
+fact	cli.flag.move.overdue	move --overdue
+fact	cli.flag.move.priority	move --priority
+fact	cli.flag.move.profile	move --profile
+fact	cli.flag.move.project	move --project
+fact	cli.flag.move.require-server	move --require-server
+fact	cli.flag.move.status	move --status
+fact	cli.flag.move.tag	move --tag
+fact	cli.flag.move.to	move --to
+fact	cli.flag.move.today	move --today
+fact	cli.flag.move.version	move --version
+fact	cli.flag.move.wizard	move --wizard
+fact	cli.flag.move.short-h	move -h
+fact	cli.flag.move.short-v	move -v
+fact	cli.command.copy	copy
+fact	cli.flag.copy.completions	copy --completions
+fact	cli.flag.copy.credential-profile	copy --credential-profile
+fact	cli.flag.copy.db	copy --db
+fact	cli.flag.copy.direct	copy --direct
+fact	cli.flag.copy.dry-run	copy --dry-run
+fact	cli.flag.copy.expected-version	copy --expected-version
+fact	cli.flag.copy.format	copy --format
+fact	cli.flag.copy.help	copy --help
+fact	cli.flag.copy.help-human-flag	copy --help-human-flag
+fact	cli.flag.copy.inbox	copy --inbox
+fact	cli.flag.copy.log-level	copy --log-level
+fact	cli.flag.copy.no-color	copy --no-color
+fact	cli.flag.copy.overdue	copy --overdue
+fact	cli.flag.copy.priority	copy --priority
+fact	cli.flag.copy.profile	copy --profile
+fact	cli.flag.copy.project	copy --project
+fact	cli.flag.copy.require-server	copy --require-server
+fact	cli.flag.copy.status	copy --status
+fact	cli.flag.copy.tag	copy --tag
+fact	cli.flag.copy.to	copy --to
+fact	cli.flag.copy.today	copy --today
+fact	cli.flag.copy.version	copy --version
+fact	cli.flag.copy.wizard	copy --wizard
+fact	cli.flag.copy.short-h	copy -h
+fact	cli.flag.copy.short-v	copy -v
+fact	cli.command.history	history
+fact	cli.flag.history.completions	history --completions
+fact	cli.flag.history.credential-profile	history --credential-profile
+fact	cli.flag.history.db	history --db
+fact	cli.flag.history.direct	history --direct
+fact	cli.flag.history.format	history --format
+fact	cli.flag.history.help	history --help
+fact	cli.flag.history.help-human-flag	history --help-human-flag
+fact	cli.flag.history.log-level	history --log-level
+fact	cli.flag.history.no-color	history --no-color
+fact	cli.flag.history.profile	history --profile
+fact	cli.flag.history.require-server	history --require-server
+fact	cli.flag.history.version	history --version
+fact	cli.flag.history.wizard	history --wizard
+fact	cli.flag.history.short-h	history -h
+fact	cli.flag.history.short-v	history -v
+fact	cli.command.depend	depend
+fact	cli.flag.depend.completions	depend --completions
+fact	cli.flag.depend.credential-profile	depend --credential-profile
+fact	cli.flag.depend.db	depend --db
+fact	cli.flag.depend.direct	depend --direct
+fact	cli.flag.depend.expected-version	depend --expected-version
+fact	cli.flag.depend.format	depend --format
+fact	cli.flag.depend.help	depend --help
+fact	cli.flag.depend.help-human-flag	depend --help-human-flag
+fact	cli.flag.depend.log-level	depend --log-level
+fact	cli.flag.depend.no-color	depend --no-color
+fact	cli.flag.depend.on	depend --on
+fact	cli.flag.depend.profile	depend --profile
+fact	cli.flag.depend.require-server	depend --require-server
+fact	cli.flag.depend.version	depend --version
+fact	cli.flag.depend.wizard	depend --wizard
+fact	cli.flag.depend.short-h	depend -h
+fact	cli.flag.depend.short-v	depend -v
+fact	cli.command.undepend	undepend
+fact	cli.flag.undepend.completions	undepend --completions
+fact	cli.flag.undepend.credential-profile	undepend --credential-profile
+fact	cli.flag.undepend.db	undepend --db
+fact	cli.flag.undepend.direct	undepend --direct
+fact	cli.flag.undepend.expected-version	undepend --expected-version
+fact	cli.flag.undepend.format	undepend --format
+fact	cli.flag.undepend.from	undepend --from
+fact	cli.flag.undepend.help	undepend --help
+fact	cli.flag.undepend.help-human-flag	undepend --help-human-flag
+fact	cli.flag.undepend.log-level	undepend --log-level
+fact	cli.flag.undepend.no-color	undepend --no-color
+fact	cli.flag.undepend.profile	undepend --profile
+fact	cli.flag.undepend.require-server	undepend --require-server
+fact	cli.flag.undepend.version	undepend --version
+fact	cli.flag.undepend.wizard	undepend --wizard
+fact	cli.flag.undepend.short-h	undepend -h
+fact	cli.flag.undepend.short-v	undepend -v
+fact	cli.command.graph	graph
+fact	cli.flag.graph.completions	graph --completions
+fact	cli.flag.graph.credential-profile	graph --credential-profile
+fact	cli.flag.graph.db	graph --db
+fact	cli.flag.graph.direct	graph --direct
+fact	cli.flag.graph.format	graph --format
+fact	cli.flag.graph.help	graph --help
+fact	cli.flag.graph.help-human-flag	graph --help-human-flag
+fact	cli.flag.graph.log-level	graph --log-level
+fact	cli.flag.graph.no-color	graph --no-color
+fact	cli.flag.graph.profile	graph --profile
+fact	cli.flag.graph.require-server	graph --require-server
+fact	cli.flag.graph.version	graph --version
+fact	cli.flag.graph.wizard	graph --wizard
+fact	cli.flag.graph.short-h	graph -h
+fact	cli.flag.graph.short-v	graph -v
+fact	cli.command.batch-depend	batch-depend
+fact	cli.flag.batch-depend.completions	batch-depend --completions
+fact	cli.flag.batch-depend.credential-profile	batch-depend --credential-profile
+fact	cli.flag.batch-depend.db	batch-depend --db
+fact	cli.flag.batch-depend.direct	batch-depend --direct
+fact	cli.flag.batch-depend.dry-run	batch-depend --dry-run
+fact	cli.flag.batch-depend.file	batch-depend --file
+fact	cli.flag.batch-depend.format	batch-depend --format
+fact	cli.flag.batch-depend.help	batch-depend --help
+fact	cli.flag.batch-depend.help-human-flag	batch-depend --help-human-flag
+fact	cli.flag.batch-depend.log-level	batch-depend --log-level
+fact	cli.flag.batch-depend.no-color	batch-depend --no-color
+fact	cli.flag.batch-depend.profile	batch-depend --profile
+fact	cli.flag.batch-depend.require-server	batch-depend --require-server
+fact	cli.flag.batch-depend.version	batch-depend --version
+fact	cli.flag.batch-depend.wizard	batch-depend --wizard
+fact	cli.flag.batch-depend.short-h	batch-depend -h
+fact	cli.flag.batch-depend.short-v	batch-depend -v
+fact	cli.command.revert	revert
+fact	cli.flag.revert.completions	revert --completions
+fact	cli.flag.revert.credential-profile	revert --credential-profile
+fact	cli.flag.revert.db	revert --db
+fact	cli.flag.revert.direct	revert --direct
+fact	cli.flag.revert.expected-version	revert --expected-version
+fact	cli.flag.revert.format	revert --format
+fact	cli.flag.revert.help	revert --help
+fact	cli.flag.revert.help-human-flag	revert --help-human-flag
+fact	cli.flag.revert.log-level	revert --log-level
+fact	cli.flag.revert.no-color	revert --no-color
+fact	cli.flag.revert.profile	revert --profile
+fact	cli.flag.revert.require-server	revert --require-server
+fact	cli.flag.revert.version	revert --version
+fact	cli.flag.revert.wizard	revert --wizard
+fact	cli.flag.revert.short-h	revert -h
+fact	cli.flag.revert.short-v	revert -v
+fact	cli.command.edit	edit
+fact	cli.flag.edit.completions	edit --completions
+fact	cli.flag.edit.credential-profile	edit --credential-profile
+fact	cli.flag.edit.db	edit --db
+fact	cli.flag.edit.desc	edit --desc
+fact	cli.flag.edit.direct	edit --direct
+fact	cli.flag.edit.due	edit --due
+fact	cli.flag.edit.energy	edit --energy
+fact	cli.flag.edit.estimate	edit --estimate
+fact	cli.flag.edit.expected-version	edit --expected-version
+fact	cli.flag.edit.external-id	edit --external-id
+fact	cli.flag.edit.format	edit --format
+fact	cli.flag.edit.help	edit --help
+fact	cli.flag.edit.help-human-flag	edit --help-human-flag
+fact	cli.flag.edit.log-level	edit --log-level
+fact	cli.flag.edit.no-color	edit --no-color
+fact	cli.flag.edit.priority	edit --priority
+fact	cli.flag.edit.profile	edit --profile
+fact	cli.flag.edit.project	edit --project
+fact	cli.flag.edit.recurrence	edit --recurrence
+fact	cli.flag.edit.require-server	edit --require-server
+fact	cli.flag.edit.scheduled	edit --scheduled
+fact	cli.flag.edit.source	edit --source
+fact	cli.flag.edit.tag	edit --tag
+fact	cli.flag.edit.title	edit --title
+fact	cli.flag.edit.version	edit --version
+fact	cli.flag.edit.wizard	edit --wizard
+fact	cli.flag.edit.short-h	edit -h
+fact	cli.flag.edit.short-v	edit -v
+fact	cli.command.done	done
+fact	cli.flag.done.completions	done --completions
+fact	cli.flag.done.credential-profile	done --credential-profile
+fact	cli.flag.done.db	done --db
+fact	cli.flag.done.direct	done --direct
+fact	cli.flag.done.expected-version	done --expected-version
+fact	cli.flag.done.format	done --format
+fact	cli.flag.done.help	done --help
+fact	cli.flag.done.help-human-flag	done --help-human-flag
+fact	cli.flag.done.log-level	done --log-level
+fact	cli.flag.done.no-color	done --no-color
+fact	cli.flag.done.profile	done --profile
+fact	cli.flag.done.require-server	done --require-server
+fact	cli.flag.done.version	done --version
+fact	cli.flag.done.wizard	done --wizard
+fact	cli.flag.done.short-h	done -h
+fact	cli.flag.done.short-v	done -v
+fact	cli.command.cancel	cancel
+fact	cli.flag.cancel.completions	cancel --completions
+fact	cli.flag.cancel.credential-profile	cancel --credential-profile
+fact	cli.flag.cancel.db	cancel --db
+fact	cli.flag.cancel.direct	cancel --direct
+fact	cli.flag.cancel.expected-version	cancel --expected-version
+fact	cli.flag.cancel.format	cancel --format
+fact	cli.flag.cancel.help	cancel --help
+fact	cli.flag.cancel.help-human-flag	cancel --help-human-flag
+fact	cli.flag.cancel.log-level	cancel --log-level
+fact	cli.flag.cancel.no-color	cancel --no-color
+fact	cli.flag.cancel.profile	cancel --profile
+fact	cli.flag.cancel.require-server	cancel --require-server
+fact	cli.flag.cancel.version	cancel --version
+fact	cli.flag.cancel.wizard	cancel --wizard
+fact	cli.flag.cancel.short-h	cancel -h
+fact	cli.flag.cancel.short-v	cancel -v
+fact	cli.command.reopen	reopen
+fact	cli.flag.reopen.completions	reopen --completions
+fact	cli.flag.reopen.credential-profile	reopen --credential-profile
+fact	cli.flag.reopen.db	reopen --db
+fact	cli.flag.reopen.direct	reopen --direct
+fact	cli.flag.reopen.expected-version	reopen --expected-version
+fact	cli.flag.reopen.format	reopen --format
+fact	cli.flag.reopen.help	reopen --help
+fact	cli.flag.reopen.help-human-flag	reopen --help-human-flag
+fact	cli.flag.reopen.log-level	reopen --log-level
+fact	cli.flag.reopen.no-color	reopen --no-color
+fact	cli.flag.reopen.profile	reopen --profile
+fact	cli.flag.reopen.require-server	reopen --require-server
+fact	cli.flag.reopen.version	reopen --version
+fact	cli.flag.reopen.wizard	reopen --wizard
+fact	cli.flag.reopen.short-h	reopen -h
+fact	cli.flag.reopen.short-v	reopen -v
+fact	cli.command.rm	rm
+fact	cli.flag.rm.completions	rm --completions
+fact	cli.flag.rm.credential-profile	rm --credential-profile
+fact	cli.flag.rm.db	rm --db
+fact	cli.flag.rm.dependency-fingerprint	rm --dependency-fingerprint
+fact	cli.flag.rm.direct	rm --direct
+fact	cli.flag.rm.dry-run	rm --dry-run
+fact	cli.flag.rm.expected-version	rm --expected-version
+fact	cli.flag.rm.force	rm --force
+fact	cli.flag.rm.format	rm --format
+fact	cli.flag.rm.help	rm --help
+fact	cli.flag.rm.help-human-flag	rm --help-human-flag
+fact	cli.flag.rm.log-level	rm --log-level
+fact	cli.flag.rm.no-color	rm --no-color
+fact	cli.flag.rm.profile	rm --profile
+fact	cli.flag.rm.require-server	rm --require-server
+fact	cli.flag.rm.version	rm --version
+fact	cli.flag.rm.with-dependencies	rm --with-dependencies
+fact	cli.flag.rm.wizard	rm --wizard
+fact	cli.flag.rm.short-h	rm -h
+fact	cli.flag.rm.short-v	rm -v
+fact	cli.command.review	review
+fact	cli.flag.review.completions	review --completions
+fact	cli.flag.review.credential-profile	review --credential-profile
+fact	cli.flag.review.db	review --db
+fact	cli.flag.review.direct	review --direct
+fact	cli.flag.review.format	review --format
+fact	cli.flag.review.help	review --help
+fact	cli.flag.review.help-human-flag	review --help-human-flag
+fact	cli.flag.review.log-level	review --log-level
+fact	cli.flag.review.no-color	review --no-color
+fact	cli.flag.review.profile	review --profile
+fact	cli.flag.review.require-server	review --require-server
+fact	cli.flag.review.version	review --version
+fact	cli.flag.review.wizard	review --wizard
+fact	cli.flag.review.short-h	review -h
+fact	cli.flag.review.short-v	review -v
+fact	cli.command.export	export
+fact	cli.flag.export.completions	export --completions
+fact	cli.flag.export.credential-profile	export --credential-profile
+fact	cli.flag.export.db	export --db
+fact	cli.flag.export.direct	export --direct
+fact	cli.flag.export.format	export --format
+fact	cli.flag.export.help	export --help
+fact	cli.flag.export.help-human-flag	export --help-human-flag
+fact	cli.flag.export.log-level	export --log-level
+fact	cli.flag.export.no-color	export --no-color
+fact	cli.flag.export.output	export --output
+fact	cli.flag.export.profile	export --profile
+fact	cli.flag.export.require-server	export --require-server
+fact	cli.flag.export.scope	export --scope
+fact	cli.flag.export.template	export --template
+fact	cli.flag.export.version	export --version
+fact	cli.flag.export.wizard	export --wizard
+fact	cli.flag.export.short-h	export -h
+fact	cli.flag.export.short-v	export -v
+fact	cli.command.sync	sync
+fact	cli.flag.sync.completions	sync --completions
+fact	cli.flag.sync.credential-profile	sync --credential-profile
+fact	cli.flag.sync.db	sync --db
+fact	cli.flag.sync.direct	sync --direct
+fact	cli.flag.sync.format	sync --format
+fact	cli.flag.sync.help	sync --help
+fact	cli.flag.sync.help-human-flag	sync --help-human-flag
+fact	cli.flag.sync.log-level	sync --log-level
+fact	cli.flag.sync.no-color	sync --no-color
+fact	cli.flag.sync.profile	sync --profile
+fact	cli.flag.sync.require-server	sync --require-server
+fact	cli.flag.sync.version	sync --version
+fact	cli.flag.sync.wizard	sync --wizard
+fact	cli.flag.sync.short-h	sync -h
+fact	cli.flag.sync.short-v	sync -v
+fact	cli.command.man	man
+fact	cli.flag.man.completions	man --completions
+fact	cli.flag.man.credential-profile	man --credential-profile
+fact	cli.flag.man.db	man --db
+fact	cli.flag.man.direct	man --direct
+fact	cli.flag.man.format	man --format
+fact	cli.flag.man.help	man --help
+fact	cli.flag.man.help-human-flag	man --help-human-flag
+fact	cli.flag.man.log-level	man --log-level
+fact	cli.flag.man.no-color	man --no-color
+fact	cli.flag.man.profile	man --profile
+fact	cli.flag.man.require-server	man --require-server
+fact	cli.flag.man.version	man --version
+fact	cli.flag.man.wizard	man --wizard
+fact	cli.flag.man.short-h	man -h
+fact	cli.flag.man.short-v	man -v
+fact	cli.command.config	config
+fact	cli.flag.config.completions	config --completions
+fact	cli.flag.config.credential-profile	config --credential-profile
+fact	cli.flag.config.db	config --db
+fact	cli.flag.config.direct	config --direct
+fact	cli.flag.config.format	config --format
+fact	cli.flag.config.help	config --help
+fact	cli.flag.config.help-human-flag	config --help-human-flag
+fact	cli.flag.config.log-level	config --log-level
+fact	cli.flag.config.no-color	config --no-color
+fact	cli.flag.config.profile	config --profile
+fact	cli.flag.config.require-server	config --require-server
+fact	cli.flag.config.version	config --version
+fact	cli.flag.config.wizard	config --wizard
+fact	cli.flag.config.short-h	config -h
+fact	cli.flag.config.short-v	config -v
+fact	cli.command.diagnostics-runs	diagnostics runs
+fact	cli.flag.diagnostics-runs.completions	diagnostics runs --completions
+fact	cli.flag.diagnostics-runs.credential-profile	diagnostics runs --credential-profile
+fact	cli.flag.diagnostics-runs.cursor	diagnostics runs --cursor
+fact	cli.flag.diagnostics-runs.db	diagnostics runs --db
+fact	cli.flag.diagnostics-runs.direct	diagnostics runs --direct
+fact	cli.flag.diagnostics-runs.format	diagnostics runs --format
+fact	cli.flag.diagnostics-runs.help	diagnostics runs --help
+fact	cli.flag.diagnostics-runs.help-human-flag	diagnostics runs --help-human-flag
+fact	cli.flag.diagnostics-runs.log-level	diagnostics runs --log-level
+fact	cli.flag.diagnostics-runs.ndjson	diagnostics runs --ndjson
+fact	cli.flag.diagnostics-runs.no-color	diagnostics runs --no-color
+fact	cli.flag.diagnostics-runs.profile	diagnostics runs --profile
+fact	cli.flag.diagnostics-runs.require-server	diagnostics runs --require-server
+fact	cli.flag.diagnostics-runs.server	diagnostics runs --server
+fact	cli.flag.diagnostics-runs.version	diagnostics runs --version
+fact	cli.flag.diagnostics-runs.wizard	diagnostics runs --wizard
+fact	cli.flag.diagnostics-runs.short-h	diagnostics runs -h
+fact	cli.flag.diagnostics-runs.short-v	diagnostics runs -v
+fact	cli.command.diagnostics-show	diagnostics show
+fact	cli.flag.diagnostics-show.completions	diagnostics show --completions
+fact	cli.flag.diagnostics-show.credential-profile	diagnostics show --credential-profile
+fact	cli.flag.diagnostics-show.db	diagnostics show --db
+fact	cli.flag.diagnostics-show.direct	diagnostics show --direct
+fact	cli.flag.diagnostics-show.format	diagnostics show --format
+fact	cli.flag.diagnostics-show.help	diagnostics show --help
+fact	cli.flag.diagnostics-show.help-human-flag	diagnostics show --help-human-flag
+fact	cli.flag.diagnostics-show.log-level	diagnostics show --log-level
+fact	cli.flag.diagnostics-show.ndjson	diagnostics show --ndjson
+fact	cli.flag.diagnostics-show.no-color	diagnostics show --no-color
+fact	cli.flag.diagnostics-show.profile	diagnostics show --profile
+fact	cli.flag.diagnostics-show.require-server	diagnostics show --require-server
+fact	cli.flag.diagnostics-show.run	diagnostics show --run
+fact	cli.flag.diagnostics-show.server	diagnostics show --server
+fact	cli.flag.diagnostics-show.version	diagnostics show --version
+fact	cli.flag.diagnostics-show.wizard	diagnostics show --wizard
+fact	cli.flag.diagnostics-show.short-h	diagnostics show -h
+fact	cli.flag.diagnostics-show.short-v	diagnostics show -v
+fact	cli.command.diagnostics-export	diagnostics export
+fact	cli.flag.diagnostics-export.completions	diagnostics export --completions
+fact	cli.flag.diagnostics-export.credential-profile	diagnostics export --credential-profile
+fact	cli.flag.diagnostics-export.cursor	diagnostics export --cursor
+fact	cli.flag.diagnostics-export.db	diagnostics export --db
+fact	cli.flag.diagnostics-export.direct	diagnostics export --direct
+fact	cli.flag.diagnostics-export.format	diagnostics export --format
+fact	cli.flag.diagnostics-export.help	diagnostics export --help
+fact	cli.flag.diagnostics-export.help-human-flag	diagnostics export --help-human-flag
+fact	cli.flag.diagnostics-export.log-level	diagnostics export --log-level
+fact	cli.flag.diagnostics-export.ndjson	diagnostics export --ndjson
+fact	cli.flag.diagnostics-export.no-color	diagnostics export --no-color
+fact	cli.flag.diagnostics-export.profile	diagnostics export --profile
+fact	cli.flag.diagnostics-export.require-server	diagnostics export --require-server
+fact	cli.flag.diagnostics-export.run	diagnostics export --run
+fact	cli.flag.diagnostics-export.server	diagnostics export --server
+fact	cli.flag.diagnostics-export.version	diagnostics export --version
+fact	cli.flag.diagnostics-export.wizard	diagnostics export --wizard
+fact	cli.flag.diagnostics-export.short-h	diagnostics export -h
+fact	cli.flag.diagnostics-export.short-v	diagnostics export -v
+fact	cli.command.diagnostics-import	diagnostics import
+fact	cli.flag.diagnostics-import.completions	diagnostics import --completions
+fact	cli.flag.diagnostics-import.credential-profile	diagnostics import --credential-profile
+fact	cli.flag.diagnostics-import.db	diagnostics import --db
+fact	cli.flag.diagnostics-import.direct	diagnostics import --direct
+fact	cli.flag.diagnostics-import.dry-run	diagnostics import --dry-run
+fact	cli.flag.diagnostics-import.file	diagnostics import --file
+fact	cli.flag.diagnostics-import.format	diagnostics import --format
+fact	cli.flag.diagnostics-import.help	diagnostics import --help
+fact	cli.flag.diagnostics-import.help-human-flag	diagnostics import --help-human-flag
+fact	cli.flag.diagnostics-import.log-level	diagnostics import --log-level
+fact	cli.flag.diagnostics-import.ndjson	diagnostics import --ndjson
+fact	cli.flag.diagnostics-import.no-color	diagnostics import --no-color
+fact	cli.flag.diagnostics-import.profile	diagnostics import --profile
+fact	cli.flag.diagnostics-import.require-server	diagnostics import --require-server
+fact	cli.flag.diagnostics-import.server	diagnostics import --server
+fact	cli.flag.diagnostics-import.version	diagnostics import --version
+fact	cli.flag.diagnostics-import.wizard	diagnostics import --wizard
+fact	cli.flag.diagnostics-import.short-h	diagnostics import -h
+fact	cli.flag.diagnostics-import.short-v	diagnostics import -v
+fact	cli.command.diagnostics-compare	diagnostics compare
+fact	cli.flag.diagnostics-compare.after	diagnostics compare --after
+fact	cli.flag.diagnostics-compare.before	diagnostics compare --before
+fact	cli.flag.diagnostics-compare.completions	diagnostics compare --completions
+fact	cli.flag.diagnostics-compare.credential-profile	diagnostics compare --credential-profile
+fact	cli.flag.diagnostics-compare.db	diagnostics compare --db
+fact	cli.flag.diagnostics-compare.direct	diagnostics compare --direct
+fact	cli.flag.diagnostics-compare.format	diagnostics compare --format
+fact	cli.flag.diagnostics-compare.help	diagnostics compare --help
+fact	cli.flag.diagnostics-compare.help-human-flag	diagnostics compare --help-human-flag
+fact	cli.flag.diagnostics-compare.log-level	diagnostics compare --log-level
+fact	cli.flag.diagnostics-compare.ndjson	diagnostics compare --ndjson
+fact	cli.flag.diagnostics-compare.no-color	diagnostics compare --no-color
+fact	cli.flag.diagnostics-compare.profile	diagnostics compare --profile
+fact	cli.flag.diagnostics-compare.require-server	diagnostics compare --require-server
+fact	cli.flag.diagnostics-compare.server	diagnostics compare --server
+fact	cli.flag.diagnostics-compare.version	diagnostics compare --version
+fact	cli.flag.diagnostics-compare.wizard	diagnostics compare --wizard
+fact	cli.flag.diagnostics-compare.short-h	diagnostics compare -h
+fact	cli.flag.diagnostics-compare.short-v	diagnostics compare -v
+fact	cli.command.snapshot-create	snapshot create
+fact	cli.flag.snapshot-create.completions	snapshot create --completions
+fact	cli.flag.snapshot-create.credential-profile	snapshot create --credential-profile
+fact	cli.flag.snapshot-create.db	snapshot create --db
+fact	cli.flag.snapshot-create.direct	snapshot create --direct
+fact	cli.flag.snapshot-create.format	snapshot create --format
+fact	cli.flag.snapshot-create.help	snapshot create --help
+fact	cli.flag.snapshot-create.help-human-flag	snapshot create --help-human-flag
+fact	cli.flag.snapshot-create.log-level	snapshot create --log-level
+fact	cli.flag.snapshot-create.no-color	snapshot create --no-color
+fact	cli.flag.snapshot-create.profile	snapshot create --profile
+fact	cli.flag.snapshot-create.reason	snapshot create --reason
+fact	cli.flag.snapshot-create.require-server	snapshot create --require-server
+fact	cli.flag.snapshot-create.version	snapshot create --version
+fact	cli.flag.snapshot-create.wizard	snapshot create --wizard
+fact	cli.flag.snapshot-create.short-h	snapshot create -h
+fact	cli.flag.snapshot-create.short-v	snapshot create -v
+fact	cli.command.snapshot-list	snapshot list
+fact	cli.flag.snapshot-list.completions	snapshot list --completions
+fact	cli.flag.snapshot-list.credential-profile	snapshot list --credential-profile
+fact	cli.flag.snapshot-list.db	snapshot list --db
+fact	cli.flag.snapshot-list.direct	snapshot list --direct
+fact	cli.flag.snapshot-list.format	snapshot list --format
+fact	cli.flag.snapshot-list.help	snapshot list --help
+fact	cli.flag.snapshot-list.help-human-flag	snapshot list --help-human-flag
+fact	cli.flag.snapshot-list.log-level	snapshot list --log-level
+fact	cli.flag.snapshot-list.no-color	snapshot list --no-color
+fact	cli.flag.snapshot-list.profile	snapshot list --profile
+fact	cli.flag.snapshot-list.require-server	snapshot list --require-server
+fact	cli.flag.snapshot-list.version	snapshot list --version
+fact	cli.flag.snapshot-list.wizard	snapshot list --wizard
+fact	cli.flag.snapshot-list.short-h	snapshot list -h
+fact	cli.flag.snapshot-list.short-v	snapshot list -v
+fact	cli.command.snapshot-show	snapshot show
+fact	cli.flag.snapshot-show.completions	snapshot show --completions
+fact	cli.flag.snapshot-show.credential-profile	snapshot show --credential-profile
+fact	cli.flag.snapshot-show.db	snapshot show --db
+fact	cli.flag.snapshot-show.direct	snapshot show --direct
+fact	cli.flag.snapshot-show.format	snapshot show --format
+fact	cli.flag.snapshot-show.help	snapshot show --help
+fact	cli.flag.snapshot-show.help-human-flag	snapshot show --help-human-flag
+fact	cli.flag.snapshot-show.log-level	snapshot show --log-level
+fact	cli.flag.snapshot-show.no-color	snapshot show --no-color
+fact	cli.flag.snapshot-show.profile	snapshot show --profile
+fact	cli.flag.snapshot-show.require-server	snapshot show --require-server
+fact	cli.flag.snapshot-show.version	snapshot show --version
+fact	cli.flag.snapshot-show.wizard	snapshot show --wizard
+fact	cli.flag.snapshot-show.short-h	snapshot show -h
+fact	cli.flag.snapshot-show.short-v	snapshot show -v
+fact	cli.command.snapshot-restore	snapshot restore
+fact	cli.flag.snapshot-restore.completions	snapshot restore --completions
+fact	cli.flag.snapshot-restore.credential-profile	snapshot restore --credential-profile
+fact	cli.flag.snapshot-restore.db	snapshot restore --db
+fact	cli.flag.snapshot-restore.direct	snapshot restore --direct
+fact	cli.flag.snapshot-restore.dry-run	snapshot restore --dry-run
+fact	cli.flag.snapshot-restore.format	snapshot restore --format
+fact	cli.flag.snapshot-restore.help	snapshot restore --help
+fact	cli.flag.snapshot-restore.help-human-flag	snapshot restore --help-human-flag
+fact	cli.flag.snapshot-restore.log-level	snapshot restore --log-level
+fact	cli.flag.snapshot-restore.no-color	snapshot restore --no-color
+fact	cli.flag.snapshot-restore.profile	snapshot restore --profile
+fact	cli.flag.snapshot-restore.require-server	snapshot restore --require-server
+fact	cli.flag.snapshot-restore.version	snapshot restore --version
+fact	cli.flag.snapshot-restore.wizard	snapshot restore --wizard
+fact	cli.flag.snapshot-restore.short-h	snapshot restore -h
+fact	cli.flag.snapshot-restore.short-v	snapshot restore -v
+fact	cli.command.snapshot-prune	snapshot prune
+fact	cli.flag.snapshot-prune.completions	snapshot prune --completions
+fact	cli.flag.snapshot-prune.credential-profile	snapshot prune --credential-profile
+fact	cli.flag.snapshot-prune.db	snapshot prune --db
+fact	cli.flag.snapshot-prune.direct	snapshot prune --direct
+fact	cli.flag.snapshot-prune.dry-run	snapshot prune --dry-run
+fact	cli.flag.snapshot-prune.format	snapshot prune --format
+fact	cli.flag.snapshot-prune.help	snapshot prune --help
+fact	cli.flag.snapshot-prune.help-human-flag	snapshot prune --help-human-flag
+fact	cli.flag.snapshot-prune.log-level	snapshot prune --log-level
+fact	cli.flag.snapshot-prune.no-color	snapshot prune --no-color
+fact	cli.flag.snapshot-prune.profile	snapshot prune --profile
+fact	cli.flag.snapshot-prune.require-server	snapshot prune --require-server
+fact	cli.flag.snapshot-prune.version	snapshot prune --version
+fact	cli.flag.snapshot-prune.wizard	snapshot prune --wizard
+fact	cli.flag.snapshot-prune.short-h	snapshot prune -h
+fact	cli.flag.snapshot-prune.short-v	snapshot prune -v
+fact	cli.command.profile-list	profile list
+fact	cli.flag.profile-list.completions	profile list --completions
+fact	cli.flag.profile-list.credential-profile	profile list --credential-profile
+fact	cli.flag.profile-list.db	profile list --db
+fact	cli.flag.profile-list.direct	profile list --direct
+fact	cli.flag.profile-list.format	profile list --format
+fact	cli.flag.profile-list.help	profile list --help
+fact	cli.flag.profile-list.help-human-flag	profile list --help-human-flag
+fact	cli.flag.profile-list.log-level	profile list --log-level
+fact	cli.flag.profile-list.no-color	profile list --no-color
+fact	cli.flag.profile-list.profile	profile list --profile
+fact	cli.flag.profile-list.projects	profile list --projects
+fact	cli.flag.profile-list.require-server	profile list --require-server
+fact	cli.flag.profile-list.version	profile list --version
+fact	cli.flag.profile-list.wizard	profile list --wizard
+fact	cli.flag.profile-list.short-h	profile list -h
+fact	cli.flag.profile-list.short-v	profile list -v
+fact	cli.command.profile-delete	profile delete
+fact	cli.flag.profile-delete.completions	profile delete --completions
+fact	cli.flag.profile-delete.credential-profile	profile delete --credential-profile
+fact	cli.flag.profile-delete.db	profile delete --db
+fact	cli.flag.profile-delete.direct	profile delete --direct
+fact	cli.flag.profile-delete.dry-run	profile delete --dry-run
+fact	cli.flag.profile-delete.format	profile delete --format
+fact	cli.flag.profile-delete.help	profile delete --help
+fact	cli.flag.profile-delete.help-human-flag	profile delete --help-human-flag
+fact	cli.flag.profile-delete.log-level	profile delete --log-level
+fact	cli.flag.profile-delete.no-color	profile delete --no-color
+fact	cli.flag.profile-delete.profile	profile delete --profile
+fact	cli.flag.profile-delete.require-server	profile delete --require-server
+fact	cli.flag.profile-delete.version	profile delete --version
+fact	cli.flag.profile-delete.with-tasks	profile delete --with-tasks
+fact	cli.flag.profile-delete.wizard	profile delete --wizard
+fact	cli.flag.profile-delete.short-h	profile delete -h
+fact	cli.flag.profile-delete.short-v	profile delete -v
+fact	cli.command.review-daily	review daily
+fact	cli.flag.review-daily.completions	review daily --completions
+fact	cli.flag.review-daily.credential-profile	review daily --credential-profile
+fact	cli.flag.review-daily.db	review daily --db
+fact	cli.flag.review-daily.direct	review daily --direct
+fact	cli.flag.review-daily.format	review daily --format
+fact	cli.flag.review-daily.help	review daily --help
+fact	cli.flag.review-daily.help-human-flag	review daily --help-human-flag
+fact	cli.flag.review-daily.log-level	review daily --log-level
+fact	cli.flag.review-daily.no-color	review daily --no-color
+fact	cli.flag.review-daily.profile	review daily --profile
+fact	cli.flag.review-daily.require-server	review daily --require-server
+fact	cli.flag.review-daily.version	review daily --version
+fact	cli.flag.review-daily.wizard	review daily --wizard
+fact	cli.flag.review-daily.short-h	review daily -h
+fact	cli.flag.review-daily.short-v	review daily -v
+fact	cli.command.review-weekly	review weekly
+fact	cli.flag.review-weekly.completions	review weekly --completions
+fact	cli.flag.review-weekly.credential-profile	review weekly --credential-profile
+fact	cli.flag.review-weekly.db	review weekly --db
+fact	cli.flag.review-weekly.direct	review weekly --direct
+fact	cli.flag.review-weekly.format	review weekly --format
+fact	cli.flag.review-weekly.help	review weekly --help
+fact	cli.flag.review-weekly.help-human-flag	review weekly --help-human-flag
+fact	cli.flag.review-weekly.log-level	review weekly --log-level
+fact	cli.flag.review-weekly.no-color	review weekly --no-color
+fact	cli.flag.review-weekly.profile	review weekly --profile
+fact	cli.flag.review-weekly.require-server	review weekly --require-server
+fact	cli.flag.review-weekly.version	review weekly --version
+fact	cli.flag.review-weekly.wizard	review weekly --wizard
+fact	cli.flag.review-weekly.short-h	review weekly -h
+fact	cli.flag.review-weekly.short-v	review weekly -v
+fact	cli.command.sync-obsidian	sync obsidian
+fact	cli.flag.sync-obsidian.completions	sync obsidian --completions
+fact	cli.flag.sync-obsidian.credential-profile	sync obsidian --credential-profile
+fact	cli.flag.sync-obsidian.db	sync obsidian --db
+fact	cli.flag.sync-obsidian.direct	sync obsidian --direct
+fact	cli.flag.sync-obsidian.file	sync obsidian --file
+fact	cli.flag.sync-obsidian.format	sync obsidian --format
+fact	cli.flag.sync-obsidian.help	sync obsidian --help
+fact	cli.flag.sync-obsidian.help-human-flag	sync obsidian --help-human-flag
+fact	cli.flag.sync-obsidian.log-level	sync obsidian --log-level
+fact	cli.flag.sync-obsidian.no-color	sync obsidian --no-color
+fact	cli.flag.sync-obsidian.profile	sync obsidian --profile
+fact	cli.flag.sync-obsidian.require-server	sync obsidian --require-server
+fact	cli.flag.sync-obsidian.vault	sync obsidian --vault
+fact	cli.flag.sync-obsidian.version	sync obsidian --version
+fact	cli.flag.sync-obsidian.wizard	sync obsidian --wizard
+fact	cli.flag.sync-obsidian.short-h	sync obsidian -h
+fact	cli.flag.sync-obsidian.short-v	sync obsidian -v
+fact	cli.command.config-show	config show
+fact	cli.flag.config-show.completions	config show --completions
+fact	cli.flag.config-show.credential-profile	config show --credential-profile
+fact	cli.flag.config-show.db	config show --db
+fact	cli.flag.config-show.direct	config show --direct
+fact	cli.flag.config-show.format	config show --format
+fact	cli.flag.config-show.help	config show --help
+fact	cli.flag.config-show.help-human-flag	config show --help-human-flag
+fact	cli.flag.config-show.log-level	config show --log-level
+fact	cli.flag.config-show.no-color	config show --no-color
+fact	cli.flag.config-show.profile	config show --profile
+fact	cli.flag.config-show.require-server	config show --require-server
+fact	cli.flag.config-show.version	config show --version
+fact	cli.flag.config-show.wizard	config show --wizard
+fact	cli.flag.config-show.short-h	config show -h
+fact	cli.flag.config-show.short-v	config show -v
+fact	cli.command.config-get	config get
+fact	cli.flag.config-get.completions	config get --completions
+fact	cli.flag.config-get.credential-profile	config get --credential-profile
+fact	cli.flag.config-get.db	config get --db
+fact	cli.flag.config-get.direct	config get --direct
+fact	cli.flag.config-get.format	config get --format
+fact	cli.flag.config-get.help	config get --help
+fact	cli.flag.config-get.help-human-flag	config get --help-human-flag
+fact	cli.flag.config-get.log-level	config get --log-level
+fact	cli.flag.config-get.no-color	config get --no-color
+fact	cli.flag.config-get.profile	config get --profile
+fact	cli.flag.config-get.require-server	config get --require-server
+fact	cli.flag.config-get.version	config get --version
+fact	cli.flag.config-get.wizard	config get --wizard
+fact	cli.flag.config-get.short-h	config get -h
+fact	cli.flag.config-get.short-v	config get -v
+fact	cli.command.config-set	config set
+fact	cli.flag.config-set.completions	config set --completions
+fact	cli.flag.config-set.credential-profile	config set --credential-profile
+fact	cli.flag.config-set.db	config set --db
+fact	cli.flag.config-set.direct	config set --direct
+fact	cli.flag.config-set.format	config set --format
+fact	cli.flag.config-set.help	config set --help
+fact	cli.flag.config-set.help-human-flag	config set --help-human-flag
+fact	cli.flag.config-set.log-level	config set --log-level
+fact	cli.flag.config-set.no-color	config set --no-color
+fact	cli.flag.config-set.profile	config set --profile
+fact	cli.flag.config-set.require-server	config set --require-server
+fact	cli.flag.config-set.version	config set --version
+fact	cli.flag.config-set.wizard	config set --wizard
+fact	cli.flag.config-set.short-h	config set -h
+fact	cli.flag.config-set.short-v	config set -v
+fact	cli.server.serve	todo-server
+fact	cli.server.version	todo-server --version
+fact	cli.server.install	todo-server install
+fact	cli.server.uninstall	todo-server uninstall
+fact	cli.server.status	todo-server status
+fact	cli.server.usage	Usage: todo-server [install|uninstall|status]
+fact	sse.frame.operation	operation
+fact	sse.frame.ready	ready
+fact	sse.frame.reload	reload
+fact	sse.frame.effect-stream-failure	effect/http-api/stream/failure
+fact	sse.event.taskcreated	TaskCreated
+fact	sse.event.taskedited	TaskEdited
+fact	sse.event.taskcompleted	TaskCompleted
+fact	sse.event.taskcancelled	TaskCancelled
+fact	sse.event.taskreopened	TaskReopened
+fact	sse.event.taskdeleted	TaskDeleted
+fact	sse.event.attachmentadded	AttachmentAdded
+fact	sse.event.attachmentremoved	AttachmentRemoved
+fact	sse.event.taskreverted	TaskReverted
+fact	sse.event.taskmovedout	TaskMovedOut
+fact	sse.event.taskmovedin	TaskMovedIn
+fact	sse.event.dependencyadded	DependencyAdded
+fact	sse.event.dependencyremoved	DependencyRemoved
+fact	sse.event.reminderfired	ReminderFired
+fact	sse.event.authchanged	AuthChanged
+fact	sse.event.taskhistoryredacted	TaskHistoryRedacted
+fact	sse.event.profiledeleted	ProfileDeleted
+fact	cli.error.not_found	not_found | exit 3
+fact	cli.error.occ_conflict	occ_conflict | exit 4
+fact	cli.error.invalid_args	invalid_args | exit 2
+fact	cli.error.auth_required	auth_required | exit 3
+fact	cli.error.server_error	server_error | exit 1
+fact	cli.error.recording_unavailable	recording_unavailable | exit 1
+fact	cli.error.server_unavailable	server_unavailable | exit 1
+fact	cli.error.invalid_response	invalid_response | exit 1
+fact	cli.error.runtime_error	runtime_error | exit 1
+fact	cli.error.server_command_not_run	server_command_not_run | exit 1
+fact	cli.error.sign_in_locked	sign_in_locked | exit 3
+fact	cli.error.sign_in_busy	sign_in_busy | exit 3
+fact	cli.error.invalid_snapshot	invalid_snapshot | exit 2
+fact	cli.error.newer_schema	newer_schema | exit 2
+fact	cli.error.dependency_cycle	dependency_cycle | exit 2
+fact	cli.error.too_many_dependencies	too_many_dependencies | exit 2
+fact	cli.error.blocked	blocked | exit 2
+fact	cli.error.blocks_done_task	blocks_done_task | exit 2
+fact	cli.error.has_dependencies	has_dependencies | exit 2
+fact	cli.error.dependency_profile_mismatch	dependency_profile_mismatch | exit 2
+fact	cli.error.update_failed	update_failed | exit 2
+fact	cli.error.search_too_broad	search_too_broad | exit 2
+fact	cli.error.server_required	server_required | exit 1
+fact	cli.error.server_command_unsupported	server_command_unsupported | exit 1
+fact	cli.error.write_outcome_unknown	write_outcome_unknown | exit 1
+fact	cli.error.server_unverified	server_unverified | exit 1
+fact	cli.error.forbidden	forbidden | exit 3
+fact	cli.error.runtime	runtime | exit 1
+fact	cli.error.last_profile	last_profile | exit 2
+fact	cli.error.profile_not_empty	profile_not_empty | exit 2
+fact	cli.error.task_deleted	task_deleted | exit 2
+fact	cli.error.title_required	title_required | exit 2
+fact	cli.error.invalid_attachment	invalid_attachment | exit 2
+fact	cli.error.external_id_conflict	external_id_conflict | exit 2
+fact	cli.error.validation	validation | exit 2
+fact	cli.error.profile_mismatch	profile_mismatch | exit 2
+fact	cli.error.task_purged	task_purged | exit 2
+fact	cli.error.invalid_revert	invalid_revert | exit 2
+fact	http.task-version.tasks-depend.409.latest	tasks.depend 409 /latest
+fact	http.task-version.tasks-depend.422.details.blockers.item	tasks.depend 422 /details/blockers/[]
+fact	http.task-version.tasks-depend.422.details.done-dependents.item	tasks.depend 422 /details/done_dependents/[]
+fact	http.task-version.tasks-undepend.409.latest	tasks.undepend 409 /latest
+fact	http.task-version.tasks-undepend.422.details.blockers.item	tasks.undepend 422 /details/blockers/[]
+fact	http.task-version.tasks-undepend.422.details.done-dependents.item	tasks.undepend 422 /details/done_dependents/[]
+fact	http.task-version.tasks-batchdepend.200.results.item.error.details.blockers.item	tasks.batchDepend 200 /results/[]/error/details/blockers/[]
+fact	http.task-version.tasks-batchdepend.200.results.item.error.details.done-dependents.item	tasks.batchDepend 200 /results/[]/error/details/done_dependents/[]
+fact	http.task-version.tasks-batchdepend.409.latest	tasks.batchDepend 409 /latest
+fact	http.task-version.tasks-batchdepend.422.details.blockers.item	tasks.batchDepend 422 /details/blockers/[]
+fact	http.task-version.tasks-batchdepend.422.details.done-dependents.item	tasks.batchDepend 422 /details/done_dependents/[]
+fact	http.task-version.tasks-graph.200.nodes.item.task	tasks.graph 200 /nodes/[]/task
+fact	http.task-version.tasks-graph.409.latest	tasks.graph 409 /latest
+fact	http.task-version.tasks-graph.422.details.blockers.item	tasks.graph 422 /details/blockers/[]
+fact	http.task-version.tasks-graph.422.details.done-dependents.item	tasks.graph 422 /details/done_dependents/[]
+fact	http.task-version.tasks-attachmany.409.latest	tasks.attachMany 409 /latest
+fact	http.task-version.tasks-attachmany.422.details.blockers.item	tasks.attachMany 422 /details/blockers/[]
+fact	http.task-version.tasks-attachmany.422.details.done-dependents.item	tasks.attachMany 422 /details/done_dependents/[]
+fact	http.task-version.tasks-attach.200.body	tasks.attach 200 /
+fact	http.task-version.tasks-attach.409.latest	tasks.attach 409 /latest
+fact	http.task-version.tasks-attach.422.details.blockers.item	tasks.attach 422 /details/blockers/[]
+fact	http.task-version.tasks-attach.422.details.done-dependents.item	tasks.attach 422 /details/done_dependents/[]
+fact	http.task-version.tasks-detach.200.body	tasks.detach 200 /
+fact	http.task-version.tasks-detach.409.latest	tasks.detach 409 /latest
+fact	http.task-version.tasks-detach.422.details.blockers.item	tasks.detach 422 /details/blockers/[]
+fact	http.task-version.tasks-detach.422.details.done-dependents.item	tasks.detach 422 /details/done_dependents/[]
+fact	http.task-version.tasks-labelattachment.200.body	tasks.labelAttachment 200 /
+fact	http.task-version.tasks-labelattachment.409.latest	tasks.labelAttachment 409 /latest
+fact	http.task-version.tasks-labelattachment.422.details.blockers.item	tasks.labelAttachment 422 /details/blockers/[]
+fact	http.task-version.tasks-labelattachment.422.details.done-dependents.item	tasks.labelAttachment 422 /details/done_dependents/[]
+fact	http.task-version.tasks-uploadattachment.200.body	tasks.uploadAttachment 200 /
+fact	http.task-version.tasks-uploadattachment.409.latest	tasks.uploadAttachment 409 /latest
+fact	http.task-version.tasks-uploadattachment.422.details.blockers.item	tasks.uploadAttachment 422 /details/blockers/[]
+fact	http.task-version.tasks-uploadattachment.422.details.done-dependents.item	tasks.uploadAttachment 422 /details/done_dependents/[]
+fact	http.task-version.tasks-attachmentimage.409.latest	tasks.attachmentImage 409 /latest
+fact	http.task-version.tasks-attachmentimage.422.details.blockers.item	tasks.attachmentImage 422 /details/blockers/[]
+fact	http.task-version.tasks-attachmentimage.422.details.done-dependents.item	tasks.attachmentImage 422 /details/done_dependents/[]
+fact	http.task-version.tasks-batchedit.409.latest	tasks.batchEdit 409 /latest
+fact	http.task-version.tasks-batchedit.422.details.blockers.item	tasks.batchEdit 422 /details/blockers/[]
+fact	http.task-version.tasks-batchedit.422.details.done-dependents.item	tasks.batchEdit 422 /details/done_dependents/[]
+fact	http.task-version.tasks-importtasks.200.items.item.error.details.dependency-error.details.blockers.item	tasks.importTasks 200 /items/[]/error/details/dependency_error/details/blockers/[]
+fact	http.task-version.tasks-importtasks.200.items.item.error.details.dependency-error.details.done-dependents.item	tasks.importTasks 200 /items/[]/error/details/dependency_error/details/done_dependents/[]
+fact	http.task-version.tasks-importtasks.409.latest	tasks.importTasks 409 /latest
+fact	http.task-version.tasks-importtasks.422.details.blockers.item	tasks.importTasks 422 /details/blockers/[]
+fact	http.task-version.tasks-importtasks.422.details.done-dependents.item	tasks.importTasks 422 /details/done_dependents/[]
+fact	http.task-version.tasks-list.200.item	tasks.list 200 /[]
+fact	http.task-version.tasks-list.409.latest	tasks.list 409 /latest
+fact	http.task-version.tasks-list.422.details.blockers.item	tasks.list 422 /details/blockers/[]
+fact	http.task-version.tasks-list.422.details.done-dependents.item	tasks.list 422 /details/done_dependents/[]
+fact	http.task-version.tasks-create.200.body	tasks.create 200 /
+fact	http.task-version.tasks-create.409.latest	tasks.create 409 /latest
+fact	http.task-version.tasks-create.422.details.blockers.item	tasks.create 422 /details/blockers/[]
+fact	http.task-version.tasks-create.422.details.done-dependents.item	tasks.create 422 /details/done_dependents/[]
+fact	http.task-version.tasks-show.200.body	tasks.show 200 /
+fact	http.task-version.tasks-show.409.latest	tasks.show 409 /latest
+fact	http.task-version.tasks-show.422.details.blockers.item	tasks.show 422 /details/blockers/[]
+fact	http.task-version.tasks-show.422.details.done-dependents.item	tasks.show 422 /details/done_dependents/[]
+fact	http.task-version.tasks-edit.200.body	tasks.edit 200 /
+fact	http.task-version.tasks-edit.409.latest	tasks.edit 409 /latest
+fact	http.task-version.tasks-edit.422.details.blockers.item	tasks.edit 422 /details/blockers/[]
+fact	http.task-version.tasks-edit.422.details.done-dependents.item	tasks.edit 422 /details/done_dependents/[]
+fact	http.task-version.tasks-delete.200.body	tasks.delete 200 /
+fact	http.task-version.tasks-delete.409.latest	tasks.delete 409 /latest
+fact	http.task-version.tasks-delete.422.details.blockers.item	tasks.delete 422 /details/blockers/[]
+fact	http.task-version.tasks-delete.422.details.done-dependents.item	tasks.delete 422 /details/done_dependents/[]
+fact	http.task-version.tasks-transition.200.body	tasks.transition 200 /
+fact	http.task-version.tasks-transition.409.latest	tasks.transition 409 /latest
+fact	http.task-version.tasks-transition.422.details.blockers.item	tasks.transition 422 /details/blockers/[]
+fact	http.task-version.tasks-transition.422.details.done-dependents.item	tasks.transition 422 /details/done_dependents/[]
+fact	http.task-version.tasks-move.200.body	tasks.move 200 /
+fact	http.task-version.tasks-move.409.latest	tasks.move 409 /latest
+fact	http.task-version.tasks-move.422.details.blockers.item	tasks.move 422 /details/blockers/[]
+fact	http.task-version.tasks-move.422.details.done-dependents.item	tasks.move 422 /details/done_dependents/[]
+fact	http.task-version.tasks-copy.200.body	tasks.copy 200 /
+fact	http.task-version.tasks-copy.409.latest	tasks.copy 409 /latest
+fact	http.task-version.tasks-copy.422.details.blockers.item	tasks.copy 422 /details/blockers/[]
+fact	http.task-version.tasks-copy.422.details.done-dependents.item	tasks.copy 422 /details/done_dependents/[]
+fact	http.task-version.tasks-revert.200.body	tasks.revert 200 /
+fact	http.task-version.tasks-revert.409.latest	tasks.revert 409 /latest
+fact	http.task-version.tasks-revert.422.details.blockers.item	tasks.revert 422 /details/blockers/[]
+fact	http.task-version.tasks-revert.422.details.done-dependents.item	tasks.revert 422 /details/done_dependents/[]
+fact	http.task-version.tasks-createseries.200.body	tasks.createSeries 200 /
+fact	http.task-version.tasks-createseries.409.latest	tasks.createSeries 409 /latest
+fact	http.task-version.tasks-createseries.422.details.blockers.item	tasks.createSeries 422 /details/blockers/[]
+fact	http.task-version.tasks-createseries.422.details.done-dependents.item	tasks.createSeries 422 /details/done_dependents/[]
+fact	http.task-version.tasks-editseries.200.body	tasks.editSeries 200 /
+fact	http.task-version.tasks-editseries.409.latest	tasks.editSeries 409 /latest
+fact	http.task-version.tasks-editseries.422.details.blockers.item	tasks.editSeries 422 /details/blockers/[]
+fact	http.task-version.tasks-editseries.422.details.done-dependents.item	tasks.editSeries 422 /details/done_dependents/[]
+fact	http.task-version.tasks-skipoccurrence.200.body	tasks.skipOccurrence 200 /
+fact	http.task-version.tasks-skipoccurrence.409.latest	tasks.skipOccurrence 409 /latest
+fact	http.task-version.tasks-skipoccurrence.422.details.blockers.item	tasks.skipOccurrence 422 /details/blockers/[]
+fact	http.task-version.tasks-skipoccurrence.422.details.done-dependents.item	tasks.skipOccurrence 422 /details/done_dependents/[]
+fact	http.task-version.reads-lookup.409.latest	reads.lookup 409 /latest
+fact	http.task-version.reads-lookup.422.details.blockers.item	reads.lookup 422 /details/blockers/[]
+fact	http.task-version.reads-lookup.422.details.done-dependents.item	reads.lookup 422 /details/done_dependents/[]
+fact	http.task-version.reads-deleteprofile.409.latest	reads.deleteProfile 409 /latest
+fact	http.task-version.reads-deleteprofile.422.details.blockers.item	reads.deleteProfile 422 /details/blockers/[]
+fact	http.task-version.reads-deleteprofile.422.details.done-dependents.item	reads.deleteProfile 422 /details/done_dependents/[]
+fact	http.task-version.reads-profiles.409.latest	reads.profiles 409 /latest
+fact	http.task-version.reads-profiles.422.details.blockers.item	reads.profiles 422 /details/blockers/[]
+fact	http.task-version.reads-profiles.422.details.done-dependents.item	reads.profiles 422 /details/done_dependents/[]
+fact	http.task-version.reads-projects.409.latest	reads.projects 409 /latest
+fact	http.task-version.reads-projects.422.details.blockers.item	reads.projects 422 /details/blockers/[]
+fact	http.task-version.reads-projects.422.details.done-dependents.item	reads.projects 422 /details/done_dependents/[]
+fact	http.task-version.reads-tags.409.latest	reads.tags 409 /latest
+fact	http.task-version.reads-tags.422.details.blockers.item	reads.tags 422 /details/blockers/[]
+fact	http.task-version.reads-tags.422.details.done-dependents.item	reads.tags 422 /details/done_dependents/[]
+fact	http.task-version.reads-catalog.200.tasks.item	reads.catalog 200 /tasks/[]
+fact	http.task-version.reads-catalog.409.latest	reads.catalog 409 /latest
+fact	http.task-version.reads-catalog.422.details.blockers.item	reads.catalog 422 /details/blockers/[]
+fact	http.task-version.reads-catalog.422.details.done-dependents.item	reads.catalog 422 /details/done_dependents/[]
+fact	http.task-version.reads-view.200.groups.item.tasks.item	reads.view 200 /groups/[]/tasks/[]
+fact	http.task-version.reads-view.409.latest	reads.view 409 /latest
+fact	http.task-version.reads-view.422.details.blockers.item	reads.view 422 /details/blockers/[]
+fact	http.task-version.reads-view.422.details.done-dependents.item	reads.view 422 /details/done_dependents/[]
+fact	http.task-version.reads-history.200.item.event.after	reads.history 200 /[]/event/after
+fact	http.task-version.reads-history.200.item.event.before	reads.history 200 /[]/event/before
+fact	http.task-version.reads-history.200.item.event.details.witness.details.blockers.item	reads.history 200 /[]/event/details/witness/details/blockers/[]
+fact	http.task-version.reads-history.200.item.event.details.witness.details.done-dependents.item	reads.history 200 /[]/event/details/witness/details/done_dependents/[]
+fact	http.task-version.reads-history.200.item.event.next-occurrences.item	reads.history 200 /[]/event/next_occurrences/[]
+fact	http.task-version.reads-history.200.item.event.replay.tasks.item.after	reads.history 200 /[]/event/replay/tasks/[]/after
+fact	http.task-version.reads-history.200.item.event.replay.tasks.item.before	reads.history 200 /[]/event/replay/tasks/[]/before
+fact	http.task-version.reads-history.200.item.event.task	reads.history 200 /[]/event/task
+fact	http.task-version.reads-history.200.item.event.tasks.item.after	reads.history 200 /[]/event/tasks/[]/after
+fact	http.task-version.reads-history.200.item.event.tasks.item.before	reads.history 200 /[]/event/tasks/[]/before
+fact	http.task-version.reads-history.409.latest	reads.history 409 /latest
+fact	http.task-version.reads-history.422.details.blockers.item	reads.history 422 /details/blockers/[]
+fact	http.task-version.reads-history.422.details.done-dependents.item	reads.history 422 /details/done_dependents/[]
+fact	http.task-version.reads-quickadd.409.latest	reads.quickAdd 409 /latest
+fact	http.task-version.reads-quickadd.422.details.blockers.item	reads.quickAdd 422 /details/blockers/[]
+fact	http.task-version.reads-quickadd.422.details.done-dependents.item	reads.quickAdd 422 /details/done_dependents/[]
+fact	http.task-version.snapshots-list.409.latest	snapshots.list 409 /latest
+fact	http.task-version.snapshots-list.422.details.blockers.item	snapshots.list 422 /details/blockers/[]
+fact	http.task-version.snapshots-list.422.details.done-dependents.item	snapshots.list 422 /details/done_dependents/[]
+fact	http.task-version.snapshots-create.409.latest	snapshots.create 409 /latest
+fact	http.task-version.snapshots-create.422.details.blockers.item	snapshots.create 422 /details/blockers/[]
+fact	http.task-version.snapshots-create.422.details.done-dependents.item	snapshots.create 422 /details/done_dependents/[]
+fact	http.task-version.snapshots-show.409.latest	snapshots.show 409 /latest
+fact	http.task-version.snapshots-show.422.details.blockers.item	snapshots.show 422 /details/blockers/[]
+fact	http.task-version.snapshots-show.422.details.done-dependents.item	snapshots.show 422 /details/done_dependents/[]
+fact	http.task-version.snapshots-restore.409.latest	snapshots.restore 409 /latest
+fact	http.task-version.snapshots-restore.422.details.blockers.item	snapshots.restore 422 /details/blockers/[]
+fact	http.task-version.snapshots-restore.422.details.done-dependents.item	snapshots.restore 422 /details/done_dependents/[]
+fact	http.task-version.snapshots-prune.409.latest	snapshots.prune 409 /latest
+fact	http.task-version.snapshots-prune.422.details.blockers.item	snapshots.prune 422 /details/blockers/[]
+fact	http.task-version.snapshots-prune.422.details.done-dependents.item	snapshots.prune 422 /details/done_dependents/[]
+anchor	apps/cli/scripts/detach-label-proof.ts	1-12,14-331
+anchor	apps/cli/scripts/mutation-flags-proof.ts	1-22,24-267,269-360
+anchor	apps/cli/src/credential-profile.ts	1-5,7-10,12-13,15-16,18-35,37-38,40-57
+anchor	apps/cli/src/database-selection.ts	1-5,7-30,32-48,50-54,56-57
+anchor	apps/cli/src/diagnostic-recordings.ts	1-18,20-240
+anchor	apps/cli/src/diagnostics.ts	1-4,6-15,17-100,102-125
+anchor	apps/cli/src/help.ts	1-7,9-11,13,15,17,19,21-893
+anchor	apps/cli/src/main.ts	1-164,166-1313,1315-1871,1873-2587,2589-2702,2704-2850
+anchor	apps/cli/src/server-connection.ts	1-19,21-33,35-41,43-49,51-53,55-148,150-169,171-180,182-206,208-211,213-246
+anchor	apps/cli/test/fixtures/cli-flag-contract.json	1-1400
+anchor	apps/electron/src/attachment-batch.tsx	1-18,20-265
+anchor	apps/electron/src/attachment-native.ts	1-111
+anchor	apps/electron/src/attachments.tsx	1-33,35-608
+anchor	apps/electron/src/batch-edit.tsx	1-20,22-54,56-357
+anchor	apps/electron/src/date-picker.tsx	1-13,15-202
+anchor	apps/electron/src/dependency-batch-dialog.tsx	1-23,25-302
+anchor	apps/electron/src/dependency-delete-dialog.tsx	1-17,19-187
+anchor	apps/electron/src/dependency-dialog.tsx	1-31,33-62,64-137,139-386,388-498
+anchor	apps/electron/src/dependency-drag-status.tsx	1-6,8-80
+anchor	apps/electron/src/dependency-graph-dialog.tsx	1-57,59-757
+anchor	apps/electron/src/dependency-selection-dialog.tsx	1-64,66-247
+anchor	apps/electron/src/diagnostics-window.ts	1-3,5-52
+anchor	apps/electron/src/diagnostics.tsx	1-15,17-647
+anchor	apps/electron/src/discovery-dialog.tsx	1-22,24-31,33-246
+anchor	apps/electron/src/import-dialog.tsx	1-41,43-675
+anchor	apps/electron/src/main.ts	1-39,41-519
+anchor	apps/electron/src/name-combobox.tsx	1-8,10-151
+anchor	apps/electron/src/preload.ts	1-2,4-16
+anchor	apps/electron/src/recurrence-dialog.tsx	1-24,26-241
+anchor	apps/electron/src/renderer.tsx	1-174,176-229,231-277,279-338,340-674,676-2547,2549-4137
+anchor	apps/electron/src/row-metadata.tsx	1-3,5-129
+anchor	apps/electron/src/server-compatibility.ts	1-2,4-30,32-47
+anchor	apps/electron/src/snapshot-settings.tsx	1-16,18-216
+anchor	apps/electron/src/stream-cursor.ts	1-2,4-26
+anchor	apps/electron/src/task-filter-dialog.tsx	1-21,23-38,40-61,63-365
+anchor	apps/electron/src/task-id-copy.tsx	1-5,7-65
+anchor	apps/electron/src/task-lookup-status.tsx	1-3,5,7-31
+anchor	apps/electron/src/task-search-results.ts	1-3,5-67
+anchor	apps/electron/src/task-tags.tsx	1-2,4-88
+anchor	apps/electron/src/window-layout.ts	1-10,12,14-50
+anchor	apps/server/src/lifecycle.ts	1-12,14-20,22-58,60-228
+anchor	apps/server/src/main.ts	1-8,10-86
+anchor	apps/server/src/server.ts	1-101,103-194,196-210,212-509,511-1424
+anchor	apps/server/src/sse.ts	1-22,24-70,72-358
+anchor	packages/api/openapi.json	1-84883
+anchor	packages/api/src/index.ts	1-86,88-106,108-176,178-183,185-412,414-466,468-521,523-700,702-703
+anchor	packages/domain/src/auth/auth.ts	1-34,36-144,146-150,152-251,253-357,359-391,393-402,404-431,433-435,437-440,442-450,452-453,455-483,485-533,535-593,595-662,664-675,677-684,686-723,725-730,732-802,804-811,813-845,847-870,872-906,908-937,939-955,957-974,976-979,981-1035,1037-1040,1042-1070,1072-1087,1089-1102,1104-1114,1116-1140,1142-1154,1156-1170,1172-1183,1185-1235,1237-1238,1240-1273,1275-1287,1289,1291-1297,1299-1305,1307-1315,1317-1352,1354-1377,1379-1406,1408-1424,1426-1442,1444-1463,1465-1480,1482-1508,1510-1522,1524-1545,1547-1653,1655-1666,1668-1674,1676-1682,1684-1685,1687-1719,1721-1726,1728-1793,1795-1804,1806-1842,1844-1861,1863-1889,1891-1916,1918-1934
+anchor	packages/domain/src/catalog-contract.ts	1-7,9-16,18-32,34-44,46-76,78-87,89-99,101-126,128-134,136-137
+anchor	packages/domain/src/catalog.ts	1-37,39-62,64-76,78-80,82-94,96-114,116-127,129-154,156-171,173-180,182-204,206-211,213-480
+anchor	packages/domain/src/client-diagnostics.ts	1-3,5-486,488-632
+anchor	packages/domain/src/client-reads.ts	1-12,14-65,67-75,77-83,85-90,92-93,95-96,98,100-148,150-152
+anchor	packages/domain/src/commands.ts	1-73,75-364,366-441,443-448,450-452,454-455,457-522,524-566,568-584,586-589,591-620,622-641,643-690,692-824,826-856,858-1111,1113-1202,1204-1548,1550-1554,1556-1598,1600-1626,1628-1656,1658-1760,1762-1862,1864-1871,1873-1898,1900-1919,1921-2093,2095-2105
+anchor	packages/domain/src/dependencies.ts	1-5,7-122
+anchor	packages/domain/src/dependency-commands.ts	1-18,20-27,29-70,72-111,113-231,233-306
+anchor	packages/domain/src/dependency-rules.ts	1-5,7-170
+anchor	packages/domain/src/events.ts	1-9,11-14,16-40,42-54,56-63,65-72,74-80,82-97,99-110,112-118,120-143,145-169,171-185,187-203,205-221,223-228,230-238,240-248,250-255,257-275,277-303,305-326,328-339,341-346,348-376,378-380
+anchor	packages/domain/src/exit-status.ts	1,3-23,25-31
+anchor	packages/domain/src/import-tasks.ts	1-22,24-39,41-587,589-600,602-629
+anchor	packages/domain/src/planning-day.ts	1-12,14-27,29-42,44-52,54-59,61-69,71-75,77-82,84-90,92-111,113,115-133
+anchor	packages/domain/src/presentation.ts	1-25,27-114,116-219,221-461,463-481,483-495
+anchor	packages/domain/src/store/history-reads.ts	1-11,13-51,53-64,66-80,82-105,107-119
+anchor	packages/domain/src/store/snapshots.ts	1-39,41-120,122-135,137-287,289-324,326-361,363-420,422-624,626-648,650-705
+anchor	packages/domain/src/store/store.ts	1-73,75,77-90,92-96,98-113,115-133,135,137-146,148-152,154-164,166-170,172-177,179-318,320-348,350-354,356-374,376-393,395-406,408-429,431-547,549-559,561-601,603-606,608-613,615-623,625-630,632-637,639-640,642-666,668-677,679,681-682,684-687,689-704,706-746,748-836,838-1183,1185-1265,1267,1269-1360,1362-1428,1430-1431,1433-1519,1521-1522,1524-1547,1549-1565,1567-1627,1629-1732,1734-1738,1740-1742,1744-1748,1750
+anchor	packages/domain/src/task-search.ts	1-2,4-13,15-77,79-91,93-131,133-158,160-238,240-295,297-353,355-382,384-393
