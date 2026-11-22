@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { mkdirSync, rmdirSync, statSync } from "node:fs";
+import { mkdirSync, rmdirSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { provisioningSocketPath } from "@todo/contract/provisioning";
@@ -7,6 +7,7 @@ import { createScratchDirectory } from "../../../scripts/scratch-directory.ts";
 import { launchDetachedServer } from "./fixtures/detached-process.ts";
 import { provision } from "./fixtures/discover-http.ts";
 import { caller } from "./fixtures/packaged-http.ts";
+import { type Stopped, stopOnReady } from "./fixtures/stop-on-ready.ts";
 
 const binary = process.env.TODO_HTTP_TEST_SERVER ?? "";
 const tasks = "/profiles/work/tasks";
@@ -90,6 +91,50 @@ describe.skipIf(!binary)("packaged server whose stderr reader is gone", () => {
       } finally {
         home.remove();
       }
+    }
+  });
+
+  // Fix round 1. The server used to install its SIGTERM handler after it wrote the
+  // ready line, so a client that signalled at once could hit the default action and
+  // end the process by the signal (exit code null). Every start here is stopped on the
+  // first byte of the ready line, with the recorder's open failing (a foreign file, so
+  // the server also writes "recording unavailable" to stderr) and eight servers
+  // starting at once as the only load. A race this narrow is caught only now and then:
+  // this case is a regression net, not a proof.
+  it("stops cleanly on a SIGTERM sent at the first byte of the ready line, every time", {
+    timeout: 30_000,
+  }, async () => {
+    const root = createScratchDirectory("p1-stop-");
+    const width = 8;
+    const batches = 5;
+    try {
+      const outcomes: Stopped[] = [];
+      for (let batch = 0; batch < batches; batch++) {
+        const started = Array.from({ length: width }, (_, index) => {
+          const home = join(root.path, `run-${batch}-${index}`);
+          const recordings = join(home, ".todo", "diagnostic-recordings");
+          mkdirSync(recordings, { recursive: true, mode: 0o700 });
+          writeFileSync(join(recordings, "recordings.db"), "foreign database", {
+            mode: 0o600,
+          });
+          return stopOnReady(binary, home);
+        });
+        outcomes.push(...(await Promise.all(started)));
+      }
+      expect(outcomes).toHaveLength(width * batches);
+      expect(
+        outcomes
+          .filter(
+            ({ code, signal, stopMs }) =>
+              code !== 0 ||
+              signal !== null ||
+              stopMs === null ||
+              stopMs >= 2000,
+          )
+          .map(({ code, signal, stopMs }) => ({ code, signal, stopMs })),
+      ).toEqual([]);
+    } finally {
+      root.remove();
     }
   });
 });
