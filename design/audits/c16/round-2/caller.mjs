@@ -100,15 +100,16 @@ export async function captureRoundTwo({
   }
   const measure = async (state) => report({ kind: "editor-geometry", side, state, layout: compact ? "compact" : "wide", theme, ...(await evaluate(`(${measureEditor})()`)) });
 
+  let taskName = launch;
   async function openEditor() {
-    await click("button", `Open ${launch}`);
+    await click("button", `Open ${taskName}`);
     if (after && compact) await find("heading", "What do you want to change?");
     else await find("textbox", /^Title$/i);
     await idle();
   }
   async function backToList() {
     await click("button", "Back to tasks");
-    await find("button", `Open ${launch}`);
+    await find("button", `Open ${taskName}`);
   }
 
   // Compact before Round 2 starts on tabs. After Round 2 it starts on the question.
@@ -241,6 +242,29 @@ export async function captureRoundTwo({
     await openEditor();
     const id = await text(".task-editor .task-identity code");
     report({ kind: "editor-id", side, id, record: await evaluate(`(() => { const n = document.querySelector(".task-editor-record, .task-identity"); const r = n?.getBoundingClientRect(); return { present: Boolean(n), width: r?.width ?? 0 }; })()`) });
+    if (after) {
+      const rest = await evaluate(`(() => {
+        const editor = document.querySelector(".task-editor");
+        const title = document.querySelector(".task-editor [name=title]");
+        const labels = [...document.querySelectorAll(".task-details dt")].map((node) => node.textContent);
+        const when = [...document.querySelectorAll('.task-details [data-field="when"] dd')].map((node) => node.textContent);
+        const version = document.querySelector(".task-version");
+        const buttons = [...document.querySelectorAll(".task-editor button")].map((node) => (node.getAttribute("aria-label") || node.textContent).trim());
+        return {
+          regionFocused: document.activeElement === editor, titleFocused: document.activeElement === title,
+          versionText: version?.textContent, versionVisible: version ? [...version.childNodes].filter((n) => !(n instanceof Element && n.classList.contains("sr-only"))).map((n) => n.textContent).join("") : null,
+          externalIdRow: labels.includes("External id"), when, buttons };
+      })()`);
+      const longDate = (day) => new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric", timeZone: "UTC" }).format(new Date(`${day}T12:00:00Z`));
+      report({ kind: "editor-rest-checks", ...rest });
+      assert.equal(rest.regionFocused, true, "Opening focuses the editor region");
+      assert.equal(rest.titleFocused, false, "The title is not focused on open");
+      assert.equal(rest.versionText, "open · Version 2");
+      assert.equal(rest.versionVisible, "Version 2");
+      assert.equal(rest.externalIdRow, false, "An empty External id is not drawn");
+      assert.ok(!rest.buttons.includes("Cancel"), "The footer has no Cancel");
+      assert.deepEqual(rest.when, [longDate(session.publicState.day), `${longDate(session.publicState.day)} at 10:00 AM`]);
+    }
     await measure("rest");
     await shot("editor", "rest", true);
 
@@ -260,8 +284,27 @@ export async function captureRoundTwo({
     await measure("dirty");
     await shot("editor", "dirty", true);
     assert.equal(await value(".task-editor [name=title]"), draftTitle);
-    await fill("textbox", /^Title$/i, launch);
-    if (after) await until("Saved footer after revert", footer, (state) => state === "Saved · Version 2");
+    if (after) {
+      // Discard changes is the menu's path next to Escape, and the transitions wait while dirty.
+      await click("button", "Task actions");
+      await find("menuitem", "Discard changes");
+      const menu = await evaluate(`[...document.querySelectorAll('[role="menuitem"]')].map((node) => [node.textContent.trim(), node.getAttribute("aria-disabled") === "true" || node.hasAttribute("data-disabled")])`);
+      report({ kind: "discard-menu", items: menu });
+      assert.deepEqual(menu, [["Complete task", true], ["Cancel task", true], ["Discard changes", false]]);
+      await click("menuitem", "Discard changes");
+      await find("button", `Open ${launch}`);
+      await until("Focus on the opener", active, ({ name }) => name === `Open ${launch}`);
+      await openEditor();
+      assert.equal(await footer(), "Saved · Version 2");
+      assert.equal(await value(".task-editor [name=title]"), launch);
+      report({ kind: "discard-drops-draft", footer: await footer(), title: await value(".task-editor [name=title]") });
+      if (compact) {
+        await openField("Description");
+        await nextField("Title");
+      }
+    } else {
+      await fill("textbox", /^Title$/i, launch);
+    }
 
     if (after) {
       // Compact Back lands on the option of the last field visited.
@@ -296,6 +339,9 @@ export async function captureRoundTwo({
       if ((await everything()) > 0) assert.equal((await observed("editEnergy")) - energyBefore, 1, "One editEnergy Interaction for one press");
       let fields = await save(3);
       assert.equal(fields.energy, 2);
+      const afterSave = await active();
+      report({ kind: "save-focus", focus: afterSave });
+      assert.equal(afterSave.name, "Save changes", "Save keeps focus after saving");
       await measure("saved");
       await shot("editor", "saved", true);
       const clearBefore = await observed("editEnergy");
@@ -319,7 +365,8 @@ export async function captureRoundTwo({
       await measure("picker-active");
       await shot("details", "picker-active", true);
       await evaluate(`document.querySelector(".task-editor")?.querySelector("form")?.scrollIntoView({ block: "start" }); true`);
-      await fill("textbox", /^Title$/i, `${launch} v2`);
+      taskName = `${launch} v2`;
+      await fill("textbox", /^Title$/i, taskName);
       await click("button", /^Save changes$/i);
       await find("StaticText", "Saved");
       await measure("saved");
@@ -354,7 +401,7 @@ export async function captureRoundTwo({
     await until("Native Wide width again", () => evaluate("innerWidth"), (width) => width > 393);
     await preferences(1280, 927);
     await until("Emulated Wide", () => evaluate("innerWidth"), (width) => width === 1280);
-    await click("button", "Cancel");
+    await press("Escape");
     await find("button", `Open ${launch}`);
   }
 
