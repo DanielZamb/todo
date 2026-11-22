@@ -111,7 +111,10 @@ function leafKind(step: ScenarioStep, path: string): M63Kind | undefined {
   if (planned.kind === "m63-purge")
     return path === "/reply/generated_at" ? "instant" : undefined;
   if (planned.kind === "snapshot-files") return snapshotFilesKind(path);
-  if (planned.kind !== "request") return undefined;
+  // A probe that names its statuses (the HTTP Driver's `statuses`) has a body read as a request's is.
+  const named =
+    planned.kind === "probe" && planned.pins?.statuses !== undefined;
+  if (planned.kind !== "request" && !named) return undefined;
   const tokens = path.split("/").slice(1);
   const [root, ...rest] = tokens;
   const last = tokens.at(-1);

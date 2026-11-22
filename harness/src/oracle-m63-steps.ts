@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from "node:util";
 import {
   type M63CliPlan,
   m63CliHttpPlans,
@@ -10,6 +11,7 @@ import {
   m63SnapshotHttpPlans,
 } from "./oracle-m63-snapshot-plans.ts";
 import { m63Plans } from "./oracle-m63-transfer-plans.ts";
+import { m65LookupPlans } from "./oracle-m65-lookup-plans.ts";
 import { bindsSelector } from "./oracle-operation.ts";
 import type { ScenarioStep } from "./scenario.ts";
 
@@ -31,10 +33,13 @@ export const m63CliScenarios: readonly string[] = [
   "cli-m63-transfer",
   "cli-rm-force-snapshots",
 ];
+/** The HTTP Scenarios of M6-4 and M6-5: they run the same setup and share the classifier. */
+export const m6xScenarios: readonly string[] = ["http-m65-lookup"];
 export const isM63Scenario = (id: string | undefined) =>
   id === m63Scenario ||
   id === m63ContractScenario ||
-  (id !== undefined && m63CliScenarios.includes(id));
+  (id !== undefined &&
+    (m63CliScenarios.includes(id) || m6xScenarios.includes(id)));
 
 const byId = new Map(
   [
@@ -42,6 +47,7 @@ const byId = new Map(
     ...m63ContractPlans,
     ...m63CliHttpPlans,
     ...m63SnapshotHttpPlans,
+    ...m65LookupPlans,
   ].map((entry) => [entry.id, entry]),
 );
 export const m63Plan = (id: string) => byId.get(id);
@@ -89,7 +95,40 @@ export function matchesM63Step(step: ScenarioStep) {
     same(
       fields.segments as readonly (string | null)[] | undefined,
       planned.segments,
-    ) && !bindsSelector(step, "/kind", "/method", "/bearer", "/mode", ...fixed)
+    ) &&
+    !bindsSelector(step, "/kind", "/method", "/bearer", "/mode", ...fixed) &&
+    matchesPins(step, planned, fields)
+  );
+}
+
+/**
+ * The input fields a plan pins: each must equal its pin, and a binding may reach
+ * one only through a pointer the plan names as free. The fields it names absent
+ * must not be carried at all, and no binding may fill one.
+ */
+function matchesPins(
+  step: ScenarioStep,
+  planned: M63Plan,
+  fields: { readonly [key: string]: unknown },
+) {
+  const pins = planned.pins ?? {};
+  const keys = Object.keys(pins);
+  const absent = planned.absent ?? [];
+  if (
+    keys.some((key) => !isDeepStrictEqual(fields[key], pins[key])) ||
+    absent.some((key) => fields[key] !== undefined)
+  )
+    return false;
+  const free = planned.free ?? [];
+  return !(step.bindings ?? []).some(
+    ({ inputPath }) =>
+      [...keys, ...absent].some(
+        (key) => inputPath === `/${key}` || inputPath.startsWith(`/${key}/`),
+      ) &&
+      !free.some(
+        (pointer) =>
+          inputPath === pointer || inputPath.startsWith(`${pointer}/`),
+      ),
   );
 }
 

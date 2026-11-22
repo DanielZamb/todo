@@ -13,7 +13,7 @@ import {
   withCandidate15Runner,
 } from "../src/index.ts";
 import { type M63Session, m63CliDriver, m63Driver } from "../src/m63-driver.ts";
-import { provisionM63 } from "../src/m63-setup.ts";
+import { provisionM63, scenarioExtraTokens } from "../src/m63-setup.ts";
 import { readRewriteBuild } from "../src/rewrite/build.ts";
 import { requireReleasedListener } from "../src/rewrite/process-evidence.ts";
 import { withRewriteSession } from "../src/rewrite/session.ts";
@@ -37,6 +37,7 @@ const signal = AbortSignal.any([
   AbortSignal.timeout(280_000),
 ]);
 const report = (event: object) => console.log(JSON.stringify(event));
+const extraTokens = scenarioExtraTokens.get(scenario.id) ?? [];
 const profile = "m63-a";
 const destination = "m63-b";
 const passphrase = `Private fixture ${randomUUID()}`;
@@ -64,7 +65,14 @@ async function prepareCandidate(
   assert.equal(init.exitCode, 0, init.stderrBytes.toString());
   return provisionM63(
     session as never,
-    { role: "candidate", profile, destination, passphrase, signal },
+    {
+      role: "candidate",
+      profile,
+      destination,
+      passphrase,
+      signal,
+      extraTokens,
+    },
     { root, home: session.home, database: session.database },
   );
 }
@@ -124,6 +132,7 @@ const result = await withCandidate15Runner(
                     destination,
                     passphrase,
                     signal: active,
+                    extraTokens,
                   },
                   { root: session.root, database: session.database },
                 ),

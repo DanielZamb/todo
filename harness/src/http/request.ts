@@ -20,6 +20,12 @@ const decode = Schema.decodeUnknownSync(
       query: Schema.optional(Schema.Record(Schema.String, Schema.String)),
       body: Schema.optional(Schema.String),
       json: Schema.optional(Schema.Json),
+      // A probe only: the statuses it may observe even where the served document declares none of them.
+      statuses: Schema.optional(
+        Schema.Array(
+          Schema.Int.check(Schema.isBetween({ minimum: 400, maximum: 599 })),
+        ).check(Schema.isNonEmpty()),
+      ),
     }),
     Schema.Struct({ kind: Schema.Literal("openapi") }),
     Schema.Struct({ kind: Schema.Literal("absent"), ...target }),
@@ -86,6 +92,10 @@ export function readHttpInput(value: unknown) {
   );
   const common = { method: input.method, path };
   if (input.kind === "absent") return { kind: input.kind, ...common };
+  if (input.statuses !== undefined && input.kind !== "probe")
+    throw new Error("HTTP Driver accepts statuses on a probe only");
+  const statuses =
+    input.statuses === undefined ? {} : { statuses: input.statuses };
   if (input.body !== undefined && input.json !== undefined)
     throw new Error("HTTP Driver accepts one of body or json");
   const headers = readRequestHeaders(input);
@@ -93,6 +103,7 @@ export function readHttpInput(value: unknown) {
     return {
       kind: input.kind,
       ...common,
+      ...statuses,
       options: {
         headers,
         ...(input.body !== undefined && { body: input.body }),
@@ -109,6 +120,7 @@ export function readHttpInput(value: unknown) {
   return {
     kind: input.kind,
     ...common,
+    ...statuses,
     options: { headers, body: JSON.stringify(input.json) },
   };
 }
