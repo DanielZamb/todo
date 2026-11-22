@@ -434,6 +434,11 @@ export async function captureRoundThree({
     assert.deepEqual(next.scheduled_at, { kind: "date", date: "2026-11-25" });
     await shot("editor", "journey-skip-after", false);
   }
+  // A refusal that names the latest accepted Task blocks every write of a draft until the person has
+  // seen it (decisions.md 02:22, the L3): nothing resends a stale draft. The draft is kept, Save and
+  // Skip are aria-disabled with the reason, and Review conflict loads the latest into a read-only
+  // comparison. The Conflict resolution view that resolves overlaps is P1 6886134b.
+  const historyLength = async (id) => (await session.history(id)).length;
   async function writeConflict() {
     await openTask(storedWeekly);
     const id = await until("Editor id", editorId, Boolean);
@@ -445,32 +450,118 @@ export async function captureRoundThree({
     // A competing edit through the public API takes the next Version.
     await session.patchTask(storedWeekly, { description: "Changed elsewhere." });
     const competing = await session.showTask(id);
-    assert.equal(competing.row_version ?? competing.version, (before.row_version ?? before.version) + 1);
+    const latestVersion = competing.row_version ?? competing.version;
+    assert.equal(latestVersion, (before.row_version ?? before.version) + 1);
     await click("button", "Save Series");
-    const alert = await until("A refusal is shown in the dialog", () => evaluate(`document.querySelector(".series-alert")?.textContent ?? null`), Boolean);
-    const kept = await evaluate(`(() => ({ dialogOpen: document.querySelector(".series-dialog") !== null,
-      pressed: [...document.querySelectorAll(".weekdays [data-slot=toggle]")].filter((node) => node.getAttribute("aria-pressed") === "true").map((node) => node.getAttribute("aria-label")),
-      title: document.querySelector(".task-editor [name=title]")?.value ?? null,
-      conflictSection: document.querySelector(".task-conflict") !== null,
-      save: document.querySelector(".series-footer [data-variant=solid]")?.getAttribute("aria-disabled") ?? null,
-      sentence: document.querySelector(".rhythm-meaning")?.textContent ?? null }))()`);
-    report({ kind: "journey-conflict-refused", compact, alert, ...kept });
-    assert.equal(kept.dialogOpen, true, "The dialog stays open on a refusal");
-    assert.deepEqual(kept.pressed, ["Mon", "Tue", "Wed", "Fri", "Sun"], "The rule draft is kept");
-    assert.equal(kept.title, "Reviewed metrics", "The field draft is kept");
-    assert.equal(kept.sentence, "5 days a week, 2 free.");
-    assert.notEqual(kept.save, "true", "Save Series is available again");
+    const alert = await until("A refusal is shown in the dialog", () => evaluate(`document.querySelector("#series-conflict-reason")?.textContent ?? null`), Boolean);
+    const state = () => evaluate(`(() => {
+      const disabled = (name) => { const node = [...document.querySelectorAll(".series-footer button")].find((button) => button.textContent.trim() === name); return node ? { aria: node.getAttribute("aria-disabled"), describedby: node.getAttribute("aria-describedby"), disabledAttr: node.disabled } : null; };
+      return { dialogOpen: document.querySelector(".series-dialog") !== null,
+        pressed: [...document.querySelectorAll(".weekdays [data-slot=toggle]")].filter((node) => node.getAttribute("aria-pressed") === "true").map((node) => node.getAttribute("aria-label")),
+        title: document.querySelector(".task-editor [name=title]")?.value ?? null,
+        conflictSection: document.querySelector(".task-conflict") !== null,
+        comparison: document.querySelector(".series-conflict")?.textContent ?? null,
+        editorComparison: document.querySelector(".task-conflict dl")?.textContent ?? null,
+        save: disabled("Save Series"), skip: disabled("Skip Occurrence"), review: disabled("Review conflict"),
+        sentence: document.querySelector(".rhythm-meaning")?.textContent ?? null }; })()`);
+    const refused = await state();
+    report({ kind: "journey-conflict-refused", compact, alert, ...refused });
+    assert.equal(refused.dialogOpen, true, "The dialog stays open on a refusal");
+    assert.deepEqual(refused.pressed, ["Mon", "Tue", "Wed", "Fri", "Sun"], "The rule draft is kept");
+    assert.equal(refused.title, "Reviewed metrics", "The field draft is kept");
+    assert.equal(refused.sentence, "5 days a week, 2 free.");
+    assert.ok(alert.includes(`Version ${latestVersion} was accepted since you opened this Task. Your changes are kept and not sent.`), alert);
+    assert.equal(refused.save?.aria, "true", "Save Series is not available on a conflict");
+    assert.equal(refused.skip?.aria, "true", "Skip Occurrence is not available on a conflict");
+    assert.equal(refused.save?.describedby, "series-conflict-reason");
+    assert.ok(refused.review && !refused.review.aria, "Review conflict is offered");
+    assert.equal(refused.comparison, null, "The comparison waits for the review");
+    assert.equal(refused.save?.disabledAttr, false, "Save Series stays focusable");
     await shot("series", "journey-conflict-refused", false);
-    // Resubmit at the latest Version.
+    // Pressing Save Series or Skip Occurrence sends nothing: the History does not grow.
+    const rejected = await historyLength(id);
     await click("button", "Save Series");
-    await until("Dialog closed after the resubmit", async () => !(await dialogOpen()), Boolean);
-    await announced("Series saved");
+    await click("button", "Skip Occurrence");
+    await pause(300);
+    assert.equal(await historyLength(id), rejected, "Pressing a blocked Save or Skip writes nothing");
+    assert.equal(await dialogOpen(), true);
+    // Review conflict loads the latest accepted rule into a read-only comparison.
+    await click("button", "Review conflict");
+    const comparison = await until("The comparison", () => evaluate(`document.querySelector(".series-conflict")?.textContent ?? null`), Boolean);
+    const reviewed = await state();
+    report({ kind: "journey-conflict-reviewed", compact, comparison: reviewed.comparison, save: reviewed.save, skip: reviewed.skip, review: reviewed.review, pressed: reviewed.pressed, title: reviewed.title });
+    assert.ok(comparison.includes("Your rule") && comparison.includes(`Latest accepted · Version ${latestVersion}`), comparison);
+    assert.ok(comparison.includes("FREQ=WEEKLY;BYDAY=MO,TU,WE,FR,SU") && comparison.includes("FREQ=WEEKLY;BYDAY=MO,WE,FR,SU"), comparison);
+    assert.equal(reviewed.review, null, "Review conflict is gone once reviewed");
+    assert.equal(reviewed.save?.aria, "true", "Save Series stays unavailable after the review");
+    assert.deepEqual(reviewed.pressed, ["Mon", "Tue", "Wed", "Fri", "Sun"], "The draft is still there after the review");
+    await shot("series", "journey-conflict-reviewed", false);
+    await click("button", "Save Series");
+    await pause(300);
+    assert.equal(await historyLength(id), rejected, "Save Series after the review still writes nothing");
+    // Close the dialog: the field draft stays, and the editor's own Save does not resend it either.
+    await closeDialog();
+    assert.equal(await titleValue(), "Reviewed metrics", "The field draft outlives the dialog");
     const after = await session.showTask(id);
     const history = await session.history(id);
-    report({ kind: "journey-conflict-public", compact, before: before.row_version ?? before.version, competing: competing.row_version ?? competing.version, after: { version: after.row_version ?? after.version, title: after.title }, history: brief(history, id) });
-    assert.equal(after.title, "Reviewed metrics");
-    assert.equal((after.row_version ?? after.version), (competing.row_version ?? competing.version) + 1);
-    assert.ok(history.some((entry) => entry.outcome === "rejected"), "The refused attempt is in the History");
+    report({ kind: "journey-conflict-public", compact, before: before.row_version ?? before.version, competing: latestVersion, after: { version: after.row_version ?? after.version, title: after.title }, history: brief(history, id) });
+    assert.equal(after.row_version ?? after.version, latestVersion, "Nothing was written after the refusal");
+    assert.equal(after.title, before.title, "The stale title never reached the Task");
+    assert.equal(history.filter((entry) => entry.outcome === "committed" && entry.event?.kind === "TaskEdited").length, 2, "Only the fixture's edit and the competing edit are committed");
+    assert.ok(history.some((entry) => entry.outcome === "rejected" && entry.event?.kind === "TaskAttemptRejected"), "The refused attempt is in the History");
+  }
+
+  // The editor's own Save, with the same rule.
+  async function writeEditorConflict() {
+    await openTask(storedWeekly);
+    const id = await until("Editor id", editorId, Boolean);
+    const before = await session.showTask(id);
+    await typeDraftTitle("Reviewed metrics");
+    await session.patchTask(storedWeekly, { description: "Changed elsewhere." });
+    const competing = await session.showTask(id);
+    const latestVersion = competing.row_version ?? competing.version;
+    await click("button", "Save changes");
+    const alert = await until("A refusal in the editor", () => evaluate(`document.querySelector("#task-conflict-reason")?.textContent ?? null`), Boolean);
+    const state = () => evaluate(`(() => {
+      const save = [...document.querySelectorAll(".task-editor-foot button")].find((button) => /Save changes|Resubmit/.test(button.textContent));
+      const review = [...document.querySelectorAll(".task-conflict button")].find((button) => button.textContent.trim() === "Review conflict");
+      return { save: save ? { label: save.textContent.trim(), aria: save.getAttribute("aria-disabled"), describedby: save.getAttribute("aria-describedby"), disabledAttr: save.disabled } : null,
+        review: review !== undefined, comparison: document.querySelector(".task-conflict dl")?.textContent ?? null,
+        title: document.querySelector(".task-editor [name=title]")?.value ?? null,
+        footer: document.querySelector(".task-editor-state")?.textContent ?? null }; })()`);
+    const refused = await state();
+    report({ kind: "journey-editor-conflict-refused", compact, alert, ...refused });
+    assert.ok(alert.includes(`Version ${latestVersion} was accepted since you opened this Task. Your changes are kept and not sent.`), alert);
+    assert.equal(refused.save?.label, "Save changes", "The draft's button reads Save changes, not Resubmit");
+    assert.equal(refused.save?.aria, "true");
+    assert.equal(refused.save?.describedby, "task-conflict-reason");
+    assert.equal(refused.save?.disabledAttr, false);
+    assert.equal(refused.review, true);
+    assert.equal(refused.comparison, null);
+    assert.equal(refused.title, "Reviewed metrics", "The draft is kept");
+    await shot("editor", "journey-editor-conflict-refused", false);
+    const rejected = await historyLength(id);
+    await click("button", "Save changes");
+    await pause(300);
+    assert.equal(await historyLength(id), rejected, "Pressing a blocked Save writes nothing");
+    await click("button", "Review conflict");
+    const comparison = await until("The comparison", () => evaluate(`document.querySelector(".task-conflict dl")?.textContent ?? null`), Boolean);
+    const reviewed = await state();
+    report({ kind: "journey-editor-conflict-reviewed", compact, comparison, save: reviewed.save, review: reviewed.review, title: reviewed.title });
+    assert.ok(comparison.includes(`Version${latestVersion}`) || comparison.includes(String(latestVersion)), comparison);
+    assert.equal(reviewed.save?.aria, "true");
+    assert.equal(reviewed.review, false);
+    assert.equal(reviewed.title, "Reviewed metrics");
+    await shot("editor", "journey-editor-conflict-reviewed", false);
+    await click("button", "Save changes");
+    await pause(300);
+    const after = await session.showTask(id);
+    const history = await session.history(id);
+    report({ kind: "journey-editor-conflict-public", compact, before: before.row_version ?? before.version, competing: latestVersion, after: { version: after.row_version ?? after.version, title: after.title }, history: brief(history, id) });
+    assert.equal(after.row_version ?? after.version, latestVersion, "Nothing was written after the refusal");
+    assert.equal(after.title, before.title);
+    assert.equal(await historyLength(id), rejected);
+    assert.ok(history.some((entry) => entry.outcome === "rejected" && entry.event?.kind === "TaskAttemptRejected"));
   }
 
   report({ kind: "round3", side, compact, theme, journey });
@@ -478,6 +569,7 @@ export async function captureRoundThree({
   else if (journey === "save") await writeSave();
   else if (journey === "skip") await writeSkip();
   else if (journey === "conflict") await writeConflict();
+  else if (journey === "editorconflict") await writeEditorConflict();
   else if (smoke) {
     await overviewRecord();
     await storedDialog(storedWeekly, "weekly", storedStates[0][2]);

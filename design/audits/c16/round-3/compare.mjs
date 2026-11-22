@@ -56,6 +56,26 @@ function runs(img, x, y0, y1, tol = 5) {
   for (let y = y0; y < y1; y += 0.5) { const c = img.at(x, y); if (!last || Math.max(...c.map((v, i) => Math.abs(v - last[i]))) > tol) { if (last) out.push([start, y, last]); start = y; last = c; } }
   out.push([start, y1, last]); return out;
 }
+// The fill colours of the dialog: every colour that covers at least 150 CSS px^2 of it, with its area.
+// Edges are the same in both appearances; fills are what a Dark dialog gets wrong (a control that
+// paints the page background where the original is transparent on the dialog surface).
+function palette(img, x0, y0, x1, y1, minArea = 150) {
+  const counts = new Map();
+  for (let y = Math.round(y0 * 2); y < Math.round(y1 * 2); y++) {
+    const row = img.rows[y];
+    for (let x = Math.round(x0 * 2); x < Math.round(x1 * 2); x++) {
+      const o = x * img.channels, key = ((row[o] >> 2) << 16) | ((row[o + 1] >> 2) << 8) | (row[o + 2] >> 2);
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
+  }
+  return [...counts].map(([key, n]) => ({ color: [((key >> 16) & 63) << 2, ((key >> 8) & 63) << 2, (key & 63) << 2], area: n / 4 })).filter((c) => c.area >= minArea).sort((p, q) => q.area - p.area);
+}
+function comparePalettes(original, after) {
+  const near = (c, d) => c.every((v, i) => Math.abs(v - d[i]) <= 6);
+  const missing = original.filter((o) => !after.some((a) => near(o.color, a.color)));
+  const extra = after.filter((a) => !original.some((o) => near(o.color, a.color)));
+  return { original: original.length, after: after.length, missing, extra, equal: missing.length === 0 && extra.length === 0 };
+}
 function measure(img) {
   // The dialog panel is the white run through x = 640 that holds the title.
   const column = runs(img, 1100, 20, 900).filter(([s, e]) => e - s > 400).sort((a, b) => b[1] - b[0] - (a[1] - a[0]));
@@ -73,13 +93,15 @@ function measure(img) {
   const first = row.find(([, , c]) => c.some((v) => v < 252)), panelRun = row.filter(([a, b]) => b - a > 300).at(-1);
   const inked = row.filter(([a, b, c]) => a < 600 && c.some((v) => v < 250));
   const cards = inked.length ? [inked[0][0], inked.at(-1)[1]] : null;
-  return { top, bottom, height: bottom - top, left, cards, panelX: panelRun ? [panelRun[0], panelRun[1]] : null, divider: border.at(-1) ?? null, fill: fill.at(-1) ?? null, panel: panel[0] ?? null };
+  // The left column only: the Rhythm panel's cells depend on the capture day (past days draw lighter), the controls do not.
+  const colors = palette(img, 175, top + 6, 600, bottom - 6);
+  return { top, bottom, height: bottom - top, left, colors, cards, panelX: panelRun ? [panelRun[0], panelRun[1]] : null, divider: border.at(-1) ?? null, fill: fill.at(-1) ?? null, panel: panel[0] ?? null };
 }
 const delta = (a, b) => (a == null || b == null ? null : Math.round((b - a) * 2) / 2);
 const report = {};
 for (const spec of process.argv.slice(3)) {
   const [name, original, after] = spec.split("=");
-  const o = measure(decode(original)), a = measure(decode(after));
+  const o = measure(decode(original)), a2 = measure(decode(after)), a = a2;
   const pair = (x, y) => (x && y && x.length === y.length ? x.map((v, i) => ({ original: v, after: y[i], delta: delta(v[0], y[i][0]), heightDelta: delta(v[1] - v[0], y[i][1] - y[i][0]) })) : { mismatch: [x?.length ?? null, y?.length ?? null] });
   const left = pair(o.left, a.left);
   const worst = Array.isArray(left) ? Math.max(...left.map((l) => Math.abs(l.delta)), ...left.map((l) => Math.abs(l.heightDelta))) : null;
@@ -88,6 +110,7 @@ for (const spec of process.argv.slice(3)) {
     left, leftWorstDelta: worst,
     button: { original: o.fill, after: a.fill, topDelta: delta(o.fill?.[0], a.fill?.[0]), heightDelta: o.fill && a.fill ? delta(o.fill[1] - o.fill[0], a.fill[1] - a.fill[0]) : null },
     panel: { original: o.panel, after: a.panel, topDelta: delta(o.panel?.[0], a.panel?.[0]), heightDelta: o.panel && a.panel ? delta(o.panel[1] - o.panel[0], a.panel[1] - a.panel[0]) : null },
+    fills: comparePalettes(o.colors, a2.colors),
     columns: { original: { cards: o.cards, panelX: o.panelX }, after: { cards: a.cards, panelX: a.panelX } },
     divider: { original: o.divider, after: a.divider, delta: delta(o.divider, a.divider) },
   };

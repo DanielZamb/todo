@@ -104,7 +104,7 @@ save("drive.mjs", `import { captureRoundThree } from ${JSON.stringify(caller)};\
 
 const runner = input("run.ts");
 const withSource = replaceOnce(runner, "166e900ae7624f2c4c62d16f265e3cf2f9588323", source);
-const withRange = replaceOnce(withSource, "conflict|series|planning|secondary|history-state", "conflict|series|planning|secondary|history-state|round3(?:-smoke|-frames|-create|-save|-skip|-conflict)?");
+const withRange = replaceOnce(withSource, "conflict|series|planning|secondary|history-state", "conflict|series|planning|secondary|history-state|round3(?:-smoke|-frames|-create|-save|-skip|-conflict|-editorconflict)?");
 save("run.ts", replaceOnce(withRange,
   'const {BrowserWindow} = require("electron");',
   `const {app, BrowserWindow} = require("electron");
