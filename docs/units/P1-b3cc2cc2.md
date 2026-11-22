@@ -5,9 +5,15 @@ the hook refused any Bash command that names the owner's real-home Todo folders 
 extends the same hook to them. Brief: P1-b3cc2cc2 of 2026-11-22; plan approved by the L2 and the L3 at 14:30 (Q1 to Q6 all yes); the three shared files'
 diffs were shown to the L2 first and approved at 14:38.
 
-**Status:** done on the branch. The matcher change is the LAST commit of the branch, with its own test, so a single `git revert` of it takes the extension
-out of every session started after it (see "Recovering from a broken hook"). Until a session is started on a tree that holds that commit, no session runs
-any of this code.
+**Status:** done on the branch. The matcher change is its own commit, `3658747`, with its own test, so a single `git revert 3658747` takes the extension out of
+every session started after it (see "Recovering from a broken hook"). It was the last commit when it was made; one follow-up commit (fix round 1 of 3, below)
+came after it and touches only a type in the tables, so recover by that sha, not by "the last commit". Until a session is started on a tree that holds the
+matcher commit, no session runs any of this code.
+
+**Fix round 1 of 3.** The L2's gate went red at typecheck: `harness/test/guard-tools.test.ts` (four calls) passed a `string | Record<string, string>` where a
+`string | undefined` was expected. The Glob and Grep rows were typed as a readonly tuple, which makes `it.each` type every argument as the union of the three; a
+mutable tuple types each position on its own. The author had typechecked only `tsconfig.scripts.json`, not the harness package's own `tsc` (`pnpm -r typecheck`
+runs it); both are now run, with Biome, `check-structure` and the four test files, before a head is sent. No test changed, no rule changed.
 
 ## What changed
 
@@ -17,7 +23,7 @@ any of this code.
 | `scripts/guard-bash.ts` | `main` reads `tool_name`, `tool_input` and `cwd`; Bash goes to the existing `refusal` unchanged, a tool in `pathTools` goes to the new `toolRefusal` (the homes memoized, asked for lazily), any other tool passes. New export `ownerToolReason`. `REASON`, `OWNER_REASON`, `refusal`, `realHomes` and `ownerFolderRefusal` are byte-for-byte unchanged. Header updated: tools, gaps, fail-open statement, recovery. |
 | `scripts/owner-folder-rule.ts`, `harness/test/owner-folder-rule.test.ts` | One entry each in the exact-path list of files that may hold the folder names as data: `harness/test/guard-tools.test.ts`. |
 | `harness/test/guard-tools.test.ts` (new) | The tables: 163 tests, the hook run as Claude Code runs it, never live. |
-| `harness/test/guard-matcher.test.ts` (new), `.claude/settings.json` | The last commit: the matcher `Bash|Read|Edit|MultiEdit|Write|NotebookEdit|Glob|Grep|LS`, one hook command, and the test that fails on any other matcher. |
+| `harness/test/guard-matcher.test.ts` (new), `.claude/settings.json` | Their own commit (`3658747`): the matcher `Bash|Read|Edit|MultiEdit|Write|NotebookEdit|Glob|Grep|LS`, one hook command, and the test that fails on any other matcher. |
 
 ## The rule
 
@@ -61,7 +67,7 @@ is killed (T32).
 ## Recovering from a broken hook
 
 A hook that crashes blocks nothing. A hook that wrongly refuses blocks only the matched tools: Bash stays usable, so the way out is a Bash call:
-- `git revert <the matcher commit>` (the last commit of this branch; `git log -1 -- .claude/settings.json` names it), or
+- `git revert 3658747` (the matcher commit, the only one that touches `.claude/settings.json`; `git log -1 -- .claude/settings.json` names it), or
 - `git checkout <a good commit> -- .claude/settings.json` (the matcher goes back to `Bash`), or, if the script itself is the problem,
   `git checkout <a good commit> -- scripts/guard-bash.ts scripts/owner-path-rule.ts`.
 
