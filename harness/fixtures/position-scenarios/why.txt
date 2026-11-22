@@ -8,6 +8,7 @@ cli-m54-set-recurrence	attach	operation-position
 cli-m54-set-recurrence	detach	operation-position
 cli-m54-set-recurrence	repeat-detach	operation-position
 cli-m54-set-recurrence	done	operation-position
+cli-m54-set-recurrence	history	literal-position
 cli-m56-review-export-obsidian	add-late	operation-position,seq-field
 cli-m56-review-export-obsidian	add-due	operation-position,seq-field
 cli-m56-review-export-obsidian	add-scheduled	operation-position,seq-field
@@ -200,7 +201,7 @@ cli-rm-force-snapshots	snap-files-purged	seq-field
 cli-rm-force-snapshots	snap-history-purged	seq-field
 http-m51-catalog-views-ordinary	create-overlap	operation-position,seq-field
 http-m51-catalog-views-ordinary	catalog	operation-position,seq-field,position-field
-http-m51-catalog-views-ordinary	unchanged	seq-field,position-field
+http-m51-catalog-views-ordinary	unchanged	seq-field,position-field,literal-position
 http-m54-series-occurrences	create-series	operation-position,seq-field
 http-m54-series-occurrences	edit-series	operation-position,seq-field,seq-offset
 http-m54-series-occurrences	skip-occurrence	operation-position,seq-field,seq-offset
@@ -225,6 +226,7 @@ http-m61-attachments	detach	operation-position,seq-field
 http-m61-attachments	history-after-dry-b	seq-field
 http-m61-attachments	batch	operation-position,seq-field
 http-m61-attachments	history-a	seq-field
+http-m61-attachments	history-a-repeat	literal-position
 http-m61-attachments	history-b	seq-field
 http-m61-attachments	history-c	seq-field
 http-m62-batch-edit	add-accepted	operation-position,seq-field
@@ -256,6 +258,7 @@ http-m62-import	intervening-edit	operation-position,seq-field
 http-m62-import	close-reviewed-apply	operation-position,seq-field
 http-m62-import	close-accepted-history	operation-position,seq-field
 http-m62-import	close-conflict-history	operation-position,seq-field
+http-m62-import	close-conflict-history-repeat	literal-position
 http-m62-import	after-close-cut	seq-field,position-field
 http-m62-import	collision-target	operation-position,seq-field
 http-m62-import	collision-preview-history	seq-field
@@ -292,7 +295,7 @@ http-m62-import	cap-preview-cut	seq-field,position-field
 http-m62-import	cap-apply	operation-position,seq-field
 http-m62-import	cap-apply-history	seq-field
 http-m62-import	cap-apply-cut	seq-field,position-field
-http-m62-import	cap-apply-history-repeat	seq-field
+http-m62-import	cap-apply-history-repeat	seq-field,literal-position
 http-m63-transfer	create-anchor	operation-position,seq-field
 http-m63-transfer	create-transfer	operation-position,seq-field
 http-m63-transfer	create-related	operation-position,seq-field
@@ -424,9 +427,9 @@ m52-cli-legacy-search	add-later	operation-position
 m52-cli-legacy-search	add-first	operation-position
 m7-9-missing-targets	create	operation-position,seq-field
 m7-9-missing-targets	history	operation-position,seq-field,seq-offset
-m7-9-missing-targets	history-literals	operation-position,seq-field,seq-offset
+m7-9-missing-targets	history-literals	operation-position,seq-field,seq-offset,literal-position
 m7-9-refused-delete	create-blocker	operation-position,seq-field
 m7-9-refused-delete	create-dependent	operation-position,seq-field,seq-offset
 m7-9-refused-delete	edit-blocker	operation-position,seq-field,seq-offset
-m7-9-refused-delete	history	operation-position,seq-field,seq-offset
-m7-9-refused-delete	history-literals	operation-position,seq-field,seq-offset
+m7-9-refused-delete	history	operation-position,seq-field,seq-offset,literal-position
+m7-9-refused-delete	history-literals	operation-position,seq-field,seq-offset,literal-position
