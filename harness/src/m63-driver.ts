@@ -1,6 +1,7 @@
 import { lstatSync, writeFileSync } from "node:fs";
 import { isAbsolute, join, normalize } from "node:path";
 import { Schema } from "effect";
+import type { CliSession } from "./cli/driver.ts";
 import { type HttpSession, httpDriver } from "./http/driver.ts";
 import type { ScenarioDriver } from "./scenario-runner.ts";
 
@@ -23,13 +24,14 @@ export type M63PurgeRequest = {
  * candidate 15 through `todo rm --force`, the rewrite through its additive POST.
  * `credentials` keeps the Tokens in memory; no Scenario or result holds one.
  */
-export type M63Session = HttpSession & {
-  readonly m63: {
-    readonly root: string;
-    readonly credentials: ReadonlyMap<string, string>;
-    purge(request: M63PurgeRequest): Promise<Schema.Json>;
+export type M63Session = HttpSession &
+  CliSession & {
+    readonly m63: {
+      readonly root: string;
+      readonly credentials: ReadonlyMap<string, string>;
+      purge(request: M63PurgeRequest): Promise<Schema.Json>;
+    };
   };
-};
 
 const decodeFixture = Schema.decodeUnknownSync(
   Schema.Struct({ kind: Schema.Literal("m63-fixture") }),

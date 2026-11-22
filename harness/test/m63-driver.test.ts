@@ -34,6 +34,9 @@ function session(
   calls: { authorization: string | null; purge: M63PurgeRequest[] },
 ): M63Session {
   return {
+    async cliBytes() {
+      throw new Error("The driver tests run no CLI");
+    },
     async request(path, options) {
       if (path === "/openapi.json") return Response.json(openapi);
       calls.authorization = new Headers(options?.headers).get("authorization");

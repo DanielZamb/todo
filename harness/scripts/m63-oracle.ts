@@ -7,6 +7,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, join } from "node:path";
 import {
   type Candidate15Session,
+  cliDriver,
   loadScenario,
   runOracle,
   withCandidate15Runner,
@@ -95,7 +96,7 @@ const result = await withCandidate15Runner(
       signal,
       candidate: {
         identity: { kind: "compiled", ...candidate.identity },
-        drivers: { http: m63Driver() },
+        drivers: { http: m63Driver(), cli: cliDriver() },
         withSession: (use) =>
           candidate.withSession(async (session) =>
             use(await prepareCandidate(session)),
@@ -108,7 +109,7 @@ const result = await withCandidate15Runner(
           sha256: { cli: build.sha256.cli, server: build.sha256.server },
           version,
         },
-        drivers: { http: m63Driver() },
+        drivers: { http: m63Driver(), cli: cliDriver() },
         withSession: (use, active) =>
           withRewriteSession(
             { build, profileName: profile, passphrase, signal: active, report },
@@ -124,7 +125,7 @@ const result = await withCandidate15Runner(
                     passphrase,
                     signal: active,
                   },
-                  { root: session.root },
+                  { root: session.root, database: session.database },
                 ),
               );
             },

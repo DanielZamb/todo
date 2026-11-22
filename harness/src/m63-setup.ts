@@ -1,4 +1,5 @@
-import { readFileSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { Schema } from "effect";
 import type { CliSession } from "./cli/driver.ts";
@@ -17,7 +18,12 @@ export type M63Provision = {
   readonly report?: (event: object) => void;
 };
 /** The scratch root, and for candidate 15 the HOME its CLI reads credentials from. */
-type Where = { readonly root: string; readonly home?: string };
+type Where = {
+  readonly root: string;
+  readonly home?: string;
+  /** The rewrite's database: its CLI reads credentials from `<database>.credentials`. */
+  readonly database?: string;
+};
 
 const aliases = ["writer", "reader", "other", "unscoped"] as const;
 const credentialField = Schema.decodeUnknownSync(
@@ -74,7 +80,7 @@ function scopeFor(
 export async function provisionM63(
   session: HttpSession & CliSession,
   { role, profile, destination, passphrase, signal }: M63Provision,
-  { root, home }: Where,
+  { root, home, database }: Where,
 ): Promise<M63Session> {
   const init = await session.cliBytes(
     ["init", "--profile", destination, "--format", "json"],
@@ -111,11 +117,35 @@ export async function provisionM63(
         JSON.stringify({ token: credentials.get(alias) }),
         { flag: "wx", mode: 0o600 },
       );
+  if (role === "rewrite" && database)
+    writeRewriteCredentials(database, credentials);
   const purge = (request: M63PurgeRequest) =>
     role === "candidate"
       ? candidatePurge(session, request)
       : rewritePurge(session, credentials, request);
   return { ...session, m63: { root, credentials, purge } };
+}
+
+/**
+ * The rewrite's CLI keeps a credential as one private file, named by the hash of
+ * its credential Profile, beside the database. Every alias gets one, named
+ * `m63-<alias>`, so a Scenario's CLI steps select it with --credential-profile.
+ */
+function writeRewriteCredentials(
+  database: string,
+  credentials: ReadonlyMap<string, string>,
+) {
+  const directory = `${database}.credentials`;
+  mkdirSync(directory, { recursive: true, mode: 0o700 });
+  for (const [alias, token] of credentials)
+    writeFileSync(
+      join(
+        directory,
+        `session-${createHash("sha256").update(`m63-${alias}`).digest("hex")}`,
+      ),
+      token,
+      { flag: "wx", mode: 0o600 },
+    );
 }
 
 const storedSession = Schema.decodeUnknownSync(
