@@ -195,65 +195,58 @@ it("P3: only a position key is ranked: a Version, a row Version or a count that 
   ]);
 });
 
-it("P5: a refusal row is left out of the rank domain, so an extra one does not move the write after it", async () => {
-  const rows = (...seqs: number[]) => ({
+it("P5: a refusal row is left out of the rank domain, so where a build put it does not decide the rank of a write", async () => {
+  const rows = (seq: number) => ({
     status: 200,
-    body: { rows: seqs.map((seq) => ({ seq, outcome: "rejected" })) },
+    body: { rows: [{ seq, outcome: "rejected" }] },
   });
+  // The candidate's refusal row sits after the write, the rewrite's before it: with the rows ranked the write would be rank 1 and rank 2.
   const result = await run(
     outcome(["rows", "next"]),
-    [rows(4), write(5)],
-    [rows(4, 5), write(6)],
+    [rows(9), write(5)],
+    [rows(4), write(6)],
   );
-  const next = result.differences.find(({ step }) => step === "next");
-  // The write moved by the extra row, its rank did not: a `method` record. The one-sided refusal row is its own difference.
-  expect(next).toMatchObject({
+  expect(result.differences.find(({ step }) => step === "next")).toMatchObject({
     kind: "method",
     candidate: value(5),
     rewrite: value(6),
   });
-  expect(result.differences.filter(({ step }) => step === "rows")).toEqual([
-    {
-      step: "rows",
-      path: "/body/rows/1",
-      kind: "unexpected",
-      candidate: missing,
-      rewrite: value({ seq: 5, outcome: "rejected" }),
-    },
-  ]);
+  // The refusal row's own position stays exact: this is unit B's to relax.
+  expect(result.differences.find(({ step }) => step === "rows")).toMatchObject({
+    kind: "unexpected",
+    candidate: value(9),
+    rewrite: value(4),
+  });
   expect(result.kind).toBe("different");
 });
 
 it("P5: a History row whose event is an AttemptRejected or DeletionRejected is a refusal row too", async () => {
-  const row = (seq: number, kind: string) => ({ seq, event: { kind } });
-  const history = (extra: boolean) => ({
+  const history = (rejected: string, seq: number) => ({
     status: 200,
-    body: extra
-      ? [
-          row(3, "TaskCreated"),
-          row(4, "TaskAttemptRejected"),
-          row(5, "ProfileDeletionRejected"),
-        ]
-      : [row(3, "TaskCreated"), row(4, "TaskAttemptRejected")],
+    body: [{ seq, event: { kind: rejected } }],
   });
-  const result = await run(
-    outcome(["history", "next"]),
-    [history(false), write(5)],
-    [history(true), write(6)],
-  );
-  expect(result.differences.find(({ step }) => step === "next")).toMatchObject({
-    kind: "method",
-  });
+  for (const kind of ["TaskAttemptRejected", "ProfileDeletionRejected"]) {
+    const result = await run(
+      outcome(["history", "next"]),
+      [history(kind, 9), write(5)],
+      [history(kind, 4), write(6)],
+    );
+    expect(
+      result.differences.find(({ step }) => step === "next"),
+      kind,
+    ).toMatchObject({ kind: "method" });
+  }
 });
 
 it("P6: a leaf one build lacks is its own difference and does not move a rank", async () => {
+  // Step b shows a position on the candidate only. Ranking it would put the candidate's 9 at rank 3 against the rewrite's 10 at rank 2.
   const result = await run(
     outcome(["a", "b", "c"]),
     [write(7), write(8), write(9)],
-    [write(7), { status: 200, body: {} }, write(9)],
+    [write(7), { status: 200, body: {} }, write(10)],
   );
   expect(result.kind).toBe("different");
-  expect(result.methodCounts).toEqual(counts());
+  expect(result.methodCounts).toEqual(counts(1));
   expect(result.differences).toEqual([
     {
       step: "b",
@@ -261,6 +254,14 @@ it("P6: a leaf one build lacks is its own difference and does not move a rank", 
       kind: "unexpected",
       candidate: value({ generation: "initial", seq: 8 }),
       rewrite: missing,
+    },
+    {
+      step: "c",
+      path: "/body/operation_position/seq",
+      kind: "method",
+      class: "position-order",
+      candidate: value(9),
+      rewrite: value(10),
     },
   ]);
 });

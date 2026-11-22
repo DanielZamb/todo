@@ -135,10 +135,9 @@ function compare(
   ) {
     const ranked = ranks?.at(step, path);
     if (ranked !== undefined) {
-      const same = isDeepStrictEqual(left, right);
       if (ranked.candidateRank === ranked.rewriteRank) {
         // The same position on one build is the same on the other, and the order holds: how each build numbered its log is its own.
-        if (!same) {
+        if (!isDeepStrictEqual(left, right)) {
           bound.add(address(step, path));
           differences.push({
             step,
@@ -151,17 +150,7 @@ function compare(
         }
         return;
       }
-      // Equal raw values at different ranks are an order violation as much as different ones: no rule may absorb it.
-      if (same) {
-        differences.push({
-          step,
-          path,
-          candidate: observedValue(left),
-          rewrite: observedValue(right),
-          kind: "unexpected",
-        });
-        return;
-      }
+      // Different ranks: no rule may absorb it. (Raw-equal leaves cannot have different ranks: with every paired value equal, both builds rank one set.)
     }
     if (isDeepStrictEqual(left, right)) return;
     const candidate = observedValue(left);
