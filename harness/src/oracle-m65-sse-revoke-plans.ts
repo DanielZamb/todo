@@ -117,8 +117,9 @@ export const m65SseRevokePlans: readonly M63Plan[] = [
       ["profiles", "never-present", "events"],
       "owner",
     ),
-    { stream: "refused-absent", timeoutMs: 12000 },
+    { stream: "absent", timeoutMs: 12000 },
   ),
+  pinned(plan("sr-ready-absent", "read"), { stream: "absent" }),
   pinned(
     plan(
       "sr-open-bad-client",

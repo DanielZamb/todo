@@ -1929,7 +1929,7 @@
       "surface": "sse",
       "input": {
         "kind": "open",
-        "stream": "refused-absent",
+        "stream": "absent",
         "segments": ["profiles", "never-present", "events"],
         "timeoutMs": 12000,
         "bearer": "owner"
