@@ -37,7 +37,7 @@ const decodeRefusal = {
   500: Schema.decodeUnknownSync(Schema.fromJsonString(InternalError)),
 };
 
-async function refuseHandshake(
+export async function refuseHandshake(
   response: Response,
   signal: AbortSignal,
 ): Promise<never> {

@@ -1,0 +1,3716 @@
+{
+  "id": "cli-rm-force-snapshots",
+  "boundary": "Both builds are driven by the stock candidate-15 and the compiled rewrite CLI, each against its own server and scratch HOME, as the owner of Profile m63-a and, where a step names one, as the writer, reader or unscoped Token. The Task and its two Snapshots are made over HTTP; the Purge runs on the CLI; the two Snapshot step kinds look at the session's own Snapshot folder (and, in one step, damage one manifest and put it back). Every Version in an argv is a literal; every id comes from an earlier step. Not shown: GET /snapshots (the rewrite's daily manifest lists one Profile fewer than candidate 15's, ruled in M6-4), Restore, prune and the Snapshot routes themselves. The one step that differs is the Purge refused by an older Snapshot's bad checksum (snap-force-fault): see the temporary Ledger row cli.error.rm-force.snapshot-checksum.",
+  "steps": [
+    {
+      "id": "snap-create-task",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "POST",
+        "segments": ["profiles", "m63-a", "tasks"],
+        "bearer": "owner",
+        "json": {
+          "title": "M63_PRIVATE_EXISTING_SNAPSHOT"
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/operation_position/generation",
+          "value": "initial"
+        },
+        {
+          "path": "/body/operation_position/seq",
+          "value": 7
+        },
+        {
+          "path": "/body/title",
+          "value": "M63_PRIVATE_EXISTING_SNAPSHOT"
+        },
+        {
+          "path": "/body/description",
+          "value": null
+        },
+        {
+          "path": "/body/project_id",
+          "value": null
+        },
+        {
+          "path": "/body/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/body/scheduled_at",
+          "value": null
+        },
+        {
+          "path": "/body/due_at",
+          "value": null
+        },
+        {
+          "path": "/body/energy",
+          "value": null
+        },
+        {
+          "path": "/body/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/body/source",
+          "value": "manual"
+        },
+        {
+          "path": "/body/profile_id",
+          "value": "m63-a"
+        },
+        {
+          "path": "/body/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/occurrence",
+          "value": null
+        },
+        {
+          "path": "/body/completed_at",
+          "value": null
+        },
+        {
+          "path": "/body/deleted_at",
+          "value": null
+        },
+        {
+          "path": "/body/tags",
+          "arrayLength": 0
+        }
+      ],
+      "capture": ["/body/id", "/body/created_at"],
+      "equalsCapture": [
+        {
+          "path": "/body/updated_at",
+          "from": "/body/created_at"
+        }
+      ]
+    },
+    {
+      "id": "snap-create-existing",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "POST",
+        "segments": ["snapshots"],
+        "bearer": "owner",
+        "json": {
+          "reason": "m63-existing"
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/seq",
+          "value": 7
+        },
+        {
+          "path": "/body/reason",
+          "value": "m63-existing"
+        },
+        {
+          "path": "/body/task_counts/0/profile",
+          "value": "m63-a"
+        },
+        {
+          "path": "/body/task_counts/0/name",
+          "value": "m63-a"
+        },
+        {
+          "path": "/body/task_counts/0/count",
+          "value": 1
+        },
+        {
+          "path": "/body/task_counts/1/profile",
+          "value": "m63-b"
+        },
+        {
+          "path": "/body/task_counts/1/name",
+          "value": "m63-b"
+        },
+        {
+          "path": "/body/task_counts/1/count",
+          "value": 0
+        },
+        {
+          "path": "/body/task_counts",
+          "arrayLength": 2
+        }
+      ],
+      "capture": ["/body/id", "/body/created_at"]
+    },
+    {
+      "id": "snap-delete",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "DELETE",
+        "segments": ["profiles", "m63-a", "tasks", null],
+        "bearer": "owner",
+        "query": {
+          "from_version": "1"
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/operation_position/generation",
+          "value": "initial"
+        },
+        {
+          "path": "/body/operation_position/seq",
+          "value": 8
+        },
+        {
+          "path": "/body/title",
+          "value": "M63_PRIVATE_EXISTING_SNAPSHOT"
+        },
+        {
+          "path": "/body/description",
+          "value": null
+        },
+        {
+          "path": "/body/project_id",
+          "value": null
+        },
+        {
+          "path": "/body/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/body/scheduled_at",
+          "value": null
+        },
+        {
+          "path": "/body/due_at",
+          "value": null
+        },
+        {
+          "path": "/body/energy",
+          "value": null
+        },
+        {
+          "path": "/body/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/body/source",
+          "value": "manual"
+        },
+        {
+          "path": "/body/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "snap-create-task",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/profile_id",
+          "value": "m63-a"
+        },
+        {
+          "path": "/body/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/occurrence",
+          "value": null
+        },
+        {
+          "path": "/body/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "snap-create-task",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/completed_at",
+          "value": null
+        },
+        {
+          "path": "/body/dependency_fingerprint",
+          "value": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        {
+          "path": "/body/dry_run",
+          "value": false
+        },
+        {
+          "path": "/body/tags",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/removed_dependencies",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/affected_versions",
+          "arrayLength": 0
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/segments/3",
+          "step": "snap-create-task",
+          "path": "/body/id"
+        }
+      ],
+      "capture": ["/body/updated_at"],
+      "equalsCapture": [
+        {
+          "path": "/body/deleted_at",
+          "from": "/body/updated_at"
+        }
+      ]
+    },
+    {
+      "id": "snap-history-before",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "GET",
+        "segments": ["profiles", "m63-a", "tasks", null, "history"],
+        "bearer": "reader"
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/0/seq",
+          "value": 7
+        },
+        {
+          "path": "/body/0/profile",
+          "value": "m63-a"
+        },
+        {
+          "path": "/body/0/from_version",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/body/0/event/occurred_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "snap-create-task",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/0/event/kind",
+          "value": "TaskCreated"
+        },
+        {
+          "path": "/body/0/event/task/title",
+          "value": "M63_PRIVATE_EXISTING_SNAPSHOT"
+        },
+        {
+          "path": "/body/0/event/task/description",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/task/project_id",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/task/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/body/0/event/task/scheduled_at",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/task/due_at",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/task/energy",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/task/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/task/source",
+          "value": "manual"
+        },
+        {
+          "path": "/body/0/event/task/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "snap-create-task",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/0/event/task/profile_id",
+          "value": "m63-a"
+        },
+        {
+          "path": "/body/0/event/task/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/body/0/event/task/row_version",
+          "value": 1
+        },
+        {
+          "path": "/body/0/event/task/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/0/event/task/occurrence",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/task/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "snap-create-task",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/0/event/task/updated_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "snap-create-task",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/0/event/task/completed_at",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/task/deleted_at",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/series",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/project",
+          "value": null
+        },
+        {
+          "path": "/body/0/to_version",
+          "value": 1
+        },
+        {
+          "path": "/body/0/outcome",
+          "value": "committed"
+        },
+        {
+          "path": "/body/0/reason",
+          "value": null
+        },
+        {
+          "path": "/body/1/seq",
+          "value": 8
+        },
+        {
+          "path": "/body/1/profile",
+          "value": "m63-a"
+        },
+        {
+          "path": "/body/1/from_version",
+          "value": 1
+        },
+        {
+          "path": "/body/1/event/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/body/1/event/occurred_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "snap-delete",
+              "path": "/body/updated_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/1/event/kind",
+          "value": "TaskDeleted"
+        },
+        {
+          "path": "/body/1/event/before/title",
+          "value": "M63_PRIVATE_EXISTING_SNAPSHOT"
+        },
+        {
+          "path": "/body/1/event/before/description",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/before/project_id",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/before/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/body/1/event/before/scheduled_at",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/before/due_at",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/before/energy",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/before/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/before/source",
+          "value": "manual"
+        },
+        {
+          "path": "/body/1/event/before/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "snap-create-task",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/1/event/before/profile_id",
+          "value": "m63-a"
+        },
+        {
+          "path": "/body/1/event/before/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/body/1/event/before/row_version",
+          "value": 1
+        },
+        {
+          "path": "/body/1/event/before/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/1/event/before/occurrence",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/before/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "snap-create-task",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/1/event/before/updated_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "snap-create-task",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/1/event/before/completed_at",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/before/deleted_at",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/after/title",
+          "value": "M63_PRIVATE_EXISTING_SNAPSHOT"
+        },
+        {
+          "path": "/body/1/event/after/description",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/after/project_id",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/after/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/body/1/event/after/scheduled_at",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/after/due_at",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/after/energy",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/after/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/after/source",
+          "value": "manual"
+        },
+        {
+          "path": "/body/1/event/after/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "snap-create-task",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/1/event/after/profile_id",
+          "value": "m63-a"
+        },
+        {
+          "path": "/body/1/event/after/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/body/1/event/after/row_version",
+          "value": 2
+        },
+        {
+          "path": "/body/1/event/after/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/1/event/after/occurrence",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/after/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "snap-create-task",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/1/event/after/updated_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "snap-delete",
+              "path": "/body/updated_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/1/event/after/completed_at",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/after/deleted_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "snap-delete",
+              "path": "/body/updated_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/1/to_version",
+          "value": 2
+        },
+        {
+          "path": "/body/1/outcome",
+          "value": "committed"
+        },
+        {
+          "path": "/body/1/reason",
+          "value": null
+        },
+        {
+          "path": "/body",
+          "arrayLength": 2
+        },
+        {
+          "path": "/body/0/event/task/tags",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/0/event/tags",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/1/event/before/tags",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/1/event/after/tags",
+          "arrayLength": 0
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/segments/3",
+          "step": "snap-create-task",
+          "path": "/body/id"
+        }
+      ],
+      "capture": ["/body/0/actor"],
+      "equalsCapture": [
+        {
+          "path": "/body/1/actor",
+          "from": "/body/0/actor"
+        }
+      ]
+    },
+    {
+      "id": "snap-preview-owner",
+      "surface": "cli",
+      "input": {
+        "argv": [
+          "rm",
+          null,
+          "--force",
+          "--dry-run",
+          "--profile",
+          "m63-a",
+          "--credential-profile",
+          "m63-owner",
+          "--expected-version",
+          "2",
+          "--format",
+          "json"
+        ],
+        "output": "json"
+      },
+      "expect": [
+        {
+          "path": "/exitCode",
+          "value": 0
+        },
+        {
+          "path": "/signal",
+          "value": null
+        },
+        {
+          "path": "/output/kind",
+          "value": "json"
+        },
+        {
+          "path": "/output/value/dry_run",
+          "value": true
+        },
+        {
+          "path": "/output/value/status",
+          "value": "would_purge"
+        },
+        {
+          "path": "/output/stderr/encoding",
+          "value": "utf8"
+        },
+        {
+          "path": "/output/stderr/data",
+          "value": ""
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/argv/1",
+          "step": "snap-create-task",
+          "path": "/body/id"
+        }
+      ]
+    },
+    {
+      "id": "snap-preview-writer",
+      "surface": "cli",
+      "input": {
+        "argv": [
+          "rm",
+          null,
+          "--force",
+          "--dry-run",
+          "--profile",
+          "m63-a",
+          "--credential-profile",
+          "m63-writer",
+          "--expected-version",
+          "2",
+          "--format",
+          "json"
+        ],
+        "output": "json"
+      },
+      "expect": [
+        {
+          "path": "/exitCode",
+          "value": 0
+        },
+        {
+          "path": "/signal",
+          "value": null
+        },
+        {
+          "path": "/output/kind",
+          "value": "json"
+        },
+        {
+          "path": "/output/value/dry_run",
+          "value": true
+        },
+        {
+          "path": "/output/value/status",
+          "value": "would_purge"
+        },
+        {
+          "path": "/output/stderr/encoding",
+          "value": "utf8"
+        },
+        {
+          "path": "/output/stderr/data",
+          "value": ""
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/argv/1",
+          "step": "snap-create-task",
+          "path": "/body/id"
+        }
+      ]
+    },
+    {
+      "id": "snap-preview-unscoped",
+      "surface": "cli",
+      "input": {
+        "argv": [
+          "rm",
+          null,
+          "--force",
+          "--dry-run",
+          "--profile",
+          "m63-a",
+          "--credential-profile",
+          "m63-unscoped",
+          "--expected-version",
+          "2",
+          "--format",
+          "json"
+        ],
+        "output": "json"
+      },
+      "expect": [
+        {
+          "path": "/exitCode",
+          "value": 0
+        },
+        {
+          "path": "/signal",
+          "value": null
+        },
+        {
+          "path": "/output/kind",
+          "value": "json"
+        },
+        {
+          "path": "/output/value/dry_run",
+          "value": true
+        },
+        {
+          "path": "/output/value/status",
+          "value": "would_purge"
+        },
+        {
+          "path": "/output/stderr/encoding",
+          "value": "utf8"
+        },
+        {
+          "path": "/output/stderr/data",
+          "value": ""
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/argv/1",
+          "step": "snap-create-task",
+          "path": "/body/id"
+        }
+      ]
+    },
+    {
+      "id": "snap-history-previews",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "GET",
+        "segments": ["profiles", "m63-a", "tasks", null, "history"],
+        "bearer": "reader"
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/0/seq",
+          "value": 7
+        },
+        {
+          "path": "/body/0/actor",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "snap-history-before",
+              "path": "/body/0/actor"
+            }
+          ]
+        },
+        {
+          "path": "/body/0/profile",
+          "value": "m63-a"
+        },
+        {
+          "path": "/body/0/from_version",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/body/0/event/occurred_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "snap-create-task",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/0/event/kind",
+          "value": "TaskCreated"
+        },
+        {
+          "path": "/body/0/event/task/title",
+          "value": "M63_PRIVATE_EXISTING_SNAPSHOT"
+        },
+        {
+          "path": "/body/0/event/task/description",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/task/project_id",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/task/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/body/0/event/task/scheduled_at",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/task/due_at",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/task/energy",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/task/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/task/source",
+          "value": "manual"
+        },
+        {
+          "path": "/body/0/event/task/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "snap-create-task",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/0/event/task/profile_id",
+          "value": "m63-a"
+        },
+        {
+          "path": "/body/0/event/task/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/body/0/event/task/row_version",
+          "value": 1
+        },
+        {
+          "path": "/body/0/event/task/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/0/event/task/occurrence",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/task/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "snap-create-task",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/0/event/task/updated_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "snap-create-task",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/0/event/task/completed_at",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/task/deleted_at",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/series",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/project",
+          "value": null
+        },
+        {
+          "path": "/body/0/to_version",
+          "value": 1
+        },
+        {
+          "path": "/body/0/outcome",
+          "value": "committed"
+        },
+        {
+          "path": "/body/0/reason",
+          "value": null
+        },
+        {
+          "path": "/body/1/seq",
+          "value": 8
+        },
+        {
+          "path": "/body/1/actor",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "snap-history-before",
+              "path": "/body/0/actor"
+            }
+          ]
+        },
+        {
+          "path": "/body/1/profile",
+          "value": "m63-a"
+        },
+        {
+          "path": "/body/1/from_version",
+          "value": 1
+        },
+        {
+          "path": "/body/1/event/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/body/1/event/occurred_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "snap-delete",
+              "path": "/body/updated_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/1/event/kind",
+          "value": "TaskDeleted"
+        },
+        {
+          "path": "/body/1/event/before/title",
+          "value": "M63_PRIVATE_EXISTING_SNAPSHOT"
+        },
+        {
+          "path": "/body/1/event/before/description",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/before/project_id",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/before/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/body/1/event/before/scheduled_at",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/before/due_at",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/before/energy",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/before/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/before/source",
+          "value": "manual"
+        },
+        {
+          "path": "/body/1/event/before/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "snap-create-task",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/1/event/before/profile_id",
+          "value": "m63-a"
+        },
+        {
+          "path": "/body/1/event/before/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/body/1/event/before/row_version",
+          "value": 1
+        },
+        {
+          "path": "/body/1/event/before/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/1/event/before/occurrence",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/before/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "snap-create-task",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/1/event/before/updated_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "snap-create-task",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/1/event/before/completed_at",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/before/deleted_at",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/after/title",
+          "value": "M63_PRIVATE_EXISTING_SNAPSHOT"
+        },
+        {
+          "path": "/body/1/event/after/description",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/after/project_id",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/after/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/body/1/event/after/scheduled_at",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/after/due_at",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/after/energy",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/after/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/after/source",
+          "value": "manual"
+        },
+        {
+          "path": "/body/1/event/after/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "snap-create-task",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/1/event/after/profile_id",
+          "value": "m63-a"
+        },
+        {
+          "path": "/body/1/event/after/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/body/1/event/after/row_version",
+          "value": 2
+        },
+        {
+          "path": "/body/1/event/after/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/1/event/after/occurrence",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/after/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "snap-create-task",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/1/event/after/updated_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "snap-delete",
+              "path": "/body/updated_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/1/event/after/completed_at",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/after/deleted_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "snap-delete",
+              "path": "/body/updated_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/1/to_version",
+          "value": 2
+        },
+        {
+          "path": "/body/1/outcome",
+          "value": "committed"
+        },
+        {
+          "path": "/body/1/reason",
+          "value": null
+        },
+        {
+          "path": "/body",
+          "arrayLength": 2
+        },
+        {
+          "path": "/body/0/event/task/tags",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/0/event/tags",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/1/event/before/tags",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/1/event/after/tags",
+          "arrayLength": 0
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/segments/3",
+          "step": "snap-create-task",
+          "path": "/body/id"
+        }
+      ]
+    },
+    {
+      "id": "snap-files-existing",
+      "surface": "http",
+      "input": {
+        "kind": "snapshot-files",
+        "task": null
+      },
+      "expect": [
+        {
+          "path": "/files",
+          "value": 4
+        },
+        {
+          "path": "/snapshots/0/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "snap-create-existing",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/snapshots/0/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "snap-create-existing",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/snapshots/0/seq",
+          "value": 7
+        },
+        {
+          "path": "/snapshots/0/reason",
+          "value": "m63-existing"
+        },
+        {
+          "path": "/snapshots/0/rows",
+          "value": 1
+        },
+        {
+          "path": "/snapshots/0/checksumMatches",
+          "value": true
+        },
+        {
+          "path": "/snapshots/0/sizeMatches",
+          "value": true
+        },
+        {
+          "path": "/snapshots/0/pathMatches",
+          "value": true
+        },
+        {
+          "path": "/snapshots/1/reason",
+          "value": "daily"
+        },
+        {
+          "path": "/snapshots/1/rows",
+          "value": 0
+        },
+        {
+          "path": "/snapshots/1/checksumMatches",
+          "value": true
+        },
+        {
+          "path": "/snapshots/1/sizeMatches",
+          "value": true
+        },
+        {
+          "path": "/snapshots/1/pathMatches",
+          "value": true
+        },
+        {
+          "path": "/snapshots",
+          "arrayLength": 2
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/task",
+          "step": "snap-create-task",
+          "path": "/body/id"
+        }
+      ],
+      "capture": ["/snapshots/1/id", "/snapshots/1/created_at"]
+    },
+    {
+      "id": "snap-create-newer",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "POST",
+        "segments": ["snapshots"],
+        "bearer": "owner",
+        "json": {
+          "reason": "m63-newer"
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/seq",
+          "value": 8
+        },
+        {
+          "path": "/body/reason",
+          "value": "m63-newer"
+        },
+        {
+          "path": "/body/task_counts/0/profile",
+          "value": "m63-a"
+        },
+        {
+          "path": "/body/task_counts/0/name",
+          "value": "m63-a"
+        },
+        {
+          "path": "/body/task_counts/0/count",
+          "value": 1
+        },
+        {
+          "path": "/body/task_counts/1/profile",
+          "value": "m63-b"
+        },
+        {
+          "path": "/body/task_counts/1/name",
+          "value": "m63-b"
+        },
+        {
+          "path": "/body/task_counts/1/count",
+          "value": 0
+        },
+        {
+          "path": "/body/task_counts",
+          "arrayLength": 2
+        }
+      ],
+      "capture": ["/body/id", "/body/created_at"]
+    },
+    {
+      "id": "snap-files-newer",
+      "surface": "http",
+      "input": {
+        "kind": "snapshot-files",
+        "task": null
+      },
+      "expect": [
+        {
+          "path": "/files",
+          "value": 6
+        },
+        {
+          "path": "/snapshots/0/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "snap-create-newer",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/snapshots/0/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "snap-create-newer",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/snapshots/0/seq",
+          "value": 8
+        },
+        {
+          "path": "/snapshots/0/reason",
+          "value": "m63-newer"
+        },
+        {
+          "path": "/snapshots/0/rows",
+          "value": 1
+        },
+        {
+          "path": "/snapshots/0/checksumMatches",
+          "value": true
+        },
+        {
+          "path": "/snapshots/0/sizeMatches",
+          "value": true
+        },
+        {
+          "path": "/snapshots/0/pathMatches",
+          "value": true
+        },
+        {
+          "path": "/snapshots/1/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "snap-create-existing",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/snapshots/1/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "snap-create-existing",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/snapshots/1/seq",
+          "value": 7
+        },
+        {
+          "path": "/snapshots/1/reason",
+          "value": "m63-existing"
+        },
+        {
+          "path": "/snapshots/1/rows",
+          "value": 1
+        },
+        {
+          "path": "/snapshots/1/checksumMatches",
+          "value": true
+        },
+        {
+          "path": "/snapshots/1/sizeMatches",
+          "value": true
+        },
+        {
+          "path": "/snapshots/1/pathMatches",
+          "value": true
+        },
+        {
+          "path": "/snapshots/2/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "snap-files-existing",
+              "path": "/snapshots/1/id"
+            }
+          ]
+        },
+        {
+          "path": "/snapshots/2/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "snap-files-existing",
+              "path": "/snapshots/1/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/snapshots/2/reason",
+          "value": "daily"
+        },
+        {
+          "path": "/snapshots/2/rows",
+          "value": 0
+        },
+        {
+          "path": "/snapshots/2/checksumMatches",
+          "value": true
+        },
+        {
+          "path": "/snapshots/2/sizeMatches",
+          "value": true
+        },
+        {
+          "path": "/snapshots/2/pathMatches",
+          "value": true
+        },
+        {
+          "path": "/snapshots",
+          "arrayLength": 3
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/task",
+          "step": "snap-create-task",
+          "path": "/body/id"
+        }
+      ]
+    },
+    {
+      "id": "snap-corrupt-older",
+      "surface": "http",
+      "input": {
+        "kind": "snapshot-manifest",
+        "snapshot": null,
+        "mode": "corrupt"
+      },
+      "expect": [
+        {
+          "path": "/mode",
+          "value": "corrupt"
+        },
+        {
+          "path": "/changed",
+          "value": true
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/snapshot",
+          "step": "snap-create-existing",
+          "path": "/body/id"
+        }
+      ]
+    },
+    {
+      "id": "snap-force-fault",
+      "surface": "cli",
+      "input": {
+        "argv": [
+          "rm",
+          null,
+          "--force",
+          "--profile",
+          "m63-a",
+          "--credential-profile",
+          "m63-writer",
+          "--expected-version",
+          "2",
+          "--format",
+          "json"
+        ],
+        "output": "json",
+        "m63": {
+          "snapshot": null
+        }
+      },
+      "expect": [
+        {
+          "path": "/signal",
+          "value": null
+        },
+        {
+          "path": "/output/kind",
+          "value": "json"
+        },
+        {
+          "path": "/output/stderr/encoding",
+          "value": "utf8"
+        },
+        {
+          "path": "/output/stderr/data",
+          "value": ""
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/argv/1",
+          "step": "snap-create-task",
+          "path": "/body/id"
+        },
+        {
+          "inputPath": "/m63/snapshot",
+          "step": "snap-create-existing",
+          "path": "/body/id"
+        }
+      ]
+    },
+    {
+      "id": "snap-files-fault",
+      "surface": "http",
+      "input": {
+        "kind": "snapshot-files",
+        "task": null
+      },
+      "expect": [
+        {
+          "path": "/files",
+          "value": 6
+        },
+        {
+          "path": "/snapshots/0/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "snap-create-newer",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/snapshots/0/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "snap-create-newer",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/snapshots/0/seq",
+          "value": 8
+        },
+        {
+          "path": "/snapshots/0/reason",
+          "value": "m63-newer"
+        },
+        {
+          "path": "/snapshots/0/rows",
+          "value": 0
+        },
+        {
+          "path": "/snapshots/0/checksumMatches",
+          "value": true
+        },
+        {
+          "path": "/snapshots/0/sizeMatches",
+          "value": true
+        },
+        {
+          "path": "/snapshots/0/pathMatches",
+          "value": true
+        },
+        {
+          "path": "/snapshots/1/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "snap-create-existing",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/snapshots/1/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "snap-create-existing",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/snapshots/1/seq",
+          "value": 7
+        },
+        {
+          "path": "/snapshots/1/reason",
+          "value": "m63-existing"
+        },
+        {
+          "path": "/snapshots/1/rows",
+          "value": 1
+        },
+        {
+          "path": "/snapshots/1/checksumMatches",
+          "value": false
+        },
+        {
+          "path": "/snapshots/1/sizeMatches",
+          "value": true
+        },
+        {
+          "path": "/snapshots/1/pathMatches",
+          "value": true
+        },
+        {
+          "path": "/snapshots/2/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "snap-files-existing",
+              "path": "/snapshots/1/id"
+            }
+          ]
+        },
+        {
+          "path": "/snapshots/2/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "snap-files-existing",
+              "path": "/snapshots/1/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/snapshots/2/reason",
+          "value": "daily"
+        },
+        {
+          "path": "/snapshots/2/rows",
+          "value": 0
+        },
+        {
+          "path": "/snapshots/2/checksumMatches",
+          "value": true
+        },
+        {
+          "path": "/snapshots/2/sizeMatches",
+          "value": true
+        },
+        {
+          "path": "/snapshots/2/pathMatches",
+          "value": true
+        },
+        {
+          "path": "/snapshots",
+          "arrayLength": 3
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/task",
+          "step": "snap-create-task",
+          "path": "/body/id"
+        }
+      ]
+    },
+    {
+      "id": "snap-history-fault",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "GET",
+        "segments": ["profiles", "m63-a", "tasks", null, "history"],
+        "bearer": "reader"
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/0/seq",
+          "value": 7
+        },
+        {
+          "path": "/body/0/actor",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "snap-history-before",
+              "path": "/body/0/actor"
+            }
+          ]
+        },
+        {
+          "path": "/body/0/profile",
+          "value": "m63-a"
+        },
+        {
+          "path": "/body/0/from_version",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/body/0/event/occurred_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "snap-create-task",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/0/event/kind",
+          "value": "TaskCreated"
+        },
+        {
+          "path": "/body/0/event/task/title",
+          "value": "M63_PRIVATE_EXISTING_SNAPSHOT"
+        },
+        {
+          "path": "/body/0/event/task/description",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/task/project_id",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/task/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/body/0/event/task/scheduled_at",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/task/due_at",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/task/energy",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/task/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/task/source",
+          "value": "manual"
+        },
+        {
+          "path": "/body/0/event/task/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "snap-create-task",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/0/event/task/profile_id",
+          "value": "m63-a"
+        },
+        {
+          "path": "/body/0/event/task/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/body/0/event/task/row_version",
+          "value": 1
+        },
+        {
+          "path": "/body/0/event/task/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/0/event/task/occurrence",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/task/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "snap-create-task",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/0/event/task/updated_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "snap-create-task",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/0/event/task/completed_at",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/task/deleted_at",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/series",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/project",
+          "value": null
+        },
+        {
+          "path": "/body/0/to_version",
+          "value": 1
+        },
+        {
+          "path": "/body/0/outcome",
+          "value": "committed"
+        },
+        {
+          "path": "/body/0/reason",
+          "value": null
+        },
+        {
+          "path": "/body/1/seq",
+          "value": 8
+        },
+        {
+          "path": "/body/1/actor",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "snap-history-before",
+              "path": "/body/0/actor"
+            }
+          ]
+        },
+        {
+          "path": "/body/1/profile",
+          "value": "m63-a"
+        },
+        {
+          "path": "/body/1/from_version",
+          "value": 1
+        },
+        {
+          "path": "/body/1/event/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/body/1/event/occurred_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "snap-delete",
+              "path": "/body/updated_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/1/event/kind",
+          "value": "TaskDeleted"
+        },
+        {
+          "path": "/body/1/event/before/title",
+          "value": "M63_PRIVATE_EXISTING_SNAPSHOT"
+        },
+        {
+          "path": "/body/1/event/before/description",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/before/project_id",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/before/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/body/1/event/before/scheduled_at",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/before/due_at",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/before/energy",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/before/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/before/source",
+          "value": "manual"
+        },
+        {
+          "path": "/body/1/event/before/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "snap-create-task",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/1/event/before/profile_id",
+          "value": "m63-a"
+        },
+        {
+          "path": "/body/1/event/before/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/body/1/event/before/row_version",
+          "value": 1
+        },
+        {
+          "path": "/body/1/event/before/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/1/event/before/occurrence",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/before/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "snap-create-task",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/1/event/before/updated_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "snap-create-task",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/1/event/before/completed_at",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/before/deleted_at",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/after/title",
+          "value": "M63_PRIVATE_EXISTING_SNAPSHOT"
+        },
+        {
+          "path": "/body/1/event/after/description",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/after/project_id",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/after/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/body/1/event/after/scheduled_at",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/after/due_at",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/after/energy",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/after/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/after/source",
+          "value": "manual"
+        },
+        {
+          "path": "/body/1/event/after/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "snap-create-task",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/1/event/after/profile_id",
+          "value": "m63-a"
+        },
+        {
+          "path": "/body/1/event/after/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/body/1/event/after/row_version",
+          "value": 2
+        },
+        {
+          "path": "/body/1/event/after/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/1/event/after/occurrence",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/after/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "snap-create-task",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/1/event/after/updated_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "snap-delete",
+              "path": "/body/updated_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/1/event/after/completed_at",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/after/deleted_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "snap-delete",
+              "path": "/body/updated_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/1/to_version",
+          "value": 2
+        },
+        {
+          "path": "/body/1/outcome",
+          "value": "committed"
+        },
+        {
+          "path": "/body/1/reason",
+          "value": null
+        },
+        {
+          "path": "/body",
+          "arrayLength": 2
+        },
+        {
+          "path": "/body/0/event/task/tags",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/0/event/tags",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/1/event/before/tags",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/1/event/after/tags",
+          "arrayLength": 0
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/segments/3",
+          "step": "snap-create-task",
+          "path": "/body/id"
+        }
+      ]
+    },
+    {
+      "id": "snap-restore-older",
+      "surface": "http",
+      "input": {
+        "kind": "snapshot-manifest",
+        "snapshot": null,
+        "mode": "restore"
+      },
+      "expect": [
+        {
+          "path": "/mode",
+          "value": "restore"
+        },
+        {
+          "path": "/restored",
+          "value": true
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/snapshot",
+          "step": "snap-create-existing",
+          "path": "/body/id"
+        }
+      ]
+    },
+    {
+      "id": "snap-force-apply",
+      "surface": "cli",
+      "input": {
+        "argv": [
+          "rm",
+          null,
+          "--force",
+          "--profile",
+          "m63-a",
+          "--credential-profile",
+          "m63-writer",
+          "--expected-version",
+          "2",
+          "--format",
+          "json"
+        ],
+        "output": "json"
+      },
+      "expect": [
+        {
+          "path": "/exitCode",
+          "value": 0
+        },
+        {
+          "path": "/signal",
+          "value": null
+        },
+        {
+          "path": "/output/kind",
+          "value": "json"
+        },
+        {
+          "path": "/output/value/status",
+          "value": "deleted"
+        },
+        {
+          "path": "/output/stderr/encoding",
+          "value": "utf8"
+        },
+        {
+          "path": "/output/stderr/data",
+          "value": ""
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/argv/1",
+          "step": "snap-create-task",
+          "path": "/body/id"
+        }
+      ]
+    },
+    {
+      "id": "snap-files-purged",
+      "surface": "http",
+      "input": {
+        "kind": "snapshot-files",
+        "task": null
+      },
+      "expect": [
+        {
+          "path": "/files",
+          "value": 8
+        },
+        {
+          "path": "/snapshots/0/seq",
+          "value": 8
+        },
+        {
+          "path": "/snapshots/0/reason",
+          "value": "pre-purge"
+        },
+        {
+          "path": "/snapshots/0/rows",
+          "value": 0
+        },
+        {
+          "path": "/snapshots/0/checksumMatches",
+          "value": true
+        },
+        {
+          "path": "/snapshots/0/sizeMatches",
+          "value": true
+        },
+        {
+          "path": "/snapshots/0/pathMatches",
+          "value": true
+        },
+        {
+          "path": "/snapshots/1/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "snap-create-newer",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/snapshots/1/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "snap-create-newer",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/snapshots/1/seq",
+          "value": 8
+        },
+        {
+          "path": "/snapshots/1/reason",
+          "value": "m63-newer"
+        },
+        {
+          "path": "/snapshots/1/rows",
+          "value": 0
+        },
+        {
+          "path": "/snapshots/1/checksumMatches",
+          "value": true
+        },
+        {
+          "path": "/snapshots/1/sizeMatches",
+          "value": true
+        },
+        {
+          "path": "/snapshots/1/pathMatches",
+          "value": true
+        },
+        {
+          "path": "/snapshots/2/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "snap-create-existing",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/snapshots/2/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "snap-create-existing",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/snapshots/2/seq",
+          "value": 7
+        },
+        {
+          "path": "/snapshots/2/reason",
+          "value": "m63-existing"
+        },
+        {
+          "path": "/snapshots/2/rows",
+          "value": 0
+        },
+        {
+          "path": "/snapshots/2/checksumMatches",
+          "value": true
+        },
+        {
+          "path": "/snapshots/2/sizeMatches",
+          "value": true
+        },
+        {
+          "path": "/snapshots/2/pathMatches",
+          "value": true
+        },
+        {
+          "path": "/snapshots/3/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "snap-files-existing",
+              "path": "/snapshots/1/id"
+            }
+          ]
+        },
+        {
+          "path": "/snapshots/3/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "snap-files-existing",
+              "path": "/snapshots/1/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/snapshots/3/reason",
+          "value": "daily"
+        },
+        {
+          "path": "/snapshots/3/rows",
+          "value": 0
+        },
+        {
+          "path": "/snapshots/3/checksumMatches",
+          "value": true
+        },
+        {
+          "path": "/snapshots/3/sizeMatches",
+          "value": true
+        },
+        {
+          "path": "/snapshots/3/pathMatches",
+          "value": true
+        },
+        {
+          "path": "/snapshots",
+          "arrayLength": 4
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/task",
+          "step": "snap-create-task",
+          "path": "/body/id"
+        }
+      ]
+    },
+    {
+      "id": "snap-history-purged",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "GET",
+        "segments": ["profiles", "m63-a", "tasks", null, "history"],
+        "bearer": "reader"
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/0/seq",
+          "value": 7
+        },
+        {
+          "path": "/body/0/actor",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "snap-history-before",
+              "path": "/body/0/actor"
+            }
+          ]
+        },
+        {
+          "path": "/body/0/profile",
+          "value": "m63-a"
+        },
+        {
+          "path": "/body/0/from_version",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/body/0/event/occurred_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "snap-create-task",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/0/event/kind",
+          "value": "TaskHistoryRedacted"
+        },
+        {
+          "path": "/body/0/event/original_kind",
+          "value": "TaskCreated"
+        },
+        {
+          "path": "/body/0/event/attempted_kind",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/task_ids/0",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "snap-create-task",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/0/event/replay/versions/0/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "snap-create-task",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/0/event/replay/versions/0/version",
+          "value": 1
+        },
+        {
+          "path": "/body/0/to_version",
+          "value": 1
+        },
+        {
+          "path": "/body/0/outcome",
+          "value": "committed"
+        },
+        {
+          "path": "/body/0/reason",
+          "value": null
+        },
+        {
+          "path": "/body/1/seq",
+          "value": 8
+        },
+        {
+          "path": "/body/1/actor",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "snap-history-before",
+              "path": "/body/0/actor"
+            }
+          ]
+        },
+        {
+          "path": "/body/1/profile",
+          "value": "m63-a"
+        },
+        {
+          "path": "/body/1/from_version",
+          "value": 1
+        },
+        {
+          "path": "/body/1/event/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/body/1/event/occurred_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "snap-delete",
+              "path": "/body/updated_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/1/event/kind",
+          "value": "TaskHistoryRedacted"
+        },
+        {
+          "path": "/body/1/event/original_kind",
+          "value": "TaskDeleted"
+        },
+        {
+          "path": "/body/1/event/attempted_kind",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/task_ids/0",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "snap-create-task",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/1/event/replay/versions/0/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "snap-create-task",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/1/event/replay/versions/0/version",
+          "value": 2
+        },
+        {
+          "path": "/body/1/to_version",
+          "value": 2
+        },
+        {
+          "path": "/body/1/outcome",
+          "value": "committed"
+        },
+        {
+          "path": "/body/1/reason",
+          "value": null
+        },
+        {
+          "path": "/body/2/seq",
+          "value": 9
+        },
+        {
+          "path": "/body/2/profile",
+          "value": "m63-a"
+        },
+        {
+          "path": "/body/2/from_version",
+          "value": 2
+        },
+        {
+          "path": "/body/2/event/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/body/2/event/kind",
+          "value": "TaskHistoryRedacted"
+        },
+        {
+          "path": "/body/2/event/original_kind",
+          "value": "TaskPurged"
+        },
+        {
+          "path": "/body/2/event/attempted_kind",
+          "value": null
+        },
+        {
+          "path": "/body/2/event/task_ids/0",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "snap-create-task",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/2/event/replay/versions/0/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "snap-create-task",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/2/event/replay/versions/0/version",
+          "value": 2
+        },
+        {
+          "path": "/body/2/to_version",
+          "value": null
+        },
+        {
+          "path": "/body/2/outcome",
+          "value": "committed"
+        },
+        {
+          "path": "/body/2/reason",
+          "value": null
+        },
+        {
+          "path": "/body",
+          "arrayLength": 3
+        },
+        {
+          "path": "/body/0/event/task_ids",
+          "arrayLength": 1
+        },
+        {
+          "path": "/body/0/event/replay/dependencies/added",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/0/event/replay/dependencies/removed",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/0/event/replay/dependencies/versions",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/0/event/replay/tasks",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/0/event/replay/series",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/0/event/replay/projects",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/0/event/replay/tags",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/0/event/replay/versions",
+          "arrayLength": 1
+        },
+        {
+          "path": "/body/0/event/replay/series_versions",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/1/event/task_ids",
+          "arrayLength": 1
+        },
+        {
+          "path": "/body/1/event/replay/dependencies/added",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/1/event/replay/dependencies/removed",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/1/event/replay/dependencies/versions",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/1/event/replay/tasks",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/1/event/replay/series",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/1/event/replay/projects",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/1/event/replay/tags",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/1/event/replay/versions",
+          "arrayLength": 1
+        },
+        {
+          "path": "/body/1/event/replay/series_versions",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/2/event/task_ids",
+          "arrayLength": 1
+        },
+        {
+          "path": "/body/2/event/replay/dependencies/added",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/2/event/replay/dependencies/removed",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/2/event/replay/dependencies/versions",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/2/event/replay/tasks",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/2/event/replay/series",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/2/event/replay/projects",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/2/event/replay/tags",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/2/event/replay/versions",
+          "arrayLength": 1
+        },
+        {
+          "path": "/body/2/event/replay/series_versions",
+          "arrayLength": 0
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/segments/3",
+          "step": "snap-create-task",
+          "path": "/body/id"
+        }
+      ]
+    },
+    {
+      "id": "snap-force-again",
+      "surface": "cli",
+      "input": {
+        "argv": [
+          "rm",
+          null,
+          "--force",
+          "--profile",
+          "m63-a",
+          "--credential-profile",
+          "m63-owner",
+          "--expected-version",
+          "2",
+          "--format",
+          "json"
+        ],
+        "output": "json"
+      },
+      "expect": [
+        {
+          "path": "/exitCode",
+          "value": 3
+        },
+        {
+          "path": "/signal",
+          "value": null
+        },
+        {
+          "path": "/output/kind",
+          "value": "json"
+        },
+        {
+          "path": "/output/value/code",
+          "value": "not_found"
+        },
+        {
+          "path": "/output/value/message",
+          "bytes": [
+            "Task not found in Profile m63-a (m63-a). Run todo list --profile m63-a --prefix ",
+            {
+              "step": "snap-create-task",
+              "path": "/body/id"
+            },
+            " --credential-profile m63-owner for this Profile, or todo lookup --prefix ",
+            {
+              "step": "snap-create-task",
+              "path": "/body/id"
+            },
+            " --credential-profile m63-owner across Profiles this credential can access. Mutations need the full Task id and an explicit Profile."
+          ]
+        },
+        {
+          "path": "/output/value/details/profile/id",
+          "value": "m63-a"
+        },
+        {
+          "path": "/output/value/details/profile/name",
+          "value": "m63-a"
+        },
+        {
+          "path": "/output/value/details/task_id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "snap-create-task",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/output/value/details/recovery",
+          "bytes": [
+            "Run todo list --profile m63-a --prefix ",
+            {
+              "step": "snap-create-task",
+              "path": "/body/id"
+            },
+            " --credential-profile m63-owner for this Profile, or todo lookup --prefix ",
+            {
+              "step": "snap-create-task",
+              "path": "/body/id"
+            },
+            " --credential-profile m63-owner across Profiles this credential can access. Mutations need the full Task id and an explicit Profile."
+          ]
+        },
+        {
+          "path": "/output/value/exit_code",
+          "value": 3
+        },
+        {
+          "path": "/output/value/exit_meaning",
+          "value": "not found or auth missing"
+        },
+        {
+          "path": "/output/stderr/encoding",
+          "value": "utf8"
+        },
+        {
+          "path": "/output/stderr/data",
+          "value": ""
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/argv/1",
+          "step": "snap-create-task",
+          "path": "/body/id"
+        }
+      ]
+    },
+    {
+      "id": "snap-show-purged",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "GET",
+        "segments": ["profiles", "m63-a", "tasks", null],
+        "bearer": "reader"
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 404
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/_tag",
+          "value": "NotFound"
+        },
+        {
+          "path": "/body/message",
+          "bytes": [
+            "Task not found in Profile m63-a (m63-a). Run todo list --profile m63-a --prefix ",
+            {
+              "step": "snap-create-task",
+              "path": "/body/id"
+            },
+            " for this Profile, or todo lookup --prefix ",
+            {
+              "step": "snap-create-task",
+              "path": "/body/id"
+            },
+            " across Profiles this credential can access. HTTP: GET /profiles/m63-a/tasks?prefix=",
+            {
+              "step": "snap-create-task",
+              "path": "/body/id"
+            },
+            " or GET /tasks/lookup?prefix=",
+            {
+              "step": "snap-create-task",
+              "path": "/body/id"
+            },
+            ". Mutations need the full Task id and an explicit Profile."
+          ]
+        },
+        {
+          "path": "/body/details/profile/id",
+          "value": "m63-a"
+        },
+        {
+          "path": "/body/details/profile/name",
+          "value": "m63-a"
+        },
+        {
+          "path": "/body/details/task_id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "snap-create-task",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/details/recovery",
+          "bytes": [
+            "Run todo list --profile m63-a --prefix ",
+            {
+              "step": "snap-create-task",
+              "path": "/body/id"
+            },
+            " for this Profile, or todo lookup --prefix ",
+            {
+              "step": "snap-create-task",
+              "path": "/body/id"
+            },
+            " across Profiles this credential can access. HTTP: GET /profiles/m63-a/tasks?prefix=",
+            {
+              "step": "snap-create-task",
+              "path": "/body/id"
+            },
+            " or GET /tasks/lookup?prefix=",
+            {
+              "step": "snap-create-task",
+              "path": "/body/id"
+            },
+            ". Mutations need the full Task id and an explicit Profile."
+          ]
+        },
+        {
+          "path": "/body/exit_code",
+          "value": 3
+        },
+        {
+          "path": "/body/exit_meaning",
+          "value": "not found or auth missing"
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/segments/3",
+          "step": "snap-create-task",
+          "path": "/body/id"
+        }
+      ]
+    }
+  ],
+  "normalize": [
+    {
+      "step": "snap-create-existing",
+      "path": "/body/schema_version"
+    },
+    {
+      "step": "snap-create-existing",
+      "path": "/body/size"
+    },
+    {
+      "step": "snap-create-existing",
+      "path": "/body/sha256"
+    },
+    {
+      "step": "snap-create-existing",
+      "path": "/body/path"
+    },
+    {
+      "step": "snap-preview-owner",
+      "path": "/output/value/generated_at"
+    },
+    {
+      "step": "snap-preview-writer",
+      "path": "/output/value/generated_at"
+    },
+    {
+      "step": "snap-preview-unscoped",
+      "path": "/output/value/generated_at"
+    },
+    {
+      "step": "snap-files-existing",
+      "path": "/snapshots/0/schema_version"
+    },
+    {
+      "step": "snap-files-existing",
+      "path": "/snapshots/1/schema_version"
+    },
+    {
+      "step": "snap-create-newer",
+      "path": "/body/schema_version"
+    },
+    {
+      "step": "snap-create-newer",
+      "path": "/body/size"
+    },
+    {
+      "step": "snap-create-newer",
+      "path": "/body/sha256"
+    },
+    {
+      "step": "snap-create-newer",
+      "path": "/body/path"
+    },
+    {
+      "step": "snap-files-newer",
+      "path": "/snapshots/0/schema_version"
+    },
+    {
+      "step": "snap-files-newer",
+      "path": "/snapshots/1/schema_version"
+    },
+    {
+      "step": "snap-files-newer",
+      "path": "/snapshots/2/schema_version"
+    },
+    {
+      "step": "snap-force-fault",
+      "path": "/output/value/generated_at"
+    },
+    {
+      "step": "snap-files-fault",
+      "path": "/snapshots/0/schema_version"
+    },
+    {
+      "step": "snap-files-fault",
+      "path": "/snapshots/1/schema_version"
+    },
+    {
+      "step": "snap-files-fault",
+      "path": "/snapshots/2/schema_version"
+    },
+    {
+      "step": "snap-force-apply",
+      "path": "/output/value/generated_at"
+    },
+    {
+      "step": "snap-files-purged",
+      "path": "/snapshots/0/id"
+    },
+    {
+      "step": "snap-files-purged",
+      "path": "/snapshots/0/created_at"
+    },
+    {
+      "step": "snap-files-purged",
+      "path": "/snapshots/0/schema_version"
+    },
+    {
+      "step": "snap-files-purged",
+      "path": "/snapshots/1/schema_version"
+    },
+    {
+      "step": "snap-files-purged",
+      "path": "/snapshots/2/schema_version"
+    },
+    {
+      "step": "snap-files-purged",
+      "path": "/snapshots/3/schema_version"
+    },
+    {
+      "step": "snap-history-purged",
+      "path": "/body/2/actor"
+    },
+    {
+      "step": "snap-history-purged",
+      "path": "/body/2/event/occurred_at"
+    },
+    {
+      "step": "snap-force-again",
+      "path": "/output/value/generated_at"
+    }
+  ],
+  "differences": [
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "snap-create-task",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-create.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "snap-create-task",
+      "path": "/body/entity_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-create.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "snap-create-task",
+      "path": "/body/row_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-create.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "snap-create-task",
+      "path": "/body/version",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 1
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "snap-create-existing",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "snap-delete",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-delete.200.body",
+      "ruling": "decisions.md#one Task Version on the wire; decisions.md#M3-1 Patch wire review",
+      "step": "snap-delete",
+      "path": "/body/entity_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-delete.200.body",
+      "ruling": "decisions.md#one Task Version on the wire; decisions.md#M3-1 Patch wire review",
+      "step": "snap-delete",
+      "path": "/body/row_version",
+      "candidate": {
+        "kind": "value",
+        "value": 2
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-delete.200.body",
+      "ruling": "decisions.md#one Task Version on the wire; decisions.md#M3-1 Patch wire review",
+      "step": "snap-delete",
+      "path": "/body/version",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 2
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "snap-history-before",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "snap-history-previews",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.snapshots.daily-after-init",
+      "ruling": "M6-4.md#Differences from candidate 15: the first daily Snapshot follows the first init (L2 and L3, 2026-11-22)",
+      "step": "snap-files-existing",
+      "path": "/snapshots/1/seq",
+      "candidate": {
+        "kind": "value",
+        "value": 0
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 1
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "snap-create-newer",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.snapshots.daily-after-init",
+      "ruling": "M6-4.md#Differences from candidate 15: the first daily Snapshot follows the first init (L2 and L3, 2026-11-22)",
+      "step": "snap-files-newer",
+      "path": "/snapshots/2/seq",
+      "candidate": {
+        "kind": "value",
+        "value": 0
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 1
+      }
+    },
+    {
+      "row": "cli.error.rm-force.snapshot-checksum",
+      "ruling": "decisions.md#Purge refused by an older Snapshot's bad checksum (asked by SURFACES, from bbc3bbd9)",
+      "step": "snap-force-fault",
+      "path": "/exitCode",
+      "candidate": {
+        "kind": "value",
+        "value": 2
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 1
+      }
+    },
+    {
+      "row": "cli.error.rm-force.snapshot-checksum",
+      "ruling": "decisions.md#Purge refused by an older Snapshot's bad checksum (asked by SURFACES, from bbc3bbd9)",
+      "step": "snap-force-fault",
+      "path": "/output/value/code",
+      "candidate": {
+        "kind": "value",
+        "value": "invalid_snapshot"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "runtime_error"
+      }
+    },
+    {
+      "row": "cli.error.rm-force.snapshot-checksum",
+      "ruling": "decisions.md#Purge refused by an older Snapshot's bad checksum (asked by SURFACES, from bbc3bbd9)",
+      "step": "snap-force-fault",
+      "path": "/output/value/message",
+      "candidate": {
+        "kind": "value",
+        "value": "Snapshot <snapshot> checksum mismatch; Purge stopped"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "The Todo command failed."
+      }
+    },
+    {
+      "row": "cli.error.rm-force.snapshot-checksum",
+      "ruling": "decisions.md#Purge refused by an older Snapshot's bad checksum (asked by SURFACES, from bbc3bbd9)",
+      "step": "snap-force-fault",
+      "path": "/output/value/exit_code",
+      "candidate": {
+        "kind": "value",
+        "value": 2
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 1
+      }
+    },
+    {
+      "row": "cli.error.rm-force.snapshot-checksum",
+      "ruling": "decisions.md#Purge refused by an older Snapshot's bad checksum (asked by SURFACES, from bbc3bbd9)",
+      "step": "snap-force-fault",
+      "path": "/output/value/exit_meaning",
+      "candidate": {
+        "kind": "value",
+        "value": "validation or usage"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "runtime failure"
+      }
+    },
+    {
+      "row": "http.snapshots.daily-after-init",
+      "ruling": "M6-4.md#Differences from candidate 15: the first daily Snapshot follows the first init (L2 and L3, 2026-11-22)",
+      "step": "snap-files-fault",
+      "path": "/snapshots/2/seq",
+      "candidate": {
+        "kind": "value",
+        "value": 0
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 1
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "snap-history-fault",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.snapshots.daily-after-init",
+      "ruling": "M6-4.md#Differences from candidate 15: the first daily Snapshot follows the first init (L2 and L3, 2026-11-22)",
+      "step": "snap-files-purged",
+      "path": "/snapshots/3/seq",
+      "candidate": {
+        "kind": "value",
+        "value": 0
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 1
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "snap-history-purged",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "snap-show-purged",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    }
+  ]
+}

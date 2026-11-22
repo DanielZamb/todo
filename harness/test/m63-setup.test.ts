@@ -1,4 +1,11 @@
-import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import {
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import { expect, it } from "@effect/vitest";
 import type { Schema } from "effect";
@@ -172,6 +179,31 @@ it("purges through the additive POST with the Version the caller read, and drops
     ).rejects.toThrow('Unknown credential alias "nobody"');
   }));
 
+it("names the Snapshot folder beside each build's database, and beside the root when none is given", () =>
+  withScratch("m63-setup", async (root) => {
+    const rewrite = await provisionM63(
+      fake().session,
+      { ...options, role: "rewrite" },
+      { root, database: join(root, "home", "t.db") },
+    );
+    expect(rewrite.m63.snapshots).toBe(join(root, "home", "snapshots"));
+    const home = join(root, "home");
+    const candidate = await provisionM63(
+      fake(0, home).session,
+      { ...options, role: "candidate" },
+      { root, home, database: join(root, "todo.db") },
+    );
+    expect(candidate.m63.snapshots).toBe(join(root, "snapshots"));
+    const second = join(root, "second");
+    mkdirSync(second);
+    const bare = await provisionM63(
+      fake(0, second).session,
+      { ...options, role: "candidate" },
+      { root, home: second },
+    );
+    expect(bare.m63.snapshots).toBe(join(root, "snapshots"));
+  }));
+
 it("writes the candidate's CLI credentials under its own HOME and purges with rm --force", () =>
   withScratch("m63-setup", async (root) => {
     const home = join(root, "home");
@@ -285,4 +317,42 @@ it("stops when the second Profile cannot be created, and a candidate without a H
         { root },
       ),
     ).rejects.toThrow("scratch HOME");
+  }));
+
+it("gives the rewrite's CLI one private credential file per alias, named by the hash of its credential Profile", () =>
+  withScratch("m63-setup", async (root) => {
+    const database = join(root, "home", "t.db");
+    const { session } = fake();
+    await provisionM63(
+      session,
+      { ...options, role: "rewrite" },
+      { root, database },
+    );
+    const directory = `${database}.credentials`;
+    const hash = (name: string) =>
+      `session-${createHash("sha256").update(name).digest("hex")}`;
+    expect(readdirSync(directory).sort()).toEqual(
+      ["owner", "writer", "reader", "other", "unscoped"]
+        .map((alias) => hash(`m63-${alias}`))
+        .sort(),
+    );
+    expect(statSync(directory).mode & 0o777).toBe(0o700);
+    expect(readFileSync(join(directory, hash("m63-writer")), "utf8")).toBe(
+      "TOKEN-m63-writer",
+    );
+    expect(readFileSync(join(directory, hash("m63-owner")), "utf8")).toBe(
+      "OWNER",
+    );
+    expect(statSync(join(directory, hash("m63-owner"))).mode & 0o777).toBe(
+      0o600,
+    );
+    // Without a database the setup writes nothing for the rewrite's CLI.
+    await withScratch("m63-setup", async (other) => {
+      await provisionM63(
+        fake().session,
+        { ...options, role: "rewrite" },
+        { root: other },
+      );
+      expect(readdirSync(other).sort()).toEqual(["home", "tmp"]);
+    });
   }));

@@ -1,0 +1,62 @@
+// Real committed History rows from a compiled rewrite, with the Actor shortened to a fixture value.
+export const created = {
+  seq: 7,
+  actor: "0123456789abcdef0123456789abcdef",
+  profile: "m63-a",
+  from_version: null,
+  event: {
+    entity_version: 1,
+    occurred_at: "2026-11-22T06:08:42.294Z",
+    kind: "TaskCreated",
+    task: {
+      title: "m63-transfer",
+      description: "m63-target-content",
+      project_id: "b7fd1ebc-fa1c-42d5-826c-d535444dfeaa",
+      priority: "P3",
+      scheduled_at: null,
+      due_at: null,
+      energy: null,
+      estimate_min: null,
+      source: "manual",
+      tags: [
+        "3273c774-9023-41ba-af77-7d8a1596050c",
+        "64181645-e875-431d-9815-ad9207242aae",
+      ],
+      external_id: "m63-ext",
+      id: "07f26c5a-1b47-4591-af38-d909e8cfe07a",
+      profile_id: "m63-a",
+      status: "open",
+      occurrence: null,
+      created_at: "2026-11-22T06:08:42.294Z",
+      updated_at: "2026-11-22T06:08:42.294Z",
+      completed_at: null,
+      deleted_at: null,
+      entity_version: 1,
+      row_version: 1,
+    },
+    series: null,
+    project: {
+      id: "b7fd1ebc-fa1c-42d5-826c-d535444dfeaa",
+      profile_id: "m63-a",
+      name: "m63-shared",
+      created_at: "2026-11-22T06:08:42.294Z",
+      updated_at: "2026-11-22T06:08:42.294Z",
+    },
+    tags: [
+      {
+        id: "3273c774-9023-41ba-af77-7d8a1596050c",
+        profile_id: "m63-a",
+        name: "m63-shared",
+      },
+      {
+        id: "64181645-e875-431d-9815-ad9207242aae",
+        profile_id: "m63-a",
+        name: "m63-unique",
+      },
+    ],
+  },
+  to_version: 1,
+  outcome: "committed",
+  reason: null,
+} as const;
+export const later = { ...created, seq: 9 } as const;
