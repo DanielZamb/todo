@@ -43,6 +43,7 @@ export type {
   RequestTrace,
   SpanObserver,
 } from "./observation.ts";
+export { type OperationReadOptions, revertTarget } from "./operation-read.ts";
 export type { PatchFeedOptions } from "./patch-feed.ts";
 export {
   dependencyKey,

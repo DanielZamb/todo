@@ -27,6 +27,7 @@ import {
 import type { Scenario, ScenarioStep } from "../src/scenario.ts";
 import { JsonPointer, readPointer } from "../src/scenario-pointer.ts";
 import type { ScenarioResult } from "../src/scenario-runner.ts";
+import { m63CliSpecs } from "./witness-specs-snapshots.ts";
 
 type Witness = NonNullable<Scenario["differences"]>[number];
 type Location = {
@@ -35,7 +36,7 @@ type Location = {
   readonly candidate?: Witness["candidate"];
   readonly rewrite?: Witness["rewrite"];
 };
-type WitnessSpec = {
+export type WitnessSpec = {
   readonly appliesTo: (step: ScenarioStep) => boolean;
   readonly locations: readonly Location[];
   readonly droppedRoute?: {
@@ -143,7 +144,7 @@ const cliJsonCommand = Schema.decodeUnknownOption(
 );
 const taskVersionCli = (
   command: string,
-  status: 0 | 4,
+  status: 0 | 2 | 4,
   path: string | readonly string[] = "/output/value/task",
   prefix: readonly string[] = [command],
 ) =>
@@ -218,6 +219,8 @@ const adviceLiterals = {
       "to add a few intermediate Tasks that each depend on part of this work.",
   },
 } as const;
+
+const cliLatest = "/output/value/details/latest";
 
 const specs: ReadonlyMap<string, WitnessSpec> = new Map<string, WitnessSpec>([
   ...attachmentOperations.flatMap(([operation, suffix]) => {
@@ -395,6 +398,23 @@ const specs: ReadonlyMap<string, WitnessSpec> = new Map<string, WitnessSpec>([
     "cli.task-error-version.edit.latest",
     taskVersionCli("edit", 4, "/output/value/details/latest"),
   ],
+  ...m63CliSpecs,
+  ["cli.task-version.revert.task", taskVersionCli("revert", 0)],
+  // The Task a refused Revert, Move, Copy or Purge shows. A Purge shows it at
+  // exit 4 (stale Version) and at exit 2 (a live Task, or no Version given).
+  ...(
+    [
+      ["cli.task-error-version.revert.latest", "revert", [4]],
+      ["cli.task-version.move.details.latest", "move", [4]],
+      ["cli.task-version.copy.details.latest", "copy", [4]],
+      ["cli.task-error-version.rm.latest", "rm", [4, 2]],
+    ] as const
+  ).map(([row, command, statuses]): [string, WitnessSpec] => [
+    row,
+    versionCases(
+      ...statuses.map((status) => taskVersionCli(command, status, cliLatest)),
+    ),
+  ]),
   [
     "http.health.contract-major",
     {
@@ -460,20 +480,19 @@ const specs: ReadonlyMap<string, WitnessSpec> = new Map<string, WitnessSpec>([
 export function witnessSpecProblem(step: ScenarioStep, witness: Witness) {
   const spec = specs.get(witness.row);
   if (!spec) return "row has no witness spec";
-  const location = spec.locations.find(({ path }) => path === witness.path);
-  if (
-    !location ||
-    !spec.appliesTo(step) ||
-    (location.appliesTo && !location.appliesTo(step))
-  )
+  // A row may place one pointer at several steps, each with its own literals.
+  const places = spec.locations.filter(
+    ({ path, appliesTo }) =>
+      path === witness.path && (!appliesTo || appliesTo(step)),
+  );
+  if (places.length === 0 || !spec.appliesTo(step))
     return "witness is outside the Ledger operation or pointer";
-  if (
-    (location.candidate &&
-      !isDeepStrictEqual(location.candidate, witness.candidate)) ||
-    (location.rewrite && !isDeepStrictEqual(location.rewrite, witness.rewrite))
-  )
-    return "witness differs from the Ledger's fixed literals";
-  return undefined;
+  const fixed = places.some(
+    ({ candidate, rewrite }) =>
+      (!candidate || isDeepStrictEqual(candidate, witness.candidate)) &&
+      (!rewrite || isDeepStrictEqual(rewrite, witness.rewrite)),
+  );
+  return fixed ? undefined : "witness differs from the Ledger's fixed literals";
 }
 
 export function taskVersionSource(row: string, step: ScenarioStep) {
@@ -541,21 +560,24 @@ export function witnessHasEvidence(
   }
   const spec = specs.get(witness.row);
   if (spec?.taskVersions) {
-    const version = spec.taskVersions.find(
+    const versions = spec.taskVersions.filter(
       (entry) =>
         witness.path === entry.entityVersion ||
         witness.path === entry.rowVersion ||
         witness.path === entry.version,
     );
-    if (!version) return false;
     const left = candidate.steps.find(({ id }) => id === witness.step);
     const right = rewrite.steps.find(({ id }) => id === witness.step);
     if (!left || !right) return false;
-    const previous = observedTaskVersion(left.observed, version, "candidate");
-    return (
-      previous !== undefined &&
-      previous === observedTaskVersion(right.observed, version, "rewrite")
-    );
+    // Cases of one row may read the same pointer at different statuses; the
+    // step's own status picks the one that applies.
+    return versions.some((version) => {
+      const previous = observedTaskVersion(left.observed, version, "candidate");
+      return (
+        previous !== undefined &&
+        previous === observedTaskVersion(right.observed, version, "rewrite")
+      );
+    });
   }
   const route = spec?.droppedRoute ?? spec?.addedRoute;
   if (!route) return true;

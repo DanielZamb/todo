@@ -1,8 +1,10 @@
 import { lstatSync, writeFileSync } from "node:fs";
 import { isAbsolute, join, normalize } from "node:path";
 import { Schema } from "effect";
+import type { CliSession } from "./cli/driver.ts";
 import { type HttpSession, httpDriver } from "./http/driver.ts";
 import type { ScenarioDriver } from "./scenario-runner.ts";
+import { isSnapshotKind, snapshotStep } from "./snapshot-steps.ts";
 
 /** What the reference file holds. Purge must leave it untouched. */
 export const referenceText = "ordinary file survives purge";
@@ -23,13 +25,16 @@ export type M63PurgeRequest = {
  * candidate 15 through `todo rm --force`, the rewrite through its additive POST.
  * `credentials` keeps the Tokens in memory; no Scenario or result holds one.
  */
-export type M63Session = HttpSession & {
-  readonly m63: {
-    readonly root: string;
-    readonly credentials: ReadonlyMap<string, string>;
-    purge(request: M63PurgeRequest): Promise<Schema.Json>;
+export type M63Session = HttpSession &
+  CliSession & {
+    readonly m63: {
+      readonly root: string;
+      /** The session's own Snapshot folder, `<database folder>/snapshots` on either build. */
+      readonly snapshots: string;
+      readonly credentials: ReadonlyMap<string, string>;
+      purge(request: M63PurgeRequest): Promise<Schema.Json>;
+    };
   };
-};
 
 const decodeFixture = Schema.decodeUnknownSync(
   Schema.Struct({ kind: Schema.Literal("m63-fixture") }),
@@ -86,7 +91,10 @@ function exists(path: string) {
  * Wraps the HTTP Driver with the three things a Scenario of M6-3 needs beyond
  * HTTP, all inside the session's own root: the reference file, a file-existence
  * check and a Purge that each build performs on its own surface. It writes only
- * `reference.txt` and deletes nothing.
+ * `reference.txt` and deletes nothing. The two Snapshot step kinds
+ * (`snapshot-files`, `snapshot-manifest`) run through it too: the first reads,
+ * the second edits one manifest of the session's own Snapshot folder and puts it
+ * back (see snapshot-steps.ts).
  */
 export function m63Driver(): ScenarioDriver<M63Session> {
   return async ({ session, input, signal, recordEvidence }) => {
@@ -106,6 +114,7 @@ export function m63Driver(): ScenarioDriver<M63Session> {
           throw new Error("A file check must name a path inside the session");
       return { exists: paths.map(exists) };
     }
+    if (isSnapshotKind(name)) return snapshotStep(session.m63.snapshots, input);
     if (name === "m63-purge") {
       const step = decodePurge(input);
       const reply = await session.m63.purge({
@@ -132,5 +141,147 @@ export function m63Driver(): ScenarioDriver<M63Session> {
             }
           : input,
     });
+  };
+}
+
+const decodeStamp = Schema.decodeUnknownOption(
+  Schema.Struct({ stamp: Schema.Literal("updated_at") }),
+  { onExcessProperty: "error" },
+);
+const decodeMask = Schema.decodeUnknownOption(
+  Schema.Struct({ snapshot: Schema.String.check(Schema.isUUID()) }),
+  { onExcessProperty: "error" },
+);
+export const snapshotToken = "<snapshot>";
+const stampLine = /^- updated_at: ([^\r\n]*)$/gmu;
+const stampToken = "<updated_at>";
+const isInstant = Schema.is(
+  Schema.String.check(
+    Schema.isPattern(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/u),
+  ),
+);
+
+/**
+ * A Markdown Task a write has just stamped: the text is returned with the one
+ * `updated_at` line holding a fixed token, and the instant beside it as
+ * `m63.stamp`. The Driver proves the instant lies inside the process's own
+ * interval, which is the only fact the Scenario can state about a clock the
+ * server read; the stamp is then free of the build's own value. The same
+ * arrangement as M5-6's `Last synced` stamp.
+ */
+function stampedText(
+  observed: { readonly [key: string]: Schema.Json },
+  startedAt: Date,
+  endedAt: Date,
+) {
+  const output = observed.output as {
+    readonly [key: string]: Schema.Json;
+  } | null;
+  const stdout = output?.stdout as {
+    readonly encoding?: Schema.Json;
+    readonly data?: Schema.Json;
+  } | null;
+  if (
+    output?.kind !== "bytes" ||
+    stdout?.encoding !== "utf8" ||
+    typeof stdout.data !== "string"
+  )
+    throw new Error("A stamped step needs UTF-8 text output");
+  const found = [...stdout.data.matchAll(stampLine)];
+  const [only] = found;
+  if (found.length !== 1 || !only || only.index === undefined)
+    throw new Error("A stamped step needs one updated_at line");
+  const instant = only[1] ?? "";
+  const at = Date.parse(instant);
+  if (!isInstant(instant) || at < startedAt.getTime() || at > endedAt.getTime())
+    throw new Error("The updated_at stamp is outside its process interval");
+  const start = only.index + "- updated_at: ".length;
+  return {
+    ...observed,
+    output: {
+      ...output,
+      stdout: {
+        ...stdout,
+        data: `${stdout.data.slice(0, start)}${stampToken}${stdout.data.slice(start + instant.length)}`,
+      },
+    },
+    m63: { stamp: instant },
+  } as Schema.Json;
+}
+
+/**
+ * A refusal's message with the one Snapshot id it names replaced by a token. The
+ * step names that id itself (`m63.snapshot`, bound to an earlier reply), so the
+ * message can only carry the token when it names that Snapshot. A message that
+ * does not name it is returned as it is.
+ */
+function maskedMessage(
+  observed: { readonly [key: string]: Schema.Json },
+  snapshot: string,
+) {
+  const output = observed.output as {
+    readonly [key: string]: Schema.Json;
+  } | null;
+  const value = output?.value as { readonly [key: string]: Schema.Json } | null;
+  if (output?.kind !== "json" || typeof value?.message !== "string")
+    throw new Error("A masked step needs a JSON refusal with a message");
+  return {
+    ...observed,
+    output: {
+      ...output,
+      value: {
+        ...value,
+        message: value.message.replaceAll(snapshot, snapshotToken),
+      },
+    },
+  } as Schema.Json;
+}
+
+/**
+ * The CLI Driver for a Scenario whose arguments name positions from earlier
+ * replies: a bound number becomes the decimal text of that number, so an
+ * operation sequence can sit in an argv slot. A step marked `m63.stamp` has
+ * its `updated_at` stamp split off and checked against the process interval. A
+ * step carrying `m63.snapshot` has that Snapshot id replaced in the refusal's
+ * message by a token.
+ */
+export function m63CliDriver(
+  cli: ScenarioDriver<CliSession>,
+  now: () => Date = () => new Date(),
+): ScenarioDriver<M63Session> {
+  return async (context) => {
+    const input = context.input as { readonly argv?: unknown } & {
+      readonly [key: string]: Schema.Json;
+    };
+    if (!Array.isArray(input?.argv)) return cli(context);
+    const { m63, ...rest } = input;
+    const stamped = decodeStamp(m63)._tag === "Some";
+    const mask = decodeMask(m63);
+    if (m63 !== undefined && !stamped && mask._tag === "None")
+      throw new Error(
+        "A CLI step's m63 metadata may only name a stamp or a Snapshot",
+      );
+    const startedAt = now();
+    const observed = await cli({
+      ...context,
+      input: {
+        ...rest,
+        argv: input.argv.map((word: Schema.Json) =>
+          typeof word === "number" ? String(word) : word,
+        ),
+      } as Schema.Json,
+    });
+    if (mask._tag === "Some")
+      return maskedMessage(
+        observed as { readonly [key: string]: Schema.Json },
+        mask.value.snapshot,
+      );
+    return stamped
+      ? stampedText(
+          observed as { readonly [key: string]: Schema.Json },
+          startedAt,
+          now(),
+        )
+      : observed;
   };
 }
