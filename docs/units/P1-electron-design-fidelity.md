@@ -104,3 +104,214 @@ The eight fresh held frames have their own build identity.
 
 No product source, dependencies, domain files, Spans, Budget rows or
 CLI friction entries changed.
+
+## Round 2: Details and editor hierarchy
+
+Task `c9b2fe44-9cd4-47d3-948e-26c1303783b0`, branch `surfaces/p1-c16-details-editor`.
+Base is the round 1 merge `e41519c9` (tree `f96fb519`). The captured product is
+`3344fa9f` (tree `83b865ce`); `78718da5` is one CSS selector fixed after the
+last capture.
+
+[Boards](../../design/audits/c16/round-2/index.html) ·
+[Manifest](../../design/audits/c16/round-2/manifest.json) ·
+[Frames](../../design/audits/c16/round-2/frames/) ·
+[Capture tooling](../../design/audits/c16/round-2/README.md).
+
+### What changed
+
+- **Wide editor.** The headline and its context come first. When, Details and
+  Effort are drawn from the ADR-0016 descriptors with the `--apart` rhythm,
+  candidate 16's weights and spacing, Priority and Energy as segmented pickers,
+  the Task id with Copy, and a pinned footer that says Saved · Version N,
+  Unsaved changes · ⌘S, Saving… or Read only while offline.
+- **Compact.** It asks “What do you want to change?” in two columns, each option
+  showing its current value. A choice shows that field alone with a field
+  toolbar and Back. The draft, the drill and the opener live in one reducer
+  (`task-editor-state.ts`); every field stays mounted, so a resize keeps the
+  draft and the drill.
+- **Writes.** Priority and Energy edit the draft and write through `editTask`
+  at the draft base's Version, or the Conflict's. Pressing the checked Energy
+  step again writes `energy: null` (candidate 16 renderer.tsx:4440).
+- **Row Copy.** One live region and one visible confirmation, whether the menu
+  is open or closed.
+- **Ids.** The id with Copy is always drawn, in Wide and Compact.
+- **Profiler.** `packages/profiler` gained I08 `openField` and `fieldBack`
+  (commit `6f632b58`, profiler only, granted by the L3).
+
+### Native intervals
+
+All times are UTC−05 on November 21, 2026, with the protected supervisor
+(scratch Store, in-memory credentials, A.6 log watch armed before setup and
+drained after, HID idle and foreground checked, one non-showing Electron).
+Every interval had A.6 matchCount 0 and voidCount 0, supervisor groups
+remaining 0, 14310 empty and the foreground app unchanged afterwards.
+
+| Interval | Time | Build | Result |
+| --- | --- | --- | --- |
+| A | 23:27:59–23:28:13 | After `2bf3f64`, Wide Light | exit 0, smoke of the journey, superseded |
+| B | 23:29:38–23:30:04 | After `2bf3f64`, Wide Dark, Compact Light | Compact Light exit 1: **found** focus loss after Save, fixed |
+| C' | 23:31:47–23:32:40 | Before, four appearances | all four exit 1 on my caller's last step; frames not published |
+| F1 | 23:39:44–23:40:27 | After `15c472b`, four | exit 0, superseded |
+| F2 | 23:41:01–23:41:39 | Before `e41519c9`, four | exit 0, **published** (28 frames) |
+| F3 | 23:42:24–23:42:25 | `task-details-stock` probe | exit 1, stale pin, see Skips |
+| F1' | 23:47:14–23:47:56 | After `3344fa9f`, four | exit 0, **published** (30 frames) |
+
+The Before frames come from a rebuild of `e41519c9`, byte-identical to the
+earlier before-dist (`diff -rq` empty). Every frozen hash (dist, server, CLI,
+Engine, runtime, Driver, supervisor, seed, fixture, caller) is in the local
+freeze receipts and was re-hashed before each launch.
+
+### Proof levels
+
+- **Looks right in a capture.** 30 After and 28 Before frames. I viewed the
+  Wide and Compact rest, dirty, picker, saved, back and both Copy states of the
+  After set, in Light and Dark, and the Before rest, Copy and dirty frames, at
+  full or reduced size. I did not individually view every one of the 58; the
+  rest are the same state in another appearance and are covered by the
+  assertions below. The L2 and the UI reviewer score the boards.
+- **Logic passes.** `pnpm check` rc 0 three times, apps/electron 107 tests,
+  50 mutants, and the Round 2 caller's assertions in the real app.
+- **Used for real.** Not shown. Only the owner or a hands-on pass shows it.
+
+### Asserted in the real app (F1', all four appearances)
+
+Opening focuses the editor region, not the title. The header draws
+“Version 2”. There is no External id row and no Cancel button. When reads
+“November 21” and “November 21 at 10:00 AM”. Save at rest has the foreground
+colour with `aria-disabled`. Discard changes appears in the Task actions menu
+only while dirty (status changes disabled) and a reopen shows Saved with the
+saved title. Save keeps focus after saving. Energy writes at Versions 3, 4, 5
+read back through the public API as 2, none, 4. One Priority press, one Energy
+set and one Energy clear each make exactly one Interaction. Copy: one live
+region, one visible confirmation, the full UUID in the open menu, contrast
+14.57:1 in the menu and 19.81:1 in the row (Light), one announcement across
+open and close, focus back on the trigger. Compact: nine 64 px cards, the
+Version in the menu, Back focus on the last field visited, and in the Wide
+appearances a real-window resize that kept the draft and the drill.
+
+### Meaningful-ui checklist
+
+M = meets, P = partial, G = gap, – = not applicable. Questions: 1 one question
+from real data; 2 at most seven things and 3–5 children; 3 closer children,
+gutters not fills; 4 colour roles and dark checked; 5 no stripes or unexplained
+decoration; 6 modals only for decisions; 7 inputs match the field and impact is
+shown; 8 Compact: four parents, full-row choices, question first; 9 locked
+screens untouched, captured in light, dark and Compact.
+
+| State | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Editor at rest | M | P | M | M | M | M | P | – | M |
+| Focused field | M | P | M | M | M | M | P | – | M |
+| Dirty | M | P | M | M | M | M | P | – | M |
+| Saved | M | P | M | M | M | M | P | – | M |
+| Details, active picker | M | P | M | M | M | M | M | – | M |
+| Compact overview | M | P | M | M | M | M | P | P | M |
+| Compact single-field drill | M | M | M | M | M | M | P | P | M |
+| Copy, menu open | M | M | M | M | M | M | – | – | M |
+| Copy, menu closed | M | M | M | M | M | M | – | – | M |
+
+Why the partials: **2** the Wide editor has about twelve regions in one scroll
+(header controls, lead, four groups, id, footer), as candidate 16's does, and
+the Compact overview has nine options. **7** Dates, Recurrence, Project, Tags,
+Estimate, External id and Attachments are read only (approved gap, below);
+Priority and Energy are one button per value. **8** the nine options use
+DESIGN.md's two-column editor rule rather than a full row each, and the Compact
+bar lacks the Search parent (known gap). Red is not used in the editor; amber
+marks P2 and the unsaved dot, purple P1. Colour and contrast were measured only
+for the Copy states, Save and the primary text, not for every label.
+
+### Findings, ranked by impact
+
+1. **Focus dropped to the page after Save** (found by the Compact Light caller
+   in interval B, fixed). Save disabled itself when clean, so the focused
+   button left the tab order and Escape did nothing from the footer. Save is
+   now `aria-disabled` and refuses the press (tested); Escape and ⌘S hold
+   anywhere in the editor.
+2. **Compact drill showed a History row under a single field** (found while
+   inspecting the F1' frames). The hide rule lost on specificity to
+   `history-view.css`. Fixed in `78718da5`; the caller now asserts it; **not
+   captured natively**, so the published After frames still show it.
+3. **Known gap: the Compact bar's Search field.** Candidate 16 puts it in the
+   Compact editor bar (renderer.tsx:3913, field 2135–2163). Its handler only
+   sets the shared query and debounces a list refresh (865–875), and the list
+   pane is hidden while editing (shell.css:5090, 5231–5235), so nothing visible
+   happens until Back. Mirroring it needs TaskSearch's token-input value,
+   controller and chip-edit state lifted out of the list slot
+   (`apps/electron/src/search/task-search.tsx:105–108`, a 379-line component).
+   Out of scope for a design-fidelity round.
+4. **Approved gap: read-only fields.** No renderer write path yet. Each would
+   write through these contract fields, to be done in M5-7 or M7-2: Dates
+   `due_at` and `scheduled_at` (`TaskPatch`, `packages/domain/src/task-input/task.ts`
+   line 25), Project `project_id` and `project_name`, Tags `tags` and
+   `tag_names`, Estimate `estimate_min`, External id `external_id` (all
+   `TaskPatch`), Recurrence the `setRecurrence` endpoint
+   (`/profiles/:profile/tasks/:task/recurrence`, `packages/contract/src/http/tasks.ts`
+   line 133), Attachments the `/attachments`, `/attachments/detach`,
+   `/attachments/label` and `/attachments/upload` endpoints (same file, 226–256).
+5. **Native probes not runnable at the base.** `task-details-stock` and
+   `task-stock` fail in `apps/electron/test/auth-seed.ts:35` on a stale pinned
+   contract id (pinned `89b67d45…`, current `6ba259dd…`, already so at
+   `e41519c9`). I edited both for this round's behaviour without a native run;
+   the Round 2 caller covers those behaviours in the real app. Follow-up P2
+   Task `006fa67f-e695-4692-b013-2b2221e0e89b`. `auth-seed.ts` is untouched.
+6. **Deviations from candidate 16 for the reviewer to accept or reject.** The
+   year shows only when a date is not in the current year (c16 `timeText` never
+   shows one). “Discard changes” in the Task actions menu replaces the Cancel
+   button; c16 has no discard (✕ keeps the draft per Task, renderer.tsx
+   318–326). Titles are a wrapping textarea as in c16; the harness selector
+   `input[name=title]` became `[name=title]` in three files (`9dfdea6`,
+   granted).
+7. **Smaller.** Recurrence “—” versus c16's “Create Series…” is round 3;
+   Attachments versus c16's tabs is round 4; the Version text keeps “open · ”
+   as screen-reader text for two harness parsers; `useSyncExternalStore` takes
+   a server snapshot so the editor can be rendered in tests.
+
+### Tests and mutants
+
+Every new rule was shown red with its body removed, one mutant at a time, with
+the tree restored and green after (exit 1 red, exit 0 baseline and restored).
+
+| Group | Mutants | Red |
+| --- | ---: | ---: |
+| Profiler vocabulary (`openField`, `fieldBack`, label) | 2 | 2 |
+| Row Copy: second live region, announcement follows the menu, covered text not hidden | 3 | 3 |
+| Editor state, edit command, title keys, fields, Spans, render (M1–M22) | 22 | 22 (M17 survived once, test tightened, then red) |
+| Energy exactly one edit, Back to the last field (X1–X4) | 4 | 4 |
+| Discard, menu state, Save refusal, shortcut scope, dates, External id, Version text (D1–D16) | 16 | 16 |
+| Save at rest, unavailable flag (G1–G3) | 3 | 3 |
+
+New or extended test files, all `@effect/vitest` with literal values:
+`task-row-actions`, `task-editor-state`, `commands`, `task-editor-fields`,
+`task-editor-interactions`, `task-title-input`, `task-time` (also run under
+four time zones), `task-editor-footer`, `task-editor`, `task-details`, and
+`packages/profiler/test/diagnostic-event.test.ts`. Rendered-markup tests use
+`renderToStaticMarkup`, since the repository has no DOM environment and
+dependencies did not change.
+
+### Spans and Budget rows
+
+Every Interaction the editor starts has a row in `interactionBudgets`: 20 ms
+median, 300 ms p99, measured from input to the rendered result. New category
+rows: I08 `openField` and `fieldBack` (opening a Compact field, moving to the
+next one, Back). Existing rows now used by the editor: I09 `editTitle`,
+`editDescription`, `editPriority`, `editEnergy`, `copyTaskId` (the row and the
+editor share one hook, so one confirmation path), and I07 `closeInspector` and
+`compactBack`. A test lists each against its literal row.
+
+### Checks and skips
+
+`pnpm check` on `ad52305` rc 0 in 24 s; on `f09c18f3` rc 0 in 23 s; on
+`68277111` rc 0 in 23 s (957 passed, 169 skipped, 0 failed, biome “Checked 901
+files”). The 169 skips are the same each time and none is in apps/electron,
+client-core, sync, domain, cli or harness: the packaged store, server and
+contract suites need their `TODO_*_TEST_*` fixture binaries (PLATFORM line, this
+branch changes none of those packages), and the profiler recorder suite (17
+tests) needs `TODO_RECORDER_TEST_DYLIB`. I ran that last one for real against
+the compiled Engine on the final profiler tree: rc 0, 50 passed, 0 skipped.
+The two native probes above are the only other unverified suites.
+
+### Not done in this round
+
+The Series dialog (round 3), History and Dependencies placement (round 4), the
+list and shell (round 1), and writes for the read-only fields. The after-capture
+History selector fix has no native frame.
