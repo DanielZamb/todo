@@ -3,11 +3,11 @@ import { realpathSync } from "node:fs";
 import { join, normalize } from "node:path";
 import { Schema } from "effect";
 import { referenceName } from "./m63-driver.ts";
-import { m63Plan, m63Scenario, matchesM63Step } from "./oracle-m63-steps.ts";
+import { m63Plan, matchesM63Step } from "./oracle-m63-steps.ts";
 import type { ScenarioStep } from "./scenario.ts";
 import { JsonPointer, readPointer } from "./scenario-pointer.ts";
 
-export { m63Scenario };
+export { isM63Scenario, m63Scenario } from "./oracle-m63-steps.ts";
 
 /**
  * What the M6-3 Scenario may normalize, capture or tie together: the ids,
@@ -109,12 +109,13 @@ export function m63Capture(
   return kind && { kind };
 }
 
-/** A response may tie two of its own leaves of one kind, one of them captured. */
+/** A response may tie two of its own ids, instants or actors of one kind, one of them captured. */
 export function m63Equality(step: ScenarioStep, path: string, from: string) {
   if (!matchesM63Step(step) || path === from) return false;
   const kind = leafKind(step, path);
   return (
-    (kind === "instant" || kind === "uuid") && kind === leafKind(step, from)
+    (kind === "instant" || kind === "uuid" || kind === "actor") &&
+    kind === leafKind(step, from)
   );
 }
 

@@ -2,6 +2,10 @@ import { bindsSelector } from "./oracle-operation.ts";
 import type { ScenarioStep } from "./scenario.ts";
 
 export const m63Scenario = "http-m63-transfer";
+/** The rewrite-only regression of the Purge contract; it shares the classifier. */
+export const m63ContractScenario = "http-m63-purge-contract";
+export const isM63Scenario = (id: string | undefined) =>
+  id === m63Scenario || id === m63ContractScenario;
 
 type Kind = "request" | "probe" | "m63-fixture" | "m63-files" | "m63-purge";
 export type M63Plan = {
@@ -443,7 +447,205 @@ export const m63Plans: readonly M63Plan[] = [
   ),
 ];
 
-const byId = new Map(m63Plans.map((entry) => [entry.id, entry]));
+/** Every step of the contract Scenario, in order. Its ids never repeat the transfer Scenario's. */
+export const m63ContractPlans: readonly M63Plan[] = [
+  plan("reference-fixture", "m63-fixture", undefined, undefined, undefined),
+  plan(
+    "source-create",
+    "request",
+    "POST",
+    ["profiles", "m63-a", "tasks"],
+    "owner",
+  ),
+  plan(
+    "related-create",
+    "request",
+    "POST",
+    ["profiles", "m63-a", "tasks"],
+    "owner",
+  ),
+  plan(
+    "reference-attach",
+    "request",
+    "POST",
+    ["profiles", "m63-a", "tasks", null, "attachments"],
+    "owner",
+  ),
+  plan(
+    "image-upload",
+    "request",
+    "POST",
+    ["profiles", "m63-a", "tasks", null, "attachments", "upload"],
+    "owner",
+  ),
+  plan(
+    "related-depend",
+    "request",
+    "POST",
+    ["profiles", "m63-a", "tasks", null, "dependencies"],
+    "owner",
+  ),
+  plan(
+    "source-copy",
+    "request",
+    "POST",
+    ["profiles", "m63-a", "tasks", null, "copy"],
+    "owner",
+  ),
+  plan(
+    "arm-no-credential",
+    "request",
+    "POST",
+    ["profiles", "m63-a", "tasks", null, "purge"],
+    undefined,
+  ),
+  plan(
+    "arm-read-only",
+    "request",
+    "POST",
+    ["profiles", "m63-a", "tasks", null, "purge"],
+    "reader",
+  ),
+  plan(
+    "arm-other-profile",
+    "request",
+    "POST",
+    ["profiles", "m63-a", "tasks", null, "purge"],
+    "other",
+  ),
+  plan(
+    "arm-missing-profile",
+    "request",
+    "POST",
+    ["profiles", "missing-profile", "tasks", null, "purge"],
+    "owner",
+  ),
+  plan(
+    "arm-missing-task",
+    "request",
+    "POST",
+    ["profiles", "m63-a", "tasks", "m63-absent-task", "purge"],
+    "owner",
+  ),
+  plan(
+    "arm-live-stale",
+    "request",
+    "POST",
+    ["profiles", "m63-a", "tasks", null, "purge"],
+    "owner",
+  ),
+  plan(
+    "arm-live-current",
+    "request",
+    "POST",
+    ["profiles", "m63-a", "tasks", null, "purge"],
+    "owner",
+  ),
+  plan(
+    "arm-live-current-dry-run",
+    "request",
+    "POST",
+    ["profiles", "m63-a", "tasks", null, "purge"],
+    "owner",
+  ),
+  plan(
+    "source-delete",
+    "request",
+    "DELETE",
+    ["profiles", "m63-a", "tasks", null],
+    "owner",
+  ),
+  plan(
+    "history-confirm",
+    "request",
+    "GET",
+    ["profiles", "m63-a", "tasks", null, "history"],
+    "reader",
+  ),
+  plan(
+    "arm-deleted-stale",
+    "request",
+    "POST",
+    ["profiles", "m63-a", "tasks", null, "purge"],
+    "owner",
+  ),
+  plan(
+    "preview-owner",
+    "request",
+    "POST",
+    ["profiles", "m63-a", "tasks", null, "purge"],
+    "owner",
+  ),
+  plan(
+    "preview-writer",
+    "request",
+    "POST",
+    ["profiles", "m63-a", "tasks", null, "purge"],
+    "writer",
+  ),
+  plan(
+    "preview-unscoped",
+    "request",
+    "POST",
+    ["profiles", "m63-a", "tasks", null, "purge"],
+    "unscoped",
+  ),
+  plan(
+    "history-after-previews",
+    "request",
+    "GET",
+    ["profiles", "m63-a", "tasks", null, "history"],
+    "reader",
+  ),
+  plan("files-before", "m63-files", undefined, undefined, undefined),
+  plan(
+    "apply",
+    "request",
+    "POST",
+    ["profiles", "m63-a", "tasks", null, "purge"],
+    "writer",
+  ),
+  plan("files-after", "m63-files", undefined, undefined, undefined),
+  plan(
+    "history-redacted",
+    "request",
+    "GET",
+    ["profiles", "m63-a", "tasks", null, "history"],
+    "reader",
+  ),
+  plan(
+    "show-source-purged",
+    "request",
+    "GET",
+    ["profiles", "m63-a", "tasks", null],
+    "reader",
+  ),
+  plan(
+    "history-retained-after",
+    "request",
+    "GET",
+    ["profiles", "m63-a", "tasks", null, "history"],
+    "reader",
+  ),
+  plan(
+    "show-copy-after",
+    "request",
+    "GET",
+    ["profiles", "m63-b", "tasks", null],
+    "owner",
+  ),
+  plan(
+    "arm-purged-again",
+    "request",
+    "POST",
+    ["profiles", "m63-a", "tasks", null, "purge"],
+    "owner",
+  ),
+];
+
+const byId = new Map(
+  [...m63Plans, ...m63ContractPlans].map((entry) => [entry.id, entry]),
+);
 export const m63Plan = (id: string) => byId.get(id);
 
 const same = (

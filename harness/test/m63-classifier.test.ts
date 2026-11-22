@@ -324,6 +324,10 @@ it("ties only two ids or two instants of one response, the first of them capture
     ),
   ).toBe(true);
   expect(tie("create-anchor", "/body/id", "/body/project_id")).toBe(true);
+  expect(tie("history-copy", "/body/1/actor", "/body/0/actor")).toBe(true);
+  expect(
+    tie("history-copy", "/body/1/actor", "/body/0/event/occurred_at"),
+  ).toBe(false);
   // An instant is not an id, a position is not an instant, and a leaf is not its own echo.
   expect(tie("create-anchor", "/body/id", "/body/created_at")).toBe(false);
   expect(
