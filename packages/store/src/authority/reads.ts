@@ -73,7 +73,10 @@ export function profileReads(
         );
         if (authority.kind === "denied") return authority;
         if (authority.profile?.kind === "deleted")
-          return { kind: "profile_deleted" } as const;
+          return {
+            kind: "profile_deleted",
+            actor: authority.credential.id,
+          } as const;
         if (authority.profile?.kind !== "present")
           return { kind: "profile_absent" } as const;
         const verified = authority.profile.profile;
@@ -90,6 +93,18 @@ export function profileReads(
         const { actor, refusal } = cut.value;
         auditReadRefusal(store, { action, actor, profile, time }, refusal);
         return refusal;
+      }
+      if (cut.value.kind === "profile_deleted") {
+        // Candidate 15 audits a read of an already deleted Profile for any
+        // credential (auth.ts:792-793 inside perform): the route's own action,
+        // detail profile_deleted, the credential, the deleted Profile.
+        const { actor } = cut.value;
+        auditReadRefusal(
+          store,
+          { action, actor, profile, time },
+          refused("profile_deleted"),
+        );
+        return { kind: "profile_deleted", marker: cut.marker } as const;
       }
       return { ...cut.value, marker: cut.marker };
     } finally {
@@ -158,7 +173,7 @@ export function profileReads(
     ) {
       return read(
         access,
-        "authenticate",
+        "read",
         (reader, profile) =>
           showTask(task, (id) => readTaskShow(reader, profile, id)),
         observeRead,
