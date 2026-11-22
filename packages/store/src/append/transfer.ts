@@ -79,6 +79,7 @@ function transferIn(
             profile,
             now(),
             authSpans.collect,
+            "authenticate",
           );
         const source = authorize(target.profile);
         if (source.kind !== "allowed") return source;

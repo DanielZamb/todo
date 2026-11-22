@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { expect, it } from "@effect/vitest";
 import { m63Accepts, m63Normalization } from "../src/oracle-m63.ts";
 import { matchesM63Step } from "../src/oracle-m63-steps.ts";
@@ -8,6 +9,7 @@ import {
   profileScopeHttpPlans,
   profileScopeScenario,
   profileScopeSteps,
+  profileScopeSteps as steps,
 } from "../src/oracle-profile-scope.ts";
 import { oracleRules } from "../src/oracle-rules.ts";
 import { decodeScenario } from "../src/scenario.ts";
@@ -47,7 +49,7 @@ it("brackets every arm: rows and span read the position of the arm's own two wri
       .map(({ id }) => /^ps-([a-z]+)-open$/u.exec(id)?.[1])
       .filter((arm): arm is string => arm !== undefined),
   );
-  expect([...arms]).toEqual(["a", "b", "c", "d", "h", "e", "g", "f"]);
+  expect([...arms]).toEqual(["a", "b", "c", "d", "h", "e", "g", "f", "i"]);
   for (const arm of arms) {
     const open = `ps-${arm}-open`;
     const close = `ps-${arm}-close`;
@@ -129,13 +131,13 @@ it("witnesses exactly the rows the Ledger names, each location once", () => {
   const byRow = new Map<string, number>();
   for (const { row } of witnesses) byRow.set(row, (byRow.get(row) ?? 0) + 1);
   expect(Object.fromEntries(byRow)).toEqual({
-    "cli.audit.destination-label": 5,
+    "cli.audit.destination-label": 3,
     "cli.audit.preparatory-read": 11,
-    "cli.audit.refused-read-label": 12,
-    "cli.audit.row-profile-by-name": 4,
-    "cli.audit.unscoped-absent-destination": 2,
-    "cli.task-version.add.task": 51,
-    "http.header.contract-major": 5,
+    "cli.audit.refused-read-label": 10,
+    "cli.audit.row-profile-by-name": 3,
+    "cli.audit.unscoped-absent-destination": 1,
+    "cli.task-version.add.task": 57,
+    "http.header.contract-major": 14,
   });
   const places = witnesses.map(({ step, path }) => `${step}:${path}`);
   expect(new Set(places).size).toBe(places.length);
@@ -143,9 +145,13 @@ it("witnesses exactly the rows the Ledger names, each location once", () => {
 });
 
 it("refuses a witness that moves a literal, a step or a pointer the Ledger fixed", () => {
+  // Arm B's first row: a list is `read` in candidate 15 and `authenticate` in the rewrite.
   const first = (witnesses: Record<string, unknown>[]) => {
     const found = witnesses.find(
-      ({ row }) => row === "cli.audit.refused-read-label",
+      ({ row, step, path }) =>
+        row === "cli.audit.refused-read-label" &&
+        step === "ps-b-rows" &&
+        path === "/rows/0/action",
     );
     if (!found) throw new Error("no read-label witness");
     return found;
@@ -190,4 +196,152 @@ it("refuses a witness that moves a literal, a step or a pointer the Ledger fixed
       ),
     ),
   ).toThrow("exact ruling");
+});
+
+// A build writes ONE rejected-authorization row for each credential, Profile, action, detail and UTC
+// minute. Since P1 dc37e014 a refused Move or Copy to a hidden destination is `authenticate` under that
+// destination, the key of an earlier arm's refused list there: in one probe the later arm's row was
+// absent from the rewrite (deduplicated against the earlier arm's, filed in the same minute) and the
+// Scenario would have passed or failed by the clock. So no two arms may refuse the same credential on
+// the same Profile, destination included, unless the Profile is never reached. This table is every
+// (credential, Profile) two arms name, each with the reason it is harmless.
+const armOf = (id: string) =>
+  /^ps-d\d\d-/u.test(id) ? "d" : (/^ps-([a-z])\d?-/u.exec(id)?.[1] ?? "-");
+const flagValue = (argv: readonly (string | null)[], name: string) => {
+  const at = argv.indexOf(name);
+  return at < 0 ? undefined : argv[at + 1];
+};
+
+it("keeps every arm's refusals on keys no other arm files, but for two shares that never refuse", () => {
+  const named = new Map<string, Set<string>>();
+  const add = (arm: string, credential: string, profile: unknown) => {
+    const key = `${credential}|${String(profile)}`;
+    named.set(key, (named.get(key) ?? new Set()).add(arm));
+  };
+  for (const step of steps) {
+    const arm = armOf(step.id);
+    const input = step.input as {
+      argv?: (string | null)[];
+      kind?: string;
+      bearer?: string;
+      segments?: (string | null)[];
+      json?: { destination_profile?: string };
+    };
+    if (step.surface === "cli" && input.argv) {
+      const credential =
+        flagValue(input.argv, "--credential-profile") ?? "m63-owner";
+      if (credential === "m63-owner") continue;
+      add(arm, credential, flagValue(input.argv, "--profile"));
+      const destination = flagValue(input.argv, "--to");
+      if (destination) add(arm, credential, destination);
+    } else if (input.kind === "request" && input.bearer !== "owner") {
+      add(arm, input.bearer ?? "", input.segments?.[1]);
+      if (input.json?.destination_profile)
+        add(arm, input.bearer ?? "", input.json.destination_profile);
+    }
+  }
+  const shared = [...named]
+    .filter(([, arms]) => arms.size > 1)
+    .map(([key, arms]) => [key, [...arms].join(",")]);
+  expect(shared).toEqual([
+    // Arm D's Move and Copy name m63-b as the destination, but their source (a fresh Profile the writer
+    // cannot see) is refused first, so m63-b is never reached and nothing is filed under it.
+    ["m63-writer|m63-b", "b,d"],
+    // m63-a is the writer's own Profile: arm E's and arm G's Moves leave from it, authorized.
+    ["m63-writer|m63-a", "e,g"],
+  ]);
+  // Arm E's destination is a Profile of its own, which arm B's refused list on m63-b must not share.
+  const destinationRows = steps.find(
+    ({ id }) => id === "ps-e-destination-rows",
+  );
+  expect(destinationRows?.input).toMatchObject({ profile: "ps-dest" });
+  const moves = steps.filter(({ id }) =>
+    ["ps-e-move-hidden", "ps-e-move-reader", "ps-e-copy-hidden"].includes(id),
+  );
+  expect(moves.length).toBe(3);
+  for (const { input } of moves)
+    expect(flagValue((input as { argv: (string | null)[] }).argv, "--to")).toBe(
+      "ps-dest",
+    );
+});
+
+it("puts the reads and stream open on a deleted Profile in arm I, and files no witness for them", () => {
+  const arm = scenario.steps.filter(({ id }) => id.startsWith("ps-i-"));
+  expect(
+    arm
+      .filter(({ surface, input }) => {
+        const { kind } = input as { kind?: string };
+        return surface === "http" && kind === "request";
+      })
+      .map(({ id }) => id),
+  ).toEqual([
+    "ps-i-delete",
+    "ps-i-list",
+    "ps-i-show",
+    "ps-i-history",
+    "ps-i-catalog",
+    "ps-i-quick-add",
+    "ps-i-events",
+    "ps-i-owner-list",
+    "ps-i-owner-events",
+  ]);
+  // Both builds file the same four rows under the deleted Profile (a read and an authenticate for the Token
+  // and for the Owner, each `profile_deleted`) and the same four operations: the only differences of
+  // the arm are the Owner's `add` versions and the contract-major header of its requests.
+  const rows = arm.find(({ id }) => id === "ps-i-rows");
+  expect(
+    rows?.expect
+      .filter(({ path }) => path.endsWith("/action"))
+      .map((entry) => ("value" in entry ? entry.value : undefined)),
+  ).toEqual(["read", "authenticate", "read", "authenticate"]);
+  expect(
+    rows?.expect
+      .filter(({ path }) => path.endsWith("/detail"))
+      .map((entry) => ("value" in entry ? entry.value : undefined)),
+  ).toEqual([
+    "profile_deleted",
+    "profile_deleted",
+    "profile_deleted",
+    "profile_deleted",
+  ]);
+  const span = arm.find(({ id }) => id === "ps-i-span");
+  expect(span?.expect).toEqual([{ path: "/operations", value: 4 }]);
+  const witnessed = (scenario.differences ?? [])
+    .filter(({ step }) => step.startsWith("ps-i-"))
+    .map(({ row }) => row);
+  expect(new Set(witnessed)).toEqual(
+    new Set(["cli.task-version.add.task", "http.header.contract-major"]),
+  );
+  expect(
+    witnessed.filter((row) => row === "http.header.contract-major").length,
+  ).toBe(9);
+});
+
+it("calls none of the four audit rows or the witness specs temporary any more", () => {
+  const root = new URL("../../", import.meta.url).pathname;
+  const sheet = readFileSync(
+    join(root, "harness/ledger/data/contract-rulings.tsv"),
+    "utf8",
+  );
+  const audit = sheet
+    .split("\n")
+    .filter((line) => line.startsWith("cli.audit."));
+  expect(audit.map((line) => line.split("\t")[0])).toEqual([
+    "cli.audit.refused-read-label",
+    "cli.audit.destination-label",
+    "cli.audit.row-profile-by-name",
+    "cli.audit.preparatory-read",
+    "cli.audit.unscoped-absent-destination",
+  ]);
+  for (const line of audit) {
+    expect(line).not.toContain("TEMPORARY");
+    expect(line).not.toContain("Retires if");
+    expect(line).not.toContain("retired by");
+  }
+  const specs = readFileSync(
+    join(root, "harness/ledger/witness-specs-profile-scope.ts"),
+    "utf8",
+  );
+  expect(specs).not.toContain("TEMPORARY");
+  expect(specs).not.toContain("retired by");
 });

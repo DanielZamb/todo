@@ -449,6 +449,10 @@
       "id": "server-packaged-recurrence",
       "mode": "outer"
     },
+    "apps/server/test/packaged-refused-audit.test.ts": {
+      "id": "server-packaged-refused-audit",
+      "mode": "outer"
+    },
     "apps/server/test/packaged-restore-fence.test.ts": {
       "id": "server-packaged-restore-fence",
       "mode": "outer"

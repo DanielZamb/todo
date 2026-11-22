@@ -412,12 +412,8 @@
       },
       "expect": [
         {
-          "path": "/rows",
-          "arrayLength": 2
-        },
-        {
-          "path": "/rows/0/actor",
-          "value": "credential-1"
+          "path": "/rows/0/action",
+          "value": "read"
         },
         {
           "path": "/rows/0/detail",
@@ -430,6 +426,10 @@
         {
           "path": "/rows/0/reason",
           "value": "auth"
+        },
+        {
+          "path": "/rows/0/actor",
+          "value": "credential-1"
         },
         {
           "path": "/rows/1/action",
@@ -498,10 +498,6 @@
           "value": "initial"
         },
         {
-          "path": "/output/value/operation_position/seq",
-          "value": 11
-        },
-        {
           "path": "/output/value/task/attachments",
           "value": []
         },
@@ -529,7 +525,8 @@
           "path": "/signal",
           "value": null
         }
-      ]
+      ],
+      "capture": ["/output/value/operation_position/seq"]
     },
     {
       "id": "ps-a-span",
@@ -539,12 +536,7 @@
         "from": null,
         "to": null
       },
-      "expect": [
-        {
-          "path": "/operations",
-          "value": 2
-        }
-      ],
+      "expect": [],
       "bindings": [
         {
           "inputPath": "/from",
@@ -609,10 +601,6 @@
           "value": "initial"
         },
         {
-          "path": "/output/value/operation_position/seq",
-          "value": 12
-        },
-        {
           "path": "/output/value/task/attachments",
           "value": []
         },
@@ -640,7 +628,8 @@
           "path": "/signal",
           "value": null
         }
-      ]
+      ],
+      "capture": ["/output/value/operation_position/seq"]
     },
     {
       "id": "ps-b-list",
@@ -769,10 +758,6 @@
       },
       "expect": [
         {
-          "path": "/rows",
-          "arrayLength": 1
-        },
-        {
           "path": "/rows/0/actor",
           "value": "credential-2"
         },
@@ -835,10 +820,6 @@
           "value": "initial"
         },
         {
-          "path": "/output/value/operation_position/seq",
-          "value": 14
-        },
-        {
           "path": "/output/value/task/attachments",
           "value": []
         },
@@ -866,7 +847,8 @@
           "path": "/signal",
           "value": null
         }
-      ]
+      ],
+      "capture": ["/output/value/operation_position/seq"]
     },
     {
       "id": "ps-b-span",
@@ -876,12 +858,7 @@
         "from": null,
         "to": null
       },
-      "expect": [
-        {
-          "path": "/operations",
-          "value": 1
-        }
-      ],
+      "expect": [],
       "bindings": [
         {
           "inputPath": "/from",
@@ -946,10 +923,6 @@
           "value": "initial"
         },
         {
-          "path": "/output/value/operation_position/seq",
-          "value": 15
-        },
-        {
           "path": "/output/value/task/attachments",
           "value": []
         },
@@ -977,7 +950,8 @@
           "path": "/signal",
           "value": null
         }
-      ]
+      ],
+      "capture": ["/output/value/operation_position/seq"]
     },
     {
       "id": "ps-c-edit",
@@ -1989,8 +1963,8 @@
           "arrayLength": 1
         },
         {
-          "path": "/rows/0/actor",
-          "value": "credential-2"
+          "path": "/rows/0/action",
+          "value": "read"
         },
         {
           "path": "/rows/0/detail",
@@ -2003,6 +1977,10 @@
         {
           "path": "/rows/0/reason",
           "value": "auth"
+        },
+        {
+          "path": "/rows/0/actor",
+          "value": "credential-2"
         }
       ],
       "bindings": [
@@ -4583,8 +4561,8 @@
           "arrayLength": 1
         },
         {
-          "path": "/rows/0/actor",
-          "value": "credential-2"
+          "path": "/rows/0/action",
+          "value": "read"
         },
         {
           "path": "/rows/0/detail",
@@ -4597,6 +4575,10 @@
         {
           "path": "/rows/0/reason",
           "value": "auth"
+        },
+        {
+          "path": "/rows/0/actor",
+          "value": "credential-2"
         }
       ],
       "bindings": [
@@ -4622,8 +4604,8 @@
           "arrayLength": 1
         },
         {
-          "path": "/rows/0/actor",
-          "value": "credential-2"
+          "path": "/rows/0/action",
+          "value": "read"
         },
         {
           "path": "/rows/0/detail",
@@ -4636,6 +4618,10 @@
         {
           "path": "/rows/0/reason",
           "value": "auth"
+        },
+        {
+          "path": "/rows/0/actor",
+          "value": "credential-2"
         }
       ],
       "bindings": [
@@ -4738,6 +4724,40 @@
           "inputPath": "/to",
           "step": "ps-h-close",
           "path": "/output/value/operation_position/seq"
+        }
+      ]
+    },
+    {
+      "id": "ps-e-dest-init",
+      "surface": "cli",
+      "input": {
+        "argv": ["init", "--profile", "ps-dest", "--format", "json"],
+        "output": "json"
+      },
+      "expect": [
+        {
+          "path": "/exitCode",
+          "value": 0
+        },
+        {
+          "path": "/output/kind",
+          "value": "json"
+        },
+        {
+          "path": "/output/stderr/encoding",
+          "value": "utf8"
+        },
+        {
+          "path": "/output/stderr/data",
+          "value": ""
+        },
+        {
+          "path": "/output/value/status",
+          "value": "initialized"
+        },
+        {
+          "path": "/signal",
+          "value": null
         }
       ]
     },
@@ -4899,8 +4919,12 @@
           "arrayLength": 1
         },
         {
-          "path": "/rows/0/actor",
-          "value": "credential-2"
+          "path": "/rows/0/profile",
+          "value": null
+        },
+        {
+          "path": "/rows/0/action",
+          "value": "read"
         },
         {
           "path": "/rows/0/detail",
@@ -4911,12 +4935,12 @@
           "value": "rejected"
         },
         {
-          "path": "/rows/0/profile",
-          "value": null
-        },
-        {
           "path": "/rows/0/reason",
           "value": "auth"
+        },
+        {
+          "path": "/rows/0/actor",
+          "value": "credential-2"
         }
       ],
       "bindings": [
@@ -5004,8 +5028,12 @@
           "arrayLength": 1
         },
         {
-          "path": "/rows/0/actor",
-          "value": "credential-2"
+          "path": "/rows/0/profile",
+          "value": null
+        },
+        {
+          "path": "/rows/0/action",
+          "value": "read"
         },
         {
           "path": "/rows/0/detail",
@@ -5016,12 +5044,12 @@
           "value": "rejected"
         },
         {
-          "path": "/rows/0/profile",
-          "value": null
-        },
-        {
           "path": "/rows/0/reason",
           "value": "auth"
+        },
+        {
+          "path": "/rows/0/actor",
+          "value": "credential-2"
         }
       ],
       "bindings": [
@@ -5040,7 +5068,7 @@
           "move",
           null,
           "--to",
-          "m63-b",
+          "ps-dest",
           "--profile",
           "m63-a",
           "--credential-profile",
@@ -5106,7 +5134,7 @@
           "move",
           null,
           "--to",
-          "m63-b",
+          "ps-dest",
           "--profile",
           "m63-a",
           "--credential-profile",
@@ -5172,7 +5200,7 @@
           "copy",
           null,
           "--to",
-          "m63-b",
+          "ps-dest",
           "--profile",
           "m63-a",
           "--credential-profile",
@@ -5237,12 +5265,12 @@
         "kind": "auth-rejections",
         "since": null,
         "bare": true,
-        "profile": "m63-b"
+        "profile": "ps-dest"
       },
       "expect": [
         {
-          "path": "/rows/0/actor",
-          "value": "credential-2"
+          "path": "/rows/0/action",
+          "value": "authenticate"
         },
         {
           "path": "/rows/0/detail",
@@ -5255,6 +5283,10 @@
         {
           "path": "/rows/0/reason",
           "value": "auth"
+        },
+        {
+          "path": "/rows/0/actor",
+          "value": "credential-2"
         }
       ],
       "bindings": [
@@ -5340,12 +5372,8 @@
       },
       "expect": [
         {
-          "path": "/rows",
-          "arrayLength": 1
-        },
-        {
-          "path": "/rows/0/action",
-          "value": "mutate"
+          "path": "/rows/0/actor",
+          "value": "credential-3"
         },
         {
           "path": "/rows/0/detail",
@@ -5358,10 +5386,6 @@
         {
           "path": "/rows/0/reason",
           "value": "auth"
-        },
-        {
-          "path": "/rows/0/actor",
-          "value": "credential-3"
         }
       ],
       "bindings": [
@@ -5448,7 +5472,12 @@
         "from": null,
         "to": null
       },
-      "expect": [],
+      "expect": [
+        {
+          "path": "/operations",
+          "value": 4
+        }
+      ],
       "bindings": [
         {
           "inputPath": "/from",
@@ -5865,8 +5894,12 @@
           "arrayLength": 1
         },
         {
-          "path": "/rows/0/actor",
-          "value": "credential-2"
+          "path": "/rows/0/profile",
+          "value": null
+        },
+        {
+          "path": "/rows/0/action",
+          "value": "authenticate"
         },
         {
           "path": "/rows/0/detail",
@@ -5877,12 +5910,12 @@
           "value": "rejected"
         },
         {
-          "path": "/rows/0/profile",
-          "value": null
-        },
-        {
           "path": "/rows/0/reason",
           "value": "auth"
+        },
+        {
+          "path": "/rows/0/actor",
+          "value": "credential-2"
         }
       ],
       "bindings": [
@@ -5908,8 +5941,8 @@
           "arrayLength": 1
         },
         {
-          "path": "/rows/0/actor",
-          "value": "credential-2"
+          "path": "/rows/0/action",
+          "value": "authenticate"
         },
         {
           "path": "/rows/0/detail",
@@ -5922,6 +5955,10 @@
         {
           "path": "/rows/0/reason",
           "value": "auth"
+        },
+        {
+          "path": "/rows/0/actor",
+          "value": "credential-2"
         }
       ],
       "bindings": [
@@ -6013,8 +6050,12 @@
           "arrayLength": 1
         },
         {
-          "path": "/rows/0/actor",
-          "value": "credential-2"
+          "path": "/rows/0/profile",
+          "value": null
+        },
+        {
+          "path": "/rows/0/action",
+          "value": "authenticate"
         },
         {
           "path": "/rows/0/detail",
@@ -6025,12 +6066,12 @@
           "value": "rejected"
         },
         {
-          "path": "/rows/0/profile",
-          "value": null
-        },
-        {
           "path": "/rows/0/reason",
           "value": "auth"
+        },
+        {
+          "path": "/rows/0/actor",
+          "value": "credential-2"
         }
       ],
       "bindings": [
@@ -6263,7 +6304,7 @@
       "expect": [
         {
           "path": "/body",
-          "arrayLength": 28
+          "arrayLength": 29
         },
         {
           "path": "/body/0/id",
@@ -6746,12 +6787,16 @@
           "value": 0
         },
         {
+          "path": "/body/24/id",
+          "value": "ps-dest"
+        },
+        {
           "path": "/body/24/inbox_task_count",
           "value": 0
         },
         {
           "path": "/body/24/name",
-          "value": "ps-gone"
+          "value": "ps-dest"
         },
         {
           "path": "/body/24/open_task_count",
@@ -6762,16 +6807,12 @@
           "value": 0
         },
         {
-          "path": "/body/25/id",
-          "value": "ps-h1"
-        },
-        {
           "path": "/body/25/inbox_task_count",
           "value": 0
         },
         {
           "path": "/body/25/name",
-          "value": "ps-h1"
+          "value": "ps-gone"
         },
         {
           "path": "/body/25/open_task_count",
@@ -6783,7 +6824,7 @@
         },
         {
           "path": "/body/26/id",
-          "value": "ps-h2"
+          "value": "ps-h1"
         },
         {
           "path": "/body/26/inbox_task_count",
@@ -6791,7 +6832,7 @@
         },
         {
           "path": "/body/26/name",
-          "value": "ps-h2"
+          "value": "ps-h1"
         },
         {
           "path": "/body/26/open_task_count",
@@ -6803,7 +6844,7 @@
         },
         {
           "path": "/body/27/id",
-          "value": "ps-hid"
+          "value": "ps-h2"
         },
         {
           "path": "/body/27/inbox_task_count",
@@ -6811,7 +6852,7 @@
         },
         {
           "path": "/body/27/name",
-          "value": "ps-hid"
+          "value": "ps-h2"
         },
         {
           "path": "/body/27/open_task_count",
@@ -6819,6 +6860,26 @@
         },
         {
           "path": "/body/27/visible_task_count",
+          "value": 0
+        },
+        {
+          "path": "/body/28/id",
+          "value": "ps-hid"
+        },
+        {
+          "path": "/body/28/inbox_task_count",
+          "value": 0
+        },
+        {
+          "path": "/body/28/name",
+          "value": "ps-hid"
+        },
+        {
+          "path": "/body/28/open_task_count",
+          "value": 0
+        },
+        {
+          "path": "/body/28/visible_task_count",
           "value": 0
         },
         {
@@ -6830,7 +6891,7 @@
           "value": 200
         }
       ],
-      "capture": ["/body/24/id"]
+      "capture": ["/body/25/id"]
     },
     {
       "id": "ps-window-f",
@@ -7038,7 +7099,7 @@
         {
           "inputPath": "/argv/3",
           "step": "ps-f-profiles",
-          "path": "/body/24/id"
+          "path": "/body/25/id"
         }
       ]
     },
@@ -7071,6 +7132,10 @@
       },
       "expect": [
         {
+          "path": "/rows/0/action",
+          "value": "read"
+        },
+        {
           "path": "/rows/0/detail",
           "value": "profile_scope"
         },
@@ -7092,7 +7157,7 @@
         {
           "inputPath": "/profile",
           "step": "ps-f-profiles",
-          "path": "/body/24/id"
+          "path": "/body/25/id"
         }
       ]
     },
@@ -7187,6 +7252,678 @@
         {
           "inputPath": "/to",
           "step": "ps-f-close",
+          "path": "/output/value/operation_position/seq"
+        }
+      ]
+    },
+    {
+      "id": "ps-i-init",
+      "surface": "cli",
+      "input": {
+        "argv": ["init", "--profile", "ps-del", "--format", "json"],
+        "output": "json"
+      },
+      "expect": [
+        {
+          "path": "/exitCode",
+          "value": 0
+        },
+        {
+          "path": "/output/kind",
+          "value": "json"
+        },
+        {
+          "path": "/output/stderr/encoding",
+          "value": "utf8"
+        },
+        {
+          "path": "/output/stderr/data",
+          "value": ""
+        },
+        {
+          "path": "/output/value/status",
+          "value": "initialized"
+        },
+        {
+          "path": "/signal",
+          "value": null
+        }
+      ]
+    },
+    {
+      "id": "ps-i-delete",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "DELETE",
+        "segments": ["profiles", "ps-del"],
+        "bearer": "owner",
+        "json": {
+          "with_tasks": true,
+          "dry_run": false
+        }
+      },
+      "expect": [
+        {
+          "path": "/body/access_tokens_revoked",
+          "value": 0
+        },
+        {
+          "path": "/body/dry_run",
+          "value": false
+        },
+        {
+          "path": "/body/operation_position/generation",
+          "value": "initial"
+        },
+        {
+          "path": "/body/profile/id",
+          "value": "ps-del"
+        },
+        {
+          "path": "/body/profile/name",
+          "value": "ps-del"
+        },
+        {
+          "path": "/body/sessions_revoked",
+          "value": 0
+        },
+        {
+          "path": "/body/tasks_affected",
+          "value": 0
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/status",
+          "value": 200
+        }
+      ]
+    },
+    {
+      "id": "ps-window-i",
+      "surface": "http",
+      "input": {
+        "kind": "auth-window"
+      },
+      "expect": [
+        {
+          "path": "/ready",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": "ps-i-open",
+      "surface": "cli",
+      "input": {
+        "argv": [
+          "add",
+          "Scope i open",
+          "--profile",
+          "m63-a",
+          "--credential-profile",
+          "m63-owner",
+          "--format",
+          "json"
+        ],
+        "output": "json"
+      },
+      "expect": [
+        {
+          "path": "/exitCode",
+          "value": 0
+        },
+        {
+          "path": "/output/kind",
+          "value": "json"
+        },
+        {
+          "path": "/output/stderr/encoding",
+          "value": "utf8"
+        },
+        {
+          "path": "/output/stderr/data",
+          "value": ""
+        },
+        {
+          "path": "/output/value/operation_position/generation",
+          "value": "initial"
+        },
+        {
+          "path": "/output/value/task/attachments",
+          "value": []
+        },
+        {
+          "path": "/output/value/task/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/output/value/task/source",
+          "value": "manual"
+        },
+        {
+          "path": "/output/value/task/status",
+          "value": "open"
+        },
+        {
+          "path": "/output/value/task/title",
+          "value": "Scope i open"
+        },
+        {
+          "path": "/output/value/task/user_id",
+          "value": "m63-a"
+        },
+        {
+          "path": "/signal",
+          "value": null
+        }
+      ],
+      "capture": ["/output/value/operation_position/seq"]
+    },
+    {
+      "id": "ps-i-list",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "GET",
+        "segments": ["profiles", "ps-del", "tasks"],
+        "bearer": "unscoped"
+      },
+      "expect": [
+        {
+          "path": "/body/code",
+          "value": "not_found"
+        },
+        {
+          "path": "/body/exit_code",
+          "value": 3
+        },
+        {
+          "path": "/body/exit_meaning",
+          "value": "not found or auth missing"
+        },
+        {
+          "path": "/body/message",
+          "value": "Profile not found; choose a Profile from GET /profiles"
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/status",
+          "value": 404
+        }
+      ]
+    },
+    {
+      "id": "ps-i-show",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "GET",
+        "segments": ["profiles", "ps-del", "tasks", null],
+        "bearer": "unscoped"
+      },
+      "expect": [
+        {
+          "path": "/body/code",
+          "value": "not_found"
+        },
+        {
+          "path": "/body/exit_code",
+          "value": 3
+        },
+        {
+          "path": "/body/exit_meaning",
+          "value": "not found or auth missing"
+        },
+        {
+          "path": "/body/message",
+          "value": "Profile not found; choose a Profile from GET /profiles"
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/status",
+          "value": 404
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/segments/3",
+          "step": "ps-seed",
+          "path": "/output/value/task/id"
+        }
+      ]
+    },
+    {
+      "id": "ps-i-history",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "GET",
+        "segments": ["profiles", "ps-del", "tasks", null, "history"],
+        "bearer": "unscoped"
+      },
+      "expect": [
+        {
+          "path": "/body/code",
+          "value": "not_found"
+        },
+        {
+          "path": "/body/exit_code",
+          "value": 3
+        },
+        {
+          "path": "/body/exit_meaning",
+          "value": "not found or auth missing"
+        },
+        {
+          "path": "/body/message",
+          "value": "Profile not found; choose a Profile from GET /profiles"
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/status",
+          "value": 404
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/segments/3",
+          "step": "ps-seed",
+          "path": "/output/value/task/id"
+        }
+      ]
+    },
+    {
+      "id": "ps-i-catalog",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "GET",
+        "segments": ["profiles", "ps-del", "catalog"],
+        "bearer": "unscoped"
+      },
+      "expect": [
+        {
+          "path": "/body/code",
+          "value": "not_found"
+        },
+        {
+          "path": "/body/exit_code",
+          "value": 3
+        },
+        {
+          "path": "/body/exit_meaning",
+          "value": "not found or auth missing"
+        },
+        {
+          "path": "/body/message",
+          "value": "Profile not found; choose a Profile from GET /profiles"
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/status",
+          "value": 404
+        }
+      ]
+    },
+    {
+      "id": "ps-i-quick-add",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "POST",
+        "segments": ["profiles", "ps-del", "quick-add", "parse"],
+        "bearer": "unscoped",
+        "json": {
+          "text": "Scope probe p1",
+          "now": "2026-11-22T12:00:00Z",
+          "time_zone": "UTC"
+        }
+      },
+      "expect": [
+        {
+          "path": "/body/code",
+          "value": "not_found"
+        },
+        {
+          "path": "/body/exit_code",
+          "value": 3
+        },
+        {
+          "path": "/body/exit_meaning",
+          "value": "not found or auth missing"
+        },
+        {
+          "path": "/body/message",
+          "value": "Profile not found; choose a Profile from GET /profiles"
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/status",
+          "value": 404
+        }
+      ]
+    },
+    {
+      "id": "ps-i-events",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "GET",
+        "segments": ["profiles", "ps-del", "events"],
+        "bearer": "unscoped"
+      },
+      "expect": [
+        {
+          "path": "/body/code",
+          "value": "not_found"
+        },
+        {
+          "path": "/body/exit_code",
+          "value": 3
+        },
+        {
+          "path": "/body/exit_meaning",
+          "value": "not found or auth missing"
+        },
+        {
+          "path": "/body/message",
+          "value": "Profile not found; choose a Profile from GET /profiles"
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/status",
+          "value": 404
+        }
+      ]
+    },
+    {
+      "id": "ps-i-owner-list",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "GET",
+        "segments": ["profiles", "ps-del", "tasks"],
+        "bearer": "owner"
+      },
+      "expect": [
+        {
+          "path": "/body/code",
+          "value": "not_found"
+        },
+        {
+          "path": "/body/exit_code",
+          "value": 3
+        },
+        {
+          "path": "/body/exit_meaning",
+          "value": "not found or auth missing"
+        },
+        {
+          "path": "/body/message",
+          "value": "Profile not found; choose a Profile from GET /profiles"
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/status",
+          "value": 404
+        }
+      ]
+    },
+    {
+      "id": "ps-i-owner-events",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "GET",
+        "segments": ["profiles", "ps-del", "events"],
+        "bearer": "owner"
+      },
+      "expect": [
+        {
+          "path": "/body/code",
+          "value": "not_found"
+        },
+        {
+          "path": "/body/exit_code",
+          "value": 3
+        },
+        {
+          "path": "/body/exit_meaning",
+          "value": "not found or auth missing"
+        },
+        {
+          "path": "/body/message",
+          "value": "Profile not found; choose a Profile from GET /profiles"
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/status",
+          "value": 404
+        }
+      ]
+    },
+    {
+      "id": "ps-i-rows",
+      "surface": "http",
+      "input": {
+        "kind": "auth-rejections",
+        "since": null,
+        "bare": true,
+        "profile": "ps-del"
+      },
+      "expect": [
+        {
+          "path": "/rows",
+          "arrayLength": 4
+        },
+        {
+          "path": "/rows/0/action",
+          "value": "read"
+        },
+        {
+          "path": "/rows/0/detail",
+          "value": "profile_deleted"
+        },
+        {
+          "path": "/rows/0/outcome",
+          "value": "rejected"
+        },
+        {
+          "path": "/rows/0/reason",
+          "value": "auth"
+        },
+        {
+          "path": "/rows/0/actor",
+          "value": "credential-4"
+        },
+        {
+          "path": "/rows/1/action",
+          "value": "authenticate"
+        },
+        {
+          "path": "/rows/1/detail",
+          "value": "profile_deleted"
+        },
+        {
+          "path": "/rows/1/outcome",
+          "value": "rejected"
+        },
+        {
+          "path": "/rows/1/reason",
+          "value": "auth"
+        },
+        {
+          "path": "/rows/1/actor",
+          "value": "credential-4"
+        },
+        {
+          "path": "/rows/2/action",
+          "value": "read"
+        },
+        {
+          "path": "/rows/2/detail",
+          "value": "profile_deleted"
+        },
+        {
+          "path": "/rows/2/outcome",
+          "value": "rejected"
+        },
+        {
+          "path": "/rows/2/reason",
+          "value": "auth"
+        },
+        {
+          "path": "/rows/2/actor",
+          "value": "credential-5"
+        },
+        {
+          "path": "/rows/3/action",
+          "value": "authenticate"
+        },
+        {
+          "path": "/rows/3/detail",
+          "value": "profile_deleted"
+        },
+        {
+          "path": "/rows/3/outcome",
+          "value": "rejected"
+        },
+        {
+          "path": "/rows/3/reason",
+          "value": "auth"
+        },
+        {
+          "path": "/rows/3/actor",
+          "value": "credential-5"
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/since",
+          "step": "ps-i-open",
+          "path": "/output/value/operation_position/seq"
+        }
+      ]
+    },
+    {
+      "id": "ps-i-close",
+      "surface": "cli",
+      "input": {
+        "argv": [
+          "add",
+          "Scope i close",
+          "--profile",
+          "m63-a",
+          "--credential-profile",
+          "m63-owner",
+          "--format",
+          "json"
+        ],
+        "output": "json"
+      },
+      "expect": [
+        {
+          "path": "/exitCode",
+          "value": 0
+        },
+        {
+          "path": "/output/kind",
+          "value": "json"
+        },
+        {
+          "path": "/output/stderr/encoding",
+          "value": "utf8"
+        },
+        {
+          "path": "/output/stderr/data",
+          "value": ""
+        },
+        {
+          "path": "/output/value/operation_position/generation",
+          "value": "initial"
+        },
+        {
+          "path": "/output/value/task/attachments",
+          "value": []
+        },
+        {
+          "path": "/output/value/task/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/output/value/task/source",
+          "value": "manual"
+        },
+        {
+          "path": "/output/value/task/status",
+          "value": "open"
+        },
+        {
+          "path": "/output/value/task/title",
+          "value": "Scope i close"
+        },
+        {
+          "path": "/output/value/task/user_id",
+          "value": "m63-a"
+        },
+        {
+          "path": "/signal",
+          "value": null
+        }
+      ],
+      "capture": ["/output/value/operation_position/seq"]
+    },
+    {
+      "id": "ps-i-span",
+      "surface": "http",
+      "input": {
+        "kind": "audit-span",
+        "from": null,
+        "to": null
+      },
+      "expect": [
+        {
+          "path": "/operations",
+          "value": 4
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/from",
+          "step": "ps-i-open",
+          "path": "/output/value/operation_position/seq"
+        },
+        {
+          "inputPath": "/to",
+          "step": "ps-i-close",
           "path": "/output/value/operation_position/seq"
         }
       ]
@@ -7578,6 +8315,10 @@
       "path": "/output/value/task/updated_at"
     },
     {
+      "step": "ps-e-dest-init",
+      "path": "/output/value/generated_at"
+    },
+    {
       "step": "ps-e-open",
       "path": "/output/value/generated_at"
     },
@@ -7930,6 +8671,14 @@
       "path": "/body/27/updated_at"
     },
     {
+      "step": "ps-f-profiles",
+      "path": "/body/28/created_at"
+    },
+    {
+      "step": "ps-f-profiles",
+      "path": "/body/28/updated_at"
+    },
+    {
       "step": "ps-f-open",
       "path": "/output/value/generated_at"
     },
@@ -7967,6 +8716,90 @@
     },
     {
       "step": "ps-f-close",
+      "path": "/output/value/task/updated_at"
+    },
+    {
+      "step": "ps-i-init",
+      "path": "/output/value/generated_at"
+    },
+    {
+      "step": "ps-i-delete",
+      "path": "/body/generated_at"
+    },
+    {
+      "step": "ps-i-delete",
+      "path": "/body/operation_position/seq"
+    },
+    {
+      "step": "ps-i-delete",
+      "path": "/body/profile/created_at"
+    },
+    {
+      "step": "ps-i-delete",
+      "path": "/body/profile/updated_at"
+    },
+    {
+      "step": "ps-i-open",
+      "path": "/output/value/generated_at"
+    },
+    {
+      "step": "ps-i-open",
+      "path": "/output/value/task/created_at"
+    },
+    {
+      "step": "ps-i-open",
+      "path": "/output/value/task/id"
+    },
+    {
+      "step": "ps-i-open",
+      "path": "/output/value/task/updated_at"
+    },
+    {
+      "step": "ps-i-list",
+      "path": "/body/generated_at"
+    },
+    {
+      "step": "ps-i-show",
+      "path": "/body/generated_at"
+    },
+    {
+      "step": "ps-i-history",
+      "path": "/body/generated_at"
+    },
+    {
+      "step": "ps-i-catalog",
+      "path": "/body/generated_at"
+    },
+    {
+      "step": "ps-i-quick-add",
+      "path": "/body/generated_at"
+    },
+    {
+      "step": "ps-i-events",
+      "path": "/body/generated_at"
+    },
+    {
+      "step": "ps-i-owner-list",
+      "path": "/body/generated_at"
+    },
+    {
+      "step": "ps-i-owner-events",
+      "path": "/body/generated_at"
+    },
+    {
+      "step": "ps-i-close",
+      "path": "/output/value/generated_at"
+    },
+    {
+      "step": "ps-i-close",
+      "path": "/output/value/task/created_at"
+    },
+    {
+      "step": "ps-i-close",
+      "path": "/output/value/task/id"
+    },
+    {
+      "step": "ps-i-close",
       "path": "/output/value/task/updated_at"
     }
   ],
@@ -8051,16 +8884,21 @@
     },
     {
       "row": "cli.audit.refused-read-label",
-      "ruling": "decisions.md#886e3d5a audit rows (asked by SURFACES, from W1's probe)",
+      "ruling": "decisions.md#886e3d5a audit rows (asked by SURFACES, from W1's probe); decisions.md#2026-11-22 07:14 -05: dc37e014 rulings after PLATFORM's candidate 15 source table",
       "step": "ps-a-rows",
-      "path": "/rows/0/action",
+      "path": "/rows/2",
       "candidate": {
-        "kind": "value",
-        "value": "read"
+        "kind": "missing"
       },
       "rewrite": {
         "kind": "value",
-        "value": "authenticate"
+        "value": {
+          "action": "authenticate",
+          "detail": "profile_scope",
+          "outcome": "rejected",
+          "reason": "auth",
+          "actor": "credential-1"
+        }
       }
     },
     {
@@ -8100,6 +8938,20 @@
       "rewrite": {
         "kind": "value",
         "value": 1
+      }
+    },
+    {
+      "row": "cli.audit.refused-read-label",
+      "ruling": "decisions.md#886e3d5a audit rows (asked by SURFACES, from W1's probe); decisions.md#2026-11-22 07:14 -05: dc37e014 rulings after PLATFORM's candidate 15 source table",
+      "step": "ps-a-span",
+      "path": "/operations",
+      "candidate": {
+        "kind": "value",
+        "value": 2
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 3
       }
     },
     {
@@ -8143,7 +8995,7 @@
     },
     {
       "row": "cli.audit.refused-read-label",
-      "ruling": "decisions.md#886e3d5a audit rows (asked by SURFACES, from W1's probe)",
+      "ruling": "decisions.md#886e3d5a audit rows (asked by SURFACES, from W1's probe); decisions.md#2026-11-22 07:14 -05: dc37e014 rulings after PLATFORM's candidate 15 source table",
       "step": "ps-b-rows",
       "path": "/rows/0/action",
       "candidate": {
@@ -8153,6 +9005,25 @@
       "rewrite": {
         "kind": "value",
         "value": "authenticate"
+      }
+    },
+    {
+      "row": "cli.audit.refused-read-label",
+      "ruling": "decisions.md#886e3d5a audit rows (asked by SURFACES, from W1's probe); decisions.md#2026-11-22 07:14 -05: dc37e014 rulings after PLATFORM's candidate 15 source table",
+      "step": "ps-b-rows",
+      "path": "/rows/1",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": {
+          "action": "read",
+          "detail": "profile_scope",
+          "outcome": "rejected",
+          "reason": "auth",
+          "actor": "credential-2"
+        }
       }
     },
     {
@@ -8192,6 +9063,20 @@
       "rewrite": {
         "kind": "value",
         "value": 1
+      }
+    },
+    {
+      "row": "cli.audit.refused-read-label",
+      "ruling": "decisions.md#886e3d5a audit rows (asked by SURFACES, from W1's probe); decisions.md#2026-11-22 07:14 -05: dc37e014 rulings after PLATFORM's candidate 15 source table",
+      "step": "ps-b-span",
+      "path": "/operations",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 2
       }
     },
     {
@@ -8244,7 +9129,7 @@
       },
       "rewrite": {
         "kind": "value",
-        "value": "authenticate"
+        "value": "read"
       }
     },
     {
@@ -8360,7 +9245,7 @@
     },
     {
       "row": "cli.audit.refused-read-label",
-      "ruling": "decisions.md#886e3d5a audit rows (asked by SURFACES, from W1's probe)",
+      "ruling": "decisions.md#886e3d5a audit rows (asked by SURFACES, from W1's probe); decisions.md#2026-11-22 07:14 -05: dc37e014 rulings after PLATFORM's candidate 15 source table",
       "step": "ps-d01-rows",
       "path": "/rows/0/action",
       "candidate": {
@@ -8374,7 +9259,7 @@
     },
     {
       "row": "cli.audit.refused-read-label",
-      "ruling": "decisions.md#886e3d5a audit rows (asked by SURFACES, from W1's probe)",
+      "ruling": "decisions.md#886e3d5a audit rows (asked by SURFACES, from W1's probe); decisions.md#2026-11-22 07:14 -05: dc37e014 rulings after PLATFORM's candidate 15 source table",
       "step": "ps-d02-rows",
       "path": "/rows/0/action",
       "candidate": {
@@ -8388,7 +9273,7 @@
     },
     {
       "row": "cli.audit.refused-read-label",
-      "ruling": "decisions.md#886e3d5a audit rows (asked by SURFACES, from W1's probe)",
+      "ruling": "decisions.md#886e3d5a audit rows (asked by SURFACES, from W1's probe); decisions.md#2026-11-22 07:14 -05: dc37e014 rulings after PLATFORM's candidate 15 source table",
       "step": "ps-d03-rows",
       "path": "/rows/0/action",
       "candidate": {
@@ -8402,7 +9287,7 @@
     },
     {
       "row": "cli.audit.refused-read-label",
-      "ruling": "decisions.md#886e3d5a audit rows (asked by SURFACES, from W1's probe)",
+      "ruling": "decisions.md#886e3d5a audit rows (asked by SURFACES, from W1's probe); decisions.md#2026-11-22 07:14 -05: dc37e014 rulings after PLATFORM's candidate 15 source table",
       "step": "ps-d04-rows",
       "path": "/rows/0/action",
       "candidate": {
@@ -8416,22 +9301,8 @@
     },
     {
       "row": "cli.audit.refused-read-label",
-      "ruling": "decisions.md#886e3d5a audit rows (asked by SURFACES, from W1's probe)",
+      "ruling": "decisions.md#886e3d5a audit rows (asked by SURFACES, from W1's probe); decisions.md#2026-11-22 07:14 -05: dc37e014 rulings after PLATFORM's candidate 15 source table",
       "step": "ps-d05-rows",
-      "path": "/rows/0/action",
-      "candidate": {
-        "kind": "value",
-        "value": "read"
-      },
-      "rewrite": {
-        "kind": "value",
-        "value": "authenticate"
-      }
-    },
-    {
-      "row": "cli.audit.refused-read-label",
-      "ruling": "decisions.md#886e3d5a audit rows (asked by SURFACES, from W1's probe)",
-      "step": "ps-d06-rows",
       "path": "/rows/0/action",
       "candidate": {
         "kind": "value",
@@ -8467,7 +9338,7 @@
       },
       "rewrite": {
         "kind": "value",
-        "value": "authenticate"
+        "value": "read"
       }
     },
     {
@@ -8514,7 +9385,7 @@
       },
       "rewrite": {
         "kind": "value",
-        "value": "authenticate"
+        "value": "read"
       }
     },
     {
@@ -8542,7 +9413,7 @@
       },
       "rewrite": {
         "kind": "value",
-        "value": "authenticate"
+        "value": "read"
       }
     },
     {
@@ -8638,34 +9509,6 @@
       }
     },
     {
-      "row": "cli.audit.refused-read-label",
-      "ruling": "decisions.md#886e3d5a audit rows (asked by SURFACES, from W1's probe)",
-      "step": "ps-h1-rows",
-      "path": "/rows/0/action",
-      "candidate": {
-        "kind": "value",
-        "value": "read"
-      },
-      "rewrite": {
-        "kind": "value",
-        "value": "authenticate"
-      }
-    },
-    {
-      "row": "cli.audit.refused-read-label",
-      "ruling": "decisions.md#886e3d5a audit rows (asked by SURFACES, from W1's probe)",
-      "step": "ps-h2-rows",
-      "path": "/rows/0/action",
-      "candidate": {
-        "kind": "value",
-        "value": "read"
-      },
-      "rewrite": {
-        "kind": "value",
-        "value": "authenticate"
-      }
-    },
-    {
       "row": "cli.task-version.add.task",
       "ruling": "decisions.md#one Task Version on the wire",
       "step": "ps-h-close",
@@ -8744,50 +9587,8 @@
       }
     },
     {
-      "row": "cli.audit.refused-read-label",
-      "ruling": "decisions.md#886e3d5a audit rows (asked by SURFACES, from W1's probe)",
-      "step": "ps-e-absent-rows",
-      "path": "/rows/0/action",
-      "candidate": {
-        "kind": "value",
-        "value": "read"
-      },
-      "rewrite": {
-        "kind": "value",
-        "value": "authenticate"
-      }
-    },
-    {
-      "row": "cli.audit.refused-read-label",
-      "ruling": "decisions.md#886e3d5a audit rows (asked by SURFACES, from W1's probe)",
-      "step": "ps-e-absent-owner-rows",
-      "path": "/rows/0/action",
-      "candidate": {
-        "kind": "value",
-        "value": "read"
-      },
-      "rewrite": {
-        "kind": "value",
-        "value": "authenticate"
-      }
-    },
-    {
       "row": "cli.audit.destination-label",
-      "ruling": "decisions.md#886e3d5a audit rows (asked by SURFACES, from W1's probe); decisions.md#886e3d5a Q2, existence check for an Owner session (SURFACES)",
-      "step": "ps-e-destination-rows",
-      "path": "/rows/0/action",
-      "candidate": {
-        "kind": "value",
-        "value": "authenticate"
-      },
-      "rewrite": {
-        "kind": "value",
-        "value": "mutate"
-      }
-    },
-    {
-      "row": "cli.audit.destination-label",
-      "ruling": "decisions.md#886e3d5a audit rows (asked by SURFACES, from W1's probe); decisions.md#886e3d5a Q2, existence check for an Owner session (SURFACES)",
+      "ruling": "decisions.md#886e3d5a audit rows (asked by SURFACES, from W1's probe); decisions.md#886e3d5a Q2, existence check for an Owner session (SURFACES); decisions.md#2026-11-22 07:14 -05: dc37e014 rulings after PLATFORM's candidate 15 source table",
       "step": "ps-e-destination-rows",
       "path": "/rows/1",
       "candidate": {
@@ -8805,6 +9606,39 @@
       }
     },
     {
+      "row": "cli.audit.destination-label",
+      "ruling": "decisions.md#886e3d5a audit rows (asked by SURFACES, from W1's probe); decisions.md#886e3d5a Q2, existence check for an Owner session (SURFACES); decisions.md#2026-11-22 07:14 -05: dc37e014 rulings after PLATFORM's candidate 15 source table",
+      "step": "ps-e-revert-rows",
+      "path": "/rows/0/action",
+      "candidate": {
+        "kind": "value",
+        "value": "mutate"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "authenticate"
+      }
+    },
+    {
+      "row": "cli.audit.destination-label",
+      "ruling": "decisions.md#886e3d5a audit rows (asked by SURFACES, from W1's probe); decisions.md#886e3d5a Q2, existence check for an Owner session (SURFACES); decisions.md#2026-11-22 07:14 -05: dc37e014 rulings after PLATFORM's candidate 15 source table",
+      "step": "ps-e-revert-rows",
+      "path": "/rows/1",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": {
+          "action": "mutate",
+          "detail": "write_scope",
+          "outcome": "rejected",
+          "reason": "auth",
+          "actor": "credential-3"
+        }
+      }
+    },
+    {
       "row": "cli.task-version.add.task",
       "ruling": "decisions.md#one Task Version on the wire",
       "step": "ps-e-close",
@@ -8841,20 +9675,6 @@
       "rewrite": {
         "kind": "value",
         "value": 1
-      }
-    },
-    {
-      "row": "cli.audit.destination-label",
-      "ruling": "decisions.md#886e3d5a audit rows (asked by SURFACES, from W1's probe); decisions.md#886e3d5a Q2, existence check for an Owner session (SURFACES)",
-      "step": "ps-e-span",
-      "path": "/operations",
-      "candidate": {
-        "kind": "value",
-        "value": 4
-      },
-      "rewrite": {
-        "kind": "value",
-        "value": 3
       }
     },
     {
@@ -8936,48 +9756,6 @@
       }
     },
     {
-      "row": "cli.audit.destination-label",
-      "ruling": "decisions.md#886e3d5a audit rows (asked by SURFACES, from W1's probe); decisions.md#886e3d5a Q2, existence check for an Owner session (SURFACES)",
-      "step": "ps-g-absent-rows",
-      "path": "/rows/0/action",
-      "candidate": {
-        "kind": "value",
-        "value": "authenticate"
-      },
-      "rewrite": {
-        "kind": "value",
-        "value": "mutate"
-      }
-    },
-    {
-      "row": "cli.audit.destination-label",
-      "ruling": "decisions.md#886e3d5a audit rows (asked by SURFACES, from W1's probe); decisions.md#886e3d5a Q2, existence check for an Owner session (SURFACES)",
-      "step": "ps-g-hidden-rows",
-      "path": "/rows/0/action",
-      "candidate": {
-        "kind": "value",
-        "value": "authenticate"
-      },
-      "rewrite": {
-        "kind": "value",
-        "value": "mutate"
-      }
-    },
-    {
-      "row": "cli.audit.unscoped-absent-destination",
-      "ruling": "decisions.md#886e3d5a G2, an unscoped Token moving or copying to an absent destination (SURFACES)",
-      "step": "ps-g-unscoped-rows",
-      "path": "/rows/0/action",
-      "candidate": {
-        "kind": "value",
-        "value": "authenticate"
-      },
-      "rewrite": {
-        "kind": "value",
-        "value": "mutate"
-      }
-    },
-    {
       "row": "cli.task-version.add.task",
       "ruling": "decisions.md#one Task Version on the wire",
       "step": "ps-g-close",
@@ -9018,7 +9796,7 @@
     },
     {
       "row": "cli.audit.unscoped-absent-destination",
-      "ruling": "decisions.md#886e3d5a G2, an unscoped Token moving or copying to an absent destination (SURFACES)",
+      "ruling": "decisions.md#886e3d5a G2, an unscoped Token moving or copying to an absent destination (SURFACES); decisions.md#2026-11-22 07:14 -05: dc37e014 rulings after PLATFORM's candidate 15 source table",
       "step": "ps-g-span",
       "path": "/operations",
       "candidate": {
@@ -9097,7 +9875,7 @@
     },
     {
       "row": "cli.audit.row-profile-by-name",
-      "ruling": "decisions.md#886e3d5a audit rows (asked by SURFACES, from W1's probe)",
+      "ruling": "decisions.md#886e3d5a audit rows (asked by SURFACES, from W1's probe); decisions.md#2026-11-22 07:14 -05: dc37e014 rulings after PLATFORM's candidate 15 source table",
       "step": "ps-f-old-id-rows",
       "path": "/rows/0",
       "candidate": {
@@ -9106,7 +9884,7 @@
       "rewrite": {
         "kind": "value",
         "value": {
-          "action": "authenticate",
+          "action": "read",
           "detail": "profile_scope",
           "outcome": "rejected",
           "reason": "auth",
@@ -9116,21 +9894,7 @@
     },
     {
       "row": "cli.audit.row-profile-by-name",
-      "ruling": "decisions.md#886e3d5a audit rows (asked by SURFACES, from W1's probe)",
-      "step": "ps-f-new-id-rows",
-      "path": "/rows/0/action",
-      "candidate": {
-        "kind": "value",
-        "value": "read"
-      },
-      "rewrite": {
-        "kind": "value",
-        "value": "authenticate"
-      }
-    },
-    {
-      "row": "cli.audit.row-profile-by-name",
-      "ruling": "decisions.md#886e3d5a audit rows (asked by SURFACES, from W1's probe)",
+      "ruling": "decisions.md#886e3d5a audit rows (asked by SURFACES, from W1's probe); decisions.md#2026-11-22 07:14 -05: dc37e014 rulings after PLATFORM's candidate 15 source table",
       "step": "ps-f-new-id-rows",
       "path": "/rows/0/actor",
       "candidate": {
@@ -9144,7 +9908,7 @@
     },
     {
       "row": "cli.audit.row-profile-by-name",
-      "ruling": "decisions.md#886e3d5a audit rows (asked by SURFACES, from W1's probe)",
+      "ruling": "decisions.md#886e3d5a audit rows (asked by SURFACES, from W1's probe); decisions.md#2026-11-22 07:14 -05: dc37e014 rulings after PLATFORM's candidate 15 source table",
       "step": "ps-f-new-id-rows",
       "path": "/rows/1",
       "candidate": {
@@ -9191,6 +9955,201 @@
       "row": "cli.task-version.add.task",
       "ruling": "decisions.md#one Task Version on the wire",
       "step": "ps-f-close",
+      "path": "/output/value/task/version",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 1
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "ps-i-delete",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "cli.task-version.add.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "ps-i-open",
+      "path": "/output/value/task/entity_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "cli.task-version.add.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "ps-i-open",
+      "path": "/output/value/task/row_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "cli.task-version.add.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "ps-i-open",
+      "path": "/output/value/task/version",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 1
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "ps-i-list",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "ps-i-show",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "ps-i-history",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "ps-i-catalog",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "ps-i-quick-add",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "ps-i-events",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "ps-i-owner-list",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "ps-i-owner-events",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "cli.task-version.add.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "ps-i-close",
+      "path": "/output/value/task/entity_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "cli.task-version.add.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "ps-i-close",
+      "path": "/output/value/task/row_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "cli.task-version.add.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "ps-i-close",
       "path": "/output/value/task/version",
       "candidate": {
         "kind": "missing"
