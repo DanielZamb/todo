@@ -21,7 +21,7 @@ const context = {
 const sidesOf = (mine: object, theirs: object) => ({
   draft: valuesOf({ ...started, ...mine }),
   base: valuesOf(started),
-  latest: valuesOf({ ...started, version: 8 as never, ...theirs }),
+  latest: valuesOf({ ...started, ...theirs }),
   context,
 });
 
