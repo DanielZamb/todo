@@ -1,5 +1,11 @@
 import { Switch, SwitchThumb } from "@ui-sdk/react/switch";
-import { useId, useLayoutEffect, useRef, useState } from "react";
+import {
+  type ReactNode,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import {
   commitLayout,
   inputKind,
@@ -13,11 +19,13 @@ export function HiddenValue({
   value,
   profiler,
   showLabel = true,
+  render,
 }: {
   label: string;
   value: string;
   profiler?: ShellProfiler;
   showLabel?: boolean;
+  render?: (value: string) => ReactNode;
 }) {
   return (
     <RevealValue
@@ -26,6 +34,7 @@ export function HiddenValue({
       value={value}
       profiler={profiler}
       showLabel={showLabel}
+      render={render}
     />
   );
 }
@@ -35,6 +44,7 @@ function RevealValue({
   value,
   profiler,
   showLabel,
+  render,
 }: Parameters<typeof HiddenValue>[0]) {
   const [revealed, setRevealed] = useState(false);
   const control = useId();
@@ -65,7 +75,9 @@ function RevealValue({
           <SwitchThumb />
         </Switch>
       </label>
-      {revealed && <span className="break-all">{value}</span>}
+      {revealed && (
+        <span className="break-all">{render ? render(value) : value}</span>
+      )}
     </div>
   );
 }

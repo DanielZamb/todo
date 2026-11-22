@@ -1,0 +1,351 @@
+import { Button } from "@ui-sdk/react/button";
+import { Radio, RadioGroup } from "@ui-sdk/react/radio";
+import { type ReactNode, type Ref, useId } from "react";
+import { HiddenValue } from "../shell/hidden-value.tsx";
+import { Icon } from "../shell/icons.tsx";
+import type { ShellProfiler } from "../shell/interaction.ts";
+import {
+  allChosen,
+  type Choice,
+  type Choices,
+  chooseAll,
+  type MergeKey,
+  wordDiff,
+} from "./conflict-merge.ts";
+import {
+  type ConflictRow,
+  chooseHeading,
+  footerText,
+  overlapping,
+  progressText,
+  type ResultRow,
+  sourceText,
+  statusText,
+} from "./conflict-view-model.ts";
+import "./conflict-view.css";
+
+// The words of one side with the part that differs from the other marked, on both sides alike.
+function Marked({ value, other }: { value: string; other: string }) {
+  const { before, changed, after } = wordDiff(value, other);
+  return (
+    <>
+      {before}
+      {changed && <mark>{changed}</mark>}
+      {after}
+    </>
+  );
+}
+
+const marks = (key: MergeKey) =>
+  key === "title" || key === "description" || key === "rule";
+
+const sides: readonly { choice: Choice; name: string }[] = [
+  { choice: "mine", name: "Your change" },
+  { choice: "latest", name: "Latest accepted" },
+];
+
+function Cards({
+  row,
+  choice,
+  locked,
+  onChoose,
+  profiler,
+}: {
+  row: ConflictRow;
+  choice: Choice | undefined;
+  locked: boolean;
+  onChoose: (choice: Choice) => void;
+  profiler?: ShellProfiler | undefined;
+}) {
+  const group = useId();
+  return (
+    <fieldset className="resolution-field" data-field={row.key}>
+      <legend id={`${group}-legend`}>{row.label}</legend>
+      <p className="resolution-before">
+        Was <span>{row.before}</span>
+      </p>
+      <RadioGroup
+        className="resolution-options"
+        aria-labelledby={`${group}-legend`}
+        value={choice ?? ""}
+        disabled={locked}
+        onValueChange={(value) => {
+          if (value === "mine" || value === "latest") onChoose(value);
+        }}
+      >
+        {sides.map(({ choice: side, name }) => {
+          const value = side === "mine" ? row.mine : row.latest;
+          const other = side === "mine" ? row.latest : row.mine;
+          const words = marks(row.key) ? (
+            <Marked value={value} other={other} />
+          ) : (
+            value
+          );
+          return (
+            <Radio
+              key={side}
+              className="resolution-option"
+              data-choice={side}
+              value={side}
+              aria-label={name}
+              aria-describedby={`${group}-${side}`}
+            >
+              <span className="resolution-source">
+                <Icon name={side === "mine" ? "user" : "users"} />
+                <small>{name}</small>
+                <span className="resolution-check" aria-hidden="true">
+                  <Icon name="check" />
+                </span>
+              </span>
+              <span className="resolution-value" id={`${group}-${side}`}>
+                {row.key === "description" ? (
+                  <HiddenValue
+                    label={`${name} description`}
+                    value={value}
+                    showLabel={false}
+                    profiler={profiler}
+                    render={() => words}
+                  />
+                ) : (
+                  words
+                )}
+              </span>
+            </Radio>
+          );
+        })}
+      </RadioGroup>
+    </fieldset>
+  );
+}
+
+// The Conflict resolution view (candidate 16's conflict-view.tsx, on ui-sdk): the fork from the
+// Version the person started on, then what changed, a choice for every overlap, and the result.
+// A refused action with no draft to merge (a transition, Skip, Move, Copy) has no choices and only
+// retries at the latest Version. The host owns the data, the writes and where the view sits.
+export function ConflictView({
+  mode,
+  host,
+  compact,
+  baseVersion,
+  latestVersion,
+  rows,
+  result,
+  choices,
+  onChoose,
+  pending,
+  readOnly,
+  error,
+  headingRef,
+  onBack,
+  onSave,
+  backLabel = "Back to the Task",
+  profiler,
+}: {
+  mode: "edit" | "retry";
+  host: "pane" | "dialog";
+  compact: boolean;
+  baseVersion: number;
+  latestVersion: number;
+  rows: readonly ConflictRow[];
+  result: readonly ResultRow[];
+  choices: Choices;
+  onChoose: (choices: Choices) => void;
+  pending: boolean;
+  readOnly: boolean;
+  error?: string | undefined;
+  headingRef: Ref<HTMLHeadingElement>;
+  onBack: (event: Event) => void;
+  onSave: (event: Event) => void;
+  backLabel?: string;
+  profiler?: ShellProfiler | undefined;
+}) {
+  const title = useId();
+  const choosing = mode === "retry" ? [] : overlapping(rows);
+  const chosen = choosing.filter((key) => choices[key] !== undefined).length;
+  const ready = allChosen(choosing, choices);
+  const locked = readOnly || pending;
+  const retry = mode === "retry";
+  let step = 0;
+  const next = (): ReactNode => <span className="step-number">{++step}</span>;
+  const Root = host === "pane" ? "main" : "div";
+  return (
+    <Root
+      className="conflict-view"
+      data-layout={compact ? "compact" : "wide"}
+      data-host={host}
+      aria-labelledby={title}
+    >
+      <div className="conflict-scroll">
+        <header className="conflict-head">
+          <Button
+            className="shell-control conflict-back"
+            onClick={(event) => onBack(event.nativeEvent)}
+          >
+            <Icon name="back" />
+            {backLabel}
+          </Button>
+          <p className="conflict-eyebrow">
+            <Icon name="alert" />
+            Conflict
+          </p>
+          <h1 id={title} ref={headingRef} tabIndex={-1}>
+            Resolve task conflict
+          </h1>
+          <p className="conflict-lede">
+            {retry
+              ? "The server rejected this action with conflict. Review the latest accepted Version and retry."
+              : "Another client changed this task while you were editing."}
+          </p>
+          <ol className="conflict-fork" aria-label="What happened">
+            <li data-node="base">
+              <span>Version {baseVersion}</span>
+              <small>You started here</small>
+            </li>
+            <li data-node="theirs">
+              <Icon name="users" />
+              <span>Version {latestVersion}</span>
+              <small>Saved elsewhere</small>
+            </li>
+            {!retry && (
+              <li data-node="mine">
+                <Icon name="user" />
+                <span>Your edits</span>
+                <small>Not saved yet</small>
+              </li>
+            )}
+          </ol>
+        </header>
+
+        {!retry && (
+          <section
+            className="conflict-step"
+            aria-labelledby={`${title}-changes`}
+          >
+            <h2 id={`${title}-changes`}>
+              {next()}
+              What changed
+            </h2>
+            {rows.length === 0 ? (
+              <p>No overlapping changes. Your changes can merge.</p>
+            ) : (
+              <ul className="conflict-changes">
+                {rows.map((row) => (
+                  <li key={row.key} data-status={row.status}>
+                    <span className="change-field">{row.label}</span>
+                    <span className="change-badge">
+                      {statusText[row.status]}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        )}
+
+        {choosing.length > 0 && (
+          <section
+            className="conflict-step"
+            aria-labelledby={`${title}-choose`}
+          >
+            <h2 id={`${title}-choose`}>
+              {next()}
+              {chooseHeading(choosing)}
+              <span className="conflict-progress">
+                {progressText(chosen, choosing.length)}
+              </span>
+            </h2>
+            <div className="conflict-bulk">
+              <Button
+                type="button"
+                disabled={locked}
+                onClick={() => onChoose(chooseAll(choosing, "mine"))}
+              >
+                Keep all mine
+              </Button>
+              <Button
+                type="button"
+                disabled={locked}
+                onClick={() => onChoose(chooseAll(choosing, "latest"))}
+              >
+                Keep all theirs
+              </Button>
+            </div>
+            {choosing.map((key) => {
+              const row = rows.find((entry) => entry.key === key);
+              return row ? (
+                <Cards
+                  key={key}
+                  row={row}
+                  choice={choices[key]}
+                  locked={locked}
+                  onChoose={(choice) => onChoose({ ...choices, [key]: choice })}
+                  profiler={profiler}
+                />
+              ) : null;
+            })}
+          </section>
+        )}
+
+        <section className="conflict-step" aria-labelledby={`${title}-result`}>
+          <h2 id={`${title}-result`}>
+            {next()}
+            The result
+          </h2>
+          <div className="conflict-result" data-ready={ready}>
+            <p className="conflict-result-head">
+              Version {latestVersion} <Icon name="forward" /> Version{" "}
+              {latestVersion + 1}
+            </p>
+            {result.length > 0 && (
+              <dl>
+                {result.map((row) => (
+                  <div key={row.key} data-status={row.status}>
+                    <dt>{row.label}</dt>
+                    <dd>{row.text ?? "Waiting for your choice"}</dd>
+                    <span className="result-source">
+                      {sourceText[row.source]}
+                    </span>
+                  </div>
+                ))}
+              </dl>
+            )}
+            <p className="quiet">
+              The next save uses the latest Version. History keeps the rejected
+              attempt.
+            </p>
+          </div>
+        </section>
+      </div>
+
+      <footer className="conflict-foot">
+        {error ? (
+          <p role="alert">{error}</p>
+        ) : (
+          <span className="conflict-foot-state">
+            {pending
+              ? "Saving…"
+              : readOnly
+                ? "Offline (read only)"
+                : footerText(choosing.length - chosen)}
+          </span>
+        )}
+        <Button
+          type="button"
+          onClick={(event) => onBack(event.nativeEvent)}
+          disabled={pending}
+        >
+          Not now
+        </Button>
+        <Button
+          type="button"
+          data-variant="solid"
+          disabled={locked || !ready}
+          onClick={(event) => onSave(event.nativeEvent)}
+        >
+          <Icon name="check" />
+          {retry ? "Retry action" : "Save resolution"}
+        </Button>
+      </footer>
+    </Root>
+  );
+}
