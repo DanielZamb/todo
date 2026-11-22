@@ -167,3 +167,15 @@ it("says the conflict once: the editor's note is not shown while the Series dial
   expect(conflictPanelShown(undefined, false)).toBe(false);
   expect(conflictPanelShown(undefined, true)).toBe(false);
 });
+
+it("opens the Series dialog on a parked rule that has no field to send, and writes or reviews otherwise", () => {
+  // Only a rule is parked: Save cannot send it, so it opens the dialog on it.
+  expect(savePlan({ ...open, ruleOnly: true })).toBe("series");
+  // Fields are dirty as well (or alone): the edit goes out, at the draft's base.
+  expect(savePlan({ ...open, ruleOnly: false })).toBe("edit");
+  // A standing conflict is reviewed first, whatever is parked.
+  expect(savePlan({ ...open, ruleOnly: true, conflict: true })).toBe("review");
+  // Nothing parked, nothing to do; and a locked editor does nothing.
+  expect(savePlan({ ...open, dirty: false, ruleOnly: false })).toBe("none");
+  expect(savePlan({ ...open, ruleOnly: true, canWrite: false })).toBe("none");
+});

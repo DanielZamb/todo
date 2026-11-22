@@ -47,6 +47,7 @@ import type { ShellProfiler } from "../shell/interaction.ts";
 import type { SeriesRecurrence } from "./commands.ts";
 import type { MergeValues, TextContext } from "./conflict-merge.ts";
 import { ConflictResolution } from "./conflict-resolution.tsx";
+import type { Resolution } from "./conflict-view-model.ts";
 import { useTaskReceipt } from "./receipt.ts";
 import { press, SeriesConflictNotice } from "./series-conflict.tsx";
 import {
@@ -54,7 +55,7 @@ import {
   initialSeriesDraft,
   isCustomRule,
   resolutionHold,
-  ruleWords,
+  type SeriesDraft,
   type SeriesStart,
   seriesControls,
   seriesRecurrence,
@@ -64,6 +65,7 @@ import {
 import type { SeriesConflict } from "./series-recurrence.tsx";
 import { RhythmPanel } from "./series-rhythm-view.tsx";
 import { seriesInteraction } from "./task-editor-interactions.ts";
+import type { ParkedRule } from "./task-editor-state.ts";
 import { timeLabel } from "./task-time.ts";
 import { taskInteraction } from "./task-write.ts";
 import "./series-dialog.css";
@@ -96,6 +98,10 @@ export type SeriesDialogProps = {
   // The Conflict resolution view stands in place of the controls.
   resolving: boolean;
   onResolving: (resolving: boolean) => void;
+  // A draft parked with the Task and the rule it started from: the dialog opens on them, not on the stored rule.
+  parked?: ParkedRule | undefined;
+  // The draft as it stands, so the wrapper can park it if the dialog closes on a conflict.
+  onDraft?: (draft: SeriesDraft) => void;
   profiler?: ShellProfiler;
   onCreate: (recurrence: SeriesRecurrence, event: Event) => void;
   onSave: (recurrence: SeriesRecurrence, event: Event) => void;
@@ -105,6 +111,7 @@ export type SeriesDialogProps = {
     recurrence: SeriesRecurrence,
     merged: MergeValues,
     event: Event,
+    resolution: Resolution,
   ) => void;
   finalFocus: () => HTMLElement | null;
 };
@@ -347,7 +354,9 @@ export function SeriesFooter({
       {controls.skip !== "hidden" && (
         <Button
           type="button"
-          aria-disabled={controls.skip === "disabled" ? true : undefined}
+          aria-disabled={
+            controls.skip === "disabled" || controls.held ? true : undefined
+          }
           aria-describedby={conflict ? "series-conflict-reason" : undefined}
           onClick={press(
             controls.skip === "enabled",
@@ -360,7 +369,7 @@ export function SeriesFooter({
       <Button
         type="button"
         data-variant="solid"
-        aria-disabled={controls.save ? undefined : true}
+        aria-disabled={controls.save && !controls.held ? undefined : true}
         aria-describedby={conflict ? "series-conflict-reason" : undefined}
         onClick={press(controls.save, (event) => {
           if (!recurrence) return;
@@ -390,6 +399,8 @@ export function SeriesDialogBody({
   names,
   resolving,
   onResolving,
+  parked,
+  onDraft,
   profiler,
   onCreate,
   onSave,
@@ -397,9 +408,14 @@ export function SeriesDialogBody({
   onResolve,
   finalFocus,
 }: SeriesDialogProps): ReactNode {
-  const [draft, dispatch] = useReducer(seriesReducer, undefined, () =>
-    initialSeriesDraft(stored, start),
+  const [draft, dispatch] = useReducer(
+    seriesReducer,
+    undefined,
+    () => parked?.draft ?? initialSeriesDraft(stored, start),
   );
+  useEffect(() => {
+    onDraft?.(draft);
+  }, [draft, onDraft]);
   const { surface, receipt } = useTaskReceipt<HTMLDivElement>();
   // Each rule edit is one Interaction, ended when the draft has rendered.
   const onEdit = (kind: SeriesDialogEdit, event: Event | undefined) => {
@@ -417,6 +433,7 @@ export function SeriesDialogBody({
     custom,
     valid: recurrence !== null,
     locked,
+    conflict: conflict !== undefined,
   });
   const rhythm = rhythmOf(
     recurrence as unknown as Parameters<typeof rhythmOf>[0],
@@ -425,7 +442,7 @@ export function SeriesDialogBody({
   );
   const rule = custom ? (stored?.recurrence.rrule ?? "") : ruleText(draft.rule);
   // The rule the dialog opened on is the one the draft started from; the stored rule is the latest.
-  const [openedOn] = useState(stored?.recurrence);
+  const [openedOn] = useState(parked ? parked.openedOn : stored?.recurrence);
   const showing = conflict !== undefined && resolving;
   // Review opens from Review conflict and from a Save or Skip that a standing conflict turned
   // into a review. Back returns focus to the control that opened it.
@@ -494,7 +511,7 @@ export function SeriesDialogBody({
             context={{
               ...names,
               time: (value) => timeLabel(value),
-              rule: (value) => ruleWords(value.rrule),
+              rule: (value) => value.rrule,
             }}
             pending={busy}
             readOnly={locked && !busy}
@@ -503,8 +520,13 @@ export function SeriesDialogBody({
             headingRef={heading}
             backLabel="Back to the Series"
             onBack={() => onResolving(false)}
-            onSave={(merged, event) =>
-              onResolve(merged.rule ?? stored.recurrence, merged, event)
+            onSave={(merged, event, resolution) =>
+              onResolve(
+                merged.rule ?? stored.recurrence,
+                merged,
+                event,
+                resolution,
+              )
             }
             profiler={profiler}
           />

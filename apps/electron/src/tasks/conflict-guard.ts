@@ -16,10 +16,11 @@ import type { WriteState } from "./task-write.ts";
 export const conflictNotice = (latest: { readonly version: number }) =>
   `Version ${latest.version} was accepted since you opened this Task. Your changes are kept and not sent. Review the conflict to choose what to keep.`;
 
-export type SavePlan = "none" | "edit" | "transition" | "review";
+export type SavePlan = "none" | "edit" | "transition" | "review" | "series";
 
 // What Save does. While a conflict stands nothing is sent: Save opens the view, for a draft and
-// for a transition that was refused alike.
+// for a transition that was refused alike. A draft that is only a parked Series rule (`ruleOnly`) has no field to send:
+// Save opens the Series dialog on it, where Save Series sends it at its base Version.
 export function savePlan({
   canWrite,
   busy,
@@ -27,6 +28,7 @@ export function savePlan({
   dirty,
   conflict,
   attemptedTransition,
+  ruleOnly = false,
 }: {
   canWrite: boolean;
   busy: boolean;
@@ -34,10 +36,12 @@ export function savePlan({
   dirty: boolean;
   conflict: boolean;
   attemptedTransition: boolean;
+  ruleOnly?: boolean;
 }): SavePlan {
   if (!canWrite || busy || unknown) return "none";
   if (conflict) return dirty || attemptedTransition ? "review" : "none";
-  return dirty ? "edit" : "none";
+  if (!dirty) return "none";
+  return ruleOnly ? "series" : "edit";
 }
 
 // Whether Save has anything to do.

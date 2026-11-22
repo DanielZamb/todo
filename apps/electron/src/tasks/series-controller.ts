@@ -9,10 +9,11 @@ import {
   type TaskDraft,
 } from "./commands.ts";
 import type { TextContext } from "./conflict-merge.ts";
+import type { Resolution } from "./conflict-view-model.ts";
 import { seriesStartFor } from "./series-dialog-state.ts";
 import type { SeriesConflict, SeriesController } from "./series-recurrence.tsx";
 import { seriesInteraction } from "./task-editor-interactions.ts";
-import type { EditorDraft } from "./task-editor-state.ts";
+import type { EditorDraft, ParkedRule } from "./task-editor-state.ts";
 import type { Settled } from "./task-write.ts";
 
 type Submit = (
@@ -37,12 +38,12 @@ export const dialogVersion = (
 // presses, so a dialog that opens again carries the new one).
 export const atOpened = (
   controller: Pick<SeriesController, "save" | "skip">,
-  opened: { readonly current: Task["version"] },
+  opened: { readonly current: Pick<Task, "version"> },
 ) => ({
   save: (recurrence: SeriesRecurrence, event: Event, done: () => void) =>
-    controller.save(recurrence, event, done, opened.current),
+    controller.save(recurrence, event, done, opened.current.version),
   skip: (event: Event, done: () => void) =>
-    controller.skip(event, done, opened.current),
+    controller.skip(event, done, opened.current.version),
 });
 
 // The Series dialog writes through the editor's own write, so a refusal, an
@@ -62,6 +63,9 @@ export function seriesController({
   submit,
   saved,
   dialog,
+  park,
+  request,
+  resolved,
   openCreated,
 }: {
   task: Task;
@@ -82,10 +86,20 @@ export function seriesController({
   openCreated: (created: Task["id"]) => void;
   // Told when the dialog opens and closes (series-recurrence.tsx).
   dialog?: (open: boolean) => void;
+  // Park the dialog's rule draft with the Task (or take it away), on the Task the dialog opened on.
+  park: (rule: ParkedRule | undefined, base: Task) => void;
+  // Counts the editor's requests to open the dialog on its parked draft (Save and Review conflict).
+  request: number;
+  // What a settled resolution kept, said in the Task details.
+  resolved: (resolution: Resolution) => void;
 }): SeriesController {
   const base = draft?.base ?? task;
   return {
-    version: task.version,
+    // What the dialog opens on: the field draft's base when one is parked, else the Task as it is.
+    opened: base,
+    parked: draft?.rule,
+    park,
+    request,
     conflict,
     compact,
     names,
@@ -132,7 +146,7 @@ export function seriesController({
         done,
       ),
     // The merged values against the latest accepted Version, so only what differs from it is sent.
-    resolve: (recurrence, merged, event, done) => {
+    resolve: (recurrence, merged, event, done, resolution) => {
       if (!conflict) return;
       const { latest } = conflict;
       if (conflict.action === "skip")
@@ -141,7 +155,10 @@ export function seriesController({
           task.id,
           seriesInteraction.skip,
           event,
-          done,
+          () => {
+            if (resolution) resolved(resolution);
+            done();
+          },
         );
       else
         submit(
@@ -151,6 +168,7 @@ export function seriesController({
           event,
           () => {
             saved();
+            if (resolution) resolved(resolution);
             done();
           },
         );

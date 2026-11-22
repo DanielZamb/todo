@@ -104,6 +104,7 @@ it("uses amber only for what a standing conflict says: the eyebrow, the badge of
     '.conflict-changes li[data-status="conflict"]',
     '.conflict-changes li[data-status="conflict"] .change-badge',
     ".resolution-value mark",
+    ".rule-card .preset-glyph i[data-diff]",
     '.conflict-result div[data-status="conflict"] .result-source',
   ];
   const rules = [...view.matchAll(/([^{}]+)\{([^{}]*)\}/g)];
@@ -179,5 +180,36 @@ it("draws Keep all mine, Keep all theirs and Not now as plain text buttons and S
 it("leaves a gap under the resolved notice, so the Task's title is not pushed against it", () => {
   expect(body(editor, ".task-resolved")).toContain(
     "margin: var(--near) var(--group) var(--group)",
+  );
+});
+
+it("draws an unavailable Series footer button at 0.6, so a held Save Series reads as the round-3 grey", () => {
+  const rule = [...dialog.matchAll(/([^{}]+)\{([^{}]*)\}/g)].find(
+    ([, list = ""]) =>
+      normal(list).includes(
+        '.series-footer [data-slot="button"]:is(:disabled, [aria-disabled="true"])',
+      ),
+  );
+  expect(rule?.[2]).toContain("opacity: 0.6");
+});
+
+it("keeps the footer's words from wrapping into its buttons, Compact Dark included", () => {
+  expect(body(view, ".conflict-foot > :first-child")).toContain(
+    "min-inline-size: 0",
+  );
+  expect(body(view, '.conflict-foot [data-slot="button"]')).toContain(
+    "flex: none",
+  );
+  expect(body(view, '.conflict-foot [data-slot="button"]')).toContain(
+    "white-space: nowrap",
+  );
+});
+
+it("keeps the returning note clear of the panel's top edge when it scrolls itself into view", () => {
+  expect(body(editor, ".task-conflict")).toContain(
+    "scroll-margin-block-start: calc(var(--group) + var(--near))",
+  );
+  expect(body(editor, ".task-editor-body")).toContain(
+    "scroll-padding-block: var(--near)",
   );
 });

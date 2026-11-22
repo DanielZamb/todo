@@ -45,7 +45,7 @@ import { type MergeValues, valuesOf } from "./conflict-merge.ts";
 import { ConflictResolution } from "./conflict-resolution.tsx";
 import { type Resolution, resolvedShown } from "./conflict-view-model.ts";
 import { seriesController } from "./series-controller.ts";
-import { seriesAlert } from "./series-dialog-state.ts";
+import { seriesAction, seriesAlert } from "./series-dialog-state.ts";
 import { ResolvedNotice, TaskConflict } from "./task-conflict.tsx";
 import { TaskDetails } from "./task-details.tsx";
 import { CompactNav, CompactOverview } from "./task-editor-compact.tsx";
@@ -67,6 +67,7 @@ import {
   editorReducer,
   editorView,
   escapeAction,
+  fieldsDirty,
   focusWithin,
   footerState,
   initialEditorState,
@@ -160,6 +161,8 @@ export function TaskEditor({
   const [menuOpen, setMenuOpen] = useState(false);
   const [seriesWriting, setSeriesWriting] = useState(false);
   const [seriesOpen, setSeriesOpen] = useState(false);
+  // Counts the requests to open the Series dialog on its parked draft: the editor's Save, and Review conflict.
+  const [seriesRequest, setSeriesRequest] = useState(0);
   const copyId = useCopyTaskId({
     id: task.id,
     copyText: bridge.copyText,
@@ -234,6 +237,10 @@ export function TaskEditor({
   const draft = state.draft;
   const values = draft?.values ?? task;
   const dirty = editorDirty(draft);
+  const ruleOnly = Boolean(draft?.rule) && !fieldsDirty(draft);
+  const dialogOwnsConflict =
+    seriesWriting &&
+    (Boolean(draft?.rule) || seriesAction(seriesAttempt) === "skip");
   const actions: readonly Transition[] =
     task.status === "done" || task.status === "cancelled"
       ? ["reopen"]
@@ -259,11 +266,18 @@ export function TaskEditor({
     dirty,
     conflict: Boolean(conflict),
     attemptedTransition: Boolean(attemptedTransition),
+    ruleOnly,
   });
   // A draft is never resent against a Task that moved on (conflict-guard.ts): while a conflict
   // stands Save opens the Conflict resolution view.
   // The view's own state: it opens from Review conflict and from Save, and closes on Back, on Escape and
   // when the conflict is gone (the resolution settled, or the Task was reloaded).
+  // The conflict is the dialog's when a Series write brought it and either a rule draft is parked (the rule is a key only the
+  // dialog's view has) or it was a Skip (a retry): Review conflict reopens the dialog, in the view. Otherwise the pane's opens.
+  function reviewConflict(from: HTMLElement | null) {
+    if (dialogOwnsConflict) setSeriesRequest((count) => count + 1);
+    else openView(from);
+  }
   function openView(from: HTMLElement | null) {
     opener.current = from;
     setViewOpen(true);
@@ -358,18 +372,27 @@ export function TaskEditor({
       dirty,
       conflict: Boolean(conflict),
       attemptedTransition: Boolean(attemptedTransition),
+      ruleOnly,
     });
     if (plan === "none") return;
-    setSeriesWriting(false);
+    if (plan === "series") {
+      // A parked rule has no field to send: the dialog opens on it, and Save Series sends it at its base Version.
+      setSeriesRequest((count) => count + 1);
+      return;
+    }
     if (plan === "review") {
-      openView(document.activeElement as HTMLElement | null);
-    } else if (plan === "edit" && draft) {
+      if (!dialogOwnsConflict) setSeriesWriting(false);
+      reviewConflict(document.activeElement as HTMLElement | null);
+      return;
+    }
+    setSeriesWriting(false);
+    if (plan === "edit" && draft) {
       write.submit(
         editTask(draft.base, draft.values, draft.base.version),
         task.id,
         { inventory_id: "I12", subtype: "save" },
         event,
-        () => dispatch({ type: "saved" }),
+        () => dispatch({ type: "savedFields" }),
       );
     }
   }
@@ -388,7 +411,7 @@ export function TaskEditor({
       event,
       () => {
         if (attemptedTransition) setAttemptedTransition(undefined);
-        else dispatch({ type: "saved" });
+        else dispatch({ type: "savedFields" });
         setResolved(resolution);
         closeView();
       },
@@ -420,7 +443,7 @@ export function TaskEditor({
       <TaskConflict
         latest={conflict}
         reviewRef={reviewButton}
-        onReview={() => openView(reviewButton.current)}
+        onReview={() => reviewConflict(reviewButton.current)}
       />
     ) : null;
   const draftTask = { ...(draft?.base ?? task), ...values };
@@ -588,13 +611,16 @@ export function TaskEditor({
                       base: draft?.base ?? task,
                       values,
                       newer,
-                      action: seriesAttempt === "skip" ? "skip" : "save",
+                      action: seriesAction(seriesAttempt),
                     }
                   : undefined,
                 compact,
                 names: { projects: catalog.projects, tags: catalog.tags },
                 today: new Date().toLocaleDateString("en-CA"),
                 dialog: setSeriesOpen,
+                park: (rule, base) => dispatch({ type: "park", rule, base }),
+                request: seriesRequest,
+                resolved: setResolved,
                 locked,
                 busy,
                 alert: seriesWriting ? seriesAlert(write.state) : undefined,

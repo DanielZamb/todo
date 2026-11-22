@@ -23,6 +23,8 @@ import {
   sourceText,
   statusText,
 } from "./conflict-view-model.ts";
+import { RuleCard } from "./rule-card.tsx";
+import { ruleWords } from "./series-dialog-state.ts";
 import "./conflict-view.css";
 
 // The words of one side with the part that differs from the other marked, on both sides alike.
@@ -41,8 +43,11 @@ function Marked({ value, other }: { value: string; other: string }) {
 // everywhere else, in the cards, in "Was" and in the result alike.
 const hidden = "Hidden";
 
-const marks = (key: MergeKey) =>
-  key === "title" || key === "description" || key === "rule";
+const marks = (key: MergeKey) => key === "title" || key === "description";
+
+// A rule is kept as its RFC 5545 text and worded for the lines that say it (Was, the result); a card draws it.
+const ruleLabel = (text: string) =>
+  text === "No rule" ? text : ruleWords(text);
 
 const sides: readonly { choice: Choice; name: string }[] = [
   { choice: "mine", name: "Your change" },
@@ -79,7 +84,14 @@ function Cards({
         </div>
       )}
       <p className="resolution-before">
-        Was <span>{masked ? hidden : row.before}</span>
+        Was{" "}
+        <span>
+          {masked
+            ? hidden
+            : row.key === "rule"
+              ? ruleLabel(row.before)
+              : row.before}
+        </span>
       </p>
       <RadioGroup
         className="resolution-options"
@@ -95,6 +107,8 @@ function Cards({
           const other = side === "mine" ? row.latest : row.mine;
           const words = masked ? (
             hidden
+          ) : row.key === "rule" ? (
+            <RuleCard value={value} other={other} />
           ) : marks(row.key) ? (
             <Marked value={value} other={other} />
           ) : (
@@ -344,6 +358,8 @@ export function ConflictView({
                             onToggle={reveal.toggle}
                           />
                         </>
+                      ) : row.key === "rule" ? (
+                        ruleLabel(row.text)
                       ) : (
                         row.text
                       )}

@@ -1,4 +1,5 @@
 import { expect, it } from "@effect/vitest";
+import { ruleDraft } from "@todo/client-core";
 import type { SeriesRule } from "@todo/contract";
 import { Dialog } from "@ui-sdk/react/dialog";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -409,6 +410,34 @@ it("keeps one scroll region for the whole body and the footer pinned under it: t
   ).not.toContain("Review conflict");
 });
 
+it("dims Save Series and Skip Occurrence while a conflict stands, and not otherwise", () => {
+  const footer = (conflict?: ReturnType<typeof standing>) =>
+    renderToStaticMarkup(
+      <SeriesFooter
+        controls={seriesControls({
+          stored: true,
+          custom: false,
+          valid: true,
+          locked: false,
+          conflict: conflict !== undefined,
+        })}
+        recurrence={{} as never}
+        stored
+        conflict={conflict}
+        onCreate={() => {}}
+        onSave={() => {}}
+        onSkip={() => {}}
+        onReview={() => {}}
+      />,
+    );
+  const held = footer(standing());
+  expect(button(held, "Save Series")).toContain('aria-disabled="true"');
+  expect(button(held, "Skip Occurrence")).toContain('aria-disabled="true"');
+  const free = footer();
+  expect(button(free, "Save Series")).not.toContain("aria-disabled");
+  expect(button(free, "Skip Occurrence")).not.toContain("aria-disabled");
+});
+
 it("a standing conflict leaves Save Series and Skip Occurrence pressable: a press reviews and sends nothing", () => {
   const controls = seriesControls({
     stored: true,
@@ -581,4 +610,82 @@ it("keeps the latest rule the refusal found while a newer Version has only arriv
   expect(frozenRule(a, b, true)).toBe(a);
   expect(frozenRule(a, b, false)).toBe(b);
   expect(frozenRule(undefined, b, true)).toBeUndefined();
+});
+
+// The reviewer's example: the dialog opened on Version 1 (Mon Wed Fri Sun), added Tue; another client made Version 2 (Mon Wed Sun).
+const firstVersion = fixtureTask({ version: 1 as never });
+const secondVersion = fixtureTask({
+  version: 2 as never,
+  title: "Review the release metrics",
+});
+const fridayLost = "FREQ=WEEKLY;BYDAY=MO,WE,SU";
+const startedFrom = "FREQ=WEEKLY;BYDAY=MO,WE,FR,SU";
+const tuesdayAdded = "FREQ=WEEKLY;BYDAY=MO,TU,WE,FR,SU";
+const parkedRule = {
+  draft: {
+    rule: ruleDraft(tuesdayAdded),
+    start: stored(startedFrom).recurrence.dtstart,
+  },
+  openedOn: stored(startedFrom).recurrence,
+} as never;
+const ruleConflict = {
+  latest: secondVersion,
+  base: firstVersion,
+  values: draftValues(firstVersion),
+  newer: false,
+  action: "save" as const,
+};
+
+it("opens on the draft that was parked with the Task, not on the stored rule", () => {
+  const html = render({
+    stored: stored(fridayLost),
+    parked: parkedRule,
+  });
+  expect(html).toContain("<code>FREQ=WEEKLY;BYDAY=MO,TU,WE,FR,SU</code>");
+  expect(html).not.toContain("<code>FREQ=WEEKLY;BYDAY=MO,WE,SU</code>");
+  // Without one it opens on the stored rule, as it always did.
+  expect(render({ stored: stored(fridayLost) })).toContain(
+    "<code>FREQ=WEEKLY;BYDAY=MO,WE,SU</code>",
+  );
+});
+
+it("says the Rule step as the rule to keep, with the base card on the Version the dialog opened on and each side's own days marked", () => {
+  const html = render({
+    stored: stored(fridayLost),
+    parked: parkedRule,
+    conflict: ruleConflict,
+    resolving: true,
+  });
+  // S2: the fork reads Version 1 (opened) then Version 2 (latest), never Version 2 twice.
+  expect(text(html)).toContain(
+    "Version 1 You started here Version 2 Saved elsewhere Your edits Not saved yet",
+  );
+  // S3: the step is the rule, drawn as the glyph, the days and the RRULE.
+  expect(text(html)).toContain("Choose the rule to keep");
+  const [, afterMine = ""] = html.split('data-choice="mine"');
+  const [mineCard = "", latestCard = ""] = afterMine.split(
+    'data-choice="latest"',
+  );
+  const marks = (card: string) =>
+    [...card.matchAll(/<mark>([^<]*)<\/mark>/g)].map(([, mark]) => mark);
+  expect(marks(mineCard)).toEqual(["Tue", "Fri", "TU", "FR"]);
+  expect(marks(latestCard)).toEqual([]);
+  // The whole rule is never one mark.
+  expect(html).not.toMatch(/<mark>[^<]*FREQ=WEEKLY/);
+  expect(mineCard).toContain('class="preset-glyph" data-preset="weekly"');
+});
+
+it("says the count, then Ready to save, in the footer, and puts no stale-Version text in it", () => {
+  const html = render({
+    stored: stored(fridayLost),
+    parked: parkedRule,
+    conflict: ruleConflict,
+    resolving: true,
+    // What the editor's write state would have said before: the refusal's red text.
+    alert: undefined,
+  });
+  const footer = html.slice(html.indexOf('<footer class="conflict-foot"'));
+  expect(footer).toContain("1 choice left");
+  expect(footer).not.toContain('role="alert"');
+  expect(footer).not.toContain("Version is stale");
 });

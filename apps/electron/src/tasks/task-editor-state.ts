@@ -1,6 +1,17 @@
-import type { Task, TaskDraft } from "./commands.ts";
+import type { SeriesRecurrence, Task, TaskDraft } from "./commands.ts";
+import type { SeriesDraft } from "./series-dialog-state.ts";
 
-export type EditorDraft = { base: Task; values: TaskDraft };
+// The Series dialog's draft, parked with the Task: the rule draft and the rule it started from (the Version it was
+// based on is the EditorDraft's own `base`, so a parked rule and parked fields always share one).
+export type ParkedRule = {
+  draft: SeriesDraft;
+  openedOn: SeriesRecurrence | undefined;
+};
+export type EditorDraft = {
+  base: Task;
+  values: TaskDraft;
+  rule?: ParkedRule;
+};
 
 export const compactFieldKeys = [
   "title",
@@ -38,7 +49,13 @@ export type EditorAction =
   | { type: "next"; field: CompactField }
   | { type: "back" }
   | { type: "focusReturned" }
-  | { type: "saved" };
+  // The Series dialog closed on a draft the conflict kept (or reopened from one and changed it): park its rule with the
+  // Task, on the draft's own base, or take it away. `base` is the Task the dialog opened on.
+  | { type: "park"; base: Task; rule: ParkedRule | undefined }
+  // Everything the draft held was written (a Save Series, or a resolution in the Series dialog).
+  | { type: "saved" }
+  // The fields were written; a parked rule was not, and stays.
+  | { type: "savedFields" };
 
 export type EditorView =
   | { kind: "wide" }
@@ -62,10 +79,17 @@ export function draftValues(task: Task): TaskDraft {
   };
 }
 
-export function editorDirty(draft: EditorDraft | undefined): boolean {
+export function fieldsDirty(draft: EditorDraft | undefined): boolean {
   return (
     draft !== undefined &&
     draftKeys.some((key) => draft.values[key] !== draft.base[key])
+  );
+}
+
+// A parked rule is an unsent change like an edited field: the footer says Unsaved changes, never Saved.
+export function editorDirty(draft: EditorDraft | undefined): boolean {
+  return (
+    draft !== undefined && (draft.rule !== undefined || fieldsDirty(draft))
   );
 }
 
@@ -111,8 +135,39 @@ export function editorReducer(
       return { ...state, field: null };
     case "focusReturned":
       return { ...state, opener: null };
+    case "park": {
+      const { draft } = state;
+      if (action.rule === undefined) {
+        // Only the rule goes; fields the person edited stay.
+        return draft && fieldsDirty(draft)
+          ? { ...state, draft: { base: draft.base, values: draft.values } }
+          : { ...state, draft: undefined };
+      }
+      const base = draft?.base ?? action.base;
+      return {
+        ...state,
+        draft: {
+          base,
+          values: draft?.values ?? draftValues(base),
+          rule: action.rule,
+        },
+      };
+    }
     case "saved":
       return { ...state, draft: undefined };
+    case "savedFields": {
+      const { draft } = state;
+      return draft?.rule
+        ? {
+            ...state,
+            draft: {
+              base: draft.base,
+              values: draftValues(draft.base),
+              rule: draft.rule,
+            },
+          }
+        : { ...state, draft: undefined };
+    }
   }
 }
 

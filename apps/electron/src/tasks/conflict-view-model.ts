@@ -85,10 +85,14 @@ export function resultRows(sides: Sides, choices: Choices): ResultRow[] {
 export const overlapping = (rows: readonly ConflictRow[]) =>
   rows.filter(({ status }) => status === "conflict").map(({ key }) => key);
 
+const singleHeadings: Partial<Record<MergeKey, string>> = {
+  title: "Choose the title to keep",
+  rule: "Choose the rule to keep",
+};
+
 export const chooseHeading = (keys: readonly MergeKey[]) =>
-  keys.length === 1 && keys[0] === "title"
-    ? "Choose the title to keep"
-    : "Choose each field to keep";
+  (keys.length === 1 ? singleHeadings[keys[0] as MergeKey] : undefined) ??
+  "Choose each field to keep";
 
 export const progressText = (chosen: number, total: number) =>
   `${chosen} of ${total} chosen`;

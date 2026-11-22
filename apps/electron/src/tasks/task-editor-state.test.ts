@@ -1,4 +1,5 @@
 import { expect, it } from "@effect/vitest";
+import { ruleDraft } from "@todo/client-core";
 import type { TaskDraft } from "./commands.ts";
 import {
   closeRequest,
@@ -250,4 +251,108 @@ it("gives Escape to the open Task actions menu before the drill or the editor", 
   ] as const;
   for (const [menuOpen, view, expected] of table)
     expect(escapeAction({ menuOpen, view })).toBe(expected);
+});
+
+// A Series rule draft the dialog parked: Tue added to Mon Wed Fri Sun.
+const parkedRule = {
+  draft: {
+    rule: ruleDraft("FREQ=WEEKLY;BYDAY=MO,TU,WE,FR,SU"),
+    start: { kind: "date", date: "2026-11-23" },
+  },
+  openedOn: {
+    dtstart: { kind: "date", date: "2026-11-23" },
+    rrule: "FREQ=WEEKLY;BYDAY=MO,WE,FR,SU",
+    exdate: [],
+  },
+} as never;
+const ruleTask = fixtureTask({ version: 1 as never });
+const park = (rule = parkedRule, base = ruleTask) =>
+  ({ type: "park", base, rule }) as EditorAction;
+const unpark = {
+  type: "park",
+  base: ruleTask,
+  rule: undefined,
+} as EditorAction;
+
+it("parks a Series rule draft with the Task as one draft: it makes the editor dirty, so the footer says Unsaved, never Saved", () => {
+  const state = run([park()]);
+  expect(state.draft?.rule).toBe(parkedRule);
+  expect(state.draft?.base).toBe(ruleTask);
+  expect(editorDirty(state.draft)).toBe(true);
+  // No field differs, and the footer still reads Unsaved changes for the rule.
+  expect(
+    footerState({
+      busy: false,
+      canWrite: true,
+      dirty: editorDirty(state.draft),
+      version: ruleTask.version,
+    }),
+  ).toEqual({ kind: "dirty", text: "Unsaved changes · ⌘S" });
+  // Without it the same draft is clean.
+  expect(editorDirty({ base: ruleTask, values: draftValues(ruleTask) })).toBe(
+    false,
+  );
+});
+
+it("parks a rule and fields together on one base, and both survive Back and the reopen", () => {
+  const older = fixtureTask({ version: 1 as never });
+  const state = run([
+    change("title", "Prepare launch notes for the pilot group", older),
+    // The dialog opened later, on a Task that has moved to Version 3: the draft keeps its own base.
+    park(parkedRule, fixtureTask({ version: 3 as never })),
+  ]);
+  expect(state.draft?.base.version).toBe(1);
+  expect(state.draft?.values.title).toBe(
+    "Prepare launch notes for the pilot group",
+  );
+  expect(state.draft?.rule).toBe(parkedRule);
+  // Back parks the one draft, whole; the reopen restores both.
+  const request = closeRequest("back", state.draft, editorDirty(state.draft));
+  expect(request).toEqual({ via: "back", draft: state.draft });
+  const parked = parkedAfterClose(new Map(), older.id, state.draft);
+  const reopened = initialEditorState(parked.get(older.id));
+  expect(reopened.draft?.base.version).toBe(1);
+  expect(reopened.draft?.values.title).toBe(
+    "Prepare launch notes for the pilot group",
+  );
+  expect(reopened.draft?.rule).toBe(parkedRule);
+});
+
+it("drops a parked rule with Discard, and with a settled Save Series, but a settled field save leaves it parked", () => {
+  const both = run([
+    change("title", "Prepare launch notes for the pilot group", ruleTask),
+    park(),
+  ]);
+  // Discard goes through dismiss, which forgets the whole parked draft.
+  expect(closeRequest("discard", both.draft, true)).toEqual({ via: "dismiss" });
+  // A Save Series wrote the fields and the rule: nothing is left.
+  expect(editorReducer(both, { type: "saved" }).draft).toBeUndefined();
+  // A field save wrote the fields only: the rule stays, on its own base, with the fields back to it.
+  const after = editorReducer(both, { type: "savedFields" });
+  expect(after.draft?.rule).toBe(parkedRule);
+  expect(after.draft?.base).toBe(ruleTask);
+  expect(after.draft?.values).toEqual(draftValues(ruleTask));
+  // With no rule parked a field save leaves nothing.
+  expect(
+    editorReducer(
+      run([change("title", "Prepare launch notes for the pilot group")]),
+      {
+        type: "savedFields",
+      },
+    ).draft,
+  ).toBeUndefined();
+});
+
+it("takes a parked rule away without taking the fields edited beside it", () => {
+  const both = run([
+    change("title", "Prepare launch notes for the pilot group", ruleTask),
+    park(),
+  ]);
+  const fieldsOnly = editorReducer(both, unpark);
+  expect(fieldsOnly.draft?.rule).toBeUndefined();
+  expect(fieldsOnly.draft?.values.title).toBe(
+    "Prepare launch notes for the pilot group",
+  );
+  // A rule alone, taken away, leaves no draft.
+  expect(run([park(), unpark]).draft).toBeUndefined();
 });

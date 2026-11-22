@@ -1,5 +1,5 @@
 import { expect, it } from "@effect/vitest";
-import type { TaskCall, TaskDraft } from "./commands.ts";
+import { editTask, type TaskCall, type TaskDraft } from "./commands.ts";
 import {
   atOpened,
   dialogVersion,
@@ -77,6 +77,9 @@ function harness(
       writes.push({ call, task: id, category, complete }),
     saved: () => log.push("saved"),
     openCreated: (id) => log.push(`open ${id}`),
+    park: () => {},
+    request: 0,
+    resolved: (resolution) => log.push(`kept ${resolution}`),
     ...overrides,
   });
   return { controller, writes, log };
@@ -316,7 +319,7 @@ it("sends the older of the dialog's Version and a field draft's base, and never 
 });
 
 it("exposes the Task's live Version for the dialog to remember when it opens", () => {
-  expect(harness().controller.version).toBe(5);
+  expect(harness().controller.opened.version).toBe(5);
 });
 
 it("skips at the Version the dialog opened on, not the live one: a Skip Occurrence is a change to that Version", () => {
@@ -349,7 +352,9 @@ it("skips at the Version the dialog opened on, not the live one: a Skip Occurren
 
 it("binds Save Series and Skip Occurrence to the Version the dialog opened on, read when the person presses", () => {
   const calls: [string, unknown][] = [];
-  const opened = { current: 3 as never };
+  const opened: { current: { version: never } } = {
+    current: { version: 3 as never },
+  };
   const bound = atOpened(
     {
       save: (_recurrence, _event, _done, openedAt) =>
@@ -361,7 +366,7 @@ it("binds Save Series and Skip Occurrence to the Version the dialog opened on, r
   bound.save(recurrence, event, () => {});
   bound.skip(event, () => {});
   // The dialog opens again at Version 7: the next press carries it.
-  opened.current = 7 as never;
+  opened.current = { version: 7 as never };
   bound.skip(event, () => {});
   bound.save(recurrence, event, () => {});
   expect(calls).toEqual([
@@ -382,4 +387,82 @@ it("passes the dialog's open and close report through to the dialog wrapper", ()
   expect(told).toEqual([true, false]);
   // Without a report (nothing behind the dialog to tell) there is none.
   expect(harness().controller.dialog).toBeUndefined();
+});
+
+it("says what a settled resolution kept, once the write settled and not before, for a Save and for a retried Skip", () => {
+  const saved = harness({ conflict: standing() });
+  saved.controller.resolve(
+    recurrence,
+    merged() as never,
+    event,
+    () => saved.log.push("done"),
+    "yours",
+  );
+  expect(saved.log).toEqual([]);
+  saved.writes[0]?.complete?.(settled());
+  expect(saved.log).toEqual(["saved", "kept yours", "done"]);
+  const skipped = harness({ conflict: standing("skip") });
+  skipped.controller.resolve(
+    recurrence,
+    merged() as never,
+    event,
+    () => skipped.log.push("done"),
+    "none",
+  );
+  expect(skipped.log).toEqual([]);
+  skipped.writes[0]?.complete?.(settled());
+  expect(skipped.log).toEqual(["kept none", "done"]);
+  // A caller that does not say (no resolution) says nothing.
+  const quiet = harness({ conflict: standing() });
+  quiet.controller.resolve(recurrence, merged() as never, event, () =>
+    quiet.log.push("done"),
+  );
+  quiet.writes[0]?.complete?.(settled());
+  expect(quiet.log).toEqual(["saved", "done"]);
+});
+
+it("opens the dialog on the field draft's base Version, so parked fields and a parked rule share one base and every write goes out at it", () => {
+  // The draft started at Version 3; the Task is at Version 5 now.
+  const base = fixtureTask({ version: 3 as never });
+  const draft: EditorDraft = {
+    base,
+    values: { ...draftValues(base), title: "Renamed" },
+  };
+  const { controller, writes } = harness({ draft, values: draft.values });
+  expect(controller.opened).toBe(base);
+  expect(controller.opened.version).toBe(3);
+  // Save Series and Skip Occurrence, bound to what the dialog opened on.
+  const bound = atOpened(controller, { current: controller.opened });
+  bound.save(recurrence, event, () => {});
+  bound.skip(event, () => {});
+  // The editor's own Save goes out at the same base.
+  const fields = route(editTask(draft.base, draft.values, draft.base.version));
+  const versions = [
+    ...writes.map(({ call }) => route(call as TaskCall)[0]?.[1]),
+    fields[0]?.[1],
+  ].map(
+    (input) =>
+      (input as { payload: { from_version: number } }).payload.from_version,
+  );
+  expect(versions).toEqual([3, 3, 3]);
+  // With no field draft the dialog opens on the Task as it is.
+  expect(harness().controller.opened).toBe(task);
+});
+
+it("passes the editor's parked rule, the way to park one and its request count through to the dialog", () => {
+  const parkedRule = { draft: {}, openedOn: undefined } as never;
+  const base = fixtureTask({ version: 3 as never });
+  const parked: string[] = [];
+  const { controller } = harness({
+    draft: { base, values: draftValues(base), rule: parkedRule },
+    park: (rule, on) =>
+      parked.push(`${rule === parkedRule ? "rule" : "none"} ${on.version}`),
+    request: 4,
+  });
+  expect(controller.parked).toBe(parkedRule);
+  expect(controller.request).toBe(4);
+  controller.park(parkedRule, base);
+  controller.park(undefined, base);
+  expect(parked).toEqual(["rule 3", "none 3"]);
+  expect(harness().controller.parked).toBeUndefined();
 });

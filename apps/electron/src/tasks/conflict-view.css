@@ -399,6 +399,32 @@
   background: color-mix(in oklch, var(--primary) 30%, transparent);
 }
 
+/* A Series rule is drawn as the dialog's own glyph, the days named, and the RFC 5545 text in mono; what this side has that
+   the other lacks is marked, in each of the three. */
+.rule-card {
+  display: grid;
+  gap: 8px;
+  min-inline-size: 0;
+}
+
+.rule-card .preset-glyph i[data-diff] {
+  background: color-mix(in oklch, var(--warning) 70%, transparent);
+}
+
+.resolution-option[aria-checked="true"] .rule-card .preset-glyph i[data-on] {
+  background: color-mix(in oklch, var(--primary) 45%, transparent);
+}
+
+.resolution-option[aria-checked="true"] .rule-card .preset-glyph i[data-diff] {
+  background: var(--primary);
+}
+
+.rule-text {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.85em;
+  overflow-wrap: anywhere;
+}
+
 .conflict-result {
   padding: 18px 20px;
   border-radius: calc(var(--radius) * 2.2);
@@ -487,7 +513,15 @@
 
 .conflict-foot > :first-child {
   margin-inline-end: auto;
+  min-inline-size: 0;
   font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+/* What the footer says may wrap on its own line; the buttons never shrink into it. */
+.conflict-foot [data-slot="button"] {
+  flex: none;
+  white-space: nowrap;
 }
 
 .conflict-foot p[role="alert"] {
