@@ -271,6 +271,32 @@ it("keeps every field the event stored, a field the other build lacks included, 
   });
 });
 
+it("refuses an event whose field is named like a column of its row, instead of letting the column overwrite it", async () => {
+  for (const column of ["seq", "profile", "outcome", "reason", "actor"])
+    await withScratch(`audit-refusals-collision-${column}`, async (root) => {
+      const { path, writer, add } = liveDatabase(root);
+      add(
+        "owner-session",
+        "m63-b",
+        {
+          kind: "ProfileDeletionRejected",
+          code: "last_profile",
+          visible_task_count: 1,
+          [column]: "from the event",
+        },
+        "rejected",
+        "last_profile",
+      );
+      try {
+        expect(() => refusals(path, ["ProfileDeletionRejected"])).toThrow(
+          `named like a column of its row: ${column}`,
+        );
+      } finally {
+        writer.close();
+      }
+    });
+});
+
 it("runs as a step, opens the file for reading only and refuses anything outside the closed set", async () => {
   await withScratch("audit-refusals-step", async (root) => {
     const { path, writer } = populated(root);

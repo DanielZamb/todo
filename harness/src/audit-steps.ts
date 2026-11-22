@@ -270,6 +270,12 @@ export function refusals(
         const { occurred_at: _time, ...fields } = parsed as typeof parsed & {
           occurred_at?: unknown;
         };
+        // A field of the event named like a column of the row would be overwritten by the column and vanish: refuse it.
+        for (const column of ["seq", "profile", "outcome", "reason", "actor"])
+          if (column in fields)
+            throw new Error(
+              `A refusal event carries a field named like a column of its row: ${column}`,
+            );
         return {
           ...fields,
           ...(bare ? {} : { seq }),
