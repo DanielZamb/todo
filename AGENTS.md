@@ -17,3 +17,5 @@ This repository is a rewrite of the Todo app (candidate 15 of the old `todo-cli`
 ## ui-sdk
 
 The Electron renderer (`apps/electron`) builds on ui-sdk primitives. Before using ui-sdk, follow the ui-sdk skill if it is installed, and read `apps/electron/node_modules/@ui-sdk/react/docs/llms.txt`. To build a new component, also search `apps/electron/node_modules/@ui-sdk/react/docs/core.md` by heading, and read `rendering.md` next to it.
+
+For Electron visual changes, compare the same fixture and appearance against the [candidate 16 audit boards and Locked designs table](design/README.md).
