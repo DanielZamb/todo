@@ -14,6 +14,13 @@ import {
   matchesBulkSetup,
 } from "./oracle-bulk.ts";
 import { matchesCatalogStamp } from "./oracle-catalog.ts";
+import {
+  m56Accepts,
+  m56Capture,
+  m56Equality,
+  m56Normalization,
+  m56Scenario,
+} from "./oracle-m56.ts";
 import { bindsSelector, matchesHttpOperation } from "./oracle-operation.ts";
 import { quickAddReceiptExit } from "./oracle-quick-add.ts";
 import {
@@ -403,6 +410,12 @@ export function registeredNormalization(
             "The Attachment batch samples this UTC clock for its receipt. Later observations expose the individual writes.",
         }
       : undefined;
+  if (scenarioId === m56Scenario) {
+    const reason = m56Normalization(step, path);
+    return reason
+      ? { valueType: "RFC 3339 UTC instant", accepts: instant, reason }
+      : undefined;
+  }
   if (scenarioId === setRecurrenceScenario) {
     if (
       path !== "/output/value/generated_at" ||
@@ -529,6 +542,14 @@ export function registeredCapture(
       return (value: unknown) => matchesAttachmentSetup(kind, value, context);
     return undefined;
   }
+  if (scenarioId === m56Scenario) {
+    const kind = m56Capture(step, path)?.kind;
+    if (kind === "uuid") return uuid;
+    if (kind === "instant") return instant;
+    return kind
+      ? (value: unknown) => m56Accepts(kind, path, value, context)
+      : undefined;
+  }
   if (scenarioId === setRecurrenceScenario) {
     if (!matchesSetRecurrenceStep(step)) return undefined;
     switch (setRecurrenceCaptureType(step.id, path)) {
@@ -647,6 +668,11 @@ export function isCaptureEquality(
     return (
       step.capture?.some((capture) => capture === from) === true &&
       attachmentCapture(step, from)?.equal?.includes(path) === true
+    );
+  if (scenarioId === m56Scenario)
+    return (
+      step.capture?.some((capture) => capture === from) === true &&
+      m56Equality(step, path, from)
     );
   if (scenarioId === setRecurrenceScenario)
     return (

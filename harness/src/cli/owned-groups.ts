@@ -7,7 +7,7 @@ import { type GroupEvidence, stopGroup } from "../process-group.ts";
 import { type ScratchCleanup, ScratchCleanupRefused } from "../scratch.ts";
 
 type Launch = ReturnType<typeof launchIdentity>;
-class IncompleteGroupOwnership extends Error {}
+export class IncompleteGroupOwnership extends Error {}
 
 export function launchIdentity(cleanup: ScratchCleanup, index: number) {
   const path = join(cleanup.root, `cli-launch-${index}`);
@@ -32,7 +32,7 @@ export function launchIdentity(cleanup: ScratchCleanup, index: number) {
   };
 }
 
-function groupsHolding(path: string): Map<number, Set<number>> {
+export function groupsHolding(path: string): Map<number, Set<number>> {
   const result = spawnSync("/usr/sbin/lsof", ["-nP", "-F0pg", path], {
     encoding: "utf8",
     timeout: 1500,
@@ -72,8 +72,8 @@ export function verifyGroup(
   return true;
 }
 
-function checkGroup(launch: Launch, pgid: number) {
-  const proven = launch.groups().get(pgid) ?? new Set<number>();
+/** The members of one process group, and the supervisor's own group, as `ps` reports them. */
+export function groupMembers(pgid: number) {
   const ps = spawnSync("/bin/ps", ["-ax", "-o", "pid=,pgid="], {
     encoding: "utf8",
     timeout: 1000,
@@ -81,7 +81,7 @@ function checkGroup(launch: Launch, pgid: number) {
   if (ps.status !== 0)
     throw new Error(`Cannot inspect group ${pgid}: ${ps.error ?? ps.stderr}`);
   let supervisorGroup: number | undefined;
-  const members = [];
+  const members: number[] = [];
   for (const row of ps.stdout.trim().split("\n")) {
     const [pid, group] = row.trim().split(/\s+/u).map(Number);
     if (pid === process.pid) supervisorGroup = group;
@@ -89,6 +89,12 @@ function checkGroup(launch: Launch, pgid: number) {
   }
   if (supervisorGroup === undefined)
     throw new Error("Cannot identify the supervisor process group");
+  return { supervisorGroup, members };
+}
+
+function checkGroup(launch: Launch, pgid: number) {
+  const proven = launch.groups().get(pgid) ?? new Set<number>();
+  const { supervisorGroup, members } = groupMembers(pgid);
   return verifyGroup(pgid, supervisorGroup, members, proven);
 }
 

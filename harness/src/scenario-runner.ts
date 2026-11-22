@@ -20,6 +20,7 @@ import {
   type ScenarioSurface,
   ScenarioValidationError,
 } from "./scenario.ts";
+import { resolveBytes } from "./scenario-bytes.ts";
 import { importOrderRule } from "./scenario-import-order.ts";
 import {
   bindPointer,
@@ -151,20 +152,10 @@ function resolveExpectation(
       observations,
       step,
     );
-  let text = "";
-  for (const part of expectation.bytes) {
-    if (typeof part === "string") {
-      text += part;
-      continue;
-    }
-    const previous = observations.get(part.step);
-    const value =
-      previous === undefined ? undefined : readPointer(previous, part.path);
-    if (value === undefined || !isJsonScalar(value))
-      return { kind: "binding", step, fromStep: part.step, path: part.path };
-    text += String(value);
-  }
-  return { kind: "resolved", value: text };
+  const bytes = resolveBytes(expectation.bytes, observations);
+  return bytes.kind === "resolved"
+    ? bytes
+    : { kind: "binding", step, fromStep: bytes.fromStep, path: bytes.path };
 }
 
 function differences(

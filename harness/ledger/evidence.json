@@ -23,6 +23,18 @@
       "citation": "docs/units/M1-9.md#cli, edit and stale-edit, latest Task remains at Version 2 after a real stale submission"
     }
   },
+  "cli.command.export": {
+    "candidate": {
+      "scenario": "cli-m56-review-export-obsidian",
+      "citation": "docs/units/M5-6-scenarios.md#the-oracle-runs, the compiled Oracle's Markdown, table and JSON reads, exports and Obsidian syncs, and the Markdown defaults with no --format and no --scope, --template, --format or --output, matched in both runs. Candidate 15 d9a9ef9a, Oracle results 33e50c71f452a8842c26d8722ea5dfb60ebb6de0ae5e09403121c0b451816743 and e9b73c08f8e5e7db1b8fd7c9cb544a055b87d46a475f70bd11762e2f6a79c4ce."
+    },
+    "rewrite": {
+      "scenario": "cli-m56-review-export-obsidian",
+      "citation": "docs/units/M5-6-scenarios.md#the-oracle-runs, the compiled Oracle's Markdown, table and JSON reads, exports and Obsidian syncs, and the Markdown defaults with no --format and no --scope, --template, --format or --output, matched in both runs. Rewrite from the fix commit, against candidate 15, Oracle results 33e50c71f452a8842c26d8722ea5dfb60ebb6de0ae5e09403121c0b451816743 and e9b73c08f8e5e7db1b8fd7c9cb544a055b87d46a475f70bd11762e2f6a79c4ce.",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
   "cli.command.history": {
     "candidate": {
       "scenario": "m1-9-cli-task-core",
@@ -41,6 +53,42 @@
       "citation": "docs/units/M1-9.md#cli, reopen, done to open at Version 4"
     }
   },
+  "cli.command.review": {
+    "candidate": {
+      "scenario": "cli-m56-review-export-obsidian",
+      "citation": "docs/units/M5-6-scenarios.md#the-oracle-runs, the compiled Oracle's Markdown, table and JSON reads, exports and Obsidian syncs, and the Markdown defaults with no --format and no --scope, --template, --format or --output, matched in both runs. Candidate 15 d9a9ef9a, Oracle results 33e50c71f452a8842c26d8722ea5dfb60ebb6de0ae5e09403121c0b451816743 and e9b73c08f8e5e7db1b8fd7c9cb544a055b87d46a475f70bd11762e2f6a79c4ce."
+    },
+    "rewrite": {
+      "scenario": "cli-m56-review-export-obsidian",
+      "citation": "docs/units/M5-6-scenarios.md#the-oracle-runs, the compiled Oracle's Markdown, table and JSON reads, exports and Obsidian syncs, and the Markdown defaults with no --format and no --scope, --template, --format or --output, matched in both runs. Rewrite from the fix commit, against candidate 15, Oracle results 33e50c71f452a8842c26d8722ea5dfb60ebb6de0ae5e09403121c0b451816743 and e9b73c08f8e5e7db1b8fd7c9cb544a055b87d46a475f70bd11762e2f6a79c4ce.",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "cli.command.review-daily": {
+    "candidate": {
+      "scenario": "cli-m56-review-export-obsidian",
+      "citation": "docs/units/M5-6-scenarios.md#the-oracle-runs, the compiled Oracle's Markdown, table and JSON reads, exports and Obsidian syncs, and the Markdown defaults with no --format and no --scope, --template, --format or --output, matched in both runs. Candidate 15 d9a9ef9a, Oracle results 33e50c71f452a8842c26d8722ea5dfb60ebb6de0ae5e09403121c0b451816743 and e9b73c08f8e5e7db1b8fd7c9cb544a055b87d46a475f70bd11762e2f6a79c4ce."
+    },
+    "rewrite": {
+      "scenario": "cli-m56-review-export-obsidian",
+      "citation": "docs/units/M5-6-scenarios.md#the-oracle-runs, the compiled Oracle's Markdown, table and JSON reads, exports and Obsidian syncs, and the Markdown defaults with no --format and no --scope, --template, --format or --output, matched in both runs. Rewrite from the fix commit, against candidate 15, Oracle results 33e50c71f452a8842c26d8722ea5dfb60ebb6de0ae5e09403121c0b451816743 and e9b73c08f8e5e7db1b8fd7c9cb544a055b87d46a475f70bd11762e2f6a79c4ce.",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "cli.command.review-weekly": {
+    "candidate": {
+      "scenario": "cli-m56-review-export-obsidian",
+      "citation": "docs/units/M5-6-scenarios.md#the-oracle-runs, the compiled Oracle's Markdown, table and JSON reads, exports and Obsidian syncs, and the Markdown defaults with no --format and no --scope, --template, --format or --output, matched in both runs. Candidate 15 d9a9ef9a, Oracle results 33e50c71f452a8842c26d8722ea5dfb60ebb6de0ae5e09403121c0b451816743 and e9b73c08f8e5e7db1b8fd7c9cb544a055b87d46a475f70bd11762e2f6a79c4ce."
+    },
+    "rewrite": {
+      "scenario": "cli-m56-review-export-obsidian",
+      "citation": "docs/units/M5-6-scenarios.md#the-oracle-runs, the compiled Oracle's Markdown, table and JSON reads, exports and Obsidian syncs, and the Markdown defaults with no --format and no --scope, --template, --format or --output, matched in both runs. Rewrite from the fix commit, against candidate 15, Oracle results 33e50c71f452a8842c26d8722ea5dfb60ebb6de0ae5e09403121c0b451816743 and e9b73c08f8e5e7db1b8fd7c9cb544a055b87d46a475f70bd11762e2f6a79c4ce.",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
   "cli.command.rm": {
     "candidate": {
       "scenario": "m1-9-cli-task-core",
@@ -51,6 +99,30 @@
     "candidate": {
       "scenario": "m1-9-cli-task-core",
       "citation": "docs/units/M1-9.md#cli, show and hidden, bound Task id with exit 0 before and exit 3 after Delete"
+    }
+  },
+  "cli.command.sync": {
+    "candidate": {
+      "scenario": "cli-m56-review-export-obsidian",
+      "citation": "docs/units/M5-6-scenarios.md#the-oracle-runs, the compiled Oracle's Markdown, table and JSON reads, exports and Obsidian syncs, and the Markdown defaults with no --format and no --scope, --template, --format or --output, matched in both runs. Candidate 15 d9a9ef9a, Oracle results 33e50c71f452a8842c26d8722ea5dfb60ebb6de0ae5e09403121c0b451816743 and e9b73c08f8e5e7db1b8fd7c9cb544a055b87d46a475f70bd11762e2f6a79c4ce."
+    },
+    "rewrite": {
+      "scenario": "cli-m56-review-export-obsidian",
+      "citation": "docs/units/M5-6-scenarios.md#the-oracle-runs, the compiled Oracle's Markdown, table and JSON reads, exports and Obsidian syncs, and the Markdown defaults with no --format and no --scope, --template, --format or --output, matched in both runs. Rewrite from the fix commit, against candidate 15, Oracle results 33e50c71f452a8842c26d8722ea5dfb60ebb6de0ae5e09403121c0b451816743 and e9b73c08f8e5e7db1b8fd7c9cb544a055b87d46a475f70bd11762e2f6a79c4ce.",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "cli.command.sync-obsidian": {
+    "candidate": {
+      "scenario": "cli-m56-review-export-obsidian",
+      "citation": "docs/units/M5-6-scenarios.md#the-oracle-runs, the compiled Oracle's Markdown, table and JSON reads, exports and Obsidian syncs, and the Markdown defaults with no --format and no --scope, --template, --format or --output, matched in both runs. Candidate 15 d9a9ef9a, Oracle results 33e50c71f452a8842c26d8722ea5dfb60ebb6de0ae5e09403121c0b451816743 and e9b73c08f8e5e7db1b8fd7c9cb544a055b87d46a475f70bd11762e2f6a79c4ce."
+    },
+    "rewrite": {
+      "scenario": "cli-m56-review-export-obsidian",
+      "citation": "docs/units/M5-6-scenarios.md#the-oracle-runs, the compiled Oracle's Markdown, table and JSON reads, exports and Obsidian syncs, and the Markdown defaults with no --format and no --scope, --template, --format or --output, matched in both runs. Rewrite from the fix commit, against candidate 15, Oracle results 33e50c71f452a8842c26d8722ea5dfb60ebb6de0ae5e09403121c0b451816743 and e9b73c08f8e5e7db1b8fd7c9cb544a055b87d46a475f70bd11762e2f6a79c4ce.",
+      "kind": "differential",
+      "result": "green"
     }
   },
   "cli.error.invalid_args": {
@@ -119,6 +191,30 @@
       "citation": "docs/units/M1-1.md#compiled-candidate-15, cli-nested-help"
     }
   },
+  "cli.flag.export.output": {
+    "candidate": {
+      "scenario": "cli-m56-review-export-obsidian",
+      "citation": "docs/units/M5-6-scenarios.md#the-oracle-runs, ./export.md and ./export.json written, the JSON file byte-equal to its own stdout. Candidate 15 d9a9ef9a, Oracle results 33e50c71f452a8842c26d8722ea5dfb60ebb6de0ae5e09403121c0b451816743 and e9b73c08f8e5e7db1b8fd7c9cb544a055b87d46a475f70bd11762e2f6a79c4ce."
+    },
+    "rewrite": {
+      "scenario": "cli-m56-review-export-obsidian",
+      "citation": "docs/units/M5-6-scenarios.md#the-oracle-runs, ./export.md and ./export.json written, the JSON file byte-equal to its own stdout. Rewrite from the fix commit, against candidate 15, Oracle results 33e50c71f452a8842c26d8722ea5dfb60ebb6de0ae5e09403121c0b451816743 and e9b73c08f8e5e7db1b8fd7c9cb544a055b87d46a475f70bd11762e2f6a79c4ce.",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "cli.flag.export.scope": {
+    "candidate": {
+      "scenario": "cli-m56-review-export-obsidian",
+      "citation": "docs/units/M5-6-scenarios.md#the-oracle-runs, scopes all, today, weekly, an exact Project, an exact id and an unknown scope refused with exit 2. Candidate 15 d9a9ef9a, Oracle results 33e50c71f452a8842c26d8722ea5dfb60ebb6de0ae5e09403121c0b451816743 and e9b73c08f8e5e7db1b8fd7c9cb544a055b87d46a475f70bd11762e2f6a79c4ce."
+    },
+    "rewrite": {
+      "scenario": "cli-m56-review-export-obsidian",
+      "citation": "docs/units/M5-6-scenarios.md#the-oracle-runs, scopes all, today, weekly, an exact Project, an exact id and an unknown scope refused with exit 2. Rewrite from the fix commit, against candidate 15, Oracle results 33e50c71f452a8842c26d8722ea5dfb60ebb6de0ae5e09403121c0b451816743 and e9b73c08f8e5e7db1b8fd7c9cb544a055b87d46a475f70bd11762e2f6a79c4ce.",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
   "cli.flag.init.password": {
     "candidate": {
       "scenario": "cli-init-password",
@@ -129,6 +225,30 @@
     "candidate": {
       "scenario": "cli-init-password-stdin",
       "citation": "docs/units/M1-1.md#local-provisioning-and-defaults, valid setup, empty stdin refusal and login"
+    }
+  },
+  "cli.flag.sync-obsidian.file": {
+    "candidate": {
+      "scenario": "cli-m56-review-export-obsidian",
+      "citation": "docs/units/M5-6-scenarios.md#the-oracle-runs, Plan.md written twice, an absolute path and ../private-note.md refused with the private destination left absent. Candidate 15 d9a9ef9a, Oracle results 33e50c71f452a8842c26d8722ea5dfb60ebb6de0ae5e09403121c0b451816743 and e9b73c08f8e5e7db1b8fd7c9cb544a055b87d46a475f70bd11762e2f6a79c4ce."
+    },
+    "rewrite": {
+      "scenario": "cli-m56-review-export-obsidian",
+      "citation": "docs/units/M5-6-scenarios.md#the-oracle-runs, Plan.md written twice, an absolute path and ../private-note.md refused with the private destination left absent. Rewrite from the fix commit, against candidate 15, Oracle results 33e50c71f452a8842c26d8722ea5dfb60ebb6de0ae5e09403121c0b451816743 and e9b73c08f8e5e7db1b8fd7c9cb544a055b87d46a475f70bd11762e2f6a79c4ce.",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "cli.flag.sync-obsidian.vault": {
+    "candidate": {
+      "scenario": "cli-m56-review-export-obsidian",
+      "citation": "docs/units/M5-6-scenarios.md#the-oracle-runs, ./vault resolved, an empty --vault refused with exit 2, and a --file outside it refused. Candidate 15 d9a9ef9a, Oracle results 33e50c71f452a8842c26d8722ea5dfb60ebb6de0ae5e09403121c0b451816743 and e9b73c08f8e5e7db1b8fd7c9cb544a055b87d46a475f70bd11762e2f6a79c4ce."
+    },
+    "rewrite": {
+      "scenario": "cli-m56-review-export-obsidian",
+      "citation": "docs/units/M5-6-scenarios.md#the-oracle-runs, ./vault resolved, an empty --vault refused with exit 2, and a --file outside it refused. Rewrite from the fix commit, against candidate 15, Oracle results 33e50c71f452a8842c26d8722ea5dfb60ebb6de0ae5e09403121c0b451816743 and e9b73c08f8e5e7db1b8fd7c9cb544a055b87d46a475f70bd11762e2f6a79c4ce.",
+      "kind": "differential",
+      "result": "green"
     }
   },
   "cli.flag.todo.help": {
@@ -164,7 +284,7 @@
   "cli.series.enrichment-unavailable": {
     "rewrite": {
       "scenario": "cli-m54-confirmed-write-enrichment",
-      "citation": "docs/units/M5-4-scenarios.md#final-cli-and-enrichment-witnesses, packaged 200 and 409 followed by 503 retained exits 0 and 4. Pre-header interruption used two wire reads, omitted unverified fields and reported server unavailable after one write.",
+      "citation": "docs/units/M5-6-scenarios.md#the-oracle-runs, the packaged write-enrichment witnesses (200, 409 and no status) on the current build print enrichment_unavailable: recurrence and graph facts omitted (server <status>), log sha256 4871c8eac6c3d71ebb87dd092e348ee8ce9d60d072eb9ebf09346f065a74c627.",
       "kind": "approved-difference",
       "result": "green"
     }
@@ -217,6 +337,18 @@
       "result": "green"
     }
   },
+  "cli.task-version.export.tasks.item": {
+    "candidate": {
+      "scenario": "cli-m56-review-export-obsidian",
+      "citation": "docs/units/M5-6-scenarios.md#the-oracle-runs, seven Tasks read at tasks/0 to tasks/6, each with entity_version 1 and row_version on candidate 15 and version on the rewrite at the same number; after the Edit to Version 2 and the three JSON reads, a write with --expected-version 2 succeeded. Candidate 15 d9a9ef9a, Oracle results 33e50c71f452a8842c26d8722ea5dfb60ebb6de0ae5e09403121c0b451816743 and e9b73c08f8e5e7db1b8fd7c9cb544a055b87d46a475f70bd11762e2f6a79c4ce."
+    },
+    "rewrite": {
+      "scenario": "cli-m56-review-export-obsidian",
+      "citation": "docs/units/M5-6-scenarios.md#the-oracle-runs, seven Tasks read at tasks/0 to tasks/6, each with entity_version 1 and row_version on candidate 15 and version on the rewrite at the same number; after the Edit to Version 2 and the three JSON reads, a write with --expected-version 2 succeeded. Rewrite from the fix commit, against candidate 15, Oracle results 33e50c71f452a8842c26d8722ea5dfb60ebb6de0ae5e09403121c0b451816743 and e9b73c08f8e5e7db1b8fd7c9cb544a055b87d46a475f70bd11762e2f6a79c4ce.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
   "cli.task-version.history.entries.item.event.after": {
     "candidate": {
       "scenario": "m1-9-cli-task-core",
@@ -239,6 +371,30 @@
     "candidate": {
       "scenario": "m1-9-cli-task-core",
       "citation": "docs/units/M1-9.md#cli, reopen, /output/value/task with entity_version 1 and row_version 4"
+    }
+  },
+  "cli.task-version.review-daily.tasks.item": {
+    "candidate": {
+      "scenario": "cli-m56-review-export-obsidian",
+      "citation": "docs/units/M5-6-scenarios.md#the-oracle-runs, seven Tasks read at tasks/0 to tasks/6, each with entity_version 1 and row_version on candidate 15 and version on the rewrite at the same number; after the Edit to Version 2 and the three JSON reads, a write with --expected-version 2 succeeded. Candidate 15 d9a9ef9a, Oracle results 33e50c71f452a8842c26d8722ea5dfb60ebb6de0ae5e09403121c0b451816743 and e9b73c08f8e5e7db1b8fd7c9cb544a055b87d46a475f70bd11762e2f6a79c4ce."
+    },
+    "rewrite": {
+      "scenario": "cli-m56-review-export-obsidian",
+      "citation": "docs/units/M5-6-scenarios.md#the-oracle-runs, seven Tasks read at tasks/0 to tasks/6, each with entity_version 1 and row_version on candidate 15 and version on the rewrite at the same number; after the Edit to Version 2 and the three JSON reads, a write with --expected-version 2 succeeded. Rewrite from the fix commit, against candidate 15, Oracle results 33e50c71f452a8842c26d8722ea5dfb60ebb6de0ae5e09403121c0b451816743 and e9b73c08f8e5e7db1b8fd7c9cb544a055b87d46a475f70bd11762e2f6a79c4ce.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.task-version.review-weekly.tasks.item": {
+    "candidate": {
+      "scenario": "cli-m56-review-export-obsidian",
+      "citation": "docs/units/M5-6-scenarios.md#the-oracle-runs, seven Tasks read at tasks/0 to tasks/6, each with entity_version 1 and row_version on candidate 15 and version on the rewrite at the same number; after the Edit to Version 2 and the three JSON reads, a write with --expected-version 2 succeeded. Candidate 15 d9a9ef9a, Oracle results 33e50c71f452a8842c26d8722ea5dfb60ebb6de0ae5e09403121c0b451816743 and e9b73c08f8e5e7db1b8fd7c9cb544a055b87d46a475f70bd11762e2f6a79c4ce."
+    },
+    "rewrite": {
+      "scenario": "cli-m56-review-export-obsidian",
+      "citation": "docs/units/M5-6-scenarios.md#the-oracle-runs, seven Tasks read at tasks/0 to tasks/6, each with entity_version 1 and row_version on candidate 15 and version on the rewrite at the same number; after the Edit to Version 2 and the three JSON reads, a write with --expected-version 2 succeeded. Rewrite from the fix commit, against candidate 15, Oracle results 33e50c71f452a8842c26d8722ea5dfb60ebb6de0ae5e09403121c0b451816743 and e9b73c08f8e5e7db1b8fd7c9cb544a055b87d46a475f70bd11762e2f6a79c4ce.",
+      "kind": "approved-difference",
+      "result": "green"
     }
   },
   "cli.task-version.rm.task": {

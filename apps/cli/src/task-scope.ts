@@ -92,7 +92,7 @@ export async function writeReceiptCut(host: CommandHost, scope: ProfileScope) {
       status = httpFailureStatus(error) ?? status;
     }
   }
-  const diagnostic = `enrichment_unavailable: recurrence omitted (server ${status ?? "unavailable"})\n`;
+  const diagnostic = `enrichment_unavailable: recurrence and graph facts omitted (server ${status ?? "unavailable"})\n`;
   await Effect.runPromise(
     host.write(diagnostic, process.stderr, false).pipe(Effect.ignore),
   );

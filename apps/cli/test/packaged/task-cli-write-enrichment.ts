@@ -23,7 +23,7 @@ type ProbeResult = {
 };
 
 const warning = (status: number | "unavailable") =>
-  `enrichment_unavailable: recurrence omitted (server ${status})\n`;
+  `enrichment_unavailable: recurrence and graph facts omitted (server ${status})\n`;
 
 const missingRule = (task: object) => {
   assert(!Object.hasOwn(task, "recurrence"));

@@ -15,6 +15,7 @@ import {
   ownsGroup,
   stopDetachedGroups,
 } from "./owned-groups.ts";
+import { stopSessionServers } from "./session-servers.ts";
 
 type Options = {
   command: readonly [string, ...string[]];
@@ -99,6 +100,7 @@ export function withOnDemandCliRunner<A>(
                 () => end.abort(),
                 () => pending.finish(),
                 () => stopDetachedGroups(cleanup, launches, onGroupExit),
+                () => stopSessionServers(cleanup, database, onGroupExit),
               );
             },
           );
