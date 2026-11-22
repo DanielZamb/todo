@@ -278,8 +278,9 @@ it("puts the reads and stream open on a deleted Profile in arm I, and files no w
     "ps-i-owner-events",
   ]);
   // Both builds file the same four rows under the deleted Profile (a read and an authenticate for the Token
-  // and for the Owner, each `profile_deleted`) and the same four operations: the only differences of
-  // the arm are the Owner's `add` versions and the contract-major header of its requests.
+  // and for the Owner, each `profile_deleted`): the only differences of the arm are the Owner's `add`
+  // versions and the contract-major header of its requests. How many operations each build counts for the
+  // arm is its own (D1 retired the span step that stated four).
   const rows = arm.find(({ id }) => id === "ps-i-rows");
   expect(
     rows?.expect
@@ -296,8 +297,7 @@ it("puts the reads and stream open on a deleted Profile in arm I, and files no w
     "profile_deleted",
     "profile_deleted",
   ]);
-  const span = arm.find(({ id }) => id === "ps-i-span");
-  expect(span?.expect).toEqual([{ path: "/operations", value: 4 }]);
+  expect(arm.find(({ id }) => id === "ps-i-span")).toBeUndefined();
   const witnessed = (scenario.differences ?? [])
     .filter(({ step }) => step.startsWith("ps-i-"))
     .map(({ row }) => row);
