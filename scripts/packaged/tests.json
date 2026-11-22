@@ -66,6 +66,11 @@
       "source": "packages/store/test/fixtures/recurrence-runtime.ts",
       "output": "store-recurrence"
     },
+    "store-reset": {
+      "kind": "compile",
+      "source": "packages/store/test/fixtures/reset-runtime.ts",
+      "output": "store-reset"
+    },
     "store-storage": {
       "kind": "compile",
       "source": "packages/store/test/fixtures/storage-runtime.ts",
@@ -95,6 +100,11 @@
       "kind": "compile",
       "source": "apps/server/test/fixtures/authority-lockout-rules.ts",
       "output": "authority-lockout-rules"
+    },
+    "reset-socket": {
+      "kind": "compile",
+      "source": "apps/server/test/fixtures/reset-socket.ts",
+      "output": "reset-socket"
     },
     "feed-reader": {
       "kind": "compile",
@@ -415,6 +425,16 @@
       "binDir": true,
       "requires": ["libtodo-sqlite3.dylib"]
     },
+    "TODO_RESET_FIXTURE": {
+      "build": "store-reset",
+      "binDir": true,
+      "requires": ["libtodo-sqlite3.dylib"]
+    },
+    "TODO_RESET_SOCKET_FIXTURE": {
+      "build": "reset-socket",
+      "binDir": true,
+      "requires": ["libtodo-sqlite3.dylib"]
+    },
     "TODO_RESTORE_FENCE_FIXTURE": {
       "build": "restore-fence",
       "binDir": true,
@@ -631,6 +651,10 @@
       "id": "server-recording-startup",
       "mode": "outer"
     },
+    "apps/server/test/reset-socket.test.ts": {
+      "id": "server-reset-socket",
+      "mode": "outer"
+    },
     "apps/server/test/task-fields-runtime.test.ts": {
       "id": "server-task-fields-runtime",
       "mode": "inner"
@@ -687,6 +711,10 @@
     "packages/store/test/recurrence-runtime.test.ts": {
       "id": "store-recurrence-runtime",
       "mode": "inner"
+    },
+    "packages/store/test/reset-runtime.test.ts": {
+      "id": "store-reset-runtime",
+      "mode": "outer"
     },
     "packages/store/test/snapshot-runtime.test.ts": {
       "id": "store-snapshot-runtime",

@@ -15,8 +15,20 @@ export const ProvisioningInit = Schema.Struct({
 });
 export type ProvisioningInit = typeof ProvisioningInit.Type;
 
+/**
+ * Replaces the Owner's passphrase and revokes every Session. The server holds
+ * no check of who sent it beyond the socket's own permissions; the CLI proves
+ * the macOS account password before it sends this.
+ */
+export const ProvisioningReset = Schema.Struct({
+  kind: Schema.Literal("reset-passphrase"),
+  passphrase: Schema.String,
+});
+export type ProvisioningReset = typeof ProvisioningReset.Type;
+
 export const ProvisioningRequest = Schema.Union([
   ProvisioningInit,
+  ProvisioningReset,
   Schema.Struct({ kind: Schema.Literal("endpoint") }),
 ]);
 export type ProvisioningRequest = typeof ProvisioningRequest.Type;
@@ -39,11 +51,17 @@ export const ProvisioningReply = Schema.Union([
     ...operationPositionField,
   }),
   Schema.Struct({
+    kind: Schema.Literal("passphrase_reset"),
+    sessions_revoked: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
+    ...operationPositionField,
+  }),
+  Schema.Struct({
     kind: Schema.Literal("refused"),
     code: Schema.Literals([
       "invalid_request",
       "invalid_passphrase",
       "owner_exists",
+      "owner_missing",
       "storage_failed",
       "busy",
     ]),

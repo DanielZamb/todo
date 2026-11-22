@@ -15,6 +15,7 @@ import {
   type ProvisioningEndpoint,
   type ProvisioningInit,
   type ProvisioningReply,
+  type ProvisioningReset,
   provisioningSocketPath,
 } from "@todo/contract/provisioning";
 import type { Store } from "@todo/store";
@@ -131,7 +132,9 @@ function recoverSocket(
 
 export async function listenForProvisioning(
   store: Store,
-  initialize: (input: ProvisioningInit) => Promise<ProvisioningReply>,
+  provision: (
+    input: ProvisioningInit | ProvisioningReset,
+  ) => Promise<ProvisioningReply>,
   endpoint?: () => Promise<ProvisioningEndpoint | undefined>,
 ) {
   const path = provisioningSocketPath(store.databasePath);
@@ -182,7 +185,7 @@ export async function listenForProvisioning(
         reply(socket, busy);
         return;
       }
-      operation = initialize(request)
+      operation = provision(request)
         .then(
           (result) => reply(socket, result),
           () => reply(socket, { kind: "refused", code: "storage_failed" }),
