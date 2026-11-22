@@ -28,7 +28,7 @@
 }
 
 [data-layout="compact"] .task-search-result {
-  max-height: calc(3 * var(--row-height) + 2 * 10px + 28px);
+  max-height: calc(3 * var(--row-height) + 2 * 10px + var(--apart));
   scroll-padding-block-start: var(--bound);
   scroll-snap-type: y proximity;
   overscroll-behavior: contain;

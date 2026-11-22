@@ -340,7 +340,9 @@
 .task-row-menu {
   max-width: calc(100vw - 24px);
 }
-.task-row-actions:has(.task-row-copy-status:not(:empty)) code {
+.task-row-actions:has(.task-row-copy-status:not(:empty))
+  .task-row-identity
+  code {
   visibility: hidden;
 }
 

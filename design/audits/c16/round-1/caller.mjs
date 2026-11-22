@@ -89,6 +89,7 @@ export async function captureRoundOne({ compact, theme, page, signal, session, e
   assert.equal(signals.rows[closed].decoration, "line-through");
   assert.deepEqual(signals.groups, ["P1|4 tasks", "P2|5 tasks", "P3|5 tasks", "P4|3 tasks"]);
   assert.equal(signals.total, "17 tasks total");
+  if (compact) assert.ok(Object.values(signals.rows).slice(0, 3).every(({ clipped }) => !clipped), "The first three Compact rows fit in the list viewport");
   report({ kind: "row-list-measurement", ...signals });
 
   for (const selector of [".task-search-field [contenteditable]", ".task-search-toolbar [aria-label='Filters']", ".task-search-toolbar [aria-label='Task order']", ".shell-actions [aria-label='More actions']", ".quick-add-trigger"]) {
@@ -166,11 +167,22 @@ export async function captureRoundOne({ compact, theme, page, signal, session, e
   assert.equal(await activeLabel(), `Task actions for ${launch}`);
   await press("ArrowDown");
   await find("menuitem", "Copy Task id");
+  const visibleId = await evaluate(`(() => {
+    const code = document.querySelector('.task-row-menu code');
+    const receipt = document.querySelector('.task-row-copy-status:not(:empty)');
+    if (!code || !receipt) return null;
+    const box = code.getBoundingClientRect();
+    const menu = code.closest('.task-row-menu').getBoundingClientRect();
+    return { id: code.textContent, visible: getComputedStyle(code).visibility === 'visible' && box.width > 0 && box.left >= menu.left && box.right <= menu.right };
+  })()`);
+  assert.equal(visibleId?.id, launchId);
+  assert.equal(visibleId?.visible, true);
   await shot("list", "task-menu", false);
   await press("Enter");
   await until("Menu scratch clipboard payload", async () => clipboard().filter((hash) => hash === expectedHash).length, (count) => count === 2);
   assert.equal(await activeLabel(), `Task actions for ${launch}`);
-  report({ kind: "keyboard-copy", task: launch, actions: ["trailing", "menu"], payloadMatchesTask: true, focusReturned: true });
+  report({ kind: "keyboard-copy", task: launch, actions: ["trailing", "menu"], payloadMatchesTask: true, menuIdVisibleDuringReceipt: true, focusReturned: true });
+  await until("Copy receipt settled before selection", () => evaluate(`!document.querySelector('.task-row-copy-status:not(:empty)')`), (value) => value === true);
 
   await pressAt(`${launchRow} .task-open`, false);
   await until("Selected fixture Task", () => evaluate(`document.querySelector('.task-editor [name=title]')?.value`), (value) => value === launch);
@@ -211,6 +223,7 @@ export async function captureRoundOne({ compact, theme, page, signal, session, e
   await click("option", "Dependency order");
   await until("Order group", () => evaluate("document.querySelector('.task-group')?.getAttribute('aria-label')"), (value) => value === "Dependency order");
   await render(all);
+  await evaluate("document.querySelector('.task-search-result').scrollTo({ top: 0 })");
   await shot("list", "dependency-order", true);
   await pressAt(".task-search-toolbar [aria-label='Task order']", true);
   await click("option", "Planning");
