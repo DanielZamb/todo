@@ -1,0 +1,17 @@
+{
+  "id": "6b28e174-0be0-4e54-bd66-4047ee37d240",
+  "created_at": "2026-11-22T08:14:28.373Z",
+  "schema_version": 8,
+  "seq": 4,
+  "size": 176128,
+  "reason": "before import request",
+  "sha256": "ad3c2faac33ed4ee981ff45eb61ff8970c9be7736955e0ad18bfded85543e097",
+  "path": "snapshots/6b28e174-0be0-4e54-bd66-4047ee37d240.sqlite",
+  "task_counts": [
+    {
+      "profile": "work",
+      "name": "work",
+      "count": 2
+    }
+  ]
+}
