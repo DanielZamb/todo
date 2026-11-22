@@ -1,0 +1,29 @@
+{
+  "commit": "ec91035d1fbf58db73765c325462eaae8543aa54",
+  "recipe": "scripts/packaged/v8-fixture.ts",
+  "userVersion": 8,
+  "task": "ef1464a7-628a-4fb9-951e-031fd92a25ec",
+  "files": {
+    "snapshots/6b28e174-0be0-4e54-bd66-4047ee37d240.json": {
+      "bytes": 432,
+      "sha256": "c42ee5194ccfd45a4c5aa45047aa64c57cb8865245c75efc55200198e5dbe15f"
+    },
+    "snapshots/6b28e174-0be0-4e54-bd66-4047ee37d240.sqlite": {
+      "bytes": 176128,
+      "sha256": "ad3c2faac33ed4ee981ff45eb61ff8970c9be7736955e0ad18bfded85543e097"
+    },
+    "todo.db": {
+      "bytes": 176128,
+      "sha256": "ab1ff2bcbbf78b20a9349d97161ee175587a9086573ae01231688b35faeddb10"
+    },
+    "todo.db.cursor-key": {
+      "bytes": 32,
+      "sha256": "5361e3314a35021fa4be0bade8f95fe05a4afa8090055bf1021125824c10b4d4"
+    },
+    "todo.db.owner": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  },
+  "totalBytes": 352720
+}
