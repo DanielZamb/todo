@@ -1,4 +1,5 @@
 import { createClientProfiler } from "@todo/client-core";
+import { ProjectSummary } from "@todo/contract";
 import { type DiagnosticEvent, DiagnosticRunId } from "@todo/profiler";
 import { createAgent } from "@ui-sdk/react/agent";
 import { Button } from "@ui-sdk/react/button";
@@ -30,6 +31,17 @@ const agent = createAgent();
 Object.assign(window, { shellProof: { events, agent } });
 
 const id = "c5c56f8d-a1cf-461b-bd5a-0ebc9a026bcb";
+const projectDate = ProjectSummary.fields.created_at.make(
+  "2026-10-26T12:00:00Z",
+);
+const website = ProjectSummary.make({
+  id: ProjectSummary.fields.id.make("website"),
+  profile_id: ProjectSummary.fields.profile_id.make("work"),
+  name: "Website",
+  created_at: projectDate,
+  updated_at: projectDate,
+  open_task_count: 1,
+});
 
 function Fixture() {
   const [profile, setProfile] = useState("Work");
@@ -58,9 +70,7 @@ function Fixture() {
           ? { all: 1, today: 1, overdue: 0, scheduled: 1, inbox: 0 }
           : { all: 0, today: 0, overdue: 0, scheduled: 0, inbox: 0 }
       }
-      projects={
-        profile === "Work" ? <p className="fixture-project">Website</p> : null
-      }
+      projects={profile === "Work" ? [website] : []}
       planning={(view, compact) => ({
         eyebrow: "Monday, October 26",
         actions: (

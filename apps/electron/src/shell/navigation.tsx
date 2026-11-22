@@ -1,3 +1,4 @@
+import type { ProfileSnapshot } from "@todo/client-core";
 import { Button } from "@ui-sdk/react/button";
 import {
   Menu,
@@ -26,6 +27,8 @@ export const planningViews = {
 export type PlanningView = keyof typeof planningViews;
 export type ShellPage = PlanningView | "settings";
 export type ViewCounts = Readonly<Record<PlanningView, number>>;
+type Projects = ProfileSnapshot["catalog"]["projects"];
+type ProjectId = Projects[number]["id"];
 
 export type ShellAction = {
   id: string;
@@ -107,13 +110,17 @@ export function Sidebar({
   select,
   settingsRef,
   projects,
+  project,
+  selectProject,
 }: {
   page: ShellPage;
   profile?: ProfileNavigation;
   counts?: ViewCounts;
   select: (page: ShellPage, event: Event | undefined) => void;
   settingsRef: Ref<HTMLButtonElement>;
-  projects?: React.ReactNode;
+  projects?: Projects;
+  project?: ProjectId;
+  selectProject: (id: ProjectId, event: Event) => void;
 }) {
   return (
     <aside className="shell-sidebar" aria-label="Sidebar" data-shell-navigation>
@@ -158,17 +165,47 @@ export function Sidebar({
             <Button
               key={key}
               className="shell-nav-row"
-              aria-current={page === key ? "page" : undefined}
+              aria-current={!project && page === key ? "page" : undefined}
               onClick={(event) => select(key, event.nativeEvent)}
             >
               <Icon name={key} />
               <span>{label}</span>
-              {count !== undefined && <small>{count}</small>}
+              {count !== undefined && (
+                <small
+                  className={
+                    key === "overdue" && count > 0
+                      ? "shell-overdue-count"
+                      : undefined
+                  }
+                >
+                  {count}
+                </small>
+              )}
             </Button>
           );
         })}
       </nav>
-      {projects && <nav aria-label="Projects">{projects}</nav>}
+      {projects && projects.length > 0 && (
+        <nav aria-label="Projects" className="shell-projects">
+          <h2>Projects</h2>
+          {projects.map(({ id, name, open_task_count }) => (
+            <Button
+              key={id}
+              className="shell-nav-row"
+              aria-current={
+                page !== "settings" && id === project ? "page" : undefined
+              }
+              onClick={(event) => selectProject(id, event.nativeEvent)}
+            >
+              <Icon name="folder" />
+              <span className="truncate" title={name}>
+                {name}
+              </span>
+              <small>{open_task_count}</small>
+            </Button>
+          ))}
+        </nav>
+      )}
       <Button
         ref={settingsRef}
         className="shell-nav-row mt-auto"
@@ -184,8 +221,10 @@ export function Sidebar({
 
 export function CompactNavigation({
   view,
+  title,
   profile,
   counts,
+  visibleCount,
   actions,
   select,
   expand,
@@ -193,8 +232,10 @@ export function CompactNavigation({
   heading,
 }: {
   view: PlanningView;
+  title?: string;
   profile?: ProfileNavigation;
   counts?: ViewCounts;
+  visibleCount?: number;
   actions?: readonly ShellAction[];
   select: (page: ShellPage, event: Event | undefined) => void;
   expand: (event: Event) => void;
@@ -202,7 +243,7 @@ export function CompactNavigation({
   heading: React.RefObject<HTMLHeadingElement | null>;
 }) {
   const movingToView = useRef(false);
-  const count = counts?.[view];
+  const count = visibleCount ?? (title ? undefined : counts?.[view]);
   return (
     <Menu
       onOpenChange={(open) => {
@@ -215,7 +256,7 @@ export function CompactNavigation({
         aria-label="Navigate tasks"
       >
         <span className="shell-compact-label">
-          <strong>{planningViews[view]}</strong>
+          <strong>{title ?? planningViews[view]}</strong>
           {profile && (
             <small>
               {profile.name}
@@ -238,7 +279,7 @@ export function CompactNavigation({
       >
         <MenuRadioGroup
           name="planning-views"
-          value={view}
+          value={title ? "" : view}
           onValueChange={(next, details) => {
             if (!isPlanningView(next)) return;
             movingToView.current = true;
@@ -286,7 +327,7 @@ export function CompactNavigation({
           <Icon name="settings" />
           Settings
         </MenuItem>
-        <MenuItem value="expand" onSelect={expand}>
+        <MenuItem value="expand" aria-label="Expand window" onSelect={expand}>
           <Icon name="expand" />
           Expand window
         </MenuItem>

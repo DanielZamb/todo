@@ -1,0 +1,47 @@
+import assert from "node:assert/strict";
+import { copyFileSync, statSync, readFileSync, writeFileSync } from "node:fs";
+import { isAbsolute, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const [out, source] = process.argv.slice(2);
+assert.ok(out && isAbsolute(out) && (statSync(out).mode & 0o077) === 0);
+assert.match(source, /^[a-f\d]{40}$/u);
+const audit = fileURLToPath(new URL("../tools/", import.meta.url));
+const caller = fileURLToPath(new URL("./caller.mjs", import.meta.url));
+const input = (file) => readFileSync(join(audit, file), "utf8")
+  .replaceAll(/(?<=from ")\.{1,2}\/[^"\n]+(?=")/gu, (path) => resolve(audit, path));
+function replaceOnce(text, anchor, replacement) {
+  assert.equal(text.split(anchor).length, 2, `Unexpected audit source near ${anchor}`);
+  return text.replace(anchor, () => replacement);
+}
+function save(name, text) {
+  writeFileSync(join(out, name), text, { flag: "wx", mode: 0o600 });
+}
+
+const drive = input("drive.mjs");
+const withCopy = replaceOnce(drive, "const main = new Set();", "const main = new Set();\nconst copies = [];");
+const withRecord = replaceOnce(withCopy, "main.add(record.kind);", `main.add(record.kind);
+  if (record.kind === "scratch-clipboard") copies.push(record.sha256);`);
+const withJourney = replaceOnce(withRecord, '  if (scene === "planning") {', `  if (scene === "round1") {
+    await captureRoundOne({ compact, theme, page, signal, session, evaluate, find, click, fill, key, pause, preferences, report, selectorNode, shot, clipboard: () => copies });
+    return;
+  }
+  if (scene === "planning") {`);
+save("drive.mjs", `import { captureRoundOne } from ${JSON.stringify(caller)};\n${withJourney}`);
+
+const runner = input("run.ts");
+const withSource = replaceOnce(runner, "166e900ae7624f2c4c62d16f265e3cf2f9588323", source);
+const withRange = replaceOnce(withSource, "conflict|series|planning|secondary|history-state", "conflict|series|planning|secondary|history-state|round1");
+save("run.ts", replaceOnce(withRange,
+  'const {BrowserWindow} = require("electron");',
+  `const {app, BrowserWindow} = require("electron");
+const {createHash} = require("node:crypto");
+app.on("web-contents-created", (_event, contents) => {
+  const handle = contents.ipc.handle.bind(contents.ipc);
+  contents.ipc.handle = (name, callback) => handle(name, name === "todo:clipboard:copy" ? async (event, value) => {
+    const result = await callback(event, value);
+    console.log(JSON.stringify({kind:"scratch-clipboard", sha256:createHash("sha256").update(value).digest("hex")}));
+    return result;
+  } : callback);
+});`));
+copyFileSync(join(audit, "fixture.json"), join(out, "fixture.json"));

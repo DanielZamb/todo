@@ -51,9 +51,12 @@
 
 .shell-pulses {
   display: flex;
+  align-items: center;
   flex-wrap: wrap;
   gap: 6px 14px;
   margin-block-start: 10px;
+  color: var(--muted-foreground);
+  font-size: 13px;
 }
 
 .shell-pulse[data-slot] {
@@ -86,7 +89,26 @@
 
 .shell-list {
   min-height: 0;
-  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.shell-actions {
+  flex: none;
+}
+.shell-more-menu {
+  min-width: 168px;
+}
+.shell-menu [aria-disabled="true"] {
+  opacity: 0.55;
+}
+.shell-offline {
+  display: flex;
+  align-items: center;
+  gap: var(--near);
+}
+.access-connection:empty {
+  display: none;
 }
 
 .shell-detail {
@@ -109,6 +131,7 @@
 [data-layout="compact"] .shell-header {
   align-items: center;
   margin-block-end: 8px;
+  gap: var(--near);
 }
 
 [data-layout="compact"] .shell-header > :first-child {
@@ -123,10 +146,4 @@
 .shell-header:has(h1.sr-only:focus-visible) .shell-compact-title {
   outline: 2px solid var(--focus-outline);
   outline-offset: 2px;
-}
-
-[data-layout="compact"] .shell-list {
-  max-height: calc(3 * var(--row-height) + 2 * 10px);
-  scroll-snap-type: y mandatory;
-  overscroll-behavior: contain;
 }
