@@ -162,6 +162,8 @@ const commands: readonly {
   readonly name: string;
   readonly argv: readonly string[];
   readonly route: string;
+  /** A second request the command sends after its first is refused: only an edit's own PATCH. */
+  readonly then?: string;
 }[] = [
   { name: "list", argv: ["list"], route: "patches.stream" },
   { name: "review daily", argv: ["review", "daily"], route: "patches.stream" },
@@ -185,11 +187,12 @@ const commands: readonly {
     route: "reads.quickAdd",
   },
   {
-    // `edit` reads the Task first (it keeps the Project), so its first request is a read, and the write
-    // must never follow it.
+    // `edit` reads the Task first (it keeps the Project). That read is the CLI's own: its refusal does
+    // not end the command, the edit is sent and the server's answer to it is printed.
     name: "edit",
     argv: ["edit", "task-1", "--title", "Renamed", "--expected-version", "1"],
     route: "tasks.show",
+    then: "tasks.edit",
   },
   {
     name: "edit --project",
@@ -300,6 +303,7 @@ for (const command of commands)
         expect(world.calls).toEqual([
           { route: "reads.profiles", profile: null },
           { route: command.route, profile: "work" },
+          ...(command.then ? [{ route: command.then, profile: "work" }] : []),
         ]);
       });
     });

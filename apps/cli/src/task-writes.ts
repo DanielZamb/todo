@@ -23,12 +23,7 @@ import { Effect, Option, Schema, Struct } from "effect";
 import { Argument, Command, Flag, Prompt } from "effect/cli";
 import { booleanFlag } from "./argv.ts";
 import { type CommandHost, cliRoot } from "./command-context.ts";
-import {
-  asCliFailure,
-  generatedAt,
-  invalidArgs,
-  profileScopeRefusal,
-} from "./output.ts";
+import { asCliFailure, generatedAt, invalidArgs } from "./output.ts";
 import { withGuide } from "./reference.ts";
 import {
   attachments,
@@ -120,12 +115,13 @@ async function editChanges(
   if (changes.project_name !== undefined) return changes;
   const current = await currentTask(host, scope, task).catch(
     (error: unknown) => {
-      // A credential that cannot read the Task still edits it. A Profile it cannot reach at all
-      // ends the command at this first refusal: the write is never sent after it.
+      // This read only fetches the Project the edit keeps; the edit itself is the user's operation. A
+      // credential that is refused here, for the Task or for the whole Profile, still sends the edit,
+      // and the server's answer to the edit is the one printed: the CLI never ends a write on a
+      // refusal of its own preparatory read.
       if (
         error instanceof HttpRefusal &&
-        (error.status === 401 || error.status === 403) &&
-        profileScopeRefusal(error) === undefined
+        (error.status === 401 || error.status === 403)
       )
         return undefined;
       throw error;
