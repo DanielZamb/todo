@@ -82,7 +82,12 @@ const currentTask = (
       host.trace.request(),
     )
     .catch((error: unknown) => {
-      if (error instanceof HttpRefusal && Schema.is(NotFound)(error.body))
+      // A missing Task is the answer; a 404 that names no Profile is a missing Profile, which ends the command.
+      if (
+        error instanceof HttpRefusal &&
+        Schema.is(NotFound)(error.body) &&
+        error.body.details !== undefined
+      )
         return undefined;
       throw error;
     });
@@ -115,6 +120,10 @@ async function editChanges(
   if (changes.project_name !== undefined) return changes;
   const current = await currentTask(host, scope, task).catch(
     (error: unknown) => {
+      // This read only fetches the Project the edit keeps; the edit itself is the user's operation. A
+      // credential that is refused here, for the Task or for the whole Profile, still sends the edit,
+      // and the server's answer to the edit is the one printed: the CLI never ends a write on a
+      // refusal of its own preparatory read.
       if (
         error instanceof HttpRefusal &&
         (error.status === 401 || error.status === 403)

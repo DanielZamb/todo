@@ -91,6 +91,7 @@ it("plans every CLI step once, as a command with its id or number left to a bind
     "cli-rm-force",
     "cli-m63-transfer",
     "cli-rm-force-snapshots",
+    "cli-profile-scope",
   ]);
   for (const id of m63CliScenarios) expect(isM63Scenario(id)).toBe(true);
   expect(isM63Scenario("cli-m54-set-recurrence")).toBe(false);

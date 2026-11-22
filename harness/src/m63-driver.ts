@@ -1,6 +1,7 @@
 import { lstatSync, writeFileSync } from "node:fs";
 import { isAbsolute, join, normalize } from "node:path";
 import { Schema } from "effect";
+import { auditStep, isAuditKind } from "./audit-steps.ts";
 import type { CliSession } from "./cli/driver.ts";
 import { type HttpSession, httpDriver } from "./http/driver.ts";
 import type { ScenarioDriver } from "./scenario-runner.ts";
@@ -115,6 +116,8 @@ export function m63Driver(): ScenarioDriver<M63Session> {
       return { exists: paths.map(exists) };
     }
     if (isSnapshotKind(name)) return snapshotStep(session.m63.snapshots, input);
+    if (isAuditKind(name))
+      return auditStep(session, input, signal, recordEvidence);
     if (name === "m63-purge") {
       const step = decodePurge(input);
       const reply = await session.m63.purge({
