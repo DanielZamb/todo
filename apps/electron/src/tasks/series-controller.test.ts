@@ -1,0 +1,194 @@
+import { expect, it } from "@effect/vitest";
+import type { TaskCall, TaskDraft } from "./commands.ts";
+import { seriesController } from "./series-controller.ts";
+import { draftValues, type EditorDraft } from "./task-editor-state.ts";
+import { fixtureTask } from "./task-fixture.ts";
+
+const task = fixtureTask({ version: 5 as never });
+const values: TaskDraft = {
+  title: task.title,
+  description: task.description,
+  priority: task.priority,
+  energy: task.energy,
+};
+const recurrence = {
+  dtstart: { kind: "date", date: "2026-11-18" },
+  rrule: "FREQ=DAILY",
+  exdate: [],
+} as never;
+const event = new Event("click");
+
+function route(call: TaskCall) {
+  const sent: [string, unknown][] = [];
+  const api = new Proxy(
+    {},
+    {
+      get: (_, group) =>
+        group === "tasks"
+          ? new Proxy(
+              {},
+              {
+                get: (_, name) => (input: unknown) => {
+                  sent.push([String(name), input]);
+                  return "sent";
+                },
+              },
+            )
+          : undefined,
+    },
+  );
+  call(api as never, "profile-1" as never);
+  return sent;
+}
+
+// A write that has not settled: the editor's submit only runs `complete` after
+// the Intent settled, so these tests decide when that happens.
+function harness(
+  overrides: Partial<Parameters<typeof seriesController>[0]> = {},
+) {
+  const writes: {
+    call: TaskCall;
+    task: string;
+    category: unknown;
+    complete?: () => void;
+  }[] = [];
+  const log: string[] = [];
+  const controller = seriesController({
+    task,
+    draft: undefined,
+    values,
+    conflict: undefined,
+    today: "2026-11-22",
+    locked: false,
+    busy: false,
+    submit: (call, id, category, _event, complete) =>
+      writes.push({ call, task: id, category, complete }),
+    saved: () => log.push("saved"),
+    ...overrides,
+  });
+  return { controller, writes, log };
+}
+
+it("creates a Series as I17 createSeries, from the editor's values, and closes only when it settled", () => {
+  const { controller, writes, log } = harness({
+    values: { ...values, title: "Weekly review" },
+  });
+  controller.create(recurrence, event, () => log.push("done"));
+  expect(writes).toHaveLength(1);
+  expect(writes[0]?.category).toEqual({
+    inventory_id: "I17",
+    subtype: "createSeries",
+  });
+  expect(writes[0]?.task).toBe(task.id);
+  const [[name, input]] = route(writes[0]?.call as TaskCall);
+  expect(name).toBe("createSeries");
+  expect(
+    (input as { payload: { task: { title: string } } }).payload.task.title,
+  ).toBe("Weekly review");
+  expect(log).toEqual([]);
+  writes[0]?.complete?.();
+  expect(log).toEqual(["done"]);
+});
+
+it("saves a Series as I17 saveSeries at the Task's Version, then clears the field draft and closes", () => {
+  const { controller, writes, log } = harness();
+  controller.save(recurrence, event, () => log.push("done"));
+  expect(writes[0]?.category).toEqual({
+    inventory_id: "I17",
+    subtype: "saveSeries",
+  });
+  const [[name, input]] = route(writes[0]?.call as TaskCall);
+  expect(name).toBe("editSeries");
+  expect(
+    (input as { payload: { from_version: number; changes: object } }).payload,
+  ).toMatchObject({ from_version: 5, changes: {} });
+  expect(log).toEqual([]);
+  writes[0]?.complete?.();
+  expect(log).toEqual(["saved", "done"]);
+});
+
+it("saves a Series at the draft's base Version, with the draft's changes, and at the Conflict's Version once there is one", () => {
+  const base = fixtureTask({ version: 3 as never });
+  const draft: EditorDraft = {
+    base,
+    values: { ...draftValues(base), title: "Renamed", priority: "P4" },
+  };
+  const first = harness({ draft, values: draft.values });
+  first.controller.save(recurrence, event, () => {});
+  const [[, firstInput]] = route(first.writes[0]?.call as TaskCall);
+  expect((firstInput as { payload: unknown }).payload).toMatchObject({
+    from_version: 3,
+    changes: { title: "Renamed", priority: "P4" },
+  });
+  const latest = fixtureTask({ version: 8 as never });
+  const second = harness({ draft, values: draft.values, conflict: latest });
+  second.controller.save(recurrence, event, () => {});
+  const [[, secondInput]] = route(second.writes[0]?.call as TaskCall);
+  expect(
+    (secondInput as { payload: { from_version: number } }).payload.from_version,
+  ).toBe(8);
+});
+
+it("skips an Occurrence as I17 skipOccurrence at the Task's Version or the Conflict's", () => {
+  const plain = harness();
+  plain.controller.skip(event, () => plain.log.push("done"));
+  expect(plain.writes[0]?.category).toEqual({
+    inventory_id: "I17",
+    subtype: "skipOccurrence",
+  });
+  const [[name, input]] = route(plain.writes[0]?.call as TaskCall);
+  expect(name).toBe("skipOccurrence");
+  expect((input as { payload: unknown }).payload).toEqual({ from_version: 5 });
+  const conflicted = harness({
+    conflict: fixtureTask({ version: 9 as never }),
+  });
+  conflicted.controller.skip(event, () => {});
+  const [[, latest]] = route(conflicted.writes[0]?.call as TaskCall);
+  expect((latest as { payload: unknown }).payload).toEqual({ from_version: 9 });
+});
+
+it("leaves both drafts and the dialog alone while a write has not settled, or when it was refused", () => {
+  const { controller, writes, log } = harness();
+  controller.save(recurrence, event, () => log.push("done"));
+  controller.skip(event, () => log.push("done"));
+  controller.create(recurrence, event, () => log.push("done"));
+  expect(writes).toHaveLength(3);
+  // A refusal, an unknown outcome and a stale scope never call `complete`.
+  expect(log).toEqual([]);
+});
+
+it("passes the editor's lock, pending state, alert and the Task's start through", () => {
+  const scheduled = { kind: "date", date: "2026-11-30" } as never;
+  const { controller } = harness({
+    task: fixtureTask({ scheduled_at: scheduled }),
+    locked: true,
+    busy: true,
+    alert: "Offline",
+  });
+  expect(controller).toMatchObject({
+    start: scheduled,
+    today: "2026-11-22",
+    locked: true,
+    busy: true,
+    alert: "Offline",
+  });
+  expect(harness().controller.start).toEqual({
+    kind: "date",
+    date: "2026-11-22",
+  });
+});
+
+it("creates the Series from the draft's base, not the Task as it is now", () => {
+  const base = fixtureTask({
+    version: 3 as never,
+    project_id: "project-9" as never,
+  });
+  const draft: EditorDraft = { base, values: draftValues(base) };
+  const { controller, writes } = harness({ draft, values: draft.values });
+  controller.create(recurrence, event, () => {});
+  const [[, input]] = route(writes[0]?.call as TaskCall);
+  expect(
+    (input as { payload: { task: { project_id: string } } }).payload.task
+      .project_id,
+  ).toBe("project-9");
+});

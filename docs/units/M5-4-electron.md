@@ -1,3 +1,5 @@
+> Superseded by design round 3 (P1 c9b2fe44, [docs/units/P1-electron-design-fidelity.md](P1-electron-design-fidelity.md), Round 3): the read-only dialog described here was replaced by the locked Series editor.
+
 # M5-4 Electron live Series rule
 
 Slot 2 starts at main `1d39853958764d64870b8ed2c1949f215c0bed47`,

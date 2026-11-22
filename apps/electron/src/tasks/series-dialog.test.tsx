@@ -1,0 +1,316 @@
+import { expect, it } from "@effect/vitest";
+import type { SeriesRule } from "@todo/contract";
+import { Dialog } from "@ui-sdk/react/dialog";
+import { renderToStaticMarkup } from "react-dom/server";
+import {
+  SeriesDialogBody,
+  type SeriesDialogProps,
+  SeriesFooter,
+} from "./series-dialog.tsx";
+import { seriesControls } from "./series-dialog-state.ts";
+
+const bogota = (utc: string) =>
+  ({ kind: "instant", utc, time_zone: "America/Bogota" }) as const;
+const stored = (rrule: string, exdate: readonly unknown[] = []) =>
+  ({
+    id: "series-1",
+    recurrence: { dtstart: bogota("2026-11-18T15:00:00Z"), rrule, exdate },
+  }) as unknown as SeriesRule;
+const base: SeriesDialogProps = {
+  stored: undefined,
+  start: bogota("2026-11-18T15:00:00Z") as never,
+  today: "2026-11-22",
+  locked: false,
+  busy: false,
+  onCreate: () => {},
+  onSave: () => {},
+  onSkip: () => {},
+  finalFocus: () => null,
+};
+const render = (props: Partial<SeriesDialogProps>) =>
+  renderToStaticMarkup(
+    <Dialog open>
+      <SeriesDialogBody {...base} {...props} />
+    </Dialog>,
+  );
+
+const text = (html: string) =>
+  html
+    .replace(/<svg[\s\S]*?<\/svg>/g, "")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+const button = (html: string, name: string) =>
+  [...html.matchAll(/<button[^>]*>[\s\S]*?<\/button>/g)]
+    .map(([markup]) => markup)
+    .find((markup) => text(markup) === name);
+
+it("draws Create Series as the locked design: five cards, a start, the rhythm and the rule", () => {
+  const html = render({});
+  expect(html).toContain(">Create Series</h2>");
+  expect(html).toContain(
+    "Create a new Series using these task details. The current task stays in this Profile.",
+  );
+  expect(
+    [...html.matchAll(/class="preset-name">([^<]+)</g)].map(([, name]) => name),
+  ).toEqual([
+    "Daily",
+    "Weekdays",
+    "Weekly on chosen days",
+    "Monthly by date",
+    "Monthly by position",
+  ]);
+  expect(html.match(/role="radio"[^>]*aria-checked="true"/g)).toHaveLength(1);
+  expect(html).toMatch(/aria-checked="true"[^>]*>(?:(?!<\/button>).)*Daily/s);
+  expect(text(html)).toContain("Starts");
+  expect(button(html, "November 18 at 10:00 AM")).toContain(
+    'aria-label="Series start"',
+  );
+  expect(text(html)).toContain("Every day, weekends included.");
+  expect(text(html)).toContain("In 12 weeks 82");
+  expect(text(html)).toContain("A week 7");
+  expect(
+    [
+      ...html.matchAll(
+        /<li[^>]*>(?:<span>)?([A-Z][a-z]{2}, [A-Z][a-z]{2} \d+)/g,
+      ),
+    ].map(([, label]) => label),
+  ).toEqual([
+    "Wed, Nov 18",
+    "Thu, Nov 19",
+    "Fri, Nov 20",
+    "Sat, Nov 21",
+    "Sun, Nov 22",
+  ]);
+  expect(text(html)).toContain("RFC 5545 FREQ=DAILY");
+  expect(html).not.toContain("Skip Occurrence");
+  expect(button(html, "Create Series")).not.toContain("aria-disabled");
+});
+
+it("draws Depends on with Add… disabled for the reason, on Create only", () => {
+  const html = render({});
+  expect(text(html)).toContain("Depends on");
+  const add = button(html, "Add…") ?? "";
+  expect(add).toContain('aria-disabled="true"');
+  expect(add).toContain('title="Dependencies arrive with round 4"');
+  expect(text(html)).toContain("Dependencies arrive with round 4.");
+  expect(text(render({ stored: stored("FREQ=DAILY") }))).not.toContain(
+    "Depends on",
+  );
+});
+
+it("opens a stored weekly rule on its pattern, its days, its rhythm and Skip Occurrence", () => {
+  const html = render({ stored: stored("FREQ=WEEKLY;BYDAY=MO,WE,FR") });
+  expect(html).toContain(">Series recurrence</h2>");
+  expect(html).toContain(
+    "Changes apply to this Occurrence and future Occurrences.",
+  );
+  expect(html).toMatch(
+    /aria-checked="true"[^>]*>(?:(?!<\/button>).)*Weekly on chosen days/s,
+  );
+  expect(
+    [...html.matchAll(/aria-label="(Mon|Tue|Wed|Thu|Fri|Sat|Sun)"[^>]*>/g)].map(
+      ([markup, day]) => [day, markup.includes('aria-pressed="true"')],
+    ),
+  ).toEqual([
+    ["Mon", true],
+    ["Tue", false],
+    ["Wed", true],
+    ["Thu", false],
+    ["Fri", true],
+    ["Sat", false],
+    ["Sun", false],
+  ]);
+  expect(text(html)).toContain("3 days a week, 4 free.");
+  expect(text(html)).toContain("In 12 weeks 35");
+  expect(text(html)).toContain("RFC 5545 FREQ=WEEKLY;BYDAY=MO,WE,FR");
+  expect(button(html, "Skip Occurrence")).not.toContain("aria-disabled");
+  expect(button(html, "Save Series")).toBeDefined();
+  expect(button(html, "Create Series")).toBeUndefined();
+});
+
+it("draws a monthly date with its day, skipped months counted and in warning", () => {
+  const html = render({ stored: stored("FREQ=MONTHLY;BYMONTHDAY=31") });
+  expect(html).toMatch(/<input[^>]*type="number"[^>]*value="31"/);
+  expect(text(html)).toContain(
+    "The 31st of each month, when the month has one.",
+  );
+  expect(text(html)).toContain("In 12 months 7");
+  expect(html).toContain('data-tone="warn"');
+  expect(text(html)).toContain("Months skipped 5");
+  expect(html.match(/<li data-skipped="true"/g)).toHaveLength(5);
+});
+
+it("draws a monthly position with its two selects", () => {
+  const html = render({ stored: stored("FREQ=MONTHLY;BYDAY=-1FR") });
+  expect(html).toMatch(
+    /aria-label="Position in month"[\s\S]*?<option value="-1" selected="">Last</,
+  );
+  expect(html).toMatch(
+    /aria-label="Day of week"[\s\S]*?<option value="FR" selected="">Fri</,
+  );
+  expect(text(html)).toContain("The last Fri of each month. The date moves.");
+  expect(text(html)).toContain("In 12 months 12");
+});
+
+it("keeps a custom rule as it is: read only, with its note, Save off and Skip on", () => {
+  const html = render({ stored: stored("FREQ=DAILY;COUNT=3") });
+  expect(
+    [...html.matchAll(/class="preset-name">([^<]+)</g)].map(([, name]) => name),
+  ).toEqual([
+    "Daily",
+    "Weekdays",
+    "Weekly on chosen days",
+    "Monthly by date",
+    "Monthly by position",
+    "Custom rule",
+  ]);
+  expect(html).toMatch(
+    /aria-checked="true"[^>]*>(?:(?!<\/button>).)*Custom rule/s,
+  );
+  expect(html.match(/role="radio"[^>]*disabled/g)?.length).toBe(6);
+  expect(text(html)).toContain("RFC 5545 · Read only FREQ=DAILY;COUNT=3");
+  expect(text(html)).toContain(
+    "This custom rule is preserved. Preset editing is unavailable.",
+  );
+  expect(text(html)).toContain("A custom rule, shown as it falls.");
+  expect(button(html, "Save Series")).toContain('aria-disabled="true"');
+  expect(button(html, "Skip Occurrence")).not.toContain("aria-disabled");
+  expect(button(html, "Series start") ?? html).toContain("disabled");
+  expect(html).not.toContain("Detach");
+});
+
+it("shows the exclusions of a stored rule", () => {
+  const html = render({
+    stored: stored("FREQ=WEEKLY;BYDAY=MO,WE,FR", [
+      bogota("2026-11-20T15:00:00Z"),
+    ]),
+  });
+  expect(text(html)).toContain("Excluded: November 20 at 10:00 AM");
+  expect(text(html)).toContain("In 12 weeks 34");
+});
+
+it("locks every control while a write is pending, and says so", () => {
+  const html = render({
+    stored: stored("FREQ=WEEKLY;BYDAY=MO,WE,FR"),
+    locked: true,
+    busy: true,
+  });
+  expect(html).toContain('<p role="status">Pending…</p>');
+  expect(button(html, "Save Series")).toContain('aria-disabled="true"');
+  expect(button(html, "Skip Occurrence")).toContain('aria-disabled="true"');
+  expect(html.match(/role="radio"[^>]*disabled/g)?.length).toBe(5);
+  expect(
+    html.match(/aria-label="(Mon|Tue|Wed|Thu|Fri|Sat|Sun)"[^>]*disabled/g),
+  ).toHaveLength(7);
+});
+
+it("keeps the dialog and its draft in view when a write is refused, with the reason", () => {
+  const html = render({
+    stored: stored("FREQ=WEEKLY;BYDAY=MO,WE,FR"),
+    alert:
+      "This Task changed. Review the latest accepted Version before retrying.",
+  });
+  expect(html).toContain(
+    '<p class="series-alert" role="alert">This Task changed. Review the latest accepted Version before retrying.</p>',
+  );
+  expect(button(html, "Save Series")).not.toContain("aria-disabled");
+  expect(html).not.toContain("Pending…");
+});
+
+it("starts Create Series from the Task's start and writes nothing for an offline editor", () => {
+  const html = render({
+    locked: true,
+    start: { kind: "date", date: "2026-12-01" } as never,
+  });
+  expect(button(html, "December 1")).toBeDefined();
+  expect(button(html, "Create Series")).toContain('aria-disabled="true"');
+});
+
+// The footer's buttons are read off the element the component returns: a press
+// on one that is not available is refused, and only an available one acts.
+function footerPresses(
+  controls: Parameters<typeof SeriesFooter>[0]["controls"],
+  stored: boolean,
+) {
+  const calls: string[] = [];
+  const recurrence = { rrule: "FREQ=DAILY" } as never;
+  const footer = SeriesFooter({
+    controls,
+    recurrence,
+    stored,
+    onCreate: () => calls.push("create"),
+    onSave: () => calls.push("save"),
+    onSkip: () => calls.push("skip"),
+  });
+  const buttons = (footer.props as { children: readonly unknown[] }).children
+    .flat()
+    .filter(Boolean) as {
+    props: { children: string; onClick: (event: unknown) => void };
+  }[];
+  const refused: string[] = [];
+  const event = {
+    preventDefault: () => refused.push("prevented"),
+    nativeEvent: new Event("click"),
+  };
+  for (const { props } of buttons) props.onClick(event);
+  return {
+    names: buttons.map(({ props }) => props.children),
+    calls,
+    prevented: refused.length,
+  };
+}
+
+it("refuses a press on Skip, Create or Save when it is not available, and acts when it is", () => {
+  const open = seriesControls({
+    stored: true,
+    custom: false,
+    valid: true,
+    locked: false,
+  });
+  expect(footerPresses(open, true)).toEqual({
+    names: ["Skip Occurrence", "Save Series"],
+    calls: ["skip", "save"],
+    prevented: 2,
+  });
+  expect(
+    footerPresses(
+      seriesControls({
+        stored: false,
+        custom: false,
+        valid: true,
+        locked: false,
+      }),
+      false,
+    ),
+  ).toEqual({
+    names: ["Create Series"],
+    calls: ["create"],
+    prevented: 1,
+  });
+  const locked = seriesControls({
+    stored: true,
+    custom: false,
+    valid: true,
+    locked: true,
+  });
+  expect(footerPresses(locked, true)).toEqual({
+    names: ["Skip Occurrence", "Save Series"],
+    calls: [],
+    prevented: 2,
+  });
+  const custom = seriesControls({
+    stored: true,
+    custom: true,
+    valid: true,
+    locked: false,
+  });
+  expect(footerPresses(custom, true).calls).toEqual(["skip"]);
+  const invalid = seriesControls({
+    stored: true,
+    custom: false,
+    valid: false,
+    locked: false,
+  });
+  expect(footerPresses(invalid, true).calls).toEqual(["skip"]);
+});

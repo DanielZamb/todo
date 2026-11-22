@@ -1,142 +1,135 @@
+import { presetNames, ruleDraft } from "@todo/client-core";
 import type { SeriesRule } from "@todo/contract";
-import {
-  Dialog,
-  DialogBackdrop,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-  DialogTrigger,
-} from "@ui-sdk/react/dialog";
+import { Dialog, DialogTrigger } from "@ui-sdk/react/dialog";
 import { type ReactNode, useRef, useState } from "react";
-import { Icon } from "../shell/icons.tsx";
 import type { ShellProfiler } from "../shell/interaction.ts";
+import type { SeriesRecurrence as Recurrence } from "./commands.ts";
 import { useTaskReceipt } from "./receipt.ts";
-import { TaskTimeValue } from "./task-time-value.tsx";
+import { SeriesDialogBody } from "./series-dialog.tsx";
+import type { SeriesStart } from "./series-dialog-state.ts";
+import { seriesInteraction } from "./task-editor-interactions.ts";
 import { taskInteraction } from "./task-write.ts";
 import "./series-recurrence.css";
 
-function repeatLabel(rule: string) {
-  if (rule === "FREQ=DAILY") return "Daily";
-  if (rule === "FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR") return "Weekdays";
-  if (
-    /^FREQ=WEEKLY;BYDAY=(MO|TU|WE|TH|FR|SA|SU)(,(MO|TU|WE|TH|FR|SA|SU))*$/u.test(
-      rule,
-    )
-  )
-    return "Weekly on chosen days";
-  if (/^FREQ=MONTHLY;BYMONTHDAY=([1-9]|[12]\d|3[01])$/u.test(rule))
-    return "Monthly by date";
-  if (/^FREQ=MONTHLY;BYDAY=(-1|[1-4])(MO|TU|WE|TH|FR|SA|SU)$/u.test(rule))
-    return "Monthly by position";
-  return "Custom rule";
-}
+// What the editor lets the Series dialog do. Each write goes through the
+// editor's own write, so Version, pending, Conflict and recovery behave as they
+// do for every other edit; `done` closes the dialog once the write settled.
+export type SeriesController = {
+  start: SeriesStart;
+  today: string;
+  locked: boolean;
+  busy: boolean;
+  alert?: string;
+  create: (recurrence: Recurrence, event: Event, done: () => void) => void;
+  save: (recurrence: Recurrence, event: Event, done: () => void) => void;
+  skip: (event: Event, done: () => void) => void;
+};
 
+const localToday = () => new Date().toLocaleDateString("en-CA");
+
+// Without an editor (nothing to write through) the dialog opens read only.
+const readOnlySeries = (): SeriesController => ({
+  start: { kind: "date", date: localToday() } as SeriesStart,
+  today: localToday(),
+  locked: true,
+  busy: false,
+  create: () => {},
+  save: () => {},
+  skip: () => {},
+});
+
+// The Recurrence row. A Series shows its preset or "Custom rule" with the
+// Occurrence date and an Edit Series… action; a Task without one reads Once with
+// Create Series… (candidate 16, renderer.tsx:4202-4221). The raw RFC 5545 rule
+// lives in the dialog (decisions.md, 2026-11-21 19:43).
 export function SeriesRecurrence({
   date,
   rule,
+  series,
   returnFocus,
   profiler,
 }: {
   date: ReactNode;
   rule?: SeriesRule;
+  series?: SeriesController;
   returnFocus: () => HTMLElement | null;
   profiler?: ShellProfiler;
 }) {
-  const [openSeries, setOpenSeries] = useState<SeriesRule["id"] | null>(null);
+  const controller = series ?? readOnlySeries();
+  const key = rule?.id ?? "new";
+  const [open, setOpen] = useState<string | null>(null);
+  const [announcement, setAnnouncement] = useState("");
   const trigger = useRef<HTMLButtonElement>(null);
   const { surface, receipt } = useTaskReceipt<HTMLDivElement>();
-  if (openSeries !== null && openSeries !== rule?.id) setOpenSeries(null);
+  if (open !== null && open !== key) setOpen(null);
 
-  const recurrence = rule?.recurrence;
-  const label = recurrence && repeatLabel(recurrence.rrule);
+  const label = rule && presetNames[ruleDraft(rule.recurrence.rrule).preset];
+  const finish = (message: string) => {
+    setOpen(null);
+    setAnnouncement(message);
+  };
+  // An Occurrence with no rule in the snapshot has nothing to edit or create.
+  const actionable = rule !== undefined || !date;
   return (
     <Dialog
-      open={rule !== undefined && openSeries === rule.id}
-      onOpenChange={(open, details) => {
+      open={open === key}
+      onOpenChange={(next, details) => {
         const interaction = taskInteraction(
           profiler,
-          { inventory_id: "I17", subtype: open ? "openSeries" : "closeSeries" },
+          next ? seriesInteraction.open : seriesInteraction.close,
           details.event,
         );
         if (interaction)
           receipt.current = { interaction, outcome: "completed" };
-        setOpenSeries(open ? (rule?.id ?? null) : null);
+        setOpen(next ? key : null);
       }}
     >
-      {label ? (
-        <div className="series-recurrence-value" ref={surface}>
-          <div className="series-recurrence-summary">
-            {date}
-            <span>{label}</span>
-          </div>
+      <div className="series-recurrence-value" ref={surface}>
+        <div className="series-recurrence-summary">
+          {rule ? (
+            <>
+              {date}
+              <span>{label}</span>
+            </>
+          ) : (
+            (date ?? "Once")
+          )}
+        </div>
+        {actionable && (
           <DialogTrigger
             ref={trigger}
             type="button"
-            className="shell-control"
+            className="series-recurrence-action"
             aria-label="Recurrence"
-            title="View recurrence"
           >
-            <Icon name="forward" />
+            {rule ? "Edit Series…" : "Create Series…"}
           </DialogTrigger>
-        </div>
-      ) : (
-        (date ?? "Once")
+        )}
+        <span className="sr-only" role="status">
+          {announcement}
+        </span>
+      </div>
+      {open === key && (
+        <SeriesDialogBody
+          stored={rule}
+          start={controller.start}
+          today={controller.today}
+          locked={controller.locked}
+          busy={controller.busy}
+          alert={controller.alert}
+          profiler={profiler}
+          finalFocus={() => trigger.current ?? returnFocus()}
+          onCreate={(recurrence, event) =>
+            controller.create(recurrence, event, () => finish("Series created"))
+          }
+          onSave={(recurrence, event) =>
+            controller.save(recurrence, event, () => finish("Series saved"))
+          }
+          onSkip={(event) =>
+            controller.skip(event, () => finish("Occurrence skipped"))
+          }
+        />
       )}
-      <DialogBackdrop />
-      <DialogContent
-        className="series-recurrence-dialog"
-        initialFocus="content"
-        finalFocus={() => trigger.current ?? returnFocus()}
-      >
-        <header>
-          <DialogTitle>Series recurrence</DialogTitle>
-          <DialogDescription>Read only</DialogDescription>
-        </header>
-        {recurrence && (
-          <dl>
-            <div>
-              <dt>Repeat</dt>
-              <dd>{label}</dd>
-            </div>
-            <div>
-              <dt>Series start</dt>
-              <dd>
-                <TaskTimeValue value={recurrence.dtstart} />
-              </dd>
-            </div>
-            <div className="series-recurrence-rule">
-              <dt>RFC 5545</dt>
-              <dd>
-                <code>{recurrence.rrule}</code>
-              </dd>
-            </div>
-            {recurrence.exdate.length > 0 && (
-              <div>
-                <dt>Excluded</dt>
-                <dd>
-                  <ul>
-                    {recurrence.exdate.map((time) => (
-                      <li key={time.kind === "date" ? time.date : time.utc}>
-                        <TaskTimeValue value={time} />
-                      </li>
-                    ))}
-                  </ul>
-                </dd>
-              </div>
-            )}
-          </dl>
-        )}
-        {label === "Custom rule" && (
-          <section aria-label="Rhythm">
-            <h3>Rhythm</h3>
-            <p>A custom rule, shown as it falls.</p>
-          </section>
-        )}
-        <footer>
-          <DialogClose className="shell-control">Close</DialogClose>
-        </footer>
-      </DialogContent>
     </Dialog>
   );
 }

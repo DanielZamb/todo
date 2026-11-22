@@ -30,6 +30,8 @@ import {
   type Transition,
   transitionTask,
 } from "./commands.ts";
+import { seriesController } from "./series-controller.ts";
+import { seriesAlert } from "./series-dialog-state.ts";
 import { TaskDetails } from "./task-details.tsx";
 import { CompactNav, CompactOverview } from "./task-editor-compact.tsx";
 import { writableFields } from "./task-editor-fields.ts";
@@ -117,6 +119,7 @@ export function TaskEditor({
   const write = useTaskWrite(session, task.profile_id, profiler);
   const form = useRef<HTMLFormElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [seriesWriting, setSeriesWriting] = useState(false);
   const copyId = useCopyTaskId({
     id: task.id,
     copyText: bridge.copyText,
@@ -242,6 +245,7 @@ export function TaskEditor({
 
   function save(event: Event) {
     if (!canWrite || busy || unknown) return;
+    setSeriesWriting(false);
     if (conflict && attemptedTransition) {
       write.submit(
         transitionTask(conflict, attemptedTransition),
@@ -268,6 +272,7 @@ export function TaskEditor({
   }
 
   function transition(action: Transition, event: Event) {
+    setSeriesWriting(false);
     setAttemptedTransition(action);
     write.submit(
       transitionTask(task, action),
@@ -399,6 +404,21 @@ export function TaskEditor({
             task={task}
             values={values}
             seriesRule={seriesRule}
+            series={seriesController({
+              task,
+              draft,
+              values,
+              conflict: conflict || undefined,
+              today: new Date().toLocaleDateString("en-CA"),
+              locked,
+              busy,
+              alert: seriesWriting ? seriesAlert(write.state) : undefined,
+              submit: (call, id, category, event, complete) => {
+                setSeriesWriting(true);
+                write.submit(call, id, category, event, complete);
+              },
+              saved: () => dispatch({ type: "saved" }),
+            })}
             catalog={catalog}
             profiler={profiler}
             onEdit={change}

@@ -1,0 +1,85 @@
+import type { InteractionCategory } from "@todo/profiler";
+import {
+  createSeries,
+  editSeries,
+  skipOccurrence,
+  type Task,
+  type TaskCall,
+  type TaskDraft,
+} from "./commands.ts";
+import { seriesStartFor } from "./series-dialog-state.ts";
+import type { SeriesController } from "./series-recurrence.tsx";
+import { seriesInteraction } from "./task-editor-interactions.ts";
+import type { EditorDraft } from "./task-editor-state.ts";
+
+type Submit = (
+  call: TaskCall,
+  task: Task["id"],
+  category: InteractionCategory,
+  event: Event,
+  complete?: () => void,
+) => void;
+
+// The Series dialog writes through the editor's own write, so a refusal, an
+// unknown outcome or a stale scope leaves the dialog open and every draft where
+// it was: `done` and `saved` run only when the write settled.
+export function seriesController({
+  task,
+  draft,
+  values,
+  conflict,
+  today,
+  locked,
+  busy,
+  alert,
+  submit,
+  saved,
+}: {
+  task: Task;
+  draft: EditorDraft | undefined;
+  values: TaskDraft;
+  conflict: Task | undefined;
+  today: string;
+  locked: boolean;
+  busy: boolean;
+  alert?: string;
+  submit: Submit;
+  saved: () => void;
+}): SeriesController {
+  const base = draft?.base ?? task;
+  const version = conflict?.version ?? draft?.base.version ?? task.version;
+  return {
+    start: seriesStartFor(task, today),
+    today,
+    locked,
+    busy,
+    alert,
+    create: (recurrence, event, done) =>
+      submit(
+        createSeries(base, values, recurrence),
+        task.id,
+        seriesInteraction.create,
+        event,
+        done,
+      ),
+    save: (recurrence, event, done) =>
+      submit(
+        editSeries(base, values, version, recurrence),
+        task.id,
+        seriesInteraction.save,
+        event,
+        () => {
+          saved();
+          done();
+        },
+      ),
+    skip: (event, done) =>
+      submit(
+        skipOccurrence(task, conflict?.version ?? task.version),
+        task.id,
+        seriesInteraction.skip,
+        event,
+        done,
+      ),
+  };
+}

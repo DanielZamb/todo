@@ -7,7 +7,10 @@ import {
 import { HiddenValue } from "../shell/hidden-value.tsx";
 import type { ShellProfiler } from "../shell/interaction.ts";
 import type { TaskDraft } from "./commands.ts";
-import { SeriesRecurrence } from "./series-recurrence.tsx";
+import {
+  type SeriesController,
+  SeriesRecurrence,
+} from "./series-recurrence.tsx";
 import { energyFromChange, energyFromClick } from "./task-editor-state.ts";
 import { TaskTimeValue } from "./task-time-value.tsx";
 
@@ -210,6 +213,7 @@ export function TaskDetailsValue({
   onEdit,
   locked = true,
   seriesRule,
+  series,
   returnRecurrenceFocus,
 }: {
   field: TaskDisplayField;
@@ -220,6 +224,7 @@ export function TaskDetailsValue({
   onEdit?: EditField;
   locked?: boolean;
   seriesRule?: SeriesRule;
+  series?: SeriesController;
   returnRecurrenceFocus: () => HTMLElement | null;
 }) {
   switch (field.kind) {
@@ -248,6 +253,7 @@ export function TaskDetailsValue({
             )
           }
           rule={seriesRule}
+          series={series}
           returnFocus={returnRecurrenceFocus}
           profiler={profiler}
         />

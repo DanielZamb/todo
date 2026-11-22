@@ -11,7 +11,7 @@ import {
 import type { Task, TaskCall } from "./commands.ts";
 import { useTaskReceipt } from "./receipt.ts";
 
-type WriteState = { kind: "idle" } | { kind: "pending" } | IntentOutcome;
+export type WriteState = { kind: "idle" } | { kind: "pending" } | IntentOutcome;
 
 export function taskInteraction(
   profiler: ShellProfiler | undefined,

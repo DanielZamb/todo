@@ -48,7 +48,10 @@ it("renders the supported missing values alongside the Task's Priority", () => {
   expect(html).toContain(
     '<dt>Priority</dt><dd><span class="task-detail-priority" data-priority="P3">P3</span></dd>',
   );
-  expect(html).toContain("<dt>Recurrence</dt><dd>Once</dd>");
+  expect(html).toContain(
+    '<dt>Recurrence</dt><dd><div class="series-recurrence-value"><div class="series-recurrence-summary">Once</div><button type="button" class="series-recurrence-action" aria-label="Recurrence"',
+  );
+  expect(html).toContain("Create Series…");
   expect(html).toContain(
     '<dt class="sr-only">Attachments</dt><dd class="task-detail-attachments">None</dd>',
   );
@@ -105,7 +108,7 @@ it("renders an Occurrence date and conceals file and image targets", () => {
     />,
   );
   expect(html).toContain(
-    `<dt>Recurrence</dt><dd><time dateTime="${year}-11-25">November 25</time></dd>`,
+    `<dt>Recurrence</dt><dd><div class="series-recurrence-value"><div class="series-recurrence-summary"><time dateTime="${year}-11-25">November 25</time></div><span class="sr-only" role="status"></span></div></dd>`,
   );
   expect(html).toContain('aria-label="Reveal Agenda"');
   expect(html).toContain('aria-label="Reveal Planning sketch"');
@@ -222,8 +225,10 @@ it("renders a legacy live rule only in the authorized Profile cut", () => {
   expect(renderIn(snapshot)).toContain('aria-label="Recurrence"');
   expect(
     renderIn({ ...snapshot, profile_id: Task.fields.profile_id.make("other") }),
-  ).toContain("<dt>Recurrence</dt><dd>Once</dd>");
+  ).toContain(
+    '<div class="series-recurrence-summary">Once</div><button type="button" class="series-recurrence-action" aria-label="Recurrence"',
+  );
   expect(renderIn({ ...snapshot, series: new Map() })).toContain(
-    "<dt>Recurrence</dt><dd>Once</dd>",
+    "Create Series…",
   );
 });
