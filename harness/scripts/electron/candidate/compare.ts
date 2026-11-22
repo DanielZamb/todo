@@ -1,0 +1,149 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { type Journey, journeys, seriesStart, weeklyRule } from "./journeys.ts";
+import { type ArmProjection, compareProjections } from "./projection.ts";
+
+// The literals a journey must leave in either build's Store (from the M5-4 Scenario http-m54-series-occurrences,
+// which c15 and the rewrite share, and the M7-8 completion comparison). A difference between the two arms, or
+// a deviation of either arm from these, fails the comparison.
+const createdStep = ["TaskCreated none>1 committed"];
+export function expectedProjection(
+  journey: Journey,
+): ArmProjection | undefined {
+  const day = (offset: number) =>
+    new Date(Date.UTC(2026, 11, 7 + offset)).toISOString().slice(0, 10);
+  switch (journey) {
+    case "series-create":
+      return {
+        tasks: {
+          original: {
+            title: "Parity create",
+            status: "open",
+            version: 1,
+            occurrence: null,
+            rrule: null,
+          },
+          created: {
+            title: "Parity create",
+            status: "open",
+            version: 1,
+            occurrence: seriesStart,
+            rrule: "FREQ=DAILY",
+          },
+        },
+        history: { original: createdStep, created: createdStep },
+      };
+    case "series-save":
+      return {
+        tasks: {
+          saved: {
+            title: "Parity save",
+            status: "open",
+            version: 3,
+            occurrence: seriesStart,
+            rrule: "FREQ=WEEKLY;BYDAY=MO,TU,WE,FR",
+          },
+        },
+        history: {
+          saved: [
+            "TaskCreated none>1 committed",
+            "TaskEdited 1>2 committed",
+            "TaskEdited 2>3 committed",
+          ],
+        },
+      };
+    case "series-skip":
+      return {
+        tasks: {
+          skipped: {
+            title: "Parity skip",
+            status: "cancelled",
+            version: 3,
+            occurrence: seriesStart,
+            rrule: weeklyRule,
+          },
+          successor: {
+            title: "Parity skip",
+            status: "open",
+            version: 1,
+            occurrence: day(2),
+            rrule: weeklyRule,
+          },
+        },
+        history: {
+          skipped: [
+            "TaskCreated none>1 committed",
+            "TaskEdited 1>2 committed",
+            "TaskCancelled 2>3 committed",
+          ],
+          successor: [],
+        },
+      };
+    case "complete":
+      return {
+        tasks: {
+          fixture: {
+            title: "Inspect the scratch fixture",
+            status: "open",
+            version: 3,
+            occurrence: null,
+            rrule: null,
+          },
+        },
+        history: {
+          fixture: [
+            "TaskCreated none>1 committed",
+            "TaskCompleted 1>2 committed",
+            "TaskReopened 2>3 committed",
+          ],
+        },
+      };
+    default:
+      return undefined;
+  }
+}
+
+export function compareArms(
+  journey: Journey,
+  candidate: ArmProjection,
+  rewrite: ArmProjection,
+) {
+  const expected = expectedProjection(journey);
+  const problems = compareProjections(candidate, rewrite);
+  if (expected) {
+    for (const [name, arm] of [
+      ["candidate", candidate],
+      ["rewrite", rewrite],
+    ] as const)
+      for (const difference of compareProjections(expected, arm))
+        problems.push(`${name} against the literal: ${difference}`);
+  }
+  return problems;
+}
+
+if (import.meta.main) {
+  const [journey, candidateFile, rewriteFile] = process.argv.slice(2);
+  assert.ok(
+    journeys.includes(journey as Journey),
+    `Unknown journey ${journey}`,
+  );
+  assert.ok(
+    candidateFile && rewriteFile,
+    "Pass the journey and the two projection files",
+  );
+  const read = (file: string) =>
+    JSON.parse(readFileSync(file, "utf8")) as ArmProjection;
+  const problems = compareArms(
+    journey as Journey,
+    read(candidateFile),
+    read(rewriteFile),
+  );
+  console.log(
+    JSON.stringify(
+      { journey, matched: problems.length === 0, problems },
+      null,
+      2,
+    ),
+  );
+  process.exitCode = problems.length === 0 ? 0 : 1;
+}
