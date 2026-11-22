@@ -192,6 +192,17 @@ async function assertCompactHistoryHeader() {
 }
 
 // R3, Compact: the Dependencies drill-in has the section header and no field chips. A section's Back leaves the section, not the editor.
+// The Dependency dialog (P1 8ee817a3, candidate 16's picker): opened from Add dependency, shot with its rows, and closed. Both
+// products title it "<Task> depends on…" and close it with Close.
+async function captureDependencyDialog() {
+  await click("button", "Add dependency");
+  await find("dialog", /depends on…$/u);
+  await pause(700);
+  await shot("dependencies", "dialog");
+  await click("button", "Close");
+  assert.ok(!(await find("dialog", /depends on…$/u, false)), "The Dependency dialog closes");
+}
+
 async function assertDependenciesSection() {
   assert.deepEqual(await evaluate(`(() => {
     const heading = document.querySelector(".task-editor-heading");
@@ -776,6 +787,7 @@ await withCleanup(async () => {
       await click("tab", /^Dependencies\b/);
     }
     await shot("dependencies", compact ? "drill-in" : "tab");
+    await captureDependencyDialog();
     if (compact) await click("button", fixture.history.task);
     await click("button", compact ? "Back to tasks" : "Close details");
     if (compact) {
@@ -791,6 +803,7 @@ await withCleanup(async () => {
     if (compact) await assertDependenciesSection();
     if (compact && theme === "dark") await captureNeighbourMenu();
     if (!compact && theme === "light") await captureNeighbourRows();
+    await captureDependencyDialog();
     if (compact) {
       await click("button", "Back to Task");
       await find("region", "Edit task");
