@@ -166,6 +166,11 @@
       "source": "apps/server/test/fixtures/stream-cut-runtime.ts",
       "output": "stream-cut"
     },
+    "credential-cleanup-job": {
+      "kind": "compile",
+      "source": "apps/server/test/fixtures/credential-cleanup-job.ts",
+      "output": "credential-cleanup-job"
+    },
     "daily-snapshots": {
       "kind": "compile",
       "source": "apps/server/test/fixtures/daily-snapshots-runtime.ts",
@@ -257,6 +262,11 @@
     },
     "TODO_CREDENTIAL_CLEANUP_FIXTURE": {
       "build": "store-credential-cleanup",
+      "binDir": true,
+      "requires": ["libtodo-sqlite3.dylib"]
+    },
+    "TODO_CREDENTIAL_JOB_FIXTURE": {
+      "build": "credential-cleanup-job",
       "binDir": true,
       "requires": ["libtodo-sqlite3.dylib"]
     },
@@ -453,6 +463,10 @@
     },
     "apps/server/test/catalog-runtime.test.ts": {
       "id": "server-catalog-runtime",
+      "mode": "outer"
+    },
+    "apps/server/test/credential-cleanup.test.ts": {
+      "id": "server-credential-cleanup",
       "mode": "outer"
     },
     "apps/server/test/daily-snapshots.test.ts": {
