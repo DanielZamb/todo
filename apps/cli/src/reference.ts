@@ -245,7 +245,7 @@ const guides = {
   ),
   move: reference(
     "Move Tasks to another Profile. Move keeps the external id and rejects an id already present in the destination. Project and Tags resolve by name. Occurrences become plain Tasks.",
-    "todo move <id>... --to <profile>",
+    "todo move <id>... --to <profile> [--dry-run]",
     [
       "--to <profile> (required)",
       "--project <name>",
@@ -255,18 +255,18 @@ const guides = {
       "--today",
       "--overdue",
       "--inbox",
-      "--dry-run (not available in this build)",
+      "--dry-run",
       "--expected-version <N> (optional, otherwise uses selected Versions)",
     ],
-    "One JSON object contains generated_at, dry_run and per-Task results with source_id, target_id and outcome. A moved Occurrence is reported explicitly. Markdown is the default. Each Task is atomic: a Conflict reports current_version and exits 4, and other Tasks in the batch may succeed.",
+    "One JSON object contains generated_at, dry_run and per-Task results with source_id, target_id and outcome. A moved Occurrence is reported explicitly. Markdown is the default. Each Task is atomic: a Conflict reports current_version and exits 4, and other Tasks in the batch may succeed. Dry-run checks the same rules without changing Tasks or History.",
     [
-      "todo move --project Launch --to work --format json",
+      "todo move --project Launch --to work --dry-run --format json",
       "todo move task-id --to work --format json",
     ],
   ),
   copy: reference(
     "Copy Tasks to another Profile. Copy clears the external id and records source provenance; the destination must be a different Profile. Project and Tags resolve by name. Occurrences become plain Tasks.",
-    "todo copy <id>... --to <profile>",
+    "todo copy <id>... --to <profile> [--dry-run]",
     [
       "--to <profile> (required)",
       "--project <name>",
@@ -276,12 +276,12 @@ const guides = {
       "--today",
       "--overdue",
       "--inbox",
-      "--dry-run (not available in this build)",
+      "--dry-run",
       "--expected-version <N> (optional, otherwise uses selected Versions)",
     ],
-    "One JSON object contains generated_at, dry_run and per-Task results with source_id, target_id and outcome. A copied Occurrence is reported explicitly. Markdown is the default. Each Task is atomic: a Conflict reports current_version and exits 4, and other Tasks in the batch may succeed.",
+    "One JSON object contains generated_at, dry_run and per-Task results with source_id, target_id and outcome. A copied Occurrence is reported explicitly. Markdown is the default. Each Task is atomic: a Conflict reports current_version and exits 4, and other Tasks in the batch may succeed. Dry-run checks the same rules without changing Tasks or History.",
     [
-      "todo copy --project Launch --to work --format json",
+      "todo copy --project Launch --to work --dry-run --format json",
       "todo copy task-id --to work --format json",
     ],
   ),

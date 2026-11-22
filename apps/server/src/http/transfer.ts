@@ -121,6 +121,24 @@ export function transferHandlers({
                 }
               : {}),
           }).pipe(spans.encode(TaskWrite));
+        // The projected result. Nothing was committed, so there is no position.
+        case "preview":
+          return yield* Effect.succeed({
+            ...result.task,
+            dry_run: true,
+            ...("removed_dependencies" in result
+              ? {
+                  removed_dependencies: result.removed_dependencies,
+                  affected_versions: result.affected_versions,
+                }
+              : {}),
+            ...("managed_image_count" in result
+              ? {
+                  managed_image_count: result.managed_image_count,
+                  managed_image_bytes: result.managed_image_bytes,
+                }
+              : {}),
+          }).pipe(spans.encode(TaskWrite));
       }
     });
   return {
