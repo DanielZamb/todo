@@ -11,6 +11,8 @@ aliases are `owner`, `writer` and `reader`.
 | [Batch Edit](../../harness/scenarios/http-m62-batch-edit.json) | 22 | 52 | 12 | 1 |
 | [Import](../../harness/scenarios/http-m62-import.json) | 89 | 272 | 89 | 21 |
 
+**Later change (P1 21b3086e):** Import has one more step, an `auth-window` named `im-window`, immediately before `reader-apply`, because `reader-apply` and `reader-preview` repeat one refusal key inside a run (the reader Token, `default`, `write_scope`). It has 90 steps for the same 89 requests; its SHA-256 is `9f6cc7427244314e5ccd4a99c9295ba0d90d0c9318a57692dabbfc175b55546c` (was `6e9a74ac9738a7a1c920b02a06211fc0c62022706295742e5ac67ee42743aa9e`). The counts in the table are requests, witnesses, captures and clocks and are unchanged.
+
 **Batch Edit.** The mixed preview and apply return an updated Task, a stale
 Task and a missing Task in input order. The preview reports current Versions
 1, 2 and null. Apply reports 2, 2 and null. Both item error times equal their
