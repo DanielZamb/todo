@@ -88,7 +88,26 @@ Candidate 15 against the rewrite built offline from a fresh clone of `1450fe51`,
 | matched | 34 and 34 | 0 | `0867a6871f30e629acfddfb1aad8b3d6daa7873df8d277c02f1ab77028743e29` |
 | matched | 34 and 34 | 0 | `7abdd4531d7ad94bb0a02178947e44f5f5505b56523b195ccc719bbdb5f14a4e` |
 
+### Two more pairs on the line build
+
+After the line moved to `7d9129d92743a2a4f2d7e0351ecd05af59a1361f` (main `8be65335`, P2 e4215ea6) and was merged into this branch (`16a45490c4fb0391b1a6bb8bb14c17536c62ecff`, tree
+`4d9c18e69c07ded278101df6fa5ba5afea03c500`), the Scenario ran again on the line's rewrite: built offline from a fresh clone of `7d9129d9` (`todo`
+`74bab34c335079d24f7f730833e14c497e1d452daf3192ee43804db1db649af8`, `todo-server` `ff012caa5bcbb51cf9ce3832580ec92ea154897c91ca6cc039a4b5b11cf92088`, engine `30f339f1…`, contract `edfd1447`). This branch
+changes only `harness/**`, docs and the Ledger, so its binaries are the line's. One window, 10:11:01 to 10:11:37, by `run-line-sse-revoke.sh` (sha256 `89388629a1179cc4ece86056bd0aee8d87e3b151b20cbb36c25a3e9de320c6a9`): the checks of
+HEAD, tree, the build against its receipt and candidate 15's receipt, 14310 and `~/.todo`, then the whole harness suite once (83 files, 693 tests), then two pairs.
+
+| Verdict | Steps (candidate, rewrite) | Differences | Unwitnessed | Result sha256 |
+| --- | --- | --- | --- | --- |
+| matched | 34 and 34 | 11 captures, 24 Ledger witnesses, 35 bindings | 0 | `54eddeaee9be6b1afea64b923389dad6b77d8fb449c0b8ebeb31e46b359b429a` |
+| matched | 34 and 34 | 11 captures, 24 Ledger witnesses, 35 bindings | 0 | `3dcc92a0d3530ff52e4a4d779b5fa68f65dc18f583b53aac3d6b159e0a625934` |
+
+The same Scenario also matched once in the position batch's first use, on the build of the combined branch (`cf46c487`; result sha256 `165b8f36dfb5bc59…`, first 16 digits).
+
 ## Commits
+
+- `16a45490c4fb0391b1a6bb8bb14c17536c62ecff` Merge line/surfaces 7d9129d9 (main 8be65335, P2 e4215ea6) into the SSE revoke Scenario
+- `7484f63ea7a2fa878ac0fdb619bdf6b9a662e55e` Credit three SSE rows that http-m65-sse-revoke shows
+- `0f8226a4f426b7c6af380668e27262651a1bbab7` Report the SSE revoke Scenario
 
 - `85a30c35debb5a029854c85258a78d294d041beb` Read the absent Profile's ready frame in http-m65-sse-revoke
 - `c5d9d6ff4d0c1f5cd4740f5b739ee5929bdf1f5e` Plan a read of the absent Profile's ready frame in http-m65-sse-revoke
