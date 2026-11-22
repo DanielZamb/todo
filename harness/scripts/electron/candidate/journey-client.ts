@@ -23,8 +23,10 @@ import {
 } from "./focus-check.ts";
 import {
   boundaries,
+  checkboxStep,
   completeSteps,
   conflictSegments,
+  dependencySegments,
   fixtureTitle,
   type Journey,
   journeys,
@@ -86,8 +88,12 @@ const scenarioFor = async (rows: Readonly<Record<string, string>>) => {
         : { ...(await fixture("complete")), boundary },
     );
   }
-  if (journey === "conflict" || journey === "conflict-series")
-    throw new Error("The conflict journeys run in segments");
+  if (
+    journey === "conflict" ||
+    journey === "conflict-series" ||
+    journey === "dependency"
+  )
+    throw new Error("The conflict and dependency journeys run in segments");
   return decodeScenario({
     id: `p1-${journey}-${side}`,
     boundary,
@@ -310,15 +316,52 @@ await withCleanup(
       afterRendererLoadedMs: Date.now() - loadedAt,
     });
     report({ kind: "rows", rows });
-    if (journey === "conflict" || journey === "conflict-series") {
+    if (
+      journey === "conflict" ||
+      journey === "conflict-series" ||
+      journey === "dependency"
+    ) {
       let part = 0;
       const segments =
         journey === "conflict-series"
           ? seriesConflictSegments(side, rows)
-          : conflictSegments(side, rows);
+          : journey === "dependency"
+            ? dependencySegments(side, rows)
+            : conflictSegments(side, rows);
       for (const segment of segments) {
         if ("cli" in segment) {
           await external(segment.cli);
+          continue;
+        }
+        if ("checkbox" in segment) {
+          // The row is drawn after a search and a render: look for it for a moment, and take the one whose name starts with the title.
+          const until = Date.now() + 4000;
+          let names: string[] = [];
+          do {
+            names = (await page.elements(signal))
+              .filter(
+                (element) =>
+                  element.role === "checkbox" &&
+                  element.name.startsWith(segment.checkbox),
+              )
+              .map((element) => element.name);
+            if (names.length !== 1)
+              await new Promise((resolve) => setTimeout(resolve, 100));
+          } while (names.length !== 1 && Date.now() < until);
+          report({ kind: "checkbox", title: segment.checkbox, names });
+          part += 1;
+          const scenario = decodeScenario({
+            id: `p1-${journey}-${side}-${part}`,
+            boundary,
+            normalize: [],
+            steps: [
+              checkboxStep(`check-${part}`, names[0] ?? segment.checkbox),
+            ],
+          });
+          if (names.length !== 1 || !(await checked(scenario))) {
+            process.exitCode = 2;
+            break;
+          }
           continue;
         }
         if ("key" in segment) {

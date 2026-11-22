@@ -6,6 +6,7 @@ import type { DesktopBridge } from "../../desktop/bridge.ts";
 import { Icon } from "../shell/icons.tsx";
 import type { ShellProfiler } from "../shell/interaction.ts";
 import type { Task } from "./commands.ts";
+import type { DependencyEditing } from "./dependency-dialog.tsx";
 import {
   type DependencyLists,
   type RelationRow,
@@ -73,6 +74,7 @@ export function TaskDetailTabs({
   openNeighbour,
   copyText,
   profiler,
+  dependencyEditing,
 }: {
   task: Task;
   catalog: Parameters<typeof TaskDetailsValue>[0]["catalog"];
@@ -83,6 +85,7 @@ export function TaskDetailTabs({
   openNeighbour: (row: RelationRow, trigger: HTMLElement, event: Event) => void;
   copyText: DesktopBridge["copyText"];
   profiler?: ShellProfiler;
+  dependencyEditing?: DependencyEditing;
 }) {
   const attached = task.attachments?.length ?? 0;
   const related = relationCount(relations);
@@ -150,6 +153,7 @@ export function TaskDetailTabs({
           open={openNeighbour}
           copyText={copyText}
           profiler={profiler}
+          editing={dependencyEditing}
         />
       </TabsPanel>
       <TabsPanel value="history">

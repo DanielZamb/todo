@@ -106,3 +106,31 @@ export function transitionTask(task: Task, action: Transition): TaskCall {
       payload: { from_version: task.version, action },
     });
 }
+
+// A Dependency write is about the DEPENDENT, the Task that waits: `depend` and `undepend` are `POST /tasks/:task/dependencies`
+// on it, with the blocker in the payload, and `from_version` is the dependent's Version. The Version is the one the
+// person's view showed when the choice was made (the Dependency dialog's drawn rows, dependency-choices.ts), never the live
+// Version at the click: a stale one is refused as a Conflict, not written over a change nobody saw.
+export function addDependency(
+  dependent: Task["id"],
+  blocker: Task["id"],
+  version: Task["version"],
+): TaskCall {
+  return (api, profile) =>
+    api.tasks.depend({
+      params: { profile, task: dependent },
+      payload: { blocker_id: blocker, from_version: version },
+    });
+}
+
+export function removeDependency(
+  dependent: Task["id"],
+  blocker: Task["id"],
+  version: Task["version"],
+): TaskCall {
+  return (api, profile) =>
+    api.tasks.undepend({
+      params: { profile, task: dependent },
+      payload: { blocker_id: blocker, from_version: version },
+    });
+}
