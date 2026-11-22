@@ -331,6 +331,17 @@
   background: transparent;
   color: inherit;
 }
+.task-row-menu-copy-label,
+.task-row-menu-copy-status {
+  display: block;
+}
+.task-row-menu-copy-status:not(:empty) {
+  margin-block-start: 2px;
+  color: inherit;
+  background: transparent;
+  font-size: 11px;
+  font-weight: 650;
+}
 .task-row-identity:is(:hover, :focus-within) code {
   visibility: visible;
 }
