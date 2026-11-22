@@ -23,7 +23,7 @@
 # input	packages/domain/src/store/snapshots.ts
 # input	packages/domain/src/store/store.ts
 # input	packages/domain/src/task-search.ts
-# sha256	2ffd4bf70c3024a2f1766ee780caf83a2b37bf8d0a4be704beb51f89a9134b2b
+# sha256	8644431ce9f3e2fe35f718bea0567d961a297008e9958a3e6605076897d073aa
 fact	http.operation.system.health	system.health GET /health
 fact	http.operation.signin.signin	signIn.signIn POST /auth/sessions
 fact	http.operation.credentials.signout	credentials.signOut DELETE /auth/session
@@ -1416,6 +1416,7 @@ anchor	apps/electron/src/diagnostics.tsx	1-15,17-647
 anchor	apps/electron/src/discovery-dialog.tsx	1-22,24-31,33-246
 anchor	apps/electron/src/import-dialog.tsx	1-41,43-675
 anchor	apps/electron/src/main.ts	1-39,41-519
+anchor	apps/electron/src/model.ts	1-2,4-167,169-179,181-210
 anchor	apps/electron/src/name-combobox.tsx	1-8,10-151
 anchor	apps/electron/src/preload.ts	1-2,4-16
 anchor	apps/electron/src/recurrence-dialog.tsx	1-24,26-241
