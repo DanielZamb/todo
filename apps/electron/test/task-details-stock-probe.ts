@@ -276,6 +276,11 @@ export async function probeTaskDetailsStock({
   await details("Wide, at rest");
   const wideDraft = "Keep my wide draft";
   const historyTask = { id: task.id, title };
+  // The Task's own creation says what it set (fix round 1, R1): the History entry's lines are read from the entry.
+  const createdContent = [
+    ["8", "Title", title],
+    ["8", "Priority", "P1"],
+  ] as const;
   await win.fill("Title", wideDraft);
   await win.fill("Search tasks", "notes");
   await win.find("button", `Open ${title}`);
@@ -291,6 +296,8 @@ export async function probeTaskDetailsStock({
       ["Rejected", "0"],
       ["Version", "1"],
     ],
+    created: String(task.created_at),
+    content: createdContent,
     report,
   });
   assert.equal(
@@ -458,6 +465,7 @@ export async function probeTaskDetailsStock({
     draft: wideDraft,
     rows: [["8", "Created", null]],
     stats: [],
+    content: createdContent,
     report,
   });
   assert.equal(await fieldValue("description"), "Keep my description draft");
@@ -537,6 +545,8 @@ export async function probeTaskDetailsStock({
       ["4", "Created", null],
     ],
     stats: [],
+    content: [["13", "Description", '"Accepted for the other Task"']],
+    reverts: ["13"],
     report,
   });
   await win.click("button", "History");

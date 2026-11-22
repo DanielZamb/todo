@@ -76,14 +76,16 @@ export async function probeControlledHistory({
       document.querySelector(".history-view h1")?.textContent,
       document.querySelector(".history-view .task-identity code")?.textContent,
       Array.from(document.querySelectorAll(".history-view .history-records li"), node => [
-        node.dataset.seq, node.querySelector("strong")?.textContent, node.querySelector("p")?.textContent,
+        node.dataset.seq, node.querySelector("strong")?.textContent, node.querySelector("p:not([class])")?.textContent,
       ]),
-      Array.from(document.querySelectorAll(".history-stats dd"), node => node.textContent),
+      Array.from(document.querySelectorAll(".history-stats > div"), stat => stat.querySelector("dt")?.textContent),
+      Array.from(document.querySelectorAll(".history-stats dd"), node => node.textContent).slice(0, 3),
     ]`),
     [
       second,
       "other",
       [["24", "Edited", "Rejected attempt. This attempt could not be saved."]],
+      ["Changes", "Rejected", "Version", "Created"],
       ["0", "1", "1"],
     ],
     "Late first History cannot replace second History",
