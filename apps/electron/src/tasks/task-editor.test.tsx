@@ -1,0 +1,183 @@
+import { expect, it } from "@effect/vitest";
+import { renderToStaticMarkup } from "react-dom/server";
+import { TaskEditor } from "./task-editor.tsx";
+import { CompactNav } from "./task-editor-compact.tsx";
+import { fixtureTask } from "./task-fixture.ts";
+
+const task = fixtureTask();
+const catalog = { projects: [], tags: [], profile: { name: "Work" } } as never;
+
+function render({
+  compact = false,
+  canWrite = true,
+  draft,
+}: {
+  compact?: boolean;
+  canWrite?: boolean;
+  draft?: { title: string; priority: "P2"; energy: null };
+} = {}) {
+  globalThis.matchMedia = ((query: string) => ({
+    matches: compact,
+    media: query,
+    addEventListener() {},
+    removeEventListener() {},
+  })) as unknown as typeof matchMedia;
+  return renderToStaticMarkup(
+    <TaskEditor
+      task={task}
+      session={{} as never}
+      bridge={{ copyText: async () => {} } as never}
+      pending={false}
+      canWrite={canWrite}
+      dismiss={() => {}}
+      catalog={catalog}
+      connection={null}
+      initialDraft={
+        draft && {
+          base: task,
+          values: { ...draft, description: task.description },
+        }
+      }
+      back={() => {}}
+    />,
+  );
+}
+const at = (html: string, text: string) => {
+  const index = html.indexOf(text);
+  expect(index, text).toBeGreaterThanOrEqual(0);
+  return index;
+};
+
+it("leads with the headline and its context, then When, Details, Effort and the footer", () => {
+  const html = render();
+  expect(html).toContain('data-view="wide"');
+  expect(html).not.toContain("What do you want to change?");
+  const order = [
+    '<section class="task-editor"',
+    'class="task-editor-context"',
+    '<textarea name="title"',
+    '<textarea name="description"',
+    'aria-label="When"',
+    'aria-label="Details"',
+    'aria-label="Effort"',
+    'aria-label="Attachments"',
+    'class="task-editor-record"',
+    '<footer class="task-editor-foot"',
+  ].map((text) => at(html, text));
+  expect(order).toEqual([...order].sort((a, b) => a - b));
+});
+
+it("keeps the hooks the harness reads and the Title name the Driver finds", () => {
+  const html = render();
+  expect(html).toContain('<p class="task-version">open · Version 2</p>');
+  expect(html).toContain('<form id="task-editor-form" aria-busy="false">');
+  expect(html).toContain(
+    `<div class="task-editor-record"><span class="task-identity"><code>${task.id}</code>`,
+  );
+  expect(html).toContain(`aria-label="Copy Task id ${task.id}"`);
+  expect(html).toMatch(
+    /<label class="sr-only" data-slot="field-label" id="([^"]+)" for="[^"]+">Title<\/label><textarea name="title"[^>]*aria-labelledby="\1"/,
+  );
+  expect(html).toContain(
+    '<h2 id="task-editor-title" class="sr-only">Edit task</h2>',
+  );
+});
+
+it("shows the context, the saved footer and the Version", () => {
+  const html = render();
+  expect(html).toContain(
+    '<span><span class="sr-only">Profile · </span>Work</span>',
+  );
+  expect(html).toContain("<span>No Project</span>");
+  expect(html).toContain(
+    '<span class="task-editor-state" data-state="saved" role="status">Saved · Version 2</span>',
+  );
+  expect(html).toMatch(/<button form="task-editor-form"[^>]*disabled=""/);
+});
+
+it("shows a parked draft as unsaved, with its Priority and a cleared Energy", () => {
+  const html = render({
+    draft: {
+      title: "Prepare launch notes for the pilot group",
+      priority: "P2",
+      energy: null,
+    },
+  });
+  expect(html).toContain(
+    ">Prepare launch notes for the pilot group</textarea>",
+  );
+  expect(html).toContain(
+    '<span class="task-editor-state" data-state="dirty" role="status">Unsaved changes · ⌘S</span>',
+  );
+  expect(html).toMatch(/data-priority="P2"[^>]*aria-checked="true"/);
+  expect(html).toMatch(/data-priority="P1"[^>]*aria-checked="false"/);
+  const energy = html.slice(at(html, 'aria-label="Energy"'));
+  expect(energy.slice(0, energy.indexOf("</dl>"))).not.toContain(
+    'aria-checked="true"',
+  );
+  expect(html).not.toMatch(/<button form="task-editor-form"[^>]*disabled=""/);
+  expect(html).toMatch(
+    /<button class="shell-control" aria-label="Task actions"[^>]*disabled=""/,
+  );
+});
+
+it("says it is read only offline and locks the fields", () => {
+  const html = render({ canWrite: false });
+  expect(html).toContain(
+    '<span class="task-editor-state" data-state="offline" role="status">Read only while offline</span>',
+  );
+  expect(html).toMatch(/<textarea name="title"[^>]*\breadonly=""/);
+  expect(html).toMatch(/<textarea name="description"[^>]*\breadonly=""/);
+});
+
+it("asks what to change in Compact, with every field's value and the id still shown", () => {
+  const html = render({ compact: true });
+  expect(html).toContain('data-view="overview"');
+  expect(html).toContain(
+    '<h3 class="task-editor-question">What do you want to change?</h3>',
+  );
+  expect(
+    [...html.matchAll(/data-option="([a-z_]+)"/g)].map(([, key]) => key),
+  ).toEqual([
+    "title",
+    "description",
+    "when",
+    "recurrence",
+    "priority",
+    "project",
+    "tags",
+    "energy",
+    "estimate",
+    "external_id",
+    "attachments",
+  ]);
+  expect(html).toMatch(
+    /aria-label="Dates" aria-describedby="([^"]+)"[^>]*>.*?<small id="\1">No dates<\/small>/s,
+  );
+  expect(html).toMatch(
+    /aria-label="Priority" aria-describedby="([^"]+)"[^>]*>.*?<small id="\1">P1<\/small>/s,
+  );
+  expect(html).toMatch(
+    /aria-label="Energy" aria-describedby="([^"]+)"[^>]*>.*?<small id="\1">4<\/small>/s,
+  );
+  expect(html).toContain(
+    `<div class="task-editor-record"><span class="task-identity"><code>${task.id}</code>`,
+  );
+  expect(html).toContain("Saved · Version 2");
+  expect(at(html, "What do you want to change?")).toBeLessThan(
+    at(html, 'class="task-editor-record"'),
+  );
+});
+
+it("navigates the fields from a toolbar with All fields first and the current one marked", () => {
+  const html = renderToStaticMarkup(
+    <CompactNav field="priority" onField={() => {}} onBack={() => {}} />,
+  );
+  expect(html).toContain('role="toolbar"');
+  expect(html).toContain('aria-label="Fields"');
+  expect(html.indexOf('aria-label="All fields"')).toBeLessThan(
+    html.indexOf("Title"),
+  );
+  expect(html.match(/aria-current="true"/g)).toHaveLength(1);
+  expect(html).toMatch(/aria-current="true"[^>]*>(<svg.*?<\/svg>)Priority</s);
+});

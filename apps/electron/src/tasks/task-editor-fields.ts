@@ -1,0 +1,117 @@
+import type { ProfileSnapshot } from "@todo/client-core";
+import { taskDisplayFields } from "@todo/contract";
+import type { IconName } from "../shell/icons.tsx";
+import type { Task, TaskDraft } from "./commands.ts";
+import type { CompactField } from "./task-editor-state.ts";
+import { briefTimeLabel } from "./task-time.ts";
+
+type Catalog = Pick<ProfileSnapshot["catalog"], "projects" | "tags">;
+
+const labels = new Map<string, string>(
+  taskDisplayFields.map(({ key, label }) => [key, label]),
+);
+const label = (key: string) => labels.get(key) ?? key;
+
+// Compact asks one question per option. Each option names the descriptors it
+// shows, so a descriptor added to the contract must map to an option here.
+const options = {
+  title: { label: label("title"), icon: "title", keys: ["title"] },
+  description: {
+    label: label("description"),
+    icon: "description",
+    keys: ["description"],
+  },
+  when: { label: "Dates", icon: "dates", keys: ["due_at", "scheduled_at"] },
+  recurrence: {
+    label: label("occurrence"),
+    icon: "recurrence",
+    keys: ["occurrence"],
+  },
+  priority: { label: label("priority"), icon: "priority", keys: ["priority"] },
+  project: { label: label("project_id"), icon: "folder", keys: ["project_id"] },
+  tags: { label: label("tags"), icon: "tags", keys: ["tags"] },
+  energy: { label: label("energy"), icon: "energy", keys: ["energy"] },
+  estimate: {
+    label: label("estimate_min"),
+    icon: "estimate",
+    keys: ["estimate_min"],
+  },
+  external_id: {
+    label: label("external_id"),
+    icon: "hidden",
+    keys: ["external_id"],
+  },
+  attachments: {
+    label: label("attachments"),
+    icon: "attachment",
+    keys: ["attachments"],
+  },
+} as const satisfies Record<
+  CompactField,
+  { label: string; icon: IconName; keys: readonly string[] }
+>;
+
+// The fields the renderer can write today. Every other option opens read only.
+export const writableFields: ReadonlySet<CompactField> = new Set([
+  "title",
+  "description",
+  "priority",
+  "energy",
+]);
+
+export const compactOptions = (Object.keys(options) as CompactField[]).map(
+  (key) => ({ key, ...options[key] }),
+);
+
+export const compactFieldOf = new Map<string, CompactField>(
+  compactOptions.flatMap(({ key, keys }) =>
+    keys.map((descriptor) => [descriptor, key] as const),
+  ),
+);
+
+export function compactSummary(
+  field: CompactField,
+  task: Task,
+  values: TaskDraft,
+  catalog: Catalog,
+): string {
+  switch (field) {
+    case "title":
+      return values.title || "Empty";
+    case "description":
+      return values.description?.split("\n")[0] || "Empty";
+    case "when":
+      return task.due_at
+        ? `Due ${briefTimeLabel(task.due_at)}`
+        : task.scheduled_at
+          ? briefTimeLabel(task.scheduled_at)
+          : "No dates";
+    case "recurrence":
+      return task.occurrence ? "Series" : "Once";
+    case "priority":
+      return values.priority;
+    case "project":
+      return task.project_id === null
+        ? "No Project"
+        : (catalog.projects.find(({ id }) => id === task.project_id)?.name ??
+            task.project_id);
+    case "tags":
+      return (
+        task.tags
+          .map(
+            (id) => `#${catalog.tags.find((tag) => tag.id === id)?.name ?? id}`,
+          )
+          .join(" ") || "None"
+      );
+    case "energy":
+      return values.energy === null ? "None" : String(values.energy);
+    case "estimate":
+      return task.estimate_min === null ? "None" : `${task.estimate_min} min`;
+    case "external_id":
+      return task.external_id ? "Hidden" : "None";
+    case "attachments":
+      return task.attachments?.length
+        ? `${task.attachments.length} attached`
+        : "None";
+  }
+}

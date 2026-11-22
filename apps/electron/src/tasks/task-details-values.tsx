@@ -1,16 +1,17 @@
 import type { ProfileSnapshot } from "@todo/client-core";
 import type { Task, TaskDisplayField } from "@todo/contract";
+import {
+  SegmentedControl,
+  SegmentedControlItem,
+} from "@ui-sdk/react/segmented-control";
 import { HiddenValue } from "../shell/hidden-value.tsx";
 import type { ShellProfiler } from "../shell/interaction.ts";
+import type { TaskDraft } from "./commands.ts";
+import { energyAfterPress } from "./task-editor-state.ts";
+import { timeLabel } from "./task-time.ts";
 
 type Context = Pick<ProfileSnapshot["catalog"], "projects" | "tags">;
 const missing = "—";
-const calendarDate = new Intl.DateTimeFormat("en-US", {
-  year: "numeric",
-  month: "long",
-  day: "numeric",
-  timeZone: "UTC",
-});
 
 function TextValue({
   label,
@@ -38,24 +39,9 @@ function TextValue({
 
 function TimeValue({ value }: { value: Task["due_at"] }) {
   if (!value) return missing;
-  if (value.kind === "date")
-    return (
-      <time dateTime={value.date}>
-        {calendarDate.format(new Date(value.date))}
-      </time>
-    );
-
-  const local = new Intl.DateTimeFormat("en-US", {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-    timeZone: value.time_zone,
-  }).format(new Date(value.utc));
   return (
-    <time dateTime={value.utc}>
-      {local} · {value.time_zone}
+    <time dateTime={value.kind === "date" ? value.date : value.utc}>
+      {timeLabel(value)}
     </time>
   );
 }
@@ -65,11 +51,95 @@ function OccurrenceValue({ value }: { value: Task["occurrence"] }) {
   return <TimeValue value={value.time ?? { kind: "date", date: value.date }} />;
 }
 
-function PriorityValue({ value }: { value: Task["priority"] }) {
+export type EditField = <Key extends "priority" | "energy">(
+  key: Key,
+  value: TaskDraft[Key],
+  event: Event | undefined,
+) => void;
+
+function PriorityValue({
+  value,
+  onEdit,
+  locked,
+}: {
+  value: Task["priority"];
+  onEdit?: EditField;
+  locked: boolean;
+}) {
+  if (!onEdit)
+    return (
+      <span className="task-detail-priority" data-priority={value}>
+        {value}
+      </span>
+    );
   return (
-    <span className="task-detail-priority" data-priority={value}>
-      {value}
-    </span>
+    <SegmentedControl
+      className="task-detail-segments task-detail-priorities"
+      aria-label="Priority"
+      value={value}
+      readOnly={locked}
+      onValueChange={(next, details) => {
+        if (next) onEdit("priority", next as Task["priority"], details.event);
+      }}
+    >
+      {(["P1", "P2", "P3", "P4"] as const).map((priority) => (
+        <SegmentedControlItem
+          key={priority}
+          value={priority}
+          data-priority={priority}
+        >
+          {priority}
+        </SegmentedControlItem>
+      ))}
+    </SegmentedControl>
+  );
+}
+
+// Pressing the checked step again clears Energy, as candidate 16 does.
+function EnergyValue({
+  value,
+  onEdit,
+  locked,
+}: {
+  value: Task["energy"];
+  onEdit?: EditField;
+  locked: boolean;
+}) {
+  if (!onEdit) return <NumberValue value={value} />;
+  return (
+    <SegmentedControl
+      className="task-detail-segments task-detail-energy"
+      aria-label="Energy"
+      value={value === null ? null : String(value)}
+      readOnly={locked}
+      onValueChange={(next, details) => {
+        if (next)
+          onEdit(
+            "energy",
+            energyAfterPress(value, Number(next)),
+            details.event,
+          );
+      }}
+    >
+      {[1, 2, 3, 4, 5].map((energy) => (
+        <SegmentedControlItem
+          key={energy}
+          value={String(energy)}
+          aria-label={`Energy ${energy}`}
+          title={energy === value ? "Select again to clear" : undefined}
+          onClick={(event) => {
+            if (energy === value && !locked)
+              onEdit(
+                "energy",
+                energyAfterPress(value, energy),
+                event.nativeEvent,
+              );
+          }}
+        >
+          {energy}
+        </SegmentedControlItem>
+      ))}
+    </SegmentedControl>
   );
 }
 
@@ -154,13 +224,19 @@ function AttachmentsValue({
 export function TaskDetailsValue({
   field,
   task,
+  values = task,
   catalog,
   profiler,
+  onEdit,
+  locked = true,
 }: {
   field: TaskDisplayField;
   task: Task;
+  values?: TaskDraft;
   catalog: Context;
   profiler?: ShellProfiler;
+  onEdit?: EditField;
+  locked?: boolean;
 }) {
   switch (field.kind) {
     case "text":
@@ -177,7 +253,13 @@ export function TaskDetailsValue({
     case "occurrence":
       return <OccurrenceValue value={task[field.key]} />;
     case "priority":
-      return <PriorityValue value={task[field.key]} />;
+      return (
+        <PriorityValue
+          value={values.priority}
+          onEdit={onEdit}
+          locked={locked}
+        />
+      );
     case "project":
       return (
         <ProjectValue value={task[field.key]} projects={catalog.projects} />
@@ -185,7 +267,11 @@ export function TaskDetailsValue({
     case "tags":
       return <TagsValue value={task[field.key]} tags={catalog.tags} />;
     case "number":
-      return <NumberValue value={task[field.key]} />;
+      return field.key === "energy" ? (
+        <EnergyValue value={values.energy} onEdit={onEdit} locked={locked} />
+      ) : (
+        <NumberValue value={task[field.key]} />
+      );
     case "minutes":
       return <MinutesValue value={task[field.key]} />;
     case "attachments":
