@@ -32,7 +32,20 @@ export type Build =
     };
 
 export type EnvSource =
-  | { readonly build: string; readonly output?: string }
+  | {
+      readonly build: string;
+      readonly output?: string;
+      /**
+       * Set with `requires` when the binary opens other files by fixed name from
+       * its own directory (a compiled fixture loads the Engine sidecar from beside
+       * itself). The variable's value is still the build's output path, because
+       * `build` wins over `binDir` in `resolveEnvironment`. The names reach the
+       * suite and the subset runner through `requires`, exactly as for a variable
+       * that is the bin directory itself.
+       */
+      readonly binDir?: true;
+      readonly requires?: ReadonlyArray<string>;
+    }
   | {
       readonly binDir: true;
       /** File names the tests open inside the bin directory by fixed name. */
