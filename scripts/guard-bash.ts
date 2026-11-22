@@ -17,6 +17,11 @@
 // This is a backstop, not the rule. The deletion rule still binds where the
 // guard cannot see: `bash -c 'rm x; ls'` and `echo "$(rm x)"` pass it.
 //
+// It also refuses a Bash command that runs a Bun script from outside the repository without `--no-install`
+// (STANDING-ORDERS section 6; P2 026f04a4): Bun auto-installs a bare import it cannot find, and that is a registry request. The
+// rule, what it reads and its gaps are in scripts/bun-script-rule.ts; the second measure is `[install] auto = "disable"` in the
+// repository's bunfig.toml, which Bun reads from the working directory only. Heredoc bodies are not read as commands.
+//
 // It also refuses any command whose text names the owner's real-home Todo
 // folders (STANDING-ORDERS section 4; P1 ba1339c6): `~/.todo-cli`, `~/.todo`,
 // `$HOME/` or `${HOME}/` followed by either, and the account's own home path
@@ -45,6 +50,8 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { userInfo } from "node:os";
+import { dirname } from "node:path";
+import { bunScriptRefusal } from "./bun-script-rule.ts";
 import { folderSource } from "./owner-folder-rule.ts";
 import { ownerPathRefusal, pathTools } from "./owner-path-rule.ts";
 
@@ -213,13 +220,24 @@ const deletes = (segment: string): boolean => {
   return rest.some((w, n) => FIND_EXEC.has(w) && isDeleter(rest[n + 1] ?? ""));
 };
 
+/** This checkout: the folder above scripts/, where the hook is registered. */
+const repositoryRoot = dirname(import.meta.dirname);
+
 /** `undefined` when the command may run, or the reason it is refused. */
 export const refusal = (
   command: string,
   homes: readonly string[] = realHomes(),
+  cwd: string = process.cwd(),
 ): string | undefined => {
   const owner = ownerFolderRefusal(command, homes);
   if (owner !== undefined) return owner;
+  const bun = bunScriptRefusal(
+    stripHeredocs(command),
+    cwd,
+    repositoryRoot,
+    process.env.HOME ?? homes[0] ?? "",
+  );
+  if (bun !== undefined) return bun;
   const masked = mask(command);
   const compound = /[;&|\n`]|\$\(/.test(masked);
   if (!compound) return undefined;
@@ -268,7 +286,12 @@ if (import.meta.main) {
   if (tool === "Bash") {
     const command = (toolInput as { command?: unknown } | null | undefined)
       ?.command;
-    if (typeof command === "string") reason = refusal(command);
+    if (typeof command === "string")
+      reason = refusal(
+        command,
+        undefined,
+        typeof cwd === "string" && cwd !== "" ? cwd : process.cwd(),
+      );
   } else if (typeof tool === "string" && pathTools.includes(tool)) {
     reason = toolRefusal(
       tool,
