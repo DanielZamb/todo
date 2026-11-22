@@ -287,6 +287,11 @@ it("recomputes the Delete fingerprint from the removed edges the response itself
   expect(m63Accepts("fingerprint", sha, ctx([...edges].reverse()))).toBe(true);
   expect(m63Accepts("fingerprint", sha, ctx([edges[0]]))).toBe(false);
   expect(m63Accepts("fingerprint", sha, ctx([]))).toBe(false);
+  // A Delete that removed nothing carries no fingerprint, even the hash of an empty list.
+  expect(deleteFingerprint([])).toBe(
+    "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+  );
+  expect(m63Accepts("fingerprint", deleteFingerprint([]), ctx([]))).toBe(false);
   expect(m63Accepts("fingerprint", sha, ctx([{ profile_id: "p" }]))).toBe(
     false,
   );
