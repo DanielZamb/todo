@@ -122,6 +122,8 @@ Both fresh stock pairs matched all seven commands on each side. Each pair classi
 
 The last protected product run ended at 19:16:06 -05. Its outside census found 119 empty groups, nine closed listeners, and nine absent roots. Port 14310 had no listener when the lease was released. The local gate group also drained. The 23-member round 3 manifest `r3-SHA256SUMS` has SHA-256 `33ae6d4d8c2de9838f36840d93fe770b5ecd968927178392b6de8343c434e6c4`.
 
+L2 independently ran the retained caller against the frozen round 3 product. The pre-header case recorded one confirmed write, two GETs with distinct Request IDs, exit 0, and the no-status diagnostic. The 503 cases retained their authoritative 200 and 409 outputs. The deadline and healthy retry cases also passed. The independent census cleared 12 groups, both listeners, and one root. The receipt SHA-256 is `bc23326089a5df994106e874a331f6020dedf02144d2ab1192c6cb7604963033`.
+
 ## Proof levels and remaining work
 
 **Looks right in a capture.** The captured CLI JSON matches the Scenario and successor archive. This unit includes no renderer capture.
