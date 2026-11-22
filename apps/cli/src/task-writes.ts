@@ -23,7 +23,6 @@ import { Effect, Option, Schema, Struct } from "effect";
 import { Argument, Command, Flag, Prompt } from "effect/cli";
 import { booleanFlag } from "./argv.ts";
 import { type CommandHost, cliRoot } from "./command-context.ts";
-import { unavailable } from "./deferred.ts";
 import {
   asCliFailure,
   generatedAt,
@@ -47,6 +46,7 @@ import {
   renderTask,
   taskView,
 } from "./task-output.ts";
+import { purgeVersion, renderPurge } from "./task-purge.ts";
 import {
   bootstrap,
   scopedTask,
@@ -374,13 +374,36 @@ function remove(host: CommandHost) {
         });
         if (!input.id || Option.isNone(options))
           return yield* Effect.fail(invalidArgs(removeUsage));
-        if (input.force)
-          return yield* Effect.fail(
-            input.expected > 0 && Number.isSafeInteger(input.expected)
-              ? unavailable("purge")
-              : invalidArgs(missingVersion),
-          );
         const task = Task.fields.id.make(input.id);
+        if (input.force) {
+          const text = yield* Effect.tryPromise({
+            try: () =>
+              scopedTask(
+                host,
+                cfg,
+                async ({ scope }) => {
+                  const from_version = Version.make(
+                    await purgeVersion(host, scope, task, input.expected),
+                  );
+                  const report = await scope.request(
+                    (api, profile) =>
+                      api.tasks.purge({
+                        params: { profile, task },
+                        payload: {
+                          from_version,
+                          ...(input.dryRun && { dry_run: true as const }),
+                        },
+                      }),
+                    host.trace.request(),
+                  );
+                  return renderPurge(report, cfg.format);
+                },
+                "sparse",
+              ),
+            catch: asCliFailure,
+          });
+          return yield* host.write(text);
+        }
         const text = yield* Effect.tryPromise({
           try: () =>
             scopedTask(host, cfg, async ({ scope }) => {

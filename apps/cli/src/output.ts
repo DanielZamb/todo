@@ -17,6 +17,9 @@ export class CliFailure extends Error {
   }
 }
 
+/** A failure whose report the command already wrote; it only sets the exit code. */
+export class PrintedFailure extends CliFailure {}
+
 export const invalidArgs = (message: string) =>
   new CliFailure(2, "invalid_args", message);
 
@@ -86,6 +89,7 @@ export const generatedAt = () => iso(new Date().toISOString());
 export const json = (value: unknown) => `${JSON.stringify(value, null, 2)}\n`;
 
 export function renderFailure(failure: CliFailure, format: Format) {
+  if (failure instanceof PrintedFailure) return "";
   const { exitCode, code, message, details } = failure;
   const status = exitStatus(exitCode);
   const line = `error ${exitCode} - ${status.exit_meaning}`;

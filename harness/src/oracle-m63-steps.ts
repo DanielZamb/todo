@@ -1,22 +1,54 @@
+import {
+  type M63CliPlan,
+  m63CliHttpPlans,
+  m63CliPlans,
+} from "./oracle-m63-cli-plans.ts";
 import { m63ContractPlans } from "./oracle-m63-contract-plans.ts";
 import type { M63Plan } from "./oracle-m63-plan.ts";
+import {
+  m63SnapshotCliPlans,
+  m63SnapshotHttpPlans,
+} from "./oracle-m63-snapshot-plans.ts";
 import { m63Plans } from "./oracle-m63-transfer-plans.ts";
 import { bindsSelector } from "./oracle-operation.ts";
 import type { ScenarioStep } from "./scenario.ts";
 
-export type { M63Plan };
-export { m63ContractPlans, m63Plans };
+export type { M63CliPlan, M63Plan };
+export {
+  m63CliPlans,
+  m63ContractPlans,
+  m63Plans,
+  m63SnapshotCliPlans,
+  m63SnapshotHttpPlans,
+};
 
 export const m63Scenario = "http-m63-transfer";
 /** The rewrite-only regression of the Purge contract; it shares the classifier. */
 export const m63ContractScenario = "http-m63-purge-contract";
+/** The CLI Scenarios of the same unit: they run the same setup and share the classifier. */
+export const m63CliScenarios: readonly string[] = [
+  "cli-rm-force",
+  "cli-m63-transfer",
+  "cli-rm-force-snapshots",
+];
 export const isM63Scenario = (id: string | undefined) =>
-  id === m63Scenario || id === m63ContractScenario;
+  id === m63Scenario ||
+  id === m63ContractScenario ||
+  (id !== undefined && m63CliScenarios.includes(id));
 
 const byId = new Map(
-  [...m63Plans, ...m63ContractPlans].map((entry) => [entry.id, entry]),
+  [
+    ...m63Plans,
+    ...m63ContractPlans,
+    ...m63CliHttpPlans,
+    ...m63SnapshotHttpPlans,
+  ].map((entry) => [entry.id, entry]),
 );
 export const m63Plan = (id: string) => byId.get(id);
+const cliById = new Map(
+  [...m63CliPlans, ...m63SnapshotCliPlans].map((entry) => [entry.id, entry]),
+);
+export const m63CliPlan = (id: string) => cliById.get(id);
 
 const same = (
   left: readonly (string | null)[] | undefined,
@@ -31,6 +63,7 @@ const same = (
  * fixed fields supplied by a binding. A rule applies to nothing else.
  */
 export function matchesM63Step(step: ScenarioStep) {
+  if (step.surface === "cli") return matchesM63CliStep(step);
   const planned = byId.get(step.id);
   const { input } = step;
   if (
@@ -57,5 +90,50 @@ export function matchesM63Step(step: ScenarioStep) {
       fields.segments as readonly (string | null)[] | undefined,
       planned.segments,
     ) && !bindsSelector(step, "/kind", "/method", "/bearer", "/mode", ...fixed)
+  );
+}
+
+/**
+ * True only for a CLI step that is exactly one planned command: the same argv
+ * (a null where an earlier step's id or number is bound, and only there) and
+ * the same way of reading its output.
+ */
+function matchesM63CliStep(step: ScenarioStep) {
+  const planned = cliById.get(step.id);
+  const { input } = step;
+  if (
+    !planned ||
+    typeof input !== "object" ||
+    input === null ||
+    Array.isArray(input)
+  )
+    return false;
+  const fields = input as { readonly [key: string]: unknown };
+  const fixed = planned.argv.flatMap((word, index) =>
+    word === null ? [] : [`/argv/${index}`],
+  );
+  // A stamped step carries exactly `{ stamp: "updated_at" }`, a masked one exactly
+  // `{ snapshot: null }` filled by a binding; every other step carries nothing.
+  const metadata = fields.m63 as
+    | { readonly stamp?: unknown; readonly snapshot?: unknown }
+    | undefined;
+  const stamped = planned.stamp === true;
+  const masked = planned.snapshot === true;
+  return (
+    fields.output === planned.output &&
+    same(fields.argv as readonly (string | null)[] | undefined, planned.argv) &&
+    (stamped
+      ? metadata?.stamp === "updated_at" && Object.keys(metadata).length === 1
+      : masked
+        ? metadata?.snapshot === null && Object.keys(metadata).length === 1
+        : metadata === undefined) &&
+    !bindsSelector(step, "/output", ...(masked ? [] : ["/m63"]), ...fixed) &&
+    (!masked ||
+      ((step.bindings ?? []).filter(({ inputPath }) =>
+        inputPath.startsWith("/m63"),
+      ).length === 1 &&
+        (step.bindings ?? []).some(
+          ({ inputPath }) => inputPath === "/m63/snapshot",
+        )))
   );
 }
