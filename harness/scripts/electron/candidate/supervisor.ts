@@ -54,6 +54,10 @@ const [side, root, buildPath, output, retained, journey] = process.argv.slice(
 ) as [Side, string, string, string, string, Journey];
 assert.ok(side === "candidate" || side === "rewrite");
 assert.ok(journeys.includes(journey));
+assert.ok(
+  !(side === "candidate" && journey === "conflict-series"),
+  "The Series conflict journey has no candidate 15 arm",
+);
 // The journey client runs in the app's scratch directory: every path it is given must be absolute.
 for (const path of [root, buildPath, output, retained])
   assert.ok(isAbsolute(path), `Pass absolute paths, not ${path}`);
@@ -436,8 +440,8 @@ require("./dist/desktop/main.cjs");
       "saved",
       only(byTitle("Parity save"), "Task titled Parity save"),
     );
-  } else if (journey === "conflict") {
-    // The Task keeps its id; its title is whichever side the person kept.
+  } else if (journey === "conflict" || journey === "conflict-series") {
+    // The Task keeps its id; its title (or its rule) is whichever side the person kept.
     await record(
       "conflict",
       only(

@@ -6,6 +6,7 @@ import {
   journeys,
   rowName,
   seeds,
+  seriesConflictSegments,
   seriesSteps,
   signIn,
 } from "../scripts/electron/candidate/journeys.ts";
@@ -282,4 +283,62 @@ it("serves each CLI request of the client once, in order, and waits for a line t
     "{id}x",
   ]);
   expect(cliDone(4)).toBe("cli-done 4");
+});
+
+it("seeds the Series conflict journey as a weekly Series at Version 2: add, then the ordinary edit that attaches the rule", () => {
+  const seeds2 = seeds("conflict-series");
+  expect(seeds2.map((seed) => seed.argv[0])).toEqual(["add", "edit"]);
+  expect(seeds2[0]?.argv).toEqual([
+    "add",
+    "Review the release metrics",
+    "--scheduled",
+    "2026-12-07",
+  ]);
+  expect(seeds2[1]?.argv.slice(0, 4)).toEqual([
+    "edit",
+    "{id}",
+    "--expected-version",
+    "1",
+  ]);
+  expect(seeds2[1]?.argv.join(" ")).toContain("FREQ=WEEKLY;BYDAY=MO,WE,FR");
+});
+
+it("runs the Series conflict on the rewrite only: the dialog adds Tuesday, another client sets Sunday at Version 2, Save Series, Review conflict, keep Your change", () => {
+  const segments = seriesConflictSegments("rewrite", {
+    "Review the release metrics": "x",
+  });
+  expect(segments).toHaveLength(3);
+  const named = (index: number) =>
+    stepsOf(segments[index] as never).map(
+      ({ id, input }) => `${id}:${input.role}:${input.name}`,
+    );
+  expect(named(0)).toEqual([
+    "open-task:button:Open Review the release metrics",
+    "open-recurrence:button:Recurrence",
+    "series-dialog:dialog:Series recurrence",
+    "toggle-tuesday:button:Tue",
+  ]);
+  const cli = (segments[1] as { cli: readonly string[] }).cli;
+  expect(cli.slice(0, 4)).toEqual(["edit", "{id}", "--expected-version", "2"]);
+  expect(JSON.parse(cli[5] as string)).toEqual({
+    dtstart: { kind: "date", date: "2026-12-07" },
+    rrule: "FREQ=WEEKLY;BYDAY=MO,WE,FR,SU",
+    exdate: [],
+  });
+  expect(named(2)).toEqual([
+    "save-series:button:Save Series",
+    "review-conflict:button:Review conflict",
+    "conflict-view:heading:Resolve task conflict",
+    "choose-mine:radio:Your change",
+    "save-resolution:button:Save resolution",
+    "dialog-closed:dialog:Series recurrence",
+  ]);
+  for (const segment of segments)
+    if ("steps" in segment)
+      expect(scenario("rewrite", segment.steps).steps.length).toBeGreaterThan(
+        0,
+      );
+  expect(() => seriesConflictSegments("candidate", {})).toThrow(
+    /no candidate 15 arm/,
+  );
 });

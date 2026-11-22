@@ -173,6 +173,70 @@ async function fill(role, name, value) {
   await page.fill(element.node, value, signal);
 }
 
+// The Series conflict (rewrite only; candidate 15's conflicts() has no Series rule and candidate 16 has no such view): the dialog
+// adds Tuesday to the weekly rule, another client takes Friday out through the public API, Save Series is refused and the view
+// opens in the dialog with the rule as a choice. Frames: draft, note, open, scrolled (Wide: one frame mid-dialog), choice, resolved.
+async function captureSeriesConflict() {
+  const title = "Review the release metrics";
+  await open(title);
+  await click("button", "Recurrence");
+  await find("dialog", "Series recurrence");
+  await click("button", "Tue");
+  await shot("series-conflict", "draft");
+  await session.competeRule(title, "FREQ=WEEKLY;BYDAY=MO,WE,SU");
+  await click("button", "Save Series");
+  await find("button", "Review conflict");
+  await shot("series-conflict", "note");
+  await click("button", "Review conflict");
+  await find("heading", "Resolve task conflict");
+  await shot("series-conflict", "open");
+  const words = await evaluate(`({
+    rows: [...document.querySelectorAll(".conflict-changes li")].map((row) => row.textContent),
+    mineMarks: document.querySelectorAll('.series-dialog .resolution-option[data-choice="mine"] mark').length,
+    latestMarks: document.querySelectorAll('.series-dialog .resolution-option[data-choice="latest"] mark').length,
+    mine: document.querySelector('.series-dialog .resolution-option[data-choice="mine"] .resolution-value')?.textContent,
+    latest: document.querySelector('.series-dialog .resolution-option[data-choice="latest"] .resolution-value')?.textContent,
+  })`);
+  // The rule is a choice, each card with its differing words marked (G2a).
+  assert.ok(words.rows.some((row) => row.startsWith("Rule")), "The rule is a row of the conflict");
+  assert.ok(words.mineMarks > 0 && words.latestMarks > 0, "Each rule card marks its differing words");
+  assert.match(words.mine, /^Weekly on chosen days Mon Tue Wed Fri Sun \(FREQ=WEEKLY;BYDAY=MO,TU,WE,FR,SU\)$/u);
+  assert.match(words.latest, /^Weekly on chosen days Mon Wed Sun \(FREQ=WEEKLY;BYDAY=MO,WE,SU\)$/u);
+  report({ kind: "series-conflict-rule-ui", ...words });
+  if (!compact) {
+    // One Wide frame scrolled mid-dialog: the dialog body is one scroll region and the footer stays pinned under it.
+    const scrolled = await evaluate(`(() => {
+      const scroll = document.querySelector(".series-dialog .conflict-scroll");
+      const foot = document.querySelector(".series-dialog .conflict-foot");
+      const dialog = document.querySelector(".series-dialog");
+      if (!scroll || !foot || !dialog) return null;
+      const room = scroll.scrollHeight - scroll.clientHeight;
+      scroll.scrollTo({ top: Math.floor(room / 2) });
+      const box = foot.getBoundingClientRect();
+      const frame = dialog.getBoundingClientRect();
+      return { room, top: scroll.scrollTop, scrolls: getComputedStyle(scroll).overflowY, footInside: box.bottom <= frame.bottom + 1 && box.top >= frame.top };
+    })()`);
+    assert.ok(scrolled && scrolled.room > 0 && scrolled.top > 0 && scrolled.scrolls === "auto" && scrolled.footInside, "The dialog body scrolls as one region with the footer pinned");
+    report({ kind: "series-conflict-scroll-ui", ...scrolled });
+    await pause(150);
+    await shot("series-conflict", "scrolled");
+    await evaluate('document.querySelector(".series-dialog .conflict-scroll").scrollTo({ top: 0 })');
+  }
+  await selectorClick('.series-dialog .resolution-option[data-choice="mine"]', "Your change");
+  await shot("series-conflict", "choice");
+  await click("button", /^Save resolution$/i);
+  const deadline = Date.now() + 4000;
+  let version = await session.taskVersion(title);
+  while (version !== 3 && Date.now() < deadline) {
+    await pause(100);
+    version = await session.taskVersion(title);
+  }
+  assert.equal(version, 3, "The resolution is accepted as Version 3");
+  await pause(350);
+  report({ kind: "series-conflict-resolved", version });
+  await shot("series-conflict", "resolved");
+}
+
 async function key(key, code, windowsVirtualKeyCode) {
   for (const type of ["keyDown", "keyUp"]) {
     await page.command("Input.dispatchKeyEvent", { type, key, code, windowsVirtualKeyCode }, signal);
@@ -303,7 +367,7 @@ await withCleanup(async () => {
     await captureCandidateSeries();
     return;
   }
-  if (!["conflict", "secondary"].includes(scene) && !held) {
+  if (!["conflict", "secondary", "series-conflict"].includes(scene) && !held) {
     await shot("list", "ready", true);
     const nav = compact ? ["Navigate tasks", "Open navigation"] : [/^Profile(?:: Work)?$/i];
     await click("button", nav);
@@ -317,6 +381,10 @@ await withCleanup(async () => {
     await shot("search", "empty");
     await fill("textbox", /^Search tasks$/i, "");
     await pause(400);
+  }
+  if (!candidate && scene === "series-conflict") {
+    await captureSeriesConflict();
+    return;
   }
   await open(held ? "Review the release metrics" : fixture.history.task);
   if (scene === "conflict" || scene === "secondary") {

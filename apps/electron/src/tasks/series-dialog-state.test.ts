@@ -5,6 +5,7 @@ import {
   initialSeriesDraft,
   isCustomRule,
   resolutionHold,
+  ruleWords,
   type SeriesDraft,
   seriesAlert,
   seriesControls,
@@ -255,4 +256,21 @@ it("holds Save resolution while the dialog's own rule is not valid, so the lates
   // A refused Skip carries no rule, so an invalid rule holds nothing.
   expect(resolutionHold("skip", null)).toBeUndefined();
   expect(resolutionHold("skip", rule)).toBeUndefined();
+});
+
+it("words a rule for a conflict card: the preset, a weekly rule's days one word each, then the RFC 5545 text", () => {
+  expect(ruleWords("FREQ=WEEKLY;BYDAY=MO,WE,FR")).toBe(
+    "Weekly on chosen days Mon Wed Fri (FREQ=WEEKLY;BYDAY=MO,WE,FR)",
+  );
+  expect(ruleWords("FREQ=WEEKLY;BYDAY=MO,TU,WE,FR")).toBe(
+    "Weekly on chosen days Mon Tue Wed Fri (FREQ=WEEKLY;BYDAY=MO,TU,WE,FR)",
+  );
+  expect(ruleWords("FREQ=DAILY")).toBe("Daily (FREQ=DAILY)");
+  expect(ruleWords("FREQ=MONTHLY;BYMONTHDAY=5")).toBe(
+    "Monthly by date (FREQ=MONTHLY;BYMONTHDAY=5)",
+  );
+  // Two monthly dates read differently, so a card is never identical to its other side.
+  expect(ruleWords("FREQ=MONTHLY;BYMONTHDAY=15")).not.toBe(
+    ruleWords("FREQ=MONTHLY;BYMONTHDAY=5"),
+  );
 });

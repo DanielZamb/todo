@@ -54,6 +54,7 @@ import {
   initialSeriesDraft,
   isCustomRule,
   resolutionHold,
+  ruleWords,
   type SeriesStart,
   seriesControls,
   seriesRecurrence,
@@ -493,7 +494,7 @@ export function SeriesDialogBody({
             context={{
               ...names,
               time: (value) => timeLabel(value),
-              rule: (value) => value.rrule,
+              rule: (value) => ruleWords(value.rrule),
             }}
             pending={busy}
             readOnly={locked && !busy}

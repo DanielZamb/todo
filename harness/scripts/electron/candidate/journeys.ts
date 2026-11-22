@@ -12,6 +12,7 @@ export const journeys = [
   "series-save",
   "series-skip",
   "conflict",
+  "conflict-series",
 ] as const;
 export type Journey = (typeof journeys)[number];
 
@@ -33,6 +34,13 @@ export const conflictTitle = "Prepare launch notes";
 export const conflictMine = "Prepare launch notes for the pilot group";
 export const conflictTheirs = "Prepare release notes";
 
+// The Series conflict journey (rewrite arm only: candidate 15's `conflicts` has no Series rule): a weekly Series; the dialog's
+// draft adds Tuesday; another client sets Sunday in its place through the CLI; the stale Save Series opens the Conflict
+// resolution view in the dialog, where the rule is a choice.
+export const seriesConflictTitle = "Review the release metrics";
+export const seriesConflictMine = "FREQ=WEEKLY;BYDAY=MO,TU,WE,FR";
+export const seriesConflictTheirs = "FREQ=WEEKLY;BYDAY=MO,WE,FR,SU";
+
 export const sessionLabels = {
   title: (journey: Journey) =>
     ({
@@ -40,6 +48,7 @@ export const sessionLabels = {
       "series-save": "Parity save",
       "series-skip": "Parity skip",
       conflict: conflictTitle,
+      "conflict-series": seriesConflictTitle,
     })[journey as "series-create"] ?? fixtureTitle,
 } as const;
 
@@ -85,7 +94,10 @@ export const rowName = (
 
 export function seriesSteps(
   side: Side,
-  journey: Exclude<Journey, "search" | "complete" | "conflict">,
+  journey: Exclude<
+    Journey,
+    "search" | "complete" | "conflict" | "conflict-series"
+  >,
   rows: Readonly<Record<string, string>>,
 ): ScenarioStep[] {
   const title = sessionLabels.title(journey);
@@ -211,6 +223,47 @@ export function conflictSegments(
   ];
 }
 
+export function seriesConflictSegments(
+  side: Side,
+  rows: Readonly<Record<string, string>>,
+): Segment[] {
+  if (side === "candidate")
+    throw new Error("The Series conflict journey has no candidate 15 arm");
+  const theirs = JSON.stringify({
+    dtstart: { kind: "date", date: seriesStart },
+    rrule: seriesConflictTheirs,
+    exdate: [],
+  });
+  return [
+    {
+      steps: [
+        step(
+          "open-task",
+          "click",
+          "button",
+          rowName(side, seriesConflictTitle, rows),
+        ),
+        step("open-recurrence", "click", "button", "Recurrence"),
+        step("series-dialog", "read", "dialog", "Series recurrence"),
+        step("toggle-tuesday", "click", "button", "Tue"),
+      ],
+    },
+    {
+      cli: ["edit", "{id}", "--expected-version", "2", "--recurrence", theirs],
+    },
+    {
+      steps: [
+        step("save-series", "click", "button", "Save Series"),
+        step("review-conflict", "click", "button", "Review conflict"),
+        step("conflict-view", "read", "heading", "Resolve task conflict"),
+        step("choose-mine", "click", "radio", "Your change"),
+        step("save-resolution", "click", "button", "Save resolution"),
+        step("dialog-closed", "absent", "dialog", "Series recurrence"),
+      ],
+    },
+  ];
+}
+
 // Complete and Reopen: candidate 15 has row buttons, the rewrite the Task actions menu (M7-8).
 export function completeSteps(
   rows: Readonly<Record<string, string>>,
@@ -248,6 +301,28 @@ export function seeds(journey: Journey): Seed[] {
       return [{ role: "fixture", argv: ["add", fixtureTitle] }];
     case "conflict":
       return [{ role: "conflict", argv: ["add", conflictTitle] }];
+    case "conflict-series":
+      return [
+        {
+          role: "series",
+          argv: ["add", seriesConflictTitle, "--scheduled", seriesStart],
+        },
+        {
+          role: "series",
+          argv: [
+            "edit",
+            "{id}",
+            "--expected-version",
+            "1",
+            "--recurrence",
+            JSON.stringify({
+              dtstart: { kind: "date", date: seriesStart },
+              rrule: weeklyRule,
+              exdate: [],
+            }),
+          ],
+        },
+      ];
     case "series-create":
       return [
         {

@@ -1,11 +1,13 @@
 import {
   defaultRuleDraft,
   type Position,
+  presetNames,
   type RuleDraft,
   ruleDraft,
   ruleText,
   type SeriesPreset,
   type Weekday,
+  weekdayNames,
 } from "@todo/client-core";
 import type { SeriesRule, Task } from "@todo/contract";
 import type { SeriesRecurrence } from "./commands.ts";
@@ -209,3 +211,14 @@ export const resolutionHold = (
   action === "save" && recurrence === null
     ? "Fix the Series rule first"
     : undefined;
+
+// A rule as the words a conflict card shows, so the word-level highlight can mark what differs: the preset, the days of a
+// weekly rule one word each, and the RFC 5545 text the dialog also shows.
+export function ruleWords(rrule: string): string {
+  const draft = ruleDraft(rrule);
+  const days =
+    draft.preset === "weekly"
+      ? ` ${draft.days.map((day) => weekdayNames[day]).join(" ")}`
+      : "";
+  return `${presetNames[draft.preset]}${days} (${rrule})`;
+}

@@ -29,6 +29,7 @@ import {
   type Journey,
   journeys,
   type Side,
+  seriesConflictSegments,
   seriesSteps,
   sessionLabels,
   signIn,
@@ -85,8 +86,8 @@ const scenarioFor = async (rows: Readonly<Record<string, string>>) => {
         : { ...(await fixture("complete")), boundary },
     );
   }
-  if (journey === "conflict")
-    throw new Error("The conflict journey runs in segments");
+  if (journey === "conflict" || journey === "conflict-series")
+    throw new Error("The conflict journeys run in segments");
   return decodeScenario({
     id: `p1-${journey}-${side}`,
     boundary,
@@ -309,9 +310,13 @@ await withCleanup(
       afterRendererLoadedMs: Date.now() - loadedAt,
     });
     report({ kind: "rows", rows });
-    if (journey === "conflict") {
+    if (journey === "conflict" || journey === "conflict-series") {
       let part = 0;
-      for (const segment of conflictSegments(side, rows)) {
+      const segments =
+        journey === "conflict-series"
+          ? seriesConflictSegments(side, rows)
+          : conflictSegments(side, rows);
+      for (const segment of segments) {
         if ("cli" in segment) {
           await external(segment.cli);
           continue;
@@ -361,7 +366,7 @@ await withCleanup(
         }
         part += 1;
         const scenario = decodeScenario({
-          id: `p1-conflict-${side}-${part}`,
+          id: `p1-${journey}-${side}-${part}`,
           boundary,
           normalize: [],
           steps: segment.steps,

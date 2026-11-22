@@ -26,7 +26,7 @@ assert.ok(side === "candidate" || side === "rewrite" || side === "held");
 assert.ok(runtimeArg && dist && cli && server && driver && evidence && day);
 assert.ok([runtimeArg, dist, cli, server, driver, evidence].every(isAbsolute));
 assert.ok(/^\d{4}-\d\d-\d\d$/u.test(day));
-assert.ok(appearances.length > 0 && appearances.every((key) => /^(wide|compact)-(light|dark)(-(conflict|series|planning|secondary|history-state))?$/u.test(key)));
+assert.ok(appearances.length > 0 && appearances.every((key) => /^(wide|compact)-(light|dark)(-(conflict|series-conflict|series|planning|secondary|history-state))?$/u.test(key)));
 const candidate = side === "candidate";
 const runtime = realpathSync(runtimeArg);
 const node = Bun.which("node") ?? "";

@@ -101,6 +101,28 @@ export function expectedProjection(
           ],
         },
       };
+    case "conflict-series":
+      // Rewrite only: the dialog's Tuesday, another client's Sunday, both changed the rule, the person kept theirs.
+      return {
+        tasks: {
+          series: {
+            title: "Review the release metrics",
+            status: "open",
+            version: 4,
+            occurrence: seriesStart,
+            rrule: "FREQ=WEEKLY;BYDAY=MO,TU,WE,FR",
+          },
+        },
+        history: {
+          series: [
+            "TaskCreated none>1 committed",
+            "TaskEdited 1>2 committed",
+            "TaskEdited 2>3 committed",
+            "TaskEdited 3>4 committed",
+            "TaskAttemptRejected 2>none rejected",
+          ],
+        },
+      };
     case "complete":
       return {
         tasks: {
@@ -155,11 +177,14 @@ if (import.meta.main) {
   );
   const read = (file: string) =>
     JSON.parse(readFileSync(file, "utf8")) as ArmProjection;
-  const problems = compareArms(
-    journey as Journey,
-    read(candidateFile),
-    read(rewriteFile),
-  );
+  // `-` for the candidate: a journey with a rewrite arm only (the Series conflict), compared with its literal.
+  const expected = expectedProjection(journey as Journey);
+  const problems =
+    candidateFile === "-"
+      ? expected
+        ? compareProjections(expected, read(rewriteFile))
+        : ["a rewrite-only journey needs a literal projection"]
+      : compareArms(journey as Journey, read(candidateFile), read(rewriteFile));
   console.log(
     JSON.stringify(
       { journey, matched: problems.length === 0, problems },
