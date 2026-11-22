@@ -1,3 +1,4 @@
+import type { TaskId } from "@todo/domain";
 import { Effect } from "effect";
 import {
   type ManagedAttachments,
@@ -7,6 +8,8 @@ import {
   eraseQueuedAttachments,
   pendingCleanup,
 } from "../attachments/purge-cleanup.ts";
+import { readPurgedTaskIds } from "../projection/purged-tasks.ts";
+import { catchUpJournal } from "../snapshots/journal.ts";
 import { connect, connectStorePreview } from "./connections.ts";
 import { type StorageObserver, storageMeasurements } from "./measurements.ts";
 import { publishOwnerSnapshot } from "./owner-snapshot.ts";
@@ -55,8 +58,10 @@ type PurgeLease = {
 };
 const purgeWriters = new WeakMap<
   Store,
-  <A>(run: SyncBody<PurgeLease, A>) => A
+  <A>(run: SyncBody<PurgeLease, A>, afterCommit?: (result: A) => void) => A
 >();
+const cleanupWriters = new WeakMap<Store, WithWriter>();
+const openedPurgedIds = new WeakMap<Store, readonly TaskId[]>();
 type SnapshotLease = {
   readonly writer: WriteLease;
   /** Copies the committed database while this Writer lease is held. */
@@ -139,13 +144,28 @@ export function withSnapshotWriter<A>(
   return grant(run);
 }
 
+/**
+ * `afterCommit` runs once the transaction has committed, still under the same
+ * Writer reservation, and never after a rollback. If it throws, the write
+ * stays committed and the Store marks its Purged-id journal pending: the
+ * error is logged, the next write is preceded by a rewrite of the journal, and
+ * is refused until that rewrite succeeds.
+ */
 export function withPurgeWriter<A>(
   store: Store,
   run: SyncBody<PurgeLease, A>,
+  afterCommit?: (result: A) => void,
 ): A {
   const grant = purgeWriters.get(store);
   if (!grant) throw new Error("Purge needs an open live Store");
-  return grant(run);
+  return grant(run, afterCommit);
+}
+
+/** The Purged ids that the open cut read, before anything was served. */
+export function purgedIdsAtOpen(store: Store) {
+  const ids = openedPurgedIds.get(store);
+  if (!ids) throw new Error("Purged ids are read when a live Store opens");
+  return ids;
 }
 
 /** True when opening this Store migrated an existing database forward. */
@@ -165,11 +185,23 @@ export function withRestoreWriter<A>(
 
 export function completePurgeCleanup(store: Store) {
   if (!store.readCut(pendingCleanup).value) return;
+  finishPurgeCleanup(store);
+}
+
+/**
+ * Erases the queued Attachment files of a Purge that has committed. It is the
+ * rest of that Purge, not a later write, so a pending Purged-id journal does
+ * not refuse it: erasing files outranks the journal. This is the only caller
+ * of `withCleanupWriter`.
+ */
+function finishPurgeCleanup(store: Store) {
   const checkpoint = store.checkpoint("TRUNCATE");
   if (checkpoint.result !== "ok" || checkpoint.wal_bytes !== 0)
     throw new Error("Purge checkpoint could not truncate WAL");
   const files = attachmentFilesOf(store);
-  withWriter(store, (writer) => eraseQueuedAttachments(writer, files));
+  const grant = cleanupWriters.get(store);
+  if (!grant) throw new Error("Purge cleanup needs an open live Store");
+  grant((writer) => eraseQueuedAttachments(writer, files));
 }
 
 function acquire(options: StoreOptions, preview?: Uint8Array) {
@@ -199,6 +231,8 @@ function acquire(options: StoreOptions, preview?: Uint8Array) {
     const measurements = storageMeasurements(engine, observe);
     let closed = false;
     let writerLeased = false;
+    // Set when a Purge committed but its Purged-id journal write failed.
+    let journalPending = false;
     let readerStarted: number | null = null;
     const wal =
       preview === undefined
@@ -217,9 +251,34 @@ function acquire(options: StoreOptions, preview?: Uint8Array) {
       connection.check();
     }
 
+    /**
+     * Before any write is admitted, a journal that a Purge could not write is
+     * rewritten from the Purged Tasks. While that fails, the write is refused
+     * the way a WAL that reached its limit refuses it (`walPolicy.admit`).
+     */
+    function healPendingJournal() {
+      if (!journalPending) return;
+      try {
+        catchUpJournal(
+          connection.path,
+          writer
+            .query<{ id: string }, []>("SELECT id FROM purged_tasks")
+            .all()
+            .map(({ id }) => id),
+        );
+      } catch (cause) {
+        throw new Error(
+          "The Purged-id journal is not durable; writes are refused until it is",
+          { cause },
+        );
+      }
+      journalPending = false;
+    }
+
     function serialize<A>(
       operation: "write" | "checkpoint" | "snapshot",
       run: () => A,
+      gate = true,
     ): A {
       return measurements.operation(() => {
         measurements.phase(operation, "wal.queue", () => {
@@ -230,11 +289,22 @@ function acquire(options: StoreOptions, preview?: Uint8Array) {
           writerLeased = true;
         });
         try {
+          if (gate && operation === "write") healPendingJournal();
           return run();
         } finally {
           writerLeased = false;
         }
       });
+    }
+
+    function commit<A>(body: SyncBody<WriteLease, A>): A {
+      wal?.admit("write");
+      domainWriteAllowed = true;
+      try {
+        return inTransaction(writer, measurements, { mode: "write", body });
+      } finally {
+        domainWriteAllowed = false;
+      }
     }
 
     const store: Store = Object.freeze({
@@ -305,18 +375,11 @@ function acquire(options: StoreOptions, preview?: Uint8Array) {
       );
     }
 
-    writers.set(store, (body) =>
-      serialize("write", () => {
-        wal?.admit("write");
-        domainWriteAllowed = true;
-        try {
-          return inTransaction(writer, measurements, { mode: "write", body });
-        } finally {
-          domainWriteAllowed = false;
-        }
-      }),
-    );
+    writers.set(store, (body) => serialize("write", () => commit(body)));
     if (wal) {
+      cleanupWriters.set(store, (body) =>
+        serialize("write", () => commit(body), false),
+      );
       snapshotWriters.set(store, (run) =>
         withWriter(store, (lease) =>
           run({
@@ -330,27 +393,39 @@ function acquire(options: StoreOptions, preview?: Uint8Array) {
           }),
         ),
       );
-      purgeWriters.set(store, (run) =>
-        withWriter(store, (lease) =>
-          run({
-            writer: lease,
-            copySnapshot(destination) {
-              lease.all("SELECT 1");
-              measurements.phase("snapshot", "wal.body", () =>
-                copyStagedSnapshot(connection.path, destination),
-              );
-            },
-            redact<A>(redact: () => A): A {
-              lease.all("SELECT 1");
-              purgeHistoryAllowed = true;
-              try {
-                return requireSynchronous(redact());
-              } finally {
-                purgeHistoryAllowed = false;
-              }
-            },
-          }),
-        ),
+      purgeWriters.set(store, (run, afterCommit) =>
+        serialize("write", () => {
+          const result = commit((lease) =>
+            run({
+              writer: lease,
+              copySnapshot(destination) {
+                lease.all("SELECT 1");
+                measurements.phase("snapshot", "wal.body", () =>
+                  copyStagedSnapshot(connection.path, destination),
+                );
+              },
+              redact<A>(redact: () => A): A {
+                lease.all("SELECT 1");
+                purgeHistoryAllowed = true;
+                try {
+                  return requireSynchronous(redact());
+                } finally {
+                  purgeHistoryAllowed = false;
+                }
+              },
+            }),
+          );
+          // The transaction has committed: only a fault here is not a rollback.
+          try {
+            afterCommit?.(result);
+          } catch (cause) {
+            journalPending = true;
+            process.stderr.write(
+              `todo-store: error: Purge committed, purged-id journal pending (the journal write failed: ${cause instanceof Error ? cause.message : String(cause)}); it is rewritten before the next write and at the next open\n`,
+            );
+          }
+          return result;
+        }),
       );
       restoreWriters.set(store, (run) =>
         serialize("write", () =>
@@ -387,7 +462,15 @@ function acquire(options: StoreOptions, preview?: Uint8Array) {
           }),
         ),
       );
-      completePurgeCleanup(store);
+      // One cut reads what the open needs of the Purge state: the queued
+      // cleanup, and the Purged ids that the open-time reconcile compares with
+      // the journal. It is the one measured read an open already made.
+      const opened = store.readCut((lease) => ({
+        cleanup: pendingCleanup(lease),
+        purged: readPurgedTaskIds(lease),
+      }));
+      openedPurgedIds.set(store, opened.value.purged);
+      if (opened.value.cleanup) finishPurgeCleanup(store);
     }
 
     return {
@@ -395,6 +478,8 @@ function acquire(options: StoreOptions, preview?: Uint8Array) {
       close() {
         closed = true;
         writers.delete(store);
+        cleanupWriters.delete(store);
+        openedPurgedIds.delete(store);
         purgeWriters.delete(store);
         snapshotWriters.delete(store);
         restoreWriters.delete(store);
