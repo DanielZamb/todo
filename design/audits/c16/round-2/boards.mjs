@@ -7,10 +7,11 @@ const dir = fileURLToPath(new URL("./", import.meta.url));
 const manifest = JSON.parse(readFileSync(`${dir}manifest.json`, "utf8"));
 const short = (commit) => commit.slice(0, 8);
 const columns = [
-  { key: "reference", caption: `Candidate 16 · ${short(manifest.reference.commit)}` },
-  { key: "before", caption: `Before · ${short(manifest.before.commit)}` },
-  { key: "after", caption: `After · ${short(manifest.after.commit)}` },
+  { key: "reference", label: "Candidate 16", caption: `Candidate 16 · ${short(manifest.reference.commit)}` },
+  { key: "before", label: "Before", caption: `Before · ${short(manifest.before.commit)}` },
+  { key: "after", label: "After", caption: `After · ${short(manifest.after.commit)}` },
 ];
+const referenceDay = "2026-11-21";
 const appearanceName = {
   "wide-light": "Wide Light",
   "wide-dark": "Wide Dark",
@@ -33,12 +34,12 @@ const deviations = [
   "<b>Discard changes</b> sits in the Task actions menu, offered only while dirty. Candidate 16 has no discard control: ✕ keeps the draft per Task in localStorage (renderer.tsx 318–326, <code>preserveDraft</code>) and only editing the fields back to the saved values drops it. The rewrite's Cancel button did discard, so the capability stays, in the menu.",
   "The header draws “Version N”, as c16 does. Its text is “open · Version N” for readers and the two harness parsers (<code>.task-version</code>), with the status as screen-reader text.",
 ];
+const historyFixed = () => manifest.frames.filter((f) => f.side === "after" && f.appearance.startsWith("compact") && f.screen === "editor" && f.state === "dirty").every((f) => f.commit !== "3344fa9f65e6a95398a1033520092ecf700dc205");
 const gaps = [
   "<b>Recurrence</b> reads “—”; c16 shows “Create Series…”. The Series dialog is round 3.",
   "<b>Attachments</b> is a labelled group; c16 has Attachments, Dependencies and History tabs. History and Dependencies placement is round 4.",
   "<b>Project, Tags, Estimate, Dates, Recurrence and External id</b> are read only here: the renderer has no write path for them yet (approved gap). Their Compact options open with “Read only here”. Only Title, Description, Priority and Energy write.",
   "<b>Compact bar Search field (known gap).</b> c16's Compact editor bar holds the Search field (renderer.tsx:3913, field at 2135–2163). Its change handler only sets the shared list query and debounces a refresh (<code>changeSearch</code>, 865–875), and the list pane is hidden while editing (shell.css:5090, field width 5231–5235), so typing there changes nothing visible until Back. Mirroring it means lifting TaskSearch's token-input value, controller and chip-edit state (apps/electron/src/search/task-search.tsx:105–108, a 379-line component) out of the list slot, which was out of scope for this round. The bar shows Back and the Task actions menu instead; “Version N” moved into that menu as c16 does.",
-  "<b>History row under a drilled Compact field.</b> The After frames were captured on 3344fa9f, where a History row stayed visible under a single drilled field because its hide rule lost on specificity. Fixed in 78718da5 (one selector, plus a native assertion); not captured natively.",
 ];
 
 function frame(side, screen, state, appearance) {
@@ -65,7 +66,9 @@ function figure(column, board, appearance) {
       if (column.key === "before" && board.beforeExtra) body += `<small>${board.beforeExtra(appearance)}</small>`;
     }
   }
-  return `<figure class="${layout}"><figcaption>${column.caption}</figcaption>${body}</figure>`;
+  const built = column.key === "reference" ? null : frame(column.key, board.frame[0], board.frame[1], appearance);
+  const caption = built ? `${column.label} · ${short(built.commit)}${built.day === referenceDay ? "" : ` · ${built.day}`}` : column.caption;
+  return `<figure class="${layout}"><figcaption>${caption}</figcaption>${body}</figure>`;
 }
 
 function receipt(side, appearance) {
@@ -181,6 +184,21 @@ const nav = (current) =>
 
 const style = `<style>.reference-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;gap:clamp(.6rem,1.6vw,2rem)}.reference-grid figure.compact img{max-width:100%}.checks,.gaps,.deviations{max-width:100ch;padding-inline-start:1.3rem}.checks li,.gaps li,.deviations li{padding-block:.2rem}.kicker{color:var(--muted)}@media(max-width:60rem){.reference-grid{grid-template-columns:1fr}}</style>`;
 
+const compactDays = () => [...new Set(manifest.frames.filter((f) => f.appearance.startsWith("compact") && f.side !== "reference").map((f) => f.day))];
+function dayNote(board) {
+  if (!board.appearances.some((a) => a.startsWith("compact"))) return "";
+  const days = compactDays();
+  if (days.length === 1 && days[0] !== referenceDay)
+    return `<li>The Compact Before and After frames were captured on ${days[0]}. The candidate 16 reference was captured on ${referenceDay}, so the date text (“Due November 21”, the list header) differs from the reference by design.</li>`;
+  return days.length > 1 ? `<li>Compact frames come from more than one day (${days.join(", ")}); date text differs between columns.</li>` : "";
+}
+function historyNote(board) {
+  if (board.id !== "compact-drill") return "";
+  if (!historyFixed()) return `<li><b>History row under a drilled Compact field.</b> These After frames were captured on 3344fa9f, where a History row stayed visible under a single drilled field because its hide rule lost on specificity. Fixed in 78718da5; not captured natively.</li>`;
+  const rows = compact.map((a) => `${appearanceName[a]} ${first(receipt("after", a).checks["drill-history-row"])?.visible}`).join(", ");
+  return `<li><b>History row under a drilled Compact field.</b> An earlier capture (3344fa9f) showed a History row under a single drilled field because its hide rule lost on specificity. Fixed in 78718da5 and recaptured: History rows visible in the drill — ${rows}.</li>`;
+}
+
 function page(board) {
   const sections = board.appearances
     .map((appearance) => {
@@ -200,7 +218,7 @@ function page(board) {
 ${sections}
 ${resize}
 ${board.geometry ? geometryTable(board.geometry) : ""}
-${board.notes.length ? `<h2>Notes</h2><ul class="gaps">${board.notes.map((n) => `<li>${n}</li>`).join("")}</ul>` : ""}
+${board.notes.length || dayNote(board) || historyNote(board) ? `<h2>Notes</h2><ul class="gaps">${board.notes.map((n) => `<li>${n}</li>`).join("")}${dayNote(board)}${historyNote(board)}</ul>` : ""}
 <h2>Deviations from candidate 16</h2><ul class="deviations">${deviations.map((n) => `<li>${n}</li>`).join("")}</ul>
 <h2>Known gaps, held by decision or by round</h2><ul class="gaps">${gaps.map((n) => `<li>${n}</li>`).join("")}</ul>
 </main></html>

@@ -11,6 +11,32 @@
     "commit": "3344fa9f65e6a95398a1033520092ecf700dc205",
     "tree": "83b865cec3fea7f7c7eb0d34e4611cfb918e2054"
   },
+  "sources": [
+    {
+      "side": "before",
+      "commit": "e41519c990a74fe39bb86b4ba8c947ca151ccce9",
+      "tree": "f96fb519e7a00ef2013dd23f62c56536403b7dca",
+      "day": "2026-11-21",
+      "appearances": [
+        "wide-light",
+        "wide-dark",
+        "compact-light",
+        "compact-dark"
+      ]
+    },
+    {
+      "side": "after",
+      "commit": "3344fa9f65e6a95398a1033520092ecf700dc205",
+      "tree": "83b865cec3fea7f7c7eb0d34e4611cfb918e2054",
+      "day": "2026-11-21",
+      "appearances": [
+        "wide-light",
+        "wide-dark",
+        "compact-light",
+        "compact-dark"
+      ]
+    }
+  ],
   "frames": [
     {
       "side": "after",
@@ -18,6 +44,8 @@
       "state": "picker-active",
       "appearance": "compact-dark",
       "path": "frames/after/details/picker-active--compact-dark.png",
+      "commit": "3344fa9f65e6a95398a1033520092ecf700dc205",
+      "day": "2026-11-21",
       "sha256": "309b3b957ca661d8cc439d5fe3a4dce8cef5b4837ee551874b343cc20310bbc5",
       "width": 786,
       "height": 852
@@ -28,6 +56,8 @@
       "state": "picker-active",
       "appearance": "compact-light",
       "path": "frames/after/details/picker-active--compact-light.png",
+      "commit": "3344fa9f65e6a95398a1033520092ecf700dc205",
+      "day": "2026-11-21",
       "sha256": "4d91a59e5e9c2b8b20d60b3996742bb07d635b7c63861528ed91a4a83cfe82eb",
       "width": 786,
       "height": 852
@@ -38,6 +68,8 @@
       "state": "picker-active",
       "appearance": "wide-dark",
       "path": "frames/after/details/picker-active--wide-dark.png",
+      "commit": "3344fa9f65e6a95398a1033520092ecf700dc205",
+      "day": "2026-11-21",
       "sha256": "54710f2f438ba0e16ca67de719079b0d41ce725c95ddbbac807542a5cc8d90c2",
       "width": 2560,
       "height": 1854
@@ -48,6 +80,8 @@
       "state": "picker-active",
       "appearance": "wide-light",
       "path": "frames/after/details/picker-active--wide-light.png",
+      "commit": "3344fa9f65e6a95398a1033520092ecf700dc205",
+      "day": "2026-11-21",
       "sha256": "6569e1f5e00701e2789c817022bd228955a7e0396244946ae2fcc0c6b4eea525",
       "width": 2560,
       "height": 1854
@@ -58,6 +92,8 @@
       "state": "back",
       "appearance": "compact-dark",
       "path": "frames/after/editor/back--compact-dark.png",
+      "commit": "3344fa9f65e6a95398a1033520092ecf700dc205",
+      "day": "2026-11-21",
       "sha256": "9922cb437c886c75f4e38b91ac882d08d9564b42f071605d5c8fd56b809a5186",
       "width": 786,
       "height": 852
@@ -68,6 +104,8 @@
       "state": "back",
       "appearance": "compact-light",
       "path": "frames/after/editor/back--compact-light.png",
+      "commit": "3344fa9f65e6a95398a1033520092ecf700dc205",
+      "day": "2026-11-21",
       "sha256": "05f13afd391382bc58a4d0ddf8e95fb23806eb22c755110bcf4d62e6191f6784",
       "width": 786,
       "height": 852
@@ -78,6 +116,8 @@
       "state": "dirty",
       "appearance": "compact-dark",
       "path": "frames/after/editor/dirty--compact-dark.png",
+      "commit": "3344fa9f65e6a95398a1033520092ecf700dc205",
+      "day": "2026-11-21",
       "sha256": "e26e58151e465390675cf9ecc3cd324437ec4aa2cf9fb2db440ea7dd05fbe4e8",
       "width": 786,
       "height": 852
@@ -88,6 +128,8 @@
       "state": "dirty",
       "appearance": "compact-light",
       "path": "frames/after/editor/dirty--compact-light.png",
+      "commit": "3344fa9f65e6a95398a1033520092ecf700dc205",
+      "day": "2026-11-21",
       "sha256": "69d3923b83423afad30b32f0d405059a5fdff442faf3d27d84ac50abb50c5858",
       "width": 786,
       "height": 852
@@ -98,6 +140,8 @@
       "state": "dirty",
       "appearance": "wide-dark",
       "path": "frames/after/editor/dirty--wide-dark.png",
+      "commit": "3344fa9f65e6a95398a1033520092ecf700dc205",
+      "day": "2026-11-21",
       "sha256": "e5d90bcdb4827313b7ce2758a180208d1d302651a0c1106a0ef4391b137d14e3",
       "width": 2560,
       "height": 1854
@@ -108,6 +152,8 @@
       "state": "dirty",
       "appearance": "wide-light",
       "path": "frames/after/editor/dirty--wide-light.png",
+      "commit": "3344fa9f65e6a95398a1033520092ecf700dc205",
+      "day": "2026-11-21",
       "sha256": "ec2d1b7e7b3d315a1a7caaa7104aac9aaba0d8b5905b991c7d5540d0773f86e0",
       "width": 2560,
       "height": 1854
@@ -118,6 +164,8 @@
       "state": "focused",
       "appearance": "compact-dark",
       "path": "frames/after/editor/focused--compact-dark.png",
+      "commit": "3344fa9f65e6a95398a1033520092ecf700dc205",
+      "day": "2026-11-21",
       "sha256": "3825b57e22913bde4c9ac1cd43b0b997cfa3ddd5b537b66dbf8a8fb54ff051cd",
       "width": 786,
       "height": 852
@@ -128,6 +176,8 @@
       "state": "focused",
       "appearance": "compact-light",
       "path": "frames/after/editor/focused--compact-light.png",
+      "commit": "3344fa9f65e6a95398a1033520092ecf700dc205",
+      "day": "2026-11-21",
       "sha256": "8936f18f09bb31b195b12cdd76cd1ab7398188dd09342288884a302883fc84fd",
       "width": 786,
       "height": 852
@@ -138,6 +188,8 @@
       "state": "focused",
       "appearance": "wide-dark",
       "path": "frames/after/editor/focused--wide-dark.png",
+      "commit": "3344fa9f65e6a95398a1033520092ecf700dc205",
+      "day": "2026-11-21",
       "sha256": "4524af66197adc88b58fe6b89094599810f0642b971e1c683ac8e7f61f9c5f58",
       "width": 2560,
       "height": 1854
@@ -148,6 +200,8 @@
       "state": "focused",
       "appearance": "wide-light",
       "path": "frames/after/editor/focused--wide-light.png",
+      "commit": "3344fa9f65e6a95398a1033520092ecf700dc205",
+      "day": "2026-11-21",
       "sha256": "f2bb7f45509ad9ea209db021889060fb757c1e4345a05108173b1b347b02e8ed",
       "width": 2560,
       "height": 1854
@@ -158,6 +212,8 @@
       "state": "rest",
       "appearance": "compact-dark",
       "path": "frames/after/editor/rest--compact-dark.png",
+      "commit": "3344fa9f65e6a95398a1033520092ecf700dc205",
+      "day": "2026-11-21",
       "sha256": "14ac4c995256a58ef034220d4b1544fe56ef7dc5fbf53b2be61752fd50fed064",
       "width": 786,
       "height": 852
@@ -168,6 +224,8 @@
       "state": "rest",
       "appearance": "compact-light",
       "path": "frames/after/editor/rest--compact-light.png",
+      "commit": "3344fa9f65e6a95398a1033520092ecf700dc205",
+      "day": "2026-11-21",
       "sha256": "da9d9ae1644e8be20b8eadfb5d755ec3650300dce474112db750b7371089c205",
       "width": 786,
       "height": 852
@@ -178,6 +236,8 @@
       "state": "rest",
       "appearance": "wide-dark",
       "path": "frames/after/editor/rest--wide-dark.png",
+      "commit": "3344fa9f65e6a95398a1033520092ecf700dc205",
+      "day": "2026-11-21",
       "sha256": "e1a284d92b5b6949312d3419ecc83c75386c14d3c1af205a7d1647a201e04a40",
       "width": 2560,
       "height": 1854
@@ -188,6 +248,8 @@
       "state": "rest",
       "appearance": "wide-light",
       "path": "frames/after/editor/rest--wide-light.png",
+      "commit": "3344fa9f65e6a95398a1033520092ecf700dc205",
+      "day": "2026-11-21",
       "sha256": "9052d753fa3b98ec65dbb98e3dc4b70d8f09a8bc4065539f8bc1081ab1fcbab1",
       "width": 2560,
       "height": 1854
@@ -198,6 +260,8 @@
       "state": "saved",
       "appearance": "compact-dark",
       "path": "frames/after/editor/saved--compact-dark.png",
+      "commit": "3344fa9f65e6a95398a1033520092ecf700dc205",
+      "day": "2026-11-21",
       "sha256": "579da3c75826466a2c1ec668204a56b85bcab07ee58ee06277f31483162a920b",
       "width": 786,
       "height": 852
@@ -208,6 +272,8 @@
       "state": "saved",
       "appearance": "compact-light",
       "path": "frames/after/editor/saved--compact-light.png",
+      "commit": "3344fa9f65e6a95398a1033520092ecf700dc205",
+      "day": "2026-11-21",
       "sha256": "a9ca99a33480a3dca6282aa062ce318f0dbabe3f0c4d7452e69dcc0a3607670f",
       "width": 786,
       "height": 852
@@ -218,6 +284,8 @@
       "state": "saved",
       "appearance": "wide-dark",
       "path": "frames/after/editor/saved--wide-dark.png",
+      "commit": "3344fa9f65e6a95398a1033520092ecf700dc205",
+      "day": "2026-11-21",
       "sha256": "2fa6b0648101aa086367bcc1fe4c512e590df4af5630ce111af9ff344176fdc3",
       "width": 2560,
       "height": 1854
@@ -228,6 +296,8 @@
       "state": "saved",
       "appearance": "wide-light",
       "path": "frames/after/editor/saved--wide-light.png",
+      "commit": "3344fa9f65e6a95398a1033520092ecf700dc205",
+      "day": "2026-11-21",
       "sha256": "e3be48702ea81c80500fc87bcc24eb854ed7af2d654ea9ad212c0f33317a8acf",
       "width": 2560,
       "height": 1854
@@ -238,6 +308,8 @@
       "state": "copy-menu-closed",
       "appearance": "compact-dark",
       "path": "frames/after/list/copy-menu-closed--compact-dark.png",
+      "commit": "3344fa9f65e6a95398a1033520092ecf700dc205",
+      "day": "2026-11-21",
       "sha256": "fb4873fa32bce15b35443ef73d96a6be9a737b30ec6e5d5a21704edae8620d52",
       "width": 786,
       "height": 852
@@ -248,6 +320,8 @@
       "state": "copy-menu-closed",
       "appearance": "compact-light",
       "path": "frames/after/list/copy-menu-closed--compact-light.png",
+      "commit": "3344fa9f65e6a95398a1033520092ecf700dc205",
+      "day": "2026-11-21",
       "sha256": "2fc56c4b6cbb4e68d2564f26c23a15ab74fbec667b855ef5331c20732a53c056",
       "width": 786,
       "height": 852
@@ -258,6 +332,8 @@
       "state": "copy-menu-closed",
       "appearance": "wide-dark",
       "path": "frames/after/list/copy-menu-closed--wide-dark.png",
+      "commit": "3344fa9f65e6a95398a1033520092ecf700dc205",
+      "day": "2026-11-21",
       "sha256": "7a2e974740c8c63b23dae26b590541d60910651c839b5e915cd0cd13f03d4319",
       "width": 2560,
       "height": 1854
@@ -268,6 +344,8 @@
       "state": "copy-menu-closed",
       "appearance": "wide-light",
       "path": "frames/after/list/copy-menu-closed--wide-light.png",
+      "commit": "3344fa9f65e6a95398a1033520092ecf700dc205",
+      "day": "2026-11-21",
       "sha256": "d79d7377812dc54ad2a00574e8b7a4e355f9dd95183719d121465e558d542556",
       "width": 2560,
       "height": 1854
@@ -278,6 +356,8 @@
       "state": "copy-menu-open",
       "appearance": "compact-dark",
       "path": "frames/after/list/copy-menu-open--compact-dark.png",
+      "commit": "3344fa9f65e6a95398a1033520092ecf700dc205",
+      "day": "2026-11-21",
       "sha256": "9a014706752f09762538a1abd193a6a12f95655d6314c36bac85f5c2562c603c",
       "width": 786,
       "height": 852
@@ -288,6 +368,8 @@
       "state": "copy-menu-open",
       "appearance": "compact-light",
       "path": "frames/after/list/copy-menu-open--compact-light.png",
+      "commit": "3344fa9f65e6a95398a1033520092ecf700dc205",
+      "day": "2026-11-21",
       "sha256": "48af44b7cebfc43f47bc65f19b8f250c590589149fee1edf25de7e07968d02e8",
       "width": 786,
       "height": 852
@@ -298,6 +380,8 @@
       "state": "copy-menu-open",
       "appearance": "wide-dark",
       "path": "frames/after/list/copy-menu-open--wide-dark.png",
+      "commit": "3344fa9f65e6a95398a1033520092ecf700dc205",
+      "day": "2026-11-21",
       "sha256": "3a207d09f3cf5b27046c13daccad31ff8806feeecd2d7cb451de68db3a283645",
       "width": 2560,
       "height": 1854
@@ -308,6 +392,8 @@
       "state": "copy-menu-open",
       "appearance": "wide-light",
       "path": "frames/after/list/copy-menu-open--wide-light.png",
+      "commit": "3344fa9f65e6a95398a1033520092ecf700dc205",
+      "day": "2026-11-21",
       "sha256": "03b47ec0adb9daf7f33631b14c2980800730c036a10a66904260c2e906ed6caf",
       "width": 2560,
       "height": 1854
@@ -318,6 +404,8 @@
       "state": "picker-active",
       "appearance": "compact-dark",
       "path": "frames/before/details/picker-active--compact-dark.png",
+      "commit": "e41519c990a74fe39bb86b4ba8c947ca151ccce9",
+      "day": "2026-11-21",
       "sha256": "85b1e5f8b2aec03fb0be47ca9e4963a3262fb94ae4bedd3a488c64abda389e72",
       "width": 786,
       "height": 852
@@ -328,6 +416,8 @@
       "state": "picker-active",
       "appearance": "compact-light",
       "path": "frames/before/details/picker-active--compact-light.png",
+      "commit": "e41519c990a74fe39bb86b4ba8c947ca151ccce9",
+      "day": "2026-11-21",
       "sha256": "be6268a12c0190b71b97685ae17a9dd407b5f09bc93ed36ed033eddc43332d7c",
       "width": 786,
       "height": 852
@@ -338,6 +428,8 @@
       "state": "picker-active",
       "appearance": "wide-dark",
       "path": "frames/before/details/picker-active--wide-dark.png",
+      "commit": "e41519c990a74fe39bb86b4ba8c947ca151ccce9",
+      "day": "2026-11-21",
       "sha256": "64a74938480d1f5fe85d0b027c82594f0859ac920e156ee7a768d44d7cf07afc",
       "width": 2560,
       "height": 1854
@@ -348,6 +440,8 @@
       "state": "picker-active",
       "appearance": "wide-light",
       "path": "frames/before/details/picker-active--wide-light.png",
+      "commit": "e41519c990a74fe39bb86b4ba8c947ca151ccce9",
+      "day": "2026-11-21",
       "sha256": "5799ddeb64eeb925c1dd7fbff24e3fd754762ff82f02c5093cd95c889599f336",
       "width": 2560,
       "height": 1854
@@ -358,6 +452,8 @@
       "state": "dirty",
       "appearance": "compact-dark",
       "path": "frames/before/editor/dirty--compact-dark.png",
+      "commit": "e41519c990a74fe39bb86b4ba8c947ca151ccce9",
+      "day": "2026-11-21",
       "sha256": "792452edbf2006792d1e731da5bf1845a14aedd9996d43b0463f63f44a14963d",
       "width": 786,
       "height": 852
@@ -368,6 +464,8 @@
       "state": "dirty",
       "appearance": "compact-light",
       "path": "frames/before/editor/dirty--compact-light.png",
+      "commit": "e41519c990a74fe39bb86b4ba8c947ca151ccce9",
+      "day": "2026-11-21",
       "sha256": "a84910f262de6db110c96ab6063aba4612a9e6dd7f70e9175facb16ef90f270f",
       "width": 786,
       "height": 852
@@ -378,6 +476,8 @@
       "state": "dirty",
       "appearance": "wide-dark",
       "path": "frames/before/editor/dirty--wide-dark.png",
+      "commit": "e41519c990a74fe39bb86b4ba8c947ca151ccce9",
+      "day": "2026-11-21",
       "sha256": "3d2e0915b36baa2c6ad6b07832be67c4005af8d7fb00fcabc7eec43d9b1d348e",
       "width": 2560,
       "height": 1854
@@ -388,6 +488,8 @@
       "state": "dirty",
       "appearance": "wide-light",
       "path": "frames/before/editor/dirty--wide-light.png",
+      "commit": "e41519c990a74fe39bb86b4ba8c947ca151ccce9",
+      "day": "2026-11-21",
       "sha256": "961e1b1b7100b0e6b6ccfba9fbb88a43ac988d5305b9d000f2c6d1f5fb46a328",
       "width": 2560,
       "height": 1854
@@ -398,6 +500,8 @@
       "state": "focused",
       "appearance": "compact-dark",
       "path": "frames/before/editor/focused--compact-dark.png",
+      "commit": "e41519c990a74fe39bb86b4ba8c947ca151ccce9",
+      "day": "2026-11-21",
       "sha256": "2b9bf9136e70a95e016d4c2a9497c052aec7d48553fb844aebdba9ee90db3da2",
       "width": 786,
       "height": 852
@@ -408,6 +512,8 @@
       "state": "focused",
       "appearance": "compact-light",
       "path": "frames/before/editor/focused--compact-light.png",
+      "commit": "e41519c990a74fe39bb86b4ba8c947ca151ccce9",
+      "day": "2026-11-21",
       "sha256": "2deafdb3432026e4a616312fefcf48c2904f6ac8b81e0bd2b94baacc6258c507",
       "width": 786,
       "height": 852
@@ -418,6 +524,8 @@
       "state": "focused",
       "appearance": "wide-dark",
       "path": "frames/before/editor/focused--wide-dark.png",
+      "commit": "e41519c990a74fe39bb86b4ba8c947ca151ccce9",
+      "day": "2026-11-21",
       "sha256": "23fcd1121e922688d06240c9868c382d4a01c5e0c5e445f3d3188eaccd10c078",
       "width": 2560,
       "height": 1854
@@ -428,6 +536,8 @@
       "state": "focused",
       "appearance": "wide-light",
       "path": "frames/before/editor/focused--wide-light.png",
+      "commit": "e41519c990a74fe39bb86b4ba8c947ca151ccce9",
+      "day": "2026-11-21",
       "sha256": "12e5db9885cfd01a62aea7850f7e5725768b27cb9bbc39fea7dea08a79029eaf",
       "width": 2560,
       "height": 1854
@@ -438,6 +548,8 @@
       "state": "rest",
       "appearance": "compact-dark",
       "path": "frames/before/editor/rest--compact-dark.png",
+      "commit": "e41519c990a74fe39bb86b4ba8c947ca151ccce9",
+      "day": "2026-11-21",
       "sha256": "a10b1b20392af66548456ee7bd39ae66d6ddccce38f9264d8844183b7155177e",
       "width": 786,
       "height": 852
@@ -448,6 +560,8 @@
       "state": "rest",
       "appearance": "compact-light",
       "path": "frames/before/editor/rest--compact-light.png",
+      "commit": "e41519c990a74fe39bb86b4ba8c947ca151ccce9",
+      "day": "2026-11-21",
       "sha256": "5d4256888596d207f8eecd197151ec8318cc1795f3b46ea5ab79dcb24c8209da",
       "width": 786,
       "height": 852
@@ -458,6 +572,8 @@
       "state": "rest",
       "appearance": "wide-dark",
       "path": "frames/before/editor/rest--wide-dark.png",
+      "commit": "e41519c990a74fe39bb86b4ba8c947ca151ccce9",
+      "day": "2026-11-21",
       "sha256": "64a74938480d1f5fe85d0b027c82594f0859ac920e156ee7a768d44d7cf07afc",
       "width": 2560,
       "height": 1854
@@ -468,6 +584,8 @@
       "state": "rest",
       "appearance": "wide-light",
       "path": "frames/before/editor/rest--wide-light.png",
+      "commit": "e41519c990a74fe39bb86b4ba8c947ca151ccce9",
+      "day": "2026-11-21",
       "sha256": "5799ddeb64eeb925c1dd7fbff24e3fd754762ff82f02c5093cd95c889599f336",
       "width": 2560,
       "height": 1854
@@ -478,6 +596,8 @@
       "state": "saved",
       "appearance": "compact-dark",
       "path": "frames/before/editor/saved--compact-dark.png",
+      "commit": "e41519c990a74fe39bb86b4ba8c947ca151ccce9",
+      "day": "2026-11-21",
       "sha256": "d3b5f9dc26410a49270c85e52c4506a9da913a33c3695ff8d0d41be38959b46a",
       "width": 786,
       "height": 852
@@ -488,6 +608,8 @@
       "state": "saved",
       "appearance": "compact-light",
       "path": "frames/before/editor/saved--compact-light.png",
+      "commit": "e41519c990a74fe39bb86b4ba8c947ca151ccce9",
+      "day": "2026-11-21",
       "sha256": "170324ec90ba356edf522e013a4ce9a3a408fe84bf6e8073900dca606a54c5fe",
       "width": 786,
       "height": 852
@@ -498,6 +620,8 @@
       "state": "saved",
       "appearance": "wide-dark",
       "path": "frames/before/editor/saved--wide-dark.png",
+      "commit": "e41519c990a74fe39bb86b4ba8c947ca151ccce9",
+      "day": "2026-11-21",
       "sha256": "fc267d2b9ad4ca5efbbf88ebe84d3074f233778ea038727e04033a5869191c72",
       "width": 2560,
       "height": 1854
@@ -508,6 +632,8 @@
       "state": "saved",
       "appearance": "wide-light",
       "path": "frames/before/editor/saved--wide-light.png",
+      "commit": "e41519c990a74fe39bb86b4ba8c947ca151ccce9",
+      "day": "2026-11-21",
       "sha256": "e7339c6433acf9511d1574457535ca21920949a18c9d62ba2024ce8654282eb4",
       "width": 2560,
       "height": 1854
@@ -518,6 +644,8 @@
       "state": "copy-menu-closed",
       "appearance": "compact-dark",
       "path": "frames/before/list/copy-menu-closed--compact-dark.png",
+      "commit": "e41519c990a74fe39bb86b4ba8c947ca151ccce9",
+      "day": "2026-11-21",
       "sha256": "da7dfda90880dfe28a960ac09cf8bd61cd50feb229c1c8dc0d6979fe8badfd5e",
       "width": 786,
       "height": 852
@@ -528,6 +656,8 @@
       "state": "copy-menu-closed",
       "appearance": "compact-light",
       "path": "frames/before/list/copy-menu-closed--compact-light.png",
+      "commit": "e41519c990a74fe39bb86b4ba8c947ca151ccce9",
+      "day": "2026-11-21",
       "sha256": "4f0b432798e3ddbcc1fc89cf14138e191569680fdaa84b233271d11c567077d7",
       "width": 786,
       "height": 852
@@ -538,6 +668,8 @@
       "state": "copy-menu-closed",
       "appearance": "wide-dark",
       "path": "frames/before/list/copy-menu-closed--wide-dark.png",
+      "commit": "e41519c990a74fe39bb86b4ba8c947ca151ccce9",
+      "day": "2026-11-21",
       "sha256": "efe7ea239b8530880a1f9c112cfd9b0cbf6d24eb72cd07b08104272c7439800b",
       "width": 2560,
       "height": 1854
@@ -548,6 +680,8 @@
       "state": "copy-menu-closed",
       "appearance": "wide-light",
       "path": "frames/before/list/copy-menu-closed--wide-light.png",
+      "commit": "e41519c990a74fe39bb86b4ba8c947ca151ccce9",
+      "day": "2026-11-21",
       "sha256": "30cb2020dbd69533a6284fb0ff8c425426dae8a5f10d68f7cdf6db1ec346fa14",
       "width": 2560,
       "height": 1854
@@ -558,6 +692,8 @@
       "state": "copy-menu-open",
       "appearance": "compact-dark",
       "path": "frames/before/list/copy-menu-open--compact-dark.png",
+      "commit": "e41519c990a74fe39bb86b4ba8c947ca151ccce9",
+      "day": "2026-11-21",
       "sha256": "2e9724bd57f5c38f388a5ad97b431d0dd8cee5879acc3e87102d7bc0aa049cb7",
       "width": 786,
       "height": 852
@@ -568,6 +704,8 @@
       "state": "copy-menu-open",
       "appearance": "compact-light",
       "path": "frames/before/list/copy-menu-open--compact-light.png",
+      "commit": "e41519c990a74fe39bb86b4ba8c947ca151ccce9",
+      "day": "2026-11-21",
       "sha256": "f854403643d69f54bb9d3a16bfb8033981757d34cd9478a243ed15fa6fbba9d9",
       "width": 786,
       "height": 852
@@ -578,6 +716,8 @@
       "state": "copy-menu-open",
       "appearance": "wide-dark",
       "path": "frames/before/list/copy-menu-open--wide-dark.png",
+      "commit": "e41519c990a74fe39bb86b4ba8c947ca151ccce9",
+      "day": "2026-11-21",
       "sha256": "cdf2d9206ca1952c529d3eda8e66498a4c35ef82a416db1aa8f2675008f99653",
       "width": 2560,
       "height": 1854
@@ -588,6 +728,8 @@
       "state": "copy-menu-open",
       "appearance": "wide-light",
       "path": "frames/before/list/copy-menu-open--wide-light.png",
+      "commit": "e41519c990a74fe39bb86b4ba8c947ca151ccce9",
+      "day": "2026-11-21",
       "sha256": "12c9b50e02776ce76b9979fd08f5c84ad306da4119f5fdfd63a6097068e8592b",
       "width": 2560,
       "height": 1854
@@ -1392,7 +1534,9 @@
               "distinctChangesWithMessage": 1
             }
           ]
-        }
+        },
+        "commit": "e41519c990a74fe39bb86b4ba8c947ca151ccce9",
+        "day": "2026-11-21"
       },
       "wide-dark": {
         "geometry": {
@@ -2191,7 +2335,9 @@
               "distinctChangesWithMessage": 1
             }
           ]
-        }
+        },
+        "commit": "e41519c990a74fe39bb86b4ba8c947ca151ccce9",
+        "day": "2026-11-21"
       },
       "compact-light": {
         "geometry": {
@@ -2965,7 +3111,9 @@
               "distinctChangesWithMessage": 1
             }
           ]
-        }
+        },
+        "commit": "e41519c990a74fe39bb86b4ba8c947ca151ccce9",
+        "day": "2026-11-21"
       },
       "compact-dark": {
         "geometry": {
@@ -3739,7 +3887,9 @@
               "distinctChangesWithMessage": 1
             }
           ]
-        }
+        },
+        "commit": "e41519c990a74fe39bb86b4ba8c947ca151ccce9",
+        "day": "2026-11-21"
       }
     },
     "after": {
@@ -4753,7 +4903,9 @@
               }
             }
           ]
-        }
+        },
+        "commit": "3344fa9f65e6a95398a1033520092ecf700dc205",
+        "day": "2026-11-21"
       },
       "wide-dark": {
         "geometry": {
@@ -5765,7 +5917,9 @@
               }
             }
           ]
-        }
+        },
+        "commit": "3344fa9f65e6a95398a1033520092ecf700dc205",
+        "day": "2026-11-21"
       },
       "compact-light": {
         "geometry": {
@@ -6645,7 +6799,9 @@
               "priority": "P1"
             }
           ]
-        }
+        },
+        "commit": "3344fa9f65e6a95398a1033520092ecf700dc205",
+        "day": "2026-11-21"
       },
       "compact-dark": {
         "geometry": {
@@ -7525,7 +7681,9 @@
               "priority": "P1"
             }
           ]
-        }
+        },
+        "commit": "3344fa9f65e6a95398a1033520092ecf700dc205",
+        "day": "2026-11-21"
       }
     }
   }
