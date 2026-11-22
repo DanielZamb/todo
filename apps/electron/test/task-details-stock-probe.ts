@@ -224,16 +224,27 @@ export async function probeTaskDetailsStock({
       row.querySelector("dt")?.textContent,
       row.querySelector('dd [role="radio"][aria-checked="true"]')?.textContent ?? row.querySelector("dd")?.textContent,
     ])`);
-    assert.deepEqual(rows, JSON.parse(detailText), stage);
-    // Wide draws Attachments as the first tab of the detail panel, not as a group of the Details (round 4).
+    const compact = stage.startsWith("Compact");
+    // Wide draws Attachments as the first tab of the detail panel, not as a group of the Details; Compact keeps them as the
+    // last Details row, drilled into (round 4).
+    assert.deepEqual(
+      rows,
+      compact
+        ? [...JSON.parse(detailText), ["Attachments", "Release notes"]]
+        : JSON.parse(detailText),
+      stage,
+    );
     assert.equal(
       await win.evaluate(
-        `[document.querySelector('.task-details [data-group="Attachments"]') === null,
-          document.querySelector('.task-detail-tabs [role="tab"][aria-selected="true"]')?.textContent.replace(/\\d+$/, ""),
-          document.querySelector(".task-detail-tabs .task-detail-attachments")?.textContent.includes("Release notes")].join()`,
+        compact
+          ? `[document.querySelector('.task-details [data-group="Attachments"]') !== null,
+            document.querySelector(".task-detail-tabs") === null].join()`
+          : `[document.querySelector('.task-details [data-group="Attachments"]') === null,
+            document.querySelector('.task-detail-tabs [role="tab"][aria-selected="true"]')?.textContent.replace(/\\d+$/, ""),
+            document.querySelector(".task-detail-tabs .task-detail-attachments")?.textContent.includes("Release notes")].join()`,
       ),
-      "true,Attachments,true",
-      `${stage} Attachments are the first tab`,
+      compact ? "true,true" : "true,Attachments,true",
+      `${stage} Attachments are ${compact ? "a Details group" : "the first tab"}`,
     );
     assert.equal(
       await win.evaluate(
@@ -481,6 +492,8 @@ export async function probeTaskDetailsStock({
     1,
   );
 
+  // A drilled field is shown alone, without the Task id record: All fields returns to the overview, where the record ends.
+  await win.click("button", "All fields");
   await win.click("button", copy);
   await win.find("StaticText", "Task id copied");
   assert.equal(
