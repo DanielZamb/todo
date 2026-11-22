@@ -6,7 +6,7 @@ that keeps the dialog and its drafts. The reference is the five locked originals
 in `design/reference/c16/locked-series/` (Candidate 16 at `1a4448eb` where the
 originals have no frame for an appearance). The Before build is `d293d62b`
 (round 2 plus the held read-only M5-4 dialog) and the After build is
-`90d0f2a3` (tree `97254cca`), after review fix round 1. The [boards](index.html) put the three side by
+`5a1cf321` (tree `a524bd9c`), after review fix round 1. The [boards](index.html) put the three side by
 side at the same fixture, viewport and appearance. The
 [unit report](../../../../docs/units/P1-electron-design-fidelity.md#round-3-the-locked-series-editor)
 holds the checklist, findings, tests, mutants and skips, and

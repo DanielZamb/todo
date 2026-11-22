@@ -9,14 +9,14 @@
     "tree": "5887b4eef095d0242cecd876a33e96a910bc65dd"
   },
   "after": {
-    "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
-    "tree": "97254cca7a3e8cfbcf0b642f15d79427e3f18316"
+    "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
+    "tree": "a524bd9c648d7e8951f022cbd5cba312453a9c57"
   },
   "sources": [
     {
       "side": "after",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
-      "tree": "97254cca7a3e8cfbcf0b642f15d79427e3f18316",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
+      "tree": "a524bd9c648d7e8951f022cbd5cba312453a9c57",
       "day": "2026-11-22",
       "scene": "frames"
     },
@@ -29,38 +29,38 @@
     },
     {
       "side": "after",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
-      "tree": "97254cca7a3e8cfbcf0b642f15d79427e3f18316",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
+      "tree": "a524bd9c648d7e8951f022cbd5cba312453a9c57",
       "day": "2026-11-22",
       "scene": "create"
     },
     {
       "side": "after",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
-      "tree": "97254cca7a3e8cfbcf0b642f15d79427e3f18316",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
+      "tree": "a524bd9c648d7e8951f022cbd5cba312453a9c57",
       "day": "2026-11-22",
       "scene": "save"
     },
     {
       "side": "after",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
-      "tree": "97254cca7a3e8cfbcf0b642f15d79427e3f18316",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
+      "tree": "a524bd9c648d7e8951f022cbd5cba312453a9c57",
       "day": "2026-11-22",
       "scene": "skip"
     },
     {
       "side": "after",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
-      "tree": "97254cca7a3e8cfbcf0b642f15d79427e3f18316",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
+      "tree": "a524bd9c648d7e8951f022cbd5cba312453a9c57",
       "day": "2026-11-22",
-      "scene": "editorconflict"
+      "scene": "conflict"
     },
     {
       "side": "after",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
-      "tree": "97254cca7a3e8cfbcf0b642f15d79427e3f18316",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
+      "tree": "a524bd9c648d7e8951f022cbd5cba312453a9c57",
       "day": "2026-11-22",
-      "scene": "conflict"
+      "scene": "editorconflict"
     }
   ],
   "frames": [
@@ -71,7 +71,7 @@
       "appearance": "compact-light",
       "scene": "editorconflict",
       "path": "frames/after/editor/journey-create-opened--compact-light.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
       "sha256": "50b373c869ac05f7bb1fae45ec3697de4e4c6651e8a9f4b839a818f6a3831706",
       "width": 786,
@@ -84,9 +84,9 @@
       "appearance": "wide-light",
       "scene": "editorconflict",
       "path": "frames/after/editor/journey-create-opened--wide-light.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
-      "sha256": "c08a070d2255c9aa3a3a1ad5f7715d869c378f3973af777fd30cbb1cb8901a79",
+      "sha256": "c5058260cdbe6db6b70c364237637735e125ee847e6cb63dfe8499558d7e3eea",
       "width": 2560,
       "height": 1854
     },
@@ -97,7 +97,7 @@
       "appearance": "compact-light",
       "scene": "editorconflict",
       "path": "frames/after/editor/journey-editor-conflict-refused--compact-light.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
       "sha256": "647eac9962de7e692c5784d2a0a88ea56d4b36868cf804abdafa3351a3c2a1a6",
       "width": 786,
@@ -110,9 +110,9 @@
       "appearance": "wide-light",
       "scene": "editorconflict",
       "path": "frames/after/editor/journey-editor-conflict-refused--wide-light.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
-      "sha256": "e9c68bcb38f33be5fd2d9245ebfd1709b1301ef9ee0ef420af32da6a879eb0f7",
+      "sha256": "94112a4a8fab40bd4821e3d771c445bb5877ea2189cdc3f95c9dc1cd598ed789",
       "width": 2560,
       "height": 1854
     },
@@ -123,7 +123,7 @@
       "appearance": "compact-light",
       "scene": "editorconflict",
       "path": "frames/after/editor/journey-editor-conflict-reviewed--compact-light.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
       "sha256": "ec8d0e76e2b2877aa7c1928992782ad4215c51702231166b5f1007598123f4f6",
       "width": 786,
@@ -136,9 +136,9 @@
       "appearance": "wide-light",
       "scene": "editorconflict",
       "path": "frames/after/editor/journey-editor-conflict-reviewed--wide-light.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
-      "sha256": "dab4c409fcb91e4261209e2b6820b19cd398c5530bfeb157314b5c7509df1d75",
+      "sha256": "d8e9fec5f1766f6b67c7383eba1ed86a57d0337903cd8afbef66ca0ecbbfa832",
       "width": 2560,
       "height": 1854
     },
@@ -149,7 +149,7 @@
       "appearance": "compact-light",
       "scene": "editorconflict",
       "path": "frames/after/editor/journey-skip-after--compact-light.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
       "sha256": "b1988f018fc54d0628de720413827fe637d31f143bfbe5fc5e2e0538c453c174",
       "width": 786,
@@ -162,9 +162,9 @@
       "appearance": "wide-light",
       "scene": "editorconflict",
       "path": "frames/after/editor/journey-skip-after--wide-light.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
-      "sha256": "ecd5d53471cdca6778b8252d253d73f8f7632514538253f2e21d19f02cd3ed27",
+      "sha256": "13c948bf1e214ebcd5a3f6079f7a7bda863d67dc95899146563d6b9927e49be6",
       "width": 2560,
       "height": 1854
     },
@@ -175,9 +175,9 @@
       "appearance": "compact-dark",
       "scene": "frames",
       "path": "frames/after/editor/overview-record--compact-dark.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
-      "sha256": "c82b5c90446eb9b9cd47feb590430a7b1b609a3dc7dbca392e2a83ac82424280",
+      "sha256": "82dc3fd37d1023ac3ee91f587fd0db1d12e4fb1e045f3ef9266fa1b8b0391648",
       "width": 786,
       "height": 852
     },
@@ -188,9 +188,9 @@
       "appearance": "compact-light",
       "scene": "frames",
       "path": "frames/after/editor/overview-record--compact-light.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
-      "sha256": "ae0d9fbf2e778bc08ed09f3a807b03ba4b8ae3c70d841e1e435a62f9c1b94637",
+      "sha256": "66ebc077d9767676691ea59de5b840c2a2a82a38dcd0795ad13aaa08c64adc79",
       "width": 786,
       "height": 852
     },
@@ -201,7 +201,7 @@
       "appearance": "compact-dark",
       "scene": "frames",
       "path": "frames/after/editor/recurrence-custom--compact-dark.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
       "sha256": "3974160dee8d609582fd71193d833233f96516ee55de36896a6514ca2c36a302",
       "width": 786,
@@ -214,7 +214,7 @@
       "appearance": "compact-light",
       "scene": "frames",
       "path": "frames/after/editor/recurrence-custom--compact-light.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
       "sha256": "aec3b886929937ea689b4a5ef382d732655751f75024677da2c80e70d6d70a2f",
       "width": 786,
@@ -227,9 +227,9 @@
       "appearance": "wide-dark",
       "scene": "frames",
       "path": "frames/after/editor/recurrence-custom--wide-dark.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
-      "sha256": "3af1ae633d12e3064e0a314856be412fc00fd8f5235a5c6569084db271971096",
+      "sha256": "e46e17cf31d34e53c47344c8b67fca767f11ae5a31e1c98c5eaae8f8c063d195",
       "width": 2560,
       "height": 1854
     },
@@ -240,9 +240,9 @@
       "appearance": "wide-light",
       "scene": "frames",
       "path": "frames/after/editor/recurrence-custom--wide-light.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
-      "sha256": "b63da01b5456c970e17da4dbba05b8df14aa7270f84147feff711af5c3aeeb78",
+      "sha256": "4f239589d61138a1f0eee7953feffbfac42c119500ed2e9d51276ddeca14abc2",
       "width": 2560,
       "height": 1854
     },
@@ -253,7 +253,7 @@
       "appearance": "compact-dark",
       "scene": "frames",
       "path": "frames/after/editor/recurrence-daily--compact-dark.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
       "sha256": "ef3345ea21e73bf07150db150ba7249dd5ed2cb3f86e0aa9d8033e43aad8dab4",
       "width": 786,
@@ -266,7 +266,7 @@
       "appearance": "compact-light",
       "scene": "frames",
       "path": "frames/after/editor/recurrence-daily--compact-light.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
       "sha256": "341adc5f5f4ada14bd9481ba5569432446e480768cc57474df285041d463b1ae",
       "width": 786,
@@ -279,9 +279,9 @@
       "appearance": "wide-dark",
       "scene": "frames",
       "path": "frames/after/editor/recurrence-daily--wide-dark.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
-      "sha256": "35a35d5542645b1eb310802fa96a95852682ee5d951b3a45b0a7db2b623e0eb8",
+      "sha256": "fa09b770994900985526e1cea7c427c0ec3b39555aa90a5dac999d3e1b47818e",
       "width": 2560,
       "height": 1854
     },
@@ -292,9 +292,9 @@
       "appearance": "wide-light",
       "scene": "frames",
       "path": "frames/after/editor/recurrence-daily--wide-light.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
-      "sha256": "19e4bade670825ff3d1f766a5813c414d9a97586996b538bafc974c853b0c0d1",
+      "sha256": "aba7da668d69d2ce3f9dd42b9e555b60097c046ef82ab5c979fa150cbcad78ca",
       "width": 2560,
       "height": 1854
     },
@@ -305,7 +305,7 @@
       "appearance": "compact-dark",
       "scene": "frames",
       "path": "frames/after/editor/recurrence-monthly-date--compact-dark.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
       "sha256": "5a5401a647a78ce22fb68fd3e6ad9fa1735dc65858dac5657a316a0c19271d9a",
       "width": 786,
@@ -318,7 +318,7 @@
       "appearance": "compact-light",
       "scene": "frames",
       "path": "frames/after/editor/recurrence-monthly-date--compact-light.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
       "sha256": "4eaf2c8cd9726f97a65715978955ec63d65b02ee9d67a1cc6107ecf9beae02e8",
       "width": 786,
@@ -331,9 +331,9 @@
       "appearance": "wide-dark",
       "scene": "frames",
       "path": "frames/after/editor/recurrence-monthly-date--wide-dark.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
-      "sha256": "5137fc3d17de6a1e2051e6d674704dbb964d4eb795ca7fbd7d9f704c47f51091",
+      "sha256": "a713018e331a86558156e2d1ce78d54ccd7bc681f48d3c9ac6c209b664d044d4",
       "width": 2560,
       "height": 1854
     },
@@ -344,9 +344,9 @@
       "appearance": "wide-light",
       "scene": "frames",
       "path": "frames/after/editor/recurrence-monthly-date--wide-light.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
-      "sha256": "7cad19bcd26267505037afa49bad935f0254be69de6c24e9a8e04301a4c14366",
+      "sha256": "77565580df811b88e7665a474df5e75574d576ab60b32a76ebc8044595b3fb3b",
       "width": 2560,
       "height": 1854
     },
@@ -357,7 +357,7 @@
       "appearance": "compact-dark",
       "scene": "frames",
       "path": "frames/after/editor/recurrence-monthly-position--compact-dark.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
       "sha256": "66ae88e92e4ae4a5835a93829daa037bf2c8c319bfde5ded9147dcf1ea785bc9",
       "width": 786,
@@ -370,7 +370,7 @@
       "appearance": "compact-light",
       "scene": "frames",
       "path": "frames/after/editor/recurrence-monthly-position--compact-light.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
       "sha256": "1181aa035beccdf3ac051be0d873e6a425ff56c4593776f83752e7bb2a4eee5b",
       "width": 786,
@@ -383,9 +383,9 @@
       "appearance": "wide-dark",
       "scene": "frames",
       "path": "frames/after/editor/recurrence-monthly-position--wide-dark.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
-      "sha256": "70fe9d6140cceda14d40831003ffeb832897e6de46aaf1114add45c085d6e827",
+      "sha256": "8a5bbcaacc461b22185753d6551666af6d4bfae279f74c77a219ddce39c5df73",
       "width": 2560,
       "height": 1854
     },
@@ -396,9 +396,9 @@
       "appearance": "wide-light",
       "scene": "frames",
       "path": "frames/after/editor/recurrence-monthly-position--wide-light.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
-      "sha256": "48dee37493770afa487be3d3f5c83fcaa4d94448edc33d36b24c2fc80e2a0f4f",
+      "sha256": "74cb14f424f0ef571561c8eabbc59378f9b520311a529f3e11c1a7a7dc0366b2",
       "width": 2560,
       "height": 1854
     },
@@ -409,7 +409,7 @@
       "appearance": "compact-dark",
       "scene": "frames",
       "path": "frames/after/editor/recurrence-weekdays--compact-dark.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
       "sha256": "b69ce039863c469eb6a36af94e9f4bb52ccce312753cd12b63a84e910a32b632",
       "width": 786,
@@ -422,7 +422,7 @@
       "appearance": "compact-light",
       "scene": "frames",
       "path": "frames/after/editor/recurrence-weekdays--compact-light.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
       "sha256": "cba8bba8b2386007a27275a881b1edf02a954f2fc9620004f117966a2dbcd102",
       "width": 786,
@@ -435,9 +435,9 @@
       "appearance": "wide-dark",
       "scene": "frames",
       "path": "frames/after/editor/recurrence-weekdays--wide-dark.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
-      "sha256": "67fb5143f505a34ebdeb98ec84c040c39981497933ce01c9d2d94e24cd107a64",
+      "sha256": "25046ef290fd2f349500f784e72211393904b2928854573d24d32401dab9c68e",
       "width": 2560,
       "height": 1854
     },
@@ -448,9 +448,9 @@
       "appearance": "wide-light",
       "scene": "frames",
       "path": "frames/after/editor/recurrence-weekdays--wide-light.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
-      "sha256": "86021b9ebd8ae874bfa98630f165a1696b7c537bd2f4044b3c0036a712e23e48",
+      "sha256": "a2798cedf92172d598af31bf087be711d4048a7bc72799d1df2f6e1deef5d212",
       "width": 2560,
       "height": 1854
     },
@@ -461,7 +461,7 @@
       "appearance": "compact-dark",
       "scene": "frames",
       "path": "frames/after/editor/recurrence-weekly--compact-dark.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
       "sha256": "307f8deefdab02166625f53e3352799a6372b7a4e5407ba0d0a2e20448add48c",
       "width": 786,
@@ -474,7 +474,7 @@
       "appearance": "compact-light",
       "scene": "frames",
       "path": "frames/after/editor/recurrence-weekly--compact-light.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
       "sha256": "30f1af2be881b8da49da17289c3744486a5541ff121d407831faea2fa6ffd5ac",
       "width": 786,
@@ -487,9 +487,9 @@
       "appearance": "wide-dark",
       "scene": "frames",
       "path": "frames/after/editor/recurrence-weekly--wide-dark.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
-      "sha256": "8fa43521620eab4ab2c2a7e45b94c70454fa8c0f429fdd2f07035d612adc14ac",
+      "sha256": "c40db438dc6931d64b737e3be797b9872f0502650d7619b2f3ed6f2f41fa29b1",
       "width": 2560,
       "height": 1854
     },
@@ -500,9 +500,9 @@
       "appearance": "wide-light",
       "scene": "frames",
       "path": "frames/after/editor/recurrence-weekly--wide-light.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
-      "sha256": "2de772daa68f111dbbb574d0c2c92fab44f1c579d1bfef47dae8edff5be73da3",
+      "sha256": "ad9b6ddd69ed6d5ed43dfd4a45343cf30e57a6940410cdcfa93f704c86646dbc",
       "width": 2560,
       "height": 1854
     },
@@ -513,7 +513,7 @@
       "appearance": "compact-dark",
       "scene": "frames",
       "path": "frames/after/series/create-daily--compact-dark.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
       "sha256": "28ca301e5edbf0a4a5079863bff7b82a4ef93e8fe427b1bb37b14b0ef9dabdce",
       "width": 786,
@@ -526,7 +526,7 @@
       "appearance": "compact-light",
       "scene": "frames",
       "path": "frames/after/series/create-daily--compact-light.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
       "sha256": "8efb671ee4a6365bd27e0107d6df1fe27c6658a79410ee37c33879061a4ca5ff",
       "width": 786,
@@ -539,9 +539,9 @@
       "appearance": "wide-dark",
       "scene": "frames",
       "path": "frames/after/series/create-daily--wide-dark.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
-      "sha256": "236a777db0a594e221a398d48e429bbd9dac09a88b96cf2034eb319fa07c9222",
+      "sha256": "874b5eeeb225855e0e09987c919c46df7321a19174dc9fff96bf2efbe5336566",
       "width": 2560,
       "height": 1854
     },
@@ -552,9 +552,9 @@
       "appearance": "wide-light",
       "scene": "frames",
       "path": "frames/after/series/create-daily--wide-light.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
-      "sha256": "181fa99e9ad0c3ff50241edd8c1f8181785f944e576c24f47fa2898cea31497b",
+      "sha256": "29c5d1ab0d662ee94678923f16045054136b8eab884223104187d511a6ea9960",
       "width": 2560,
       "height": 1854
     },
@@ -565,9 +565,9 @@
       "appearance": "compact-dark",
       "scene": "frames",
       "path": "frames/after/series/create-daily-nov18--compact-dark.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
-      "sha256": "911f609c8a342a1bea5a19b6e2009790d530425cc33ae749be793a55600afb25",
+      "sha256": "e7df71f903c6297d3709ade4c65a96405f484450d45b7ed0d8e81cf8822a8ed8",
       "width": 786,
       "height": 852
     },
@@ -578,9 +578,9 @@
       "appearance": "compact-light",
       "scene": "frames",
       "path": "frames/after/series/create-daily-nov18--compact-light.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
-      "sha256": "3bc5808315a655f28dd50cf108c5d1a985e83c2f2107a11c3bc53ed0bc76b0b2",
+      "sha256": "fa9a1623298ae4fc8c9efb7bed12f268edb0895f6efd071d63d4877d75d6e741",
       "width": 786,
       "height": 852
     },
@@ -591,9 +591,9 @@
       "appearance": "wide-dark",
       "scene": "frames",
       "path": "frames/after/series/create-daily-nov18--wide-dark.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
-      "sha256": "5f3155d1e1724ac69fd66078b409a128433bdbe5ef53599c69d25055298e0fad",
+      "sha256": "5d5a4be736125b4e3b9d85588180ea78dad59825118af13169b741ad2f943695",
       "width": 2560,
       "height": 1854
     },
@@ -604,9 +604,9 @@
       "appearance": "wide-light",
       "scene": "frames",
       "path": "frames/after/series/create-daily-nov18--wide-light.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
-      "sha256": "b184fc5886550d17e77202be229c80fe9b301e8363a45c92e74353fad060c193",
+      "sha256": "0efc18c749c115d091f8d2ef2f94dc8a85f06a9570b0d7aee73a2aade2384ea0",
       "width": 2560,
       "height": 1854
     },
@@ -617,7 +617,7 @@
       "appearance": "compact-dark",
       "scene": "frames",
       "path": "frames/after/series/create-daily-rhythm--compact-dark.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
       "sha256": "9ceedfdb64cead70fb514059aba8e3ed02c657dae7ede9c798ccf5676f7d1e19",
       "width": 786,
@@ -630,7 +630,7 @@
       "appearance": "compact-light",
       "scene": "frames",
       "path": "frames/after/series/create-daily-rhythm--compact-light.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
       "sha256": "f9b99b1f48834c5530c07e9acaf6c74f72d91fece19d43ae10f73d8e34aab1a1",
       "width": 786,
@@ -643,9 +643,9 @@
       "appearance": "compact-dark",
       "scene": "frames",
       "path": "frames/after/series/create-monthly-date--compact-dark.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
-      "sha256": "1ffaa8fde848322ce2e044bc4ba038687823d9ec855818519b9d613c68cc2e99",
+      "sha256": "ce64026ff970865511361b2c80c8cfb4425ab10762304d817987fbd08658ce78",
       "width": 786,
       "height": 852
     },
@@ -656,9 +656,9 @@
       "appearance": "compact-light",
       "scene": "frames",
       "path": "frames/after/series/create-monthly-date--compact-light.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
-      "sha256": "a0c017dee57bce003b863596b8f7ba71d9b34fc324d101fb4a95aa6fedfd53f3",
+      "sha256": "b95feaa734900f6205441c57cd393e69495f303ebba14115b9198abae88bdd34",
       "width": 786,
       "height": 852
     },
@@ -669,9 +669,9 @@
       "appearance": "wide-dark",
       "scene": "frames",
       "path": "frames/after/series/create-monthly-date--wide-dark.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
-      "sha256": "aacbc1ae9b572c7f81d1cb715eadad8d48b27613dc72ce7f7b1bca3daf22baf6",
+      "sha256": "202dfe14b6cf637a3937f66b4b3ba1eb208f8e057fe0aafe03c334a08e917e58",
       "width": 2560,
       "height": 1854
     },
@@ -682,9 +682,9 @@
       "appearance": "wide-light",
       "scene": "frames",
       "path": "frames/after/series/create-monthly-date--wide-light.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
-      "sha256": "d5e129b779a7414b8a062fd78d9695400a746407abec7fdc50eef9d6c44dceb9",
+      "sha256": "41b4f77d624f2234daf056c0428feac004cf4eb4b0b50dfae00fab4a86df064b",
       "width": 2560,
       "height": 1854
     },
@@ -695,9 +695,9 @@
       "appearance": "compact-dark",
       "scene": "frames",
       "path": "frames/after/series/create-monthly-date-rhythm--compact-dark.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
-      "sha256": "6bb95149f3284987866f2e96769883db41871cab4f1cfe288a36f49d4726a02a",
+      "sha256": "fa2bfb5470d77558ddb379ad325abd1323e449e51b8628c7dd66ff5643f3e03f",
       "width": 786,
       "height": 852
     },
@@ -708,9 +708,9 @@
       "appearance": "compact-light",
       "scene": "frames",
       "path": "frames/after/series/create-monthly-date-rhythm--compact-light.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
-      "sha256": "ac14366aad5cee0ecb5052184603f729595b3d194073501634455036ecbfa4c1",
+      "sha256": "6a4753f31d9d96562b24074f6faccace40d2dd2ea8a1e290ad88487e7be48413",
       "width": 786,
       "height": 852
     },
@@ -721,9 +721,9 @@
       "appearance": "compact-dark",
       "scene": "frames",
       "path": "frames/after/series/create-monthly-position--compact-dark.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
-      "sha256": "d7220a8ca973fa1ffc0fe97368ffc74b26d8b97838baeb14f920a859a266b1fb",
+      "sha256": "40a24befb1c7d0a01e96803296a75b64b1a0dffd63a14a4c231ddddd34f25b5e",
       "width": 786,
       "height": 852
     },
@@ -734,9 +734,9 @@
       "appearance": "compact-light",
       "scene": "frames",
       "path": "frames/after/series/create-monthly-position--compact-light.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
-      "sha256": "35f65fc106f659b9cbb0219c830eaadc931b1e66cf887f6390c1c89272664ed2",
+      "sha256": "b31d21a758789bd209b5f46a3e8d651a65658c2abdef8640ad730e536a073730",
       "width": 786,
       "height": 852
     },
@@ -747,9 +747,9 @@
       "appearance": "wide-dark",
       "scene": "frames",
       "path": "frames/after/series/create-monthly-position--wide-dark.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
-      "sha256": "7ba109c22f4a61c6e783a46c9b2b7ddea181a222c5187fac65781bd8f236399b",
+      "sha256": "3fcd34f9fbc47785fbb9e04c7be6bffd1af1b91edbf018d0cf23a5d3cfb5a59f",
       "width": 2560,
       "height": 1854
     },
@@ -760,9 +760,9 @@
       "appearance": "wide-light",
       "scene": "frames",
       "path": "frames/after/series/create-monthly-position--wide-light.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
-      "sha256": "2b530b7a50eea7b304e69e9999b22abe6bd66d16344a811f963737e7c909ba87",
+      "sha256": "e2bb93c1ae4e958572fed9691a8009a1ec152a7c2d71056b2cb60a7289e467d2",
       "width": 2560,
       "height": 1854
     },
@@ -773,7 +773,7 @@
       "appearance": "compact-dark",
       "scene": "frames",
       "path": "frames/after/series/create-monthly-position-rhythm--compact-dark.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
       "sha256": "5d7b5ae7b9083c98def359a62ccde6e17ec900db74541e0b8860bbc9635c9f6c",
       "width": 786,
@@ -786,7 +786,7 @@
       "appearance": "compact-light",
       "scene": "frames",
       "path": "frames/after/series/create-monthly-position-rhythm--compact-light.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
       "sha256": "53c046f3dcb0201a220f6349048ee8056aa6bc238883ff4aa22866d0f812a966",
       "width": 786,
@@ -799,7 +799,7 @@
       "appearance": "compact-dark",
       "scene": "frames",
       "path": "frames/after/series/create-weekdays--compact-dark.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
       "sha256": "66b85cfa5f77ba61093046b951224000f2cfe83de7e2bdc4bdd6ba7a58fbd1f6",
       "width": 786,
@@ -812,7 +812,7 @@
       "appearance": "compact-light",
       "scene": "frames",
       "path": "frames/after/series/create-weekdays--compact-light.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
       "sha256": "685e525bc203609f3e86e0fc743b6bf2b25efa108c55f73001095972b88607fd",
       "width": 786,
@@ -825,9 +825,9 @@
       "appearance": "wide-dark",
       "scene": "frames",
       "path": "frames/after/series/create-weekdays--wide-dark.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
-      "sha256": "b802a799f435a6294a6aa2a9dc1d687f1b14f430a96a91f940469e52fd5f861f",
+      "sha256": "48ce18b6f0c84615c9673afb507faeb87208e2a800afa1359b8b2e27ba8d704d",
       "width": 2560,
       "height": 1854
     },
@@ -838,9 +838,9 @@
       "appearance": "wide-light",
       "scene": "frames",
       "path": "frames/after/series/create-weekdays--wide-light.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
-      "sha256": "7c2f90e83007a924e4cdc9135d7d9e9f275512852ecec028fc97313e972ea2f5",
+      "sha256": "f4cb5805cc2208cb67b469c9174171d6933142239cc642067dd8f6b793321d72",
       "width": 2560,
       "height": 1854
     },
@@ -851,7 +851,7 @@
       "appearance": "compact-dark",
       "scene": "frames",
       "path": "frames/after/series/create-weekdays-rhythm--compact-dark.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
       "sha256": "00c88094acab944ec53f1c154f4b1bfdef61a425b334e26ba1fec8d51b96f9cc",
       "width": 786,
@@ -864,7 +864,7 @@
       "appearance": "compact-light",
       "scene": "frames",
       "path": "frames/after/series/create-weekdays-rhythm--compact-light.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
       "sha256": "cef3b5866c8a14ec4c74f61746b086e3ef1720cec9cf0589fdff0d6703bc6d58",
       "width": 786,
@@ -877,7 +877,7 @@
       "appearance": "compact-dark",
       "scene": "frames",
       "path": "frames/after/series/create-weekly--compact-dark.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
       "sha256": "9f33bfc04e577c420433430606686107585f594d05148440913c7db6a987c887",
       "width": 786,
@@ -890,7 +890,7 @@
       "appearance": "compact-light",
       "scene": "frames",
       "path": "frames/after/series/create-weekly--compact-light.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
       "sha256": "b697170236691b6ad5b25ace5a3a14715363f3192ef102d7c9feb50dba796739",
       "width": 786,
@@ -903,9 +903,9 @@
       "appearance": "wide-dark",
       "scene": "frames",
       "path": "frames/after/series/create-weekly--wide-dark.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
-      "sha256": "999073017fe402dcd8469e6846a051b722b8cfe7f42206046bdbd070dbf40e51",
+      "sha256": "e0675953dc32b2e133d3102589f3fe1e9a007d181bc31933bc0bac3b2bbf04de",
       "width": 2560,
       "height": 1854
     },
@@ -916,9 +916,9 @@
       "appearance": "wide-light",
       "scene": "frames",
       "path": "frames/after/series/create-weekly--wide-light.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
-      "sha256": "d83b30697ea6c76e3b3b3178f6f0a94c20197f8f636a77691dd4804c5c2279bd",
+      "sha256": "97e55ccdf1f4582f3784c4fa4f06201a46ad56306a5540168fbbb187a4187358",
       "width": 2560,
       "height": 1854
     },
@@ -929,7 +929,7 @@
       "appearance": "compact-dark",
       "scene": "frames",
       "path": "frames/after/series/create-weekly-rhythm--compact-dark.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
       "sha256": "f643d2eadc9321d15a32f73435bc4fae52d1163aebf14f2759333fdfa444b5aa",
       "width": 786,
@@ -942,7 +942,7 @@
       "appearance": "compact-light",
       "scene": "frames",
       "path": "frames/after/series/create-weekly-rhythm--compact-light.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
       "sha256": "adc3b6ce77fc1a8ee47bc877dc7a6c8c6f4c6f05c263115c4d8076d8a1dc5d97",
       "width": 786,
@@ -951,11 +951,167 @@
     {
       "side": "after",
       "screen": "series",
+      "state": "focus-card",
+      "appearance": "compact-dark",
+      "scene": "frames",
+      "path": "frames/after/series/focus-card--compact-dark.png",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
+      "day": "2026-11-22",
+      "sha256": "7247c3e925c62efa508eecdb450ce6959a856dd39b94c71f567611fd6e7ee6b3",
+      "width": 786,
+      "height": 852
+    },
+    {
+      "side": "after",
+      "screen": "series",
+      "state": "focus-card",
+      "appearance": "compact-light",
+      "scene": "frames",
+      "path": "frames/after/series/focus-card--compact-light.png",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
+      "day": "2026-11-22",
+      "sha256": "8e7b6686386bb935afff7920871fb44ffcefe03e45dfe075f78a437399e777e4",
+      "width": 786,
+      "height": 852
+    },
+    {
+      "side": "after",
+      "screen": "series",
+      "state": "focus-card",
+      "appearance": "wide-dark",
+      "scene": "frames",
+      "path": "frames/after/series/focus-card--wide-dark.png",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
+      "day": "2026-11-22",
+      "sha256": "92a119283d740e67ddb479422ed9f70e9fae4604c7bea74451e580fd412bbdbe",
+      "width": 2560,
+      "height": 1854
+    },
+    {
+      "side": "after",
+      "screen": "series",
+      "state": "focus-card",
+      "appearance": "wide-light",
+      "scene": "frames",
+      "path": "frames/after/series/focus-card--wide-light.png",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
+      "day": "2026-11-22",
+      "sha256": "ad2eb6a38e95bc22a3dcf299fd333b21f86b7ef5340852cc18c19453b6eaa489",
+      "width": 2560,
+      "height": 1854
+    },
+    {
+      "side": "after",
+      "screen": "series",
+      "state": "focus-create",
+      "appearance": "compact-dark",
+      "scene": "frames",
+      "path": "frames/after/series/focus-create--compact-dark.png",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
+      "day": "2026-11-22",
+      "sha256": "f7e1e54797fab3613e5d92376ce139be4c42abdaea9ad2000ef2b2538dbfab33",
+      "width": 786,
+      "height": 852
+    },
+    {
+      "side": "after",
+      "screen": "series",
+      "state": "focus-create",
+      "appearance": "compact-light",
+      "scene": "frames",
+      "path": "frames/after/series/focus-create--compact-light.png",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
+      "day": "2026-11-22",
+      "sha256": "88c2cadf963c621861b7d2c0284d248702cf8fdf79bbd99edf7ecdb1ec08ea88",
+      "width": 786,
+      "height": 852
+    },
+    {
+      "side": "after",
+      "screen": "series",
+      "state": "focus-create",
+      "appearance": "wide-dark",
+      "scene": "frames",
+      "path": "frames/after/series/focus-create--wide-dark.png",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
+      "day": "2026-11-22",
+      "sha256": "8479f7a88e4d92f6242509f50b9b8faf88aab71c3a018fa9817f6be296d24d18",
+      "width": 2560,
+      "height": 1854
+    },
+    {
+      "side": "after",
+      "screen": "series",
+      "state": "focus-create",
+      "appearance": "wide-light",
+      "scene": "frames",
+      "path": "frames/after/series/focus-create--wide-light.png",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
+      "day": "2026-11-22",
+      "sha256": "2d78e88ebcd74022f70756007285ccd2f54ee80df6539b794be20972499eb05b",
+      "width": 2560,
+      "height": 1854
+    },
+    {
+      "side": "after",
+      "screen": "series",
+      "state": "focus-toggle",
+      "appearance": "compact-dark",
+      "scene": "frames",
+      "path": "frames/after/series/focus-toggle--compact-dark.png",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
+      "day": "2026-11-22",
+      "sha256": "af43fcec309fae8ad9bc511ffa36387ab2f386eb39b2ed06cab8e3ea13e83070",
+      "width": 786,
+      "height": 852
+    },
+    {
+      "side": "after",
+      "screen": "series",
+      "state": "focus-toggle",
+      "appearance": "compact-light",
+      "scene": "frames",
+      "path": "frames/after/series/focus-toggle--compact-light.png",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
+      "day": "2026-11-22",
+      "sha256": "245c13de30e18493f24d7881604ebaac6ab313e5f2207905ddef29fb311055d0",
+      "width": 786,
+      "height": 852
+    },
+    {
+      "side": "after",
+      "screen": "series",
+      "state": "focus-toggle",
+      "appearance": "wide-dark",
+      "scene": "frames",
+      "path": "frames/after/series/focus-toggle--wide-dark.png",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
+      "day": "2026-11-22",
+      "sha256": "f18c46149a4ea5d8bf8d4bf02c970b82ee809021a9bdae40323cf2045e9b14bb",
+      "width": 2560,
+      "height": 1854
+    },
+    {
+      "side": "after",
+      "screen": "series",
+      "state": "focus-toggle",
+      "appearance": "wide-light",
+      "scene": "frames",
+      "path": "frames/after/series/focus-toggle--wide-light.png",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
+      "day": "2026-11-22",
+      "sha256": "74f74da6420498bc6bcf678a8fd2c3ca28abbe4c8704eb813ee28c0221284240",
+      "width": 2560,
+      "height": 1854
+    },
+    {
+      "side": "after",
+      "screen": "series",
       "state": "journey-conflict-refused",
       "appearance": "compact-light",
-      "scene": "conflict",
+      "scene": "editorconflict",
       "path": "frames/after/series/journey-conflict-refused--compact-light.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
       "sha256": "927dbd1881f60992d3c28521336bd13bbe93ab23bc6718a244a09aee4e72a9b5",
       "width": 786,
@@ -966,11 +1122,11 @@
       "screen": "series",
       "state": "journey-conflict-refused",
       "appearance": "wide-light",
-      "scene": "conflict",
+      "scene": "editorconflict",
       "path": "frames/after/series/journey-conflict-refused--wide-light.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
-      "sha256": "e02ae7bae3ac2a1e302af3992c2a1b72fd60ae5a9342ed9422d1eaa4576490a7",
+      "sha256": "32798bcfeed42773eb7e31598e1a09b05977ea94fa7d999180dddf9333c030a4",
       "width": 2560,
       "height": 1854
     },
@@ -979,11 +1135,11 @@
       "screen": "series",
       "state": "journey-conflict-reviewed",
       "appearance": "compact-light",
-      "scene": "conflict",
+      "scene": "editorconflict",
       "path": "frames/after/series/journey-conflict-reviewed--compact-light.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
-      "sha256": "74926472aa1edc764f34500dbf5eb43c320cd39310f6d5c17781d2e85e7ec23d",
+      "sha256": "b1515610ac03d230e126eb489870006ccb68cc21515afbd532511b696dc60ac6",
       "width": 786,
       "height": 852
     },
@@ -992,11 +1148,11 @@
       "screen": "series",
       "state": "journey-conflict-reviewed",
       "appearance": "wide-light",
-      "scene": "conflict",
+      "scene": "editorconflict",
       "path": "frames/after/series/journey-conflict-reviewed--wide-light.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
-      "sha256": "e10a67da3a5d6a88c4fc83ef774a18c7e2791ade1565082945f5a6ecdfb0a268",
+      "sha256": "457a1d48f5d649ef0978a15655e63463e26adf5bca03c993b510f8539d100c46",
       "width": 2560,
       "height": 1854
     },
@@ -1007,7 +1163,7 @@
       "appearance": "compact-light",
       "scene": "editorconflict",
       "path": "frames/after/series/journey-create-ready--compact-light.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
       "sha256": "0ec9fa65c669993c33ed62b85f1ec85a2f1b980aa29db70bfe2897a7b6917c32",
       "width": 786,
@@ -1020,9 +1176,9 @@
       "appearance": "wide-light",
       "scene": "editorconflict",
       "path": "frames/after/series/journey-create-ready--wide-light.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
-      "sha256": "c0b03ebd75260cc8590529fafa6883e0b25adbb673b248759a72a13a911a99a4",
+      "sha256": "c357b403a8e78c48e274f00eafa802208af72fcf0c7b59cb7439d13f060e0e63",
       "width": 2560,
       "height": 1854
     },
@@ -1033,7 +1189,7 @@
       "appearance": "compact-light",
       "scene": "editorconflict",
       "path": "frames/after/series/journey-save-ready--compact-light.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
       "sha256": "92edcfc2bf202de61ea6d6b49b28c721b89468bbb23c743f03fb11a902bb4ceb",
       "width": 786,
@@ -1046,9 +1202,9 @@
       "appearance": "wide-light",
       "scene": "editorconflict",
       "path": "frames/after/series/journey-save-ready--wide-light.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
-      "sha256": "b3bd1aecc62c1a4c9189c9a0c0da27de82c2892b07e480b76f60b8409ca85aa1",
+      "sha256": "6a7b05a2fea392b5644acb479b2093bf8055003f022430baf41f1581815f65b1",
       "width": 2560,
       "height": 1854
     },
@@ -1059,7 +1215,7 @@
       "appearance": "compact-light",
       "scene": "editorconflict",
       "path": "frames/after/series/journey-save-reopened--compact-light.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
       "sha256": "e27330f32b11a5bf250aea9af8a43cd6fc3c830e1cf90579ee0141769ee4a563",
       "width": 786,
@@ -1072,9 +1228,9 @@
       "appearance": "wide-light",
       "scene": "editorconflict",
       "path": "frames/after/series/journey-save-reopened--wide-light.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
-      "sha256": "de9d9f948f00003160e3ee15d078a872bd5438518ef01a250641e45bff357070",
+      "sha256": "44615b2893d02b4cf96976772f40bb283f8524c29477038812d134bf1c41187b",
       "width": 2560,
       "height": 1854
     },
@@ -1085,7 +1241,7 @@
       "appearance": "compact-light",
       "scene": "editorconflict",
       "path": "frames/after/series/journey-skip-ready--compact-light.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
       "sha256": "c94496b486e1e3003a76c8d1df6508bf34d6cc0f05ceac3e8d6301e704eca1f2",
       "width": 786,
@@ -1098,9 +1254,9 @@
       "appearance": "wide-light",
       "scene": "editorconflict",
       "path": "frames/after/series/journey-skip-ready--wide-light.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
-      "sha256": "3b522a2dabbbb4fa41c79cae8abe977adfbaeaa989a88605cf724639cd30c89b",
+      "sha256": "c05a6066764592a0edbeb72aa1a0b10c4f2bd6921ef9aab260cff7ccfc1567a4",
       "width": 2560,
       "height": 1854
     },
@@ -1111,9 +1267,9 @@
       "appearance": "compact-dark",
       "scene": "frames",
       "path": "frames/after/series/starts-open--compact-dark.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
-      "sha256": "f64d369b51bbe2c29fcdb924f1a5a0929781396310a326d6ab742c0995335410",
+      "sha256": "dc20b032a721a1831af51d89c3cdfcc135a091b866131215eee5f11e1fa59da9",
       "width": 786,
       "height": 852
     },
@@ -1124,9 +1280,9 @@
       "appearance": "compact-light",
       "scene": "frames",
       "path": "frames/after/series/starts-open--compact-light.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
-      "sha256": "a440850c62aa7d74a07db1e36eb39ea967ffe9bef9d0f431578ae6cf6df6bc85",
+      "sha256": "21b55b496b6f9b86f09e0922719a62f0595c621a33f606850353c42a22379c02",
       "width": 786,
       "height": 852
     },
@@ -1137,9 +1293,9 @@
       "appearance": "wide-dark",
       "scene": "frames",
       "path": "frames/after/series/starts-open--wide-dark.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
-      "sha256": "f520cefb303e8e67182d277ae5670870eebd8719b181d6ce071487629b84655f",
+      "sha256": "a0fcc07c726a8c16e9445085daccf34b226a24a91647df15f30f7d540164c2bd",
       "width": 2560,
       "height": 1854
     },
@@ -1150,9 +1306,9 @@
       "appearance": "wide-light",
       "scene": "frames",
       "path": "frames/after/series/starts-open--wide-light.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
-      "sha256": "b80efa5bf93a1a424b890e670152df566a6030452817970924e1ddea44c61aff",
+      "sha256": "8000cb3c4b9c77156fdcd5bb8158fd03142aee99a679f0187f925ea32f7e87ba",
       "width": 2560,
       "height": 1854
     },
@@ -1163,7 +1319,7 @@
       "appearance": "compact-dark",
       "scene": "frames",
       "path": "frames/after/series/stored-custom--compact-dark.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
       "sha256": "7bbcf3e6eac1f1bf62fb357d5d4cf58760fc85b740979d8d8ce599c9e0a92f41",
       "width": 786,
@@ -1176,7 +1332,7 @@
       "appearance": "compact-light",
       "scene": "frames",
       "path": "frames/after/series/stored-custom--compact-light.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
       "sha256": "4645ded14121293ef9012852da080da56918d84f085b0534199f5af82266a17a",
       "width": 786,
@@ -1189,9 +1345,9 @@
       "appearance": "wide-dark",
       "scene": "frames",
       "path": "frames/after/series/stored-custom--wide-dark.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
-      "sha256": "6290953ecbde0bb8ee333920fed579bc9e1c6b04b122de8fc53f5b57c7b04705",
+      "sha256": "ac27060e69efbfdcfbe69f86a900194fc65003cccba4e92e355f02dcfbd93fe2",
       "width": 2560,
       "height": 1854
     },
@@ -1202,9 +1358,9 @@
       "appearance": "wide-light",
       "scene": "frames",
       "path": "frames/after/series/stored-custom--wide-light.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
-      "sha256": "d28c45ef2333959233ecb69487fd9f30b27c680744d3cec3e6e2e56c9b1dd549",
+      "sha256": "f8852672da6669477bfe36149b64996648c444f7007558b0829c799482f6e292",
       "width": 2560,
       "height": 1854
     },
@@ -1215,7 +1371,7 @@
       "appearance": "compact-dark",
       "scene": "frames",
       "path": "frames/after/series/stored-custom-rhythm--compact-dark.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
       "sha256": "ac4edd35fab6182bde7a8cc78191f7ce403aab9d9601ee046a70e05950c38e44",
       "width": 786,
@@ -1228,7 +1384,7 @@
       "appearance": "compact-light",
       "scene": "frames",
       "path": "frames/after/series/stored-custom-rhythm--compact-light.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
       "sha256": "db9346aa27e46efe3f6ef74cba5a43ac013487e0777cf536d7133ba6664f6413",
       "width": 786,
@@ -1241,7 +1397,7 @@
       "appearance": "compact-dark",
       "scene": "frames",
       "path": "frames/after/series/stored-daily--compact-dark.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
       "sha256": "cf3aca34e97653f0f5d75b522be4a3c32101f782de781c8e211025966d6f71da",
       "width": 786,
@@ -1254,7 +1410,7 @@
       "appearance": "compact-light",
       "scene": "frames",
       "path": "frames/after/series/stored-daily--compact-light.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
       "sha256": "70b1868251cd96553dd2da486bd518220d996b31314641d5c07f9358f519b2d6",
       "width": 786,
@@ -1267,9 +1423,9 @@
       "appearance": "wide-dark",
       "scene": "frames",
       "path": "frames/after/series/stored-daily--wide-dark.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
-      "sha256": "9c7119063cc3f2931ca621f89a96f9bcbb26d9786bbfeaa4e7e08fc7e2c69964",
+      "sha256": "afb5763518622b934fc364b9e8efb44977d05662b61d2742d778a172ed93ce10",
       "width": 2560,
       "height": 1854
     },
@@ -1280,9 +1436,9 @@
       "appearance": "wide-light",
       "scene": "frames",
       "path": "frames/after/series/stored-daily--wide-light.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
-      "sha256": "6ab0e2ac171a01bdd2ce72441de9efc14ce171437985d4c3a421b2c31f324010",
+      "sha256": "b6f83c53a4a8aca875733475fad3c758cd98a94f33f666f31542f7b5123b678b",
       "width": 2560,
       "height": 1854
     },
@@ -1293,7 +1449,7 @@
       "appearance": "compact-dark",
       "scene": "frames",
       "path": "frames/after/series/stored-daily-rhythm--compact-dark.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
       "sha256": "c698a37f062083eb46bf0d92dece8d528069508662a577896909899eb9aaf81c",
       "width": 786,
@@ -1306,7 +1462,7 @@
       "appearance": "compact-light",
       "scene": "frames",
       "path": "frames/after/series/stored-daily-rhythm--compact-light.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
       "sha256": "5b3bb59a50868e19cd644455dc85e75db0439a1bab852a6a2c58cc7b5608b27e",
       "width": 786,
@@ -1319,7 +1475,7 @@
       "appearance": "compact-dark",
       "scene": "frames",
       "path": "frames/after/series/stored-monthly-date--compact-dark.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
       "sha256": "a837ab332271d4fdde05df544b9715a90a791c540a95bbcccbcfa1eebedf9ef4",
       "width": 786,
@@ -1332,7 +1488,7 @@
       "appearance": "compact-light",
       "scene": "frames",
       "path": "frames/after/series/stored-monthly-date--compact-light.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
       "sha256": "97e8f251b513ddcecfeb5a833b779a74f79f5759d5acff05fb18c7cf0606a6cb",
       "width": 786,
@@ -1345,9 +1501,9 @@
       "appearance": "wide-dark",
       "scene": "frames",
       "path": "frames/after/series/stored-monthly-date--wide-dark.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
-      "sha256": "645fd7e9fbb3e71a5d4eed67fd4dc007a3e50126dc7a595840913bdc0b04783b",
+      "sha256": "0889fa38b2f6b762abf42b85b832f303797afd54faf90751a529b3ab4d8545e9",
       "width": 2560,
       "height": 1854
     },
@@ -1358,9 +1514,9 @@
       "appearance": "wide-light",
       "scene": "frames",
       "path": "frames/after/series/stored-monthly-date--wide-light.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
-      "sha256": "b8569dec42acd47ac56598cf6a694662c4e26891662f4aa801d3e0acafd5f092",
+      "sha256": "ee70f3e315c175d1fc72ffb2d54d93f2e4f2cfcbe97d56ea1def436460da7c61",
       "width": 2560,
       "height": 1854
     },
@@ -1371,7 +1527,7 @@
       "appearance": "compact-dark",
       "scene": "frames",
       "path": "frames/after/series/stored-monthly-date-rhythm--compact-dark.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
       "sha256": "f803b1e963f65068e07ed9f87540430550d2ea4d25f2b94ea76d159a112fb5f7",
       "width": 786,
@@ -1384,7 +1540,7 @@
       "appearance": "compact-light",
       "scene": "frames",
       "path": "frames/after/series/stored-monthly-date-rhythm--compact-light.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
       "sha256": "879a71745d0963f49d618925cf5936e2b284bf712eb1756080e8c27a0c4f6149",
       "width": 786,
@@ -1397,7 +1553,7 @@
       "appearance": "compact-dark",
       "scene": "frames",
       "path": "frames/after/series/stored-monthly-position--compact-dark.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
       "sha256": "7df4e061d92dc15d534187587769c8984178154fc23320be5b7c22f92f00064d",
       "width": 786,
@@ -1410,7 +1566,7 @@
       "appearance": "compact-light",
       "scene": "frames",
       "path": "frames/after/series/stored-monthly-position--compact-light.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
       "sha256": "97b3ccdf3c2b12ff56c10309ab9827708b7607d16109aaba5e7fa19040d0e479",
       "width": 786,
@@ -1423,9 +1579,9 @@
       "appearance": "wide-dark",
       "scene": "frames",
       "path": "frames/after/series/stored-monthly-position--wide-dark.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
-      "sha256": "161eec49b28b9bfae249698f4ffc1f8164db532fd114f4da2a14ed9823518d5f",
+      "sha256": "c7cc26f82b35c286082e9194f204da7fb29459e8b413aaf06f569abbf3226e9b",
       "width": 2560,
       "height": 1854
     },
@@ -1436,9 +1592,9 @@
       "appearance": "wide-light",
       "scene": "frames",
       "path": "frames/after/series/stored-monthly-position--wide-light.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
-      "sha256": "e2b5430aa0d18d5303057cb768fbe3600b33436d07e2dbeb18ff6588463600e7",
+      "sha256": "6baf8f3c6cc362428bc7c51487ead9beb689f1620df21e358b6a978dea310d9d",
       "width": 2560,
       "height": 1854
     },
@@ -1449,7 +1605,7 @@
       "appearance": "compact-dark",
       "scene": "frames",
       "path": "frames/after/series/stored-monthly-position-rhythm--compact-dark.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
       "sha256": "72db9425b8e7e4da6d22eba9a413e4f6bcae9378fdcaeaaee156443cbda0a8c1",
       "width": 786,
@@ -1462,7 +1618,7 @@
       "appearance": "compact-light",
       "scene": "frames",
       "path": "frames/after/series/stored-monthly-position-rhythm--compact-light.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
       "sha256": "77618d873b06873ba7e72303af632c74ecfc1a3cc24b7709034916eeb30d3d43",
       "width": 786,
@@ -1475,7 +1631,7 @@
       "appearance": "compact-dark",
       "scene": "frames",
       "path": "frames/after/series/stored-weekdays--compact-dark.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
       "sha256": "5c10a92c535735445a6b13b06260fb5626b5c02fb3f720a66c78708eedc912f2",
       "width": 786,
@@ -1488,7 +1644,7 @@
       "appearance": "compact-light",
       "scene": "frames",
       "path": "frames/after/series/stored-weekdays--compact-light.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
       "sha256": "f53414b1cd5d151d4c3cf696332cc5af02a166ac0c46fd8588182dd0a0208916",
       "width": 786,
@@ -1501,9 +1657,9 @@
       "appearance": "wide-dark",
       "scene": "frames",
       "path": "frames/after/series/stored-weekdays--wide-dark.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
-      "sha256": "5d16f2f160186edea1bdf3c452cd24ea1135317122faab627fe722c3d5bd8c8f",
+      "sha256": "9717f455659e302ce7700f2137098c9d467fba229310fd679c94f4e5dc94885f",
       "width": 2560,
       "height": 1854
     },
@@ -1514,9 +1670,9 @@
       "appearance": "wide-light",
       "scene": "frames",
       "path": "frames/after/series/stored-weekdays--wide-light.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
-      "sha256": "38d2d95b09d015a3b7078a46c402972a8d90037fb381161a16b547aca6092108",
+      "sha256": "c7f9dc924e0f16c175f29d81147b8f5163b833bfb5081fe95a78ca889123a7ae",
       "width": 2560,
       "height": 1854
     },
@@ -1527,7 +1683,7 @@
       "appearance": "compact-dark",
       "scene": "frames",
       "path": "frames/after/series/stored-weekdays-rhythm--compact-dark.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
       "sha256": "dc6dbbe7859f7abc4b5998b4187e5e8d98ca90b15adfcd7d1f4cbc0da49fded6",
       "width": 786,
@@ -1540,7 +1696,7 @@
       "appearance": "compact-light",
       "scene": "frames",
       "path": "frames/after/series/stored-weekdays-rhythm--compact-light.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
       "sha256": "590c656c56f4d6f576ce9a0717602deb5d506893584b935a87d529c77517afb6",
       "width": 786,
@@ -1553,7 +1709,7 @@
       "appearance": "compact-dark",
       "scene": "frames",
       "path": "frames/after/series/stored-weekly--compact-dark.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
       "sha256": "22d804658e2eb2e32a4ea6a8d777fbf4ae7d40fd2715b33b370c949b8cc86545",
       "width": 786,
@@ -1566,7 +1722,7 @@
       "appearance": "compact-light",
       "scene": "frames",
       "path": "frames/after/series/stored-weekly--compact-light.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
       "sha256": "c94496b486e1e3003a76c8d1df6508bf34d6cc0f05ceac3e8d6301e704eca1f2",
       "width": 786,
@@ -1579,9 +1735,9 @@
       "appearance": "wide-dark",
       "scene": "frames",
       "path": "frames/after/series/stored-weekly--wide-dark.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
-      "sha256": "d58e862712c3f70b22ef36a45486d7d2ee0421a634b7cc65ffdcdebc1a0cc03e",
+      "sha256": "935bb7e5907d5d0a66c539f07121b8fc650e48e9147fd57f220ebe0c60e933ba",
       "width": 2560,
       "height": 1854
     },
@@ -1592,9 +1748,9 @@
       "appearance": "wide-light",
       "scene": "frames",
       "path": "frames/after/series/stored-weekly--wide-light.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
-      "sha256": "0ac6c8e1caa5a0480596a48cbb720b7d19eff45de6eb89e602b8dfdcdc593f3d",
+      "sha256": "1b57d6e8646537aa2e838fb9a96811a80c34c62942dee7957fca65f23a1afd19",
       "width": 2560,
       "height": 1854
     },
@@ -1605,7 +1761,7 @@
       "appearance": "compact-dark",
       "scene": "frames",
       "path": "frames/after/series/stored-weekly-rhythm--compact-dark.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
       "sha256": "6899500e14d923e3f1f0b416f2189170384539c37ac17cf3c636268a06a98c43",
       "width": 786,
@@ -1618,7 +1774,7 @@
       "appearance": "compact-light",
       "scene": "frames",
       "path": "frames/after/series/stored-weekly-rhythm--compact-light.png",
-      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
       "day": "2026-11-22",
       "sha256": "bfca0fd95194a5089def368008d69fa13ecfa9cbf3e2377e6c89a9ce4f128499",
       "width": 786,
@@ -9045,6 +9201,204 @@
                 "overflowX": false
               }
             ],
+            "focus-ring": [
+              {
+                "label": "Skip Occurrence",
+                "selector": ".series-footer [data-slot=button]:not([data-variant=solid])",
+                "compact": false,
+                "shape": "edge",
+                "focused": true,
+                "visible": true,
+                "ringColor": "oklch(0.711 0.019 323.02)",
+                "boxShadow": "oklch(0.711 0.019 323.02) 0px 0px 0px 1px inset",
+                "outlineStyle": "solid",
+                "outlineWidth": "2px",
+                "outlineOffset": "2px",
+                "outlineColor": "oklch(0.711 0.019 323.02)"
+              },
+              {
+                "label": "Calendar day",
+                "selector": "[data-r3-pick]",
+                "compact": false,
+                "shape": "edge",
+                "focused": true,
+                "visible": true,
+                "ringColor": "oklch(0.711 0.019 323.02)",
+                "boxShadow": "oklch(0.711 0.019 323.02) 0px 0px 0px 1px inset",
+                "outlineStyle": "solid",
+                "outlineWidth": "2px",
+                "outlineOffset": "2px",
+                "outlineColor": "oklch(0.711 0.019 323.02)"
+              },
+              {
+                "label": "Previous month",
+                "selector": ".series-start-calendar [data-slot=\"calendar-previous\"]",
+                "compact": false,
+                "shape": "edge",
+                "focused": true,
+                "visible": true,
+                "ringColor": "oklch(0.711 0.019 323.02)",
+                "boxShadow": "oklch(0.711 0.019 323.02) 0px 0px 0px 1px inset",
+                "outlineStyle": "solid",
+                "outlineWidth": "2px",
+                "outlineOffset": "2px",
+                "outlineColor": "oklch(0.711 0.019 323.02)"
+              },
+              {
+                "label": "Next month",
+                "selector": ".series-start-calendar [data-slot=\"calendar-next\"]",
+                "compact": false,
+                "shape": "edge",
+                "focused": true,
+                "visible": true,
+                "ringColor": "oklch(0.711 0.019 323.02)",
+                "boxShadow": "oklch(0.711 0.019 323.02) 0px 0px 0px 1px inset",
+                "outlineStyle": "solid",
+                "outlineWidth": "2px",
+                "outlineOffset": "2px",
+                "outlineColor": "oklch(0.711 0.019 323.02)"
+              },
+              {
+                "label": "pattern card (selected)",
+                "selector": ".preset-cards [role=\"radio\"][aria-checked=\"true\"]",
+                "compact": false,
+                "shape": "plain",
+                "focused": true,
+                "visible": true,
+                "ringColor": "oklch(0.711 0.019 323.02)",
+                "boxShadow": "oklch(0.527 0.154 150.069) 0px 0px 0px 2px inset",
+                "outlineStyle": "solid",
+                "outlineWidth": "2px",
+                "outlineOffset": "2px",
+                "outlineColor": "oklch(0.711 0.019 323.02)"
+              },
+              {
+                "label": "pattern card",
+                "selector": ".preset-cards [role=\"radio\"][aria-checked=\"false\"]",
+                "compact": false,
+                "shape": "plain",
+                "focused": true,
+                "visible": true,
+                "ringColor": "oklch(0.711 0.019 323.02)",
+                "boxShadow": "oklch(0.922 0.005 325.62) 0px 0px 0px 1px inset",
+                "outlineStyle": "solid",
+                "outlineWidth": "2px",
+                "outlineOffset": "2px",
+                "outlineColor": "oklch(0.711 0.019 323.02)"
+              },
+              {
+                "label": "Days toggle",
+                "selector": ".weekdays [data-slot=toggle]",
+                "compact": false,
+                "shape": "plain",
+                "focused": true,
+                "visible": true,
+                "ringColor": "oklch(0.711 0.019 323.02)",
+                "boxShadow": "none",
+                "outlineStyle": "solid",
+                "outlineWidth": "2px",
+                "outlineOffset": "2px",
+                "outlineColor": "oklch(0.711 0.019 323.02)"
+              },
+              {
+                "label": "Starts",
+                "selector": ".series-start",
+                "compact": false,
+                "shape": "edge",
+                "focused": true,
+                "visible": true,
+                "ringColor": "oklch(0.711 0.019 323.02)",
+                "boxShadow": "oklch(0.711 0.019 323.02) 0px 0px 0px 1px inset",
+                "outlineStyle": "solid",
+                "outlineWidth": "2px",
+                "outlineOffset": "2px",
+                "outlineColor": "oklch(0.711 0.019 323.02)"
+              },
+              {
+                "label": "Add…",
+                "selector": ".series-depends [data-slot=\"button\"]",
+                "compact": false,
+                "shape": "edge",
+                "focused": true,
+                "visible": true,
+                "ringColor": "oklch(0.711 0.019 323.02)",
+                "boxShadow": "oklch(0.711 0.019 323.02) 0px 0px 0px 1px inset",
+                "outlineStyle": "solid",
+                "outlineWidth": "2px",
+                "outlineOffset": "2px",
+                "outlineColor": "oklch(0.711 0.019 323.02)"
+              },
+              {
+                "label": "Create Series",
+                "selector": ".series-footer [data-variant=solid]",
+                "compact": false,
+                "shape": "edge",
+                "focused": true,
+                "visible": true,
+                "ringColor": "oklch(0.711 0.019 323.02)",
+                "boxShadow": "oklch(0.711 0.019 323.02) 0px 0px 0px 1px inset",
+                "outlineStyle": "solid",
+                "outlineWidth": "2px",
+                "outlineOffset": "2px",
+                "outlineColor": "oklch(0.711 0.019 323.02)"
+              },
+              {
+                "label": "Close",
+                "selector": ".series-dialog [data-slot=\"dialog-close\"]",
+                "compact": false,
+                "shape": "edge",
+                "focused": true,
+                "visible": true,
+                "ringColor": "oklch(0.711 0.019 323.02)",
+                "boxShadow": "oklch(0.711 0.019 323.02) 0px 0px 0px 1px inset",
+                "outlineStyle": "solid",
+                "outlineWidth": "2px",
+                "outlineOffset": "2px",
+                "outlineColor": "oklch(0.711 0.019 323.02)"
+              },
+              {
+                "label": "Day of month",
+                "selector": ".series-day-of-month input",
+                "compact": false,
+                "shape": "edge",
+                "focused": true,
+                "visible": true,
+                "ringColor": "oklch(0.711 0.019 323.02)",
+                "boxShadow": "oklch(0.711 0.019 323.02) 0px 0px 0px 1px inset",
+                "outlineStyle": "solid",
+                "outlineWidth": "2px",
+                "outlineOffset": "2px",
+                "outlineColor": "oklch(0.711 0.019 323.02)"
+              },
+              {
+                "label": "Position in month",
+                "selector": ".series-select select[aria-label=\"Position in month\"]",
+                "compact": false,
+                "shape": "edge",
+                "focused": true,
+                "visible": true,
+                "ringColor": "oklch(0.711 0.019 323.02)",
+                "boxShadow": "oklch(0.711 0.019 323.02) 0px 0px 0px 1px inset",
+                "outlineStyle": "solid",
+                "outlineWidth": "2px",
+                "outlineOffset": "2px",
+                "outlineColor": "oklch(0.711 0.019 323.02)"
+              },
+              {
+                "label": "Day of week",
+                "selector": ".series-select select[aria-label=\"Day of week\"]",
+                "compact": false,
+                "shape": "edge",
+                "focused": true,
+                "visible": true,
+                "ringColor": "oklch(0.711 0.019 323.02)",
+                "boxShadow": "oklch(0.711 0.019 323.02) 0px 0px 0px 1px inset",
+                "outlineStyle": "solid",
+                "outlineWidth": "2px",
+                "outlineOffset": "2px",
+                "outlineColor": "oklch(0.711 0.019 323.02)"
+              }
+            ],
             "series-focus-return": [
               {
                 "compact": false,
@@ -9111,7 +9465,7 @@
               }
             ]
           },
-          "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+          "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
           "day": "2026-11-22"
         },
         "wide-dark": {
@@ -12371,6 +12725,204 @@
                 "overflowX": false
               }
             ],
+            "focus-ring": [
+              {
+                "label": "Skip Occurrence",
+                "selector": ".series-footer [data-slot=button]:not([data-variant=solid])",
+                "compact": false,
+                "shape": "edge",
+                "focused": true,
+                "visible": true,
+                "ringColor": "oklch(0.542 0.034 322.5)",
+                "boxShadow": "oklch(0.542 0.034 322.5) 0px 0px 0px 1px inset",
+                "outlineStyle": "solid",
+                "outlineWidth": "2px",
+                "outlineOffset": "2px",
+                "outlineColor": "oklch(0.542 0.034 322.5)"
+              },
+              {
+                "label": "Calendar day",
+                "selector": "[data-r3-pick]",
+                "compact": false,
+                "shape": "edge",
+                "focused": true,
+                "visible": true,
+                "ringColor": "oklch(0.542 0.034 322.5)",
+                "boxShadow": "oklch(0.542 0.034 322.5) 0px 0px 0px 1px inset",
+                "outlineStyle": "solid",
+                "outlineWidth": "2px",
+                "outlineOffset": "2px",
+                "outlineColor": "oklch(0.542 0.034 322.5)"
+              },
+              {
+                "label": "Previous month",
+                "selector": ".series-start-calendar [data-slot=\"calendar-previous\"]",
+                "compact": false,
+                "shape": "edge",
+                "focused": true,
+                "visible": true,
+                "ringColor": "oklch(0.542 0.034 322.5)",
+                "boxShadow": "oklch(0.542 0.034 322.5) 0px 0px 0px 1px inset",
+                "outlineStyle": "solid",
+                "outlineWidth": "2px",
+                "outlineOffset": "2px",
+                "outlineColor": "oklch(0.542 0.034 322.5)"
+              },
+              {
+                "label": "Next month",
+                "selector": ".series-start-calendar [data-slot=\"calendar-next\"]",
+                "compact": false,
+                "shape": "edge",
+                "focused": true,
+                "visible": true,
+                "ringColor": "oklch(0.542 0.034 322.5)",
+                "boxShadow": "oklch(0.542 0.034 322.5) 0px 0px 0px 1px inset",
+                "outlineStyle": "solid",
+                "outlineWidth": "2px",
+                "outlineOffset": "2px",
+                "outlineColor": "oklch(0.542 0.034 322.5)"
+              },
+              {
+                "label": "pattern card (selected)",
+                "selector": ".preset-cards [role=\"radio\"][aria-checked=\"true\"]",
+                "compact": false,
+                "shape": "plain",
+                "focused": true,
+                "visible": true,
+                "ringColor": "oklch(0.542 0.034 322.5)",
+                "boxShadow": "oklch(0.448 0.119 151.328) 0px 0px 0px 2px inset",
+                "outlineStyle": "solid",
+                "outlineWidth": "2px",
+                "outlineOffset": "2px",
+                "outlineColor": "oklch(0.542 0.034 322.5)"
+              },
+              {
+                "label": "pattern card",
+                "selector": ".preset-cards [role=\"radio\"][aria-checked=\"false\"]",
+                "compact": false,
+                "shape": "plain",
+                "focused": true,
+                "visible": true,
+                "ringColor": "oklch(0.542 0.034 322.5)",
+                "boxShadow": "oklch(1 0 0 / 0.1) 0px 0px 0px 1px inset",
+                "outlineStyle": "solid",
+                "outlineWidth": "2px",
+                "outlineOffset": "2px",
+                "outlineColor": "oklch(0.542 0.034 322.5)"
+              },
+              {
+                "label": "Days toggle",
+                "selector": ".weekdays [data-slot=toggle]",
+                "compact": false,
+                "shape": "plain",
+                "focused": true,
+                "visible": true,
+                "ringColor": "oklch(0.542 0.034 322.5)",
+                "boxShadow": "none",
+                "outlineStyle": "solid",
+                "outlineWidth": "2px",
+                "outlineOffset": "2px",
+                "outlineColor": "oklch(0.542 0.034 322.5)"
+              },
+              {
+                "label": "Starts",
+                "selector": ".series-start",
+                "compact": false,
+                "shape": "edge",
+                "focused": true,
+                "visible": true,
+                "ringColor": "oklch(0.542 0.034 322.5)",
+                "boxShadow": "oklch(0.542 0.034 322.5) 0px 0px 0px 1px inset",
+                "outlineStyle": "solid",
+                "outlineWidth": "2px",
+                "outlineOffset": "2px",
+                "outlineColor": "oklch(0.542 0.034 322.5)"
+              },
+              {
+                "label": "Add…",
+                "selector": ".series-depends [data-slot=\"button\"]",
+                "compact": false,
+                "shape": "edge",
+                "focused": true,
+                "visible": true,
+                "ringColor": "oklch(0.542 0.034 322.5)",
+                "boxShadow": "oklch(0.542 0.034 322.5) 0px 0px 0px 1px inset",
+                "outlineStyle": "solid",
+                "outlineWidth": "2px",
+                "outlineOffset": "2px",
+                "outlineColor": "oklch(0.542 0.034 322.5)"
+              },
+              {
+                "label": "Create Series",
+                "selector": ".series-footer [data-variant=solid]",
+                "compact": false,
+                "shape": "edge",
+                "focused": true,
+                "visible": true,
+                "ringColor": "oklch(0.542 0.034 322.5)",
+                "boxShadow": "oklch(0.542 0.034 322.5) 0px 0px 0px 1px inset",
+                "outlineStyle": "solid",
+                "outlineWidth": "2px",
+                "outlineOffset": "2px",
+                "outlineColor": "oklch(0.542 0.034 322.5)"
+              },
+              {
+                "label": "Close",
+                "selector": ".series-dialog [data-slot=\"dialog-close\"]",
+                "compact": false,
+                "shape": "edge",
+                "focused": true,
+                "visible": true,
+                "ringColor": "oklch(0.542 0.034 322.5)",
+                "boxShadow": "oklch(0.542 0.034 322.5) 0px 0px 0px 1px inset",
+                "outlineStyle": "solid",
+                "outlineWidth": "2px",
+                "outlineOffset": "2px",
+                "outlineColor": "oklch(0.542 0.034 322.5)"
+              },
+              {
+                "label": "Day of month",
+                "selector": ".series-day-of-month input",
+                "compact": false,
+                "shape": "edge",
+                "focused": true,
+                "visible": true,
+                "ringColor": "oklch(0.542 0.034 322.5)",
+                "boxShadow": "oklch(0.542 0.034 322.5) 0px 0px 0px 1px inset",
+                "outlineStyle": "solid",
+                "outlineWidth": "2px",
+                "outlineOffset": "2px",
+                "outlineColor": "oklch(0.542 0.034 322.5)"
+              },
+              {
+                "label": "Position in month",
+                "selector": ".series-select select[aria-label=\"Position in month\"]",
+                "compact": false,
+                "shape": "edge",
+                "focused": true,
+                "visible": true,
+                "ringColor": "oklch(0.542 0.034 322.5)",
+                "boxShadow": "oklch(0.542 0.034 322.5) 0px 0px 0px 1px inset",
+                "outlineStyle": "solid",
+                "outlineWidth": "2px",
+                "outlineOffset": "2px",
+                "outlineColor": "oklch(0.542 0.034 322.5)"
+              },
+              {
+                "label": "Day of week",
+                "selector": ".series-select select[aria-label=\"Day of week\"]",
+                "compact": false,
+                "shape": "edge",
+                "focused": true,
+                "visible": true,
+                "ringColor": "oklch(0.542 0.034 322.5)",
+                "boxShadow": "oklch(0.542 0.034 322.5) 0px 0px 0px 1px inset",
+                "outlineStyle": "solid",
+                "outlineWidth": "2px",
+                "outlineOffset": "2px",
+                "outlineColor": "oklch(0.542 0.034 322.5)"
+              }
+            ],
             "series-focus-return": [
               {
                 "compact": false,
@@ -12437,7 +12989,7 @@
               }
             ]
           },
-          "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+          "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
           "day": "2026-11-22"
         },
         "compact-light": {
@@ -12460,7 +13012,7 @@
                   "width": 357,
                   "height": 28
                 },
-                "code": "31f1dbb0-1068-4baf-ab3d-733f12d349c4",
+                "code": "27e94b14-e421-4bea-a091-62b96e0dcde3",
                 "scrolled": {
                   "scrollTop": 321.5,
                   "scrollHeight": 662,
@@ -17453,7 +18005,7 @@
                 "title": {
                   "box": {
                     "x": 33,
-                    "y": 37,
+                    "y": -292.5,
                     "width": 327,
                     "height": 28
                   },
@@ -17472,7 +18024,7 @@
                     "checked": "false",
                     "box": {
                       "x": 33,
-                      "y": 155.3,
+                      "y": -174.2,
                       "width": 327,
                       "height": 56
                     },
@@ -17483,7 +18035,7 @@
                     "checked": "false",
                     "box": {
                       "x": 33,
-                      "y": 219.3,
+                      "y": -110.2,
                       "width": 327,
                       "height": 56
                     },
@@ -17494,7 +18046,7 @@
                     "checked": "false",
                     "box": {
                       "x": 33,
-                      "y": 283.3,
+                      "y": -46.2,
                       "width": 327,
                       "height": 56
                     },
@@ -17505,7 +18057,7 @@
                     "checked": "true",
                     "box": {
                       "x": 33,
-                      "y": 347.3,
+                      "y": 17.8,
                       "width": 327,
                       "height": 56
                     },
@@ -17516,7 +18068,7 @@
                     "checked": "false",
                     "box": {
                       "x": 33,
-                      "y": 411.3,
+                      "y": 81.8,
                       "width": 327,
                       "height": 56
                     },
@@ -17525,7 +18077,7 @@
                 ],
                 "glyph": {
                   "x": 49,
-                  "y": 175.3,
+                  "y": -154.2,
                   "width": 84,
                   "height": 16
                 },
@@ -17533,7 +18085,7 @@
                 "starts": {
                   "box": {
                     "x": 33,
-                    "y": 617.8,
+                    "y": 288.3,
                     "width": 327,
                     "height": 32
                   },
@@ -17541,14 +18093,14 @@
                 },
                 "controls": {
                   "x": 29,
-                  "y": 120,
+                  "y": -209.5,
                   "width": 335,
                   "height": 601.8
                 },
                 "rhythm": {
                   "box": {
                     "x": 33,
-                    "y": 749.8,
+                    "y": 420.3,
                     "width": 327,
                     "height": 551.2
                   },
@@ -17587,7 +18139,7 @@
                   "cell": null,
                   "ribbons": {
                     "x": 49,
-                    "y": 925.5,
+                    "y": 596,
                     "width": 295,
                     "height": 243.5
                   },
@@ -17602,7 +18154,7 @@
                   ],
                   "nextBox": {
                     "x": 49,
-                    "y": 1189,
+                    "y": 859.5,
                     "width": 295,
                     "height": 96
                   }
@@ -17612,7 +18164,7 @@
                   "code": "FREQ=MONTHLY;BYMONTHDAY=31",
                   "box": {
                     "x": 33,
-                    "y": 1317,
+                    "y": 987.5,
                     "width": 327,
                     "height": 39.1
                   }
@@ -17620,7 +18172,7 @@
                 "footer": {
                   "box": {
                     "x": 33,
-                    "y": 1384.1,
+                    "y": 1054.6,
                     "width": 327,
                     "height": 52
                   },
@@ -17630,7 +18182,7 @@
                       "disabled": false,
                       "box": {
                         "x": 247.6,
-                        "y": 1404.1,
+                        "y": 1074.6,
                         "width": 112.4,
                         "height": 32
                       }
@@ -17645,7 +18197,7 @@
                   }
                 },
                 "scroll": {
-                  "scrollTop": 0,
+                  "scrollTop": 329.5,
                   "scrollHeight": 1435,
                   "clientHeight": 392
                 },
@@ -18297,6 +18849,204 @@
                 "overflowX": false
               }
             ],
+            "focus-ring": [
+              {
+                "label": "Skip Occurrence",
+                "selector": ".series-footer [data-slot=button]:not([data-variant=solid])",
+                "compact": true,
+                "shape": "edge",
+                "focused": true,
+                "visible": true,
+                "ringColor": "oklch(0.711 0.019 323.02)",
+                "boxShadow": "oklch(0.711 0.019 323.02) 0px 0px 0px 1px inset",
+                "outlineStyle": "solid",
+                "outlineWidth": "2px",
+                "outlineOffset": "2px",
+                "outlineColor": "oklch(0.711 0.019 323.02)"
+              },
+              {
+                "label": "Calendar day",
+                "selector": "[data-r3-pick]",
+                "compact": true,
+                "shape": "edge",
+                "focused": true,
+                "visible": true,
+                "ringColor": "oklch(0.711 0.019 323.02)",
+                "boxShadow": "oklch(0.711 0.019 323.02) 0px 0px 0px 1px inset",
+                "outlineStyle": "solid",
+                "outlineWidth": "2px",
+                "outlineOffset": "2px",
+                "outlineColor": "oklch(0.711 0.019 323.02)"
+              },
+              {
+                "label": "Previous month",
+                "selector": ".series-start-calendar [data-slot=\"calendar-previous\"]",
+                "compact": true,
+                "shape": "edge",
+                "focused": true,
+                "visible": true,
+                "ringColor": "oklch(0.711 0.019 323.02)",
+                "boxShadow": "oklch(0.711 0.019 323.02) 0px 0px 0px 1px inset",
+                "outlineStyle": "solid",
+                "outlineWidth": "2px",
+                "outlineOffset": "2px",
+                "outlineColor": "oklch(0.711 0.019 323.02)"
+              },
+              {
+                "label": "Next month",
+                "selector": ".series-start-calendar [data-slot=\"calendar-next\"]",
+                "compact": true,
+                "shape": "edge",
+                "focused": true,
+                "visible": true,
+                "ringColor": "oklch(0.711 0.019 323.02)",
+                "boxShadow": "oklch(0.711 0.019 323.02) 0px 0px 0px 1px inset",
+                "outlineStyle": "solid",
+                "outlineWidth": "2px",
+                "outlineOffset": "2px",
+                "outlineColor": "oklch(0.711 0.019 323.02)"
+              },
+              {
+                "label": "pattern card (selected)",
+                "selector": ".preset-cards [role=\"radio\"][aria-checked=\"true\"]",
+                "compact": true,
+                "shape": "plain",
+                "focused": true,
+                "visible": true,
+                "ringColor": "oklch(0.711 0.019 323.02)",
+                "boxShadow": "oklch(0.527 0.154 150.069) 0px 0px 0px 2px inset",
+                "outlineStyle": "solid",
+                "outlineWidth": "2px",
+                "outlineOffset": "2px",
+                "outlineColor": "oklch(0.711 0.019 323.02)"
+              },
+              {
+                "label": "pattern card",
+                "selector": ".preset-cards [role=\"radio\"][aria-checked=\"false\"]",
+                "compact": true,
+                "shape": "plain",
+                "focused": true,
+                "visible": true,
+                "ringColor": "oklch(0.711 0.019 323.02)",
+                "boxShadow": "oklch(0.922 0.005 325.62) 0px 0px 0px 1px inset",
+                "outlineStyle": "solid",
+                "outlineWidth": "2px",
+                "outlineOffset": "2px",
+                "outlineColor": "oklch(0.711 0.019 323.02)"
+              },
+              {
+                "label": "Days toggle",
+                "selector": ".weekdays [data-slot=toggle]",
+                "compact": true,
+                "shape": "plain",
+                "focused": true,
+                "visible": true,
+                "ringColor": "oklch(0.711 0.019 323.02)",
+                "boxShadow": "none",
+                "outlineStyle": "solid",
+                "outlineWidth": "2px",
+                "outlineOffset": "2px",
+                "outlineColor": "oklch(0.711 0.019 323.02)"
+              },
+              {
+                "label": "Starts",
+                "selector": ".series-start",
+                "compact": true,
+                "shape": "edge",
+                "focused": true,
+                "visible": true,
+                "ringColor": "oklch(0.711 0.019 323.02)",
+                "boxShadow": "oklch(0.711 0.019 323.02) 0px 0px 0px 1px inset",
+                "outlineStyle": "solid",
+                "outlineWidth": "2px",
+                "outlineOffset": "2px",
+                "outlineColor": "oklch(0.711 0.019 323.02)"
+              },
+              {
+                "label": "Add…",
+                "selector": ".series-depends [data-slot=\"button\"]",
+                "compact": true,
+                "shape": "edge",
+                "focused": true,
+                "visible": true,
+                "ringColor": "oklch(0.711 0.019 323.02)",
+                "boxShadow": "oklch(0.711 0.019 323.02) 0px 0px 0px 1px inset",
+                "outlineStyle": "solid",
+                "outlineWidth": "2px",
+                "outlineOffset": "2px",
+                "outlineColor": "oklch(0.711 0.019 323.02)"
+              },
+              {
+                "label": "Create Series",
+                "selector": ".series-footer [data-variant=solid]",
+                "compact": true,
+                "shape": "edge",
+                "focused": true,
+                "visible": true,
+                "ringColor": "oklch(0.711 0.019 323.02)",
+                "boxShadow": "oklch(0.711 0.019 323.02) 0px 0px 0px 1px inset",
+                "outlineStyle": "solid",
+                "outlineWidth": "2px",
+                "outlineOffset": "2px",
+                "outlineColor": "oklch(0.711 0.019 323.02)"
+              },
+              {
+                "label": "Close",
+                "selector": ".series-dialog [data-slot=\"dialog-close\"]",
+                "compact": true,
+                "shape": "edge",
+                "focused": true,
+                "visible": true,
+                "ringColor": "oklch(0.711 0.019 323.02)",
+                "boxShadow": "oklch(0.711 0.019 323.02) 0px 0px 0px 1px inset",
+                "outlineStyle": "solid",
+                "outlineWidth": "2px",
+                "outlineOffset": "2px",
+                "outlineColor": "oklch(0.711 0.019 323.02)"
+              },
+              {
+                "label": "Day of month",
+                "selector": ".series-day-of-month input",
+                "compact": true,
+                "shape": "edge",
+                "focused": true,
+                "visible": true,
+                "ringColor": "oklch(0.711 0.019 323.02)",
+                "boxShadow": "oklch(0.711 0.019 323.02) 0px 0px 0px 1px inset",
+                "outlineStyle": "solid",
+                "outlineWidth": "2px",
+                "outlineOffset": "2px",
+                "outlineColor": "oklch(0.711 0.019 323.02)"
+              },
+              {
+                "label": "Position in month",
+                "selector": ".series-select select[aria-label=\"Position in month\"]",
+                "compact": true,
+                "shape": "edge",
+                "focused": true,
+                "visible": true,
+                "ringColor": "oklch(0.711 0.019 323.02)",
+                "boxShadow": "oklch(0.711 0.019 323.02) 0px 0px 0px 1px inset",
+                "outlineStyle": "solid",
+                "outlineWidth": "2px",
+                "outlineOffset": "2px",
+                "outlineColor": "oklch(0.711 0.019 323.02)"
+              },
+              {
+                "label": "Day of week",
+                "selector": ".series-select select[aria-label=\"Day of week\"]",
+                "compact": true,
+                "shape": "edge",
+                "focused": true,
+                "visible": true,
+                "ringColor": "oklch(0.711 0.019 323.02)",
+                "boxShadow": "oklch(0.711 0.019 323.02) 0px 0px 0px 1px inset",
+                "outlineStyle": "solid",
+                "outlineWidth": "2px",
+                "outlineOffset": "2px",
+                "outlineColor": "oklch(0.711 0.019 323.02)"
+              }
+            ],
             "series-focus-return": [
               {
                 "compact": true,
@@ -18363,7 +19113,7 @@
               }
             ]
           },
-          "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+          "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
           "day": "2026-11-22"
         },
         "compact-dark": {
@@ -18386,7 +19136,7 @@
                   "width": 357,
                   "height": 28
                 },
-                "code": "f10dd023-2401-4f8c-ae48-55a0637bdcfa",
+                "code": "457d913a-b3d0-41c3-86e3-d62ba8529313",
                 "scrolled": {
                   "scrollTop": 321.5,
                   "scrollHeight": 662,
@@ -23379,7 +24129,7 @@
                 "title": {
                   "box": {
                     "x": 33,
-                    "y": 37,
+                    "y": -292.5,
                     "width": 327,
                     "height": 28
                   },
@@ -23398,7 +24148,7 @@
                     "checked": "false",
                     "box": {
                       "x": 33,
-                      "y": 155.3,
+                      "y": -174.2,
                       "width": 327,
                       "height": 56
                     },
@@ -23409,7 +24159,7 @@
                     "checked": "false",
                     "box": {
                       "x": 33,
-                      "y": 219.3,
+                      "y": -110.2,
                       "width": 327,
                       "height": 56
                     },
@@ -23420,7 +24170,7 @@
                     "checked": "false",
                     "box": {
                       "x": 33,
-                      "y": 283.3,
+                      "y": -46.2,
                       "width": 327,
                       "height": 56
                     },
@@ -23431,7 +24181,7 @@
                     "checked": "true",
                     "box": {
                       "x": 33,
-                      "y": 347.3,
+                      "y": 17.8,
                       "width": 327,
                       "height": 56
                     },
@@ -23442,7 +24192,7 @@
                     "checked": "false",
                     "box": {
                       "x": 33,
-                      "y": 411.3,
+                      "y": 81.8,
                       "width": 327,
                       "height": 56
                     },
@@ -23451,7 +24201,7 @@
                 ],
                 "glyph": {
                   "x": 49,
-                  "y": 175.3,
+                  "y": -154.2,
                   "width": 84,
                   "height": 16
                 },
@@ -23459,7 +24209,7 @@
                 "starts": {
                   "box": {
                     "x": 33,
-                    "y": 617.8,
+                    "y": 288.3,
                     "width": 327,
                     "height": 32
                   },
@@ -23467,14 +24217,14 @@
                 },
                 "controls": {
                   "x": 29,
-                  "y": 120,
+                  "y": -209.5,
                   "width": 335,
                   "height": 601.8
                 },
                 "rhythm": {
                   "box": {
                     "x": 33,
-                    "y": 749.8,
+                    "y": 420.3,
                     "width": 327,
                     "height": 551.2
                   },
@@ -23513,7 +24263,7 @@
                   "cell": null,
                   "ribbons": {
                     "x": 49,
-                    "y": 925.5,
+                    "y": 596,
                     "width": 295,
                     "height": 243.5
                   },
@@ -23528,7 +24278,7 @@
                   ],
                   "nextBox": {
                     "x": 49,
-                    "y": 1189,
+                    "y": 859.5,
                     "width": 295,
                     "height": 96
                   }
@@ -23538,7 +24288,7 @@
                   "code": "FREQ=MONTHLY;BYMONTHDAY=31",
                   "box": {
                     "x": 33,
-                    "y": 1317,
+                    "y": 987.5,
                     "width": 327,
                     "height": 39.1
                   }
@@ -23546,7 +24296,7 @@
                 "footer": {
                   "box": {
                     "x": 33,
-                    "y": 1384.1,
+                    "y": 1054.6,
                     "width": 327,
                     "height": 52
                   },
@@ -23556,7 +24306,7 @@
                       "disabled": false,
                       "box": {
                         "x": 247.6,
-                        "y": 1404.1,
+                        "y": 1074.6,
                         "width": 112.4,
                         "height": 32
                       }
@@ -23571,7 +24321,7 @@
                   }
                 },
                 "scroll": {
-                  "scrollTop": 0,
+                  "scrollTop": 329.5,
                   "scrollHeight": 1435,
                   "clientHeight": 392
                 },
@@ -24223,6 +24973,204 @@
                 "overflowX": false
               }
             ],
+            "focus-ring": [
+              {
+                "label": "Skip Occurrence",
+                "selector": ".series-footer [data-slot=button]:not([data-variant=solid])",
+                "compact": true,
+                "shape": "edge",
+                "focused": true,
+                "visible": true,
+                "ringColor": "oklch(0.542 0.034 322.5)",
+                "boxShadow": "oklch(0.542 0.034 322.5) 0px 0px 0px 1px inset",
+                "outlineStyle": "solid",
+                "outlineWidth": "2px",
+                "outlineOffset": "2px",
+                "outlineColor": "oklch(0.542 0.034 322.5)"
+              },
+              {
+                "label": "Calendar day",
+                "selector": "[data-r3-pick]",
+                "compact": true,
+                "shape": "edge",
+                "focused": true,
+                "visible": true,
+                "ringColor": "oklch(0.542 0.034 322.5)",
+                "boxShadow": "oklch(0.542 0.034 322.5) 0px 0px 0px 1px inset",
+                "outlineStyle": "solid",
+                "outlineWidth": "2px",
+                "outlineOffset": "2px",
+                "outlineColor": "oklch(0.542 0.034 322.5)"
+              },
+              {
+                "label": "Previous month",
+                "selector": ".series-start-calendar [data-slot=\"calendar-previous\"]",
+                "compact": true,
+                "shape": "edge",
+                "focused": true,
+                "visible": true,
+                "ringColor": "oklch(0.542 0.034 322.5)",
+                "boxShadow": "oklch(0.542 0.034 322.5) 0px 0px 0px 1px inset",
+                "outlineStyle": "solid",
+                "outlineWidth": "2px",
+                "outlineOffset": "2px",
+                "outlineColor": "oklch(0.542 0.034 322.5)"
+              },
+              {
+                "label": "Next month",
+                "selector": ".series-start-calendar [data-slot=\"calendar-next\"]",
+                "compact": true,
+                "shape": "edge",
+                "focused": true,
+                "visible": true,
+                "ringColor": "oklch(0.542 0.034 322.5)",
+                "boxShadow": "oklch(0.542 0.034 322.5) 0px 0px 0px 1px inset",
+                "outlineStyle": "solid",
+                "outlineWidth": "2px",
+                "outlineOffset": "2px",
+                "outlineColor": "oklch(0.542 0.034 322.5)"
+              },
+              {
+                "label": "pattern card (selected)",
+                "selector": ".preset-cards [role=\"radio\"][aria-checked=\"true\"]",
+                "compact": true,
+                "shape": "plain",
+                "focused": true,
+                "visible": true,
+                "ringColor": "oklch(0.542 0.034 322.5)",
+                "boxShadow": "oklch(0.448 0.119 151.328) 0px 0px 0px 2px inset",
+                "outlineStyle": "solid",
+                "outlineWidth": "2px",
+                "outlineOffset": "2px",
+                "outlineColor": "oklch(0.542 0.034 322.5)"
+              },
+              {
+                "label": "pattern card",
+                "selector": ".preset-cards [role=\"radio\"][aria-checked=\"false\"]",
+                "compact": true,
+                "shape": "plain",
+                "focused": true,
+                "visible": true,
+                "ringColor": "oklch(0.542 0.034 322.5)",
+                "boxShadow": "oklch(1 0 0 / 0.1) 0px 0px 0px 1px inset",
+                "outlineStyle": "solid",
+                "outlineWidth": "2px",
+                "outlineOffset": "2px",
+                "outlineColor": "oklch(0.542 0.034 322.5)"
+              },
+              {
+                "label": "Days toggle",
+                "selector": ".weekdays [data-slot=toggle]",
+                "compact": true,
+                "shape": "plain",
+                "focused": true,
+                "visible": true,
+                "ringColor": "oklch(0.542 0.034 322.5)",
+                "boxShadow": "none",
+                "outlineStyle": "solid",
+                "outlineWidth": "2px",
+                "outlineOffset": "2px",
+                "outlineColor": "oklch(0.542 0.034 322.5)"
+              },
+              {
+                "label": "Starts",
+                "selector": ".series-start",
+                "compact": true,
+                "shape": "edge",
+                "focused": true,
+                "visible": true,
+                "ringColor": "oklch(0.542 0.034 322.5)",
+                "boxShadow": "oklch(0.542 0.034 322.5) 0px 0px 0px 1px inset",
+                "outlineStyle": "solid",
+                "outlineWidth": "2px",
+                "outlineOffset": "2px",
+                "outlineColor": "oklch(0.542 0.034 322.5)"
+              },
+              {
+                "label": "Add…",
+                "selector": ".series-depends [data-slot=\"button\"]",
+                "compact": true,
+                "shape": "edge",
+                "focused": true,
+                "visible": true,
+                "ringColor": "oklch(0.542 0.034 322.5)",
+                "boxShadow": "oklch(0.542 0.034 322.5) 0px 0px 0px 1px inset",
+                "outlineStyle": "solid",
+                "outlineWidth": "2px",
+                "outlineOffset": "2px",
+                "outlineColor": "oklch(0.542 0.034 322.5)"
+              },
+              {
+                "label": "Create Series",
+                "selector": ".series-footer [data-variant=solid]",
+                "compact": true,
+                "shape": "edge",
+                "focused": true,
+                "visible": true,
+                "ringColor": "oklch(0.542 0.034 322.5)",
+                "boxShadow": "oklch(0.542 0.034 322.5) 0px 0px 0px 1px inset",
+                "outlineStyle": "solid",
+                "outlineWidth": "2px",
+                "outlineOffset": "2px",
+                "outlineColor": "oklch(0.542 0.034 322.5)"
+              },
+              {
+                "label": "Close",
+                "selector": ".series-dialog [data-slot=\"dialog-close\"]",
+                "compact": true,
+                "shape": "edge",
+                "focused": true,
+                "visible": true,
+                "ringColor": "oklch(0.542 0.034 322.5)",
+                "boxShadow": "oklch(0.542 0.034 322.5) 0px 0px 0px 1px inset",
+                "outlineStyle": "solid",
+                "outlineWidth": "2px",
+                "outlineOffset": "2px",
+                "outlineColor": "oklch(0.542 0.034 322.5)"
+              },
+              {
+                "label": "Day of month",
+                "selector": ".series-day-of-month input",
+                "compact": true,
+                "shape": "edge",
+                "focused": true,
+                "visible": true,
+                "ringColor": "oklch(0.542 0.034 322.5)",
+                "boxShadow": "oklch(0.542 0.034 322.5) 0px 0px 0px 1px inset",
+                "outlineStyle": "solid",
+                "outlineWidth": "2px",
+                "outlineOffset": "2px",
+                "outlineColor": "oklch(0.542 0.034 322.5)"
+              },
+              {
+                "label": "Position in month",
+                "selector": ".series-select select[aria-label=\"Position in month\"]",
+                "compact": true,
+                "shape": "edge",
+                "focused": true,
+                "visible": true,
+                "ringColor": "oklch(0.542 0.034 322.5)",
+                "boxShadow": "oklch(0.542 0.034 322.5) 0px 0px 0px 1px inset",
+                "outlineStyle": "solid",
+                "outlineWidth": "2px",
+                "outlineOffset": "2px",
+                "outlineColor": "oklch(0.542 0.034 322.5)"
+              },
+              {
+                "label": "Day of week",
+                "selector": ".series-select select[aria-label=\"Day of week\"]",
+                "compact": true,
+                "shape": "edge",
+                "focused": true,
+                "visible": true,
+                "ringColor": "oklch(0.542 0.034 322.5)",
+                "boxShadow": "oklch(0.542 0.034 322.5) 0px 0px 0px 1px inset",
+                "outlineStyle": "solid",
+                "outlineWidth": "2px",
+                "outlineOffset": "2px",
+                "outlineColor": "oklch(0.542 0.034 322.5)"
+              }
+            ],
             "series-focus-return": [
               {
                 "compact": true,
@@ -24289,7 +25237,7 @@
               }
             ]
           },
-          "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+          "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
           "day": "2026-11-22"
         }
       },
@@ -24315,8 +25263,8 @@
             "journey-create-ui": [
               {
                 "compact": false,
-                "createdId": "0b4bbd00-1e09-4d2e-9c98-a89d8479bfbe",
-                "originalId": "2a8d322f-df8e-433c-90d2-9aaf61bc7a05",
+                "createdId": "abaaa7d6-ab3c-47f1-aa27-a7cfb8944d57",
+                "originalId": "6eb921ef-6634-4bf2-9437-ad0bdf1d8862",
                 "footer": "Saved · Version 1"
               }
             ],
@@ -24324,12 +25272,12 @@
               {
                 "compact": false,
                 "created": {
-                  "id": "0b4bbd00-1e09-4d2e-9c98-a89d8479bfbe",
+                  "id": "abaaa7d6-ab3c-47f1-aa27-a7cfb8944d57",
                   "title": "Weekly launch notes",
                   "version": 1,
                   "occurrence": {
-                    "id": "bd1584dd-369d-48d6-8914-8049486df0bb",
-                    "series_id": "991a44bc-24aa-40a3-8cd3-df526b62db18",
+                    "id": "02dcdc55-0c4f-4ee8-a928-af0a4dcbd0cf",
+                    "series_id": "12fdcb98-3d3a-4ecf-99ff-b09ab2a5bc5b",
                     "date": "2026-11-23",
                     "time": {
                       "kind": "instant",
@@ -24346,7 +25294,7 @@
                   "energy": 4
                 },
                 "original": {
-                  "id": "2a8d322f-df8e-433c-90d2-9aaf61bc7a05",
+                  "id": "6eb921ef-6634-4bf2-9437-ad0bdf1d8862",
                   "title": "Prepare launch notes",
                   "version": 2,
                   "occurrence": null
@@ -24403,7 +25351,7 @@
               }
             ]
           },
-          "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+          "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
           "day": "2026-11-22"
         },
         "compact-light": {
@@ -24427,8 +25375,8 @@
             "journey-create-ui": [
               {
                 "compact": true,
-                "createdId": "05e10ada-1a07-427a-bdc2-e2b19b32e7e7",
-                "originalId": "47e8b1e6-5f8d-4f85-8e44-427d86389ea2",
+                "createdId": "03875f26-722f-440e-8f73-5146dd48bafe",
+                "originalId": "99c9a766-0096-45e3-a15e-8afa44dd48c3",
                 "footer": "Saved · Version 1"
               }
             ],
@@ -24436,12 +25384,12 @@
               {
                 "compact": true,
                 "created": {
-                  "id": "05e10ada-1a07-427a-bdc2-e2b19b32e7e7",
+                  "id": "03875f26-722f-440e-8f73-5146dd48bafe",
                   "title": "Weekly launch notes",
                   "version": 1,
                   "occurrence": {
-                    "id": "63e3b460-6693-4baf-a8d7-6fc3307a9e0c",
-                    "series_id": "87cf6507-8b20-4532-b6c9-1145935639da",
+                    "id": "6b4787cd-3060-4dc8-a243-7fe5a544713a",
+                    "series_id": "fb3ed7b0-89a4-4b07-9408-eb7c884f451b",
                     "date": "2026-11-23",
                     "time": {
                       "kind": "instant",
@@ -24458,7 +25406,7 @@
                   "energy": 4
                 },
                 "original": {
-                  "id": "47e8b1e6-5f8d-4f85-8e44-427d86389ea2",
+                  "id": "99c9a766-0096-45e3-a15e-8afa44dd48c3",
                   "title": "Prepare launch notes",
                   "version": 2,
                   "occurrence": null
@@ -24515,7 +25463,7 @@
               }
             ]
           },
-          "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+          "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
           "day": "2026-11-22"
         }
       },
@@ -24556,8 +25504,8 @@
                   "version": 2,
                   "title": "Review the release metrics, weekly",
                   "occurrence": {
-                    "id": "2d7d7f56-431d-4e52-981d-5f26f7856857",
-                    "series_id": "83c2d47e-4a5f-4ad2-8b84-720fa6324431",
+                    "id": "90c5dcd1-f9e3-4e32-b139-ce8e35d367bb",
+                    "series_id": "0b9d35f7-3df6-418d-a644-ae5ef1261d46",
                     "date": "2026-11-23",
                     "time": {
                       "kind": "date",
@@ -24598,7 +25546,7 @@
               }
             ]
           },
-          "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+          "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
           "day": "2026-11-22"
         },
         "compact-light": {
@@ -24637,8 +25585,8 @@
                   "version": 2,
                   "title": "Review the release metrics, weekly",
                   "occurrence": {
-                    "id": "b0326159-064b-41cf-af1e-adebbdce850e",
-                    "series_id": "c4446ab3-0162-44d1-b8d0-9f3f5a233c39",
+                    "id": "defff2bf-a7d8-4154-a86a-a17e2287a80a",
+                    "series_id": "04b3e1da-0140-4162-9c9c-36ec6f625bdd",
                     "date": "2026-11-23",
                     "time": {
                       "kind": "date",
@@ -24679,7 +25627,7 @@
               }
             ]
           },
-          "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+          "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
           "day": "2026-11-22"
         }
       },
@@ -24710,8 +25658,8 @@
                   "version": 1,
                   "status": "open",
                   "occurrence": {
-                    "id": "a61a28d9-6f6d-45ba-8a61-62089f9d02ff",
-                    "series_id": "75827318-eb98-45de-b7bd-d58a2e2ce779",
+                    "id": "a1b1e377-2329-4e0c-9c6b-bfa3ab5513e4",
+                    "series_id": "9c7585cf-3298-48b1-827e-4d7065f500fb",
                     "date": "2026-11-23",
                     "time": {
                       "kind": "date",
@@ -24727,8 +25675,8 @@
                   "version": 2,
                   "status": "cancelled",
                   "occurrence": {
-                    "id": "a61a28d9-6f6d-45ba-8a61-62089f9d02ff",
-                    "series_id": "75827318-eb98-45de-b7bd-d58a2e2ce779",
+                    "id": "a1b1e377-2329-4e0c-9c6b-bfa3ab5513e4",
+                    "series_id": "9c7585cf-3298-48b1-827e-4d7065f500fb",
                     "date": "2026-11-23",
                     "time": {
                       "kind": "date",
@@ -24742,12 +25690,12 @@
                 },
                 "successors": [
                   {
-                    "id": "a8abd8b4-37e0-491d-b467-9c6705cd9ffc",
+                    "id": "49c601ad-e2e4-4e05-9e0f-953dfb9abccd",
                     "version": 1,
                     "status": "open",
                     "occurrence": {
-                      "id": "faf89412-8da8-43e4-9996-3ccb41a01276",
-                      "series_id": "75827318-eb98-45de-b7bd-d58a2e2ce779",
+                      "id": "d4b2989a-c1be-4cf9-bfeb-16a947b506d6",
+                      "series_id": "9c7585cf-3298-48b1-827e-4d7065f500fb",
                       "date": "2026-11-25",
                       "time": {
                         "kind": "date",
@@ -24758,7 +25706,7 @@
                       "kind": "date",
                       "date": "2026-11-25"
                     },
-                    "created_at": "2026-11-22T07:38:19.171Z"
+                    "created_at": "2026-11-22T08:00:50.890Z"
                   }
                 ],
                 "history": [
@@ -24795,7 +25743,7 @@
               }
             ]
           },
-          "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+          "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
           "day": "2026-11-22"
         },
         "compact-light": {
@@ -24824,8 +25772,8 @@
                   "version": 1,
                   "status": "open",
                   "occurrence": {
-                    "id": "6db5f988-c9bd-4044-8ccb-6e95fc231883",
-                    "series_id": "022b9290-84f9-410a-aaf3-6f806c18543a",
+                    "id": "45d29002-cc98-4d91-b264-5cdf23174e47",
+                    "series_id": "6ea4fe12-2f50-4876-a853-6017444798e3",
                     "date": "2026-11-23",
                     "time": {
                       "kind": "date",
@@ -24841,8 +25789,8 @@
                   "version": 2,
                   "status": "cancelled",
                   "occurrence": {
-                    "id": "6db5f988-c9bd-4044-8ccb-6e95fc231883",
-                    "series_id": "022b9290-84f9-410a-aaf3-6f806c18543a",
+                    "id": "45d29002-cc98-4d91-b264-5cdf23174e47",
+                    "series_id": "6ea4fe12-2f50-4876-a853-6017444798e3",
                     "date": "2026-11-23",
                     "time": {
                       "kind": "date",
@@ -24856,12 +25804,12 @@
                 },
                 "successors": [
                   {
-                    "id": "8a21265a-2fa3-4642-ac9d-c477c6a52892",
+                    "id": "ea4ab254-fa75-420a-921e-e61ff1279e7f",
                     "version": 1,
                     "status": "open",
                     "occurrence": {
-                      "id": "d5aa3a6c-cdf0-4af0-aed2-cd9e5101e5f5",
-                      "series_id": "022b9290-84f9-410a-aaf3-6f806c18543a",
+                      "id": "1128b225-2338-4a83-9dba-4ee6db2d3290",
+                      "series_id": "6ea4fe12-2f50-4876-a853-6017444798e3",
                       "date": "2026-11-25",
                       "time": {
                         "kind": "date",
@@ -24872,7 +25820,7 @@
                       "kind": "date",
                       "date": "2026-11-25"
                     },
-                    "created_at": "2026-11-22T07:38:33.113Z"
+                    "created_at": "2026-11-22T08:01:04.717Z"
                   }
                 ],
                 "history": [
@@ -24909,175 +25857,7 @@
               }
             ]
           },
-          "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
-          "day": "2026-11-22"
-        }
-      },
-      "editorconflict": {
-        "wide-light": {
-          "checks": {
-            "round3": [
-              {
-                "compact": false,
-                "theme": "light",
-                "journey": "editorconflict"
-              }
-            ],
-            "journey-editor-conflict-refused": [
-              {
-                "compact": false,
-                "alert": "The Task Version is stale. Review the current Task before making another edit. Version 2 was accepted since you opened this Task. Your changes are kept and not sent. Review the conflict first.",
-                "save": {
-                  "label": "Save changes",
-                  "aria": "true",
-                  "describedby": "task-conflict-reason",
-                  "disabledAttr": false
-                },
-                "review": true,
-                "comparison": null,
-                "title": "Reviewed metrics",
-                "footer": "Unsaved changes · ⌘S"
-              }
-            ],
-            "journey-editor-conflict-reviewed": [
-              {
-                "compact": false,
-                "comparison": "TitleReview the release metricsStatusopenVersion2PriorityP3",
-                "save": {
-                  "label": "Save changes",
-                  "aria": "true",
-                  "describedby": "task-conflict-reason",
-                  "disabledAttr": false
-                },
-                "review": false,
-                "title": "Reviewed metrics"
-              }
-            ],
-            "journey-editor-conflict-public": [
-              {
-                "compact": false,
-                "before": 1,
-                "competing": 2,
-                "after": {
-                  "version": 2,
-                  "title": "Review the release metrics"
-                },
-                "history": [
-                  {
-                    "outcome": "committed",
-                    "kind": "TaskCreated",
-                    "own": true,
-                    "names": true,
-                    "from": null,
-                    "to": 1,
-                    "reason": null
-                  },
-                  {
-                    "outcome": "committed",
-                    "kind": "TaskEdited",
-                    "own": true,
-                    "names": true,
-                    "from": 1,
-                    "to": 2,
-                    "reason": null
-                  },
-                  {
-                    "outcome": "rejected",
-                    "kind": "TaskAttemptRejected",
-                    "own": true,
-                    "names": true,
-                    "from": 1,
-                    "to": null,
-                    "reason": "conflict"
-                  }
-                ]
-              }
-            ]
-          },
-          "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
-          "day": "2026-11-22"
-        },
-        "compact-light": {
-          "checks": {
-            "round3": [
-              {
-                "compact": true,
-                "theme": "light",
-                "journey": "editorconflict"
-              }
-            ],
-            "journey-editor-conflict-refused": [
-              {
-                "compact": true,
-                "alert": "The Task Version is stale. Review the current Task before making another edit. Version 2 was accepted since you opened this Task. Your changes are kept and not sent. Review the conflict first.",
-                "save": {
-                  "label": "Save changes",
-                  "aria": "true",
-                  "describedby": "task-conflict-reason",
-                  "disabledAttr": false
-                },
-                "review": true,
-                "comparison": null,
-                "title": "Reviewed metrics",
-                "footer": "Unsaved changes · ⌘S"
-              }
-            ],
-            "journey-editor-conflict-reviewed": [
-              {
-                "compact": true,
-                "comparison": "TitleReview the release metricsStatusopenVersion2PriorityP3",
-                "save": {
-                  "label": "Save changes",
-                  "aria": "true",
-                  "describedby": "task-conflict-reason",
-                  "disabledAttr": false
-                },
-                "review": false,
-                "title": "Reviewed metrics"
-              }
-            ],
-            "journey-editor-conflict-public": [
-              {
-                "compact": true,
-                "before": 1,
-                "competing": 2,
-                "after": {
-                  "version": 2,
-                  "title": "Review the release metrics"
-                },
-                "history": [
-                  {
-                    "outcome": "committed",
-                    "kind": "TaskCreated",
-                    "own": true,
-                    "names": true,
-                    "from": null,
-                    "to": 1,
-                    "reason": null
-                  },
-                  {
-                    "outcome": "committed",
-                    "kind": "TaskEdited",
-                    "own": true,
-                    "names": true,
-                    "from": 1,
-                    "to": 2,
-                    "reason": null
-                  },
-                  {
-                    "outcome": "rejected",
-                    "kind": "TaskAttemptRejected",
-                    "own": true,
-                    "names": true,
-                    "from": 1,
-                    "to": null,
-                    "reason": "conflict"
-                  }
-                ]
-              }
-            ]
-          },
-          "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+          "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
           "day": "2026-11-22"
         }
       },
@@ -25210,7 +25990,7 @@
               }
             ]
           },
-          "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+          "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
           "day": "2026-11-22"
         },
         "compact-light": {
@@ -25341,7 +26121,175 @@
               }
             ]
           },
-          "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+          "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
+          "day": "2026-11-22"
+        }
+      },
+      "editorconflict": {
+        "wide-light": {
+          "checks": {
+            "round3": [
+              {
+                "compact": false,
+                "theme": "light",
+                "journey": "editorconflict"
+              }
+            ],
+            "journey-editor-conflict-refused": [
+              {
+                "compact": false,
+                "alert": "The Task Version is stale. Review the current Task before making another edit. Version 2 was accepted since you opened this Task. Your changes are kept and not sent. Review the conflict first.",
+                "save": {
+                  "label": "Save changes",
+                  "aria": "true",
+                  "describedby": "task-conflict-reason",
+                  "disabledAttr": false
+                },
+                "review": true,
+                "comparison": null,
+                "title": "Reviewed metrics",
+                "footer": "Unsaved changes · ⌘S"
+              }
+            ],
+            "journey-editor-conflict-reviewed": [
+              {
+                "compact": false,
+                "comparison": "TitleReview the release metricsStatusopenVersion2PriorityP3",
+                "save": {
+                  "label": "Save changes",
+                  "aria": "true",
+                  "describedby": "task-conflict-reason",
+                  "disabledAttr": false
+                },
+                "review": false,
+                "title": "Reviewed metrics"
+              }
+            ],
+            "journey-editor-conflict-public": [
+              {
+                "compact": false,
+                "before": 1,
+                "competing": 2,
+                "after": {
+                  "version": 2,
+                  "title": "Review the release metrics"
+                },
+                "history": [
+                  {
+                    "outcome": "committed",
+                    "kind": "TaskCreated",
+                    "own": true,
+                    "names": true,
+                    "from": null,
+                    "to": 1,
+                    "reason": null
+                  },
+                  {
+                    "outcome": "committed",
+                    "kind": "TaskEdited",
+                    "own": true,
+                    "names": true,
+                    "from": 1,
+                    "to": 2,
+                    "reason": null
+                  },
+                  {
+                    "outcome": "rejected",
+                    "kind": "TaskAttemptRejected",
+                    "own": true,
+                    "names": true,
+                    "from": 1,
+                    "to": null,
+                    "reason": "conflict"
+                  }
+                ]
+              }
+            ]
+          },
+          "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
+          "day": "2026-11-22"
+        },
+        "compact-light": {
+          "checks": {
+            "round3": [
+              {
+                "compact": true,
+                "theme": "light",
+                "journey": "editorconflict"
+              }
+            ],
+            "journey-editor-conflict-refused": [
+              {
+                "compact": true,
+                "alert": "The Task Version is stale. Review the current Task before making another edit. Version 2 was accepted since you opened this Task. Your changes are kept and not sent. Review the conflict first.",
+                "save": {
+                  "label": "Save changes",
+                  "aria": "true",
+                  "describedby": "task-conflict-reason",
+                  "disabledAttr": false
+                },
+                "review": true,
+                "comparison": null,
+                "title": "Reviewed metrics",
+                "footer": "Unsaved changes · ⌘S"
+              }
+            ],
+            "journey-editor-conflict-reviewed": [
+              {
+                "compact": true,
+                "comparison": "TitleReview the release metricsStatusopenVersion2PriorityP3",
+                "save": {
+                  "label": "Save changes",
+                  "aria": "true",
+                  "describedby": "task-conflict-reason",
+                  "disabledAttr": false
+                },
+                "review": false,
+                "title": "Reviewed metrics"
+              }
+            ],
+            "journey-editor-conflict-public": [
+              {
+                "compact": true,
+                "before": 1,
+                "competing": 2,
+                "after": {
+                  "version": 2,
+                  "title": "Review the release metrics"
+                },
+                "history": [
+                  {
+                    "outcome": "committed",
+                    "kind": "TaskCreated",
+                    "own": true,
+                    "names": true,
+                    "from": null,
+                    "to": 1,
+                    "reason": null
+                  },
+                  {
+                    "outcome": "committed",
+                    "kind": "TaskEdited",
+                    "own": true,
+                    "names": true,
+                    "from": 1,
+                    "to": 2,
+                    "reason": null
+                  },
+                  {
+                    "outcome": "rejected",
+                    "kind": "TaskAttemptRejected",
+                    "own": true,
+                    "names": true,
+                    "from": 1,
+                    "to": null,
+                    "reason": "conflict"
+                  }
+                ]
+              }
+            ]
+          },
+          "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
           "day": "2026-11-22"
         }
       }

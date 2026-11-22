@@ -532,11 +532,11 @@
           495
         ],
         "after": [
-          484,
-          494.5
+          480.5,
+          498.5
         ],
-        "delta": -0.5,
-        "heightDelta": 0
+        "delta": -4,
+        "heightDelta": 7.5
       },
       {
         "original": [
@@ -563,7 +563,7 @@
         "heightDelta": 0
       }
     ],
-    "leftWorstDelta": 1,
+    "leftWorstDelta": 7.5,
     "button": {
       "original": null,
       "after": null,
@@ -615,6 +615,118 @@
       "original": 683.5,
       "after": 683.5,
       "delta": 0
+    },
+    "ring": {
+      "column": 400,
+      "original": {
+        "ring": [
+          168,
+          158,
+          169
+        ],
+        "bands": [
+          {
+            "kind": "W",
+            "width": 14,
+            "from": 540
+          },
+          {
+            "kind": "R",
+            "width": 1.5,
+            "from": 554.5
+          },
+          {
+            "kind": "W",
+            "width": 1.5,
+            "from": 556.5
+          },
+          {
+            "kind": "R",
+            "width": 0.5,
+            "from": 558.5
+          },
+          {
+            "kind": "F",
+            "width": 30.5,
+            "from": 559
+          },
+          {
+            "kind": "R",
+            "width": 0.5,
+            "from": 589.5
+          },
+          {
+            "kind": "W",
+            "width": 1.5,
+            "from": 590.5
+          },
+          {
+            "kind": "R",
+            "width": 1.5,
+            "from": 592.5
+          },
+          {
+            "kind": "W",
+            "width": 15.5,
+            "from": 594.5
+          }
+        ]
+      },
+      "after": {
+        "ring": [
+          168,
+          158,
+          169
+        ],
+        "bands": [
+          {
+            "kind": "W",
+            "width": 13.5,
+            "from": 540
+          },
+          {
+            "kind": "R",
+            "width": 2,
+            "from": 553.5
+          },
+          {
+            "kind": "W",
+            "width": 2,
+            "from": 555.5
+          },
+          {
+            "kind": "R",
+            "width": 1,
+            "from": 557.5
+          },
+          {
+            "kind": "F",
+            "width": 30,
+            "from": 558.5
+          },
+          {
+            "kind": "R",
+            "width": 1,
+            "from": 588.5
+          },
+          {
+            "kind": "W",
+            "width": 2,
+            "from": 589.5
+          },
+          {
+            "kind": "R",
+            "width": 2,
+            "from": 591.5
+          },
+          {
+            "kind": "W",
+            "width": 16.5,
+            "from": 593.5
+          }
+        ]
+      },
+      "matches": true
     }
   },
   "monthly-position": {

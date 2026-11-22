@@ -426,7 +426,7 @@ Series editor parity (Task `a030cabf`), branch `surfaces/p1-c16-series`. It star
 from `line/surfaces` at `058a7798` (round 2 merged on main as `763446f7`). The
 **Before** build is `d293d62b` (tree `5887b4ee`): round 2 plus the held M5-4
 read-only Series dialog, merged resolving toward round 2's Details. The captured
-**After** product is `90d0f2a3` (tree `97254cca`), after review fix round 1 (the
+**After** product is `5a1cf321` (tree `a524bd9c`), after review fix round 1 (the
 first capture was on `420389bf`, tree `fa9d49ea`); the branch head adds only
 tooling, boards and reports under `design/` and `docs/`, which are not part of the
 build.
@@ -522,11 +522,14 @@ and the foreground app (pid 897) unchanged in every one.
 | I1 | 01:48:14–01:48:32 | After writes ×7 | exit 0 (writes with the corrected assertions) |
 | J1–J7 | 02:02–02:10 | renderer dist only, wide-light (J7 wide-dark) | **iteration**, drafting aids against the originals; never evidence |
 | K1 / K2 / K3 | 02:12:33–02:14:00 | After `420389bf` frames ×4, Before frames ×4, After writes ×7 | all exit 0; K2 (Before) **published**, K1 and K3 superseded by the fix round |
-| L1 | 02:37:26–02:38:11 | After `90d0f2a` frames ×4 | exit 0, **published** (Dark Create and stored for F1, starts-open ×4 for F2) |
-| L2 | 02:38:11–02:38:40 | After `90d0f2a` writes ×10 | create, save, skip and editor conflict in Wide and Compact Light exit 0, **published**; the Series conflict journey exit 1 on my own last assertion (a count that assumed a fixture edit; the readback had already shown nothing was sent), not published |
-| M1 | 02:40:04–02:40:12 | After `90d0f2a`, the two Series conflict keys | exit 0, **published** (freeze-r3-11; the Driver differs by one line) |
+| L1 | 02:37:26–02:38:11 | After `90d0f2a` frames ×4 | exit 0: Dark Create and stored for F1, starts-open ×4 for F2; **superseded by P1** |
+| L2 | 02:38:11–02:38:40 | After `90d0f2a` writes ×10 | create, save, skip and editor conflict exit 0; the Series conflict journey exit 1 on my own last assertion (a count that assumed a fixture edit; the readback had already shown nothing was sent); superseded |
+| M1 | 02:40:04–02:40:12 | After `90d0f2a`, the two Series conflict keys | exit 0 (freeze-r3-11); **superseded by P2** |
+| N1 | 02:49:13–02:49:47 | After `a6f85ab1` frames ×4 | exit 1, a **product defect the native ring audit caught**: the Starts calendar is a top-layer popover outside `.series-dialog`, so a ring custom property defined on the dialog was undefined there and a focused day drew no ring; writes not started; not published |
+| O1 / O2 | 02:53:31–02:54:47 | After `ef89e9b9` frames ×4, writes ×10 | all 14 callers exit 0, but **superseded for the ring**: the recipe (shadcn's `ring-3 ring-ring/50`) did not match the original's pixels (below) |
+| P1 / P2 | 02:59:56–03:01:12 | After `5a1cf321` frames ×4, writes ×10 | all 14 callers exit 0, A.6 clean with no matches; **published** (132 After frames) |
 
-A.6 matchCount was 0 and voidCount 0 in K1, K2, K3, L1, L2 and M1. Every frozen hash (dist,
+A.6 voidCount was 0 in every interval above; matchCount was 0 except O1 and O2, whose 4 and 2 matches were all lines of the macOS system process `Keychain Circle Notification` (pid 8492, parent 1, outside every group of the run), excluded by the supervisor's own rule (verdict clean), the same signature as round 2's H1. Every frozen hash (dist,
 server, CLI, Engine, runtime, Driver, supervisor, seed, fixture, caller) is in
 the local freeze receipt `freeze-r3-9` and was re-hashed before launch; the J
 runs used the final renderer dist (`944ef3ef`) with the same `todo` and
@@ -534,7 +537,7 @@ runs used the final renderer dist (`944ef3ef`) with the same `todo` and
 
 ### Proof levels
 
-- **Looks right in a capture.** 120 After frames from L1, L2 and M1 and 50 Before
+- **Looks right in a capture.** 132 After frames from P1 and P2 and 50 Before
   frames from K2, and the five originals compared to them **by pixels**, not by eye
   (`compare.mjs`; table below). I viewed individually the After weekly Create
   frame, the weekly and monthly-position originals, crops of the monthly-date and
@@ -629,7 +632,7 @@ zones, DST and exclusions), `intent-created.ts` and `intent-carry.test.ts`
 outcome, a refusal keeps the dialog and both drafts, the Conflict Version),
 `series-dialog.test.tsx` (12), `series-recurrence.test.ts` (2, where the dialog
 mounts), `task-details.test.tsx` (10, including the Repeat glyph) and the I17
-interaction table. **Mutants:** 112 one-line mutants over 13 campaigns; 111 are killed
+interaction table. **Mutants:** 127 one-line mutants over 15 campaigns; 126 are killed
 by the final tests. Two first survived (Create ignoring the draft's base, Save
 pressing through when it is not allowed) and were killed after new tests and
 extracting the footer. **One survivor is declared:** giving the dialog no
@@ -639,9 +642,9 @@ native `series-mount` receipt (parent `BODY`) is its cover.
 ### Checks and skips
 
 `pnpm check` rc 0 on `63c9794` (1115 passed), `310d43f` and `feeaf7a` (1117),
-`ffd683c` (1118), `420389bf` (1119) and, last, `8d6ae042` (product `90d0f2a3`):
-1133 passed, 183 skipped, 0 failed, biome “Checked 968 files”, check-structure ok,
-27 s. The 183 skips are the same as
+`ffd683c` (1118), `420389bf` (1119), `8d6ae042` (1133), `6fc5233d` (1145),
+`ef89e9b9` (1146) and, last, `d23e249f` (product `5a1cf321`): 1153 passed, 183
+skipped, 0 failed, biome “Checked 969 files”, check-structure ok, 26 s. The 183 skips are the same as
 round 2's and none is in apps/electron or client-core: the packaged store, server
 and contract suites need their `TODO_*_TEST_*` fixture binaries (PLATFORM's
 packages, unchanged here) and the profiler recorder suite needs
@@ -707,6 +710,33 @@ Three findings, all fixed on `90d0f2a3`:
   one-line mutants (Save, Skip, controls, the Review button, the comparison drawn
   early, the plan resending, the footer reason, the describedby, the notice)
   all killed. `pnpm check` rc 0 on `8d6ae042`: 1133 passed, 183 skipped.
+
+#### Focus rings (a fix-round addition)
+
+The Day of month input in the original (and in Candidate 16's frame) is drawn
+focused; ours had no focus style. Beyond that one control, a keyboard user needs a
+ring on every control. The first recipe followed shadcn's classes (`border-ring
+ring-3 ring-ring/50`) and **did not match the original's pixels**: down a column
+through the input the original reads page, a 1.5px outline in the full ring colour,
+a 1.5px gap, a 0.5–1px edge in the ring colour, the fill; ours read a pale 3px
+translucent ring with no gap. The source of what c16 actually draws is its global
+rule `index.css:215-228` at `1a4448eb`: `:is(button, a[href], input, textarea,
+select, [role=radio], [role=checkbox], [role=tab], [role=switch]):focus-visible {
+outline: 2px solid var(--ring); outline-offset: 2px; --tw-ring-shadow: 0 0 #0000 }`,
+which overrides the component recipe. It covers every control of the dialog except
+the Days toggles (c16 gives them the same outline in `shell.css:3413`) and the
+calendar days (a `button` in c16, a gridcell here, so the same rule applies). Where
+c16's control has a border of its own (a Button, the input, a select, a day), shadcn's
+`focus-visible:border-ring` also turns that edge to the ring colour; a pattern card
+and a Days toggle have no border width there, so only their outline changes, and no
+control got the pattern by analogy. Proof: a stylesheet test per control selector
+(20 tests, 15 mutants), a native audit of the computed outline and edge on every
+focused control (outline solid 2px at 2px, colour equal to what `--ring` resolves
+to), and a **hard pixel assertion** in `compare.mjs` that the focused Day of month
+column reads W R W R F R W R W as in `monthly-date.png` (red on the first recipe,
+green on the original and on the final frame; the ring colour is identical, 168, 158,
+169). The audit also found, in interval N1, a defect in my own first version (the
+ring's custom properties were defined on the dialog, not on the Starts popover).
 
 ### Not done in this round
 

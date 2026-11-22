@@ -160,6 +160,34 @@ function recordTable() {
   return `<h2>Measured record</h2><p class="source">The Compact overview scrolled to its end, After. Candidate 16 hides the record in the Compact overview (<code>form[data-asking] .editor-record</code>, shell.css:4700–4705); the owner's ruling is that a Task's id with quick copy shows wherever a Task is shown (round 2 deviation). Its margin is c16's Compact 24px (shell.css:5345).</p><table><thead><tr><th>Appearance</th><th>Margin above</th><th>Position</th><th>Copy button</th><th>Scroll</th></tr></thead><tbody>${rows}</tbody></table>`;
 }
 
+function ringSection() {
+  const ring = geometry["monthly-date"]?.ring;
+  const bands = (p) => p.bands.map((b) => `${b.kind} ${b.width}`).join(" · ");
+  const pixel = ring
+    ? `<h2>The focused Day of month, measured against monthly-date.png</h2><p class="source">The column at x = 400 through the input, sampled every half pixel (CSS px). R is the ring colour (${ring.original.ring.join(", ")} in the original, ${ring.after.ring.join(", ")} here), W the page, F the fill. The original reads <b>W R W R F R W R W</b>: an outline, a 2px gap, a 1px edge. The capture must read the same (a hard assertion in <code>compare.mjs</code>): <b>${ring.matches ? "it does" : "it does not"}</b>. Bands differ by at most half a pixel because the original's sit on half pixels.</p><table><thead><tr><th>Build</th><th>Bands top to bottom (colour, width px)</th></tr></thead><tbody><tr><th scope="row">Original</th><td>${bands(ring.original)}</td></tr><tr><th scope="row">After</th><td>${bands(ring.after)}</td></tr></tbody></table>`
+    : "";
+  const crop = (src, label) => `<figure><figcaption>${label}</figcaption><div class="crop" role="img" aria-label="${label}" style="background-image:url(${src})"></div></figure>`;
+  const first = frame("after", "series", "create-monthly-date", "wide-light");
+  const pair = first
+    ? `<h2>The ring beside the original</h2><div class="pair-after">${crop("../../../reference/c16/locked-series/monthly-date.png", "Locked original · monthly-date.png")}${crop(first.path, `After · ${short(first.commit)} · create-monthly-date`)}</div>`
+    : "";
+  return `${pair}${pixel}`;
+}
+
+function focusTables() {
+  const records = (appearance) => receipt("after", "frames", appearance)["focus-ring"] ?? [];
+  const rows = ["wide-light", "wide-dark", "compact-light", "compact-dark"]
+    .map((appearance) => {
+      const list = records(appearance);
+      return `<tr><th scope="row">${appearanceName[appearance]}</th><td>${list.length}</td><td>${list.every((r) => r.visible && r.outlineStyle === "solid" && r.outlineWidth === "2px" && r.outlineOffset === "2px" && r.outlineColor === r.ringColor)}</td><td>${list.filter((r) => r.shape === "edge").every((r) => /inset/u.test(r.boxShadow) && r.boxShadow.includes(r.ringColor))}</td><td>${list.filter((r) => r.shape === "plain").every((r) => !r.boxShadow.includes(r.ringColor))}</td></tr>`;
+    })
+    .join("");
+  const wide = records("wide-light")
+    .map((r) => `<tr><th scope="row">${r.label}</th><td>${r.outlineStyle} ${r.outlineWidth}, offset ${r.outlineOffset}</td><td>${r.outlineColor === r.ringColor ? "the ring colour" : r.outlineColor}</td><td>${r.shape === "edge" ? "ring-coloured inset 1px edge" : "keeps its own edge"}</td></tr>`)
+    .join("");
+  return `${ringSection()}<h2>Computed in the real window, on every focused control</h2><p class="source">The frames scene focuses each control with the keyboard and reads its computed style, against the colour <code>--ring</code> resolves to. The rule is Candidate 16's <code>index.css:215-228</code> at 1a4448eb: <code>:is(button, a[href], input, textarea, select, [role=radio], [role=checkbox], [role=tab], [role=switch]):focus-visible { outline: 2px solid var(--ring); outline-offset: 2px }</code>, which also cancels the tailwind ring. It covers the buttons, the input, the selects and the pattern cards (role radio); the Days toggles take c16's own <code>.weekday-toggle:has(input:focus-visible)</code> (shell.css:3413), the same outline; a calendar day is a <code>button</code> in c16 and a gridcell here, so it takes the same rule. A Button, the input, a select and a day also turn their own 1px edge to the ring colour (shadcn <code>focus-visible:border-ring</code>); a pattern card and a Days toggle have no border width in c16 and keep their edge.</p><table><thead><tr><th>Appearance</th><th>Controls audited</th><th>Outline solid 2px at 2px, colour = --ring</th><th>Edge controls: ring-coloured inset edge</th><th>Cards and toggle keep their edge</th></tr></thead><tbody>${rows}</tbody></table><table><thead><tr><th>Control (Wide Light)</th><th>Outline</th><th>Colour</th><th>Edge</th></tr></thead><tbody>${wide}</tbody></table>`;
+}
+
 function dialogFacts(appearance) {
   const mount = first(receipt("after", "frames", appearance)["series-mount"]);
   const focus = first(receipt("after", "frames", appearance)["series-focus-return"]);
@@ -242,6 +270,14 @@ const boards = [
     notes: [],
   },
   {
+    id: "focus",
+    title: "Focus rings",
+    question: "Does every focusable control of the Series dialog draw c16's focus ring: a 2px outline of the ring colour at a 2px offset, with the control's own edge turning to the ring colour where c16's control has a border?",
+    geometry: [],
+    custom: "focus",
+    notes: [],
+  },
+  {
     id: "record",
     title: "Compact overview scrolled to the Task id record",
     question: "Is the Task id record at the end of the Compact overview, with its 24px margin and a 28px icon-only Copy?",
@@ -265,13 +301,22 @@ const journeySections = [
   { appearance: "compact-light", title: "Editor conflict · Compact", pair: [["editor", "journey-editor-conflict-refused"], ["editor", "journey-editor-conflict-reviewed"]] },
 ];
 
-const style = `<style>.reference-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;gap:clamp(.6rem,1.6vw,2rem)}.pair-after{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:clamp(.6rem,1.6vw,2rem)}.reference-grid figure.compact img,.pair-after figure.compact img{max-width:100%}.checks,.gaps,.deviations{max-width:100ch;padding-inline-start:1.3rem}.checks li,.gaps li,.deviations li{padding-block:.2rem}.kicker{color:var(--muted)}table{border-collapse:collapse;width:100%;font-size:.84rem}th,td{border:1px solid var(--line);padding:.35rem .5rem;text-align:left;vertical-align:top}.panel-note{color:var(--muted);font-size:.9rem;border:1px dashed var(--line);padding:.6rem}@media(max-width:60rem){.reference-grid,.pair-after{grid-template-columns:1fr}}</style>`;
+const style = `<style>.reference-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;gap:clamp(.6rem,1.6vw,2rem)}.pair-after{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:clamp(.6rem,1.6vw,2rem)}.reference-grid figure.compact img,.pair-after figure.compact img{max-width:100%}.checks,.gaps,.deviations{max-width:100ch;padding-inline-start:1.3rem}.checks li,.gaps li,.deviations li{padding-block:.2rem}.kicker{color:var(--muted)}table{border-collapse:collapse;width:100%;font-size:.84rem}th,td{border:1px solid var(--line);padding:.35rem .5rem;text-align:left;vertical-align:top}.crop{inline-size:100%;block-size:170px;background-size:2560px 1854px;background-position:-400px -1070px;background-repeat:no-repeat;border:1px solid var(--line)}.panel-note{color:var(--muted);font-size:.9rem;border:1px dashed var(--line);padding:.6rem}@media(max-width:60rem){.reference-grid,.pair-after{grid-template-columns:1fr}}</style>`;
 const nav = (current) =>
   `<nav><a href="index.html">Round 3 boards</a> · ${boards.map((b) => (b.id === current ? `<b>${b.title.split(" · ")[0]}${b.title.includes(" · ") ? " · " + b.title.split(" · ")[1] : ""}</b>` : `<a href="${b.id}.html">${b.title.split(" · ")[0]}${b.title.includes(" · ") ? " · " + b.title.split(" · ")[1] : ""}</a>`)).join(" · ")} · <a href="manifest.json">Manifest</a> · <a href="geometry.json">Geometry</a> · <a href="README.md">Report</a> · <a href="../round-2/index.html">Round 2</a></nav>`;
 
 function page(board) {
   let body = "";
-  if (board.custom === "journeys") {
+  if (board.custom === "focus") {
+    body = ["focus-card", "focus-toggle", "focus-create"]
+      .flatMap((state) => ["wide-light", "wide-dark", "compact-light", "compact-dark"].map((appearance) => ({ state, appearance })))
+      .map(({ state, appearance }) => {
+        const found = frame("after", "series", state, appearance);
+        return found ? `<figure class="${appearance.startsWith("compact") ? "compact" : "wide"}"><figcaption>${appearanceName[appearance]} · ${state}</figcaption>${img(found.path, `${state} · ${appearanceName[appearance]}`, "after")}</figure>` : "";
+      })
+      .join("");
+    body = `<section class="pair"><h2>Focus frames (After)</h2><div class="pair-after">${body}</div></section>${focusTables()}`;
+  } else if (board.custom === "journeys") {
     body = journeySections
       .map((s) => {
         const figs = s.pair
@@ -296,7 +341,7 @@ function page(board) {
       })
       .join("\n");
   }
-  const tables = [board.geometry?.length ? geometryTable(board.geometry) : "", ["weekdays", "stored"].includes(board.id) ? c16Table() : "", board.table === "row" ? rowTable() : "", board.table === "record" ? recordTable() : ""].join("");
+  const tables = [board.geometry?.length ? geometryTable(board.geometry) : "", board.id === "monthly-date" ? ringSection() : "", ["weekdays", "stored"].includes(board.id) ? c16Table() : "", board.table === "row" ? rowTable() : "", board.table === "record" ? recordTable() : ""].join("");
   return `<!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Round 3 · ${board.title}</title>
 <link rel="stylesheet" href="../board.css">${style}
@@ -330,7 +375,7 @@ const index = `<!doctype html>
   .map((b) => {
     const s = b.sections?.[0];
     const thumb = (side) => {
-      const spec = side === "before" ? s?.before : s?.after ?? (b.custom === "journeys" ? ["series", "journey-create-ready"] : null);
+      const spec = side === "before" ? s?.before : s?.after ?? (b.custom === "journeys" ? ["series", "journey-create-ready"] : b.custom === "focus" ? ["series", "focus-card"] : null);
       const f = spec ? frame(side, spec[0], spec[1], s?.appearance ?? "wide-light") : null;
       return f ? `<img loading="lazy" src="${f.path}" alt="${b.title} ${side}">` : "";
     };
