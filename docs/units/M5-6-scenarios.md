@@ -108,6 +108,7 @@ Each mutant ran alone in the worktree, changed one rule, ran the focused test fi
 | `mutants-witness-specs.jsonl` | the Review, Export and List witness specs | 14 | 14 |
 | `mutants-done-receipt.jsonl` | the graph facts and the cut-holds-write rule | 11 | 11 |
 | `mutants-m56-harness.jsonl` | planning, driver, steps, classifier, default steps | 33 | 31, and two first runs at exit 0 |
+| `mutants-leak-fix.jsonl` | the on-demand runner's server stop and its ownership checks | 5 | 5 |
 
 Three first runs survived and a test was strengthened for each: a sorted key that nothing else mentions, a final-instant stamp check, and a too-short or too-long hexadecimal actor. Each is red in the record's later row.
 
@@ -182,11 +183,41 @@ The Scenario id cell and the evidence entries are in the credit commit.
 
 ## The cleanup leak in the on-demand runner
 
-`withOnDemandCliRunner` stops a CLI session's detached groups through the launch file descriptor each command inherits. The rewrite CLI starts its server with `siblingServer`, whose `stdio` is `["ignore", "ignore", "pipe"]`, so the server inherits no descriptor and the runner never sees it. Each session left one `todo-server` running in a group of its own, after its scratch root was removed. The runs above found it, and the fix is harness-side only: the product CLI's spawn is unchanged.
+The Oracle runs found a harness defect. The census after the first batch showed five detached `todo-server` processes, one per rewrite session (`red`, `probe1`, `red2`, `green1`, `green2`).
+
+`withOnDemandCliRunner` stops a CLI session's detached groups through the launch file descriptor each command inherits. The rewrite CLI starts its server with `siblingServer`, whose `stdio` is `["ignore", "ignore", "pipe"]`, so the server inherits no descriptor and the runner never saw it. The earlier lifecycle test only used a fixture that inherits the descriptor on purpose. The leaked servers ran on after their scratch roots were removed.
+
+The fix is harness-side and the product CLI's spawn is unchanged ([session-servers.ts](../../harness/src/cli/session-servers.ts)):
+
+- It finds a session's server by evidence the session owns, never by name or a `ps` pattern: the server holds the session's own database file open for as long as it runs. A database that was never created, or a server that has exited, means no holder.
+- Before it signals, it re-checks that the root is the directory the run allocated: identity, canonical parent and prefix, through the existing `cleanup.childDirectory`. The database must sit directly in that root.
+- It signals a group only when `verifyGroup` passes, so no group is the supervisor's or a system group and every member holds the database, and every member's working directory is the root or inside it. The check is by path segment, so `/rx` is not inside `/r`. `cleanup.root` is canonical by construction (`ownCleanup` refuses a root whose real path differs), and a test asserts that `lsof` reports the same canonical working directory.
+- It stops the group with `stopGroup`, which asks ownership again before it sends SIGKILL, and repeats until nothing holds the database. It runs before the root is removed. A refusal is a `ScratchCleanupRefused` that preserves the root, like the launch census.
+- `owned-groups.ts` exports the helpers it already had and moves its `ps` census into `groupMembers`, with the same code and messages. The exiting-member retry of `ownsGroup` is unchanged, and the new check has the same 200 ms retry for a member that `lsof` loses while `ps` still sees it.
+
+[session-servers.test.ts](../../harness/test/session-servers.test.ts) has six tests that bind no control listener: the verification cases with literal pids and directories; a real detached holder stopped with group evidence `[pid, 0, 0]`, its root then removed; a foreign holder under another root left alive; a holder of the session's database working outside the root, refused and left alive; a group with a member that does not hold the database, refused and left alive; and a database outside the root, refused. [session-servers-lifecycle.test.ts](../../harness/test/session-servers-lifecycle.test.ts) runs a fake CLI whose server inherits no descriptor, with a foreign server under another root alive throughout, and asserts the server holds the session's database while it runs, is gone afterwards with its group at zero, the root is gone and the foreign server is untouched. Five source mutants are red, each with its own record row: the working-directory check, the holder-completeness check, skipping the stop, stopping without the ownership check, and accepting a database outside the root.
+
+Two designs failed before this one, both under the lease, and the failures are why the real compiled CLI was run again:
+
+- The first design identified the server by the Unix socket `<database>.sock`. The lifecycle test failed twice: its fixture started two servers that both bound that one path, which the product never does, and then, with one server, it passed.
+- The first compiled re-run of the Oracle on that design matched, but `ps` then showed one `todo-server` left. The product's server publishes `<database>.sock` as a hard link to a socket it bound in a staged directory (`<root>/VMK-/s`), and `lsof` matches that socket by the staged name, not the published one. The unit test had held a socket at the published name, so it could not see the difference. The server was stopped by process group and the design moved to the database file, which the real server holds open (descriptors 6, 7, 8 and 9 in the leftover's `lsof`).
+
+Receipts for the final design, all under the lease, on commit `cda8e691`'s tree with the fixture and test edits that this commit adds:
+
+| Run | Result |
+| --- | --- |
+| `session-servers-lifecycle.test.ts` | exit 0, 1 test |
+| `cli-lifecycle.test.ts` (the existing on-demand lifecycle) | exit 0, 2 tests |
+| `process-group.test.ts` (the existing EPERM and exiting-member cases) | exit 0, 3 tests |
+| Oracle on candidate 15 against the rewrite built from `9ef26d5f` (todo `b9993d519df511110789aba6fab5117c4214b6c952e43167e84d7e6553ed9d49`, server `3dd566d1132412cef00d6aeaea0827c8147b7647c36930990987ed77d837ef0f`) | `matched`, exit 0, 48 of 48 on both builds, 258 witnesses, no unexpected or unwitnessed difference, result SHA-256 `d4d156497c17ce283dce9b7953bf162cdffd96f01afba4a2c935cbe42c30d236` |
+
+After that Oracle run, `ps` showed only the owner's own server, no `todo-server` from this worktree's paths, no `todo-on-demand-session` root in the temp folder, and no listener on 14310. The run reported 106 group stops against 105 before the fix: the extra one is the rewrite server's.
+
+Running the full harness unit suite outside a lease also bound the 14310 control listener twice while another unit held it. Seven of its files call `proveIsolation`, and at 00:06:42 one of those runs coincided with another holder's controls. The friction log entry 29 records it with a fix.
 
 ## Structure and post-implementation review
 
-**Server-core-structure.** One job per file: `scenario-bytes.ts` owns the byte-expectation language, load checks, run-time resolution and Oracle sources, and `scenario.ts`, `scenario-runner.ts` and `oracle-rules.ts` only call it. `m56-planning.ts` is pure; `m56-driver.ts` is the process and files; `oracle-m56-steps.ts` is the plan; `oracle-m56.ts` classifies; `oracle-m56-reads.ts` holds the step predicates the witness specs share. Commands and queries stay apart: the driver reads the Planning day and the files and writes only the seed. There is one owner per invariant: the edge gate that decides when facts appear lives in the domain's `enrichTaskListRows` and nowhere else, and the CLI adds only the rule that its cut must hold the write. No file is over 600 lines; the largest are `m56-driver.ts` and `oracle-m56-steps.ts` at about 270 and 310.
+**Server-core-structure.** One job per file: `scenario-bytes.ts` owns the byte-expectation language, load checks, run-time resolution and Oracle sources, and `scenario.ts`, `scenario-runner.ts` and `oracle-rules.ts` only call it. `m56-planning.ts` is pure; `m56-driver.ts` is the process and files; `oracle-m56-steps.ts` is the plan; `oracle-m56.ts` classifies; `oracle-m56-reads.ts` holds the step predicates the witness specs share. Commands and queries stay apart: the driver reads the Planning day and the files and writes only the seed. There is one owner per invariant: the edge gate that decides when facts appear lives in the domain's `enrichTaskListRows` and nowhere else, and the CLI adds only the rule that its cut must hold the write. `session-servers.ts` has the one job of finding and stopping a session's server by evidence the session owns, and `owned-groups.ts` keeps the launch census. No file is over 600 lines; the largest are `m56-driver.ts` and `oracle-m56-steps.ts` at about 270 and 310.
 
 **Post-implementation review.** Complete: all 41 approved steps, the Version 2 block, the two default steps and 258 witnesses, run on two compiled builds. Usable by a new caller: `derivePlanning`, `m56CliDriver` and one session field are the whole surface, and the Scenario names no day. Form follows function: the sorted block states the product's order rule as data. The abstraction's four qualities: simple, since a block is a key and its parts; sound, since a duplicate, late or uncaptured key cannot load; instructive, since each load error names the key; composable, since `rank` works inside and outside a block. Two findings stay open for the L2: the driver cannot read the CLI child's own time zone, and the degraded line says "graph facts" for any receipt, including the ones that never carry them (Add and Remove).
 
@@ -206,5 +237,5 @@ PLATFORM owns those suites and its M6-3 gate runs them. For the SURFACES compile
 ## Proof levels
 
 - **Looks right in a capture:** not applicable. M5-6's harness work has no window.
-- **Logic passes:** shown. The unit suites, the 69 recorded mutant runs over the shared language, the witness specs, the receipt fix and the harness, the three-day replay, the packaged `planning` and `recurrence` callers on the fix build, and the opposed Oracle on both compiled builds, run twice.
+- **Logic passes:** shown. The unit suites, the 74 recorded mutant runs over the shared language, the witness specs, the receipt fix, the harness and the leak fix, the three-day replay, the packaged `planning` and `recurrence` callers on the fix build, and the opposed Oracle on both compiled builds, run twice.
 - **Used for real:** not shown. Only the owner's hands-on pass at M8-5 shows it. Nothing here touched the owner's data, a real vault, or a live Task.

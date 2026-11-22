@@ -1,11 +1,11 @@
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { expect, it } from "@effect/vitest";
 import { Schema } from "effect";
-import { serverSocket, socketHolders } from "../src/cli/session-servers.ts";
+import { databaseHolders } from "../src/cli/session-servers.ts";
 import {
   cliDriver,
   type OnDemandCliSession,
@@ -62,19 +62,20 @@ it("stops the detached servers a CLI started with no inherited descriptor, and r
   // A server under another root, which the session must never touch.
   let foreign: number | undefined;
   await withScratch("sess", async (foreignRoot) => {
-    const socket = serverSocket(join(foreignRoot, "todo.db"));
+    const foreignDatabase = join(foreignRoot, "todo.db");
+    writeFileSync(foreignDatabase, "fixture database");
     const child = spawn(
       node,
       [
         "-e",
-        "require('node:net').createServer().listen(process.argv[1]);setTimeout(()=>process.exit(0),30000)",
-        socket,
+        "require('node:fs').openSync(process.argv[1],'r');setTimeout(()=>process.exit(0),30000)",
+        foreignDatabase,
       ],
       { cwd: foreignRoot, detached: true, stdio: "ignore" },
     );
     child.unref();
     foreign = child.pid;
-    while (socketHolders(socket).size === 0) await delay(20);
+    while (databaseHolders(foreignDatabase).size === 0) await delay(20);
     try {
       await withOnDemandCliRunner(
         {
@@ -89,23 +90,30 @@ it("stops the detached servers a CLI started with no inherited descriptor, and r
               withSession(async (session: OnDemandCliSession) => {
                 root = dirname(session.database);
                 const observation = await use(session);
-                servers = ["one", "two"].map((id) =>
+                servers = ["one"].map((id) =>
                   readReceipt(
                     JSON.parse(
                       readFileSync(join(root, `server-${id}.json`), "utf8"),
                     ),
                   ),
                 );
-                // Both servers are alive and hold the session's socket while it runs.
-                const holders = socketHolders(serverSocket(session.database));
+                // The server is alive and holds the session's database while it runs.
+                const holders = databaseHolders(session.database);
                 expect([...holders.keys()].sort()).toEqual(
                   servers.map(({ pid }) => pid).sort(),
                 );
                 return observation;
               }, signal),
-          }).then((result) => expect(result.kind).toBe("passed")),
+          }).then((result) =>
+            expect(
+              result.kind,
+              result.kind === "failed"
+                ? JSON.stringify(result.failure)
+                : undefined,
+            ).toBe("passed"),
+          ),
       );
-      expect(servers).toHaveLength(2);
+      expect(servers).toHaveLength(1);
       for (const { pid } of servers) {
         expect(exits.get(pid)).toBe(0);
         expect(alive(pid)).toBe(false);

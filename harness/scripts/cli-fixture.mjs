@@ -5,12 +5,12 @@ import {
   existsSync,
   fstatSync,
   mkdirSync,
+  openSync,
   readFileSync,
   renameSync,
   writeFileSync,
 } from "node:fs";
 import { createServer } from "node:http";
-import { createServer as createNetServer } from "node:net";
 import { dirname, join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 
@@ -36,13 +36,13 @@ if (command === "server") {
   const server = createServer((_request, response) =>
     response.end('{"service":"cli-fixture"}'),
   );
-  // The product's server publishes its endpoint as a Unix socket beside the database.
-  if (quiet) createNetServer().listen(`${process.env.TODO_DB}.sock`);
   server.listen(0, "127.0.0.1", async () => {
     const { port } = server.address();
     assert.notEqual(port, 4310);
     assert.notEqual(port, 14310);
     writeFileSync(process.env.TODO_DB, "fixture database");
+    // The product's server holds its database open for as long as it runs.
+    if (quiet) openSync(process.env.TODO_DB, "r");
     const json = JSON.stringify({ pid: process.pid, port });
     const path = receipt(id);
     const pending = `${path}.tmp`;
@@ -87,14 +87,13 @@ if (command === "server") {
 } else if (command === "start-quiet") {
   writeFileSync(join(root, "cli-pid"), String(process.pid));
   writeFileSync(credential, credentialValue, { mode: 0o600 });
-  for (const id of ["one", "two"]) {
-    spawn(process.execPath, [import.meta.filename, "server", id, "socket"], {
-      detached: true,
-      stdio: ["ignore", "ignore", "ignore"],
-    }).unref();
-  }
+  // One server, as the product starts, so one process holds the session socket.
+  spawn(process.execPath, [import.meta.filename, "server", "one", "socket"], {
+    detached: true,
+    stdio: ["ignore", "ignore", "ignore"],
+  }).unref();
   const deadline = performance.now() + 2500;
-  while (!["one", "two"].every((id) => existsSync(receipt(id)))) {
+  while (!existsSync(receipt("one"))) {
     assert.ok(performance.now() < deadline, "fixture failed to start");
     await delay(10);
   }

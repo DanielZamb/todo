@@ -1,21 +1,21 @@
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, realpathSync } from "node:fs";
+import { existsSync, realpathSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { expect, it } from "@effect/vitest";
 import {
+  databaseHolders,
   ownsSessionServer,
-  serverSocket,
-  socketHolders,
   stopSessionServers,
   verifySessionServer,
 } from "../src/cli/session-servers.ts";
 import { ScratchCleanupRefused, withScratch } from "../src/scratch.ts";
 
 const node = Bun.which("node") ?? "";
+// Holds the database file open, as the product's server does, for twenty seconds at most.
 const listens =
-  "require('node:net').createServer().listen(process.argv[1]);setTimeout(()=>process.exit(0),20000)";
+  "require('node:fs').openSync(process.argv[1],'r');setTimeout(()=>process.exit(0),20000)";
 
 const alive = (pid: number) => {
   try {
@@ -30,19 +30,20 @@ const groupGone = (pgid: number) =>
     .stdout.split("\n")
     .some((row) => row.trim() === String(pgid));
 
-/** A detached process that holds a Unix socket, as the product's server does. */
-async function startHolder(socket: string, cwd: string, shell = false) {
+/** A detached process that holds a database file open, as the product's server does. */
+async function startHolder(database: string, cwd: string, shell = false) {
+  writeFileSync(database, "fixture database");
   const child = shell
     ? spawn(
         "/bin/sh",
-        ["-c", '"$0" -e "$1" "$2" & wait', node, listens, socket],
+        ["-c", '"$0" -e "$1" "$2" & wait', node, listens, database],
         {
           cwd,
           detached: true,
           stdio: "ignore",
         },
       )
-    : spawn(node, ["-e", listens, socket], {
+    : spawn(node, ["-e", listens, database], {
         cwd,
         detached: true,
         stdio: "ignore",
@@ -51,7 +52,7 @@ async function startHolder(socket: string, cwd: string, shell = false) {
   const { pid } = child;
   if (pid === undefined) throw new Error("holder did not start");
   const deadline = performance.now() + 4000;
-  while (socketHolders(socket).size === 0) {
+  while (databaseHolders(database).size === 0) {
     if (performance.now() > deadline) throw new Error("holder never listened");
     await delay(20);
   }
@@ -65,7 +66,7 @@ const stop = (pgid: number) => {
   }
 };
 
-it("accepts a group whose members all hold the socket and work inside the root, and refuses every other", () => {
+it("accepts a group whose members all hold the session database and work inside the root, and refuses every other", () => {
   const dirs = (cwds: Record<number, string | undefined>) =>
     new Map(Object.entries(cwds).map(([pid, cwd]) => [Number(pid), cwd]));
   const inside = dirs({ 21: "/r", 22: "/r/home" });
@@ -96,14 +97,12 @@ it("accepts a group whose members all hold the socket and work inside the root, 
   ).toThrow("Refused to signal supervisor or system group 19");
 });
 
-it("stops a detached server that holds the session's socket, before the root is removed", async () => {
+it("stops a detached server that holds the session's database open, before the root is removed", async () => {
   let removed = "";
   await withScratch("sess", async (root, _env, cleanup) => {
     removed = root;
     const database = join(root, "todo.db");
-    const socket = serverSocket(database);
-    expect(socket).toBe(`${database}.sock`);
-    const pid = await startHolder(socket, root);
+    const pid = await startHolder(database, root);
     // The scratch root and the working directory lsof reports are both canonical, so they compare equal.
     expect(realpathSync(root)).toBe(root);
     const reported = spawnSync(
@@ -112,7 +111,7 @@ it("stops a detached server that holds the session's socket, before the root is 
       { encoding: "utf8" },
     ).stdout.split("\n");
     expect(reported).toContain(`n${root}`);
-    expect(await ownsSessionServer(root, socket, pid)).toBe(true);
+    expect(await ownsSessionServer(root, database, pid)).toBe(true);
     const evidence: number[][] = [];
     await stopSessionServers(cleanup, database, (...record) =>
       evidence.push(record),
@@ -120,7 +119,7 @@ it("stops a detached server that holds the session's socket, before the root is 
     expect(evidence).toEqual([[pid, 0, 0]]);
     expect(alive(pid)).toBe(false);
     expect(groupGone(pid)).toBe(true);
-    expect(socketHolders(socket).size).toBe(0);
+    expect(databaseHolders(database).size).toBe(0);
     // Nothing to stop is not an error.
     await stopSessionServers(cleanup, database);
   });
@@ -132,13 +131,13 @@ it("never signals a process that belongs to another session's root", async () =>
     await withScratch("sess", async (rootB) => {
       const databaseA = join(rootA, "todo.db");
       const databaseB = join(rootB, "todo.db");
-      const ours = await startHolder(serverSocket(databaseA), rootA);
-      const foreign = await startHolder(serverSocket(databaseB), rootB);
+      const ours = await startHolder(databaseA, rootA);
+      const foreign = await startHolder(databaseB, rootB);
       try {
         await stopSessionServers(cleanupA, databaseA);
         expect(alive(ours)).toBe(false);
         expect(alive(foreign)).toBe(true);
-        expect(socketHolders(serverSocket(databaseB)).has(foreign)).toBe(true);
+        expect(databaseHolders(databaseB).has(foreign)).toBe(true);
       } finally {
         stop(ours);
         stop(foreign);
@@ -147,10 +146,10 @@ it("never signals a process that belongs to another session's root", async () =>
   });
 });
 
-it("refuses a holder of the session's socket that works outside its root, without signalling it", async () => {
+it("refuses a holder of the session's database that works outside its root, without signalling it", async () => {
   await withScratch("sess", async (root, _env, cleanup) => {
     const database = join(root, "todo.db");
-    const pid = await startHolder(serverSocket(database), tmpdir());
+    const pid = await startHolder(database, tmpdir());
     try {
       const refused = stopSessionServers(cleanup, database);
       await expect(refused).rejects.toBeInstanceOf(ScratchCleanupRefused);
@@ -162,10 +161,10 @@ it("refuses a holder of the session's socket that works outside its root, withou
   });
 });
 
-it("refuses a group with a member that does not hold the socket, without signalling it", async () => {
+it("refuses a group with a member that does not hold the database, without signalling it", async () => {
   await withScratch("sess", async (root, _env, cleanup) => {
     const database = join(root, "todo.db");
-    const pid = await startHolder(serverSocket(database), root, true);
+    const pid = await startHolder(database, root, true);
     try {
       await expect(stopSessionServers(cleanup, database)).rejects.toThrow(
         "without complete CLI launch ownership",

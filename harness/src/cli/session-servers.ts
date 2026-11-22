@@ -14,19 +14,15 @@ import {
 
 /**
  * The server a CLI starts on demand is detached and inherits no launch file, so
- * the launch census never sees it. It does publish its endpoint as a Unix
- * socket beside the session's database. That socket, inside the session's own
- * scratch root, is the evidence that a process is this session's server.
+ * the launch census never sees it. It does hold the session's own database file
+ * open for as long as it runs. That file, inside the session's scratch root, is
+ * the evidence that a process is this session's server. (Its endpoint socket is
+ * published as a hard link to a staged socket, which `lsof` does not match by
+ * the published name.)
  */
-export const serverSocket = (database: string) => `${database}.sock`;
-
-/**
- * The process groups holding the socket. A socket that was never published, or
- * was removed with its server, has no holder; `lsof` would call that an error.
- */
-export function socketHolders(socket: string) {
-  return existsSync(socket)
-    ? groupsHolding(socket)
+export function databaseHolders(database: string) {
+  return existsSync(database)
+    ? groupsHolding(database)
     : new Map<number, Set<number>>();
 }
 
@@ -52,7 +48,7 @@ const insideRoot = (root: string, directory: string | undefined) =>
   (directory === root || directory.startsWith(`${root}/`));
 
 /**
- * True when every member of the group holds the session's socket and works
+ * True when every member of the group holds the session's database and works
  * inside the session's root. Anything else, a supervisor or system group, a
  * member that is not a holder, or one working elsewhere, is refused.
  */
@@ -73,8 +69,8 @@ export function verifySessionServer(
   return true;
 }
 
-function checkServer(root: string, socket: string, pgid: number) {
-  const holders = socketHolders(socket).get(pgid) ?? new Set<number>();
+function checkServer(root: string, database: string, pgid: number) {
+  const holders = databaseHolders(database).get(pgid) ?? new Set<number>();
   const { supervisorGroup, members } = groupMembers(pgid);
   const directories = new Map(
     members.map((pid) => [pid, workingDirectory(pid)]),
@@ -91,13 +87,13 @@ function checkServer(root: string, socket: string, pgid: number) {
 
 export async function ownsSessionServer(
   root: string,
-  socket: string,
+  database: string,
   pgid: number,
 ) {
   const deadline = performance.now() + 200;
   while (true) {
     try {
-      return checkServer(root, socket, pgid);
+      return checkServer(root, database, pgid);
     } catch (error) {
       if (
         !(error instanceof IncompleteGroupOwnership) ||
@@ -122,10 +118,9 @@ export async function stopSessionServers(
     const { root } = cleanup;
     if (dirname(database) !== root)
       throw new Error("The session database is not inside its scratch root");
-    const socket = serverSocket(database);
     const deadline = performance.now() + 5000;
     while (true) {
-      const groups = [...socketHolders(socket).keys()];
+      const groups = [...databaseHolders(database).keys()];
       if (groups.length === 0) return;
       if (performance.now() >= deadline)
         throw new Error("The session server is still running");
@@ -134,7 +129,7 @@ export async function stopSessionServers(
           await Promise.allSettled(
             groups.map((pgid) =>
               stopGroup(pgid, evidence, (group) =>
-                ownsSessionServer(root, socket, group),
+                ownsSessionServer(root, database, group),
               ),
             ),
           ),
