@@ -3,6 +3,7 @@ import { Schema } from "effect";
 import {
   combineFailures,
   errorCauses,
+  errorGraph,
   OperationCleanupFailure,
   throwFailures,
 } from "./cleanup-error.mjs";
@@ -48,15 +49,69 @@ type ExecutionFailure =
   | { kind: "binding"; step: string; fromStep: string; path: string }
   | { kind: "driver"; step: string; surface: ScenarioSurface; message: string }
   | { kind: "aborted"; step: string | null; message: string };
+/** A process group a cleanup could not confirm gone, as the census last saw it. */
+type GroupDetail = {
+  readonly pgid: number;
+  readonly remaining: number;
+  readonly unreaped: number;
+  readonly states: readonly string[];
+};
+/** What a failed cleanup names: the groups it could not stop and the scratch roots it kept. */
+type CleanupDetail = {
+  groups?: readonly GroupDetail[];
+  roots?: readonly string[];
+};
 type ScenarioFailure =
   | ExecutionFailure
-  | { kind: "session"; message: string; causes?: readonly string[] }
-  | {
+  | ({
+      kind: "session";
+      message: string;
+      causes?: readonly string[];
+    } & CleanupDetail)
+  | ({
       kind: "teardown";
       message: string;
       during?: ExecutionFailure;
       causes?: readonly string[];
-    };
+    } & CleanupDetail);
+
+const preservedRoot = /^Preserved scratch root (\S+): /u;
+
+/**
+ * The process groups and scratch roots a failed cleanup names. A group stop that refuses carries
+ * `pgid` and the census it last read as `members`; a refused scratch cleanup names its root first
+ * in its message. Omitted when the failure names none, so a failure of another kind keeps its shape.
+ */
+function cleanupDetail(cleanup: unknown): CleanupDetail {
+  const groups = new Map<number, GroupDetail>();
+  const roots = new Set<string>();
+  for (const cause of errorGraph(cleanup)) {
+    if (!(cause instanceof Error)) continue;
+    const { pgid, members } = cause as { pgid?: unknown; members?: unknown };
+    const census = members as
+      | { remaining?: unknown; unreaped?: unknown; states?: unknown }
+      | null
+      | undefined;
+    if (
+      typeof pgid === "number" &&
+      typeof census?.remaining === "number" &&
+      typeof census.unreaped === "number" &&
+      Array.isArray(census.states)
+    )
+      groups.set(pgid, {
+        pgid,
+        remaining: census.remaining,
+        unreaped: census.unreaped,
+        states: census.states.map(String),
+      });
+    const root = preservedRoot.exec(cause.message)?.[1];
+    if (root !== undefined) roots.add(root);
+  }
+  return {
+    ...(groups.size > 0 && { groups: [...groups.values()] }),
+    ...(roots.size > 0 && { roots: [...roots] }),
+  };
+}
 
 export type ScenarioResult = {
   readonly scenarioId: string;
@@ -250,6 +305,7 @@ export async function runScenario<Session>(
     const cleanup = combineFailures([...driverCleanup, cause]);
     const message = describe(cleanup);
     const causes = errorCauses(cleanup);
+    const detail = cleanupDetail(cleanup);
     const failure: ScenarioFailure =
       interrupted && cleanup === signal.reason
         ? (executionFailure ?? interrupted)
@@ -259,8 +315,14 @@ export async function runScenario<Session>(
               message,
               ...(during && { during }),
               ...(causes.length > 0 && { causes }),
+              ...detail,
             }
-          : { kind: "session", message, ...(causes.length > 0 && { causes }) };
+          : {
+              kind: "session",
+              message,
+              ...(causes.length > 0 && { causes }),
+              ...detail,
+            };
     return { ...report(), kind: "failed", failure };
   }
 
