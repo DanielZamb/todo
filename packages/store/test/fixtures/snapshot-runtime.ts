@@ -1,4 +1,5 @@
 import { Database } from "bun:sqlite";
+import { spawnSync } from "node:child_process";
 import {
   copyFileSync,
   existsSync,
@@ -756,13 +757,124 @@ async function sweepSymlink() {
   return { case: "sweep-symlink", ...opened };
 }
 
+// P3 128d243b: the staged Snapshot copies that a killed process leaves in the
+// snapshots folder, each with the files SQLite keeps beside a database.
+const stagedCopies = [`${U5}.sqlite.tmp`, `.restore-${U6}.sqlite`]
+  .flatMap((name) =>
+    ["", "-wal", "-shm", "-journal"].map((suffix) => `${name}${suffix}`),
+  )
+  .sort();
+const stageLookalikes = [
+  `${U5}.sqlite-wal`,
+  `${U5}.sqlite.tmp.bak`,
+  `${U5}.sqlite.tmp-other`,
+  `${U5}0.sqlite.tmp`,
+  `${UP.toUpperCase()}.sqlite.tmp`,
+  `.restore-${UP.toUpperCase()}.sqlite`,
+  `.restore-${U6}.sqlite.bak`,
+  `.restore-${U6}.tmp`,
+  `restore-${U6}.sqlite`,
+  `x.restore-${U6}.sqlite`,
+] as const;
+
+// A killed process left every staged copy, with look-alikes among them: only the
+// copies go, at open and before the first write, and no row of the Operation log
+// changes. Nothing here calls loadManifests, which would sweep them too.
+async function sweepStaged() {
+  const base = await using(4 * 1024 * 1024, async (store) => {
+    const fixture = await setup(store);
+    await fixture.create("kept", "kept");
+    return createOwnerSnapshot(store, "base", now).id;
+  });
+  for (const name of [...stagedCopies, ...stageLookalikes])
+    plantFile(snapshotsFolder, name);
+  mkdirSync(join(snapshotsFolder, "nested"), { mode: 0o700 });
+  for (const name of stagedCopies)
+    plantFile(join(snapshotsFolder, "nested"), name);
+  plantFile(scratch, `.restore-${U6}.sqlite`);
+  const before = readdirSync(snapshotsFolder).sort();
+  const seqBefore = read("SELECT max(seq) AS seq FROM op_log");
+  const log = captureLog();
+  let opened: string[];
+  try {
+    opened = await using(4 * 1024 * 1024, async () =>
+      readdirSync(snapshotsFolder).sort(),
+    );
+  } finally {
+    log.stop();
+  }
+  return {
+    case: "sweep-staged",
+    removed: before.filter((name) => !opened.includes(name)),
+    added: opened.filter((name) => !before.includes(name)),
+    kept: opened.filter((name) =>
+      (stageLookalikes as readonly string[]).includes(name),
+    ),
+    real: {
+      manifest: opened.includes(`${base}.json`),
+      copy: opened.includes(`${base}.sqlite`),
+    },
+    nested: readdirSync(join(snapshotsFolder, "nested")).sort(),
+    beside: existsSync(join(scratch, `.restore-${U6}.sqlite`)),
+    seq: {
+      before: seqBefore,
+      after: read("SELECT max(seq) AS seq FROM op_log"),
+    },
+    warnings: log.lines.filter((line) => line.startsWith("todo-store:")),
+  };
+}
+
+// Two strays that cannot be removed, one for each sweep: a directory named like
+// a staged copy, and a staged JSON file that its owner cannot unlink. The open
+// goes on, says so on stderr, keeps both and removes every other stray.
+async function sweepUndeletable() {
+  await using(4 * 1024 * 1024, async (store) => {
+    await setup(store);
+  });
+  mkdirSync(snapshotsFolder, { recursive: true, mode: 0o700 });
+  const stuckCopy = `${U5}.sqlite.tmp`;
+  const stuckJson = `${U6}.json.tmp`;
+  const goes = [
+    dead.journal,
+    `.restore-${U7}.sqlite`,
+    `.restore-${U7}.sqlite-wal`,
+  ];
+  mkdirSync(join(snapshotsFolder, stuckCopy));
+  for (const name of [stuckJson, ...goes]) plantFile(snapshotsFolder, name);
+  const flagged = join(snapshotsFolder, stuckJson);
+  const immutable = spawnSync("/usr/bin/chflags", ["uchg", flagged]).status;
+  const seqBefore = read("SELECT max(seq) AS seq FROM op_log");
+  const before = readdirSync(snapshotsFolder).sort();
+  const log = captureLog();
+  let opened: string[];
+  try {
+    opened = await using(4 * 1024 * 1024, async () =>
+      readdirSync(snapshotsFolder).sort(),
+    );
+  } finally {
+    log.stop();
+    spawnSync("/usr/bin/chflags", ["nouchg", flagged]);
+  }
+  return {
+    case: "sweep-undeletable",
+    immutable,
+    removed: before.filter((name) => !opened.includes(name)),
+    kept: opened,
+    seq: {
+      before: seqBefore,
+      after: read("SELECT max(seq) AS seq FROM op_log"),
+    },
+    warnings: log.lines.filter((line) => line.startsWith("todo-store:")),
+  };
+}
+
 // A second Store is refused at the claim, and the sweep must come after it: the
 // first Store's files are never touched by a process that does not own them.
 async function sweepOwned() {
   return using(4 * 1024 * 1024, async (store) => {
     await setup(store);
     mkdirSync(snapshotsFolder, { recursive: true, mode: 0o700 });
-    for (const name of [dead.journal, dead.staged])
+    for (const name of [dead.journal, dead.staged, ...stagedCopies])
       plantFile(snapshotsFolder, name);
     const second = refused(() =>
       Effect.runSync(
@@ -862,6 +974,8 @@ const cases = {
   "open-reads": openReads,
   "sweep-temporaries": sweepTemporaries,
   "sweep-symlink": sweepSymlink,
+  "sweep-staged": sweepStaged,
+  "sweep-undeletable": sweepUndeletable,
   "sweep-owned": sweepOwned,
   populate,
   "purge-cost": purgeCost,

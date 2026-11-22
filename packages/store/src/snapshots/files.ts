@@ -7,7 +7,6 @@ import {
   readdirSync,
   readFileSync,
   renameSync,
-  rmSync,
   unlinkSync,
   writeFileSync,
 } from "node:fs";
@@ -22,6 +21,7 @@ import { Schema } from "effect";
 import { checksum, copiedFacts, syncFile } from "../sqlite/owner-snapshot.ts";
 import { privateFile, privatePath } from "../sqlite/paths.ts";
 import { SnapshotRefusal, snapshotDirectoryMessage } from "./refusal.ts";
+import { removeStray, sweepStrays } from "./stray.ts";
 
 const manifestName = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\.json$/u;
 const databaseName = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\.sqlite$/u;
@@ -95,7 +95,8 @@ export const replaceManifest = (path: string, value: SnapshotManifest) =>
  * (`jsonTemporaryKinds`), and nothing else: no other `.tmp` name, nothing in a
  * subfolder, nothing outside the folder, nothing that is not a regular file. A
  * folder that is a symlink is not followed, and one that is missing is not
- * created. Returns the removed names, sorted.
+ * created. A stray that cannot be removed is recorded and kept (`stray.ts`),
+ * and the sweep goes on. Returns the removed names, sorted.
  *
  * It must run after the database claim and before the Store serves, as
  * `openStore` does: only the owner of the claim stages these files, so one
@@ -103,17 +104,19 @@ export const replaceManifest = (path: string, value: SnapshotManifest) =>
  * the temporary of a live `writeJson` in another process.
  */
 export function sweepJsonTemporaries(directory: string) {
-  if (!lstatSync(directory, { throwIfNoEntry: false })?.isDirectory())
-    return [];
-  const removed: string[] = [];
-  for (const name of readdirSync(directory).sort()) {
-    if (!jsonTemporaryName.test(name)) continue;
-    const path = join(directory, name);
-    if (!lstatSync(path, { throwIfNoEntry: false })?.isFile()) continue;
-    rmSync(path, { force: true });
-    removed.push(name);
-  }
-  return removed;
+  return sweepStrays(directory, jsonTemporaryName, { regularFilesOnly: true });
+}
+
+/**
+ * Removes the staged Snapshot copies that a killed process left in `directory`
+ * (`stageName`: `<uuid>.sqlite.tmp` and `.restore-<uuid>.sqlite`, each with its
+ * `-wal`, `-shm` and `-journal` files), and nothing else. Same folder rules,
+ * same record of a stray it cannot remove, and the same place in the open as
+ * `sweepJsonTemporaries`, for the same reason: after the claim, one found is a
+ * dead process's. Returns the removed names, sorted.
+ */
+export function sweepStagedCopies(directory: string) {
+  return sweepStrays(directory, stageName);
 }
 
 /**
@@ -155,7 +158,7 @@ export function loadManifests(directory: string) {
   const published = new Set(manifests.map(({ value }) => value.id));
   for (const name of names) {
     const path = join(directory, name);
-    if (stageName.test(name)) rmSync(path, { force: true });
+    if (stageName.test(name)) removeStray(directory, name);
     if (!databaseName.test(name)) continue;
     const id = name.slice(0, -7);
     if (published.has(id)) continue;
