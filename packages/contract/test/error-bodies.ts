@@ -212,6 +212,12 @@ const scoped = {
 };
 const target = { ...scoped, 404: [profileNotFound, taskNotFound] };
 const write = { ...target, 409: [taskConflict] };
+const attachmentBatch = { ...scoped, 400: [decoded] };
+const attachmentRead = {
+  ...attachmentBatch,
+  404: [profileNotFound, taskNotFound],
+};
+const attachmentWrite = { ...attachmentRead, 409: [taskConflict] };
 
 export const errorBodies: Readonly<
   Record<string, Readonly<Record<string, readonly string[]>>>
@@ -261,6 +267,12 @@ export const errorBodies: Readonly<
   },
   "tasks.batchDepend": scoped,
   "tasks.graph": target,
+  "tasks.attach": { ...attachmentWrite, 422: [invalidTask] },
+  "tasks.detach": attachmentWrite,
+  "tasks.labelAttachment": attachmentWrite,
+  "tasks.uploadAttachment": { ...attachmentWrite, 422: [invalidTask] },
+  "tasks.attachmentImage": attachmentRead,
+  "tasks.attachMany": attachmentBatch,
   "reads.history": scoped,
   "reads.projects": scoped,
   "reads.tags": scoped,

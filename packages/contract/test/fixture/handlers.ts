@@ -85,6 +85,8 @@ const owner = Effect.flatMap(BearerCredential, (credential) =>
     ? Effect.void
     : Effect.fail(new Forbidden({ message: "owner_required" })),
 );
+const unavailable = () =>
+  Effect.fail(new InternalError({ message: "Storage operation failed" }));
 
 export const fixtureHandlers = (fingerprint: string = CONTRACT_ID) =>
   Layer.mergeAll(
@@ -283,7 +285,13 @@ export const fixtureHandlers = (fingerprint: string = CONTRACT_ID) =>
         )
         .handle("graph", () =>
           Effect.fail(new NotFound({ message: "Task not found" })),
-        ),
+        )
+        .handle("attach", unavailable)
+        .handle("detach", unavailable)
+        .handle("labelAttachment", unavailable)
+        .handle("uploadAttachment", unavailable)
+        .handle("attachmentImage", unavailable)
+        .handle("attachMany", unavailable),
     ),
     HttpApiBuilder.group(TodoApi, "reads", (handlers) =>
       handlers

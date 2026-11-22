@@ -13,11 +13,8 @@ import { seriesChanges } from "@todo/domain/history";
 import { Schema } from "effect";
 import type { AuthorityOptions, AuthRefusal } from "../authority/model.ts";
 import { hasProfileId } from "../authority/profiles.ts";
-import { auditReadRefusal, authorizationSpans } from "../authority/resolve.ts";
-import {
-  authorizeTaskWriter,
-  taskWriteAuthority,
-} from "../authority/task-write.ts";
+import { authorizationSpans } from "../authority/resolve.ts";
+import { authorizeTaskWriter } from "../authority/task-write.ts";
 import { projectDependency } from "../projection/dependencies.ts";
 import { projectSeries } from "../projection/series.ts";
 import { projectDefinitions } from "../projection/task-definitions.ts";
@@ -48,6 +45,7 @@ import type {
 } from "./facts.ts";
 import { record } from "./log.ts";
 import { type AppendObserver, appendObservations } from "./observations.ts";
+import { publishTaskCommit } from "./publication.ts";
 import { Refusal } from "./rejection.ts";
 import { resolveTask, type TaskDecision } from "./resolve.ts";
 import { type DeleteDecision, resolveDelete } from "./resolve-delete.ts";
@@ -537,41 +535,14 @@ async function commitTask(
 
   if (written.kind !== "applied") return written;
   if (!wake) return { ...written, kind: "Committed", wake: "not_requested" };
-  let delivery: Committed["wake"];
-  try {
-    await wake();
-    delivery = "delivered";
-  } catch {
-    delivery = "failed";
-  }
-  if ("credential" in authority) {
-    try {
-      const time = authority.now();
-      const { value: access, marker } = store.readCut((reader) =>
-        taskWriteAuthority(
-          reader,
-          authority.credential,
-          profile,
-          time,
-          authSpans.collect,
-        ),
-      );
-      if (access.kind === "denied") {
-        auditReadRefusal(
-          store,
-          { action: "mutate", actor: access.actor, profile, time },
-          access.refusal,
-        );
-        return access.refusal;
-      }
-      if (access.kind !== "allowed") return access;
-      if (marker.generation !== generation)
-        return { kind: "Refused", reason: "stale_generation", seq: null };
-    } catch (cause) {
-      return { kind: "Failed", stage: "write", cause };
-    } finally {
-      authSpans.deliver();
-    }
-  }
-  return { ...written, kind: "Committed", wake: delivery };
+  const publication = await publishTaskCommit(
+    store,
+    profile,
+    generation,
+    "credential" in authority ? authority : undefined,
+    wake,
+  );
+  return publication.kind === "publish"
+    ? { ...written, kind: "Committed", wake: publication.delivery }
+    : publication;
 }

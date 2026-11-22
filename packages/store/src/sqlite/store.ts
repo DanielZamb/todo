@@ -1,5 +1,9 @@
 import { Effect } from "effect";
-import { connect, connectDependencyPreview } from "./connections.ts";
+import {
+  type ManagedAttachments,
+  managedAttachments,
+} from "../attachments/managed-files.ts";
+import { connect, connectStorePreview } from "./connections.ts";
 import { type StorageObserver, storageMeasurements } from "./measurements.ts";
 import { copyStagedSnapshot } from "./snapshot.ts";
 import {
@@ -37,23 +41,30 @@ export interface Store {
 
 type WithWriter = <A>(write: SyncBody<WriteLease, A>) => A;
 const writers = new WeakMap<Store, WithWriter>();
+const attachments = new WeakMap<Store, ManagedAttachments>();
 type PreviewCut = <A>(
   check: (reader: ReadLease) => A,
   allowed: (result: A) => boolean,
 ) => ReadCut<{ readonly access: A; readonly image?: Uint8Array }>;
 const previewImages = new WeakMap<Store, PreviewCut>();
 
-export function readDependencyPreviewImage<A>(
+export function attachmentFilesOf(store: Store): ManagedAttachments {
+  const files = attachments.get(store);
+  if (!files) throw new Error("Managed Attachments need an open live Store");
+  return files;
+}
+
+export function readStorePreviewImage<A>(
   store: Store,
   check: (reader: ReadLease) => A,
   allowed: (result: A) => boolean,
 ) {
   const read = previewImages.get(store);
-  if (!read) throw new Error("Dependency preview needs an open live Store");
+  if (!read) throw new Error("Preview needs an open live Store");
   return read(check, allowed);
 }
 
-export async function withDependencyPreview<A>(
+export async function withStorePreview<A>(
   image: Uint8Array,
   run: (store: Store) => Promise<A>,
 ) {
@@ -80,7 +91,7 @@ function acquire(options: StoreOptions, preview?: Uint8Array) {
   let domainWriteAllowed = false;
   const allowed = () => domainWriteAllowed;
   const connection = preview
-    ? connectDependencyPreview(preview, allowed)
+    ? connectStorePreview(preview, allowed)
     : connect(path, allowed);
   const { engine, writer, reader } = connection;
   try {
@@ -165,7 +176,7 @@ function acquire(options: StoreOptions, preview?: Uint8Array) {
       },
       checkpoint: (mode: CheckpointMode = "PASSIVE") =>
         serialize("checkpoint", () => {
-          if (!wal) throw new Error("Cannot checkpoint a Dependency preview");
+          if (!wal) throw new Error("Cannot checkpoint a Store preview");
           return wal.checkpoint(mode, "checkpoint");
         }),
       copySnapshot: (destination: string) =>
@@ -177,7 +188,11 @@ function acquire(options: StoreOptions, preview?: Uint8Array) {
           );
         }),
     });
-    if (!preview)
+    if (!preview) {
+      attachments.set(
+        store,
+        managedAttachments(path, process.env.TODO_ATTACHMENT_ROOT),
+      );
       previewImages.set(store, (check, allowed) =>
         store.readCut((lease) => {
           const access = check(lease);
@@ -186,6 +201,7 @@ function acquire(options: StoreOptions, preview?: Uint8Array) {
             : { access };
         }),
       );
+    }
 
     writers.set(store, (body) =>
       serialize("write", () => {
@@ -204,6 +220,7 @@ function acquire(options: StoreOptions, preview?: Uint8Array) {
       close() {
         closed = true;
         writers.delete(store);
+        attachments.delete(store);
         previewImages.delete(store);
         connection.close();
       },

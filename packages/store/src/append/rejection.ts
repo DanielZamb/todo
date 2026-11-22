@@ -37,7 +37,7 @@ const attemptedKind = {
   TaskAttemptRejected["attempted_kind"]
 >;
 
-function boundedReceived(input: object) {
+export function boundedReceived(input: object | null) {
   const text = JSON.stringify(input);
   return text.length > 32_768
     ? { truncated: true, characters: text.length }

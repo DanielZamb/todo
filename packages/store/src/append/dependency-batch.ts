@@ -5,9 +5,9 @@ import { auditReadRefusal, authorizationSpans } from "../authority/resolve.ts";
 import { taskWriteAuthority } from "../authority/task-write.ts";
 import type { PublicPosition } from "../sqlite/generation.ts";
 import {
-  readDependencyPreviewImage,
+  readStorePreviewImage,
   type Store,
-  withDependencyPreview,
+  withStorePreview,
 } from "../sqlite/store.ts";
 import type { ReadLease } from "../sqlite/transactions.ts";
 import { type AuthorizedAppendResult, appendAuthorized } from "./append.ts";
@@ -46,7 +46,7 @@ export async function appendDependencyBatch(
   const cut = (() => {
     try {
       return dry_run
-        ? readDependencyPreviewImage(
+        ? readStorePreviewImage(
             store,
             check,
             (access) => access.kind === "allowed",
@@ -113,5 +113,5 @@ export async function appendDependencyBatch(
   if (!dry_run) return execute(store);
   if (!cut.value.image)
     throw new Error("Authorized Dependency preview has no image");
-  return withDependencyPreview(cut.value.image, execute);
+  return withStorePreview(cut.value.image, execute);
 }

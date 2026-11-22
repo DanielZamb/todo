@@ -12,7 +12,46 @@ import {
 import { makeFixture } from "./fixture/router.ts";
 import { expectPublishedDocument } from "./wire-cases.ts";
 
+const attachmentPaths = {
+  "/profiles/{profile}/tasks/{task}/attachments": [
+    "POST",
+    "tasks.attach",
+    "200,400,401,403,404,409,422,500",
+  ],
+  "/profiles/{profile}/tasks/{task}/attachments/detach": [
+    "POST",
+    "tasks.detach",
+    "200,400,401,403,404,409,500",
+  ],
+  "/profiles/{profile}/tasks/{task}/attachments/label": [
+    "POST",
+    "tasks.labelAttachment",
+    "200,400,401,403,404,409,500",
+  ],
+  "/profiles/{profile}/tasks/{task}/attachments/upload": [
+    "POST",
+    "tasks.uploadAttachment",
+    "200,400,401,403,404,409,422,500",
+  ],
+  "/profiles/{profile}/tasks/{task}/attachments/{attachment}/image": [
+    "GET",
+    "tasks.attachmentImage",
+    "200,400,401,403,404,500",
+  ],
+  "/profiles/{profile}/attachments/batch": [
+    "POST",
+    "tasks.attachMany",
+    "200,400,401,403,404,500",
+  ],
+};
+
 const operationInventory = {
+  ...Object.fromEntries(
+    Object.entries(attachmentPaths).map(([path, [method, id, statuses]]) => [
+      `${method} ${path}`,
+      [id, statuses],
+    ]),
+  ),
   "GET /health": ["system.health", "200,400"],
   "POST /auth/sessions": ["signIn.signIn", "200,400,401,429,500"],
   "DELETE /auth/session": ["credentials.signOut", "204,400,401,403,500"],
@@ -118,17 +157,32 @@ const operations = Object.entries(document.paths).flatMap(([path, methods]) =>
 
 it("pins the published OpenAPI bytes and contract ID", () => {
   const generated = `${JSON.stringify(OpenApi.fromApi(TodoApi), null, 2)}\n`;
-  expect(Buffer.byteLength(generated)).toBe(1_547_049);
+  expect(Buffer.byteLength(generated)).toBe(1_601_266);
   expect(createHash("sha256").update(generated).digest("hex")).toBe(
-    "47c9ac662d657dfc201fb610bb8ecc7bdbcafbccbb98d83141a15fbe2d354259",
+    "785cf3be9033dc0676f9edfcf84269a9e4fdebafebc6678ee32132ec049059e6",
   );
   expect(CONTRACT_ID).toBe(
-    "b07d2671685c591a39de1eb5a3a5a6570202e371f0431fdccb2c901c55ddfa17",
+    "73d02d85996fbc6b5d1c8d1694a5a7895b016caa8843918f1bbeac3c2d8c1187",
   );
 });
 
-it("preserves all previous operation and shared schema definitions except the two optional Series leaves", () => {
-  const { paths } = structuredClone(document);
+function beforeAttachments() {
+  const previous = structuredClone(document);
+  for (const path of Object.keys(attachmentPaths))
+    Reflect.deleteProperty(previous.paths, path);
+  return previous;
+}
+
+it("preserves every previous OpenAPI byte after removing the six Attachment paths", () => {
+  const previous = `${JSON.stringify(beforeAttachments(), null, 2)}\n`;
+  expect(Buffer.byteLength(previous)).toBe(1_547_049);
+  expect(createHash("sha256").update(previous).digest("hex")).toBe(
+    "47c9ac662d657dfc201fb610bb8ecc7bdbcafbccbb98d83141a15fbe2d354259",
+  );
+});
+
+it("preserves the definitions published before the two optional Series leaves", () => {
+  const { paths } = beforeAttachments();
   const branches =
     paths["/profiles/{profile}/patches"].get.responses["200"].content[
       "text/event-stream"

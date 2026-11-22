@@ -91,6 +91,11 @@ export { PatchEvent } from "./sync/patch-events.ts";
 export { SeriesDelta, SeriesRule } from "./sync/series.ts";
 export { Cursor, GraphRow, Through, ViewClock } from "./sync/view.ts";
 export {
+  AttachManyReport,
+  AttachManyRow,
+  AttachmentImage,
+} from "./task/attachments.ts";
+export {
   AddedDependency,
   AdditionRefusal,
   BatchEdgeReport,

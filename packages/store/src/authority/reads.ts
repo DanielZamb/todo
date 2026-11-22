@@ -1,4 +1,5 @@
 import {
+  type AttachmentId,
   listTasks,
   type Profile,
   type ProfileId,
@@ -9,7 +10,9 @@ import {
   type TaskListRequest,
   taskHistory,
 } from "@todo/domain";
+import type { ManagedAttachments } from "../attachments/managed-files.ts";
 import { readVisibleTaskRows } from "../projection/tasks.ts";
+import { selectAttachmentImage } from "../queries/attachment-image.ts";
 import { type CatalogKnown, readCatalog } from "../queries/catalog.ts";
 import {
   readProjectSummaries,
@@ -37,6 +40,7 @@ export function profileReads(
   store: Store,
   now: () => number,
   grants: ProfileGrants,
+  files: Pick<ManagedAttachments, "read">,
   observe?: (sample: AuthObservation) => void,
 ) {
   function read<A>(
@@ -175,6 +179,26 @@ export function profileReads(
     },
     taskGraph(access: ProfileAccess, observeRead?: StorageObserver) {
       return read(access, "read", readTaskGraph, observeRead);
+    },
+    attachmentImage(
+      access: ProfileAccess,
+      task: TaskId,
+      attachment: AttachmentId,
+    ) {
+      const result = read(access, "read", (reader, profile) =>
+        selectAttachmentImage(reader, profile, task, attachment),
+      );
+      if (result.kind !== "read") return result;
+      const { value: selection, ...cut } = result;
+      if (selection.kind !== "selected") return { ...cut, value: selection };
+      const image = files.read(selection.attachment, selection.task);
+      return {
+        ...cut,
+        value:
+          image === null
+            ? ({ kind: "missing_image" } as const)
+            : ({ kind: "image", image } as const),
+      };
     },
     authenticateProfile(access: ProfileAccess) {
       return read(access, "authenticate", () => undefined);

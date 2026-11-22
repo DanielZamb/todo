@@ -2,6 +2,8 @@ import {
   type AuthorizedAppendInput,
   appendAuthorized,
 } from "../append/append.ts";
+import { appendAttachmentBatch } from "../append/attachment-batch.ts";
+import { appendAttachment } from "../append/attachments.ts";
 import {
   appendDependencyBatch,
   type DependencyBatch,
@@ -9,7 +11,7 @@ import {
 import type { AppendObserver } from "../append/observations.ts";
 import { rejectTaskValidation } from "../append/reject-validation.ts";
 import { feedReads } from "../feed/reads.ts";
-import type { Store } from "../sqlite/store.ts";
+import { attachmentFilesOf, type Store } from "../sqlite/store.ts";
 import type { AuthorityOptions, ProfileAccess } from "./model.ts";
 import { ownerOperations } from "./owner.ts";
 import { profileDiscovery } from "./profile-discovery.ts";
@@ -22,9 +24,10 @@ export function createAuthority(store: Store, options: AuthorityOptions = {}) {
   const now = options.now ?? Date.now;
   const signIn = signInFor(store, now);
   const grants = profileGrants();
+  const files = attachmentFilesOf(store);
   return {
     ...ownerOperations(store, now, options.observe),
-    ...profileReads(store, now, grants, options.observe),
+    ...profileReads(store, now, grants, files, options.observe),
     listProfiles: profileDiscovery(store, now, options.observe),
     feed: feedReads(store, grants, now, options.observe),
     async signIn(passphrase: string) {
@@ -54,6 +57,19 @@ export function createAuthority(store: Store, options: AuthorityOptions = {}) {
       observe?: AppendObserver,
       wake?: () => void,
     ) => appendDependencyBatch(store, access, input, options, observe, wake),
+    appendAttachment: (
+      target: Parameters<typeof appendAttachment>[2],
+      command: Parameters<typeof appendAttachment>[3],
+      observe?: AppendObserver,
+      wake?: () => void | Promise<void>,
+    ) =>
+      appendAttachment(store, files, target, command, options, observe, wake),
+    appendAttachmentBatch: (
+      access: ProfileAccess,
+      input: Parameters<typeof appendAttachmentBatch>[2],
+      observe?: AppendObserver,
+      wake?: () => void | Promise<void>,
+    ) => appendAttachmentBatch(store, access, input, options, observe, wake),
     rejectTaskValidation: (
       access: Parameters<typeof rejectTaskValidation>[1],
       attempt: Parameters<typeof rejectTaskValidation>[2],

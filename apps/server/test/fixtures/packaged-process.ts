@@ -31,6 +31,7 @@ export function launchServer(
     TODO_DB?: string;
     TODO_PORT?: string;
     TODO_ALLOWED_HOSTS?: string;
+    TODO_ATTACHMENT_ROOT?: string;
   } = {},
   cwd = join(home, "elsewhere"),
 ) {
