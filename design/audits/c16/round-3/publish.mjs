@@ -22,7 +22,7 @@ assert.ok(specs.length > 0, "Usage: publish.mjs <source>...");
 const out = fileURLToPath(new URL("./", import.meta.url));
 const sha = (bytes) => createHash("sha256").update(bytes).digest("hex");
 const kinds = new Set(["round3", "series-dialog", "recurrence-row", "overview-record", "series-mount", "series-focus-return", "start-pick", "focus-ring",
-  "journey-create-ui", "journey-create-public", "journey-save-public", "journey-skip-public", "journey-conflict-refused", "journey-conflict-reviewed", "journey-conflict-public", "journey-editor-conflict-refused", "journey-editor-conflict-reviewed", "journey-editor-conflict-public"]);
+  "journey-create-ui", "journey-create-public", "journey-save-public", "journey-skip-public", "journey-conflict-refused", "journey-conflict-reviewed", "journey-conflict-started", "journey-conflict-public", "journey-editor-conflict-refused", "journey-editor-conflict-reviewed", "journey-editor-conflict-started", "journey-editor-conflict-public"]);
 
 function receipts(packet, appearance, scene) {
   const file = join(packet, `${appearance}-round3-${scene}.jsonl`);

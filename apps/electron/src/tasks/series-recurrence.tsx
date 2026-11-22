@@ -4,6 +4,11 @@ import { Dialog, DialogTrigger } from "@ui-sdk/react/dialog";
 import { type ReactNode, useRef, useState } from "react";
 import type { ShellProfiler } from "../shell/interaction.ts";
 import type { SeriesRecurrence as Recurrence } from "./commands.ts";
+import type {
+  ConflictField,
+  ConflictReference,
+  ConflictRule,
+} from "./conflict-guard.ts";
 import { useTaskReceipt } from "./receipt.ts";
 import { SeriesDialogBody } from "./series-dialog.tsx";
 import type { SeriesStart } from "./series-dialog-state.ts";
@@ -15,11 +20,15 @@ import "./series-recurrence.css";
 // editor's own write, so Version, pending, Conflict and recovery behave as they
 // do for every other edit; `done` closes the dialog once the write settled.
 // A refusal named a newer accepted Version: the dialog keeps its draft, sends nothing
-// and offers Review conflict, which shows the latest accepted rule beside the draft.
+// and offers Review conflict, which shows the latest accepted rule and the fields Save
+// would carry beside the draft. Once reviewed, Start from Version N makes that Version
+// the base of the form (the rule is the dialog's own, so it hands over the earlier one).
 export type SeriesConflict = {
   version: number;
   reviewed: boolean;
   review: () => void;
+  startFrom: (rule?: ConflictRule) => void;
+  fields: readonly ConflictField[];
 };
 
 export type SeriesController = {
@@ -29,6 +38,10 @@ export type SeriesController = {
   busy: boolean;
   alert?: string;
   conflict?: SeriesConflict | undefined;
+  // After Start from Version N: the earlier draft, read only, until the next Save.
+  reference?: ConflictReference | undefined;
+  // The editor's field draft differs from its base.
+  dirty: boolean;
   create: (recurrence: Recurrence, event: Event, done: () => void) => void;
   save: (recurrence: Recurrence, event: Event, done: () => void) => void;
   skip: (event: Event, done: () => void) => void;
@@ -48,6 +61,7 @@ const readOnlySeries = (): SeriesController => ({
   today: localToday(),
   locked: true,
   busy: false,
+  dirty: false,
   create: () => {},
   save: () => {},
   skip: () => {},
@@ -134,6 +148,8 @@ export function SeriesRecurrence({
           busy={controller.busy}
           alert={controller.alert}
           conflict={controller.conflict}
+          reference={controller.reference}
+          dirty={controller.dirty}
           profiler={profiler}
           finalFocus={() => trigger.current ?? returnFocus()}
           onCreate={(recurrence, event) =>

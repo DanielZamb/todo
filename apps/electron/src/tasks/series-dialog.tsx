@@ -39,12 +39,15 @@ import { type ReactNode, useReducer, useState } from "react";
 import { Icon } from "../shell/icons.tsx";
 import type { ShellProfiler } from "../shell/interaction.ts";
 import type { SeriesRecurrence } from "./commands.ts";
-import { conflictNotice } from "./conflict-guard.ts";
+import type { ConflictReference, ConflictRule } from "./conflict-guard.ts";
 import { useTaskReceipt } from "./receipt.ts";
+import { press, SeriesConflictBlock } from "./series-conflict.tsx";
 import {
   initialSeriesDraft,
   isCustomRule,
+  restartSeries,
   type SeriesStart,
+  seriesChanged,
   seriesControls,
   seriesRecurrence,
   seriesReducer,
@@ -78,20 +81,16 @@ export type SeriesDialogProps = {
   busy: boolean;
   alert?: string;
   conflict?: SeriesConflict | undefined;
+  // After Start from Version N: the earlier draft, kept read only until the next Save.
+  reference?: ConflictReference | undefined;
+  // The editor's field draft differs from its base.
+  dirty?: boolean;
   profiler?: ShellProfiler;
   onCreate: (recurrence: SeriesRecurrence, event: Event) => void;
   onSave: (recurrence: SeriesRecurrence, event: Event) => void;
   onSkip: (event: Event) => void;
   finalFocus: () => HTMLElement | null;
 };
-
-// Press-safe: an aria-disabled button stays focusable and refuses the press.
-function press(allowed: boolean, act: (event: Event) => void) {
-  return (event: { preventDefault(): void; nativeEvent: Event }) => {
-    event.preventDefault();
-    if (allowed) act(event.nativeEvent);
-  };
-}
 
 function PresetCards({
   draft,
@@ -325,11 +324,6 @@ export function SeriesFooter({
 }) {
   return (
     <footer className="series-footer">
-      {conflict && !conflict.reviewed && (
-        <Button type="button" onClick={press(true, () => conflict.review())}>
-          Review conflict
-        </Button>
-      )}
       {controls.skip !== "hidden" && (
         <Button
           type="button"
@@ -368,6 +362,8 @@ export function SeriesDialogBody({
   busy,
   alert,
   conflict,
+  reference,
+  dirty = false,
   profiler,
   onCreate,
   onSave,
@@ -389,12 +385,19 @@ export function SeriesDialogBody({
   };
   const custom = isCustomRule(stored);
   const recurrence = seriesRecurrence(draft, stored);
+  const initial = initialSeriesDraft(stored, start);
   const controls = seriesControls({
     stored: stored !== undefined,
     custom,
     valid: recurrence !== null,
     locked,
     conflict: conflict !== undefined,
+    // Started from Version N and nothing differs from it yet: Save waits for a change.
+    pristine:
+      stored !== undefined &&
+      reference !== undefined &&
+      !seriesChanged(draft, initial) &&
+      !dirty,
   });
   const rhythm = rhythmOf(
     recurrence as unknown as Parameters<typeof rhythmOf>[0],
@@ -402,6 +405,14 @@ export function SeriesDialogBody({
     today,
   );
   const rule = custom ? (stored?.recurrence.rrule ?? "") : ruleText(draft.rule);
+  // The draft's rule against the latest accepted one, for the review and for the reference.
+  const ruleRow: ConflictRule | undefined = stored && {
+    yours: { name: presetNames[draft.rule.preset], rrule: rule },
+    latest: {
+      name: presetNames[ruleDraft(stored.recurrence.rrule).preset],
+      rrule: stored.recurrence.rrule,
+    },
+  };
   return (
     <>
       <DialogBackdrop className="series-backdrop" />
@@ -423,6 +434,16 @@ export function SeriesDialogBody({
             <Icon name="close" />
           </DialogClose>
         </header>
+        <SeriesConflictBlock
+          conflict={conflict}
+          reference={reference}
+          rule={ruleRow}
+          profiler={profiler}
+          onStart={() =>
+            conflict &&
+            restartSeries({ conflict, rule: ruleRow, initial, dispatch })
+          }
+        />
         <div className="series-controls" ref={surface}>
           <PresetCards
             draft={draft}
@@ -451,12 +472,12 @@ export function SeriesDialogBody({
               <Button
                 type="button"
                 aria-disabled="true"
-                title="Dependencies arrive with round 4"
+                title="Not available yet"
                 onClick={(event) => event.preventDefault()}
               >
                 Add…
               </Button>
-              <small>Dependencies arrive with round 4.</small>
+              <small>Not available yet</small>
             </div>
           )}
         </div>
@@ -476,33 +497,10 @@ export function SeriesDialogBody({
             {controls.note && <p className="quiet">{controls.note}</p>}
           </div>
           {busy && <p role="status">Pending…</p>}
-          {conflict && (
-            <p
-              className="series-alert"
-              role="alert"
-              id="series-conflict-reason"
-            >
-              {alert} {conflictNotice(conflict)}
-            </p>
-          )}
           {!conflict && alert && (
             <p className="series-alert" role="alert">
               {alert}
             </p>
-          )}
-          {conflict?.reviewed && stored && (
-            <dl className="series-conflict" aria-label="Conflict comparison">
-              <dt>Your rule</dt>
-              <dd className="series-conflict-rule">
-                {presetNames[draft.rule.preset]}
-                <code>{ruleText(draft.rule)}</code>
-              </dd>
-              <dt>Latest accepted · Version {conflict.version}</dt>
-              <dd className="series-conflict-rule">
-                {presetNames[ruleDraft(stored.recurrence.rrule).preset]}
-                <code>{stored.recurrence.rrule}</code>
-              </dd>
-            </dl>
           )}
         </div>
         <SeriesFooter

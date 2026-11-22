@@ -71,3 +71,26 @@ it("points Save at the text that says why a conflict blocks it, and keeps it foc
   expect(save).toContain('aria-disabled="true"');
   expect(save).not.toMatch(/\sdisabled=/);
 });
+
+it("draws a Save blocked by a conflict as the dirty primary, dimmed, and still focusable", () => {
+  const draw = (blocked: boolean) =>
+    renderToStaticMarkup(
+      <EditorFooter
+        state={{ kind: "dirty", text: "Unsaved changes · ⌘S" }}
+        form="f"
+        canSave={false}
+        unavailable={false}
+        blocked={blocked}
+        reason="task-conflict-reason"
+        label="Save changes"
+        onSave={() => {}}
+      />,
+    );
+  const save = draw(true).match(/<button[^>]*>/)?.[0] ?? "";
+  expect(save).toContain('data-variant="solid"');
+  expect(save).toContain('data-blocked=""');
+  expect(save).toContain('aria-disabled="true"');
+  expect(save).not.toMatch(/\sdisabled=/);
+  // Not blocked: no dimming attribute, whatever else is unavailable.
+  expect(draw(false)).not.toContain("data-blocked");
+});

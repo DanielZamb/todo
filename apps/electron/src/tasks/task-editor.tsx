@@ -30,10 +30,15 @@ import {
   type Transition,
   transitionTask,
 } from "./commands.ts";
-import { saveGate, savePlan } from "./conflict-guard.ts";
+import {
+  type ConflictRule,
+  conflictFields,
+  saveGate,
+  savePlan,
+} from "./conflict-guard.ts";
 import { seriesController } from "./series-controller.ts";
 import { seriesAlert } from "./series-dialog-state.ts";
-import { TaskConflict } from "./task-conflict.tsx";
+import { TaskConflict, TaskReference } from "./task-conflict.tsx";
 import { TaskDetails } from "./task-details.tsx";
 import { CompactNav, CompactOverview } from "./task-editor-compact.tsx";
 import { writableFields } from "./task-editor-fields.ts";
@@ -57,6 +62,7 @@ import {
   focusWithin,
   footerState,
   initialEditorState,
+  restartAction,
   taskActionsState,
 } from "./task-editor-state.ts";
 import { copyFeedbackPlacement } from "./task-row-actions.tsx";
@@ -231,9 +237,33 @@ export function TaskEditor({
   const saveLabel =
     conflict && attemptedTransition ? "Resubmit transition" : "Save changes";
   const seen = conflict ? reviewed === conflict.version : false;
+  const reference = conflict ? undefined : state.reference;
+  // What Save would carry that the latest accepted Task holds differently: the review's rows.
+  const fields = conflict
+    ? conflictFields(draft?.base ?? task, values, conflict)
+    : [];
   useEffect(() => {
-    if (seen) conflictHeading.current?.focus();
-  }, [seen]);
+    if (seen || reference) conflictHeading.current?.focus();
+  }, [seen, reference]);
+
+  // Start from Version N: the latest accepted Task becomes the form's base and values, the
+  // earlier draft stays on screen read only, and nothing is sent. Save is then an ordinary
+  // Save against that Version, so a second conflict repeats the whole flow.
+  function startFrom(rule?: ConflictRule) {
+    if (!conflict) return;
+    write.reset();
+    setSeriesWriting(false);
+    setReviewed(undefined);
+    setAttemptedTransition(undefined);
+    dispatch(
+      restartAction({
+        latest: conflict,
+        earlier: draft?.base ?? task,
+        values,
+        rule,
+      }),
+    );
+  }
 
   function commit(interaction: ReturnType<typeof taskInteraction>) {
     if (interaction)
@@ -314,6 +344,26 @@ export function TaskEditor({
       ? "No Project"
       : (catalog.projects.find(({ id }) => id === task.project_id)?.name ??
         task.project_id);
+
+  // Where the conflict is said: under the Task details in Wide, and first in Compact, where
+  // the details are a drill-down and a panel at the end would sit below the fold.
+  const conflictPanel = conflict ? (
+    <TaskConflict
+      latest={conflict}
+      fields={fields}
+      seen={seen}
+      headingRef={conflictHeading}
+      onReview={() => setReviewed(conflict.version)}
+      onStart={() => startFrom()}
+      profiler={profiler}
+    />
+  ) : reference ? (
+    <TaskReference
+      reference={reference}
+      headingRef={conflictHeading}
+      profiler={profiler}
+    />
+  ) : null;
 
   return (
     <section
@@ -403,6 +453,7 @@ export function TaskEditor({
               project={projectName}
               status={task.status}
             />
+            {compact && conflictPanel}
             {view.kind === "overview" && (
               <CompactOverview
                 task={task}
@@ -439,8 +490,12 @@ export function TaskEditor({
                     version: conflict.version,
                     reviewed: seen,
                     review: () => setReviewed(conflict.version),
+                    startFrom,
+                    fields,
                   }
                 : undefined,
+              reference,
+              dirty,
               today: new Date().toLocaleDateString("en-CA"),
               locked,
               busy,
@@ -468,16 +523,7 @@ export function TaskEditor({
               {draft?.base.version}.
             </p>
           )}
-          {conflict && (
-            <TaskConflict
-              latest={conflict}
-              reason={refusal?.reason}
-              seen={seen}
-              headingRef={conflictHeading}
-              onReview={() => setReviewed(conflict.version)}
-              profiler={profiler}
-            />
-          )}
+          {!compact && conflictPanel}
           <WriteAlerts state={write.state} />
         </form>
         {connection}
@@ -496,6 +542,7 @@ export function TaskEditor({
         form={formId}
         canSave={gate.canSave}
         unavailable={!canWrite || busy || unknown}
+        blocked={gate.blockedByConflict}
         reason={gate.blockedByConflict ? "task-conflict-reason" : undefined}
         label={saveLabel}
         onSave={(event) => {

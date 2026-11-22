@@ -7,6 +7,7 @@ import {
   type TaskCall,
   type TaskDraft,
 } from "./commands.ts";
+import type { ConflictReference } from "./conflict-guard.ts";
 import { seriesStartFor } from "./series-dialog-state.ts";
 import type { SeriesConflict, SeriesController } from "./series-recurrence.tsx";
 import { seriesInteraction } from "./task-editor-interactions.ts";
@@ -29,6 +30,8 @@ export function seriesController({
   draft,
   values,
   conflict,
+  reference,
+  dirty,
   today,
   locked,
   busy,
@@ -43,6 +46,9 @@ export function seriesController({
   // The latest accepted Version when a refusal named one. While it stands no write of
   // this Series is sent (conflict-guard.ts).
   conflict: SeriesConflict | undefined;
+  // After Start from Version N: the earlier draft, kept read only (conflict-guard.ts).
+  reference?: ConflictReference | undefined;
+  dirty: boolean;
   today: string;
   locked: boolean;
   busy: boolean;
@@ -54,8 +60,13 @@ export function seriesController({
 }): SeriesController {
   const base = draft?.base ?? task;
   const version = draft?.base.version ?? task.version;
+  // Skip carries no draft: it goes against the newest Version known, which after Start from
+  // Version N is the base the form was restarted on.
+  const latest = base.version > task.version ? base : task;
   return {
     conflict,
+    reference,
+    dirty,
     start: seriesStartFor(task, today),
     today,
     locked,
@@ -88,7 +99,7 @@ export function seriesController({
     skip: (event, done) => {
       if (conflict) return;
       submit(
-        skipOccurrence(task, task.version),
+        skipOccurrence(latest, latest.version),
         task.id,
         seriesInteraction.skip,
         event,

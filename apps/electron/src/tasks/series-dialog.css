@@ -32,8 +32,27 @@
   outline: none;
 }
 
-.series-dialog > :is(header, footer) {
+.series-dialog > :is(header, footer, .series-conflict-block) {
   grid-column: 1 / -1;
+}
+
+/* Four rows: the title, the conflict (when there is one), the two columns, the footer. The columns' row is the
+   one that gives way when the dialog reaches its maximum height, so the footer stays on the screen; a content
+   row that is `auto` pushes it out instead. */
+.series-dialog > header {
+  grid-row: 1;
+}
+
+.series-dialog > .series-conflict-block {
+  grid-row: 2;
+}
+
+.series-dialog > :is(.series-controls, .series-side) {
+  grid-row: 3;
+}
+
+.series-dialog > footer {
+  grid-row: 4;
 }
 
 .series-dialog [data-slot="dialog-title"] {
@@ -605,32 +624,39 @@
   background: var(--tint-warning);
 }
 
-/* The Review conflict comparison: the draft's rule above the latest accepted one, read only. */
-.series-conflict {
+/* The conflict, first in the dialog: what happened, its one action, and once reviewed the comparison, read
+   only. The block takes the dialog's own width above both columns. */
+.series-conflict-block {
   display: grid;
-  gap: var(--bound);
+  gap: var(--near);
+  margin-block-end: var(--apart);
+}
+
+.series-conflict-block h3 {
   margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.375;
+}
+
+.series-conflict-block h3:focus,
+.series-conflict-block h3:focus-visible {
+  outline: none;
+}
+
+.series-conflict-block > p {
+  margin: 0;
+}
+
+.series-conflict-actions {
+  display: flex;
+  gap: var(--near);
+}
+
+.series-conflict-block .conflict-rows {
   padding: var(--near) var(--group);
   border-radius: var(--radius);
   background: var(--surface-well);
-}
-
-.series-conflict dt {
-  color: var(--muted-foreground);
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.series-conflict-rule {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--near);
-  margin: 0 0 var(--near);
-}
-
-.series-conflict code {
-  font-size: 12px;
 }
 
 .series-footer {
@@ -642,7 +668,8 @@
   box-shadow: 0 -1px 0 var(--border);
 }
 
-.series-footer [data-slot="button"] {
+.series-footer [data-slot="button"],
+.series-conflict-actions [data-slot="button"] {
   block-size: 32px;
   padding-inline: 12px;
   border: 0;
@@ -654,13 +681,16 @@
   color: var(--foreground);
 }
 
-.series-footer [data-slot="button"][data-variant="solid"] {
+.series-footer [data-slot="button"][data-variant="solid"],
+.series-conflict-actions [data-slot="button"][data-variant="solid"] {
   background: var(--primary);
   box-shadow: none;
   color: var(--primary-foreground);
 }
 
-.series-footer [data-slot="button"]:is(:disabled, [aria-disabled="true"]) {
+.series-footer [data-slot="button"]:is(:disabled, [aria-disabled="true"]),
+.series-conflict-actions
+  [data-slot="button"]:is(:disabled, [aria-disabled="true"]) {
   opacity: 0.6;
   cursor: default;
 }
@@ -670,7 +700,7 @@
 :root[data-appearance="dark"] .series-start,
 :root[data-appearance="dark"] .series-depends [data-slot="button"],
 :root[data-appearance="dark"]
-  .series-footer
+  :is(.series-footer, .series-conflict-actions)
   [data-slot="button"]:not([data-variant="solid"]) {
   background: transparent;
 }
@@ -691,6 +721,7 @@
 .series-start:focus-visible,
 .series-depends [data-slot="button"]:focus-visible,
 .series-footer [data-slot="button"]:focus-visible,
+.series-conflict-actions [data-slot="button"]:focus-visible,
 .series-dialog [data-slot="dialog-close"]:focus-visible,
 .series-start-calendar
   :is(
@@ -707,6 +738,7 @@
 .series-start:focus-visible,
 .series-depends [data-slot="button"]:focus-visible,
 .series-footer [data-slot="button"]:focus-visible,
+.series-conflict-actions [data-slot="button"]:focus-visible,
 .series-dialog [data-slot="dialog-close"]:focus-visible,
 .series-start-calendar
   :is(
@@ -732,6 +764,19 @@
   .series-controls,
   .series-side {
     overflow: visible;
+  }
+
+  /* One column, five rows: the title, the conflict, the controls, the rhythm, the footer. */
+  .series-dialog > .series-controls {
+    grid-row: 3;
+  }
+
+  .series-dialog > .series-side {
+    grid-row: 4;
+  }
+
+  .series-dialog > footer {
+    grid-row: 5;
   }
 
   .series-controls {

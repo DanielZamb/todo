@@ -613,8 +613,9 @@ was not exactly 1280px wide). The text widths agree exactly (the description is
   fix round 1): Series dialog and editor keep the draft, Save and Skip are
   aria-disabled with the reason, Review conflict loads the latest read only.
   Candidate 16's dialog closes on a conflict (`renderer.tsx:1331`).
-- **Depends on** is disabled with a reason and a visible hint until round 4
-  (`initialDependencies` unused); the originals' row is drawn as is.
+- **Depends on** is disabled, “Not available yet” in the hint and the tooltip
+  (`initialDependencies` unused; the gap is listed in M5-7); the originals' row
+  is drawn as is.
 - **Starts edits the date only**; the time and zone are kept.
 - **A 7px left-column gutter** that the originals have and c16's CSS does not
   explain; reproduced by measurement.
@@ -660,8 +661,8 @@ is skipped silently: **Repeat preset** (c15: a native select; no select primitiv
 month** and **Day of week** (native selects), **Start date** (gridcells here and
 buttons in c15, so one step list per side; the rewrite keeps the time), **Weekday
 toggles** (checkboxes in c15, `aria-pressed` buttons here), **Depends on → Add…**
-(disabled until round 4). Create Series, Save Series and Skip Occurrence are
-reachable by click on both.
+(disabled, “Not available yet”). Create Series, Save Series and Skip Occurrence
+are reachable by click on both.
 
 ### Review fix round 1 (of 3)
 
@@ -737,6 +738,74 @@ column reads W R W R F R W R W as in `monthly-date.png` (red on the first recipe
 green on the original and on the final frame; the ring colour is identical, 168, 158,
 169). The audit also found, in interval N1, a defect in my own first version (the
 ring's custom properties were defined on the dialog, not on the Starts popover).
+
+### Review fix round 2 (of 3)
+
+The UI reviewer returned five findings on the conflict states; the L3 ruled on them
+at 03:11 (decisions.md) and added a standing rule: product copy never names an
+internal milestone, round, unit or Task id. The reviewer re-scores only the conflict
+frames and one Create frame.
+
+- **G1, a refused Save looks unavailable.** The editor's footer Save changes was the
+  full green primary while `aria-disabled`. When a conflict blocks a dirty draft it
+  now carries `data-blocked` and is drawn as the dimmed primary Save Series uses
+  (opacity 0.6, the solid fill kept), in the refused and the reviewed states. It
+  stays focusable and keeps its `aria-describedby` reason. After Start from Version N,
+  with nothing to save, it is the resting secondary again.
+- **G2(b), the review shows every field Save would carry.** `conflictFields(base,
+  values, latest)` lists a row for each field the draft changes against its own base
+  that the latest accepted Task holds differently (Title: “Reviewed metrics” against
+  “Review the release metrics”). A field only the other writer changed has no row
+  (that was not the draft's), and one both sides set alike has none. The description
+  stays behind its reveal switch. Plain text in the Series review and in the editor's
+  Current Task panel, as the rule rows are. The word-level highlight (G2a) is the
+  Conflict resolution view's, P1 `6886134b`.
+- **G3, Start from Version N.** After the review the note's one action is Start from
+  Version N. It loads the latest accepted rule and fields into the form as the new
+  base (the editor's draft becomes `{base: latest, values: latest}`, the dialog's
+  rule draft restarts from the latest rule), keeps the earlier rule and fields on
+  screen read only as the reference (“Started from Version N”), and sends nothing.
+  Nothing of the stale draft is carried into the form. Save is then an ordinary Save
+  against Version N under the normal dirty rule: the editor's Save waits for a change
+  and the dialog's Save Series waits for one only after a Start (before a conflict it
+  is as c16 draws it, so the originals' pixels are unaffected). Save sends
+  `from_version` N with the re-applied value; a second conflict on that Save repeats
+  the flow and replaces the reference; Skip Occurrence follows the same rule and goes
+  against Version N, also when the snapshot still shows an older Version.
+- **G4, the note's copy and Compact.** Refused: “Version N was accepted since you
+  opened this Task. Your changes are kept and not sent. Review the conflict first.”
+  Reviewed: the last sentence becomes “Start from Version N to apply your changes
+  again.” N is read from the data (tested with 9 and 41). The server's reason sentence
+  that preceded the note (“The Task Version is stale...”) is dropped: it said the same
+  thing twice. The conflict is the dialog's second row, under the title and ahead of
+  both columns, with its action beside it; on a refusal it scrolls into view and takes
+  focus, because Save Series is at the bottom of a Compact dialog and the note was at
+  the top. **Two layout fixes found on the way:** the dialog's rows were `auto auto
+  minmax(0, 1fr) auto` with the columns in the second `auto` row, so at the dialog's
+  maximum height the footer's row shrank to nothing and Skip and Save were clipped out
+  of the Wide reviewed frame (the columns now sit in the `minmax(0, 1fr)` row, scroll
+  there, and the footer stays on the screen); and in Compact the editor's Current Task
+  panel, at the end of the form, was entirely below the fold in the refused frame (it
+  is now first in the form; in Wide it stays under the details).
+- **G5, the Depends on hint.** “Not available yet”, in the visible hint and the
+  tooltip. A search of the renderer for “round”, “milestone”, `M5-`, `M7-` and
+  `P1 <id>` in product code found `series-dialog.tsx` 454 and 459 as the only copy.
+  The gap is in M5-7's Gaps list.
+
+Tests: 211 pass in the electron package (29 files). New or rewritten: `conflict-flow`
+(8: Start sends nothing, loads the latest and carries nothing of the stale draft,
+keeps the reference read only, Save waits for a change, Save sends `from_version` N
+from the editor and the dialog, a second conflict repeats, a saved write clears the
+reference, Skip follows), `conflict-guard` (9), the Current Task panel (3), the
+dialog (17), the dialog state, the footer, and `conflict-layout` (4, the stylesheet
+rules: the dim, the four rows, the Compact rows, the block's buttons). **24
+one-line mutants, 24 killed** (G1 2, G2 5, G3 11, G4 4, G5 2); baseline 211 passing,
+files restored. Not unit-testable, so proved natively only: the component glue that
+resets the write state and sends nothing on Start (no DOM library is installed, so a
+click cannot be simulated; the journeys assert the History length is unchanged), the
+scroll and focus on a refusal, and the dim on the real button. The stock probe
+`task-stock-probe.ts` still expects “Resubmit changes”; it was already not runnable
+at the base (known gap 6) and is unchanged.
 
 ### Not done in this round
 

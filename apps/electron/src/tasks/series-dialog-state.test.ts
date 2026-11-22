@@ -5,6 +5,7 @@ import {
   isCustomRule,
   type SeriesDraft,
   seriesAlert,
+  seriesChanged,
   seriesControls,
   seriesRecurrence,
   seriesReducer,
@@ -251,4 +252,27 @@ it("with a newer accepted Version standing: Save and Skip are off, the draft sta
       conflict: true,
     }).save,
   ).toBe(false);
+});
+
+it("Start from Version N: the dialog's draft becomes the latest accepted rule again, with no value of the stale one", () => {
+  const stale = seriesReducer(initialSeriesDraft(weekly, start), {
+    type: "preset",
+    preset: "daily",
+  });
+  const latest = initialSeriesDraft(weekly, start);
+  expect(stale.rule.preset).toBe("daily");
+  expect(seriesReducer(stale, { type: "restart", draft: latest })).toEqual(
+    latest,
+  );
+  expect(seriesChanged(stale, latest)).toBe(true);
+  expect(seriesChanged(latest, initialSeriesDraft(weekly, start))).toBe(false);
+});
+
+it("waits for a change after Start from Version N, and never waits before a conflict", () => {
+  const open = { stored: true, custom: false, valid: true, locked: false };
+  expect(seriesControls({ ...open, pristine: true }).save).toBe(false);
+  expect(seriesControls({ ...open, pristine: false }).save).toBe(true);
+  expect(seriesControls(open).save).toBe(true);
+  // Skip does not wait: it carries no draft.
+  expect(seriesControls({ ...open, pristine: true }).skip).toBe("enabled");
 });

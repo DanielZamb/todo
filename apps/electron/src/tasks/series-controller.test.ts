@@ -64,6 +64,7 @@ function harness(
     draft: undefined,
     values,
     conflict: undefined,
+    dirty: false,
     today: "2026-11-22",
     locked: false,
     busy: false,
@@ -135,6 +136,8 @@ const standing = (version: number) => ({
   version,
   reviewed: false,
   review: () => {},
+  startFrom: () => {},
+  fields: [],
 });
 
 it("saves a Series at the draft's base Version with the draft's changes", () => {

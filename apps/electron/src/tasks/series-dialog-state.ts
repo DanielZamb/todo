@@ -9,6 +9,8 @@ import {
 } from "@todo/client-core";
 import type { SeriesRule, Task } from "@todo/contract";
 import type { SeriesRecurrence } from "./commands.ts";
+import type { ConflictRule } from "./conflict-guard.ts";
+import type { SeriesConflict } from "./series-recurrence.tsx";
 import type { WriteState } from "./task-write.ts";
 
 // The Series dialog's draft: the rule behind the pattern cards and the start.
@@ -49,7 +51,9 @@ export type SeriesAction =
   | { type: "dayOfMonth"; day: number }
   | { type: "position"; position: Position }
   | { type: "weekday"; weekday: Weekday }
-  | { type: "start"; start: SeriesStart | null };
+  | { type: "start"; start: SeriesStart | null }
+  // Start from Version N: the dialog's draft becomes the latest accepted rule again.
+  | { type: "restart"; draft: SeriesDraft };
 
 export function seriesReducer(
   draft: SeriesDraft,
@@ -77,8 +81,32 @@ export function seriesReducer(
       return { ...draft, rule: { ...rule, weekday: action.weekday } };
     case "start":
       return { ...draft, start: action.start };
+    case "restart":
+      return action.draft;
   }
 }
+
+// Start from Version N in the dialog: the editor makes that Version the base of its fields
+// (and keeps the earlier ones as the reference), and the dialog's draft becomes the latest
+// accepted rule again. It sends nothing: no create, save or skip goes through here.
+export function restartSeries({
+  conflict,
+  rule,
+  initial,
+  dispatch,
+}: {
+  conflict: Pick<SeriesConflict, "startFrom">;
+  rule: ConflictRule | undefined;
+  initial: SeriesDraft;
+  dispatch: (action: SeriesAction) => void;
+}) {
+  conflict.startFrom(rule);
+  dispatch({ type: "restart", draft: initial });
+}
+
+// Whether the draft differs from the rule it started from.
+export const seriesChanged = (draft: SeriesDraft, from: SeriesDraft) =>
+  JSON.stringify(draft) !== JSON.stringify(from);
 
 export function seriesValid({ rule, start }: SeriesDraft) {
   return (
@@ -124,6 +152,7 @@ export function seriesControls({
   valid,
   locked,
   conflict = false,
+  pristine = false,
 }: {
   stored: boolean;
   custom: boolean;
@@ -131,13 +160,17 @@ export function seriesControls({
   locked: boolean;
   // A newer accepted Version stands: the draft is kept and nothing is sent.
   conflict?: boolean;
+  // Started from Version N and nothing differs from it yet: Save has nothing to send, so it
+  // waits for a change instead of writing a no-op. (Before a conflict Save Series has no such
+  // wait, as in candidate 16.)
+  pristine?: boolean;
 }): SeriesControls {
   return {
     patterns: !locked && !custom,
     details: !locked,
     start: !locked && !custom,
     skip: stored ? (locked || conflict ? "disabled" : "enabled") : "hidden",
-    save: !locked && !custom && valid && !conflict,
+    save: !locked && !custom && valid && !conflict && !pristine,
     saveLabel: stored ? "Save Series" : "Create Series",
     ruleLabel: custom ? "RFC 5545 · Read only" : "RFC 5545",
     note: custom

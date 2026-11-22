@@ -20,6 +20,7 @@ export function EditorFooter({
   form,
   canSave,
   unavailable,
+  blocked = false,
   reason,
   label,
   onSave,
@@ -28,6 +29,9 @@ export function EditorFooter({
   form: string;
   canSave: boolean;
   unavailable: boolean;
+  // A conflict stands: the draft is kept and not sent. The button keeps its place as the dirty
+  // primary but is drawn dimmed, as Save Series is, and stays focusable.
+  blocked?: boolean;
   // The id of the text that says why Save is not available (a standing conflict).
   reason?: string | undefined;
   label: string;
@@ -45,6 +49,7 @@ export function EditorFooter({
         aria-disabled={canSave ? undefined : true}
         aria-describedby={reason}
         data-disabled={unavailable ? "" : undefined}
+        data-blocked={blocked ? "" : undefined}
         onClick={(event) => activateSave(canSave, event, onSave)}
       >
         <Icon name="check" />

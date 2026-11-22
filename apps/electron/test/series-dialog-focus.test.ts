@@ -43,6 +43,7 @@ const outlined = [
   ".series-start:focus-visible",
   '.series-depends [data-slot="button"]:focus-visible',
   '.series-footer [data-slot="button"]:focus-visible',
+  '.series-conflict-actions [data-slot="button"]:focus-visible',
   '.series-dialog [data-slot="dialog-close"]:focus-visible',
   '.series-start-calendar :is([data-slot="calendar-previous"], [data-slot="calendar-next"]):focus-visible',
   ".series-day-of-month input:focus-visible",
