@@ -1,0 +1,236 @@
+import { expect, it } from "@effect/vitest";
+import {
+  dailySeqPaths,
+  snapshotFaultPaths,
+} from "../ledger/witness-specs-snapshots.ts";
+import {
+  m63CliPlan,
+  m63Plan,
+  matchesM63Step,
+} from "../src/oracle-m63-steps.ts";
+import { oracleRules } from "../src/oracle-rules.ts";
+import {
+  isCaptureEquality,
+  registeredCapture,
+  registeredNormalization,
+} from "../src/oracle-volatility.ts";
+import { loadScenario, type ScenarioStep } from "../src/scenario.ts";
+
+const scenario = await loadScenario(
+  new URL("../scenarios/cli-rm-force-snapshots.json", import.meta.url),
+);
+
+const find = (name: string) => {
+  const found = scenario.steps.find(({ id }) => id === name);
+  if (!found) throw new Error(name);
+  return found;
+};
+const value = (name: string, path: string) => {
+  const found = find(name).expect.find(
+    (entry) => entry.path === path && "value" in entry,
+  );
+  return found && "value" in found ? found.value : undefined;
+};
+const sum = (count: (s: ScenarioStep) => number) =>
+  scenario.steps.reduce((n, each) => n + count(each), 0);
+
+it("plans the 21 steps exactly, and every rule it uses is registered", () => {
+  expect(scenario.id).toBe("cli-rm-force-snapshots");
+  expect(scenario.steps.map(({ id }) => id)).toEqual([
+    "snap-create-task",
+    "snap-create-existing",
+    "snap-delete",
+    "snap-history-before",
+    "snap-preview-owner",
+    "snap-preview-writer",
+    "snap-preview-unscoped",
+    "snap-history-previews",
+    "snap-files-existing",
+    "snap-create-newer",
+    "snap-files-newer",
+    "snap-corrupt-older",
+    "snap-force-fault",
+    "snap-files-fault",
+    "snap-history-fault",
+    "snap-restore-older",
+    "snap-force-apply",
+    "snap-files-purged",
+    "snap-history-purged",
+    "snap-force-again",
+    "snap-show-purged",
+  ]);
+  for (const each of scenario.steps) {
+    expect(
+      each.surface === "cli"
+        ? m63CliPlan(each.id) !== undefined
+        : m63Plan(each.id) !== undefined,
+    ).toBe(true);
+    expect(matchesM63Step(each)).toBe(true);
+    for (const path of each.capture ?? [])
+      expect(registeredCapture(scenario.id, each, path)).toBeDefined();
+    for (const { path, from } of each.equalsCapture ?? [])
+      expect(isCaptureEquality(scenario.id, each, path, from)).toBe(true);
+  }
+  for (const { step: name, path } of scenario.normalize)
+    expect(
+      registeredNormalization(find(name), path, scenario.id),
+    ).toBeDefined();
+  expect(oracleRules(scenario).witnesses).toHaveLength(24);
+});
+
+it("states what each rule covers", () => {
+  expect({
+    captures: sum((s) => (s.capture ?? []).length),
+    ties: sum((s) => (s.equalsCapture ?? []).length),
+    normalizations: scenario.normalize.length,
+    expectations: sum((s) => s.expect.length),
+  }).toEqual({ captures: 10, ties: 3, normalizations: 30, expectations: 551 });
+  // What each normalization is, by the kind of value it reads.
+  const kinds: Record<string, number> = {};
+  for (const { step: name, path } of scenario.normalize) {
+    const type = registeredNormalization(
+      find(name),
+      path,
+      scenario.id,
+    )?.valueType;
+    kinds[type ?? "none"] = (kinds[type ?? "none"] ?? 0) + 1;
+  }
+  expect(kinds).toEqual({
+    "positive integer schema version": 14,
+    "positive integer byte count": 2,
+    "SHA-256 digest, 64 lowercase hexadecimal digits": 2,
+    "absolute path of a Snapshot copy, <id>.sqlite": 2,
+    "RFC 3339 UTC instant": 8,
+    UUID: 1,
+    "32 lowercase hexadecimal digits": 1,
+  });
+  const texts = scenario.steps.flatMap((each) =>
+    each.expect.flatMap((entry) =>
+      "bytes" in entry ? [`${each.id}${entry.path}`] : [],
+    ),
+  );
+  expect(texts).toEqual([
+    "snap-force-again/output/value/message",
+    "snap-force-again/output/value/details/recovery",
+    "snap-show-purged/body/message",
+    "snap-show-purged/body/details/recovery",
+  ]);
+});
+
+it("shows what each listing of the Snapshot folder holds, on both builds, step by step", () => {
+  const listing = (name: string, count: number) =>
+    Array.from({ length: count }, (_, at) => [
+      value(name, `/snapshots/${at}/reason`),
+      value(name, `/snapshots/${at}/rows`),
+      value(name, `/snapshots/${at}/checksumMatches`),
+      value(name, `/snapshots/${at}/seq`),
+    ]);
+  // The existing copy holds the Task, the daily one (taken before the Task) does not.
+  expect(value("snap-files-existing", "/files")).toBe(4);
+  expect(listing("snap-files-existing", 2)).toEqual([
+    ["m63-existing", 1, true, 7],
+    ["daily", 0, true, undefined],
+  ]);
+  expect(value("snap-files-newer", "/files")).toBe(6);
+  expect(listing("snap-files-newer", 3)).toEqual([
+    ["m63-newer", 1, true, 8],
+    ["m63-existing", 1, true, 7],
+    ["daily", 0, true, undefined],
+  ]);
+  // The fault: the newest copy was redacted first, the older one (its manifest
+  // damaged) still holds the Task; the failed pre-purge copy is gone.
+  expect(value("snap-files-fault", "/files")).toBe(6);
+  expect(listing("snap-files-fault", 3)).toEqual([
+    ["m63-newer", 0, true, 8],
+    ["m63-existing", 1, false, 7],
+    ["daily", 0, true, undefined],
+  ]);
+  // After the apply: no copy holds the Task, every manifest is true again, and a
+  // pre-purge copy stands at the Delete's position.
+  expect(value("snap-files-purged", "/files")).toBe(8);
+  expect(listing("snap-files-purged", 4)).toEqual([
+    ["pre-purge", 0, true, 8],
+    ["m63-newer", 0, true, 8],
+    ["m63-existing", 0, true, 7],
+    ["daily", 0, true, undefined],
+  ]);
+  expect(value("snap-delete", "/body/operation_position/seq")).toBe(8);
+  // Every copy's size and path are the manifest's own, in every listing.
+  for (const [name, count] of [
+    ["snap-files-existing", 2],
+    ["snap-files-newer", 3],
+    ["snap-files-fault", 3],
+    ["snap-files-purged", 4],
+  ] as const)
+    for (const field of ["sizeMatches", "pathMatches"])
+      for (let at = 0; at < count; at++)
+        expect(value(name, `/snapshots/${at}/${field}`)).toBe(true);
+});
+
+it("runs the Purge arms as candidate 15 does, and leaves the fault's own bytes to the witness", () => {
+  for (const name of [
+    "snap-preview-owner",
+    "snap-preview-writer",
+    "snap-preview-unscoped",
+  ]) {
+    expect(value(name, "/exitCode")).toBe(0);
+    expect(value(name, "/output/value/status")).toBe("would_purge");
+    expect(value(name, "/output/value/dry_run")).toBe(true);
+  }
+  expect(value("snap-force-apply", "/exitCode")).toBe(0);
+  expect(value("snap-force-apply", "/output/value/status")).toBe("deleted");
+  expect(value("snap-force-again", "/exitCode")).toBe(3);
+  expect(value("snap-force-again", "/output/value/code")).toBe("not_found");
+  expect(value("snap-show-purged", "/status")).toBe(404);
+  expect(value("snap-corrupt-older", "/mode")).toBe("corrupt");
+  expect(value("snap-restore-older", "/mode")).toBe("restore");
+  // The fault step carries no expectation where its witness stands, and every other byte of it is expected.
+  for (const [path] of snapshotFaultPaths)
+    expect(
+      find("snap-force-fault").expect.some((entry) => entry.path === path),
+    ).toBe(false);
+  expect(find("snap-force-fault").expect.map(({ path }) => path)).toEqual([
+    "/signal",
+    "/output/kind",
+    "/output/stderr/encoding",
+    "/output/stderr/data",
+  ]);
+  // The mask binds the Snapshot id the refusal must name.
+  expect(find("snap-force-fault").bindings).toEqual([
+    { inputPath: "/argv/1", step: "snap-create-task", path: "/body/id" },
+    {
+      inputPath: "/m63/snapshot",
+      step: "snap-create-existing",
+      path: "/body/id",
+    },
+  ]);
+});
+
+it("witnesses the temporary Snapshot refusal on one step and the daily position on four, with fixed literals", () => {
+  const rows = new Map<string, number>();
+  for (const { row, step, path, candidate, rewrite } of scenario.differences ??
+    []) {
+    rows.set(row, (rows.get(row) ?? 0) + 1);
+    if (row === "cli.error.rm-force.snapshot-checksum") {
+      expect(step).toBe("snap-force-fault");
+      const spec = snapshotFaultPaths.find(([at]) => at === path);
+      expect(spec).toBeDefined();
+      expect(candidate).toEqual({ kind: "value", value: spec?.[1] });
+      expect(rewrite).toEqual({ kind: "value", value: spec?.[2] });
+    }
+    if (row === "http.snapshots.daily-after-init") {
+      expect(dailySeqPaths.some(([at, p]) => at === step && p === path)).toBe(
+        true,
+      );
+      expect(candidate).toEqual({ kind: "value", value: 0 });
+      expect(rewrite).toEqual({ kind: "value", value: 1 });
+    }
+  }
+  expect(Object.fromEntries(rows)).toEqual({
+    "cli.error.rm-force.snapshot-checksum": 5,
+    "http.snapshots.daily-after-init": 4,
+    "http.header.contract-major": 9,
+    "http.task-version.tasks-create.200.body": 3,
+    "http.task-version.tasks-delete.200.body": 3,
+  });
+});

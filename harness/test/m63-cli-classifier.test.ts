@@ -87,7 +87,11 @@ it("plans every CLI step once, as a command with its id or number left to a bind
     "json",
   ]);
   expect(m63CliPlan("move-md")?.output).toBe("bytes");
-  expect(m63CliScenarios).toEqual(["cli-rm-force", "cli-m63-transfer"]);
+  expect(m63CliScenarios).toEqual([
+    "cli-rm-force",
+    "cli-m63-transfer",
+    "cli-rm-force-snapshots",
+  ]);
   for (const id of m63CliScenarios) expect(isM63Scenario(id)).toBe(true);
   expect(isM63Scenario("cli-m54-set-recurrence")).toBe(false);
 });

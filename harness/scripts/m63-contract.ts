@@ -64,7 +64,7 @@ const result = await runScenario<M63Session>(scenario, {
               passphrase,
               signal: active,
             },
-            { root: session.root },
+            { root: session.root, database: session.database },
           ),
         );
       },

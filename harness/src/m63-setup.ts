@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { Schema } from "effect";
 import type { CliSession } from "./cli/driver.ts";
 import type { HttpSession } from "./http/driver.ts";
@@ -21,7 +21,12 @@ export type M63Provision = {
 type Where = {
   readonly root: string;
   readonly home?: string;
-  /** The rewrite's database: its CLI reads credentials from `<database>.credentials`. */
+  /**
+   * The build's database: the rewrite's CLI reads credentials from
+   * `<database>.credentials`, and both builds keep Snapshots in
+   * `<the database's folder>/snapshots`. Without it, that folder is taken to be
+   * `<root>/snapshots` (candidate 15's database is `<root>/todo.db`).
+   */
   readonly database?: string;
 };
 
@@ -123,7 +128,15 @@ export async function provisionM63(
     role === "candidate"
       ? candidatePurge(session, request)
       : rewritePurge(session, credentials, request);
-  return { ...session, m63: { root, credentials, purge } };
+  return {
+    ...session,
+    m63: {
+      root,
+      snapshots: join(database ? dirname(database) : root, "snapshots"),
+      credentials,
+      purge,
+    },
+  };
 }
 
 /**

@@ -45,6 +45,7 @@ function session(
     },
     m63: {
       root,
+      snapshots: join(root, "snapshots"),
       credentials: new Map([
         ["owner", "owner-token"],
         ["writer", "writer-token"],

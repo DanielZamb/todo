@@ -7,6 +7,8 @@ export type M63CliPlan = {
   readonly output: "json" | "bytes";
   /** The step's Markdown holds one fresh updated_at line, split off by the Driver. */
   readonly stamp?: true;
+  /** The refusal's message names one Snapshot, whose id the step carries as `m63.snapshot`; the Driver masks it. */
+  readonly snapshot?: true;
 };
 
 const cli = (

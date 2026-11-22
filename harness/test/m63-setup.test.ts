@@ -179,6 +179,31 @@ it("purges through the additive POST with the Version the caller read, and drops
     ).rejects.toThrow('Unknown credential alias "nobody"');
   }));
 
+it("names the Snapshot folder beside each build's database, and beside the root when none is given", () =>
+  withScratch("m63-setup", async (root) => {
+    const rewrite = await provisionM63(
+      fake().session,
+      { ...options, role: "rewrite" },
+      { root, database: join(root, "home", "t.db") },
+    );
+    expect(rewrite.m63.snapshots).toBe(join(root, "home", "snapshots"));
+    const home = join(root, "home");
+    const candidate = await provisionM63(
+      fake(0, home).session,
+      { ...options, role: "candidate" },
+      { root, home, database: join(root, "todo.db") },
+    );
+    expect(candidate.m63.snapshots).toBe(join(root, "snapshots"));
+    const second = join(root, "second");
+    mkdirSync(second);
+    const bare = await provisionM63(
+      fake(0, second).session,
+      { ...options, role: "candidate" },
+      { root, home: second },
+    );
+    expect(bare.m63.snapshots).toBe(join(root, "snapshots"));
+  }));
+
 it("writes the candidate's CLI credentials under its own HOME and purges with rm --force", () =>
   withScratch("m63-setup", async (root) => {
     const home = join(root, "home");

@@ -27,7 +27,7 @@ import {
 import type { Scenario, ScenarioStep } from "../src/scenario.ts";
 import { JsonPointer, readPointer } from "../src/scenario-pointer.ts";
 import type { ScenarioResult } from "../src/scenario-runner.ts";
-import { attachmentsKey } from "./witness-specs-attachments.ts";
+import { m63CliSpecs } from "./witness-specs-snapshots.ts";
 
 type Witness = NonNullable<Scenario["differences"]>[number];
 type Location = {
@@ -398,7 +398,7 @@ const specs: ReadonlyMap<string, WitnessSpec> = new Map<string, WitnessSpec>([
     "cli.task-error-version.edit.latest",
     taskVersionCli("edit", 4, "/output/value/details/latest"),
   ],
-  ["cli.json.empty-attachments-key", attachmentsKey],
+  ...m63CliSpecs,
   ["cli.task-version.revert.task", taskVersionCli("revert", 0)],
   // The Task a refused Revert, Move, Copy or Purge shows. A Purge shows it at
   // exit 4 (stale Version) and at exit 2 (a live Task, or no Version given).

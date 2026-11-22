@@ -65,7 +65,7 @@ async function prepareCandidate(
   return provisionM63(
     session as never,
     { role: "candidate", profile, destination, passphrase, signal },
-    { root, home: session.home },
+    { root, home: session.home, database: session.database },
   );
 }
 
