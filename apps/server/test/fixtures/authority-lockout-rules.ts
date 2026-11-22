@@ -29,7 +29,7 @@ const start = Date.parse("2026-11-21T12:00:00.000Z");
 let time = start;
 // The next readings of the clock, for a call that reads it more than once: the
 // last one repeats.
-const script: number[] = [];
+let script: number[] = [];
 const now = () =>
   script.length > 1 ? (script.shift() ?? time) : (script[0] ?? time);
 const iso = (at: number) => new Date(at).toISOString();
@@ -238,6 +238,28 @@ async function lockedRows() {
       first,
       sameMinute,
       nextMinute,
+      rows: rejections(fixture.store, "signIn", "sign_in_locked"),
+    };
+  });
+}
+
+// 5b: a locked attempt's row is stamped when it is written, after the wait for
+// the queue, so one that begins just before a minute ends and is written just
+// after it opens that minute's row, and the next attempt in that minute does not.
+async function lockedMinuteEdge() {
+  return withStore(async (fixture) => {
+    await attempts(fixture, 10, wrong);
+    time = start + 10_000;
+    const first = await attempt(fixture, passphrase);
+    script = [start + 59_900, start + 60_100];
+    const edge = await attempt(fixture, passphrase);
+    script = [];
+    time = start + 90_000;
+    const later = await attempt(fixture, passphrase);
+    return {
+      first,
+      edge,
+      later,
       rows: rejections(fixture.store, "signIn", "sign_in_locked"),
     };
   });
@@ -452,6 +474,7 @@ const cases = {
   "success-ends-run": successEndsRun,
   "no-owner": noOwner,
   "locked-rows": lockedRows,
+  "locked-minute-edge": lockedMinuteEdge,
   lengths,
   "profile-row": profileRow,
   "token-issue": tokenIssue,

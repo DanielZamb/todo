@@ -95,7 +95,9 @@ export function signInFor(store: Store, now: () => number) {
       return withWriter(store, (writer) => {
         const until = lockedUntil(writer, time);
         if (until !== null) {
-          authRejected(writer, attempt, "sign_in_locked");
+          // Candidate 15 stamps this row when it reaches the writer, after the
+          // wait for the queue, not when the call began (auth.ts `perform`).
+          authRejected(writer, { ...attempt, time: now() }, "sign_in_locked");
           return {
             kind: "auth_refused",
             detail: "sign_in_locked",
