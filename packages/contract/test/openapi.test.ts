@@ -81,6 +81,22 @@ const operationInventory = {
     "tasks.create",
     "200,400,401,403,404,409,422,500",
   ],
+  "POST /profiles/{profile}/tasks/{task}/move": [
+    "tasks.move",
+    "200,400,401,403,404,409,422,500",
+  ],
+  "POST /profiles/{profile}/tasks/{task}/copy": [
+    "tasks.copy",
+    "200,400,401,403,404,409,422,500",
+  ],
+  "POST /profiles/{profile}/tasks/{task}/revert": [
+    "tasks.revert",
+    "200,400,401,403,404,409,422,500",
+  ],
+  "POST /profiles/{profile}/tasks/{task}/purge": [
+    "tasks.purge",
+    "200,400,401,403,404,409,422,500",
+  ],
   "POST /profiles/{profile}/series": [
     "tasks.createSeries",
     "200,400,401,403,404,409,422,500",
@@ -165,17 +181,47 @@ const operations = Object.entries(document.paths).flatMap(([path, methods]) =>
 
 it("pins the published OpenAPI bytes and contract ID", () => {
   const generated = `${JSON.stringify(OpenApi.fromApi(TodoApi), null, 2)}\n`;
-  expect(Buffer.byteLength(generated)).toBe(1_809_524);
+  expect(Buffer.byteLength(generated)).toBe(1_900_687);
   expect(createHash("sha256").update(generated).digest("hex")).toBe(
-    "b0e30c002d694fecd4053aa0cbb23e9e75a8b15cc90d11d12732e1e8c853b01f",
+    "92e404b2790a04995f4e313c371aed9aa1bdbe52e9de583f901bb211be08ae86",
   );
   expect(CONTRACT_ID).toBe(
-    "6ba259dd4cddcbfda8f486a9483d6cf12ae2e6be44cb84a3b4223d61bfd1bee5",
+    "60aac578f9587f3c87c078c848c9251e274492fcb9c37ac9b27d4c733bbeb8d1",
+  );
+});
+
+function beforeTransfers() {
+  const previous = structuredClone(document);
+  for (const operation of ["copy", "move", "revert", "purge"])
+    Reflect.deleteProperty(
+      previous.paths,
+      `/profiles/{profile}/tasks/{task}/${operation}`,
+    );
+  for (const schema of [
+    "InvalidTaskEncoded",
+    "PurgeReport",
+    "PurgeRequiresDelete",
+  ])
+    Reflect.deleteProperty(previous.components.schemas, schema);
+  const deletion =
+    previous.paths["/profiles/{profile}/tasks/{task}"].delete.responses["422"];
+  const json = deletion.content["application/json"];
+  expect(json.schema.anyOf).toHaveLength(2);
+  Reflect.set(json, "schema", json.schema.anyOf[0]);
+  Reflect.set(deletion, "description", "Error");
+  return previous;
+}
+
+it("preserves the preceding major-1 bytes outside the four new routes and the DELETE Generation error", () => {
+  const previous = `${JSON.stringify(beforeTransfers(), null, 2)}\n`;
+  expect(Buffer.byteLength(previous)).toBe(1_809_524);
+  expect(createHash("sha256").update(previous).digest("hex")).toBe(
+    "b0e30c002d694fecd4053aa0cbb23e9e75a8b15cc90d11d12732e1e8c853b01f",
   );
 });
 
 function beforeBulkWrites() {
-  const previous = structuredClone(document);
+  const previous = beforeTransfers();
   Reflect.deleteProperty(previous.paths, "/profiles/{profile}/batch-edit");
   Reflect.deleteProperty(previous.paths, "/profiles/{profile}/import");
   return previous;
@@ -205,7 +251,7 @@ it("preserves every previous OpenAPI byte after removing the six Attachment path
 });
 
 it("preserves the definitions published before the two optional Series leaves", () => {
-  const { paths } = beforeAttachments();
+  const { paths, components } = beforeAttachments();
   const branches =
     paths["/profiles/{profile}/patches"].get.responses["200"].content[
       "text/event-stream"
@@ -223,7 +269,7 @@ it("preserves the definitions published before the two optional Series leaves", 
     Object.entries(record).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
   const definitions = JSON.stringify([
     sorted(paths),
-    sorted(document.components.schemas),
+    sorted(components.schemas),
   ]);
   expect(createHash("sha256").update(definitions).digest("hex")).toBe(
     "e91db69b758f2020b07dd73693c06e876719c595c6368b592457febe925c5e98",

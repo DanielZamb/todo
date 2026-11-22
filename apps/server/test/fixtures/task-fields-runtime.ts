@@ -648,6 +648,10 @@ async function migration() {
       DROP TABLE projects;
       DROP TABLE tags;
       DROP INDEX tasks_external_id;
+      DROP INDEX tasks_visible_series;
+      DROP TABLE series;
+      DROP TABLE purged_tasks;
+      DROP TABLE attachment_cleanup;
       PRAGMA user_version = 3;
     `),
   );

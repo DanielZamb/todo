@@ -4,27 +4,17 @@ import {
   type TaskId,
   type Version,
 } from "@todo/domain";
+import type { TaskAttemptRejected } from "@todo/domain/history";
 import { type AuthorityOptions, instant } from "../authority/model.ts";
 import { authorizationSpans } from "../authority/resolve.ts";
 import { authorizeTaskWriter } from "../authority/task-write.ts";
 import { generationOf } from "../sqlite/generation.ts";
 import { type Store, withWriter } from "../sqlite/store.ts";
-import type { TaskAttemptRejected } from "./facts.ts";
 import { record } from "./log.ts";
 
 export type ValidationAttempt = {
   readonly schema: "Payload" | "Query";
-  readonly kind:
-    | "TaskCreated"
-    | "TaskEdited"
-    | "TaskCompleted"
-    | "TaskCancelled"
-    | "TaskReopened"
-    | "TaskDeleted"
-    | "AttachmentAdded"
-    | "AttachmentRemoved"
-    | "DependencyAdded"
-    | "DependencyRemoved";
+  readonly kind: TaskAttemptRejected["attempted_kind"];
   readonly task?: TaskId;
   readonly version?: Version;
 };

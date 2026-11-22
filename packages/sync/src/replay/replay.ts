@@ -1,8 +1,11 @@
 import type { Task, TaskId } from "@todo/domain";
-import type { OpLogEntry } from "@todo/domain/history";
+import {
+  eventFacts,
+  type OpLogEntry,
+  type ReplayEvent,
+} from "@todo/domain/history";
 import type { ProfileFacts } from "../projection/derive.ts";
 import { edgeKey } from "../projection/edge-key.ts";
-import { eventFacts, type ReplayEvent } from "./event-facts.ts";
 import { replaySeries } from "./series.ts";
 
 type Applied = {
@@ -24,6 +27,9 @@ function applyFacts(facts: ProfileFacts, event: ReplayEvent): ProfileFacts {
   const tasks = new Map(facts.tasks.map((row) => [row.id, row]));
   const edges = new Map(facts.dependencies.map((row) => [edgeKey(row), row]));
   const removedTasks = new Set<TaskId>();
+  const redacted = new Set(
+    event.kind === "TaskHistoryRedacted" ? event.task_ids : [],
+  );
 
   const requireScope = (row: { readonly profile_id: typeof profile }) => {
     if (row.profile_id !== profile)
@@ -36,6 +42,11 @@ function applyFacts(facts: ProfileFacts, event: ReplayEvent): ProfileFacts {
   }
 
   for (const { before, after } of changes.tasks ?? []) {
+    if (
+      (before && redacted.has(before.id)) ||
+      (after && redacted.has(after.id))
+    )
+      throw new RangeError("Inconsistent redacted Task history");
     if (before) requireScope(before);
     if (after) {
       requireScope(after);
@@ -59,6 +70,8 @@ function applyFacts(facts: ProfileFacts, event: ReplayEvent): ProfileFacts {
     }
   }
   for (const edge of changes.dependencies?.added ?? []) {
+    if (redacted.has(edge.dependent_id) || redacted.has(edge.blocker_id))
+      continue;
     requireScope(edge);
     if (!tasks.has(edge.dependent_id) || !tasks.has(edge.blocker_id))
       throw new RangeError("Inconsistent Dependency history");

@@ -1,7 +1,7 @@
 import type { SeriesRule } from "@todo/contract";
 import type { ProfileId } from "@todo/domain";
+import type { ReplayEvent } from "@todo/domain/history";
 import { seriesChanges } from "@todo/domain/history";
-import type { ReplayEvent } from "./event-facts.ts";
 
 export function replaySeries(
   current: readonly SeriesRule[],

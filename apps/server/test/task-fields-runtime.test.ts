@@ -793,7 +793,7 @@ describe.skipIf(!binary || !profile)("packaged M2-4 Task fields", () => {
   it("upgrades v3 data and guards each definition write on the pinned Engine", () => {
     expect(run("migration")).toMatchObject({
       results: {
-        schema: { user_version: 7 },
+        schema: { user_version: 9 },
         changed: { id: "old", version: 2 },
         guards: Array.from({ length: 6 }, () => "domain writes only"),
         uniqueness: [
