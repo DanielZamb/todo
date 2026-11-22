@@ -1,61 +1,20 @@
-import type { ProfileSync } from "@todo/client-core";
 import { Task } from "@todo/contract";
 import { Effect } from "effect";
 import { Argument, Command } from "effect/cli";
 import { type CommandHost, cliRoot } from "./command-context.ts";
 import { listInput, listOptions } from "./list-input.ts";
-import { asCliFailure, CliFailure } from "./output.ts";
+import { asCliFailure } from "./output.ts";
 import { withGuide } from "./reference.ts";
+import { readTaskList } from "./task-list-read.ts";
 import {
   dueDay,
   renderHistory,
   renderList,
   renderTask,
+  taskOutputRows,
   taskView,
 } from "./task-output.ts";
 import { scopedTask, taskCut } from "./task-scope.ts";
-
-function waitForCut(sync: ProfileSync) {
-  return new Promise<NonNullable<ReturnType<ProfileSync["getSnapshot"]>>>(
-    (resolve, reject) => {
-      const timeout = setTimeout(() => {
-        cleanup();
-        reject(
-          new CliFailure(
-            1,
-            "server_required",
-            "Timed out waiting for the Todo Profile.",
-          ),
-        );
-      }, 5000);
-      const unsubscribe = sync.subscribe(publish);
-      function cleanup() {
-        clearTimeout(timeout);
-        unsubscribe();
-      }
-      function publish() {
-        const cut = sync.getSnapshot();
-        if (cut) {
-          cleanup();
-          resolve(cut);
-        }
-      }
-      void sync.done.then(
-        () => {
-          cleanup();
-          reject(
-            new CliFailure(1, "server_required", "The Todo Profile closed."),
-          );
-        },
-        (error) => {
-          cleanup();
-          reject(error);
-        },
-      );
-      publish();
-    },
-  );
-}
 
 export function taskReads(host: CommandHost) {
   const show = Command.make(
@@ -113,53 +72,13 @@ export function taskReads(host: CommandHost) {
         try: () => listInput(input),
         catch: asCliFailure,
       });
-      const text = yield* Effect.tryPromise({
-        try: () =>
-          scopedTask(host, cfg, async ({ scope, client, credential }) => {
-            const sync = client.syncProfile(
-              { profile: scope.profile, credential },
-              host.trace.request(),
-            );
-            try {
-              const cut = await waitForCut(sync);
-              const result = await sync.queryTasks(query, host.trace.request());
-              if (sync.getSnapshot() !== cut)
-                throw new CliFailure(
-                  1,
-                  "stale_scope",
-                  "The Todo Profile cut changed.",
-                );
-              if (result.kind === "too_broad")
-                throw new CliFailure(
-                  2,
-                  result.error.code,
-                  result.error.message,
-                );
-              if (result.kind !== "list")
-                throw new CliFailure(
-                  1,
-                  "invalid_response",
-                  "The Todo Profile did not return a Task list.",
-                );
-              return renderList(
-                result.tasks.map((task) => {
-                  const day = dueDay(task.due_at);
-                  return {
-                    view: taskView(task, cut, "list"),
-                    ...(day !== undefined && { day }),
-                  };
-                }),
-                cfg.format,
-                reported,
-              );
-            } finally {
-              sync.stop();
-              await sync.done;
-            }
-          }),
+      const { cut, tasks } = yield* Effect.tryPromise({
+        try: () => readTaskList(host, cfg, query),
         catch: asCliFailure,
       });
-      yield* host.write(text);
+      yield* host.write(
+        renderList(taskOutputRows(tasks, cut), cfg.format, reported),
+      );
     }),
   ).pipe(withGuide("list"));
 
