@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync } from "node:fs";
-import { isPositionKey, seqSegment } from "./position-key.ts";
+import { isFrameIdPointer, isPositionKey, seqSegment } from "./position-key.ts";
 
 export { isPositionKey };
 
@@ -22,6 +22,8 @@ export const positionRules = [
   "position-field",
   /** A `lastEventId` in an answer, or a `lastEventId` or Last-Event-ID in what a step sends: a stream's resume position. */
   "last-event-id",
+  /** A stream frame's `id` (`/frame/id`): the decimal position of the Operation the frame carries (P1 79f92716, D0). */
+  "frame-id",
   /** An expected value bound to another step's position, plus an offset. */
   "seq-offset",
   /** A binding into `since`: the rows after a position. */
@@ -95,6 +97,7 @@ export function pointerRules(pointer: string): PositionRule[] {
   if (parts.includes("position") || parts.includes("known_generation"))
     rules.push("position-field");
   if (parts.includes("lastEventId")) rules.push("last-event-id");
+  if (isFrameIdPointer(pointer)) rules.push("frame-id");
   return rules;
 }
 

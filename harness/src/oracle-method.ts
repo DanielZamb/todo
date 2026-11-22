@@ -1,5 +1,9 @@
 import type { Schema } from "effect";
-import { isPositionPointer, pointerSegments } from "./position-key.ts";
+import {
+  isPositionPointer,
+  pointerSegments,
+  positionValue,
+} from "./position-key.ts";
 import { childPointer, isJsonArray, isJsonScalar } from "./scenario-pointer.ts";
 
 type Json = Schema.Json;
@@ -53,16 +57,6 @@ function isRefusalRow(row: { readonly [key: string]: Json } | undefined) {
   );
 }
 
-function integer(path: string, value: Json): number | undefined {
-  if (typeof value === "number")
-    return Number.isInteger(value) && value >= 0 ? value : undefined;
-  return typeof value === "string" &&
-    pointerSegments(path).at(-1) === "lastEventId" &&
-    /^\d+$/u.test(value)
-    ? Number(value)
-    : undefined;
-}
-
 /** Every position leaf of one run, in step order, keyed by step and pointer, with its generation index; refusal rows are left out. */
 function leavesOf(steps: Steps) {
   const generations = new Map<string, number>();
@@ -97,7 +91,7 @@ function leavesOf(steps: Steps) {
       return;
     }
     if (!isPositionPointer(path) || isRefusalRow(parent)) return;
-    const number = integer(path, value);
+    const number = positionValue(path, value);
     if (number !== undefined)
       found.set(key(step, path), {
         key: key(step, path),

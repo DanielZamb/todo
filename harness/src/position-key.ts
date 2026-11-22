@@ -19,6 +19,33 @@ export const pointerSegments = (pointer: string) =>
     .slice(1)
     .map((part) => part.replaceAll("~1", "/").replaceAll("~0", "~"));
 
-/** Whether a pointer holds a segment that names a position. */
+/**
+ * The `id` of a stream frame (`/frame/id`, as the sse surface shows it): the decimal Operation position the frame carries, the same number as its `data.seq`.
+ * Only that pair of segments, never an `id` elsewhere in a frame (`/frame/data/id` is a Task's).
+ */
+export const isFrameIdPointer = (pointer: string) => {
+  const parts = pointerSegments(pointer);
+  return parts.length >= 2 && parts.at(-2) === "frame" && parts.at(-1) === "id";
+};
+
+/** Whether a pointer holds a segment that names a position, or is a stream frame's id. */
 export const isPositionPointer = (pointer: string) =>
-  pointerSegments(pointer).some(isPositionKey);
+  pointerSegments(pointer).some(isPositionKey) || isFrameIdPointer(pointer);
+
+/**
+ * The position a leaf holds, or undefined for any other leaf: a non-negative integer, or a decimal string under `lastEventId` or at a frame's id. A
+ * string anywhere else (a `generation`, a name, an empty `lastEventId`) is not a position, whatever its pointer says.
+ */
+export function positionValue(
+  pointer: string,
+  value: unknown,
+): number | undefined {
+  if (typeof value === "number")
+    return Number.isInteger(value) && value >= 0 ? value : undefined;
+  return typeof value === "string" &&
+    /^\d+$/u.test(value) &&
+    (pointerSegments(pointer).at(-1) === "lastEventId" ||
+      isFrameIdPointer(pointer))
+    ? Number(value)
+    : undefined;
+}

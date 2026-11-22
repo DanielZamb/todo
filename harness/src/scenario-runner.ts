@@ -18,7 +18,13 @@ import {
   registeredCapture,
   registeredNormalization,
 } from "./oracle-volatility.ts";
-import { isPositionPointer } from "./position-key.ts";
+import { isPositionPointer, positionValue } from "./position-key.ts";
+import {
+  displayMasked,
+  leafAt,
+  leavesToMask,
+  withoutLeaves,
+} from "./position-mask.ts";
 import { untilAborted } from "./process-group.ts";
 import {
   bindingDestination,
@@ -164,7 +170,12 @@ const decodeObservation = Schema.decodeUnknownSync(Schema.Json);
 type Expectation = ScenarioStep["expect"][number];
 type ArrayLength = Extract<Expectation, { arrayLength: number }>;
 type ResolvedExpectation =
-  | { path: Expectation["path"]; value: Json }
+  | {
+      path: Expectation["path"];
+      value: Json;
+      /** The leaves, relative to `path`, that `value` has left out and that the observed value is compared without (`position-mask.ts`). */
+      mask?: readonly string[];
+    }
   | ArrayLength;
 
 /**
@@ -186,9 +197,15 @@ export function defersPosition(
   if (parity !== "outcome" || role !== "rewrite") return false;
   if ("arrayLength" in expectation)
     return auditRead && isRefusalRowPath(expectation.path);
+  // A scalar at a position pointer is the position itself. An object or an array there (`operation_position: { generation, seq }`) is masked leaf by leaf
+  // (`leavesToMask`), so that what is not a position in it stays exact.
+  const scalar =
+    !("value" in expectation) ||
+    expectation.value === null ||
+    typeof expectation.value !== "object";
   return (
     "value" in expectation &&
-    (isPositionPointer(expectation.path) ||
+    ((isPositionPointer(expectation.path) && scalar) ||
       (auditRead && isRefusalRowPath(expectation.path))) &&
     (expectation.bindings ?? []).every(
       (binding) => "seqOffset" in binding && binding.seqOffset !== undefined,
@@ -308,14 +325,26 @@ function differences(
     const matches =
       "arrayLength" in expectation
         ? Array.isArray(actual) && actual.length === expectation.arrayLength
-        : isDeepStrictEqual(actual, expectation.value);
+        : isDeepStrictEqual(
+            expectation.mask === undefined
+              ? actual
+              : withoutLeaves(
+                  actual,
+                  expectation.mask,
+                  (leaf, found) =>
+                    positionValue(`${path}${leaf}`, found) !== undefined,
+                ),
+            expectation.value,
+          );
     if (!matches)
       failures.push({
         path,
         expected:
           "arrayLength" in expectation
             ? { arrayLength: expectation.arrayLength }
-            : expectation.value,
+            : expectation.mask === undefined
+              ? expectation.value
+              : displayMasked(expectation.value),
         actual: observedValue(actual),
       });
   }
@@ -489,6 +518,26 @@ export async function runScenario<Session>(
             step: step.id,
             path: expectation.path,
             expected: expected.value,
+          });
+          continue;
+        }
+        const masked = leavesToMask(
+          scenario.parity,
+          buildRole,
+          expectation,
+          expected.value,
+        );
+        if (masked.length > 0) {
+          for (const leaf of masked)
+            deferred.push({
+              step: step.id,
+              path: `${expectation.path}${leaf}` as Expectation["path"],
+              expected: leafAt(expected.value, leaf) as Json,
+            });
+          expectations.push({
+            path: expectation.path,
+            value: withoutLeaves(expected.value, masked) as Json,
+            mask: masked,
           });
           continue;
         }
