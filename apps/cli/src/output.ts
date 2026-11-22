@@ -88,6 +88,15 @@ export const iso = (value: string) => value.replace(/\.000Z$/u, "Z");
 export const generatedAt = () => iso(new Date().toISOString());
 export const json = (value: unknown) => `${JSON.stringify(value, null, 2)}\n`;
 
+/**
+ * Candidate 15's `encodeResponse`: the response through its schema, so a key the schema does not name is dropped. Every
+ * command that prints a decoded server object prints it through here, with a shape from output-shapes.ts.
+ */
+export const printJson = <S extends Schema.ConstraintEncoder<unknown>>(
+  schema: S,
+  value: S["Type"],
+) => json(Schema.encodeSync(schema)(value));
+
 export function renderFailure(failure: CliFailure, format: Format) {
   if (failure instanceof PrintedFailure) return "";
   const { exitCode, code, message, details } = failure;

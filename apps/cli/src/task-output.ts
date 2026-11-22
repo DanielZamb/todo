@@ -5,7 +5,6 @@ import {
   taskWithGraphFacts,
 } from "@todo/client-core";
 import {
-  OperationPosition,
   OpLogEntry,
   SeriesRule,
   Task,
@@ -13,34 +12,34 @@ import {
   TaskWrite,
 } from "@todo/contract";
 import { Schema, Struct } from "effect";
-import { type Format, generatedAt, iso, json } from "./output.ts";
+import { type Format, generatedAt, iso, json, printJson } from "./output.ts";
+import {
+  AttachmentView15,
+  DependencyWarning15,
+  Occurrence15,
+  OperationPosition15,
+  pickInOrder,
+  Recurrence15,
+  RemainingEnergy15,
+  SearchMatch15,
+} from "./output-shapes.ts";
 
 const fields = TaskRead.fields;
-const [file, image, link] = Task.fields.attachments.schema.value.members;
 const attachmentStatus = { exists: Schema.NullOr(Schema.Boolean) };
-const AttachmentView = Schema.Union([
-  Schema.Struct({ ...file.fields, ...attachmentStatus }),
-  Schema.Struct({ ...image.fields, ...attachmentStatus }),
-  Schema.Struct({ ...link.fields, ...attachmentStatus }),
-]);
+const AttachmentView = AttachmentView15(attachmentStatus);
 const viewFields = {
-  ...Struct.pick(fields, [
-    "depends_on",
-    "blocks",
-    "ready",
-    "blocked",
-    "remaining_energy",
-    "search_matches",
-  ]),
+  ...pickInOrder(fields, ["depends_on", "blocks", "ready", "blocked"]),
+  remaining_energy: Schema.optionalKey(RemainingEnergy15),
+  search_matches: Schema.optionalKey(Schema.Array(SearchMatch15)),
   attachments: Schema.Array(AttachmentView),
   external_id: Schema.optionalKey(Schema.String),
   id: fields.id,
   user_id: fields.profile_id,
   version: fields.version,
   title: fields.title,
-  occurrence: Schema.optionalKey(fields.occurrence.members[0]),
-  recurrence: Schema.optionalKey(SeriesRule.fields.recurrence),
+  recurrence: Schema.optionalKey(Recurrence15),
   series_id: Schema.optionalKey(SeriesRule.fields.id),
+  occurrence: Schema.optionalKey(Occurrence15),
   description: Schema.optionalKey(Schema.String),
   status: fields.status,
   project: Schema.optionalKey(Schema.String),
@@ -63,12 +62,20 @@ export const ListTaskView = Schema.Struct({
 type TaskView = typeof ListTaskView.Type;
 type TaskCut = Pick<ProfileSnapshot, "profile_id" | "catalog" | "series">;
 const generated = { generated_at: Schema.String };
-const position = { operation_position: Schema.optionalKey(OperationPosition) };
+const position = {
+  operation_position: Schema.optionalKey(OperationPosition15),
+};
 export const TaskResponse = Schema.Struct({ ...generated, task: TaskView });
 export const TaskCommandResponse = Schema.Struct({
-  dependency_warnings: TaskWrite.fields.dependency_warnings,
+  dependency_warnings: Schema.optionalKey(Schema.Array(DependencyWarning15)),
   ...TaskResponse.fields,
   ...position,
+});
+// What a Task command prints: the same keys, in the same order, with the Task as the List prints it (a sparse receipt
+// leaves `attachments` out), so the encode takes the views the CLI builds.
+const TaskPrint = Schema.Struct({
+  ...TaskCommandResponse.fields,
+  task: ListTaskView,
 });
 export const ListResponse = Schema.Struct({
   ...generated,
@@ -261,7 +268,7 @@ export function renderTask(
 ) {
   if (format === "json") {
     const { dependency_warnings, operation_position } = write ?? {};
-    return json({
+    return printJson(TaskPrint, {
       ...(dependency_warnings?.length && { dependency_warnings }),
       generated_at: generatedAt(),
       task: view,
@@ -289,7 +296,7 @@ export function renderList(
   if (format === "table") return table(rows.map(({ view }) => view));
   if (format === "md")
     return `# Tasks\n\n${rows.length ? rows.map(({ view, day }) => taskLine(view, day)).join("\n") : "_No tasks found._"}\n`;
-  return json({
+  return printJson(ListResponse, {
     generated_at: generatedAt(),
     ...(Object.keys(filters).length > 0 && { filters }),
     tasks: rows.map(({ view }) => view),
