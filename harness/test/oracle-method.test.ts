@@ -668,15 +668,6 @@ const withoutHeader = {
   "pending the daily-after-init retirement, with D2": [
     "cli-rm-force-snapshots",
   ],
-  // Their History holds rows with `outcome: "rejected"`, whose positions the rank rule leaves out of its domain (found while editing D3, 2026-11-22).
-  "pending the History refusal-row rule": [
-    "cli-m63-transfer",
-    "cli-rm-force",
-    "http-m62-batch-edit",
-    "m2-9-task-core",
-    "m7-9-missing-targets",
-    "m7-9-refused-delete",
-  ],
   "waiting for a runner": [
     "http-m51-catalog-views-ordinary",
     "http-m55-dependencies",
@@ -708,7 +699,7 @@ it("names every Scenario file that carries no header, by group; every other one 
   );
   const named = Object.values(withoutHeader).flat();
   expect(new Set(named).size).toBe(named.length);
-  expect(named).toHaveLength(22);
+  expect(named).toHaveLength(16);
   for (const id of named) expect(documents.has(id), id).toBe(true);
   for (const [id, document] of documents) {
     if (named.includes(id as never))
@@ -717,7 +708,7 @@ it("names every Scenario file that carries no header, by group; every other one 
   }
   expect(
     [...documents.keys()].filter((id) => !named.includes(id as never)).length,
-  ).toBe(9);
+  ).toBe(15);
   // The groups say something checkable: the one-sided ones are named so in the position list, the ones waiting for a runner have none, and the ones with no
   // position leaf hold no step that compares a position.
   for (const id of withoutHeader["one-sided"])

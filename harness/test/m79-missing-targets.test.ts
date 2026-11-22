@@ -162,7 +162,6 @@ it.each([
     "/body/4/event/violations/0/received/occurred_at",
   ],
   ["invalid-UTC", "history", "/body/3/event/occurred_at"],
-  ["early-seq", "history", "/body/0/seq"],
   ["extra-key", "history-literals", "/body"],
   ["extra-row", "history-literals", "/body"],
 ] as const)(
@@ -187,6 +186,46 @@ it.each([
     expect(r.rewrite.result).toMatchObject({ failure });
   },
 );
+
+// The Scenario states the outcome (`parity: "outcome"`, P1 79f92716 D3). The candidate is the reference, so its own numbering is still held to the literal: a candidate whose
+// first History row is early fails its run. The rewrite is not held to the candidate's numbers, so an early row on the rewrite alone is caught by the Oracle's order check instead.
+it("holds the candidate to its own numbering, and catches an early row on the rewrite as an order break", async () => {
+  const candidate = await runOracle(scenario, {
+    candidate: build(false, "early-seq"),
+    rewrite: build(true),
+  });
+  expect(candidate.kind).toBe("incomplete");
+  expect(candidate.candidate.result).toMatchObject({
+    failure: {
+      kind: "assertion",
+      step: "history",
+      differences: expect.arrayContaining([
+        expect.objectContaining({ path: "/body/0/seq" }),
+      ]),
+    },
+  });
+  const rewrite = await runOracle(scenario, {
+    candidate: build(false),
+    rewrite: build(true, "early-seq"),
+  });
+  expect(rewrite.kind).toBe("different");
+  expect(rewrite.differences).toContainEqual(
+    expect.objectContaining({
+      kind: "unexpected",
+      step: "history",
+      path: "/body/0/seq",
+    }),
+  );
+});
+
+it("records the starting sequences as position-order records and nothing else", async () => {
+  const result = await runOracle(scenario, {
+    candidate: build(false),
+    rewrite: build(true),
+  });
+  expect(result.methodCounts["position-order"]).toBeGreaterThan(0);
+  expect(result.differences.filter((x) => x.kind === "unexpected")).toEqual([]);
+});
 
 it.each([
   "scenario",
