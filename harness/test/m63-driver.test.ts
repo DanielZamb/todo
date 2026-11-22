@@ -189,3 +189,117 @@ it("writes a bound number into a CLI argument as its decimal text and leaves eve
     { kind: "other" },
   ]);
 });
+
+const clock = (...times: string[]) => {
+  const queue = [...times];
+  return () => new Date(queue.shift() ?? "1970-01-01T00:00:00.000Z");
+};
+const stamped = (stamp: string, extra = "") => ({
+  exitCode: 0,
+  signal: null,
+  output: {
+    kind: "bytes",
+    stdout: {
+      encoding: "utf8",
+      data: `# Task\n\n- [ ] [P3] t (id: 1, v:3)\n\n- status: open\n- created_at: 2026-11-22T01:00:00.000Z\n- updated_at: ${stamp}\n${extra}`,
+    },
+    stderr: { encoding: "utf8", data: "" },
+  },
+});
+const stampInput = {
+  argv: ["revert", 7, "--expected-version", "2"],
+  output: "bytes",
+  m63: { stamp: "updated_at" },
+};
+const within = "2026-11-22T01:00:05.250Z";
+
+it("splits a stamped step's updated_at off the text and proves it lies inside the process interval", async () => {
+  const seen: unknown[] = [];
+  const cli = m63CliDriver(
+    async ({ input }) => {
+      seen.push(input);
+      return stamped(within) as never;
+    },
+    clock("2026-11-22T01:00:05.000Z", "2026-11-22T01:00:05.500Z"),
+  );
+  const observed = (await cli({
+    session: {} as never,
+    signal,
+    input: stampInput as never,
+  })) as { output: { stdout: { data: string } }; m63: unknown };
+  // The metadata never reaches the CLI; the bound number becomes decimal text.
+  expect(seen).toEqual([
+    { argv: ["revert", "7", "--expected-version", "2"], output: "bytes" },
+  ]);
+  expect(observed.output.stdout.data).toBe(
+    "# Task\n\n- [ ] [P3] t (id: 1, v:3)\n\n- status: open\n- created_at: 2026-11-22T01:00:00.000Z\n- updated_at: <updated_at>\n",
+  );
+  expect(observed.m63).toEqual({ stamp: within });
+});
+
+it.each([
+  ["before the process started", "2026-11-22T01:00:04.999Z"],
+  ["after the process ended", "2026-11-22T01:00:05.501Z"],
+  ["not an instant", "yesterday"],
+  ["empty", ""],
+])("refuses a stamp that is %s", async (_, stamp) => {
+  const cli = m63CliDriver(
+    async () => stamped(stamp) as never,
+    clock("2026-11-22T01:00:05.000Z", "2026-11-22T01:00:05.500Z"),
+  );
+  await expect(
+    cli({ session: {} as never, signal, input: stampInput as never }),
+  ).rejects.toThrow("outside its process interval");
+});
+
+it("takes the interval's own ends as inside, and refuses a missing, a repeated or a non-text stamp", async () => {
+  const edge = (stamp: string) =>
+    m63CliDriver(
+      async () => stamped(stamp) as never,
+      clock("2026-11-22T01:00:05.000Z", "2026-11-22T01:00:05.500Z"),
+    )({ session: {} as never, signal, input: stampInput as never });
+  await expect(edge("2026-11-22T01:00:05.000Z")).resolves.toBeDefined();
+  await expect(edge("2026-11-22T01:00:05.500Z")).resolves.toBeDefined();
+  const refuse = (observed: unknown, message: string) =>
+    expect(
+      m63CliDriver(
+        async () => observed as never,
+        clock("2026-11-22T01:00:05.000Z", "2026-11-22T01:00:05.500Z"),
+      )({ session: {} as never, signal, input: stampInput as never }),
+    ).rejects.toThrow(message);
+  await refuse(
+    {
+      ...stamped(within),
+      output: {
+        ...stamped(within).output,
+        stdout: { encoding: "utf8", data: "no stamp here\n" },
+      },
+    },
+    "one updated_at line",
+  );
+  await refuse(
+    stamped(within, `- updated_at: ${within}\n`),
+    "one updated_at line",
+  );
+  await refuse(
+    { ...stamped(within), output: { kind: "json", value: {} } },
+    "UTF-8 text output",
+  );
+});
+
+it("refuses CLI metadata that names anything but the stamp", async () => {
+  const cli = m63CliDriver(async () => ({}) as never);
+  for (const m63 of [
+    {},
+    { stamp: "created_at" },
+    { stamp: "updated_at", x: 1 },
+    "x",
+  ])
+    await expect(
+      cli({
+        session: {} as never,
+        signal,
+        input: { argv: ["revert", 1], output: "bytes", m63 } as never,
+      }),
+    ).rejects.toThrow("may only name a stamp");
+});

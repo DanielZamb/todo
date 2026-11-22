@@ -137,27 +137,101 @@ export function m63Driver(): ScenarioDriver<M63Session> {
   };
 }
 
+const decodeStamp = Schema.decodeUnknownOption(
+  Schema.Struct({ stamp: Schema.Literal("updated_at") }),
+  { onExcessProperty: "error" },
+);
+const stampLine = /^- updated_at: ([^\r\n]*)$/gmu;
+const stampToken = "<updated_at>";
+const isInstant = Schema.is(
+  Schema.String.check(
+    Schema.isPattern(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/u),
+  ),
+);
+
+/**
+ * A Markdown Task a write has just stamped: the text is returned with the one
+ * `updated_at` line holding a fixed token, and the instant beside it as
+ * `m63.stamp`. The Driver proves the instant lies inside the process's own
+ * interval, which is the only fact the Scenario can state about a clock the
+ * server read; the stamp is then free of the build's own value. The same
+ * arrangement as M5-6's `Last synced` stamp.
+ */
+function stampedText(
+  observed: { readonly [key: string]: Schema.Json },
+  startedAt: Date,
+  endedAt: Date,
+) {
+  const output = observed.output as {
+    readonly [key: string]: Schema.Json;
+  } | null;
+  const stdout = output?.stdout as {
+    readonly encoding?: Schema.Json;
+    readonly data?: Schema.Json;
+  } | null;
+  if (
+    output?.kind !== "bytes" ||
+    stdout?.encoding !== "utf8" ||
+    typeof stdout.data !== "string"
+  )
+    throw new Error("A stamped step needs UTF-8 text output");
+  const found = [...stdout.data.matchAll(stampLine)];
+  const [only] = found;
+  if (found.length !== 1 || !only || only.index === undefined)
+    throw new Error("A stamped step needs one updated_at line");
+  const instant = only[1] ?? "";
+  const at = Date.parse(instant);
+  if (!isInstant(instant) || at < startedAt.getTime() || at > endedAt.getTime())
+    throw new Error("The updated_at stamp is outside its process interval");
+  const start = only.index + "- updated_at: ".length;
+  return {
+    ...observed,
+    output: {
+      ...output,
+      stdout: {
+        ...stdout,
+        data: `${stdout.data.slice(0, start)}${stampToken}${stdout.data.slice(start + instant.length)}`,
+      },
+    },
+    m63: { stamp: instant },
+  } as Schema.Json;
+}
+
 /**
  * The CLI Driver for a Scenario whose arguments name positions from earlier
  * replies: a bound number becomes the decimal text of that number, so an
- * operation sequence can sit in an argv slot.
+ * operation sequence can sit in an argv slot. A step marked `m63.stamp` has
+ * its `updated_at` stamp split off and checked against the process interval.
  */
 export function m63CliDriver(
   cli: ScenarioDriver<CliSession>,
+  now: () => Date = () => new Date(),
 ): ScenarioDriver<M63Session> {
-  return (context) => {
+  return async (context) => {
     const input = context.input as { readonly argv?: unknown } & {
       readonly [key: string]: Schema.Json;
     };
     if (!Array.isArray(input?.argv)) return cli(context);
-    return cli({
+    const { m63, ...rest } = input;
+    const stamped = decodeStamp(m63)._tag === "Some";
+    if (m63 !== undefined && !stamped)
+      throw new Error("A CLI step's m63 metadata may only name a stamp");
+    const startedAt = now();
+    const observed = await cli({
       ...context,
       input: {
-        ...input,
+        ...rest,
         argv: input.argv.map((word: Schema.Json) =>
           typeof word === "number" ? String(word) : word,
         ),
       } as Schema.Json,
     });
+    return stamped
+      ? stampedText(
+          observed as { readonly [key: string]: Schema.Json },
+          startedAt,
+          now(),
+        )
+      : observed;
   };
 }

@@ -57,6 +57,8 @@ function cliLeafKind(
   plan: NonNullable<ReturnType<typeof m63CliPlan>>,
   path: string,
 ): M63Kind | undefined {
+  // A stamped Markdown step reports its updated_at beside the text.
+  if (plan.stamp === true && path === "/m63/stamp") return "instant";
   if (plan.output !== "json") return undefined;
   const [output, value, ...rest] = path.split("/").slice(1);
   const last = rest.at(-1);

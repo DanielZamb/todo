@@ -5,6 +5,8 @@ export type M63CliPlan = {
   readonly id: string;
   readonly argv: readonly (string | null)[];
   readonly output: "json" | "bytes";
+  /** The step's Markdown holds one fresh updated_at line, split off by the Driver. */
+  readonly stamp?: true;
 };
 
 const cli = (
@@ -15,6 +17,7 @@ const cli = (
     readonly profile?: string;
     readonly after?: readonly string[];
     readonly output?: "json" | "bytes";
+    readonly stamp?: true;
   } = {},
 ): M63CliPlan => {
   const {
@@ -22,10 +25,12 @@ const cli = (
     profile = "m63-a",
     after = [],
     output = "json",
+    stamp,
   } = options;
   return {
     id,
     output,
+    ...(stamp && { stamp }),
     argv: [
       ...head,
       "--profile",
@@ -96,6 +101,13 @@ export const m63CliPlans: readonly M63CliPlan[] = [
   cli("force-already-purged", ["rm", null, "--force"], {
     after: ["--expected-version", "4"],
   }),
+  cli("force-small-stale", ["rm", null, "--force"], {
+    after: ["--expected-version", "1"],
+  }),
+  cli("force-small-no-version", ["rm", null, "--force"]),
+  cli("force-small-apply", ["rm", null, "--force"], {
+    after: ["--expected-version", "2"],
+  }),
   cli("force-foreign-token", ["rm", null, "--force"], {
     cred: "m63-other",
     after: ["--expected-version", "3"],
@@ -122,12 +134,16 @@ export const m63CliPlans: readonly M63CliPlan[] = [
   cli("move-nothing-selected", ["move", "--to", "m63-b"]),
   cli("move-bad-status", ["move", "--status", "later", "--to", "m63-b"]),
   cli("move-by-filter", ["move", "--tag", "m63-shared", "--to", "m63-b"]),
+  cli("show-moved-transfer", ["show", null], { profile: "m63-b" }),
   cli("copy-by-project", ["copy", "--project", "m63-proj-a", "--to", "m63-b"]),
+  cli("show-copy-project", ["show", null], { profile: "m63-b" }),
   cli("copy-by-tag", ["copy", "--tag", "m63-tag-a", "--to", "m63-b"]),
+  cli("copy-by-tag-case", ["copy", "--tag", " M63-Tag-A ", "--to", "m63-b"]),
   cli("copy-by-priority", ["copy", "--priority", "P1", "--to", "m63-b"]),
   cli("move-by-project", ["move", "--project", "m63-proj-ab", "--to", "m63-b"]),
-  cli("move-by-tag", ["move", "--tag", "m63-tag-b", "--to", "m63-b"]),
-  cli("move-by-priority", ["move", "--priority", "P1", "--to", "m63-b"]),
+  cli("move-by-tag-case", ["move", "--tag", " M63-TAG-B ", "--to", "m63-b"]),
+  cli("move-by-priority", ["move", "--priority", "P4", "--to", "m63-b"]),
+  cli("move-by-tag", ["move", "--tag", "m63-tag-a", "--to", "m63-b"]),
   cli("copy-explicit", [
     "copy",
     null,
@@ -144,15 +160,48 @@ export const m63CliPlans: readonly M63CliPlan[] = [
     "--expected-version",
     "1",
   ]),
+  cli("edit-v2m", [
+    "edit",
+    null,
+    "--title",
+    "m63-v2-move-edited",
+    "--expected-version",
+    "1",
+  ]),
+  cli("move-v2", ["move", null, "--to", "m63-b", "--expected-version", "2"]),
+  cli("edit-v2c", [
+    "edit",
+    null,
+    "--title",
+    "m63-v2-copy-edited",
+    "--expected-version",
+    "1",
+  ]),
+  cli("copy-v2", ["copy", null, "--to", "m63-b", "--expected-version", "2"]),
+  cli("edit-v2r", [
+    "edit",
+    null,
+    "--title",
+    "m63-v2-revert-edited",
+    "--expected-version",
+    "1",
+  ]),
+  cli("revert-v2", ["revert", null, "--expected-version", "2"]),
+  cli("revert-no-version", ["revert", "1"]),
   cli("show-deleted", ["show", null]),
   cli("revert-restore", ["revert", null, "--expected-version", "2"]),
   cli("show-restored", ["show", null]),
+  cli("revert-restore-md", ["revert", null, "--expected-version", "2"], {
+    output: "bytes",
+    stamp: true,
+  }),
   cli("revert-stale", ["revert", null, "--expected-version", "1"]),
   cli("revert-unknown-seq", ["revert", "99999", "--expected-version", "1"]),
   cli("revert-bad-version", ["revert", "1", "--expected-version", "0"]),
   cli("revert-bad-seq", ["revert", "0", "--expected-version", "1"]),
   cli("move-mixed", ["move", null, "m63-absent-task", "--to", "m63-b"]),
   cli("copy-ext-first", ["copy", null, "--to", "m63-b"]),
+  cli("show-copy-ext", ["show", null], { profile: "m63-b" }),
   cli("copy-ext-second", ["copy", null, "--to", "m63-b"]),
   cli("move-collision", ["move", null, "--to", "m63-b"]),
   cli("move-collision-md", ["move", null, "--to", "m63-b"], {
@@ -226,6 +275,34 @@ export const m63CliHttpPlans: readonly M63Plan[] = [
     "owner",
   ),
   plan(
+    "create-small",
+    "request",
+    "POST",
+    ["profiles", "m63-a", "tasks"],
+    "owner",
+  ),
+  plan(
+    "delete-small",
+    "request",
+    "DELETE",
+    ["profiles", "m63-a", "tasks", null],
+    "owner",
+  ),
+  plan(
+    "history-small",
+    "request",
+    "GET",
+    ["profiles", "m63-a", "tasks", null, "history"],
+    "reader",
+  ),
+  plan(
+    "show-small-purged",
+    "request",
+    "GET",
+    ["profiles", "m63-a", "tasks", null],
+    "owner",
+  ),
+  plan(
     "history-mover-source",
     "request",
     "GET",
@@ -262,10 +339,45 @@ export const m63CliHttpPlans: readonly M63Plan[] = [
     "owner",
   ),
   plan(
+    "create-sel-p5",
+    "request",
+    "POST",
+    ["profiles", "m63-a", "tasks"],
+    "owner",
+  ),
+  plan(
     "create-expl",
     "request",
     "POST",
     ["profiles", "m63-a", "tasks"],
+    "owner",
+  ),
+  plan(
+    "create-v2m",
+    "request",
+    "POST",
+    ["profiles", "m63-a", "tasks"],
+    "owner",
+  ),
+  plan(
+    "create-v2c",
+    "request",
+    "POST",
+    ["profiles", "m63-a", "tasks"],
+    "owner",
+  ),
+  plan(
+    "create-v2r",
+    "request",
+    "POST",
+    ["profiles", "m63-a", "tasks"],
+    "owner",
+  ),
+  plan(
+    "history-v2r",
+    "request",
+    "GET",
+    ["profiles", "m63-a", "tasks", null, "history"],
     "owner",
   ),
   plan("create-x", "request", "POST", ["profiles", "m63-a", "tasks"], "owner"),
@@ -283,6 +395,21 @@ export const m63CliHttpPlans: readonly M63Plan[] = [
     ["profiles", "m63-a", "tasks", null, "history"],
     "owner",
   ),
+  plan("create-xm", "request", "POST", ["profiles", "m63-a", "tasks"], "owner"),
+  plan(
+    "delete-xm",
+    "request",
+    "DELETE",
+    ["profiles", "m63-a", "tasks", null],
+    "owner",
+  ),
+  plan(
+    "history-xm",
+    "request",
+    "GET",
+    ["profiles", "m63-a", "tasks", null, "history"],
+    "owner",
+  ),
   plan(
     "create-mixed",
     "request",
@@ -295,6 +422,13 @@ export const m63CliHttpPlans: readonly M63Plan[] = [
     "request",
     "POST",
     ["profiles", "m63-a", "tasks"],
+    "owner",
+  ),
+  plan(
+    "history-copy-ext",
+    "request",
+    "GET",
+    ["profiles", "m63-b", "tasks", null, "history"],
     "owner",
   ),
   plan(

@@ -97,9 +97,15 @@ function matchesM63CliStep(step: ScenarioStep) {
   const fixed = planned.argv.flatMap((word, index) =>
     word === null ? [] : [`/argv/${index}`],
   );
+  // A stamped step carries exactly `{ stamp: "updated_at" }`; every other step carries nothing.
+  const metadata = fields.m63 as { readonly stamp?: unknown } | undefined;
+  const stamped = planned.stamp === true;
   return (
     fields.output === planned.output &&
     same(fields.argv as readonly (string | null)[] | undefined, planned.argv) &&
-    !bindsSelector(step, "/output", ...fixed)
+    (stamped
+      ? metadata?.stamp === "updated_at" && Object.keys(metadata).length === 1
+      : metadata === undefined) &&
+    !bindsSelector(step, "/output", "/m63", ...fixed)
   );
 }

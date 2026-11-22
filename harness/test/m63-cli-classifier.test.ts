@@ -34,7 +34,11 @@ function step(name: string, change: Partial<ScenarioStep> = {}): ScenarioStep {
   return {
     id: name,
     surface: "cli",
-    input: { argv: plan.argv, output: plan.output },
+    input: {
+      argv: plan.argv,
+      output: plan.output,
+      ...(plan.stamp && { m63: { stamp: "updated_at" } }),
+    },
     expect: [],
     ...(bindings.length > 0 && { bindings }),
     ...change,
@@ -42,8 +46,8 @@ function step(name: string, change: Partial<ScenarioStep> = {}): ScenarioStep {
 }
 
 it("plans every CLI step once, as a command with its id or number left to a binding", () => {
-  expect(m63CliPlans).toHaveLength(67);
-  expect(new Set(m63CliPlans.map(({ id }) => id)).size).toBe(67);
+  expect(m63CliPlans).toHaveLength(83);
+  expect(new Set(m63CliPlans.map(({ id }) => id)).size).toBe(83);
   for (const plan of m63CliPlans) {
     expect(matchesM63Step(step(plan.id))).toBe(true);
     expect(plan.argv.slice(-2)).toEqual(
@@ -434,4 +438,69 @@ it.each([
       ),
     ).toBe((accepted as readonly number[]).includes(exit));
   }
+});
+
+it("plans a stamped Markdown step with its metadata and no other step with any", () => {
+  const stamped = step("revert-restore-md");
+  expect(m63CliPlan("revert-restore-md")).toMatchObject({
+    output: "bytes",
+    stamp: true,
+  });
+  expect(matchesM63Step(stamped)).toBe(true);
+  const input = stamped.input as object;
+  const withMeta = (m63: unknown) =>
+    ({ ...stamped, input: { ...input, m63 } }) as never;
+  // The stamp is required, exactly, and nothing rides with it.
+  expect(
+    matchesM63Step({
+      ...stamped,
+      input: { argv: (input as { argv: unknown }).argv, output: "bytes" },
+    } as never),
+  ).toBe(false);
+  for (const m63 of [
+    {},
+    { stamp: "created_at" },
+    { stamp: "updated_at", extra: 1 },
+    "updated_at",
+    null,
+  ])
+    expect(matchesM63Step(withMeta(m63))).toBe(false);
+  // A plan without a stamp refuses the metadata, and a binding cannot reach it.
+  const plain = step("move-md");
+  expect(
+    matchesM63Step({
+      ...plain,
+      input: { ...(plain.input as object), m63: { stamp: "updated_at" } },
+    } as never),
+  ).toBe(false);
+  expect(
+    matchesM63Step({
+      ...stamped,
+      bindings: [
+        { inputPath: "/m63/stamp", step: "earlier", path: "/body/id" },
+      ],
+    } as never),
+  ).toBe(false);
+});
+
+it("lets only a stamped step normalize or capture its updated_at beside the text", () => {
+  expect(kinds("revert-restore-md", "/m63/stamp")).toEqual({
+    capture: "instant",
+    normalize: "instant",
+  });
+  for (const name of ["move-md", "copy-stale-md", "move-mover", "revert-att"])
+    expect(kinds(name, "/m63/stamp")).toEqual({
+      capture: undefined,
+      normalize: undefined,
+    });
+  for (const path of [
+    "/output/stdout/data",
+    "/m63/other",
+    "/m63/stamp/x",
+    "/output/value/updated_at",
+  ])
+    expect(kinds("revert-restore-md", path)).toEqual({
+      capture: undefined,
+      normalize: undefined,
+    });
 });
