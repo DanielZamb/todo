@@ -15,3 +15,15 @@ export const editInteraction = {
   priority: { inventory_id: "I09", subtype: "editPriority" },
   energy: { inventory_id: "I09", subtype: "editEnergy" },
 } as const satisfies Record<keyof TaskDraft, InteractionCategory>;
+
+// The Series dialog's Interactions: opening and closing it, each rule edit, and
+// its three writes. The profiler already names every subtype.
+export const seriesInteraction = {
+  open: { inventory_id: "I17", subtype: "openSeries" },
+  close: { inventory_id: "I17", subtype: "closeSeries" },
+  editRule: { inventory_id: "I17", subtype: "editRule" },
+  editWeekdays: { inventory_id: "I17", subtype: "editWeekdays" },
+  create: { inventory_id: "I17", subtype: "createSeries" },
+  save: { inventory_id: "I17", subtype: "saveSeries" },
+  skip: { inventory_id: "I17", subtype: "skipOccurrence" },
+} as const satisfies Record<string, InteractionCategory>;

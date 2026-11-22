@@ -1,5 +1,6 @@
 import { expect, it } from "@effect/vitest";
 import { interactionBudgets } from "@todo/profiler";
+import { createdTask } from "./intent-created.ts";
 import { ordering } from "./intent-ordering.ts";
 import {
   oldScope,
@@ -10,6 +11,7 @@ import {
 
 for (const [name, run] of Object.entries({
   ordering,
+  createdTask,
   replacement,
   refusalAndLoss,
   oldScope,

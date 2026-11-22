@@ -1,6 +1,12 @@
 import { expect, it } from "@effect/vitest";
 import type { TaskCall, TaskDraft } from "./commands.ts";
-import { editTask } from "./commands.ts";
+import {
+  createSeries,
+  editSeries,
+  editTask,
+  type SeriesRecurrence,
+  skipOccurrence,
+} from "./commands.ts";
 import { fixtureTask } from "./task-fixture.ts";
 
 const base = fixtureTask();
@@ -65,4 +71,163 @@ it("sends only what changed", () => {
       9,
     ),
   );
+});
+
+// The Series writes use only the three existing routes: any other call on the
+// client fails the test.
+function seriesCalls(call: TaskCall) {
+  const calls: [string, unknown][] = [];
+  const api = new Proxy(
+    {},
+    {
+      get: (_, group) =>
+        group === "tasks"
+          ? new Proxy(
+              {},
+              {
+                get: (_, route) => (input: unknown) => {
+                  calls.push([String(route), input]);
+                  return "sent";
+                },
+              },
+            )
+          : undefined,
+    },
+  );
+  call(api as never, "profile-1" as never);
+  return calls;
+}
+
+const weekly: SeriesRecurrence = {
+  dtstart: {
+    kind: "instant",
+    utc: "2026-11-18T15:00:00Z",
+    time_zone: "America/Bogota",
+  },
+  rrule: "FREQ=WEEKLY;BYDAY=MO,WE,FR",
+  exdate: [
+    {
+      kind: "instant",
+      utc: "2026-11-20T15:00:00Z",
+      time_zone: "America/Bogota",
+    },
+  ],
+} as never;
+const seriesBase = fixtureTask({
+  description: "Summarize the three headline changes.",
+  project_id: "project-1" as never,
+  tags: ["tag-1"] as never,
+  scheduled_at: {
+    kind: "instant",
+    utc: "2026-11-18T15:00:00Z",
+    time_zone: "America/Bogota",
+  } as never,
+  due_at: { kind: "date", date: "2026-11-20" } as never,
+  external_id: "ext-1" as never,
+});
+
+it("creates a new Task from the editor's details and the recurrence, through createSeries only", () => {
+  expect(
+    seriesCalls(
+      createSeries(
+        seriesBase,
+        {
+          title: "Weekly review",
+          description: "",
+          priority: "P2",
+          energy: 3,
+        },
+        weekly,
+      ),
+    ),
+  ).toEqual([
+    [
+      "createSeries",
+      {
+        params: { profile: "profile-1" },
+        payload: {
+          task: {
+            title: "Weekly review",
+            description: null,
+            priority: "P2",
+            energy: 3,
+            project_id: "project-1",
+            estimate_min: 90,
+            tags: ["tag-1"],
+            scheduled_at: seriesBase.scheduled_at,
+            due_at: { kind: "date", date: "2026-11-20" },
+            source: "manual",
+          },
+          recurrence: weekly,
+        },
+      },
+    ],
+  ]);
+});
+
+it("leaves the Task being edited alone when it creates a Series", () => {
+  const [[, input]] = seriesCalls(createSeries(seriesBase, values, weekly));
+  const sentTask = (input as { payload: { task: object } }).payload.task;
+  expect(Object.keys(sentTask).toSorted()).toEqual([
+    "description",
+    "due_at",
+    "energy",
+    "estimate_min",
+    "priority",
+    "project_id",
+    "scheduled_at",
+    "source",
+    "tags",
+    "title",
+  ]);
+  expect(JSON.stringify(input)).not.toContain(seriesBase.id);
+  expect(JSON.stringify(input)).not.toContain("ext-1");
+  expect(JSON.stringify(input)).not.toContain("from_version");
+});
+
+it("saves a Series at the Version the editor is on, with the changed fields and the recurrence", () => {
+  expect(
+    seriesCalls(
+      editSeries(
+        seriesBase,
+        { ...values, title: "Renamed", priority: "P4" },
+        9 as never,
+        weekly,
+      ),
+    ),
+  ).toEqual([
+    [
+      "editSeries",
+      {
+        params: { profile: "profile-1", task: seriesBase.id },
+        payload: {
+          from_version: 9,
+          changes: { title: "Renamed", priority: "P4" },
+          recurrence: weekly,
+        },
+      },
+    ],
+  ]);
+});
+
+it("saves a Series with no field changes as an empty change set and keeps its exclusions", () => {
+  const [[, input]] = seriesCalls(
+    editSeries(seriesBase, values, 2 as never, weekly),
+  );
+  expect(
+    (input as { payload: { changes: object; recurrence: SeriesRecurrence } })
+      .payload,
+  ).toEqual({ from_version: 2, changes: {}, recurrence: weekly });
+});
+
+it("skips an Occurrence at the Version it is given, with nothing else", () => {
+  expect(seriesCalls(skipOccurrence(seriesBase, 6 as never))).toEqual([
+    [
+      "skipOccurrence",
+      {
+        params: { profile: "profile-1", task: seriesBase.id },
+        payload: { from_version: 6 },
+      },
+    ],
+  ]);
 });
