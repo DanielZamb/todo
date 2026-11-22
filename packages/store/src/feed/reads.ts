@@ -69,14 +69,18 @@ export function feedReads(
     measured: boolean,
   ) {
     const spans = authorizationSpans(measured ? observe : undefined);
+    const denial: { actor: string; profile: ProfileId }[] = [];
     try {
       const time = now();
-      return store.readCut(
+      const cut = store.readCut(
         (lease) => {
           const resolved = grants.resolve(lease, grant, time, spans.collect);
           if (resolved === null) return refused("invalid_credential");
           const { authority, profile } = resolved;
-          if (authority.kind === "denied") return authority.refusal;
+          if (authority.kind === "denied") {
+            denial.push({ actor: authority.actor, profile });
+            return authority.refusal;
+          }
           const scope = authority.profile;
           if (scope === null) throw new Error("Expected a Profile feed grant");
           if (scope.kind === "deleted" && authority.credential.profile !== null)
@@ -89,6 +93,16 @@ export function feedReads(
         },
         measured ? undefined : quiet,
       );
+      // A credential refused while its stream is open is audited like one
+      // refused at the door (candidate 15: action authenticate, once a minute).
+      const [refusedAt] = denial;
+      if (cut.value.kind === "auth_refused" && refusedAt)
+        auditReadRefusal(
+          store,
+          { action: "authenticate", ...refusedAt, time },
+          cut.value,
+        );
+      return cut;
     } finally {
       spans.deliver();
     }

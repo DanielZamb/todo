@@ -12,6 +12,8 @@ export {
   CommittedOperation,
   DatabaseRestored,
   OpLogEntry,
+  ProfileDeleted,
+  ProfileDeletionRejected,
   RejectedOperation,
   TaskAttemptRejected,
   TaskHistoryRedacted,

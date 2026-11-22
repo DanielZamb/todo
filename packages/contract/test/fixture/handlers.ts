@@ -341,6 +341,8 @@ export const fixtureHandlers = (fingerprint: string = CONTRACT_ID) =>
     HttpApiBuilder.group(TodoApi, "reads", (handlers) =>
       handlers
         .handle("profiles", () => Effect.succeed([]))
+        .handle("lookup", () => Effect.succeed([]))
+        .handle("deleteProfile", unavailable)
         .handle("projects", () => Effect.succeed([]))
         .handle("tags", () => Effect.succeed([]))
         .handle("catalog", () =>

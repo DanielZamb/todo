@@ -69,7 +69,7 @@ import {
   RequestDecoding,
   ValidationHistory,
 } from "./middleware.ts";
-import { listProfiles } from "./profiles.ts";
+import { deleteProfile, listProfiles, lookupTasks } from "./profiles.ts";
 
 const profile = { profile: ProfileId };
 const target = { ...profile, task: TaskId };
@@ -371,6 +371,8 @@ export const Reads = HttpApiGroup.make("reads")
       error: scopedErrors,
     }).middleware(RequestDecoding),
     listProfiles,
+    lookupTasks,
+    deleteProfile,
     readProjects,
     readTags,
     readCatalog,
