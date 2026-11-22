@@ -143,3 +143,88 @@ it("shows relative time and exposes the absolute local time in the tooltip", () 
   expect(render(edited, at + 59_999)).toContain(">Just now</time>");
   expect(render(edited, at - 60_000)).toContain(">in 1 minute</time>");
 });
+
+// Round 4, fix round 1: an entry says what it changed, who did it, and what it names.
+const context = {
+  task: "task-1",
+  title: (id: string) => (id === "task-2" ? "Publish the launch post" : id),
+};
+const draw = (entry: OpLogEntry, reverted = new Set<number>()) =>
+  renderToStaticMarkup(
+    <HistoryRecord
+      entry={entry}
+      now={at}
+      context={context}
+      reverted={reverted}
+    />,
+  );
+
+it("draws who did it under the label, a credential id cut and whole on hover", () => {
+  expect(draw({ ...edited, actor: "owner" } as OpLogEntry)).toContain(
+    '<p class="history-actor">by owner</p>',
+  );
+  expect(
+    draw({
+      ...edited,
+      actor: "3f9b6c1e-6b34-4f5e-9d2a-3c1f7a8e5b10",
+    } as OpLogEntry),
+  ).toContain(
+    '<p class="history-actor" title="3f9b6c1e-6b34-4f5e-9d2a-3c1f7a8e5b10">by 3f9b6c1e</p>',
+  );
+});
+
+it("draws a field change as the old value struck through, then the new one", () => {
+  const html = draw({
+    ...edited,
+    event: {
+      ...event,
+      before: { ...task, title: "Before" },
+      after: { ...task, title: "After" },
+    },
+  } as OpLogEntry);
+  expect(html).toContain(
+    '<dl class="history-changes"><div><dt>Title</dt><dd><del>Before</del><span aria-hidden="true"> → </span><span class="sr-only"> changed to </span><span>After</span></dd></div></dl>',
+  );
+});
+
+it("draws a dependency line with the titles it is given and the subject of another Task's event", () => {
+  const html = draw({
+    ...edited,
+    event: {
+      ...fields,
+      kind: "TaskCreated",
+      entity_version: 2 as const,
+      task: {
+        ...task,
+        id: "task-2" as never,
+        title: "Publish the launch post",
+      },
+      series: null,
+      project: null,
+      tags: [],
+      dependencies: {
+        added: [{ dependent_id: "task-2", blocker_id: "task-1" }],
+        removed: [],
+        versions: [],
+      },
+    },
+  } as never);
+  expect(html).toContain(
+    '<p class="history-subject">Publish the launch post</p>',
+  );
+  expect(html).toContain(
+    '<p class="history-line">Added: Publish the launch post depends on task-1</p>',
+  );
+});
+
+it("offers Revert disabled, for the reason, on an entry that can be reverted and not on one already reverted", () => {
+  const html = draw(edited);
+  expect(html).toContain('<div class="history-revert">');
+  expect(html).toMatch(
+    /<button[^>]*aria-disabled="true"[^>]*>Revert<\/button>/,
+  );
+  expect(html).toContain('title="Not available yet"');
+  expect(html).toContain("<small>Not available yet</small>");
+  expect(draw(edited, new Set([seq]))).not.toContain("history-revert");
+  expect(draw(rejected)).not.toContain("history-revert");
+});
