@@ -150,6 +150,11 @@
       "source": "apps/server/test/fixtures/profile-delete-fence-runtime.ts",
       "output": "profile-delete-fence"
     },
+    "stream-cut": {
+      "kind": "compile",
+      "source": "apps/server/test/fixtures/stream-cut-runtime.ts",
+      "output": "stream-cut"
+    },
     "daily-snapshots": {
       "kind": "compile",
       "source": "apps/server/test/fixtures/daily-snapshots-runtime.ts",
@@ -343,6 +348,9 @@
     "TODO_STORAGE_TEST_VERBOSE": {
       "unset": true
     },
+    "TODO_STREAM_CUT_FIXTURE": {
+      "build": "stream-cut"
+    },
     "TODO_TASK_FIELDS_TEST_BINARY": {
       "build": "task-fields"
     },
@@ -464,6 +472,10 @@
     },
     "apps/server/test/packaged-store-http.test.ts": {
       "id": "server-packaged-store-http",
+      "mode": "outer"
+    },
+    "apps/server/test/packaged-stream-cut.test.ts": {
+      "id": "server-packaged-stream-cut",
       "mode": "outer"
     },
     "apps/server/test/packaged-trace.test.ts": {
