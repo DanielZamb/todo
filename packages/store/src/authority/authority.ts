@@ -4,10 +4,12 @@ import {
 } from "../append/append.ts";
 import { appendAttachmentBatch } from "../append/attachment-batch.ts";
 import { appendAttachment } from "../append/attachments.ts";
+import { appendBatchEdit } from "../append/batch-edit.ts";
 import {
   appendDependencyBatch,
   type DependencyBatch,
 } from "../append/dependency-batch.ts";
+import { appendImport } from "../append/import.ts";
 import type { AppendObserver } from "../append/observations.ts";
 import { rejectTaskValidation } from "../append/reject-validation.ts";
 import { feedReads } from "../feed/reads.ts";
@@ -51,6 +53,18 @@ export function createAuthority(store: Store, options: AuthorityOptions = {}) {
     },
     append: (input: AuthorizedAppendInput, wake?: () => void | Promise<void>) =>
       appendAuthorized(store, input, options, wake),
+    appendBatchEdit: (
+      access: ProfileAccess,
+      input: Parameters<typeof appendBatchEdit>[2],
+      observe?: AppendObserver,
+      wake?: () => void | Promise<void>,
+    ) => appendBatchEdit(store, access, input, options, observe, wake),
+    appendImport: (
+      access: ProfileAccess,
+      input: Parameters<typeof appendImport>[2],
+      observe?: AppendObserver,
+      wake?: () => void | Promise<void>,
+    ) => appendImport(store, access, input, options, observe, wake),
     appendDependencyBatch: (
       access: ProfileAccess,
       input: DependencyBatch,

@@ -291,7 +291,9 @@ export const fixtureHandlers = (fingerprint: string = CONTRACT_ID) =>
         .handle("labelAttachment", unavailable)
         .handle("uploadAttachment", unavailable)
         .handle("attachmentImage", unavailable)
-        .handle("attachMany", unavailable),
+        .handle("attachMany", unavailable)
+        .handle("batchEdit", unavailable)
+        .handle("importTasks", unavailable),
     ),
     HttpApiBuilder.group(TodoApi, "reads", (handlers) =>
       handlers

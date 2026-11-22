@@ -273,6 +273,8 @@ export const errorBodies: Readonly<
   "tasks.uploadAttachment": { ...attachmentWrite, 422: [invalidTask] },
   "tasks.attachmentImage": attachmentRead,
   "tasks.attachMany": attachmentBatch,
+  "tasks.batchEdit": attachmentBatch,
+  "tasks.importTasks": attachmentBatch,
   "reads.history": scoped,
   "reads.projects": scoped,
   "reads.tags": scoped,
