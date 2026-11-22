@@ -6,6 +6,7 @@ This repository is a rewrite of the Todo app (candidate 15 of the old `todo-cli`
 - Every `todo` CLI error, or Python or Bash used to make up for a missing CLI capability, is logged in `possible-improvements.md`.
 - Package manager is pnpm. Dependencies must be at least 7 days old, except `@ui-sdk/*`, which always installs its latest release. Tools never come from the network (no npx, pnpm dlx, bunx, npm exec).
 - No absolute machine paths in tracked files.
+- A client write sends the Version the user's view was based on: a dialog's opened Version, or a field draft's base. It never sends the live Version at the click, unless the action is impossible while a draft or dialog is open (as with transitions). New Tasks send none, and a conflict resolution sends the latest accepted Version.
 
 ## Read before changing code
 
