@@ -35,9 +35,10 @@ export async function fullCut(
   http: FixtureHttp,
   credential: string,
   signal = AbortSignal.timeout(6000),
+  profile = work,
 ) {
   const reader = streamReader(
-    await http.response("patches", credential, {}, work, signal),
+    await http.response("patches", credential, {}, profile, signal),
   );
   try {
     const frame = await reader.frame();
@@ -77,12 +78,14 @@ export function routeRequest(http: FixtureHttp, request: Request) {
 export function publicReader({
   http,
   credential,
+  profile = work,
   baseUrl = "http://127.0.0.1",
   observe,
   onCredentialRejected,
 }: {
   http?: HttpHost;
   credential: ScratchFeed["credential"];
+  profile?: typeof work;
   baseUrl?: string;
   observe?: SpanObserver;
   onCredentialRejected?: () => void;
@@ -93,7 +96,7 @@ export function publicReader({
     ...(observe && { observe }),
   });
   const sync = client.syncProfile(
-    { profile: work, credential },
+    { profile, credential },
     {
       reconnectDelayMs: 0,
       ...(onCredentialRejected && { onCredentialRejected }),

@@ -31,7 +31,7 @@ it.skipIf(!binary || !isolation)(
       expect(result.status, result.stderr).toBe(0);
       expect(JSON.parse(result.stdout)).toMatchObject({
         engine: { version: "3.54.1" },
-        schema: [{ user_version: 8 }],
+        schema: [{ user_version: 9 }],
         definitions: [
           { id: "dated", profile_id: "work", version: 1, deleted_at: null },
           {

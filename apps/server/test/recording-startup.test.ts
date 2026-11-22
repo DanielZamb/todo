@@ -62,6 +62,7 @@ packaged("packaged recording startup", { timeout }, () => {
       expect(readdirSync(folder).sort()).toEqual([
         "diagnostic-recordings",
         "todo.db",
+        "todo.db.cursor-key",
         "todo.db.owner",
       ]);
       expect(lstatSync(recording).mode & 0o777).toBe(0o700);

@@ -216,13 +216,23 @@ async function execute() {
               return {
                 denied,
                 cut: store.readCut((lease) => lease.all(count)),
-                firstPhases: samples.slice(0, 3),
+                firstPhases: samples
+                  .filter((sample) => sample.operation === "write")
+                  .slice(0, 3),
               };
             }),
           { observe: (sample) => samples.push(sample) },
         ),
       );
       return result;
+    }
+    case "open-phases": {
+      const samples: StorageObservation[] = [];
+      return Effect.runSync(
+        using(() => Effect.sync(() => samples.slice()), {
+          observe: (sample) => samples.push(sample),
+        }),
+      );
     }
     case "lease": {
       const samples: StorageObservation[] = [];

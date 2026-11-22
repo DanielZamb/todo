@@ -37,7 +37,7 @@ describe.skipIf(!binary || !profile)("packaged bulk Store", () => {
       size: 2,
       manifest: {
         seq: 4,
-        schema: 8,
+        schema: 9,
         reason: "before import fixture.json",
         counts: [
           { profile: "empty", name: "empty", count: 0 },

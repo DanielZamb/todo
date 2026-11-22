@@ -25,19 +25,24 @@ export function advanceProfile({
   entry,
   generation,
   cursor,
+  cutSequence,
 }: {
   readonly cut: ProfileCut;
   readonly position: CutPosition;
   readonly entry: OpLogEntry;
   readonly generation: Through["generation"];
   readonly cursor: Cursor;
+  readonly cutSequence?: number;
 }): ProfileAdvance {
   if (generation !== position.through.generation)
     return { kind: "generation_changed" };
   const { view_clock, ...facts } = cut;
   const step = replayOperation(facts, entry);
   if (step.kind !== "applied") return step;
-  const next = { cursor, through: { generation, seq: step.seq } };
+  const next = {
+    cursor,
+    through: { generation, seq: cutSequence ?? step.seq },
+  };
   const edited = ruleEditTasks(entry, facts, step.facts);
   if (edited) {
     const profile_id = facts.profile.id;

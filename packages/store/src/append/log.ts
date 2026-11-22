@@ -1,7 +1,6 @@
 import type { ProfileId, Version } from "@todo/domain";
-import type { TaskAttemptRejected } from "@todo/domain/history";
+import type { Event, TaskAttemptRejected } from "@todo/domain/history";
 import type { WriteLease } from "../sqlite/transactions.ts";
-import type { TaskEvent } from "./facts.ts";
 
 export function record(
   writer: WriteLease,
@@ -10,9 +9,9 @@ export function record(
     | {
         readonly outcome: "committed";
         readonly profile: ProfileId;
-        readonly event: TaskEvent;
+        readonly event: typeof Event.Type;
         readonly fromVersion: Version | null;
-        readonly toVersion: Version;
+        readonly toVersion: Version | null;
       }
     | {
         readonly outcome: "rejected";

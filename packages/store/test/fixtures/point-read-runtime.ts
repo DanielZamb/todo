@@ -12,7 +12,8 @@ import {
   work,
 } from "./point-read-data.ts";
 import { mixedHistory } from "./point-read-history.ts";
-import { purgeScenario } from "./point-read-purge.ts";
+import { purgeGuardScenario, purgeScenario } from "./point-read-purge.ts";
+import { purgeLegacySeriesScenario } from "./point-read-purge-series.ts";
 import { pressureScenario, refusalScenario } from "./point-read-refusal.ts";
 import { showScenario } from "./point-read-show.ts";
 
@@ -46,6 +47,12 @@ switch (process.argv[2]) {
     break;
   case "purge-seed":
     console.log(JSON.stringify(await purgeScenario(true)));
+    break;
+  case "purge-guard":
+    console.log(JSON.stringify(await purgeGuardScenario()));
+    break;
+  case "purge-legacy-series":
+    console.log(JSON.stringify(await purgeLegacySeriesScenario()));
     break;
   case "mixed":
     console.log(JSON.stringify(await mixedHistory()));

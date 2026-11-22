@@ -9,6 +9,14 @@ export const HistoricalTask = Schema.Struct({
 }).annotate({ identifier: "HistoricalTask" });
 export type HistoricalTask = typeof HistoricalTask.Type;
 
+export function liveTask({
+  entity_version: _,
+  row_version: version,
+  ...task
+}: HistoricalTask): typeof Task.Type {
+  return { ...task, version };
+}
+
 export const HistoricalOccurrence = Schema.Struct({
   ...HistoricalTask.fields,
   occurrence: OccurrenceOrigin,

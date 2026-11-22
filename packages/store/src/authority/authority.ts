@@ -11,7 +11,10 @@ import {
 } from "../append/dependency-batch.ts";
 import { appendImport } from "../append/import.ts";
 import type { AppendObserver } from "../append/observations.ts";
+import { appendPurge } from "../append/purge.ts";
 import { rejectTaskValidation } from "../append/reject-validation.ts";
+import { appendRevert } from "../append/revert.ts";
+import { appendTransfer } from "../append/transfer.ts";
 import { feedReads } from "../feed/reads.ts";
 import { attachmentFilesOf, type Store } from "../sqlite/store.ts";
 import type { AuthorityOptions, ProfileAccess } from "./model.ts";
@@ -53,6 +56,26 @@ export function createAuthority(store: Store, options: AuthorityOptions = {}) {
     },
     append: (input: AuthorizedAppendInput, wake?: () => void | Promise<void>) =>
       appendAuthorized(store, input, options, wake),
+    appendTransfer: (
+      target: Parameters<typeof appendTransfer>[1],
+      operation: Parameters<typeof appendTransfer>[2],
+      input: Parameters<typeof appendTransfer>[3],
+      observe?: AppendObserver,
+      wake?: () => void,
+    ) =>
+      appendTransfer(store, target, operation, input, options, observe, wake),
+    appendPurge: (
+      target: Parameters<typeof appendPurge>[1],
+      input: Parameters<typeof appendPurge>[2],
+      observe?: AppendObserver,
+      wake?: () => void,
+    ) => appendPurge(store, target, input, options, observe, wake),
+    appendRevert: (
+      target: Parameters<typeof appendRevert>[1],
+      input: Parameters<typeof appendRevert>[2],
+      observe?: AppendObserver,
+      wake?: () => void,
+    ) => appendRevert(store, target, input, options, observe, wake),
     appendBatchEdit: (
       access: ProfileAccess,
       input: Parameters<typeof appendBatchEdit>[2],

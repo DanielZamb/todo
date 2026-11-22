@@ -36,13 +36,35 @@ The canonical assignment covers the scoped Projects and Tags reads, the independ
 
 ## Catalog stamps across Store schemas
 
-The Catalog stamps the actual SQLite `user_version` and visible Profile tuples. For the ordinary fixture, candidate 15 and the v7 rewrite return `173f94c6b17886fcf7755bf94ba804375d6eeddb7dea97d5eb0d1a8609b0bb2f`. The v8 rewrite returns `cf9749bd948f0791996bd399aa2714b5b14b194fb3d38eb1ad846b186a0396db`. The approved difference covers the stamp bytes. Both versions use the same conditional-read semantics. Candidate 15's two archived responses in `canonical-pair-1/candidate/17.body` and `18.body` retain their original v7 stamp. The six ordinary stock credits continue to use their original evidence.
+For an ordinary Catalog read, the Oracle derives the expected stamp from the serving Store's recorded SQLite `user_version` and the visible Profile tuples in response order. Each tuple contains `id`, `name`, `created_at` and `updated_at`. It hashes the UTF-8 JSON representation of `[user_version, tuples]` with SHA-256. The adapter supplies the observed integer as `session.storeUserVersion` for that build. The changed public response supplies the tuples. Later requests and unchanged responses bind the stamp returned by that same build. The Bulk Scenarios also verify the named writer against its public issuance. [Stamp validator](../../harness/src/oracle-catalog.ts)
+
+In the archived ordinary fixture, candidate 15 and the v7 rewrite returned `173f94c6b17886fcf7755bf94ba804375d6eeddb7dea97d5eb0d1a8609b0bb2f`. The v8 rewrite returned `cf9749bd948f0791996bd399aa2714b5b14b194fb3d38eb1ad846b186a0396db`. The approved difference covers the stamp bytes. Both versions use the same conditional-read semantics. Candidate 15's two archived responses in `canonical-pair-1/candidate/17.body` and `18.body` retain their original v7 stamp. The six ordinary stock credits continue to use their original evidence.
 
 Prepare the ordinary fixture on v7, close the server, then reopen that database on v8 and use its existing read-only Token. Run `harness/scenarios/http-m54-catalog-stamp-upgrade.json` before any further writes. Its first request presents the complete v7 tuple and requires a changed Catalog with the literal v8 stamp. Its second presents all four values from that reply and requires exactly `unchanged`, `position`, `day` and `stamp`. The day is `2026-06-01` and the position is `initial:9` throughout.
 
 SURFACES verified all 35 members of `M5-4/catalog-v8-3c5095ba`, manifest SHA-256 `583ac25ddc4a186c27a1c96299233d525dd178f436f1c471f55e082912434a28`, and all five HTTP exchanges. The first v8 body differed from the v7 body only at `stamp`. Its bytes matched the unconditional v8 read. The changed and unchanged v8 bodies hashed to `ab7130a13e088a600682b6d23197c183a7f3aa222989c6c8996985c5327cc523` and `5e30cca2d5c34ebf13216bc2f0d7127271a4a591cd971b9ad235408bb1ea4de9`. The two stock server hashes were `953f2d298207a8a2a5a52760ada47c70efcf83398a9d4723d4af9d7acab12027` (v7, commit `42b9b6bc95104e67e6ab019f2fa11ff178927be4`) and `a5c82fa9a82d91cd00ef4dc51f455066bfeaa528ee8c74fef160f59253bc3fb9` (v8 working build `m54-v8-working-3c5095bacaaa26076c226a80ab31e33890e1e7b8184587aa7ceb10cfc507a9a7`). This packet establishes HTTP behavior. Final M5-4 package evidence uses a committed build.
 
 The committed repeat used v7 `9eb8c06441d9a7cf6ec44f020971e4ecbd023a80` and v8 `350fa3900a3a7704d9f0c7bac5d45259f772b8ed`. Both used the pinned SQLite Engine. SURFACES verified all 35 members of `M5-4/catalog-v8-350fa390` against manifest `b452a5634f4a7a7fb01472d57869fcd03d19946b4100f0ccd73ce03a2384091f`. The v8 server SHA-256 was `fbb1eaedd4ec0a0926777e3380f446e7932943429ba00178e2363fafef0ab7f7`. The request with the old tuple hashed to `401a60acc568199f045f247c4ba44d8060fe25867b5ec80cb584553304d23641`. Its changed body hashed to `e9e399d4ecbb3bae61c5ff3429eb5ce8507810204b625c22e2d0eaf9bbbf76ed` and matched the unconditional body byte for byte. Echoing the new tuple produced the same four-field unchanged body as the initial v8 run. Both servers exited 0, both listeners closed and the checked scratch home was removed.
+
+### One cross-schema witness per Store bump
+
+Ordinary Scenarios carry no literal stamp. Each Store migration that changes `user_version` adds exactly one explicit witness on the same ordinary fixture, run on the migrated server before any further writes. `harness/scenarios/http-m54-catalog-stamp-upgrade.json` covers v7 to v8. `harness/scenarios/http-m63-catalog-stamp-upgrade.json` covers v8 to v9, for M6-3. Its first request presents the complete v8 tuple with known stamp `cf9749bd948f0791996bd399aa2714b5b14b194fb3d38eb1ad846b186a0396db`. It requires a changed Catalog with the v9 stamp `326cb13bf61bc7e97f5e678f4353a41d3398c21b7803cf507392a058c1c99704`. The second request echoes all four returned values and requires the same four-field unchanged body. The formula reproduces the v7, v8 and v9 literals, and a test asserts that. The genuine v8 and v9 same-cut HTTP pair comes from PLATFORM's M6-3 committed build.
+
+PLATFORM ran it on one scratch database with the `work`-scoped read-only Token, under §5. The packet is `m63b-v8v9` in PLATFORM's line worktree `.scratch/l2/`. It has 34 files, and its manifest has SHA-256 `5ffa33733c7e955a9d394ed25e1aa050198c63a303991fa932ad0dc9fdde35f3`. SURFACES verified all 34 members against the manifest.
+
+- **Servers.** The v8 stock server is build `ec91035d`, SHA-256 `6c3ceea4674f13d58f4a9756df6808acefb25881706ca41917ed9f00c538097d`. The v9 server was built at M6-3 merge commit `11a1cfa3f06389ffbe2b90bebd14f17ece3c30e6`, SHA-256 `f108d4685d2f8955552d6745756f5ed4610988ba3f5b161a2067f3a3541f2818`. Both use SQLite Engine 3.54.1.
+- **Seed.** The seeded v8 cut is byte-identical to the archived v8 baseline.
+- **Closed-file receipts.** These were read through a query-only handle after each server exited. The v8 server's file shows `user_version` 8 and the v9 server's shows 9, both at operation seq 9.
+
+Five GETs ran with the M5-1 query (`view=today`, `tasks=matching`, `now=2026-06-01T12:00:00Z`, `time_zone=UTC`). All returned 200 `application/json`.
+
+1. The unconditional v8 read returned stamp `cf9749bd…`, position `initial:9`, day `2026-06-01` and one Task. Its body has SHA-256 `e70c7d50…`.
+2. Echoing that tuple to v8 returned the four-field unchanged body, `5e30cca2…`. Those bytes match the M5-4 v8 receipt.
+3. Presenting the v8 tuple to the migrated v9 server returned a changed Catalog with stamp `326cb13bf61bc7e97f5e678f4353a41d3398c21b7803cf507392a058c1c99704` (body `32ae078a…`). Parsed, it equals the v8 body everywhere except `stamp`.
+4. Echoing the v9 tuple returned exactly `unchanged`, `position`, `day` and `stamp` bound to request 3 (`82c0b896…`).
+5. The unconditional v9 read is byte-identical to request 3.
+
+SURFACES recomputed both stamps from the raw bodies and the closed-file `user_version`. Each equals the SHA-256 of `[user_version, Profile tuples]`, and the v9 value equals the witness literal. Requests 3 and 4 are exactly the two steps of `http-m63-catalog-stamp-upgrade.json`, and every expectation in that file holds on these replies. The receipts contain no credentials.
 
 ## Catalog error precedence
 

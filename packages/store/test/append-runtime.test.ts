@@ -619,11 +619,14 @@ describe.skipIf(!binary || !profile)("packaged Task Append", () => {
     expect(run("fresh")).toEqual({
       marker: { generation: 1, seq: 0 },
       value: [
+        "attachment_cleanup",
         "credentials",
         "op_log",
         "owner",
         "profiles",
         "projects",
+        "purged_tasks",
+        "series",
         "sqlite_sequence",
         "store_state",
         "tags",
@@ -678,7 +681,7 @@ describe.skipIf(!binary || !profile)("packaged Task Append", () => {
       },
       schema: {
         identity: { application_id: 1414480975 },
-        version: { user_version: 8 },
+        version: { user_version: 9 },
         profiles: ["personal", "work"].map((id) => ({
           id,
           name: id,
