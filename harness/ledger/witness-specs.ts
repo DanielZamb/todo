@@ -27,6 +27,7 @@ import {
 import type { Scenario, ScenarioStep } from "../src/scenario.ts";
 import { JsonPointer, readPointer } from "../src/scenario-pointer.ts";
 import type { ScenarioResult } from "../src/scenario-runner.ts";
+import { attachmentsKey } from "./witness-specs-attachments.ts";
 
 type Witness = NonNullable<Scenario["differences"]>[number];
 type Location = {
@@ -35,7 +36,7 @@ type Location = {
   readonly candidate?: Witness["candidate"];
   readonly rewrite?: Witness["rewrite"];
 };
-type WitnessSpec = {
+export type WitnessSpec = {
   readonly appliesTo: (step: ScenarioStep) => boolean;
   readonly locations: readonly Location[];
   readonly droppedRoute?: {
@@ -397,6 +398,7 @@ const specs: ReadonlyMap<string, WitnessSpec> = new Map<string, WitnessSpec>([
     "cli.task-error-version.edit.latest",
     taskVersionCli("edit", 4, "/output/value/details/latest"),
   ],
+  ["cli.json.empty-attachments-key", attachmentsKey],
   ["cli.task-version.revert.task", taskVersionCli("revert", 0)],
   // The Task a refused Revert, Move, Copy or Purge shows. A Purge shows it at
   // exit 4 (stale Version) and at exit 2 (a live Task, or no Version given).
@@ -478,20 +480,19 @@ const specs: ReadonlyMap<string, WitnessSpec> = new Map<string, WitnessSpec>([
 export function witnessSpecProblem(step: ScenarioStep, witness: Witness) {
   const spec = specs.get(witness.row);
   if (!spec) return "row has no witness spec";
-  const location = spec.locations.find(({ path }) => path === witness.path);
-  if (
-    !location ||
-    !spec.appliesTo(step) ||
-    (location.appliesTo && !location.appliesTo(step))
-  )
+  // A row may place one pointer at several steps, each with its own literals.
+  const places = spec.locations.filter(
+    ({ path, appliesTo }) =>
+      path === witness.path && (!appliesTo || appliesTo(step)),
+  );
+  if (places.length === 0 || !spec.appliesTo(step))
     return "witness is outside the Ledger operation or pointer";
-  if (
-    (location.candidate &&
-      !isDeepStrictEqual(location.candidate, witness.candidate)) ||
-    (location.rewrite && !isDeepStrictEqual(location.rewrite, witness.rewrite))
-  )
-    return "witness differs from the Ledger's fixed literals";
-  return undefined;
+  const fixed = places.some(
+    ({ candidate, rewrite }) =>
+      (!candidate || isDeepStrictEqual(candidate, witness.candidate)) &&
+      (!rewrite || isDeepStrictEqual(rewrite, witness.rewrite)),
+  );
+  return fixed ? undefined : "witness differs from the Ledger's fixed literals";
 }
 
 export function taskVersionSource(row: string, step: ScenarioStep) {

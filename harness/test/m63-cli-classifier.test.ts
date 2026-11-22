@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { expect, it } from "@effect/vitest";
 import { Schema } from "effect";
 import {
@@ -46,8 +47,8 @@ function step(name: string, change: Partial<ScenarioStep> = {}): ScenarioStep {
 }
 
 it("plans every CLI step once, as a command with its id or number left to a binding", () => {
-  expect(m63CliPlans).toHaveLength(84);
-  expect(new Set(m63CliPlans.map(({ id }) => id)).size).toBe(84);
+  expect(m63CliPlans).toHaveLength(94);
+  expect(new Set(m63CliPlans.map(({ id }) => id)).size).toBe(94);
   for (const plan of m63CliPlans) {
     expect(matchesM63Step(step(plan.id))).toBe(true);
     expect(plan.argv.slice(-2)).toEqual(
@@ -503,4 +504,97 @@ it("lets only a stamped step normalize or capture its updated_at beside the text
       capture: undefined,
       normalize: undefined,
     });
+});
+
+const attachmentsRow = "cli.json.empty-attachments-key";
+const emptyList = value([] as never) as never;
+const taskPointer = "/output/value/task/attachments";
+const detailsLatest = "/output/value/details/latest/attachments";
+// Each measured step, its pointer, and who prints the empty list.
+const measured = [
+  ["edit-http-made", taskPointer, "rewrite"],
+  ["revert-v2c", taskPointer, "candidate"],
+  ["move-stale-cli", detailsLatest, "candidate"],
+  ["copy-stale-cli", detailsLatest, "candidate"],
+  ["revert-stale-cli", detailsLatest, "candidate"],
+  ["force-cli-live", detailsLatest, "candidate"],
+] as const;
+const direction = (who: "candidate" | "rewrite") =>
+  who === "candidate"
+    ? { candidate: emptyList, rewrite: none }
+    : { candidate: none, rewrite: emptyList };
+
+it.each(measured)(
+  "witnesses an empty attachments list at %s only at its pointer, in its direction",
+  (name, path, who) => {
+    const planned = step(name);
+    const own = (pointerPath: string, side: "candidate" | "rewrite") => ({
+      ...witness(attachmentsRow, pointerPath),
+      step: name,
+      ...direction(side),
+    });
+    expect(witnessSpecProblem(planned, own(path, who))).toBeUndefined();
+    // The other direction, another pointer, and an unfixed literal are refused.
+    expect(
+      witnessSpecProblem(
+        planned,
+        own(path, who === "candidate" ? "rewrite" : "candidate"),
+      ),
+    ).toBe("witness differs from the Ledger's fixed literals");
+    expect(
+      witnessSpecProblem(
+        planned,
+        own(path === taskPointer ? detailsLatest : taskPointer, who),
+      ),
+    ).toBe(outside);
+    expect(
+      witnessSpecProblem(planned, {
+        ...own(path, who),
+        [who]: value(1 as never) as never,
+      }),
+    ).toBe("witness differs from the Ledger's fixed literals");
+    // Any step that is not one of the measured ones is outside the row.
+    expect(
+      witnessSpecProblem(step("move-mover"), {
+        ...own(path, who),
+        step: "move-mover",
+      }),
+    ).toBe(outside);
+    // So is the measured step with one more flag than its plan.
+    expect(
+      witnessSpecProblem(
+        {
+          ...planned,
+          input: {
+            ...(planned.input as { argv: string[] }),
+            argv: [...(planned.input as { argv: string[] }).argv, "--dry-run"],
+          },
+        } as never,
+        own(path, who),
+      ),
+    ).toBe(outside);
+  },
+);
+
+it("records the rewrite's rule beside the measured steps in the row's own text", () => {
+  const row = readFileSync(
+    new URL("../ledger/data/contract-rulings.tsv", import.meta.url),
+    "utf8",
+  )
+    .split("\n")
+    .find((line) => line.startsWith(`${attachmentsRow}\t`));
+  expect(row).toBeDefined();
+  const cells = (row ?? "").split("\t");
+  expect(cells.slice(0, 6)).toEqual([
+    attachmentsRow,
+    "cli",
+    "packages/domain/src/presentation.ts:69",
+    "cli-m63-transfer",
+    "approved-difference",
+    "decisions.md#CLI JSON, empty attachments key (asked by SURFACES, from bbc3bbd9)",
+  ]);
+  const proof = cells[7] ?? "";
+  expect(proof).toContain("edit prints []");
+  expect(proof).toContain("omit the key when the list is empty");
+  for (const [name] of measured) expect(proof).toContain(name);
 });
