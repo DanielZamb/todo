@@ -1,4 +1,3 @@
-import { mkdirSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { BunServices } from "@effect/platform-bun";
@@ -8,6 +7,7 @@ import { Argument, CliError, Command, Flag } from "effect/cli";
 import { booleanFlag, prepareArgv } from "./argv.ts";
 import { commandHost, cliRoot as root } from "./command-context.ts";
 import { configKey, readConfig, writeConfig } from "./config.ts";
+import { firstRun } from "./first-run.ts";
 import {
   asCliFailure,
   CliFailure,
@@ -32,34 +32,22 @@ import { sessionCommands } from "./session-commands.ts";
 import { taskCommands } from "./task-commands.ts";
 import { cliTrace } from "./trace.ts";
 
-const firstRunNotice =
-  "Notice: This CLI is optimized for agents and strict consistency. Human? run `todo --help-human-flag` for guided onboarding.\n";
 const passwordNotice =
   "warning: --password is visible in shell history and process lists; prefer --password-stdin\n";
 const onboarding =
   "# Human Onboarding\n\nPipe the passphrase to todo init --password-stdin, then to todo login --password-stdin. Add tasks and read their Version before editing.\n\nTip for humans: retry occ_conflict using the latest Version.\n";
 
-function firstRun(directory: string) {
-  mkdirSync(directory, { recursive: true, mode: 0o700 });
-  try {
-    writeFileSync(
-      join(directory, ".first_run_disclaimer_seen"),
-      generatedAt(),
-      {
-        flag: "wx",
-        mode: 0o600,
-      },
-    );
-    process.stderr.write(firstRunNotice);
-  } catch (error) {
-    if (!(error instanceof Error && "code" in error && error.code === "EEXIST"))
-      throw error;
-  }
-}
-
 export async function runCli(input: readonly string[], build: string) {
-  const { args, command, format, direct, requireServer, humanHelp, validate } =
-    prepareArgv(input);
+  const {
+    args,
+    command,
+    format,
+    direct,
+    requireServer,
+    humanHelp,
+    readOnly,
+    validate,
+  } = prepareArgv(input);
   const trace = cliTrace(
     humanHelp || args.includes("--help") || args.includes("-h")
       ? undefined
@@ -246,7 +234,7 @@ export async function runCli(input: readonly string[], build: string) {
     if (args.length === 1 && (args[0] === "--version" || args[0] === "-v"))
       await run(write(`todo ${version}\n`));
     else {
-      firstRun(directory);
+      if (!readOnly) firstRun(directory);
       if (direct || requireServer)
         process.stderr.write(
           `Notice: ${direct ? "--direct" : "--require-server"} is retained for compatibility. This command uses the Todo server.\n`,
