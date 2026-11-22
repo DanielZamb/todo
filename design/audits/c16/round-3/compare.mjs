@@ -56,15 +56,18 @@ function runs(img, x, y0, y1, tol = 5) {
   for (let y = y0; y < y1; y += 0.5) { const c = img.at(x, y); if (!last || Math.max(...c.map((v, i) => Math.abs(v - last[i]))) > tol) { if (last) out.push([start, y, last]); start = y; last = c; } }
   out.push([start, y1, last]); return out;
 }
-// The fill colours of the dialog: every colour that covers at least 150 CSS px^2 of it, with its area.
+// The fill colours of the dialog: every colour that covers at least 1,000 CSS px^2 of it (a control's fill: interior pixels only, so a 1px edge is never counted), with its area.
 // Edges are the same in both appearances; fills are what a Dark dialog gets wrong (a control that
 // paints the page background where the original is transparent on the dialog surface).
-function palette(img, x0, y0, x1, y1, minArea = 150) {
+function palette(img, x0, y0, x1, y1, minArea = 1000) {
   const counts = new Map();
-  for (let y = Math.round(y0 * 2); y < Math.round(y1 * 2); y++) {
-    const row = img.rows[y];
-    for (let x = Math.round(x0 * 2); x < Math.round(x1 * 2); x++) {
-      const o = x * img.channels, key = ((row[o] >> 2) << 16) | ((row[o + 1] >> 2) << 8) | (row[o + 2] >> 2);
+  const keyAt = (x, y) => { const o = x * img.channels, row = img.rows[y]; return ((row[o] >> 2) << 16) | ((row[o + 1] >> 2) << 8) | (row[o + 2] >> 2); };
+  // Only interior pixels count: one whose neighbours one CSS px away (two device px) have the same colour, so a
+  // 1px edge, which lands on half a pixel when the dialog is half a pixel off, is never a fill.
+  for (let y = Math.round(y0 * 2) + 2; y < Math.round(y1 * 2) - 2; y++) {
+    for (let x = Math.round(x0 * 2) + 2; x < Math.round(x1 * 2) - 2; x++) {
+      const key = keyAt(x, y);
+      if (keyAt(x - 2, y) !== key || keyAt(x + 2, y) !== key || keyAt(x, y - 2) !== key || keyAt(x, y + 2) !== key) continue;
       counts.set(key, (counts.get(key) ?? 0) + 1);
     }
   }

@@ -426,8 +426,10 @@ Series editor parity (Task `a030cabf`), branch `surfaces/p1-c16-series`. It star
 from `line/surfaces` at `058a7798` (round 2 merged on main as `763446f7`). The
 **Before** build is `d293d62b` (tree `5887b4ee`): round 2 plus the held M5-4
 read-only Series dialog, merged resolving toward round 2's Details. The captured
-**After** product is `420389bf` (tree `fa9d49ea`); the branch head `12d7218`
-adds only tooling and boards under `design/`, which are not part of the build.
+**After** product is `90d0f2a3` (tree `97254cca`), after review fix round 1 (the
+first capture was on `420389bf`, tree `fa9d49ea`); the branch head adds only
+tooling, boards and reports under `design/` and `docs/`, which are not part of the
+build.
 
 [Boards](../../design/audits/c16/round-3/index.html) ·
 [Manifest](../../design/audits/c16/round-3/manifest.json) ·
@@ -519,9 +521,12 @@ and the foreground app (pid 897) unchanged in every one.
 | H1 / H2 / H3 | 01:42:51–01:44:09 | After `ffd683c` frames, Before, writes | frames exit 0; writes exit 1 on **my Skip assertion** (see finding 5), not published |
 | I1 | 01:48:14–01:48:32 | After writes ×7 | exit 0 (writes with the corrected assertions) |
 | J1–J7 | 02:02–02:10 | renderer dist only, wide-light (J7 wide-dark) | **iteration**, drafting aids against the originals; never evidence |
-| K1 / K2 / K3 | 02:12:33–02:14:00 | After `420389bf` frames ×4, Before frames ×4, After writes ×7 | all exit 0, **published** (113 After and 50 Before frames) |
+| K1 / K2 / K3 | 02:12:33–02:14:00 | After `420389bf` frames ×4, Before frames ×4, After writes ×7 | all exit 0; K2 (Before) **published**, K1 and K3 superseded by the fix round |
+| L1 | 02:37:26–02:38:11 | After `90d0f2a` frames ×4 | exit 0, **published** (Dark Create and stored for F1, starts-open ×4 for F2) |
+| L2 | 02:38:11–02:38:40 | After `90d0f2a` writes ×10 | create, save, skip and editor conflict in Wide and Compact Light exit 0, **published**; the Series conflict journey exit 1 on my own last assertion (a count that assumed a fixture edit; the readback had already shown nothing was sent), not published |
+| M1 | 02:40:04–02:40:12 | After `90d0f2a`, the two Series conflict keys | exit 0, **published** (freeze-r3-11; the Driver differs by one line) |
 
-A.6 matchCount was 0 and voidCount 0 in K1, K2 and K3. Every frozen hash (dist,
+A.6 matchCount was 0 and voidCount 0 in K1, K2, K3, L1, L2 and M1. Every frozen hash (dist,
 server, CLI, Engine, runtime, Driver, supervisor, seed, fixture, caller) is in
 the local freeze receipt `freeze-r3-9` and was re-hashed before launch; the J
 runs used the final renderer dist (`944ef3ef`) with the same `todo` and
@@ -529,8 +534,8 @@ runs used the final renderer dist (`944ef3ef`) with the same `todo` and
 
 ### Proof levels
 
-- **Looks right in a capture.** 113 After and 50 Before frames from K1, K2 and
-  K3, and the five originals compared to them **by pixels**, not by eye
+- **Looks right in a capture.** 120 After frames from L1, L2 and M1 and 50 Before
+  frames from K2, and the five originals compared to them **by pixels**, not by eye
   (`compare.mjs`; table below). I viewed individually the After weekly Create
   frame, the weekly and monthly-position originals, crops of the monthly-date and
   monthly-position controls beside the originals and the iteration overlays; the
@@ -601,8 +606,10 @@ was not exactly 1280px wide). The text widths agree exactly (the description is
 
 - **Summary line in the Recurrence row** (date and pattern, or “Once”): required by
   the L3's 19:43 ruling, absent from c16's row (`shell.css:1123–1145`).
-- **A conflict keeps the Series dialog open**: STATES.md over c16 (whose `write`
-  closes it, `renderer.tsx:1331`).
+- **A conflict sends nothing** (the L3's ruling, decisions.md 02:22; see Review
+  fix round 1): Series dialog and editor keep the draft, Save and Skip are
+  aria-disabled with the reason, Review conflict loads the latest read only.
+  Candidate 16's dialog closes on a conflict (`renderer.tsx:1331`).
 - **Depends on** is disabled with a reason and a visible hint until round 4
   (`initialDependencies` unused); the originals' row is drawn as is.
 - **Starts edits the date only**; the time and zone are kept.
@@ -622,7 +629,7 @@ zones, DST and exclusions), `intent-created.ts` and `intent-carry.test.ts`
 outcome, a refusal keeps the dialog and both drafts, the Conflict Version),
 `series-dialog.test.tsx` (12), `series-recurrence.test.ts` (2, where the dialog
 mounts), `task-details.test.tsx` (10, including the Repeat glyph) and the I17
-interaction table. **Mutants:** 101 one-line mutants over 12 campaigns; 100 are killed
+interaction table. **Mutants:** 112 one-line mutants over 13 campaigns; 111 are killed
 by the final tests. Two first survived (Create ignoring the draft's base, Save
 pressing through when it is not allowed) and were killed after new tests and
 extracting the footer. **One survivor is declared:** giving the dialog no
@@ -632,8 +639,9 @@ native `series-mount` receipt (parent `BODY`) is its cover.
 ### Checks and skips
 
 `pnpm check` rc 0 on `63c9794` (1115 passed), `310d43f` and `feeaf7a` (1117),
-`ffd683c` (1118) and, last, `420389bf` (1119 passed, 183 skipped, 0 failed, biome
-“Checked 964 files”, check-structure ok), 24 s each. The 183 skips are the same as
+`ffd683c` (1118), `420389bf` (1119) and, last, `8d6ae042` (product `90d0f2a3`):
+1133 passed, 183 skipped, 0 failed, biome “Checked 968 files”, check-structure ok,
+27 s. The 183 skips are the same as
 round 2's and none is in apps/electron or client-core: the packaged store, server
 and contract suites need their `TODO_*_TEST_*` fixture binaries (PLATFORM's
 packages, unchanged here) and the profiler recorder suite needs
@@ -651,6 +659,54 @@ buttons in c15, so one step list per side; the rewrite keeps the time), **Weekda
 toggles** (checkboxes in c15, `aria-pressed` buttons here), **Depends on → Add…**
 (disabled until round 4). Create Series, Save Series and Skip Occurrence are
 reachable by click on both.
+
+### Review fix round 1 (of 3)
+
+The UI reviewer scored the boards against the references: the locked layout
+matches and all seven deviations were accepted (two subject to the fixes below).
+Three findings, all fixed on `90d0f2a3`:
+
+- **F1, Dark fills.** The Starts trigger and the disabled Add… (and Skip) painted
+  the page background in Dark; c16's outline Button is `dark:bg-transparent`, so in
+  the original they sit on the dialog surface with only the border. One Dark rule
+  fixes the three. `compare.mjs` now compares **fills, not only edges**: every colour
+  that covers at least 1,000 CSS px² of the left column as interior pixels (a 1px
+  edge, which lands on half a pixel when the dialog is half a pixel off, is not a
+  fill). On the first run it reported exactly the two near-black extras (12,8,12)
+  9,770 px² and (16,12,16) 1,416 px² and nothing else in Dark; on the recaptured
+  frames all five locked originals, Light and Dark, have **equal fills**, and so do
+  Candidate 16's stored Dark and Light frames. Candidate 16's own Daily and
+  Weekdays Dark frames differ by one card-sized tint each (its selected-and-hovered
+  state), listed on the boards.
+- **F2, Starts calendar.** The previous and next buttons were wrapped in a row that
+  ui-sdk's calendar grid (`auto 1fr auto`) could not place, so ‹, the month and ›
+  stacked on three rows, and the calendar drew a border inside the popover's. They
+  are the calendar's own children again (chevrons at the ends, the month centred)
+  and the popover is the only frame; checked in all four appearances (L1).
+- **F3, a stale draft is never resent.** The Series dialog copied the editor's
+  resubmit-at-the-latest-Version pattern, which overwrites someone else's edit
+  unseen. **The I16 behaviour on main from round 2 changes with this round:** the
+  editor's “Resubmit changes” (`saveResolution`) is removed, because it resent the
+  draft at `conflict.version` without the person having seen the latest accepted
+  value. Now a refusal that names a latest Task keeps the draft and sends nothing:
+  Save Series, Skip Occurrence and the editor's Save changes are `aria-disabled`
+  with the reason (described by it, still focusable); **Review conflict** loads the
+  latest accepted values into a read-only comparison (the editor's Current Task
+  section; “Your rule / Latest accepted · Version N” in the dialog). A transition
+  retried after a conflict (I16 `retryAction`) carries no draft and is unchanged;
+  it is the remaining retry the Conflict resolution view decides. The rewrite has
+  no Conflict resolution view (c15's “Resolve task conflict” and c16's view show
+  Your change against Latest accepted with a choice for every overlap); it is its
+  own P1, `6886134b`. Native proof (L2, M1; Wide and Compact Light): disabled and
+  described, not `disabled`; pressing Save or Skip writes nothing (History length
+  unchanged); Review conflict shows the comparison; the draft outlives the dialog;
+  the stale title never reaches the Task; the only History entry after the
+  competing edit is `TaskAttemptRejected`. Tests: `conflict-guard` (5), the
+  Current Task section (2), the controller, controls, dialog and footer (the old
+  “resubmit at the Conflict's Version” tests now assert the opposite); 11 new
+  one-line mutants (Save, Skip, controls, the Review button, the comparison drawn
+  early, the plan resending, the footer reason, the describedby, the notice)
+  all killed. `pnpm check` rc 0 on `8d6ae042`: 1133 passed, 183 skipped.
 
 ### Not done in this round
 

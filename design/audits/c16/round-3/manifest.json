@@ -9,14 +9,14 @@
     "tree": "5887b4eef095d0242cecd876a33e96a910bc65dd"
   },
   "after": {
-    "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
-    "tree": "fa9d49ea0a0021291ecf71b4d2ec353df91e87df"
+    "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+    "tree": "97254cca7a3e8cfbcf0b642f15d79427e3f18316"
   },
   "sources": [
     {
       "side": "after",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
-      "tree": "fa9d49ea0a0021291ecf71b4d2ec353df91e87df",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "tree": "97254cca7a3e8cfbcf0b642f15d79427e3f18316",
       "day": "2026-11-22",
       "scene": "frames"
     },
@@ -29,29 +29,36 @@
     },
     {
       "side": "after",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
-      "tree": "fa9d49ea0a0021291ecf71b4d2ec353df91e87df",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "tree": "97254cca7a3e8cfbcf0b642f15d79427e3f18316",
       "day": "2026-11-22",
       "scene": "create"
     },
     {
       "side": "after",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
-      "tree": "fa9d49ea0a0021291ecf71b4d2ec353df91e87df",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "tree": "97254cca7a3e8cfbcf0b642f15d79427e3f18316",
       "day": "2026-11-22",
       "scene": "save"
     },
     {
       "side": "after",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
-      "tree": "fa9d49ea0a0021291ecf71b4d2ec353df91e87df",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "tree": "97254cca7a3e8cfbcf0b642f15d79427e3f18316",
       "day": "2026-11-22",
       "scene": "skip"
     },
     {
       "side": "after",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
-      "tree": "fa9d49ea0a0021291ecf71b4d2ec353df91e87df",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "tree": "97254cca7a3e8cfbcf0b642f15d79427e3f18316",
+      "day": "2026-11-22",
+      "scene": "editorconflict"
+    },
+    {
+      "side": "after",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "tree": "97254cca7a3e8cfbcf0b642f15d79427e3f18316",
       "day": "2026-11-22",
       "scene": "conflict"
     }
@@ -62,9 +69,9 @@
       "screen": "editor",
       "state": "journey-create-opened",
       "appearance": "compact-light",
-      "scene": "skip",
+      "scene": "editorconflict",
       "path": "frames/after/editor/journey-create-opened--compact-light.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
       "sha256": "50b373c869ac05f7bb1fae45ec3697de4e4c6651e8a9f4b839a818f6a3831706",
       "width": 786,
@@ -75,11 +82,63 @@
       "screen": "editor",
       "state": "journey-create-opened",
       "appearance": "wide-light",
-      "scene": "conflict",
+      "scene": "editorconflict",
       "path": "frames/after/editor/journey-create-opened--wide-light.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
-      "sha256": "ec3c7eb0e93864f7fff6965b7afb372d1cecf3b8c347fa4fcab65cb08150d323",
+      "sha256": "c08a070d2255c9aa3a3a1ad5f7715d869c378f3973af777fd30cbb1cb8901a79",
+      "width": 2560,
+      "height": 1854
+    },
+    {
+      "side": "after",
+      "screen": "editor",
+      "state": "journey-editor-conflict-refused",
+      "appearance": "compact-light",
+      "scene": "editorconflict",
+      "path": "frames/after/editor/journey-editor-conflict-refused--compact-light.png",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "day": "2026-11-22",
+      "sha256": "647eac9962de7e692c5784d2a0a88ea56d4b36868cf804abdafa3351a3c2a1a6",
+      "width": 786,
+      "height": 852
+    },
+    {
+      "side": "after",
+      "screen": "editor",
+      "state": "journey-editor-conflict-refused",
+      "appearance": "wide-light",
+      "scene": "editorconflict",
+      "path": "frames/after/editor/journey-editor-conflict-refused--wide-light.png",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "day": "2026-11-22",
+      "sha256": "e9c68bcb38f33be5fd2d9245ebfd1709b1301ef9ee0ef420af32da6a879eb0f7",
+      "width": 2560,
+      "height": 1854
+    },
+    {
+      "side": "after",
+      "screen": "editor",
+      "state": "journey-editor-conflict-reviewed",
+      "appearance": "compact-light",
+      "scene": "editorconflict",
+      "path": "frames/after/editor/journey-editor-conflict-reviewed--compact-light.png",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "day": "2026-11-22",
+      "sha256": "ec8d0e76e2b2877aa7c1928992782ad4215c51702231166b5f1007598123f4f6",
+      "width": 786,
+      "height": 852
+    },
+    {
+      "side": "after",
+      "screen": "editor",
+      "state": "journey-editor-conflict-reviewed",
+      "appearance": "wide-light",
+      "scene": "editorconflict",
+      "path": "frames/after/editor/journey-editor-conflict-reviewed--wide-light.png",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "day": "2026-11-22",
+      "sha256": "dab4c409fcb91e4261209e2b6820b19cd398c5530bfeb157314b5c7509df1d75",
       "width": 2560,
       "height": 1854
     },
@@ -88,9 +147,9 @@
       "screen": "editor",
       "state": "journey-skip-after",
       "appearance": "compact-light",
-      "scene": "skip",
+      "scene": "editorconflict",
       "path": "frames/after/editor/journey-skip-after--compact-light.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
       "sha256": "b1988f018fc54d0628de720413827fe637d31f143bfbe5fc5e2e0538c453c174",
       "width": 786,
@@ -101,11 +160,11 @@
       "screen": "editor",
       "state": "journey-skip-after",
       "appearance": "wide-light",
-      "scene": "conflict",
+      "scene": "editorconflict",
       "path": "frames/after/editor/journey-skip-after--wide-light.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
-      "sha256": "561910c5464c0efe257bf119d7fa8fe05ceeca462f5e5672f6c12aabed9dfff3",
+      "sha256": "ecd5d53471cdca6778b8252d253d73f8f7632514538253f2e21d19f02cd3ed27",
       "width": 2560,
       "height": 1854
     },
@@ -116,9 +175,9 @@
       "appearance": "compact-dark",
       "scene": "frames",
       "path": "frames/after/editor/overview-record--compact-dark.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
-      "sha256": "690f32b1393834f94bc06de6e33d7ee667a8252db7a270e6c0b8bf68d1fd4627",
+      "sha256": "c82b5c90446eb9b9cd47feb590430a7b1b609a3dc7dbca392e2a83ac82424280",
       "width": 786,
       "height": 852
     },
@@ -129,9 +188,9 @@
       "appearance": "compact-light",
       "scene": "frames",
       "path": "frames/after/editor/overview-record--compact-light.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
-      "sha256": "86d7b3234a0ae5573a9faa4702b23eac4459c713288942cc654f54652057ffce",
+      "sha256": "ae0d9fbf2e778bc08ed09f3a807b03ba4b8ae3c70d841e1e435a62f9c1b94637",
       "width": 786,
       "height": 852
     },
@@ -142,7 +201,7 @@
       "appearance": "compact-dark",
       "scene": "frames",
       "path": "frames/after/editor/recurrence-custom--compact-dark.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
       "sha256": "3974160dee8d609582fd71193d833233f96516ee55de36896a6514ca2c36a302",
       "width": 786,
@@ -155,7 +214,7 @@
       "appearance": "compact-light",
       "scene": "frames",
       "path": "frames/after/editor/recurrence-custom--compact-light.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
       "sha256": "aec3b886929937ea689b4a5ef382d732655751f75024677da2c80e70d6d70a2f",
       "width": 786,
@@ -168,9 +227,9 @@
       "appearance": "wide-dark",
       "scene": "frames",
       "path": "frames/after/editor/recurrence-custom--wide-dark.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
-      "sha256": "062b10d5a33d3f5fbf8c9dbe631b3cfab34a1d6d0dd03bacbc0d1aa0dbd1580a",
+      "sha256": "3af1ae633d12e3064e0a314856be412fc00fd8f5235a5c6569084db271971096",
       "width": 2560,
       "height": 1854
     },
@@ -181,9 +240,9 @@
       "appearance": "wide-light",
       "scene": "frames",
       "path": "frames/after/editor/recurrence-custom--wide-light.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
-      "sha256": "1989b184bf51a89a92a446a82dd0255e52cfede9c5cfba31425e2f9f4a81391c",
+      "sha256": "b63da01b5456c970e17da4dbba05b8df14aa7270f84147feff711af5c3aeeb78",
       "width": 2560,
       "height": 1854
     },
@@ -194,7 +253,7 @@
       "appearance": "compact-dark",
       "scene": "frames",
       "path": "frames/after/editor/recurrence-daily--compact-dark.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
       "sha256": "ef3345ea21e73bf07150db150ba7249dd5ed2cb3f86e0aa9d8033e43aad8dab4",
       "width": 786,
@@ -207,7 +266,7 @@
       "appearance": "compact-light",
       "scene": "frames",
       "path": "frames/after/editor/recurrence-daily--compact-light.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
       "sha256": "341adc5f5f4ada14bd9481ba5569432446e480768cc57474df285041d463b1ae",
       "width": 786,
@@ -220,9 +279,9 @@
       "appearance": "wide-dark",
       "scene": "frames",
       "path": "frames/after/editor/recurrence-daily--wide-dark.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
-      "sha256": "fb0288cd45d5cdf731bba96c50d4617f131802bf3d3c1804bb18d8501ef254bc",
+      "sha256": "35a35d5542645b1eb310802fa96a95852682ee5d951b3a45b0a7db2b623e0eb8",
       "width": 2560,
       "height": 1854
     },
@@ -233,9 +292,9 @@
       "appearance": "wide-light",
       "scene": "frames",
       "path": "frames/after/editor/recurrence-daily--wide-light.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
-      "sha256": "d07f4db4f5aad085b334efb37fbc2a13a2edeec6337a31bd8fd66ebc2c6bacb8",
+      "sha256": "19e4bade670825ff3d1f766a5813c414d9a97586996b538bafc974c853b0c0d1",
       "width": 2560,
       "height": 1854
     },
@@ -246,7 +305,7 @@
       "appearance": "compact-dark",
       "scene": "frames",
       "path": "frames/after/editor/recurrence-monthly-date--compact-dark.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
       "sha256": "5a5401a647a78ce22fb68fd3e6ad9fa1735dc65858dac5657a316a0c19271d9a",
       "width": 786,
@@ -259,7 +318,7 @@
       "appearance": "compact-light",
       "scene": "frames",
       "path": "frames/after/editor/recurrence-monthly-date--compact-light.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
       "sha256": "4eaf2c8cd9726f97a65715978955ec63d65b02ee9d67a1cc6107ecf9beae02e8",
       "width": 786,
@@ -272,9 +331,9 @@
       "appearance": "wide-dark",
       "scene": "frames",
       "path": "frames/after/editor/recurrence-monthly-date--wide-dark.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
-      "sha256": "88afc98a60930cef2d61450cafc57085889db9e4c77cbb310b6a868dd306cad0",
+      "sha256": "5137fc3d17de6a1e2051e6d674704dbb964d4eb795ca7fbd7d9f704c47f51091",
       "width": 2560,
       "height": 1854
     },
@@ -285,9 +344,9 @@
       "appearance": "wide-light",
       "scene": "frames",
       "path": "frames/after/editor/recurrence-monthly-date--wide-light.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
-      "sha256": "58832e664f2a3a13c05dd1c0e5d38c6c84a9003597a2a58102b5c3ac03983e2a",
+      "sha256": "7cad19bcd26267505037afa49bad935f0254be69de6c24e9a8e04301a4c14366",
       "width": 2560,
       "height": 1854
     },
@@ -298,7 +357,7 @@
       "appearance": "compact-dark",
       "scene": "frames",
       "path": "frames/after/editor/recurrence-monthly-position--compact-dark.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
       "sha256": "66ae88e92e4ae4a5835a93829daa037bf2c8c319bfde5ded9147dcf1ea785bc9",
       "width": 786,
@@ -311,7 +370,7 @@
       "appearance": "compact-light",
       "scene": "frames",
       "path": "frames/after/editor/recurrence-monthly-position--compact-light.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
       "sha256": "1181aa035beccdf3ac051be0d873e6a425ff56c4593776f83752e7bb2a4eee5b",
       "width": 786,
@@ -324,9 +383,9 @@
       "appearance": "wide-dark",
       "scene": "frames",
       "path": "frames/after/editor/recurrence-monthly-position--wide-dark.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
-      "sha256": "dc89a511f779613a7ad7914c57a3c4a67197975de87f44d351cdebe777f612ea",
+      "sha256": "70fe9d6140cceda14d40831003ffeb832897e6de46aaf1114add45c085d6e827",
       "width": 2560,
       "height": 1854
     },
@@ -337,9 +396,9 @@
       "appearance": "wide-light",
       "scene": "frames",
       "path": "frames/after/editor/recurrence-monthly-position--wide-light.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
-      "sha256": "8f358c2e4183bfd50f37df869f58cc5fbdec522ba49883924fa47b04657efc63",
+      "sha256": "48dee37493770afa487be3d3f5c83fcaa4d94448edc33d36b24c2fc80e2a0f4f",
       "width": 2560,
       "height": 1854
     },
@@ -350,7 +409,7 @@
       "appearance": "compact-dark",
       "scene": "frames",
       "path": "frames/after/editor/recurrence-weekdays--compact-dark.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
       "sha256": "b69ce039863c469eb6a36af94e9f4bb52ccce312753cd12b63a84e910a32b632",
       "width": 786,
@@ -363,7 +422,7 @@
       "appearance": "compact-light",
       "scene": "frames",
       "path": "frames/after/editor/recurrence-weekdays--compact-light.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
       "sha256": "cba8bba8b2386007a27275a881b1edf02a954f2fc9620004f117966a2dbcd102",
       "width": 786,
@@ -376,9 +435,9 @@
       "appearance": "wide-dark",
       "scene": "frames",
       "path": "frames/after/editor/recurrence-weekdays--wide-dark.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
-      "sha256": "56916b7bc6d10506ccf9b654e0a51ca391f7eea17b17ab3866647bf587c3fe62",
+      "sha256": "67fb5143f505a34ebdeb98ec84c040c39981497933ce01c9d2d94e24cd107a64",
       "width": 2560,
       "height": 1854
     },
@@ -389,9 +448,9 @@
       "appearance": "wide-light",
       "scene": "frames",
       "path": "frames/after/editor/recurrence-weekdays--wide-light.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
-      "sha256": "b46d36bd5b8389806b295f07fb2ae823cf36c64d633c3cdbbd65c7d42d677f69",
+      "sha256": "86021b9ebd8ae874bfa98630f165a1696b7c537bd2f4044b3c0036a712e23e48",
       "width": 2560,
       "height": 1854
     },
@@ -402,7 +461,7 @@
       "appearance": "compact-dark",
       "scene": "frames",
       "path": "frames/after/editor/recurrence-weekly--compact-dark.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
       "sha256": "307f8deefdab02166625f53e3352799a6372b7a4e5407ba0d0a2e20448add48c",
       "width": 786,
@@ -415,7 +474,7 @@
       "appearance": "compact-light",
       "scene": "frames",
       "path": "frames/after/editor/recurrence-weekly--compact-light.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
       "sha256": "30f1af2be881b8da49da17289c3744486a5541ff121d407831faea2fa6ffd5ac",
       "width": 786,
@@ -428,9 +487,9 @@
       "appearance": "wide-dark",
       "scene": "frames",
       "path": "frames/after/editor/recurrence-weekly--wide-dark.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
-      "sha256": "5b7e3decbd70162c5b075a91f06de839bed4618bc3d499d98e6c029b31cc2194",
+      "sha256": "8fa43521620eab4ab2c2a7e45b94c70454fa8c0f429fdd2f07035d612adc14ac",
       "width": 2560,
       "height": 1854
     },
@@ -441,9 +500,9 @@
       "appearance": "wide-light",
       "scene": "frames",
       "path": "frames/after/editor/recurrence-weekly--wide-light.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
-      "sha256": "ae25e4b50e9f09744822c774fd0f5219b14470d4041c65086fcf7ad480ba7ef3",
+      "sha256": "2de772daa68f111dbbb574d0c2c92fab44f1c579d1bfef47dae8edff5be73da3",
       "width": 2560,
       "height": 1854
     },
@@ -454,7 +513,7 @@
       "appearance": "compact-dark",
       "scene": "frames",
       "path": "frames/after/series/create-daily--compact-dark.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
       "sha256": "28ca301e5edbf0a4a5079863bff7b82a4ef93e8fe427b1bb37b14b0ef9dabdce",
       "width": 786,
@@ -467,7 +526,7 @@
       "appearance": "compact-light",
       "scene": "frames",
       "path": "frames/after/series/create-daily--compact-light.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
       "sha256": "8efb671ee4a6365bd27e0107d6df1fe27c6658a79410ee37c33879061a4ca5ff",
       "width": 786,
@@ -480,9 +539,9 @@
       "appearance": "wide-dark",
       "scene": "frames",
       "path": "frames/after/series/create-daily--wide-dark.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
-      "sha256": "301185bfd5f662f8da565e09997b0afc21cd7b69495f6815000bcfe24daf392b",
+      "sha256": "236a777db0a594e221a398d48e429bbd9dac09a88b96cf2034eb319fa07c9222",
       "width": 2560,
       "height": 1854
     },
@@ -493,9 +552,9 @@
       "appearance": "wide-light",
       "scene": "frames",
       "path": "frames/after/series/create-daily--wide-light.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
-      "sha256": "084639878ebdeabb8877e4ea8e8fec0d6a720a963769431cdcf9425ee46c7888",
+      "sha256": "181fa99e9ad0c3ff50241edd8c1f8181785f944e576c24f47fa2898cea31497b",
       "width": 2560,
       "height": 1854
     },
@@ -506,9 +565,9 @@
       "appearance": "compact-dark",
       "scene": "frames",
       "path": "frames/after/series/create-daily-nov18--compact-dark.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
-      "sha256": "1c576ae29e914cdbb1cd2765e544bb2f54609f09632b2987db179447c9007f5a",
+      "sha256": "911f609c8a342a1bea5a19b6e2009790d530425cc33ae749be793a55600afb25",
       "width": 786,
       "height": 852
     },
@@ -519,7 +578,7 @@
       "appearance": "compact-light",
       "scene": "frames",
       "path": "frames/after/series/create-daily-nov18--compact-light.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
       "sha256": "3bc5808315a655f28dd50cf108c5d1a985e83c2f2107a11c3bc53ed0bc76b0b2",
       "width": 786,
@@ -532,9 +591,9 @@
       "appearance": "wide-dark",
       "scene": "frames",
       "path": "frames/after/series/create-daily-nov18--wide-dark.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
-      "sha256": "eff5a845bf27541e3b816f35a78726eb9865abf5af70d7022f7f87645978cab3",
+      "sha256": "5f3155d1e1724ac69fd66078b409a128433bdbe5ef53599c69d25055298e0fad",
       "width": 2560,
       "height": 1854
     },
@@ -545,9 +604,9 @@
       "appearance": "wide-light",
       "scene": "frames",
       "path": "frames/after/series/create-daily-nov18--wide-light.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
-      "sha256": "b2fb2b136068b154f81f6a84c29b2bf04c05d5cdecbb84950a48f75bb8d6fc39",
+      "sha256": "b184fc5886550d17e77202be229c80fe9b301e8363a45c92e74353fad060c193",
       "width": 2560,
       "height": 1854
     },
@@ -558,7 +617,7 @@
       "appearance": "compact-dark",
       "scene": "frames",
       "path": "frames/after/series/create-daily-rhythm--compact-dark.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
       "sha256": "9ceedfdb64cead70fb514059aba8e3ed02c657dae7ede9c798ccf5676f7d1e19",
       "width": 786,
@@ -571,7 +630,7 @@
       "appearance": "compact-light",
       "scene": "frames",
       "path": "frames/after/series/create-daily-rhythm--compact-light.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
       "sha256": "f9b99b1f48834c5530c07e9acaf6c74f72d91fece19d43ae10f73d8e34aab1a1",
       "width": 786,
@@ -584,7 +643,7 @@
       "appearance": "compact-dark",
       "scene": "frames",
       "path": "frames/after/series/create-monthly-date--compact-dark.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
       "sha256": "1ffaa8fde848322ce2e044bc4ba038687823d9ec855818519b9d613c68cc2e99",
       "width": 786,
@@ -597,7 +656,7 @@
       "appearance": "compact-light",
       "scene": "frames",
       "path": "frames/after/series/create-monthly-date--compact-light.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
       "sha256": "a0c017dee57bce003b863596b8f7ba71d9b34fc324d101fb4a95aa6fedfd53f3",
       "width": 786,
@@ -610,9 +669,9 @@
       "appearance": "wide-dark",
       "scene": "frames",
       "path": "frames/after/series/create-monthly-date--wide-dark.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
-      "sha256": "69febbbe02e5dd8bb26cbee5b7a9d4f391b6e30618ff52f44ebdea53d926dfa9",
+      "sha256": "aacbc1ae9b572c7f81d1cb715eadad8d48b27613dc72ce7f7b1bca3daf22baf6",
       "width": 2560,
       "height": 1854
     },
@@ -623,9 +682,9 @@
       "appearance": "wide-light",
       "scene": "frames",
       "path": "frames/after/series/create-monthly-date--wide-light.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
-      "sha256": "b5756c6b760230fc64dfde2a01b79bc54f9460604da9a7dcb8bf8a429e18027b",
+      "sha256": "d5e129b779a7414b8a062fd78d9695400a746407abec7fdc50eef9d6c44dceb9",
       "width": 2560,
       "height": 1854
     },
@@ -636,7 +695,7 @@
       "appearance": "compact-dark",
       "scene": "frames",
       "path": "frames/after/series/create-monthly-date-rhythm--compact-dark.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
       "sha256": "6bb95149f3284987866f2e96769883db41871cab4f1cfe288a36f49d4726a02a",
       "width": 786,
@@ -649,7 +708,7 @@
       "appearance": "compact-light",
       "scene": "frames",
       "path": "frames/after/series/create-monthly-date-rhythm--compact-light.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
       "sha256": "ac14366aad5cee0ecb5052184603f729595b3d194073501634455036ecbfa4c1",
       "width": 786,
@@ -662,9 +721,9 @@
       "appearance": "compact-dark",
       "scene": "frames",
       "path": "frames/after/series/create-monthly-position--compact-dark.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
-      "sha256": "e41b71c078c9bb47e9cca4e2d641f5c6348efb966e23c93143844d9291caad2f",
+      "sha256": "d7220a8ca973fa1ffc0fe97368ffc74b26d8b97838baeb14f920a859a266b1fb",
       "width": 786,
       "height": 852
     },
@@ -675,7 +734,7 @@
       "appearance": "compact-light",
       "scene": "frames",
       "path": "frames/after/series/create-monthly-position--compact-light.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
       "sha256": "35f65fc106f659b9cbb0219c830eaadc931b1e66cf887f6390c1c89272664ed2",
       "width": 786,
@@ -688,9 +747,9 @@
       "appearance": "wide-dark",
       "scene": "frames",
       "path": "frames/after/series/create-monthly-position--wide-dark.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
-      "sha256": "43f971d31549ce9f8d288d584290a51e773299a8f10c5f9bd65ff58074074754",
+      "sha256": "7ba109c22f4a61c6e783a46c9b2b7ddea181a222c5187fac65781bd8f236399b",
       "width": 2560,
       "height": 1854
     },
@@ -701,9 +760,9 @@
       "appearance": "wide-light",
       "scene": "frames",
       "path": "frames/after/series/create-monthly-position--wide-light.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
-      "sha256": "c9c637bd5d47bc47c739cc56ae82d18eb784e2d48aa5c0afcfed25dc918f6fe2",
+      "sha256": "2b530b7a50eea7b304e69e9999b22abe6bd66d16344a811f963737e7c909ba87",
       "width": 2560,
       "height": 1854
     },
@@ -714,7 +773,7 @@
       "appearance": "compact-dark",
       "scene": "frames",
       "path": "frames/after/series/create-monthly-position-rhythm--compact-dark.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
       "sha256": "5d7b5ae7b9083c98def359a62ccde6e17ec900db74541e0b8860bbc9635c9f6c",
       "width": 786,
@@ -727,7 +786,7 @@
       "appearance": "compact-light",
       "scene": "frames",
       "path": "frames/after/series/create-monthly-position-rhythm--compact-light.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
       "sha256": "53c046f3dcb0201a220f6349048ee8056aa6bc238883ff4aa22866d0f812a966",
       "width": 786,
@@ -740,7 +799,7 @@
       "appearance": "compact-dark",
       "scene": "frames",
       "path": "frames/after/series/create-weekdays--compact-dark.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
       "sha256": "66b85cfa5f77ba61093046b951224000f2cfe83de7e2bdc4bdd6ba7a58fbd1f6",
       "width": 786,
@@ -753,7 +812,7 @@
       "appearance": "compact-light",
       "scene": "frames",
       "path": "frames/after/series/create-weekdays--compact-light.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
       "sha256": "685e525bc203609f3e86e0fc743b6bf2b25efa108c55f73001095972b88607fd",
       "width": 786,
@@ -766,9 +825,9 @@
       "appearance": "wide-dark",
       "scene": "frames",
       "path": "frames/after/series/create-weekdays--wide-dark.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
-      "sha256": "04a78d3f83b505189f0b8a1f3916c7ff56a6180b7142a2c6fc6c620ce70e6024",
+      "sha256": "b802a799f435a6294a6aa2a9dc1d687f1b14f430a96a91f940469e52fd5f861f",
       "width": 2560,
       "height": 1854
     },
@@ -779,9 +838,9 @@
       "appearance": "wide-light",
       "scene": "frames",
       "path": "frames/after/series/create-weekdays--wide-light.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
-      "sha256": "f294df1886f9b0a053864f72ba305f69c1bffdf8787a03784119bb9852ced446",
+      "sha256": "7c2f90e83007a924e4cdc9135d7d9e9f275512852ecec028fc97313e972ea2f5",
       "width": 2560,
       "height": 1854
     },
@@ -792,7 +851,7 @@
       "appearance": "compact-dark",
       "scene": "frames",
       "path": "frames/after/series/create-weekdays-rhythm--compact-dark.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
       "sha256": "00c88094acab944ec53f1c154f4b1bfdef61a425b334e26ba1fec8d51b96f9cc",
       "width": 786,
@@ -805,7 +864,7 @@
       "appearance": "compact-light",
       "scene": "frames",
       "path": "frames/after/series/create-weekdays-rhythm--compact-light.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
       "sha256": "cef3b5866c8a14ec4c74f61746b086e3ef1720cec9cf0589fdff0d6703bc6d58",
       "width": 786,
@@ -818,9 +877,9 @@
       "appearance": "compact-dark",
       "scene": "frames",
       "path": "frames/after/series/create-weekly--compact-dark.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
-      "sha256": "b9f1d9ba622413369e8c8a14086a069e538d84d248bbbbb3d3ded265737bab0c",
+      "sha256": "9f33bfc04e577c420433430606686107585f594d05148440913c7db6a987c887",
       "width": 786,
       "height": 852
     },
@@ -831,7 +890,7 @@
       "appearance": "compact-light",
       "scene": "frames",
       "path": "frames/after/series/create-weekly--compact-light.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
       "sha256": "b697170236691b6ad5b25ace5a3a14715363f3192ef102d7c9feb50dba796739",
       "width": 786,
@@ -844,9 +903,9 @@
       "appearance": "wide-dark",
       "scene": "frames",
       "path": "frames/after/series/create-weekly--wide-dark.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
-      "sha256": "180ed790ea347587ce0fcb679735571f317e28d3562825f1616debf199bc6c1a",
+      "sha256": "999073017fe402dcd8469e6846a051b722b8cfe7f42206046bdbd070dbf40e51",
       "width": 2560,
       "height": 1854
     },
@@ -857,9 +916,9 @@
       "appearance": "wide-light",
       "scene": "frames",
       "path": "frames/after/series/create-weekly--wide-light.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
-      "sha256": "5f471bb6f4acb2148e1e750021833e12746bbeb71419b9fd4cae0a29c03beab0",
+      "sha256": "d83b30697ea6c76e3b3b3178f6f0a94c20197f8f636a77691dd4804c5c2279bd",
       "width": 2560,
       "height": 1854
     },
@@ -870,7 +929,7 @@
       "appearance": "compact-dark",
       "scene": "frames",
       "path": "frames/after/series/create-weekly-rhythm--compact-dark.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
       "sha256": "f643d2eadc9321d15a32f73435bc4fae52d1163aebf14f2759333fdfa444b5aa",
       "width": 786,
@@ -883,9 +942,22 @@
       "appearance": "compact-light",
       "scene": "frames",
       "path": "frames/after/series/create-weekly-rhythm--compact-light.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
       "sha256": "adc3b6ce77fc1a8ee47bc877dc7a6c8c6f4c6f05c263115c4d8076d8a1dc5d97",
+      "width": 786,
+      "height": 852
+    },
+    {
+      "side": "after",
+      "screen": "series",
+      "state": "journey-conflict-refused",
+      "appearance": "compact-light",
+      "scene": "conflict",
+      "path": "frames/after/series/journey-conflict-refused--compact-light.png",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "day": "2026-11-22",
+      "sha256": "927dbd1881f60992d3c28521336bd13bbe93ab23bc6718a244a09aee4e72a9b5",
       "width": 786,
       "height": 852
     },
@@ -896,9 +968,35 @@
       "appearance": "wide-light",
       "scene": "conflict",
       "path": "frames/after/series/journey-conflict-refused--wide-light.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
-      "sha256": "829ef44572e7c82dc786cf44b68e2a24561f21174db721b0f302ebc0bdd8b62e",
+      "sha256": "e02ae7bae3ac2a1e302af3992c2a1b72fd60ae5a9342ed9422d1eaa4576490a7",
+      "width": 2560,
+      "height": 1854
+    },
+    {
+      "side": "after",
+      "screen": "series",
+      "state": "journey-conflict-reviewed",
+      "appearance": "compact-light",
+      "scene": "conflict",
+      "path": "frames/after/series/journey-conflict-reviewed--compact-light.png",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "day": "2026-11-22",
+      "sha256": "74926472aa1edc764f34500dbf5eb43c320cd39310f6d5c17781d2e85e7ec23d",
+      "width": 786,
+      "height": 852
+    },
+    {
+      "side": "after",
+      "screen": "series",
+      "state": "journey-conflict-reviewed",
+      "appearance": "wide-light",
+      "scene": "conflict",
+      "path": "frames/after/series/journey-conflict-reviewed--wide-light.png",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+      "day": "2026-11-22",
+      "sha256": "e10a67da3a5d6a88c4fc83ef774a18c7e2791ade1565082945f5a6ecdfb0a268",
       "width": 2560,
       "height": 1854
     },
@@ -907,9 +1005,9 @@
       "screen": "series",
       "state": "journey-create-ready",
       "appearance": "compact-light",
-      "scene": "skip",
+      "scene": "editorconflict",
       "path": "frames/after/series/journey-create-ready--compact-light.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
       "sha256": "0ec9fa65c669993c33ed62b85f1ec85a2f1b980aa29db70bfe2897a7b6917c32",
       "width": 786,
@@ -920,11 +1018,11 @@
       "screen": "series",
       "state": "journey-create-ready",
       "appearance": "wide-light",
-      "scene": "conflict",
+      "scene": "editorconflict",
       "path": "frames/after/series/journey-create-ready--wide-light.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
-      "sha256": "0742cb34fc17f0b55912caf6d9939d1938b752d3a30fa377384afc37c882e9fd",
+      "sha256": "c0b03ebd75260cc8590529fafa6883e0b25adbb673b248759a72a13a911a99a4",
       "width": 2560,
       "height": 1854
     },
@@ -933,9 +1031,9 @@
       "screen": "series",
       "state": "journey-save-ready",
       "appearance": "compact-light",
-      "scene": "skip",
+      "scene": "editorconflict",
       "path": "frames/after/series/journey-save-ready--compact-light.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
       "sha256": "92edcfc2bf202de61ea6d6b49b28c721b89468bbb23c743f03fb11a902bb4ceb",
       "width": 786,
@@ -946,11 +1044,11 @@
       "screen": "series",
       "state": "journey-save-ready",
       "appearance": "wide-light",
-      "scene": "conflict",
+      "scene": "editorconflict",
       "path": "frames/after/series/journey-save-ready--wide-light.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
-      "sha256": "e11cd61f7fc9e1f422fd528860ea51fcb2dbeaa406e449929d152a9ffb0f0768",
+      "sha256": "b3bd1aecc62c1a4c9189c9a0c0da27de82c2892b07e480b76f60b8409ca85aa1",
       "width": 2560,
       "height": 1854
     },
@@ -959,9 +1057,9 @@
       "screen": "series",
       "state": "journey-save-reopened",
       "appearance": "compact-light",
-      "scene": "skip",
+      "scene": "editorconflict",
       "path": "frames/after/series/journey-save-reopened--compact-light.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
       "sha256": "e27330f32b11a5bf250aea9af8a43cd6fc3c830e1cf90579ee0141769ee4a563",
       "width": 786,
@@ -972,11 +1070,11 @@
       "screen": "series",
       "state": "journey-save-reopened",
       "appearance": "wide-light",
-      "scene": "conflict",
+      "scene": "editorconflict",
       "path": "frames/after/series/journey-save-reopened--wide-light.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
-      "sha256": "fbe6598baa30b1946afb915be4ef616560a4a94e50dcacf7249132973591c417",
+      "sha256": "de9d9f948f00003160e3ee15d078a872bd5438518ef01a250641e45bff357070",
       "width": 2560,
       "height": 1854
     },
@@ -985,9 +1083,9 @@
       "screen": "series",
       "state": "journey-skip-ready",
       "appearance": "compact-light",
-      "scene": "skip",
+      "scene": "editorconflict",
       "path": "frames/after/series/journey-skip-ready--compact-light.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
       "sha256": "c94496b486e1e3003a76c8d1df6508bf34d6cc0f05ceac3e8d6301e704eca1f2",
       "width": 786,
@@ -998,11 +1096,11 @@
       "screen": "series",
       "state": "journey-skip-ready",
       "appearance": "wide-light",
-      "scene": "conflict",
+      "scene": "editorconflict",
       "path": "frames/after/series/journey-skip-ready--wide-light.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
-      "sha256": "4c701c23e1b98d6014c227adaa26d86e371f1f39ecf68580dd0a8efc523a35dc",
+      "sha256": "3b522a2dabbbb4fa41c79cae8abe977adfbaeaa989a88605cf724639cd30c89b",
       "width": 2560,
       "height": 1854
     },
@@ -1013,9 +1111,9 @@
       "appearance": "compact-dark",
       "scene": "frames",
       "path": "frames/after/series/starts-open--compact-dark.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
-      "sha256": "743fec730678be63435d101d2527d2560820956486b572b30f001c4bb98f5a5a",
+      "sha256": "f64d369b51bbe2c29fcdb924f1a5a0929781396310a326d6ab742c0995335410",
       "width": 786,
       "height": 852
     },
@@ -1026,9 +1124,9 @@
       "appearance": "compact-light",
       "scene": "frames",
       "path": "frames/after/series/starts-open--compact-light.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
-      "sha256": "a0ac9ae0c9bc6f967d122021d4da64aa3e793c50ec7ccad4fab7767dbf685d20",
+      "sha256": "a440850c62aa7d74a07db1e36eb39ea967ffe9bef9d0f431578ae6cf6df6bc85",
       "width": 786,
       "height": 852
     },
@@ -1039,9 +1137,9 @@
       "appearance": "wide-dark",
       "scene": "frames",
       "path": "frames/after/series/starts-open--wide-dark.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
-      "sha256": "6ff58eab3b444eeeb24a8976a03e4355c6103ca1e45cbece0efe6c3e82c3c082",
+      "sha256": "f520cefb303e8e67182d277ae5670870eebd8719b181d6ce071487629b84655f",
       "width": 2560,
       "height": 1854
     },
@@ -1052,9 +1150,9 @@
       "appearance": "wide-light",
       "scene": "frames",
       "path": "frames/after/series/starts-open--wide-light.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
-      "sha256": "62d4217d41bd827f6036f328542160bede5cb0f4a11b4013fef6803eef91104e",
+      "sha256": "b80efa5bf93a1a424b890e670152df566a6030452817970924e1ddea44c61aff",
       "width": 2560,
       "height": 1854
     },
@@ -1065,7 +1163,7 @@
       "appearance": "compact-dark",
       "scene": "frames",
       "path": "frames/after/series/stored-custom--compact-dark.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
       "sha256": "7bbcf3e6eac1f1bf62fb357d5d4cf58760fc85b740979d8d8ce599c9e0a92f41",
       "width": 786,
@@ -1078,7 +1176,7 @@
       "appearance": "compact-light",
       "scene": "frames",
       "path": "frames/after/series/stored-custom--compact-light.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
       "sha256": "4645ded14121293ef9012852da080da56918d84f085b0534199f5af82266a17a",
       "width": 786,
@@ -1091,9 +1189,9 @@
       "appearance": "wide-dark",
       "scene": "frames",
       "path": "frames/after/series/stored-custom--wide-dark.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
-      "sha256": "e962c367977f20f85a92aeb7178961b6f09d360c78cb440d1c6bdeabb4a81c2f",
+      "sha256": "6290953ecbde0bb8ee333920fed579bc9e1c6b04b122de8fc53f5b57c7b04705",
       "width": 2560,
       "height": 1854
     },
@@ -1104,9 +1202,9 @@
       "appearance": "wide-light",
       "scene": "frames",
       "path": "frames/after/series/stored-custom--wide-light.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
-      "sha256": "30f04ae3921ee3e6d4a668ab35ff70bb26ebde5781d180bcfdf4ec88bd9b0644",
+      "sha256": "d28c45ef2333959233ecb69487fd9f30b27c680744d3cec3e6e2e56c9b1dd549",
       "width": 2560,
       "height": 1854
     },
@@ -1117,7 +1215,7 @@
       "appearance": "compact-dark",
       "scene": "frames",
       "path": "frames/after/series/stored-custom-rhythm--compact-dark.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
       "sha256": "ac4edd35fab6182bde7a8cc78191f7ce403aab9d9601ee046a70e05950c38e44",
       "width": 786,
@@ -1130,7 +1228,7 @@
       "appearance": "compact-light",
       "scene": "frames",
       "path": "frames/after/series/stored-custom-rhythm--compact-light.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
       "sha256": "db9346aa27e46efe3f6ef74cba5a43ac013487e0777cf536d7133ba6664f6413",
       "width": 786,
@@ -1143,7 +1241,7 @@
       "appearance": "compact-dark",
       "scene": "frames",
       "path": "frames/after/series/stored-daily--compact-dark.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
       "sha256": "cf3aca34e97653f0f5d75b522be4a3c32101f782de781c8e211025966d6f71da",
       "width": 786,
@@ -1156,7 +1254,7 @@
       "appearance": "compact-light",
       "scene": "frames",
       "path": "frames/after/series/stored-daily--compact-light.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
       "sha256": "70b1868251cd96553dd2da486bd518220d996b31314641d5c07f9358f519b2d6",
       "width": 786,
@@ -1169,9 +1267,9 @@
       "appearance": "wide-dark",
       "scene": "frames",
       "path": "frames/after/series/stored-daily--wide-dark.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
-      "sha256": "3c195b7e9018aa665262d7c34283bb7f0a27a3bc9cfb99105bdcb74c8e6eaf62",
+      "sha256": "9c7119063cc3f2931ca621f89a96f9bcbb26d9786bbfeaa4e7e08fc7e2c69964",
       "width": 2560,
       "height": 1854
     },
@@ -1182,9 +1280,9 @@
       "appearance": "wide-light",
       "scene": "frames",
       "path": "frames/after/series/stored-daily--wide-light.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
-      "sha256": "bf39218e23b606e78a7bf199d34c9de5025ab8980f039d696ca5f301275a714d",
+      "sha256": "6ab0e2ac171a01bdd2ce72441de9efc14ce171437985d4c3a421b2c31f324010",
       "width": 2560,
       "height": 1854
     },
@@ -1195,7 +1293,7 @@
       "appearance": "compact-dark",
       "scene": "frames",
       "path": "frames/after/series/stored-daily-rhythm--compact-dark.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
       "sha256": "c698a37f062083eb46bf0d92dece8d528069508662a577896909899eb9aaf81c",
       "width": 786,
@@ -1208,7 +1306,7 @@
       "appearance": "compact-light",
       "scene": "frames",
       "path": "frames/after/series/stored-daily-rhythm--compact-light.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
       "sha256": "5b3bb59a50868e19cd644455dc85e75db0439a1bab852a6a2c58cc7b5608b27e",
       "width": 786,
@@ -1221,7 +1319,7 @@
       "appearance": "compact-dark",
       "scene": "frames",
       "path": "frames/after/series/stored-monthly-date--compact-dark.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
       "sha256": "a837ab332271d4fdde05df544b9715a90a791c540a95bbcccbcfa1eebedf9ef4",
       "width": 786,
@@ -1234,7 +1332,7 @@
       "appearance": "compact-light",
       "scene": "frames",
       "path": "frames/after/series/stored-monthly-date--compact-light.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
       "sha256": "97e8f251b513ddcecfeb5a833b779a74f79f5759d5acff05fb18c7cf0606a6cb",
       "width": 786,
@@ -1247,9 +1345,9 @@
       "appearance": "wide-dark",
       "scene": "frames",
       "path": "frames/after/series/stored-monthly-date--wide-dark.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
-      "sha256": "9610d3e14a79a7eab4f376a9b5e80a8960f1aeb273a6c6db50f328d3b597b0bf",
+      "sha256": "645fd7e9fbb3e71a5d4eed67fd4dc007a3e50126dc7a595840913bdc0b04783b",
       "width": 2560,
       "height": 1854
     },
@@ -1260,9 +1358,9 @@
       "appearance": "wide-light",
       "scene": "frames",
       "path": "frames/after/series/stored-monthly-date--wide-light.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
-      "sha256": "e33fc89810e5c0b98fa6149bc6d34a541cffe88eaf5cf3ec156c1da78cf881ac",
+      "sha256": "b8569dec42acd47ac56598cf6a694662c4e26891662f4aa801d3e0acafd5f092",
       "width": 2560,
       "height": 1854
     },
@@ -1273,7 +1371,7 @@
       "appearance": "compact-dark",
       "scene": "frames",
       "path": "frames/after/series/stored-monthly-date-rhythm--compact-dark.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
       "sha256": "f803b1e963f65068e07ed9f87540430550d2ea4d25f2b94ea76d159a112fb5f7",
       "width": 786,
@@ -1286,7 +1384,7 @@
       "appearance": "compact-light",
       "scene": "frames",
       "path": "frames/after/series/stored-monthly-date-rhythm--compact-light.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
       "sha256": "879a71745d0963f49d618925cf5936e2b284bf712eb1756080e8c27a0c4f6149",
       "width": 786,
@@ -1299,7 +1397,7 @@
       "appearance": "compact-dark",
       "scene": "frames",
       "path": "frames/after/series/stored-monthly-position--compact-dark.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
       "sha256": "7df4e061d92dc15d534187587769c8984178154fc23320be5b7c22f92f00064d",
       "width": 786,
@@ -1312,7 +1410,7 @@
       "appearance": "compact-light",
       "scene": "frames",
       "path": "frames/after/series/stored-monthly-position--compact-light.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
       "sha256": "97b3ccdf3c2b12ff56c10309ab9827708b7607d16109aaba5e7fa19040d0e479",
       "width": 786,
@@ -1325,9 +1423,9 @@
       "appearance": "wide-dark",
       "scene": "frames",
       "path": "frames/after/series/stored-monthly-position--wide-dark.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
-      "sha256": "c2527eea3e72eee6c0238ad0d1e5f64f69bf572a137b656cf0f4ca4d86fcbde4",
+      "sha256": "161eec49b28b9bfae249698f4ffc1f8164db532fd114f4da2a14ed9823518d5f",
       "width": 2560,
       "height": 1854
     },
@@ -1338,9 +1436,9 @@
       "appearance": "wide-light",
       "scene": "frames",
       "path": "frames/after/series/stored-monthly-position--wide-light.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
-      "sha256": "facb466b190152c66b6b8be7608d11d8f5f103bccf563e862a5b2eeb505541f8",
+      "sha256": "e2b5430aa0d18d5303057cb768fbe3600b33436d07e2dbeb18ff6588463600e7",
       "width": 2560,
       "height": 1854
     },
@@ -1351,7 +1449,7 @@
       "appearance": "compact-dark",
       "scene": "frames",
       "path": "frames/after/series/stored-monthly-position-rhythm--compact-dark.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
       "sha256": "72db9425b8e7e4da6d22eba9a413e4f6bcae9378fdcaeaaee156443cbda0a8c1",
       "width": 786,
@@ -1364,7 +1462,7 @@
       "appearance": "compact-light",
       "scene": "frames",
       "path": "frames/after/series/stored-monthly-position-rhythm--compact-light.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
       "sha256": "77618d873b06873ba7e72303af632c74ecfc1a3cc24b7709034916eeb30d3d43",
       "width": 786,
@@ -1377,7 +1475,7 @@
       "appearance": "compact-dark",
       "scene": "frames",
       "path": "frames/after/series/stored-weekdays--compact-dark.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
       "sha256": "5c10a92c535735445a6b13b06260fb5626b5c02fb3f720a66c78708eedc912f2",
       "width": 786,
@@ -1390,7 +1488,7 @@
       "appearance": "compact-light",
       "scene": "frames",
       "path": "frames/after/series/stored-weekdays--compact-light.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
       "sha256": "f53414b1cd5d151d4c3cf696332cc5af02a166ac0c46fd8588182dd0a0208916",
       "width": 786,
@@ -1403,9 +1501,9 @@
       "appearance": "wide-dark",
       "scene": "frames",
       "path": "frames/after/series/stored-weekdays--wide-dark.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
-      "sha256": "93f245786e1112a593e39d1dd61526932ebfeb5bf6d0dde0161c5b6265677eed",
+      "sha256": "5d16f2f160186edea1bdf3c452cd24ea1135317122faab627fe722c3d5bd8c8f",
       "width": 2560,
       "height": 1854
     },
@@ -1416,9 +1514,9 @@
       "appearance": "wide-light",
       "scene": "frames",
       "path": "frames/after/series/stored-weekdays--wide-light.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
-      "sha256": "eb10bc6f30040e475e1e3296168184ccf4a1abd278693f4276e79ac80c985fe7",
+      "sha256": "38d2d95b09d015a3b7078a46c402972a8d90037fb381161a16b547aca6092108",
       "width": 2560,
       "height": 1854
     },
@@ -1429,7 +1527,7 @@
       "appearance": "compact-dark",
       "scene": "frames",
       "path": "frames/after/series/stored-weekdays-rhythm--compact-dark.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
       "sha256": "dc6dbbe7859f7abc4b5998b4187e5e8d98ca90b15adfcd7d1f4cbc0da49fded6",
       "width": 786,
@@ -1442,7 +1540,7 @@
       "appearance": "compact-light",
       "scene": "frames",
       "path": "frames/after/series/stored-weekdays-rhythm--compact-light.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
       "sha256": "590c656c56f4d6f576ce9a0717602deb5d506893584b935a87d529c77517afb6",
       "width": 786,
@@ -1455,7 +1553,7 @@
       "appearance": "compact-dark",
       "scene": "frames",
       "path": "frames/after/series/stored-weekly--compact-dark.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
       "sha256": "22d804658e2eb2e32a4ea6a8d777fbf4ae7d40fd2715b33b370c949b8cc86545",
       "width": 786,
@@ -1468,7 +1566,7 @@
       "appearance": "compact-light",
       "scene": "frames",
       "path": "frames/after/series/stored-weekly--compact-light.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
       "sha256": "c94496b486e1e3003a76c8d1df6508bf34d6cc0f05ceac3e8d6301e704eca1f2",
       "width": 786,
@@ -1481,9 +1579,9 @@
       "appearance": "wide-dark",
       "scene": "frames",
       "path": "frames/after/series/stored-weekly--wide-dark.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
-      "sha256": "064f784e4a1aa6fdb4e297fb3128505f4ddba8ac70fa1e35dfcb7b510c82db38",
+      "sha256": "d58e862712c3f70b22ef36a45486d7d2ee0421a634b7cc65ffdcdebc1a0cc03e",
       "width": 2560,
       "height": 1854
     },
@@ -1494,9 +1592,9 @@
       "appearance": "wide-light",
       "scene": "frames",
       "path": "frames/after/series/stored-weekly--wide-light.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
-      "sha256": "875952b66385260cda57a83f7d6df63ea26c9796e52a1a91c5c7bcb893cce32d",
+      "sha256": "0ac6c8e1caa5a0480596a48cbb720b7d19eff45de6eb89e602b8dfdcdc593f3d",
       "width": 2560,
       "height": 1854
     },
@@ -1507,7 +1605,7 @@
       "appearance": "compact-dark",
       "scene": "frames",
       "path": "frames/after/series/stored-weekly-rhythm--compact-dark.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
       "sha256": "6899500e14d923e3f1f0b416f2189170384539c37ac17cf3c636268a06a98c43",
       "width": 786,
@@ -1520,7 +1618,7 @@
       "appearance": "compact-light",
       "scene": "frames",
       "path": "frames/after/series/stored-weekly-rhythm--compact-light.png",
-      "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+      "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
       "day": "2026-11-22",
       "sha256": "bfca0fd95194a5089def368008d69fa13ecfa9cbf3e2377e6c89a9ce4f128499",
       "width": 786,
@@ -9013,7 +9111,7 @@
               }
             ]
           },
-          "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+          "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
           "day": "2026-11-22"
         },
         "wide-dark": {
@@ -12339,7 +12437,7 @@
               }
             ]
           },
-          "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+          "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
           "day": "2026-11-22"
         },
         "compact-light": {
@@ -12362,7 +12460,7 @@
                   "width": 357,
                   "height": 28
                 },
-                "code": "29b09029-c3db-4da8-917a-b461c6b298a8",
+                "code": "31f1dbb0-1068-4baf-ab3d-733f12d349c4",
                 "scrolled": {
                   "scrollTop": 321.5,
                   "scrollHeight": 662,
@@ -18265,7 +18363,7 @@
               }
             ]
           },
-          "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+          "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
           "day": "2026-11-22"
         },
         "compact-dark": {
@@ -18288,7 +18386,7 @@
                   "width": 357,
                   "height": 28
                 },
-                "code": "e1453c5d-4cca-4d0d-987f-203f32354822",
+                "code": "f10dd023-2401-4f8c-ae48-55a0637bdcfa",
                 "scrolled": {
                   "scrollTop": 321.5,
                   "scrollHeight": 662,
@@ -24191,7 +24289,7 @@
               }
             ]
           },
-          "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+          "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
           "day": "2026-11-22"
         }
       },
@@ -24217,8 +24315,8 @@
             "journey-create-ui": [
               {
                 "compact": false,
-                "createdId": "bfac70b3-113b-4563-b83f-6b97dad50e5a",
-                "originalId": "d0473c96-846d-44a2-94a5-7e52484d016c",
+                "createdId": "0b4bbd00-1e09-4d2e-9c98-a89d8479bfbe",
+                "originalId": "2a8d322f-df8e-433c-90d2-9aaf61bc7a05",
                 "footer": "Saved · Version 1"
               }
             ],
@@ -24226,12 +24324,12 @@
               {
                 "compact": false,
                 "created": {
-                  "id": "bfac70b3-113b-4563-b83f-6b97dad50e5a",
+                  "id": "0b4bbd00-1e09-4d2e-9c98-a89d8479bfbe",
                   "title": "Weekly launch notes",
                   "version": 1,
                   "occurrence": {
-                    "id": "ae1f0f7f-a06b-44bd-98e0-d4a91dd07391",
-                    "series_id": "509f733d-aa21-4846-897b-5e3e91ddf2ce",
+                    "id": "bd1584dd-369d-48d6-8914-8049486df0bb",
+                    "series_id": "991a44bc-24aa-40a3-8cd3-df526b62db18",
                     "date": "2026-11-23",
                     "time": {
                       "kind": "instant",
@@ -24248,7 +24346,7 @@
                   "energy": 4
                 },
                 "original": {
-                  "id": "d0473c96-846d-44a2-94a5-7e52484d016c",
+                  "id": "2a8d322f-df8e-433c-90d2-9aaf61bc7a05",
                   "title": "Prepare launch notes",
                   "version": 2,
                   "occurrence": null
@@ -24305,7 +24403,7 @@
               }
             ]
           },
-          "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+          "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
           "day": "2026-11-22"
         },
         "compact-light": {
@@ -24329,8 +24427,8 @@
             "journey-create-ui": [
               {
                 "compact": true,
-                "createdId": "b366aee7-0a0b-40ba-b714-7026c1fb47c4",
-                "originalId": "ccfa73f5-4b06-4b0f-a1a2-7d0080f1a197",
+                "createdId": "05e10ada-1a07-427a-bdc2-e2b19b32e7e7",
+                "originalId": "47e8b1e6-5f8d-4f85-8e44-427d86389ea2",
                 "footer": "Saved · Version 1"
               }
             ],
@@ -24338,12 +24436,12 @@
               {
                 "compact": true,
                 "created": {
-                  "id": "b366aee7-0a0b-40ba-b714-7026c1fb47c4",
+                  "id": "05e10ada-1a07-427a-bdc2-e2b19b32e7e7",
                   "title": "Weekly launch notes",
                   "version": 1,
                   "occurrence": {
-                    "id": "d037ad36-d32b-4225-b9d9-b3e7d962097b",
-                    "series_id": "ca697a43-aade-430a-9301-eb0054380ef4",
+                    "id": "63e3b460-6693-4baf-a8d7-6fc3307a9e0c",
+                    "series_id": "87cf6507-8b20-4532-b6c9-1145935639da",
                     "date": "2026-11-23",
                     "time": {
                       "kind": "instant",
@@ -24360,7 +24458,7 @@
                   "energy": 4
                 },
                 "original": {
-                  "id": "ccfa73f5-4b06-4b0f-a1a2-7d0080f1a197",
+                  "id": "47e8b1e6-5f8d-4f85-8e44-427d86389ea2",
                   "title": "Prepare launch notes",
                   "version": 2,
                   "occurrence": null
@@ -24417,7 +24515,7 @@
               }
             ]
           },
-          "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+          "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
           "day": "2026-11-22"
         }
       },
@@ -24458,8 +24556,8 @@
                   "version": 2,
                   "title": "Review the release metrics, weekly",
                   "occurrence": {
-                    "id": "6dabfc99-7e55-40b0-ae64-e90febe8a7cb",
-                    "series_id": "fbc1db5a-4c51-4cf7-aadc-f06fc4d036ad",
+                    "id": "2d7d7f56-431d-4e52-981d-5f26f7856857",
+                    "series_id": "83c2d47e-4a5f-4ad2-8b84-720fa6324431",
                     "date": "2026-11-23",
                     "time": {
                       "kind": "date",
@@ -24500,7 +24598,7 @@
               }
             ]
           },
-          "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+          "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
           "day": "2026-11-22"
         },
         "compact-light": {
@@ -24539,8 +24637,8 @@
                   "version": 2,
                   "title": "Review the release metrics, weekly",
                   "occurrence": {
-                    "id": "3e96e822-8ee9-4454-8036-48823fa72022",
-                    "series_id": "9c10e3ce-8741-41ac-ab81-0fa8ddd9c3c5",
+                    "id": "b0326159-064b-41cf-af1e-adebbdce850e",
+                    "series_id": "c4446ab3-0162-44d1-b8d0-9f3f5a233c39",
                     "date": "2026-11-23",
                     "time": {
                       "kind": "date",
@@ -24581,7 +24679,7 @@
               }
             ]
           },
-          "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+          "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
           "day": "2026-11-22"
         }
       },
@@ -24612,8 +24710,8 @@
                   "version": 1,
                   "status": "open",
                   "occurrence": {
-                    "id": "c2556811-630b-46bc-b94f-ed1c8de9295b",
-                    "series_id": "e3907a16-902e-4493-955e-b38152e6979f",
+                    "id": "a61a28d9-6f6d-45ba-8a61-62089f9d02ff",
+                    "series_id": "75827318-eb98-45de-b7bd-d58a2e2ce779",
                     "date": "2026-11-23",
                     "time": {
                       "kind": "date",
@@ -24629,8 +24727,8 @@
                   "version": 2,
                   "status": "cancelled",
                   "occurrence": {
-                    "id": "c2556811-630b-46bc-b94f-ed1c8de9295b",
-                    "series_id": "e3907a16-902e-4493-955e-b38152e6979f",
+                    "id": "a61a28d9-6f6d-45ba-8a61-62089f9d02ff",
+                    "series_id": "75827318-eb98-45de-b7bd-d58a2e2ce779",
                     "date": "2026-11-23",
                     "time": {
                       "kind": "date",
@@ -24644,12 +24742,12 @@
                 },
                 "successors": [
                   {
-                    "id": "eb822242-780c-4479-8989-04143156a43f",
+                    "id": "a8abd8b4-37e0-491d-b467-9c6705cd9ffc",
                     "version": 1,
                     "status": "open",
                     "occurrence": {
-                      "id": "5ca2ca44-87ee-4394-b094-d560de56ad58",
-                      "series_id": "e3907a16-902e-4493-955e-b38152e6979f",
+                      "id": "faf89412-8da8-43e4-9996-3ccb41a01276",
+                      "series_id": "75827318-eb98-45de-b7bd-d58a2e2ce779",
                       "date": "2026-11-25",
                       "time": {
                         "kind": "date",
@@ -24660,7 +24758,7 @@
                       "kind": "date",
                       "date": "2026-11-25"
                     },
-                    "created_at": "2026-11-22T07:13:48.658Z"
+                    "created_at": "2026-11-22T07:38:19.171Z"
                   }
                 ],
                 "history": [
@@ -24697,7 +24795,7 @@
               }
             ]
           },
-          "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+          "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
           "day": "2026-11-22"
         },
         "compact-light": {
@@ -24726,8 +24824,8 @@
                   "version": 1,
                   "status": "open",
                   "occurrence": {
-                    "id": "af581f9b-dd65-4404-a0da-3d51be1c566a",
-                    "series_id": "15b1a589-5932-4a6c-8942-6aec7acd2324",
+                    "id": "6db5f988-c9bd-4044-8ccb-6e95fc231883",
+                    "series_id": "022b9290-84f9-410a-aaf3-6f806c18543a",
                     "date": "2026-11-23",
                     "time": {
                       "kind": "date",
@@ -24743,8 +24841,8 @@
                   "version": 2,
                   "status": "cancelled",
                   "occurrence": {
-                    "id": "af581f9b-dd65-4404-a0da-3d51be1c566a",
-                    "series_id": "15b1a589-5932-4a6c-8942-6aec7acd2324",
+                    "id": "6db5f988-c9bd-4044-8ccb-6e95fc231883",
+                    "series_id": "022b9290-84f9-410a-aaf3-6f806c18543a",
                     "date": "2026-11-23",
                     "time": {
                       "kind": "date",
@@ -24758,12 +24856,12 @@
                 },
                 "successors": [
                   {
-                    "id": "284380ca-02e9-4c7f-8f30-1735d887970c",
+                    "id": "8a21265a-2fa3-4642-ac9d-c477c6a52892",
                     "version": 1,
                     "status": "open",
                     "occurrence": {
-                      "id": "7ac85968-ea03-4346-9da5-8024811500c3",
-                      "series_id": "15b1a589-5932-4a6c-8942-6aec7acd2324",
+                      "id": "d5aa3a6c-cdf0-4af0-aed2-cd9e5101e5f5",
+                      "series_id": "022b9290-84f9-410a-aaf3-6f806c18543a",
                       "date": "2026-11-25",
                       "time": {
                         "kind": "date",
@@ -24774,7 +24872,7 @@
                       "kind": "date",
                       "date": "2026-11-25"
                     },
-                    "created_at": "2026-11-22T07:13:58.923Z"
+                    "created_at": "2026-11-22T07:38:33.113Z"
                   }
                 ],
                 "history": [
@@ -24811,55 +24909,58 @@
               }
             ]
           },
-          "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+          "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
           "day": "2026-11-22"
         }
       },
-      "conflict": {
+      "editorconflict": {
         "wide-light": {
           "checks": {
             "round3": [
               {
                 "compact": false,
                 "theme": "light",
-                "journey": "conflict"
+                "journey": "editorconflict"
               }
             ],
-            "series-mount": [
+            "journey-editor-conflict-refused": [
               {
                 "compact": false,
-                "theme": "light",
-                "insideDetails": false,
-                "insideEditor": false,
-                "parent": "BODY"
-              }
-            ],
-            "journey-conflict-refused": [
-              {
-                "compact": false,
-                "alert": "The Task Version is stale. Review the current Task before making another edit.",
-                "dialogOpen": true,
-                "pressed": [
-                  "Mon",
-                  "Tue",
-                  "Wed",
-                  "Fri",
-                  "Sun"
-                ],
+                "alert": "The Task Version is stale. Review the current Task before making another edit. Version 2 was accepted since you opened this Task. Your changes are kept and not sent. Review the conflict first.",
+                "save": {
+                  "label": "Save changes",
+                  "aria": "true",
+                  "describedby": "task-conflict-reason",
+                  "disabledAttr": false
+                },
+                "review": true,
+                "comparison": null,
                 "title": "Reviewed metrics",
-                "conflictSection": true,
-                "save": null,
-                "sentence": "5 days a week, 2 free."
+                "footer": "Unsaved changes · ⌘S"
               }
             ],
-            "journey-conflict-public": [
+            "journey-editor-conflict-reviewed": [
+              {
+                "compact": false,
+                "comparison": "TitleReview the release metricsStatusopenVersion2PriorityP3",
+                "save": {
+                  "label": "Save changes",
+                  "aria": "true",
+                  "describedby": "task-conflict-reason",
+                  "disabledAttr": false
+                },
+                "review": false,
+                "title": "Reviewed metrics"
+              }
+            ],
+            "journey-editor-conflict-public": [
               {
                 "compact": false,
                 "before": 1,
                 "competing": 2,
                 "after": {
-                  "version": 3,
-                  "title": "Reviewed metrics"
+                  "version": 2,
+                  "title": "Review the release metrics"
                 },
                 "history": [
                   {
@@ -24888,21 +24989,359 @@
                     "from": 1,
                     "to": null,
                     "reason": "conflict"
+                  }
+                ]
+              }
+            ]
+          },
+          "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+          "day": "2026-11-22"
+        },
+        "compact-light": {
+          "checks": {
+            "round3": [
+              {
+                "compact": true,
+                "theme": "light",
+                "journey": "editorconflict"
+              }
+            ],
+            "journey-editor-conflict-refused": [
+              {
+                "compact": true,
+                "alert": "The Task Version is stale. Review the current Task before making another edit. Version 2 was accepted since you opened this Task. Your changes are kept and not sent. Review the conflict first.",
+                "save": {
+                  "label": "Save changes",
+                  "aria": "true",
+                  "describedby": "task-conflict-reason",
+                  "disabledAttr": false
+                },
+                "review": true,
+                "comparison": null,
+                "title": "Reviewed metrics",
+                "footer": "Unsaved changes · ⌘S"
+              }
+            ],
+            "journey-editor-conflict-reviewed": [
+              {
+                "compact": true,
+                "comparison": "TitleReview the release metricsStatusopenVersion2PriorityP3",
+                "save": {
+                  "label": "Save changes",
+                  "aria": "true",
+                  "describedby": "task-conflict-reason",
+                  "disabledAttr": false
+                },
+                "review": false,
+                "title": "Reviewed metrics"
+              }
+            ],
+            "journey-editor-conflict-public": [
+              {
+                "compact": true,
+                "before": 1,
+                "competing": 2,
+                "after": {
+                  "version": 2,
+                  "title": "Review the release metrics"
+                },
+                "history": [
+                  {
+                    "outcome": "committed",
+                    "kind": "TaskCreated",
+                    "own": true,
+                    "names": true,
+                    "from": null,
+                    "to": 1,
+                    "reason": null
                   },
                   {
                     "outcome": "committed",
                     "kind": "TaskEdited",
                     "own": true,
                     "names": true,
-                    "from": 2,
-                    "to": 3,
+                    "from": 1,
+                    "to": 2,
                     "reason": null
+                  },
+                  {
+                    "outcome": "rejected",
+                    "kind": "TaskAttemptRejected",
+                    "own": true,
+                    "names": true,
+                    "from": 1,
+                    "to": null,
+                    "reason": "conflict"
                   }
                 ]
               }
             ]
           },
-          "commit": "420389bf4edc531cf3c3b7fbed81653b85cd9fc8",
+          "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+          "day": "2026-11-22"
+        }
+      },
+      "conflict": {
+        "wide-light": {
+          "checks": {
+            "round3": [
+              {
+                "compact": false,
+                "theme": "light",
+                "journey": "conflict"
+              }
+            ],
+            "series-mount": [
+              {
+                "compact": false,
+                "theme": "light",
+                "insideDetails": false,
+                "insideEditor": false,
+                "parent": "BODY"
+              }
+            ],
+            "journey-conflict-refused": [
+              {
+                "compact": false,
+                "alert": "The Task Version is stale. Review the current Task before making another edit. Version 2 was accepted since you opened this Task. Your changes are kept and not sent. Review the conflict first.",
+                "dialogOpen": true,
+                "pressed": [
+                  "Mon",
+                  "Tue",
+                  "Wed",
+                  "Fri",
+                  "Sun"
+                ],
+                "title": "Reviewed metrics",
+                "conflictSection": true,
+                "comparison": null,
+                "editorComparison": null,
+                "save": {
+                  "aria": "true",
+                  "describedby": "series-conflict-reason",
+                  "disabledAttr": false
+                },
+                "skip": {
+                  "aria": "true",
+                  "describedby": "series-conflict-reason",
+                  "disabledAttr": false
+                },
+                "review": {
+                  "aria": null,
+                  "describedby": null,
+                  "disabledAttr": false
+                },
+                "sentence": "5 days a week, 2 free."
+              }
+            ],
+            "journey-conflict-reviewed": [
+              {
+                "compact": false,
+                "comparison": "Your ruleWeekly on chosen daysFREQ=WEEKLY;BYDAY=MO,TU,WE,FR,SULatest accepted · Version 2Weekly on chosen daysFREQ=WEEKLY;BYDAY=MO,WE,FR,SU",
+                "save": {
+                  "aria": "true",
+                  "describedby": "series-conflict-reason",
+                  "disabledAttr": false
+                },
+                "skip": {
+                  "aria": "true",
+                  "describedby": "series-conflict-reason",
+                  "disabledAttr": false
+                },
+                "review": null,
+                "pressed": [
+                  "Mon",
+                  "Tue",
+                  "Wed",
+                  "Fri",
+                  "Sun"
+                ],
+                "title": "Reviewed metrics"
+              }
+            ],
+            "series-focus-return": [
+              {
+                "compact": false,
+                "focus": {
+                  "tag": "button",
+                  "name": "Recurrence",
+                  "focusVisible": true
+                }
+              }
+            ],
+            "journey-conflict-public": [
+              {
+                "compact": false,
+                "before": 1,
+                "competing": 2,
+                "after": {
+                  "version": 2,
+                  "title": "Review the release metrics"
+                },
+                "history": [
+                  {
+                    "outcome": "committed",
+                    "kind": "TaskCreated",
+                    "own": true,
+                    "names": true,
+                    "from": null,
+                    "to": 1,
+                    "reason": null
+                  },
+                  {
+                    "outcome": "committed",
+                    "kind": "TaskEdited",
+                    "own": true,
+                    "names": true,
+                    "from": 1,
+                    "to": 2,
+                    "reason": null
+                  },
+                  {
+                    "outcome": "rejected",
+                    "kind": "TaskAttemptRejected",
+                    "own": true,
+                    "names": true,
+                    "from": 1,
+                    "to": null,
+                    "reason": "conflict"
+                  }
+                ]
+              }
+            ]
+          },
+          "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
+          "day": "2026-11-22"
+        },
+        "compact-light": {
+          "checks": {
+            "round3": [
+              {
+                "compact": true,
+                "theme": "light",
+                "journey": "conflict"
+              }
+            ],
+            "series-mount": [
+              {
+                "compact": true,
+                "theme": "light",
+                "insideDetails": false,
+                "insideEditor": false,
+                "parent": "BODY"
+              }
+            ],
+            "journey-conflict-refused": [
+              {
+                "compact": true,
+                "alert": "The Task Version is stale. Review the current Task before making another edit. Version 2 was accepted since you opened this Task. Your changes are kept and not sent. Review the conflict first.",
+                "dialogOpen": true,
+                "pressed": [
+                  "Mon",
+                  "Tue",
+                  "Wed",
+                  "Fri",
+                  "Sun"
+                ],
+                "title": "Reviewed metrics",
+                "conflictSection": true,
+                "comparison": null,
+                "editorComparison": null,
+                "save": {
+                  "aria": "true",
+                  "describedby": "series-conflict-reason",
+                  "disabledAttr": false
+                },
+                "skip": {
+                  "aria": "true",
+                  "describedby": "series-conflict-reason",
+                  "disabledAttr": false
+                },
+                "review": {
+                  "aria": null,
+                  "describedby": null,
+                  "disabledAttr": false
+                },
+                "sentence": "5 days a week, 2 free."
+              }
+            ],
+            "journey-conflict-reviewed": [
+              {
+                "compact": true,
+                "comparison": "Your ruleWeekly on chosen daysFREQ=WEEKLY;BYDAY=MO,TU,WE,FR,SULatest accepted · Version 2Weekly on chosen daysFREQ=WEEKLY;BYDAY=MO,WE,FR,SU",
+                "save": {
+                  "aria": "true",
+                  "describedby": "series-conflict-reason",
+                  "disabledAttr": false
+                },
+                "skip": {
+                  "aria": "true",
+                  "describedby": "series-conflict-reason",
+                  "disabledAttr": false
+                },
+                "review": null,
+                "pressed": [
+                  "Mon",
+                  "Tue",
+                  "Wed",
+                  "Fri",
+                  "Sun"
+                ],
+                "title": "Reviewed metrics"
+              }
+            ],
+            "series-focus-return": [
+              {
+                "compact": true,
+                "focus": {
+                  "tag": "button",
+                  "name": "Recurrence",
+                  "focusVisible": true
+                }
+              }
+            ],
+            "journey-conflict-public": [
+              {
+                "compact": true,
+                "before": 1,
+                "competing": 2,
+                "after": {
+                  "version": 2,
+                  "title": "Review the release metrics"
+                },
+                "history": [
+                  {
+                    "outcome": "committed",
+                    "kind": "TaskCreated",
+                    "own": true,
+                    "names": true,
+                    "from": null,
+                    "to": 1,
+                    "reason": null
+                  },
+                  {
+                    "outcome": "committed",
+                    "kind": "TaskEdited",
+                    "own": true,
+                    "names": true,
+                    "from": 1,
+                    "to": 2,
+                    "reason": null
+                  },
+                  {
+                    "outcome": "rejected",
+                    "kind": "TaskAttemptRejected",
+                    "own": true,
+                    "names": true,
+                    "from": 1,
+                    "to": null,
+                    "reason": "conflict"
+                  }
+                ]
+              }
+            ]
+          },
+          "commit": "90d0f2a30002f6f0866c86a49cfa69f75ebeaa7a",
           "day": "2026-11-22"
         }
       }

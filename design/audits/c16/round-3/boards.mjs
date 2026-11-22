@@ -26,7 +26,7 @@ const line = {
 
 const deviations = [
   "<b>The Recurrence row keeps a summary line</b> (the date and the preset or “Custom rule”, or “Once” for a Task with no Series) under the label. Deviation from c16, required by the L3's 19:43 ruling (decisions.md). c16's row (<code>.when-repeat</code>, shell.css:1123–1145) is one line: a 14px Repeat glyph and the label on the left, a ghost <b>Create Series…</b> or <b>Edit Series…</b> button on the right, a hairline above. If the reviewer rules the summary should sit elsewhere, it goes to the L3.",
-  "<b>A conflict keeps the Series dialog open</b> with the rule draft, the field draft and the reason, and Save Series becomes available again to resubmit at the latest Version. Candidate 16's dialog closes on a conflict (<code>write</code> clears <code>setSeriesDialog(null)</code>, renderer.tsx:1331). STATES.md (a refused write keeps the draft and says why) rules over c16 here.",
+  "<b>A conflict sends nothing</b> (the L3's ruling, decisions.md 02:22). On a refusal that names a newer accepted Task the Series dialog stays open with the rule draft and the field draft; <b>Save Series</b> and <b>Skip Occurrence</b> are aria-disabled with the reason (they stay focusable) and <b>Review conflict</b> loads the latest accepted rule into a read-only “Your rule / Latest accepted · Version N”. The editor's own Save follows the same rule: <b>Resubmit changes</b> (I16 saveResolution, round 2) is gone, Save changes is aria-disabled with the reason and its Current Task section loads the latest after Review conflict. Candidate 16's dialog closes on a conflict (<code>write</code> clears <code>setSeriesDialog(null)</code>, renderer.tsx:1331) and c15 and c16 both have a Conflict resolution view the rewrite does not (P1 6886134b); until it exists, nothing resends a stale draft.",
   "<b>Depends on → Add…</b> is drawn exactly as in the originals but disabled: <code>aria-disabled</code>, the tooltip “Dependencies arrive with round 4” and a visible hint, because the initial-dependency write path is round 4's (M5-7). Create writes no dependency.",
   "<b>The Starts popover edits the date only.</b> The time of day and the time zone are kept from the Task's start; c16 also edits the time. Listed with the M7-8 start-date row.",
   "<b>The left column's content is 365px wide</b> in the originals and in this build, 7px narrower than the 371.8px column that c16's CSS (shell.css:3277, <code>minmax(0,1fr) minmax(0,1.2fr)</code> at 48px) makes. The originals have that 7px gutter; c16's source does not explain it, so the dialog reproduces the measured value with end padding (<code>.series-controls</code>). Measured deviation from c16's CSS, none from the originals.",
@@ -84,10 +84,12 @@ function geometryTable(names) {
       const bands = left.length ? `${left.length} bands, worst ${worst}px` : "bands not comparable";
       const cards = g.columns.original.cards && g.columns.after.cards ? `${g.columns.original.cards.map((v) => Math.round(v)).join("–")} / ${g.columns.after.cards.map((v) => Math.round(v)).join("–")}` : "—";
       const panelX = g.columns.original.panelX && g.columns.after.panelX ? `${g.columns.original.panelX.map((v) => Math.round(v)).join("–")} / ${g.columns.after.panelX.map((v) => Math.round(v)).join("–")}` : "—";
-      return `<tr><th scope="row">${name}</th><td>${g.dialogHeight.original} → ${g.dialogHeight.after} (${sign(g.dialogHeight.delta)})</td><td>${bands}</td><td>${sign(g.panel.topDelta)} / ${sign(g.panel.heightDelta)}</td><td>${sign(g.divider.delta)}</td><td>${g.button.original ? `${sign(g.button.topDelta)} / ${sign(g.button.heightDelta)}` : "n/a"}</td><td>${cards}</td><td>${panelX}</td></tr>`;
+      const colour = (m) => `${m.color.join(",")} (${Math.round(m.area)} px²)`;
+      const fills = g.fills.equal ? `equal (${g.fills.original} fills)` : `<b>differ</b>: missing ${g.fills.missing.map(colour).join("; ") || "none"}; extra ${g.fills.extra.map(colour).join("; ") || "none"}`;
+      return `<tr><th scope="row">${name}</th><td>${g.dialogHeight.original} → ${g.dialogHeight.after} (${sign(g.dialogHeight.delta)})</td><td>${bands}</td><td>${fills}</td><td>${sign(g.panel.topDelta)} / ${sign(g.panel.heightDelta)}</td><td>${sign(g.divider.delta)}</td><td>${g.button.original ? `${sign(g.button.topDelta)} / ${sign(g.button.heightDelta)}` : "n/a"}</td><td>${cards}</td><td>${panelX}</td></tr>`;
     })
     .join("");
-  return `<h2>Measured against the locked original</h2><p class="source">Both images are 2560×1854 at 2× (1280×927 CSS px, the same window). <code>compare.mjs</code> finds the dialog, its left-column landmarks (title, description, labels, cards, toggles, Starts, Depends on), the Rhythm panel, the footer rule and the primary button from pixels alone, and reports After minus original in CSS px, from the dialog's top edge. Tolerance for “exact” here: every landmark within 1px. Card and panel columns are the horizontal extents, original / After.</p><table><thead><tr><th>Original</th><th>Dialog height (original → After)</th><th>Left column</th><th>Rhythm panel top / height</th><th>Footer rule</th><th>Primary button top / height</th><th>Cards x</th><th>Panel x</th></tr></thead><tbody>${rows}</tbody></table>`;
+  return `<h2>Measured against the locked original</h2><p class="source">Both images are 2560×1854 at 2× (1280×927 CSS px, the same window). <code>compare.mjs</code> finds the dialog, its left-column landmarks (title, description, labels, cards, toggles, Starts, Depends on), the Rhythm panel, the footer rule and the primary button from pixels alone, and reports After minus original in CSS px, from the dialog's top edge. Tolerance for “exact” here: every landmark within 1px (1.5px for the dialog's height on the monthly pattern) and every fill the same colour. <b>Fills</b> are every colour that covers at least 1,000 CSS px² of the left column as interior pixels (the Rhythm panel's cells depend on the capture day); this is the check that finds a Dark control painting the page background where the original is transparent on the dialog. Card and panel columns are the horizontal extents, original / After.</p><table><thead><tr><th>Original</th><th>Dialog height (original → After)</th><th>Left column edges</th><th>Left column fills</th><th>Rhythm panel top / height</th><th>Footer rule</th><th>Primary button top / height</th><th>Cards x</th><th>Panel x</th></tr></thead><tbody>${rows}</tbody></table>`;
 }
 
 function rowTable() {
@@ -105,6 +107,17 @@ function rowTable() {
   return `<h2>Measured Recurrence row</h2><p class="source">Text ranges (not boxes) of the label, the summary and the action in the real window, Weekly Series Task. “Label overflow” is how far the label's text runs past its box. After, over the six stored states (${states.join(", ")}) in all four appearances: no overlap and the label's overflow at most 6px (the Compact label fits its text plus the 14px glyph): <b>${every}</b>.</p><table><thead><tr><th>Appearance · build</th><th>Label box width</th><th>Label text width</th><th>Label overflow</th><th>Label over summary</th><th>Summary over action</th><th>Label over action</th><th>Action</th></tr></thead><tbody>${out.join("")}</tbody></table>`;
 }
 
+function c16Table() {
+  const names = Object.keys(geometry).filter((n) => n.startsWith("c16-"));
+  const colour = (m) => `${m.color.join(",")} (${Math.round(m.area)} px²)`;
+  const rows = names.map((name) => {
+    const g = geometry[name];
+    const fills = g.fills.equal ? `equal (${g.fills.original} fills)` : `missing ${g.fills.missing.map(colour).join("; ") || "none"}; extra ${g.fills.extra.map(colour).join("; ") || "none"}`;
+    return `<tr><th scope="row">${name.replace("c16-", "")}</th><td>${g.dialogHeight.original} → ${g.dialogHeight.after} (${sign(g.dialogHeight.delta)})</td><td>${fills}</td></tr>`;
+  });
+  return `<h2>Fills against Candidate 16's Dark and open frames</h2><p class="source">The same fill comparison against Candidate 16's own captures (<code>recurrence/*--wide-dark</code> and <code>open</code>). Where the locked original exists it rules; these frames are c16's own states: its Daily and Weekdays frames hold a card in its selected-and-hovered tint, and its monthly-date frame has a taller dialog (a different state of the same pattern).</p><table><thead><tr><th>c16 frame</th><th>Dialog height (c16 → After)</th><th>Left column fills</th></tr></thead><tbody>${rows.join("")}</tbody></table>`;
+}
+
 const kindsOf = (history) => (history ?? []).map((h) => `${h.kind} ${h.from ?? "none"}→${h.to ?? "none"} ${h.outcome}${h.own ? "" : " (not own)"}`);
 function journeyTables() {
   const rows = [];
@@ -120,10 +133,18 @@ function journeyTables() {
     if (skip)
       rows.push(`<tr><th scope="row">Skip · ${appearanceName[appearance]}</th><td>The skipped Task: Version ${skip.before.version} → ${skip.after.version}, status ${skip.before.status} → ${skip.after.status}, Occurrence ${skip.after.occurrence.date} kept. One successor: a new Task, Version ${skip.successors[0].version}, ${skip.successors[0].status}, Occurrence ${skip.successors[0].occurrence.date}. The editor stays on the skipped Task (footer “${skip.footer}”), as c15's renderer does.</td><td>Skipped Task:<br>${kindsOf(skip.history).join("<br>")}<br>Successor's own History:<br>${kindsOf(skip.successorHistory).join("<br>")}</td></tr>`);
   }
-  const refused = first(receipt("after", "conflict", "wide-light")["journey-conflict-refused"]);
-  const conflict = first(receipt("after", "conflict", "wide-light")["journey-conflict-public"]);
-  if (refused && conflict)
-    rows.push(`<tr><th scope="row">Conflict · Wide Light</th><td>A public edit takes Version ${conflict.competing} first. Save Series is refused with “${refused.alert}”; the dialog stays open (${refused.dialogOpen}), the rule draft (${refused.pressed.join(", ")}) and the field draft (“${refused.title}”) are kept, the conflict section is shown (${refused.conflictSection}) and Save Series is available again. The resubmit settles at Version ${conflict.after.version} with the title “${conflict.after.title}”.</td><td>${kindsOf(conflict.history).join("<br>")}</td></tr>`);
+  for (const appearance of ["wide-light", "compact-light"]) {
+    const refused = first(receipt("after", "conflict", appearance)["journey-conflict-refused"]);
+    const reviewed = first(receipt("after", "conflict", appearance)["journey-conflict-reviewed"]);
+    const conflict = first(receipt("after", "conflict", appearance)["journey-conflict-public"]);
+    if (refused && reviewed && conflict)
+      rows.push(`<tr><th scope="row">Series conflict · ${appearanceName[appearance]}</th><td>A public edit takes Version ${conflict.competing} first, then Save Series is pressed. The dialog stays open with the rule draft (${refused.pressed.join(", ")}) and the field draft (“${refused.title}”); the alert reads “${refused.alert}”. <b>Save Series</b> and <b>Skip Occurrence</b> are aria-disabled (${refused.save.aria}) and described by the reason (${refused.save.describedby}), not <code>disabled</code> (focusable); <b>Review conflict</b> is offered. Pressing Save or Skip writes nothing. <b>Review conflict</b> then shows “${reviewed.comparison}” read only; Save stays unavailable, the draft is still there, the Task is Version ${conflict.after.version} with its title unchanged: nothing was sent after the refusal.</td><td>${kindsOf(conflict.history).join("<br>")}</td></tr>`);
+    const erefused = first(receipt("after", "editorconflict", appearance)["journey-editor-conflict-refused"]);
+    const ereviewed = first(receipt("after", "editorconflict", appearance)["journey-editor-conflict-reviewed"]);
+    const epublic = first(receipt("after", "editorconflict", appearance)["journey-editor-conflict-public"]);
+    if (erefused && ereviewed && epublic)
+      rows.push(`<tr><th scope="row">Editor conflict · ${appearanceName[appearance]}</th><td>The same refusal for the editor's own Save: the button reads “${erefused.save.label}” (never “Resubmit changes”), is aria-disabled (${erefused.save.aria}) and described by ${erefused.save.describedby}; the Current Task section shows the notice and a Review conflict button and no values until it is pressed, then “${ereviewed.comparison}”; the draft (“${ereviewed.title}”) is kept and nothing is written (Version ${epublic.after.version}).</td><td>${kindsOf(epublic.history).join("<br>")}</td></tr>`);
+  }
   const original = first(receipt("after", "create", "wide-light")["journey-create-public"]);
   const originalHistory = original ? kindsOf(original.originalHistory) : [];
   return `<h2>Public readbacks of the write journeys</h2><p class="source">Each journey ran in the real window with a fresh Store and read the result back through the public API (<code>GET /profiles/:p/tasks/:id</code> and <code>…/history</code>). Every History is the Task's own route; its entries are the events the Store files under that Task (<code>history-relevance.ts</code>, “Candidate 15 store/history-reads.ts:13–55”). <b>own</b> means the event is about this Task; an entry marked <b>(not own)</b> is the event of another Task that names it: a Task's History includes the creation of a Task that depends on it, and the cancellation of a skipped Occurrence is filed under its successor through <code>next_occurrences</code>. The journeys assert only the own steps.</p><table><thead><tr><th>Journey</th><th>Result</th><th>History (committed unless stated)</th></tr></thead><tbody>${rows.join("")}</tbody></table>${originalHistory.length ? `<h3>Why the Task being edited has four History entries in the Create journey</h3><p class="source">${originalHistory.join("<br>")}<br>The first two are the Task's own (created, edited by the fixture); the last two are the creation of the two fixture Tasks that depend on it. Not a scope error: the route is the Task's.</p>` : ""}`;
@@ -215,7 +236,7 @@ const boards = [
   {
     id: "journeys",
     title: "Write journeys: Create, Save, Skip and a Conflict",
-    question: "Do Create, Save and Skip write through the existing guarded Intents and read back correctly, and does a refusal keep the dialog and both drafts?",
+    question: "Do Create, Save and Skip write through the existing guarded Intents and read back correctly, and does a refusal keep the draft, send nothing and show the latest accepted values?",
     geometry: [],
     custom: "journeys",
     notes: [],
@@ -238,7 +259,10 @@ const journeySections = [
   { appearance: "compact-light", title: "Save · Compact", pair: [["series", "journey-save-ready"], ["series", "journey-save-reopened"]] },
   { appearance: "wide-light", title: "Skip · the dialog before Skip Occurrence, and the editor after", pair: [["series", "journey-skip-ready"], ["editor", "journey-skip-after"]] },
   { appearance: "compact-light", title: "Skip · Compact", pair: [["series", "journey-skip-ready"], ["editor", "journey-skip-after"]] },
-  { appearance: "wide-light", title: "Conflict · refused, with both drafts kept", pair: [["series", "journey-conflict-refused"]] },
+  { appearance: "wide-light", title: "Series conflict · refused (nothing sent), and after Review conflict", pair: [["series", "journey-conflict-refused"], ["series", "journey-conflict-reviewed"]] },
+  { appearance: "compact-light", title: "Series conflict · Compact", pair: [["series", "journey-conflict-refused"], ["series", "journey-conflict-reviewed"]] },
+  { appearance: "wide-light", title: "Editor conflict · refused, and after Review conflict", pair: [["editor", "journey-editor-conflict-refused"], ["editor", "journey-editor-conflict-reviewed"]] },
+  { appearance: "compact-light", title: "Editor conflict · Compact", pair: [["editor", "journey-editor-conflict-refused"], ["editor", "journey-editor-conflict-reviewed"]] },
 ];
 
 const style = `<style>.reference-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;gap:clamp(.6rem,1.6vw,2rem)}.pair-after{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:clamp(.6rem,1.6vw,2rem)}.reference-grid figure.compact img,.pair-after figure.compact img{max-width:100%}.checks,.gaps,.deviations{max-width:100ch;padding-inline-start:1.3rem}.checks li,.gaps li,.deviations li{padding-block:.2rem}.kicker{color:var(--muted)}table{border-collapse:collapse;width:100%;font-size:.84rem}th,td{border:1px solid var(--line);padding:.35rem .5rem;text-align:left;vertical-align:top}.panel-note{color:var(--muted);font-size:.9rem;border:1px dashed var(--line);padding:.6rem}@media(max-width:60rem){.reference-grid,.pair-after{grid-template-columns:1fr}}</style>`;
@@ -260,7 +284,7 @@ function page(board) {
       })
       .join("\n");
     body += `<ul class="checks">${[
-      "Before has no write journeys: the held dialog is read only, so there is no Before column. The reference for the Conflict state is STATES.md (a refused write keeps the draft and says why); Candidate 16's dialog closes on a conflict.",
+      "Before has no write journeys: the held dialog is read only, so there is no Before column. The reference for a conflict is STATES.md (“Keep draft; Review conflict opens overlapping fields”); the Conflict resolution view that resolves the overlaps is P1 6886134b, so for now a refusal keeps the draft, sends nothing and loads the latest accepted values read only.",
       ...dialogFacts("wide-light"),
     ].map((x) => `<li>${x}</li>`).join("")}</ul>${journeyTables()}`;
   } else {
@@ -272,7 +296,7 @@ function page(board) {
       })
       .join("\n");
   }
-  const tables = [board.geometry?.length ? geometryTable(board.geometry) : "", board.table === "row" ? rowTable() : "", board.table === "record" ? recordTable() : ""].join("");
+  const tables = [board.geometry?.length ? geometryTable(board.geometry) : "", ["weekdays", "stored"].includes(board.id) ? c16Table() : "", board.table === "row" ? rowTable() : "", board.table === "record" ? recordTable() : ""].join("");
   return `<!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Round 3 · ${board.title}</title>
 <link rel="stylesheet" href="../board.css">${style}
@@ -313,7 +337,7 @@ const index = `<!doctype html>
     return `<a href="${b.id}.html"><h2>${b.title}</h2><p>${b.question}</p><div class="preview">${thumb("before")}${thumb("after")}</div></a>`;
   })
   .join("\n")}</div>
-${geometryTable(Object.keys(geometry))}
+${geometryTable(Object.keys(geometry).filter((n) => !n.startsWith("c16-")))}${c16Table()}
 <h2>Deviations from the originals and Candidate 16</h2><ul class="deviations">${deviations.map((n) => `<li>${n}</li>`).join("")}</ul>
 <h2>Held-line defect fixed by this round</h2><ul class="deviations">${heldDefect.map((n) => `<li>${n}</li>`).join("")}</ul>
 <h2>M7-8 Driver rows (candidate 15 parity)</h2><p class="source">The M7-8 Driver reaches a control by exact role and name and can fill only textboxes and searchboxes. These controls cannot be driven on both builds with it today; each is a row for one follow-up Task, never a silent skip.</p><table><thead><tr><th>Control</th><th>What blocks it</th><th>Source</th></tr></thead><tbody>${m78.map(([a, b, c]) => `<tr><th scope="row">${a}</th><td>${b}</td><td>${c}</td></tr>`).join("")}</tbody></table>
