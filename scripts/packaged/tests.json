@@ -93,7 +93,7 @@
     "recording": {
       "kind": "compile",
       "source": "apps/server/test/fixtures/recording-runtime.ts",
-      "output": "recording"
+      "output": "recording-runtime"
     },
     "dependency-fault": {
       "kind": "compile",
@@ -240,7 +240,8 @@
       "build": "engine-other-source-id"
     },
     "TODO_ENGINE_TEST_PACKAGE": {
-      "binDir": true
+      "binDir": true,
+      "requires": ["todo-server", "libtodo-sqlite3.dylib"]
     },
     "TODO_ENGINE_TEST_STALE_DYLIB": {
       "build": "engine-stale"
@@ -314,7 +315,8 @@
       "output": "libtodo-sqlite3.dylib"
     },
     "TODO_RECORDER_TEST_PACKAGE": {
-      "binDir": true
+      "binDir": true,
+      "requires": ["todo-server", "libtodo-sqlite3.dylib", "recording-runtime"]
     },
     "TODO_RECURRENCE_STORE_BINARY": {
       "build": "store-recurrence"

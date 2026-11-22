@@ -33,7 +33,11 @@ export type Build =
 
 export type EnvSource =
   | { readonly build: string; readonly output?: string }
-  | { readonly binDir: true }
+  | {
+      readonly binDir: true;
+      /** File names the tests open inside the bin directory by fixed name. */
+      readonly requires?: ReadonlyArray<string>;
+    }
   | { readonly isolation: true }
   | { readonly node: true }
   | { readonly evidence: string }

@@ -120,6 +120,20 @@ export function checkManifest(root: string, manifest: Manifest) {
           );
       }
     }
+    if ("binDir" in source && source.requires) {
+      const produced = new Set<string>();
+      for (const build of Object.values(manifest.builds)) {
+        if (build.kind === "compile") produced.add(build.output);
+        if (build.kind === "package-script")
+          for (const output of build.outputs) produced.add(output);
+      }
+      for (const required of source.requires)
+        if (!produced.has(required))
+          fail(
+            "bin-requires",
+            `${name} needs ${required} in the bin directory, and no build produces it`,
+          );
+    }
     if ("companion" in source && !(source.companion in manifest.companions))
       fail(
         "env-companion",
@@ -183,6 +197,22 @@ export function checkManifest(root: string, manifest: Manifest) {
         "var-stale",
         `${MANIFEST_PATH} maps ${name}, which no gated file reads`,
       );
+
+  const writers = new Map<string, string>();
+  for (const [id, build] of Object.entries(manifest.builds)) {
+    const names =
+      build.kind === "package-script"
+        ? build.outputs
+        : build.kind === "compile"
+          ? [build.output]
+          : [];
+    for (const name of names) {
+      const other = writers.get(name);
+      if (other)
+        fail("output-clash", `builds ${other} and ${id} both write ${name}`);
+      writers.set(name, id);
+    }
+  }
 
   const used = new Set<string>();
   for (const source of Object.values(manifest.env))
