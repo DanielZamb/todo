@@ -61,6 +61,7 @@ export function Shell({
   planning,
   queryViewResult,
   detail,
+  takeover,
   settings,
   focusOnMount,
 }: {
@@ -80,6 +81,10 @@ export function Shell({
   ) => PlanningContent;
   queryViewResult?: boolean;
   detail?: ReactNode;
+  // A view that takes the window's work area: Wide keeps the sidebar and puts it in place of the list and
+  // the details, Compact gives it the whole window. The list and the details stay mounted underneath,
+  // hidden, with their state.
+  takeover?: ReactNode;
   settings?: ReactNode;
   focusOnMount?: boolean;
 }) {
@@ -111,7 +116,8 @@ export function Shell({
   const focusAfterResize = useRef(false);
   const page = settingsOpen ? "settings" : view;
   const project = projects?.find(({ id }) => id === projectId);
-  const sidebarVisible = !compact && (!detail || sidebarShown);
+  const sidebarVisible =
+    !compact && (Boolean(takeover) || !detail || sidebarShown);
   const orderControl = { value: order, select: changeOrder };
   const content = settingsOpen
     ? undefined
@@ -267,7 +273,9 @@ export function Shell({
         />
       )}
       <main
-        hidden={compact && Boolean(detail) && !settingsOpen}
+        hidden={
+          Boolean(takeover) || (compact && Boolean(detail) && !settingsOpen)
+        }
         className="shell-pane flex min-w-0 grow flex-col"
         aria-labelledby="view-title"
       >
@@ -395,10 +403,15 @@ export function Shell({
         )}
       </main>
       {!settingsOpen && detail && (
-        <aside className="shell-detail" aria-label="Task details">
+        <aside
+          className="shell-detail"
+          aria-label="Task details"
+          hidden={Boolean(takeover)}
+        >
           {detail}
         </aside>
       )}
+      {takeover && <div className="shell-takeover">{takeover}</div>}
     </div>
   );
 }

@@ -1,11 +1,20 @@
-import type { Task, TaskDraft } from "./commands.ts";
-import {
-  type ConflictReference,
-  type ConflictRule,
-  conflictFields,
-} from "./conflict-guard.ts";
+import type { SeriesRecurrence, Task, TaskDraft } from "./commands.ts";
+import type { SeriesDraft } from "./series-dialog-state.ts";
 
-export type EditorDraft = { base: Task; values: TaskDraft };
+// The Series dialog's draft, parked with the Task: the rule draft, the rule it started from, and the Task the dialog
+// opened on, which is the Version it was based on. Each parked part keeps the Version it was based on and is never
+// re-based silently: when a rule and fields are parked together the dialog opened on the fields' base, so the two are
+// equal, and when one is written the other stays where it was.
+export type ParkedRule = {
+  draft: SeriesDraft;
+  openedOn: SeriesRecurrence | undefined;
+  base: Task;
+};
+export type EditorDraft = {
+  base: Task;
+  values: TaskDraft;
+  rule?: ParkedRule;
+};
 
 export const compactFieldKeys = [
   "title",
@@ -26,8 +35,6 @@ export type EditorState = {
   draft: EditorDraft | undefined;
   field: CompactField | null;
   opener: CompactField | null;
-  // After "Start from Version N": the earlier draft, kept read only until the next Save.
-  reference?: ConflictReference | undefined;
 };
 
 type ChangeAction = {
@@ -45,8 +52,14 @@ export type EditorAction =
   | { type: "next"; field: CompactField }
   | { type: "back" }
   | { type: "focusReturned" }
-  | { type: "restart"; latest: Task; reference: ConflictReference }
-  | { type: "saved" };
+  // The Series dialog closed on a draft the conflict kept (or reopened from one and changed it): park its rule with the
+  // Task, on its own base, or take it away.
+  | { type: "park"; rule: ParkedRule | undefined }
+  // Everything the draft held was written: a Save Series and a resolution in the Series dialog carry the field changes
+  // with the rule, in the one write.
+  | { type: "saved" }
+  // The fields were written on their own; a parked rule was not, and stays on its own base.
+  | { type: "savedFields" };
 
 export type EditorView =
   | { kind: "wide" }
@@ -61,32 +74,6 @@ export function initialEditorState(
   return { draft, field: null, opener: null };
 }
 
-// Start from Version N: the latest accepted Task becomes the form's base and values, and the
-// draft it replaces (its fields against the Task it was made on) becomes the read-only
-// reference. It only builds the action; nothing here, and nothing the action does, sends.
-export function restartAction({
-  latest,
-  earlier,
-  values,
-  rule,
-}: {
-  latest: Task;
-  // The Task the replaced draft was made on.
-  earlier: Task;
-  values: TaskDraft;
-  rule?: ConflictRule | undefined;
-}): EditorAction {
-  return {
-    type: "restart",
-    latest,
-    reference: {
-      version: latest.version,
-      fields: conflictFields(earlier, values, latest),
-      rule,
-    },
-  };
-}
-
 export function draftValues(task: Task): TaskDraft {
   return {
     title: task.title,
@@ -96,10 +83,30 @@ export function draftValues(task: Task): TaskDraft {
   };
 }
 
-export function editorDirty(draft: EditorDraft | undefined): boolean {
+export function fieldsDirty(draft: EditorDraft | undefined): boolean {
   return (
     draft !== undefined &&
     draftKeys.some((key) => draft.values[key] !== draft.base[key])
+  );
+}
+
+// Whether the draft holds a field part, which the editor shows and writes from: any draft with no rule parked (as it
+// always was), and one with a rule only while a field differs from its base. A rule parked alone is not a field part:
+// the editor shows the Task as it is, and a field edit starts on the Task as it is.
+export function hasFieldPart(draft: EditorDraft | undefined): boolean {
+  return (
+    draft !== undefined && (draft.rule === undefined || fieldsDirty(draft))
+  );
+}
+
+// The field part the editor shows and writes from, if the draft holds one.
+export const fieldPart = (draft: EditorDraft | undefined) =>
+  hasFieldPart(draft) ? draft : undefined;
+
+// A parked rule is an unsent change like an edited field: the footer says Unsaved changes, never Saved.
+export function editorDirty(draft: EditorDraft | undefined): boolean {
+  return (
+    draft !== undefined && (draft.rule !== undefined || fieldsDirty(draft))
   );
 }
 
@@ -126,17 +133,20 @@ export function editorReducer(
   action: EditorAction,
 ): EditorState {
   switch (action.type) {
-    case "change":
+    case "change": {
+      const field = hasFieldPart(state.draft) ? state.draft : undefined;
       return {
         ...state,
         draft: {
-          base: state.draft?.base ?? action.task,
+          base: field?.base ?? action.task,
           values: {
-            ...(state.draft?.values ?? draftValues(action.task)),
+            ...(field?.values ?? draftValues(action.task)),
             [action.key]: action.value,
           },
+          ...(state.draft?.rule ? { rule: state.draft.rule } : {}),
         },
       };
+    }
     case "open":
       return { ...state, field: action.field, opener: action.field };
     case "next":
@@ -145,14 +155,36 @@ export function editorReducer(
       return { ...state, field: null };
     case "focusReturned":
       return { ...state, opener: null };
-    case "restart":
+    case "park": {
+      const { draft } = state;
+      if (action.rule === undefined) {
+        // Only the rule goes; fields the person edited stay.
+        return draft && fieldsDirty(draft)
+          ? { ...state, draft: { base: draft.base, values: draft.values } }
+          : { ...state, draft: undefined };
+      }
+      const field = hasFieldPart(draft) ? draft : undefined;
       return {
         ...state,
-        draft: { base: action.latest, values: draftValues(action.latest) },
-        reference: action.reference,
+        draft: {
+          base: field?.base ?? action.rule.base,
+          values: field?.values ?? draftValues(action.rule.base),
+          rule: action.rule,
+        },
       };
+    }
     case "saved":
-      return { ...state, draft: undefined, reference: undefined };
+      return { ...state, draft: undefined };
+    case "savedFields": {
+      // The field part is written and goes; a parked rule stays on its own base, not re-based onto what was just saved.
+      const { rule } = state.draft ?? {};
+      return {
+        ...state,
+        draft: rule
+          ? { base: rule.base, values: draftValues(rule.base), rule }
+          : undefined,
+      };
+    }
   }
 }
 

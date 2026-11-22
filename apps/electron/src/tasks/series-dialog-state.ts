@@ -1,16 +1,20 @@
 import {
   defaultRuleDraft,
   type Position,
+  presetNames,
   type RuleDraft,
   ruleDraft,
   ruleText,
   type SeriesPreset,
   type Weekday,
+  weekdayNames,
 } from "@todo/client-core";
 import type { SeriesRule, Task } from "@todo/contract";
-import type { SeriesRecurrence } from "./commands.ts";
-import type { ConflictRule } from "./conflict-guard.ts";
+import type { Task as EditorTask, SeriesRecurrence } from "./commands.ts";
+import { type MergeValues, valuesOf } from "./conflict-merge.ts";
 import type { SeriesConflict } from "./series-recurrence.tsx";
+import { seriesInteraction } from "./task-editor-interactions.ts";
+import type { ParkedRule } from "./task-editor-state.ts";
 import type { WriteState } from "./task-write.ts";
 
 // The Series dialog's draft: the rule behind the pattern cards and the start.
@@ -41,6 +45,22 @@ export function initialSeriesDraft(
   };
 }
 
+// Whether the draft is anything but the rule the dialog opened on (or the daily default for a new Series): what a close
+// would lose. Days are a set, so the order a person toggled them in is not a difference.
+export function seriesDraftDiffers(
+  draft: SeriesDraft,
+  openedOn: SeriesRecurrence | undefined,
+  start: SeriesStart,
+): boolean {
+  const same = ({ rule, start }: SeriesDraft) =>
+    JSON.stringify({ ...rule, days: [...rule.days].sort() }) +
+    JSON.stringify(start);
+  const opened = openedOn
+    ? { rule: ruleDraft(openedOn.rrule), start: openedOn.dtstart }
+    : { rule: defaultRuleDraft, start };
+  return same(draft) !== same(opened);
+}
+
 // A rule the presets cannot write, such as COUNT or UNTIL, is kept as it is.
 export const isCustomRule = (rule: SeriesRule | undefined) =>
   rule !== undefined && ruleDraft(rule.recurrence.rrule).preset === "custom";
@@ -51,9 +71,7 @@ export type SeriesAction =
   | { type: "dayOfMonth"; day: number }
   | { type: "position"; position: Position }
   | { type: "weekday"; weekday: Weekday }
-  | { type: "start"; start: SeriesStart | null }
-  // Start from Version N: the dialog's draft becomes the latest accepted rule again.
-  | { type: "restart"; draft: SeriesDraft };
+  | { type: "start"; start: SeriesStart | null };
 
 export function seriesReducer(
   draft: SeriesDraft,
@@ -81,32 +99,8 @@ export function seriesReducer(
       return { ...draft, rule: { ...rule, weekday: action.weekday } };
     case "start":
       return { ...draft, start: action.start };
-    case "restart":
-      return action.draft;
   }
 }
-
-// Start from Version N in the dialog: the editor makes that Version the base of its fields
-// (and keeps the earlier ones as the reference), and the dialog's draft becomes the latest
-// accepted rule again. It sends nothing: no create, save or skip goes through here.
-export function restartSeries({
-  conflict,
-  rule,
-  initial,
-  dispatch,
-}: {
-  conflict: Pick<SeriesConflict, "startFrom">;
-  rule: ConflictRule | undefined;
-  initial: SeriesDraft;
-  dispatch: (action: SeriesAction) => void;
-}) {
-  conflict.startFrom(rule);
-  dispatch({ type: "restart", draft: initial });
-}
-
-// Whether the draft differs from the rule it started from.
-export const seriesChanged = (draft: SeriesDraft, from: SeriesDraft) =>
-  JSON.stringify(draft) !== JSON.stringify(from);
 
 export function seriesValid({ rule, start }: SeriesDraft) {
   return (
@@ -139,6 +133,8 @@ export type SeriesControls = {
   start: boolean;
   skip: "hidden" | "disabled" | "enabled";
   save: boolean;
+  // A conflict stands: Save Series and Skip Occurrence look unavailable (dimmed) and a press opens the review.
+  held: boolean;
   saveLabel: "Create Series" | "Save Series";
   ruleLabel: "RFC 5545" | "RFC 5545 · Read only";
   note: string | null;
@@ -152,25 +148,20 @@ export function seriesControls({
   valid,
   locked,
   conflict = false,
-  pristine = false,
 }: {
   stored: boolean;
   custom: boolean;
   valid: boolean;
   locked: boolean;
-  // A newer accepted Version stands: the draft is kept and nothing is sent.
   conflict?: boolean;
-  // Started from Version N and nothing differs from it yet: Save has nothing to send, so it
-  // waits for a change instead of writing a no-op. (Before a conflict Save Series has no such
-  // wait, as in candidate 16.)
-  pristine?: boolean;
 }): SeriesControls {
   return {
     patterns: !locked && !custom,
     details: !locked,
     start: !locked && !custom,
-    skip: stored ? (locked || conflict ? "disabled" : "enabled") : "hidden",
-    save: !locked && !custom && valid && !conflict && !pristine,
+    skip: stored ? (locked ? "disabled" : "enabled") : "hidden",
+    save: !locked && !custom && valid,
+    held: conflict,
     saveLabel: stored ? "Save Series" : "Create Series",
     ruleLabel: custom ? "RFC 5545 · Read only" : "RFC 5545",
     note: custom
@@ -182,8 +173,10 @@ export function seriesControls({
 // The inline message under the dialog, from the editor's write state.
 export function seriesAlert(state: WriteState): string | undefined {
   switch (state.kind) {
+    // A refusal that names the latest accepted Task is the conflict, said by the note and the view; only one that names
+    // none (the Task was deleted) is an error of its own.
     case "refused":
-      return state.reason;
+      return state.current ? undefined : state.reason;
     case "failed":
       return state.error.message;
     case "unknown":
@@ -193,4 +186,111 @@ export function seriesAlert(state: WriteState): string | undefined {
     default:
       return undefined;
   }
+}
+
+// What the last Series write was, from the category it was filed under: a Skip is retried at the latest Version, a Save
+// Series merges (the editor compared the category's subtype with the word "skip", which no Series write ever carried).
+export const seriesAction = (attempt: string | undefined): "save" | "skip" =>
+  attempt === seriesInteraction.skip.subtype ? "skip" : "save";
+
+// What a close that sent nothing does with the rule draft. The L3's ruling: a draft a conflict refused is parked with the
+// Task, not discarded; a close with no refusal drops it as it always did, unless the dialog was opened from a parked draft,
+// which a close must not lose (it is kept as changed, or taken away once it is back to the rule it started from).
+export type CloseDecision =
+  | { kind: "park"; rule: ParkedRule }
+  | { kind: "clear" }
+  | { kind: "drop" };
+
+export function closeDecision({
+  draft,
+  openedOn,
+  base,
+  start,
+  conflict,
+  fromParked,
+}: {
+  draft: SeriesDraft | undefined;
+  openedOn: SeriesRecurrence | undefined;
+  // The Task the dialog opened on: the Version the parked draft stays based on.
+  base: EditorTask;
+  start: SeriesStart;
+  conflict: boolean;
+  fromParked: boolean;
+}): CloseDecision {
+  if (!draft || !(conflict || fromParked)) return { kind: "drop" };
+  if (seriesDraftDiffers(draft, openedOn, start))
+    return { kind: "park", rule: { draft, openedOn, base } };
+  return fromParked ? { kind: "clear" } : { kind: "drop" };
+}
+
+// The Task the draft started from is the one the dialog opened on (a field draft's base when one is parked). It names a
+// Version older than the latest accepted one; where it does not (a conflict some other write left standing, a Task
+// that has moved past it), the editor's own base stands rather than a base card that reads the latest.
+export function conflictBase(
+  opened: EditorTask,
+  conflict: SeriesConflict,
+): SeriesConflict {
+  return opened.version < conflict.latest.version
+    ? { ...conflict, base: opened }
+    : conflict;
+}
+
+// The three sides the Conflict resolution view merges for a Series: the draft (the field draft and the
+// rule the dialog would write; while the rule is not valid there is none, and Save resolution is held), the Version the draft started from
+// (the rule the dialog opened on) and the latest accepted one (the rule stored now).
+export function seriesSides({
+  conflict,
+  openedOn,
+  latestRule,
+  recurrence,
+}: {
+  conflict: SeriesConflict;
+  openedOn: SeriesRecurrence | undefined;
+  latestRule: SeriesRecurrence | undefined;
+  recurrence: SeriesRecurrence | null;
+}): { draft: MergeValues; base: MergeValues; latest: MergeValues } {
+  return {
+    draft: valuesOf(
+      { ...conflict.base, ...conflict.values },
+      recurrence ?? undefined,
+    ),
+    base: valuesOf(conflict.base, openedOn),
+    latest: valuesOf(conflict.latest, latestRule),
+  };
+}
+
+// The latest accepted rule the view shows is frozen with the refusal, like the Task's fields: while a newer Version
+// has arrived since (`newer`) the rule the dialog last saw before it stays, and a refusal that names a newer one
+// takes the stored rule again.
+export const frozenRule = (
+  kept: SeriesRecurrence | undefined,
+  stored: SeriesRecurrence | undefined,
+  newer: boolean,
+) => (newer ? kept : stored);
+
+// Inside the Series dialog Escape goes Back from the Conflict resolution view to the controls; with
+// the controls showing it closes the dialog, as it does for any dialog.
+export const escapeGoesBack = (resolving: boolean, reason: string) =>
+  resolving && reason === "escape-key";
+
+// Save resolution is held while the dialog's own rule is not valid (a weekly rule with no day): the person
+// edited the rule, so the latest rule must not be written silently in its place. Back to the Series fixes it.
+// A refused Skip carries no rule.
+export const resolutionHold = (
+  action: SeriesConflict["action"],
+  recurrence: SeriesRecurrence | null,
+) =>
+  action === "save" && recurrence === null
+    ? "Fix the Series rule first"
+    : undefined;
+
+// A rule as the words a conflict card shows, so the word-level highlight can mark what differs: the preset, the days of a
+// weekly rule one word each, and the RFC 5545 text the dialog also shows.
+export function ruleWords(rrule: string): string {
+  const draft = ruleDraft(rrule);
+  const days =
+    draft.preset === "weekly"
+      ? ` ${draft.days.map((day) => weekdayNames[day]).join(" ")}`
+      : "";
+  return `${presetNames[draft.preset]}${days} (${rrule})`;
 }

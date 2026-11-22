@@ -138,3 +138,56 @@ it("has literals for Create, Save and Complete, and none for search", () => {
   ]);
   expect(expectedProjection("search")).toBeUndefined();
 });
+
+it("expects the conflict journey to leave the person's title at Version 3 with the other client's edit, the resolution and the rejected stale Save in History", () => {
+  const expected = expectedProjection("conflict");
+  expect(expected?.tasks.conflict).toEqual({
+    title: "Prepare launch notes for the pilot group",
+    status: "open",
+    version: 3,
+    occurrence: null,
+    rrule: null,
+  });
+  expect(expected?.history.conflict).toEqual([
+    "TaskCreated none>1 committed",
+    "TaskEdited 1>2 committed",
+    "TaskEdited 2>3 committed",
+    "TaskAttemptRejected 1>none rejected",
+  ]);
+  // An arm that kept the other writer's title, or filed no rejection, differs from the literal.
+  const arm = JSON.parse(JSON.stringify(expected));
+  expect(compareArms("conflict", arm, arm)).toEqual([]);
+  const kept = JSON.parse(JSON.stringify(expected));
+  kept.tasks.conflict.title = "Prepare release notes";
+  expect(compareArms("conflict", kept, kept).length).toBe(2);
+  const unrejected = JSON.parse(JSON.stringify(expected));
+  unrejected.history.conflict.pop();
+  expect(compareArms("conflict", unrejected, unrejected)).toEqual([
+    expect.stringContaining("history conflict"),
+    expect.stringContaining("history conflict"),
+  ]);
+});
+
+it("expects the Series conflict journey to leave the person's rule at Version 4 with the other client's edit and the rejected stale Save in History (rewrite only)", () => {
+  const expected = expectedProjection("conflict-series");
+  expect(expected?.tasks.conflict).toEqual({
+    title: "Review the release metrics",
+    status: "open",
+    version: 4,
+    occurrence: "2026-12-07",
+    rrule: "FREQ=WEEKLY;BYDAY=MO,TU,WE,FR",
+  });
+  expect(expected?.history.conflict).toEqual([
+    "TaskCreated none>1 committed",
+    "TaskEdited 1>2 committed",
+    "TaskEdited 2>3 committed",
+    "TaskEdited 3>4 committed",
+    "TaskAttemptRejected 2>none rejected",
+  ]);
+  // An arm that kept the other client's rule differs from the literal.
+  const theirs = JSON.parse(JSON.stringify(expected));
+  theirs.tasks.conflict.rrule = "FREQ=WEEKLY;BYDAY=MO,WE,FR,SU";
+  expect(compareProjections(expected as never, theirs)).toEqual([
+    expect.stringContaining("task conflict"),
+  ]);
+});

@@ -79,6 +79,50 @@ export function expectedProjection(
           successor: [],
         },
       };
+    case "conflict":
+      // The first pair (journey-084307): the person's title kept at Version 3, after another client's edit made
+      // Version 2 and the stale Save at Version 1 was rejected; both builds file the rejection in History.
+      return {
+        tasks: {
+          conflict: {
+            title: "Prepare launch notes for the pilot group",
+            status: "open",
+            version: 3,
+            occurrence: null,
+            rrule: null,
+          },
+        },
+        history: {
+          conflict: [
+            "TaskCreated none>1 committed",
+            "TaskEdited 1>2 committed",
+            "TaskEdited 2>3 committed",
+            "TaskAttemptRejected 1>none rejected",
+          ],
+        },
+      };
+    case "conflict-series":
+      // Rewrite only (the projection keys the Task by the journey's role, `conflict`, as the other conflict journey does): the dialog's Tuesday, another client's Sunday, both changed the rule, the person kept theirs.
+      return {
+        tasks: {
+          conflict: {
+            title: "Review the release metrics",
+            status: "open",
+            version: 4,
+            occurrence: seriesStart,
+            rrule: "FREQ=WEEKLY;BYDAY=MO,TU,WE,FR",
+          },
+        },
+        history: {
+          conflict: [
+            "TaskCreated none>1 committed",
+            "TaskEdited 1>2 committed",
+            "TaskEdited 2>3 committed",
+            "TaskEdited 3>4 committed",
+            "TaskAttemptRejected 2>none rejected",
+          ],
+        },
+      };
     case "complete":
       return {
         tasks: {
@@ -133,11 +177,14 @@ if (import.meta.main) {
   );
   const read = (file: string) =>
     JSON.parse(readFileSync(file, "utf8")) as ArmProjection;
-  const problems = compareArms(
-    journey as Journey,
-    read(candidateFile),
-    read(rewriteFile),
-  );
+  // `-` for the candidate: a journey with a rewrite arm only (the Series conflict), compared with its literal.
+  const expected = expectedProjection(journey as Journey);
+  const problems =
+    candidateFile === "-"
+      ? expected
+        ? compareProjections(expected, read(rewriteFile))
+        : ["a rewrite-only journey needs a literal projection"]
+      : compareArms(journey as Journey, read(candidateFile), read(rewriteFile));
   console.log(
     JSON.stringify(
       { journey, matched: problems.length === 0, problems },

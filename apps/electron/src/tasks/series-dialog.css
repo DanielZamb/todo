@@ -7,11 +7,8 @@
   inline-size: min(940px, calc(100vw - 32px));
   max-inline-size: min(940px, calc(100vw - 32px));
   max-block-size: calc(100dvh - 32px);
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
-  grid-template-rows: auto auto minmax(0, 1fr) auto;
-  column-gap: var(--region);
-  row-gap: 0;
+  display: flex;
+  flex-direction: column;
   padding: 32px 36px 24px;
   font-size: 14px;
   line-height: 1.4286;
@@ -32,27 +29,24 @@
   outline: none;
 }
 
-.series-dialog > :is(header, footer, .series-conflict-block) {
-  grid-column: 1 / -1;
+/* One scroll region holds the whole body (the conflict note, both columns) and the title and the footer stay
+   put around it, Wide and Compact alike. A column that scrolled on its own cut a control in half. */
+.series-dialog > :is(header, footer) {
+  flex: none;
 }
 
-/* Four rows: the title, the conflict (when there is one), the two columns, the footer. The columns' row is the
-   one that gives way when the dialog reaches its maximum height, so the footer stays on the screen; a content
-   row that is `auto` pushes it out instead. */
-.series-dialog > header {
-  grid-row: 1;
+.series-scroll {
+  flex: 1;
+  min-block-size: 0;
+  overflow-y: auto;
+  margin: -4px;
+  padding: 4px 11px 4px 4px;
 }
 
-.series-dialog > .series-conflict-block {
-  grid-row: 2;
-}
-
-.series-dialog > :is(.series-controls, .series-side) {
-  grid-row: 3;
-}
-
-.series-dialog > footer {
-  grid-row: 4;
+.series-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  column-gap: var(--region);
 }
 
 .series-dialog [data-slot="dialog-title"] {
@@ -86,12 +80,9 @@
 
 .series-controls {
   min-block-size: 0;
-  overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: 28px;
-  margin: -4px;
-  padding: 4px 11px 4px 4px;
 }
 
 /* c16 Field: a label and its control 12px apart (field.tsx, gap-3). A fieldset's legend is
@@ -124,7 +115,6 @@
 
 .series-side {
   min-block-size: 0;
-  overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: var(--group);
@@ -624,24 +614,12 @@
   background: var(--tint-warning);
 }
 
-/* The conflict, first in the dialog: what happened, its one action, and once reviewed the comparison, read
-   only. The block takes the dialog's own width above both columns. */
+/* The conflict note, first in the scroll region: what happened and its one action. It takes the width of both
+   columns. Amber stands for a conflict that stands, and the note is there only while it does. */
 .series-conflict-block {
   display: grid;
   gap: var(--near);
   margin-block-end: var(--apart);
-}
-
-.series-conflict-block h3 {
-  margin: 0;
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 1.375;
-}
-
-.series-conflict-block h3:focus,
-.series-conflict-block h3:focus-visible {
-  outline: none;
 }
 
 .series-conflict-block > p {
@@ -651,12 +629,6 @@
 .series-conflict-actions {
   display: flex;
   gap: var(--near);
-}
-
-.series-conflict-block .conflict-rows {
-  padding: var(--near) var(--group);
-  border-radius: var(--radius);
-  background: var(--surface-well);
 }
 
 .series-footer {
@@ -751,35 +723,19 @@
   box-shadow: inset 0 0 0 1px var(--ring);
 }
 
-/* Compact (the window below the wide threshold, 680px): one scroll, the footer in it, and a group of five choices gives each
-   one a full row (the only change from the locked originals). */
+/* Compact (the window below the wide threshold, 680px): the columns stack in the one scroll region, the footer
+   stays pinned under it, and a group of five choices gives each one a full row (the only change from the locked
+   originals). */
 @media (width < 680px) {
   .series-dialog {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto auto auto auto auto;
-    overflow-y: auto;
     padding: 20px 16px 16px;
   }
 
-  .series-controls,
-  .series-side {
-    overflow: visible;
+  .series-body {
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  /* One column, five rows: the title, the conflict, the controls, the rhythm, the footer. */
-  .series-dialog > .series-controls {
-    grid-row: 3;
-  }
-
-  .series-dialog > .series-side {
-    grid-row: 4;
-  }
-
-  .series-dialog > footer {
-    grid-row: 5;
-  }
-
-  .series-controls {
+  .series-scroll {
     padding-inline-end: 4px;
   }
 

@@ -173,6 +173,181 @@ async function fill(role, name, value) {
   await page.fill(element.node, value, signal);
 }
 
+// The Series conflict (rewrite only; candidate 15's conflicts() has no Series rule and candidate 16 has no such view): the dialog
+// adds Tuesday to the weekly rule, another client takes Friday out through the public API, Save Series is refused and the view
+// opens in the dialog with the rule as a choice. Frames: draft, note, open, scrolled (Wide: one frame mid-dialog), choice, resolved.
+// S6: while the editor's note stands Save changes is the dimmed primary: aria-disabled, 0.6, the note named as its reason.
+async function saveHeld() {
+  await pause(300);
+  return evaluate(`(() => {
+    const save = [...document.querySelectorAll(".task-editor-foot button")].find((button) => button.textContent.trim() === "Save changes");
+    if (!save) return null;
+    return {
+      ariaDisabled: save.getAttribute("aria-disabled"),
+      held: save.hasAttribute("data-held"),
+      opacity: getComputedStyle(save).opacity,
+      reason: save.getAttribute("aria-describedby"),
+      reasonText: document.getElementById(save.getAttribute("aria-describedby") ?? "")?.textContent ?? null,
+    };
+  })()`);
+}
+
+async function captureSeriesConflict() {
+  const title = "Review the release metrics";
+  await open(title);
+  // Compact edits a field on its own page: open the Recurrence page first. The dialog's trigger shares the page's name with the
+  // field navigation, so it is clicked by its class.
+  if (compact) await click("button", /^Recurrence/);
+  await selectorClick(".series-recurrence-action", "Edit Series");
+  await find("dialog", "Series recurrence");
+  const openedVersion = await session.taskVersion(title);
+  await click("button", "Tue");
+  await shot("series-conflict", "draft");
+  const latestVersion = await session.competeRule(title, "FREQ=WEEKLY;BYDAY=MO,WE,SU");
+  await click("button", "Save Series");
+  await find("button", "Review conflict");
+  // The conflict is said once: while the dialog is open the editor behind it does not offer a second Review conflict.
+  const said = (selector) => evaluate(`document.querySelectorAll(${JSON.stringify(selector)}).length`);
+  const once = { editorNotes: await said(".task-conflict"), dialogNotes: await said(".series-conflict-block") };
+  assert.deepEqual(once, { editorNotes: 0, dialogNotes: 1 }, "One Review conflict while the Series dialog is open");
+  report({ kind: "series-conflict-said-once", ...once });
+  // S5: while the conflict stands Save Series and Skip Occurrence look unavailable (aria-disabled, dimmed).
+  const held = await evaluate(`[...document.querySelectorAll(".series-dialog .series-footer button")].map((button) => [button.textContent.trim(), button.getAttribute("aria-disabled")])`);
+  assert.deepEqual(held, [["Skip Occurrence", "true"], ["Save Series", "true"]], "Save Series and Skip Occurrence are held while the conflict stands");
+  report({ kind: "series-conflict-held-ui", held });
+  await shot("series-conflict", "note");
+  await click("button", "Review conflict");
+  await find("heading", "Resolve task conflict");
+  await shot("series-conflict", "open");
+  const words = await evaluate(`({
+    rows: [...document.querySelectorAll(".conflict-changes li")].map((row) => row.textContent),
+    mineMarks: [...document.querySelectorAll('.series-dialog .resolution-option[data-choice="mine"] .rule-card mark')].map((mark) => mark.textContent),
+    latestMarks: [...document.querySelectorAll('.series-dialog .resolution-option[data-choice="latest"] .rule-card mark')].map((mark) => mark.textContent),
+    glyphs: document.querySelectorAll('.series-dialog .resolution-option .rule-card .preset-glyph').length,
+    diffSlots: document.querySelectorAll('.series-dialog .resolution-option[data-choice="mine"] .rule-card .preset-glyph i[data-diff]').length,
+    mine: document.querySelector('.series-dialog .resolution-option[data-choice="mine"] .resolution-value')?.textContent,
+    latest: document.querySelector('.series-dialog .resolution-option[data-choice="latest"] .resolution-value')?.textContent,
+    fork: document.querySelector(".series-dialog .conflict-fork")?.textContent,
+    steps: [...document.querySelectorAll(".series-dialog .conflict-step h2")].map((heading) => heading.textContent),
+    foot: document.querySelector(".series-dialog .conflict-foot")?.textContent,
+    footAlerts: document.querySelectorAll('.series-dialog .conflict-foot [role="alert"]').length,
+    footClear: (() => {
+      const foot = document.querySelector(".series-dialog .conflict-foot");
+      const text = foot.firstElementChild.getBoundingClientRect();
+      const button = foot.querySelector("button").getBoundingClientRect();
+      return text.right <= button.left + 1;
+    })(),
+  })`);
+  // The rule is a choice, each card with its differing words marked (G2a).
+  assert.ok(words.rows.some((row) => row.startsWith("Rule")), "The rule is a row of the conflict");
+  // S3: day by day and by RRULE entry: yours marks Tue and Fri, theirs marks nothing; each side is the dialog's own glyph.
+  assert.deepEqual(words.mineMarks, ["Tue", "Fri", "TU", "FR"], "Yours marks the days it has that the latest lacks, one by one");
+  assert.deepEqual(words.latestMarks, [], "The latest marks nothing: it only lost days");
+  assert.equal(words.glyphs, 2, "Each side is drawn as the dialog's glyph");
+  assert.equal(words.diffSlots, 2, "The glyph marks Tue and Fri on yours");
+  assert.match(words.mine, /^Weekly on chosen days Mon Tue Wed Fri SunFREQ=WEEKLY;BYDAY=MO,TU,WE,FR,SU$/u);
+  assert.match(words.latest, /^Weekly on chosen days Mon Wed SunFREQ=WEEKLY;BYDAY=MO,WE,SU$/u);
+  // S2: the base card names the Version the dialog opened on, never the latest.
+  assert.ok(words.fork.includes(`Version ${openedVersion}You started here`), "The base is the Version the dialog opened on");
+  assert.ok(words.fork.includes(`Version ${latestVersion}Saved elsewhere`), "The latest is the Version the refusal named");
+  assert.ok(openedVersion < latestVersion, "The base is older than the latest");
+  assert.ok(words.steps.some((step) => step.includes("Choose the rule to keep")), "The step is the rule to keep");
+  // S4: the footer is the Task view's: the count, no stale-Version text, and nothing wrapped into the buttons.
+  assert.ok(words.foot.includes("1 choice left"), "The footer counts the choices left");
+  assert.equal(words.footAlerts, 0, "The footer has no red error line for a refusal");
+  assert.ok(!words.foot.includes("stale"), "No stale-Version text in the footer");
+  assert.ok(words.footClear, "The footer's words stay clear of its buttons");
+  report({ kind: "series-conflict-rule-ui", ...words });
+  if (!compact) {
+    // One Wide frame scrolled mid-dialog: the dialog body is one scroll region and the footer stays pinned under it.
+    const scrolled = await evaluate(`(() => {
+      const scroll = document.querySelector(".series-dialog .conflict-scroll");
+      const foot = document.querySelector(".series-dialog .conflict-foot");
+      const dialog = document.querySelector(".series-dialog");
+      if (!scroll || !foot || !dialog) return null;
+      const room = scroll.scrollHeight - scroll.clientHeight;
+      scroll.scrollTo({ top: Math.floor(room / 2) });
+      const box = foot.getBoundingClientRect();
+      const frame = dialog.getBoundingClientRect();
+      return { room, top: scroll.scrollTop, scrolls: getComputedStyle(scroll).overflowY, footInside: box.bottom <= frame.bottom + 1 && box.top >= frame.top };
+    })()`);
+    assert.ok(scrolled && scrolled.room > 0 && scrolled.top > 0 && scrolled.scrolls === "auto" && scrolled.footInside, "The dialog body scrolls as one region with the footer pinned");
+    report({ kind: "series-conflict-scroll-ui", ...scrolled });
+    await pause(150);
+    await shot("series-conflict", "scrolled");
+    await evaluate('document.querySelector(".series-dialog .conflict-scroll").scrollTo({ top: 0 })');
+  }
+  await selectorClick('.series-dialog .resolution-option[data-choice="mine"]', "Your change");
+  await shot("series-conflict", "choice");
+  await click("button", /^Save resolution$/i);
+  const deadline = Date.now() + 4000;
+  let version = await session.taskVersion(title);
+  while (version !== 3 && Date.now() < deadline) {
+    await pause(100);
+    version = await session.taskVersion(title);
+  }
+  assert.equal(version, 3, "The resolution is accepted as Version 3");
+  await pause(350);
+  report({ kind: "series-conflict-resolved", version });
+  // L1: the Task's banner says it, as the Task conflict's does.
+  const banner = await evaluate('document.querySelector(".task-resolved-live")?.textContent ?? null');
+  assert.match(banner, /^Conflict resolved\. Saved as Version 3, /u, "The Series resolution says it was resolved");
+  report({ kind: "series-conflict-banner-ui", banner });
+  await shot("series-conflict", "resolved");
+  // A second stale Save Series, left unresolved: closing the dialog with Escape gives the editor's own note back, once, and
+  // parks the draft with the Task (S1): the Task says Unsaved changes, and Edit Series… opens on the draft, at its base.
+  if (!(await said(".series-recurrence-action"))) await click("button", /^Recurrence/);
+  await selectorClick(".series-recurrence-action", "Edit Series");
+  await find("dialog", "Series recurrence");
+  const openedAgain = await session.taskVersion(title);
+  await click("button", "Tue");
+  const latestAgain = await session.competeRule(title, "FREQ=WEEKLY;BYDAY=MO,WE,TH");
+  await click("button", "Save Series");
+  await find("button", "Review conflict");
+  assert.deepEqual(
+    { editorNotes: await said(".task-conflict"), dialogNotes: await said(".series-conflict-block") },
+    { editorNotes: 0, dialogNotes: 1 },
+    "One Review conflict while the Series dialog is open, the second time too",
+  );
+  await key("Escape", "Escape", 27);
+  const closeBy = Date.now() + 3000;
+  while ((await said(".series-dialog")) !== 0 && Date.now() < closeBy) await pause(80);
+  const closed = { dialogs: await said(".series-dialog"), editorNotes: await said(".task-conflict"), dialogNotes: await said(".series-conflict-block") };
+  assert.deepEqual(closed, { dialogs: 0, editorNotes: 1, dialogNotes: 0 }, "The editor's note returns, once, when the dialog closes");
+  report({ kind: "series-conflict-returned", ...closed });
+  const closedHeld = await saveHeld();
+  assert.ok(closedHeld && closedHeld.ariaDisabled === "true" && closedHeld.held && closedHeld.opacity === "0.6" && closedHeld.reason === "task-conflict-reason",
+    "Save changes is held again once the dialog closes on the conflict");
+  report({ kind: "series-conflict-save-held-ui", ...closedHeld });
+  await shot("series-conflict", "closed");
+  // S1: parked, not discarded: the Task is unsaved, never "Saved", while the draft waits.
+  const parked = await evaluate('(() => { const state = document.querySelector(".task-editor-state"); return state ? { text: state.textContent, state: state.getAttribute("data-state") } : null; })()');
+  assert.ok(parked && parked.state === "dirty" && parked.text.startsWith("Unsaved changes"), "The Task says Unsaved changes while the rule draft is parked");
+  report({ kind: "series-conflict-parked-ui", ...parked });
+  // Edit Series… restores the draft at its base: the rule preview is the draft's (Tue taken out), not the latest stored rule.
+  if (!(await said(".series-recurrence-action"))) await click("button", /^Recurrence/);
+  await selectorClick(".series-recurrence-action", "Edit Series");
+  await find("dialog", "Series recurrence");
+  await find("button", "Review conflict");
+  const restored = await evaluate(`({
+    preview: document.querySelector(".series-dialog .rule-preview code")?.textContent,
+    editorNotes: document.querySelectorAll(".task-conflict").length,
+    dialogNotes: document.querySelectorAll(".series-conflict-block").length,
+    held: [...document.querySelectorAll(".series-dialog .series-footer button")].map((button) => button.getAttribute("aria-disabled")),
+  })`);
+  assert.equal(restored.preview, "FREQ=WEEKLY;BYDAY=MO,WE,FR,SU", "The dialog opens on the parked draft, not on the latest stored rule");
+  assert.deepEqual({ editorNotes: restored.editorNotes, dialogNotes: restored.dialogNotes }, { editorNotes: 0, dialogNotes: 1 }, "One Review conflict again, in the dialog");
+  assert.deepEqual(restored.held, ["true", "true"], "Save Series and Skip Occurrence are held again");
+  report({ kind: "series-conflict-restored-ui", ...restored });
+  await shot("series-conflict", "restored");
+  // The restored draft reviews against the Version it opened on.
+  await click("button", "Review conflict");
+  await find("heading", "Resolve task conflict");
+  const fork = await evaluate('document.querySelector(".series-dialog .conflict-fork")?.textContent');
+  assert.ok(fork.includes(`Version ${openedAgain}You started here`) && fork.includes(`Version ${latestAgain}Saved elsewhere`), "The restored draft is based on the Version the dialog first opened on");
+  report({ kind: "series-conflict-restored-base-ui", fork });
+}
+
 async function key(key, code, windowsVirtualKeyCode) {
   for (const type of ["keyDown", "keyUp"]) {
     await page.command("Input.dispatchKeyEvent", { type, key, code, windowsVirtualKeyCode }, signal);
@@ -303,7 +478,7 @@ await withCleanup(async () => {
     await captureCandidateSeries();
     return;
   }
-  if (!["conflict", "secondary"].includes(scene) && !held) {
+  if (!["conflict", "secondary", "series-conflict"].includes(scene) && !held) {
     await shot("list", "ready", true);
     const nav = compact ? ["Navigate tasks", "Open navigation"] : [/^Profile(?:: Work)?$/i];
     await click("button", nav);
@@ -318,35 +493,60 @@ await withCleanup(async () => {
     await fill("textbox", /^Search tasks$/i, "");
     await pause(400);
   }
+  if (!candidate && scene === "series-conflict") {
+    await captureSeriesConflict();
+    return;
+  }
   await open(held ? "Review the release metrics" : fixture.history.task);
   if (scene === "conflict" || scene === "secondary") {
-    if (candidate && compact) await click("button", /^Title/);
+    if (compact) await click("button", /^Title/); // Compact edits a field on its own page, on both builds
     await fill("textbox", /^Title$/i, fixture.conflict.draft);
     await shot("editor", "draft", true);
     await session.compete(fixture.conflict.competing);
     await shot("editor", "stale-draft");
     await click("button", /^Save changes$/i);
-    await find(candidate ? "heading" : "region", candidate ? "Resolve task conflict" : "Current Task");
+    if (!candidate) {
+      // The rewrite says it in the Task details first; Review conflict opens the view that candidate 16 opens at once.
+      await find("button", "Review conflict");
+      const held = await saveHeld();
+      assert.ok(held && held.ariaDisabled === "true" && held.held && held.opacity === "0.6" && held.reason === "task-conflict-reason" && /^Version \d+ was accepted since you opened this Task/u.test(held.reasonText ?? ""),
+        "Save changes is the dimmed primary while the note stands, and names the note as its reason");
+      report({ kind: "conflict-save-held-ui", ...held });
+      await shot("conflict", "note");
+      await click("button", "Review conflict");
+    }
+    await find("heading", "Resolve task conflict");
     await shot("conflict", "open");
     if (scene === "secondary") {
       const first = await session.mutationState();
       assert.equal(first.version, 3);
       assert.deepEqual(first.refusals.map(({ fromVersion }) => fromVersion), [2]);
       report({ kind: "conflict-first-public", ...first });
-      if (candidate) await selectorClick('.resolution-option[data-choice="mine"]', "Your change");
+      await selectorClick('.resolution-option[data-choice="mine"]', "Your change");
       await session.compete("Prepare final release notes");
       if (!candidate) {
-        const deadline = Date.now() + 3500;
-        while (!await evaluate('document.querySelector(".task-conflict")?.innerText.includes("Prepare final release notes")') && Date.now() < deadline) {
+        // A newer Version reaches the rewrite while the person is choosing: the view says so, still shows the Version the refusal
+        // named and keeps the choice. (Candidate 16 shows nothing until the refused Save.)
+        const noticeExpression = `({
+          notice: document.querySelector(".conflict-newer")?.textContent,
+          version: document.querySelector('.conflict-fork [data-node="theirs"] span')?.textContent,
+          chosen: document.querySelector('.resolution-option[data-choice="mine"]')?.getAttribute("aria-checked"),
+        })`;
+        const noticeExpected = { notice: "A newer Version arrived; saving will show it.", version: "Version 3", chosen: "true" };
+        const noticeBy = Date.now() + 4500;
+        let noticed = await evaluate(noticeExpression);
+        while (JSON.stringify(noticed) !== JSON.stringify(noticeExpected) && Date.now() < noticeBy) {
           await pause(80);
+          noticed = await evaluate(noticeExpression);
         }
-        const field = await find("textbox", /^Title$/i);
-        assert.equal(await page.readText(field.node, signal), fixture.conflict.draft);
+        assert.deepEqual(noticed, noticeExpected);
+        report({ kind: "conflict-newer-ui", ...noticed });
       }
+      let actual;
       await shot("conflict", "competing-again");
-      await click("button", candidate ? "Save resolution" : "Resubmit changes");
+      await click("button", "Save resolution");
       const deadline = Date.now() + 4000;
-      let actual = await session.mutationState();
+      actual = await session.mutationState();
       while (actual.version === 4 && actual.refusals.length === 1 && Date.now() < deadline) {
         await pause(100);
         actual = await session.mutationState();
@@ -355,19 +555,13 @@ await withCleanup(async () => {
       if (actual.version === 4) {
         assert.deepEqual(actual.refusals.map(({ fromVersion }) => fromVersion), [2, 3]);
         assert.equal(actual.title, "Prepare final release notes");
-        const expression = candidate
-          ? `({
-            version: document.querySelector('.conflict-fork [data-node="theirs"] span')?.textContent,
-            latest: document.querySelector('.resolution-option[data-choice="latest"] .resolution-value')?.textContent,
-            mine: document.querySelector('.resolution-option[data-choice="mine"] .resolution-value')?.textContent,
-          })`
-          : `({
-            version: document.querySelector('.task-conflict dl > dd:nth-of-type(3)')?.textContent,
-            latest: document.querySelector('.task-conflict dl > dd:first-of-type')?.textContent,
-            mine: document.querySelector('.task-editor input')?.value,
-          })`;
+        const expression = `({
+          version: document.querySelector('.conflict-fork [data-node="theirs"] span')?.textContent,
+          latest: document.querySelector('.resolution-option[data-choice="latest"] .resolution-value')?.textContent,
+          mine: document.querySelector('.resolution-option[data-choice="mine"] .resolution-value')?.textContent,
+        })`;
         const expected = {
-          version: candidate ? "Version 4" : "4",
+          version: "Version 4",
           latest: "Prepare final release notes", mine: fixture.conflict.draft,
         };
         const repaintBy = Date.now() + 4500;
@@ -378,12 +572,20 @@ await withCleanup(async () => {
         }
         assert.deepEqual(shown, expected);
         report({ kind: "conflict-second-ui", ...shown });
+        if (!candidate) {
+          // The refused save says why the choice is gone, and the choice is gone.
+          const reason = await evaluate(`({
+            said: document.querySelector(".conflict-refreshed")?.textContent,
+            chosen: document.querySelector('.resolution-option[data-choice="mine"]')?.getAttribute("aria-checked"),
+          })`);
+          assert.deepEqual(reason, { said: "Version 4 was accepted before your save. Choose again.", chosen: "false" });
+          report({ kind: "conflict-refreshed-ui", ...reason });
+        }
         await shot("conflict", "second-refusal");
-        if (candidate) await selectorClick('.resolution-option[data-choice="mine"]', "Your change");
-        await click("button", candidate ? "Save resolution" : "Resubmit changes");
+        await selectorClick('.resolution-option[data-choice="mine"]', "Your change");
+        await click("button", "Save resolution");
       } else {
-        assert.equal(candidate, false);
-        assert.deepEqual(actual.refusals.map(({ fromVersion }) => fromVersion), [2]);
+        assert.fail("The stale resolution is refused a second time on both sides");
       }
       const settled = Date.now() + 4000;
       while (actual.version !== 5 && Date.now() < settled) {
@@ -397,14 +599,35 @@ await withCleanup(async () => {
       await shot("conflict", "secondary-resolved");
       return;
     }
-    if (candidate) {
-      await selectorClick('.resolution-option[data-choice="mine"]', "Your change");
-      await shot("conflict", "choice");
-      await click("button", /^Save resolution$/i);
-    } else {
-      await click("button", "Resubmit changes");
-    }
+    await selectorClick('.resolution-option[data-choice="mine"]', "Your change");
+    await shot("conflict", "choice");
+    await click("button", /^Save resolution$/i);
     await pause(350);
+    if (!candidate) {
+      // The rewrite says what the merge kept: here only the person's title changed, so "your changes" (candidate 16's text
+      // is always "with both sets of changes").
+      const sentence = "Conflict resolved. Saved as Version 4, with your changes.";
+      const noticeBy = Date.now() + 3500;
+      let said = await evaluate('document.querySelector(".task-resolved")?.textContent');
+      while (said !== `${sentence}Dismiss` && Date.now() < noticeBy) {
+        await pause(80);
+        said = await evaluate('document.querySelector(".task-resolved")?.textContent');
+      }
+      assert.equal(said, `${sentence}Dismiss`);
+      report({ kind: "conflict-resolved-ui", said });
+      if (!compact) {
+        // The details open at their top under the confirmation: nothing scrolled, and the Task's title sits below the banner.
+        const titleInView = await evaluate(`(() => {
+          const field = [...document.querySelectorAll("input, textarea")].find((element) => element.labels?.[0]?.textContent.trim() === "Title");
+          const box = field?.getBoundingClientRect();
+          const banner = document.querySelector(".task-resolved")?.getBoundingClientRect();
+          const body = document.querySelector(".task-editor-body");
+          return box && banner && body ? body.scrollTop === 0 && box.top >= banner.bottom && box.bottom <= innerHeight : null;
+        })()`);
+        assert.equal(titleInView, true);
+        report({ kind: "conflict-title-in-view", titleInView });
+      }
+    }
     const resolved = await session.resolvedConflict();
     report({ kind: "conflict-readback", ...resolved });
     await shot("conflict", "resolved");

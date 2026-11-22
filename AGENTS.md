@@ -13,6 +13,7 @@ This repository is a rewrite of the Todo app (candidate 15 of the old `todo-cli`
 - `docs/retrospective.md`: what slowed candidates 1 to 16, and what each rule here answers.
 - Commit gate: `pnpm check` (Biome, `scripts/check-structure.ts`, typecheck, tests). A commit counts when `scripts/gate-clean-clone.sh <sha>` passes on it.
 - No verifiers until the last milestone (owner): no `verify-*` skills, review seats or formal models before M8.
+- Writes carry the view's Version: every client write sends the Version the user's view was based on, never the live Version at the click (exceptions: new Tasks; a transition with no open draft). See `docs/units/P1-6886134b.md`, "Write Intents carry the Version the person saw".
 
 ## ui-sdk
 
