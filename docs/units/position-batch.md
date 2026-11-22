@@ -140,6 +140,24 @@ Both censuses were clean: lsof 14310 empty, no process of the batch left, `~/.to
 
 **So 16 of the 24 Scenarios matched once on `cf46c487`, 8 are `no-runner`.**
 
+## The `tr-window` change to `http-m63-transfer`
+
+Branch `surfaces/transfer-auth-window`, one commit `7587f87f1611c5869a7ba720e8c0f3750906a3e2` on PLATFORM's c4167f77 `9c7cfdf6` (+51 −5 in
+four files; PLATFORM carries it in `c8614fd3`). `revert-move` expects the literal position seq 26, so a refusal that candidate 15 writes
+only when a UTC minute turns would move it. Both builds write one `AuthAttemptRejected` row per actor, Profile, action and detail inside a
+UTC minute, and after c4167f77 a refused Revert records `read` at the door and dedupes against the Token's earlier denied `read` on both
+builds, so no new row is written in the minute; across a boundary candidate 15 writes one. The Scenario now opens an `auth-window` step,
+`tr-window`, right before its first refusal (`move-source-scoped`): the `m63-scenario` test pins its shape, its plan, that the four 403
+refusals all come after it and the first right after it, and the counts move to 54 steps and 4,660 expectations. 8 of 8 mutants are red
+(the window dropped from the Scenario or the plans, its kind changed, its `/ready` expectation flipped, moved after the first refusal or
+to the start, its surface changed, its id renamed in one file). With it and c4167f77, `http-m63-transfer` matched three times on the first
+use with no witness for the row.
+
+**`cli-m63-transfer` is not exposed, so it has no window.** Its only refusals under a scoped Token are its last four steps
+(`move-read-only`, `move-writer`, `copy-other` and `revert-reader`, 106 to 109); the last position it compares is step 105
+(`create-wtask`, seq 107), so an extra row can move no compared position. Its other non-owner step, `move-unscoped`, succeeds with
+exit 0. It matched three times on the first use as well.
+
 ## What this does not prove
 
 - **The eight without a runner** are not covered, by name: see the table above and P1 21b3086e.
