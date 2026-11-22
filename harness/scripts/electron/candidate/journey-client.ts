@@ -17,6 +17,11 @@ import { untilAborted } from "../../../src/process-group.ts";
 import { cliDone } from "./cli-requests.ts";
 import { waitForEditorCommit } from "./editor-wait.ts";
 import {
+  activeElementExpression,
+  type Focus,
+  focusMismatch,
+} from "./focus-check.ts";
+import {
   boundaries,
   completeSteps,
   conflictSegments,
@@ -309,6 +314,49 @@ await withCleanup(
       for (const segment of conflictSegments(side, rows)) {
         if ("cli" in segment) {
           await external(segment.cli);
+          continue;
+        }
+        if ("key" in segment) {
+          for (const type of ["keyDown", "keyUp"])
+            await page.command(
+              "Input.dispatchKeyEvent",
+              {
+                type,
+                key: "Escape",
+                code: "Escape",
+                windowsVirtualKeyCode: 27,
+              },
+              signal,
+            );
+          report({ kind: "key", key: segment.key });
+          continue;
+        }
+        if ("focus" in segment) {
+          // Focus lands after the render that moved it: look for it for a moment before saying it is elsewhere.
+          const until = Date.now() + 2000;
+          let actual: Focus | undefined;
+          let why: string | undefined;
+          do {
+            const read = (await page.command(
+              "Runtime.evaluate",
+              { expression: activeElementExpression, returnByValue: true },
+              signal,
+            )) as { result?: { value?: Focus } };
+            actual = read.result?.value;
+            why = focusMismatch(actual, segment.focus);
+            if (why) await new Promise((resolve) => setTimeout(resolve, 50));
+          } while (why && Date.now() < until);
+          report({
+            kind: "focus",
+            expected: segment.focus,
+            actual,
+            held: !why,
+          });
+          if (why) {
+            await capture(`p1-conflict-${side}-focus-failed`);
+            process.exitCode = 2;
+            break;
+          }
           continue;
         }
         part += 1;

@@ -3,6 +3,7 @@ import type { Transition } from "./commands.ts";
 import {
   conflictNotice,
   escapeIsBack,
+  focusTarget,
   resolutionCall,
   saveGate,
   savePlan,
@@ -108,4 +109,13 @@ it("takes Escape as Back only while the view is open and focus is inside it", ()
   expect(escapeIsBack(true, false)).toBe(false);
   expect(escapeIsBack(false, true)).toBe(false);
   expect(escapeIsBack(false, false)).toBe(false);
+});
+
+it("gives focus back to the control that opened the view, or to the editor when that control is gone", () => {
+  const opener = { isConnected: true, name: "Review conflict" };
+  const editor = { isConnected: true, name: "editor" };
+  expect(focusTarget(opener, editor)).toBe(opener);
+  expect(focusTarget({ ...opener, isConnected: false }, editor)).toBe(editor);
+  expect(focusTarget(null, editor)).toBe(editor);
+  expect(focusTarget(null, null)).toBeNull();
 });

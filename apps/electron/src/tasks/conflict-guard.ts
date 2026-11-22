@@ -69,3 +69,10 @@ export function resolutionCall(
 // window, so Escape elsewhere is not its to take); Back keeps the draft and sends nothing.
 export const escapeIsBack = (viewOpen: boolean, focusInside: boolean) =>
   viewOpen && focusInside;
+
+// Where focus goes when the view closes: back to the control that opened it, or, when that control is gone
+// (the resolution settled and the note went with it), to the editor.
+export const focusTarget = <Target extends { readonly isConnected: boolean }>(
+  opener: Target | null,
+  fallback: Target | null,
+) => (opener?.isConnected ? opener : fallback);

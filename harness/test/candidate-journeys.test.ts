@@ -86,10 +86,20 @@ it("seeds the conflict journey with candidate 16's fixture title at Version 1", 
   ]);
 });
 
-it("runs the stale write as three segments on both builds: retitle, another client's edit through the CLI, then Save", () => {
+const kinds = (segments: readonly object[]) =>
+  segments.map((segment) =>
+    "steps" in segment
+      ? "steps"
+      : "cli" in segment
+        ? "cli"
+        : "focus" in segment
+          ? "focus"
+          : "key",
+  );
+
+it("starts the stale write the same way on both builds: retitle, then another client's edit through the CLI at Version 1", () => {
   for (const side of ["candidate", "rewrite"] as const) {
     const segments = conflictSegments(side, conflictRows);
-    expect(segments).toHaveLength(3);
     expect(
       stepsOf(segments[0] as never).map(({ id, input }) => [
         id,
@@ -106,7 +116,6 @@ it("runs the stale write as three segments on both builds: retitle, another clie
       ],
       ["retitle", "Title", "Prepare launch notes for the pilot group"],
     ]);
-    // The other client edits at Version 1 and retitles the Task, so the person's Save is stale.
     expect(segments[1]).toEqual({
       cli: [
         "edit",
@@ -123,26 +132,126 @@ it("runs the stale write as three segments on both builds: retitle, another clie
   }
 });
 
-it("resolves in candidate 15's dialog and in the rewrite's view, both by keeping Your change", () => {
-  const ids = (side: "candidate" | "rewrite") =>
-    stepsOf(conflictSegments(side, conflictRows)[2] as never).map(
+it("resolves in candidate 15's dialog in one segment, keeping Your change", () => {
+  const segments = conflictSegments("candidate", conflictRows);
+  expect(kinds(segments)).toEqual(["steps", "cli", "steps"]);
+  expect(
+    stepsOf(segments[2] as never).map(
       ({ id, input }) => `${id}:${input.role}:${input.name}`,
-    );
-  expect(ids("candidate")).toEqual([
+    ),
+  ).toEqual([
     "save-stale:button:Save changes",
     "conflict-dialog:dialog:Resolve task conflict",
     "choose-mine:radio:Your change",
     "save-resolution:button:Save resolution",
     "conflict-closed:dialog:Resolve task conflict",
   ]);
-  expect(ids("rewrite")).toEqual([
-    "save-stale:button:Save changes",
-    "review-conflict:button:Review conflict",
-    "conflict-view:heading:Resolve task conflict",
+});
+
+it("opens the rewrite's view three times, asserting focus each time: the heading on open, the opener after Escape and after Back", () => {
+  const segments = conflictSegments("rewrite", conflictRows);
+  expect(kinds(segments)).toEqual([
+    "steps",
+    "cli",
+    "steps",
+    "steps",
+    "focus",
+    "key",
+    "steps",
+    "focus",
+    "steps",
+    "focus",
+    "steps",
+    "focus",
+    "steps",
+  ]);
+  const heading = { role: "heading", name: "Resolve task conflict" };
+  const opener = { role: "button", name: "Review conflict" };
+  expect(
+    segments
+      .filter((segment) => "focus" in segment)
+      .map((segment) => (segment as { focus: unknown }).focus),
+  ).toEqual([heading, opener, heading, opener]);
+  expect(segments[5]).toEqual({ key: "Escape" });
+  const named = (index: number) =>
+    stepsOf(segments[index] as never).map(
+      ({ id, input }) => `${id}:${input.role}:${input.name}`,
+    );
+  expect(named(2)).toEqual(["save-stale:button:Save changes"]);
+  expect(named(3)).toEqual([
+    "review-conflict-1:button:Review conflict",
+    "conflict-view-1:heading:Resolve task conflict",
+  ]);
+  expect(named(6)).toEqual([
+    "conflict-closed-escape:heading:Resolve task conflict",
+  ]);
+  expect(named(10)).toEqual([
+    "back:button:Back to the Task",
+    "conflict-closed-back:heading:Resolve task conflict",
+  ]);
+  expect(named(12)).toEqual([
+    "review-conflict-3:button:Review conflict",
+    "conflict-view-3:heading:Resolve task conflict",
     "choose-mine:radio:Your change",
     "save-resolution:button:Save resolution",
-    "conflict-closed:heading:Resolve task conflict",
+    "conflict-closed-saved:heading:Resolve task conflict",
   ]);
+  for (const segment of segments)
+    if ("steps" in segment)
+      expect(scenario("rewrite", segment.steps).steps.length).toBeGreaterThan(
+        0,
+      );
+});
+
+it("reads the focused element by role and name, and says where focus is when it is not where the journey expects", async () => {
+  const { activeElementExpression, focusMismatch } = await import(
+    "../scripts/electron/candidate/focus-check.ts"
+  );
+  const read = (active: object | null) => {
+    const body = {};
+    const document = { body, activeElement: active === null ? body : active };
+    return new Function("document", `return ${activeElementExpression}`)(
+      document,
+    );
+  };
+  const element = (
+    tagName: string,
+    text: string,
+    attributes: Record<string, string> = {},
+  ) => ({
+    tagName,
+    textContent: text,
+    getAttribute: (name: string) => attributes[name] ?? null,
+  });
+  expect(read(element("H1", "  Resolve task\n conflict "))).toEqual({
+    role: "heading",
+    name: "Resolve task conflict",
+  });
+  expect(read(element("BUTTON", "Review conflict"))).toEqual({
+    role: "button",
+    name: "Review conflict",
+  });
+  expect(
+    read(element("BUTTON", "x", { "aria-label": "Back to tasks" })),
+  ).toEqual({ role: "button", name: "Back to tasks" });
+  expect(read(element("BUTTON", "Your change", { role: "radio" }))).toEqual({
+    role: "radio",
+    name: "Your change",
+  });
+  expect(read(null)).toEqual({ role: "none", name: "" });
+  const expected = { role: "heading", name: "Resolve task conflict" };
+  expect(focusMismatch(expected, expected)).toBeUndefined();
+  expect(
+    focusMismatch({ role: "button", name: "Review conflict" }, expected),
+  ).toBe(
+    'Focus is on button "Review conflict", expected heading "Resolve task conflict"',
+  );
+  expect(focusMismatch({ role: "heading", name: "Other" }, expected)).toContain(
+    "expected heading",
+  );
+  expect(focusMismatch(undefined, expected)).toBe(
+    'Focus is on nothing, expected heading "Resolve task conflict"',
+  );
 });
 
 it("serves each CLI request of the client once, in order, and waits for a line that is still being written", async () => {

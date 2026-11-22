@@ -1,4 +1,5 @@
 import type { ScenarioStep } from "../../../src/index.ts";
+import type { Focus } from "./focus-check.ts";
 
 // The journeys both builds run through the same Driver (exact role and name, read/click/fill/absent), as
 // Scenario steps. A control the Driver cannot reach on a build (a select, a spinbutton, a gridcell) has no
@@ -124,7 +125,10 @@ export function seriesSteps(
 // Store). `{id}` is the Task the seed made.
 export type Segment =
   | { readonly steps: readonly ScenarioStep[] }
-  | { readonly cli: readonly string[] };
+  | { readonly cli: readonly string[] }
+  // Keyboard focus, asserted (focus-check.ts), and a key pressed in the window.
+  | { readonly focus: Focus }
+  | { readonly key: "Escape" };
 
 // The stale write: open the Task, retitle it, let another client retitle it (Version 2), then Save. Candidate 15
 // opens its "Resolve task conflict" dialog at once; the rewrite says so in the Task details and opens the view
@@ -133,22 +137,7 @@ export function conflictSegments(
   side: Side,
   rows: Readonly<Record<string, string>>,
 ): Segment[] {
-  const resolve =
-    side === "candidate"
-      ? [
-          step("conflict-dialog", "read", "dialog", "Resolve task conflict"),
-          step("choose-mine", "click", "radio", "Your change"),
-          step("save-resolution", "click", "button", "Save resolution"),
-          step("conflict-closed", "absent", "dialog", "Resolve task conflict"),
-        ]
-      : [
-          step("review-conflict", "click", "button", "Review conflict"),
-          step("conflict-view", "read", "heading", "Resolve task conflict"),
-          step("choose-mine", "click", "radio", "Your change"),
-          step("save-resolution", "click", "button", "Save resolution"),
-          step("conflict-closed", "absent", "heading", "Resolve task conflict"),
-        ];
-  return [
+  const head: Segment[] = [
     {
       steps: [
         step(
@@ -170,10 +159,53 @@ export function conflictSegments(
         conflictTheirs,
       ],
     },
+  ];
+  if (side === "candidate")
+    return [
+      ...head,
+      {
+        steps: [
+          step("save-stale", "click", "button", "Save changes"),
+          step("conflict-dialog", "read", "dialog", "Resolve task conflict"),
+          step("choose-mine", "click", "radio", "Your change"),
+          step("save-resolution", "click", "button", "Save resolution"),
+          step("conflict-closed", "absent", "dialog", "Resolve task conflict"),
+        ],
+      },
+    ];
+  // The rewrite: the view opens from Review conflict and takes focus on its heading; Escape and Back to the Task
+  // each close it and give focus back to the control that opened it; the third opening resolves.
+  const heading = { role: "heading", name: "Resolve task conflict" } as const;
+  const opener = { role: "button", name: "Review conflict" } as const;
+  const open = (id: string) => [
+    step(`review-conflict-${id}`, "click", "button", opener.name),
+    step(`conflict-view-${id}`, "read", heading.role, heading.name),
+  ];
+  const closed = (id: string) =>
+    step(`conflict-closed-${id}`, "absent", heading.role, heading.name);
+  return [
+    ...head,
+    { steps: [step("save-stale", "click", "button", "Save changes")] },
+    { steps: open("1") },
+    { focus: heading },
+    { key: "Escape" },
+    { steps: [closed("escape")] },
+    { focus: opener },
+    { steps: open("2") },
+    { focus: heading },
     {
       steps: [
-        step("save-stale", "click", "button", "Save changes"),
-        ...resolve,
+        step("back", "click", "button", "Back to the Task"),
+        closed("back"),
+      ],
+    },
+    { focus: opener },
+    {
+      steps: [
+        ...open("3"),
+        step("choose-mine", "click", "radio", "Your change"),
+        step("save-resolution", "click", "button", "Save resolution"),
+        closed("saved"),
       ],
     },
   ];

@@ -33,6 +33,7 @@ import {
 } from "./commands.ts";
 import {
   escapeIsBack,
+  focusTarget,
   resolutionCall,
   saveGate,
   savePlan,
@@ -268,8 +269,10 @@ export function TaskEditor({
   }, [viewOpen, conflictHost]);
   const wasOpen = useRef(false);
   useEffect(() => {
+    // Back returns focus to the control that opened the view; when that control is gone (the resolution
+    // settled and the note went with it) focus goes to the editor.
     if (wasOpen.current && !viewOpen)
-      (opener.current ?? write.surface.current)?.focus();
+      focusTarget(opener.current, write.surface.current)?.focus();
     wasOpen.current = viewOpen;
   }, [viewOpen, write.surface]);
   useShortcut(
