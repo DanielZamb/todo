@@ -2,9 +2,11 @@ import {
   AttachManyRequest,
   AttachmentId,
   AttachTask,
+  BatchEditRequest,
   CreateSeries,
   DetachTask,
   EditSeries,
+  ImportRequest,
   LabelAttachment,
   ProfileId,
   QuickAddDraft,
@@ -18,6 +20,7 @@ import { OpLogEntry } from "@todo/domain/history";
 import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup, OpenApi } from "effect/http-api";
 import { AttachManyReport, AttachmentImage } from "../task/attachments.ts";
+import { BatchEditReport, ImportReport } from "../task/bulk-replies.ts";
 import { taskDependencyErrors } from "../task/dependencies.ts";
 import {
   AddedDependency,
@@ -271,6 +274,18 @@ export const Tasks = HttpApiGroup.make("tasks")
       params: profile,
       payload: AttachManyRequest,
       success: AttachManyReport,
+      error: [Forbidden, ProfileNotFound, InternalError],
+    }).middleware(RequestDecoding),
+    HttpApiEndpoint.post("batchEdit", "/profiles/:profile/batch-edit", {
+      params: profile,
+      payload: BatchEditRequest,
+      success: BatchEditReport,
+      error: [Forbidden, ProfileNotFound, InternalError],
+    }).middleware(RequestDecoding),
+    HttpApiEndpoint.post("importTasks", "/profiles/:profile/import", {
+      params: profile,
+      payload: ImportRequest,
+      success: ImportReport,
       error: [Forbidden, ProfileNotFound, InternalError],
     }).middleware(RequestDecoding),
   )

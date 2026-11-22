@@ -22,6 +22,7 @@ import {
 import { type FeedRoutes, feedRoutes } from "../feed/routes.ts";
 import { admitRequest } from "./admission.ts";
 import { attachmentHandlers } from "./attachments.ts";
+import { bulkWriteHandlers } from "./bulk-writes.ts";
 import { catalogHandler } from "./catalog-read.ts";
 import { dependencyWriteHandlers } from "./dependency-writes.ts";
 import { planningReadHandlers } from "./planning-reads.ts";
@@ -77,6 +78,7 @@ export function todoRoutes({
         spans,
         wake: feeds.wake.signal,
       }),
+      ...bulkWriteHandlers({ authority, spans, wake: feeds.wake.signal }),
       graph: graphHandler(authority, spans),
     }),
   );

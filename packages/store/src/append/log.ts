@@ -1,7 +1,7 @@
 import type { ProfileId, Version } from "@todo/domain";
+import type { TaskAttemptRejected } from "@todo/domain/history";
 import type { WriteLease } from "../sqlite/transactions.ts";
 import type { TaskEvent } from "./facts.ts";
-import type { Refusal } from "./rejection.ts";
 
 export function record(
   writer: WriteLease,
@@ -16,10 +16,12 @@ export function record(
       }
     | {
         readonly outcome: "rejected";
-        readonly refusal: Pick<
-          Refusal,
-          "profile" | "event" | "fromVersion" | "reason"
-        >;
+        readonly refusal: {
+          readonly profile: ProfileId | null;
+          readonly fromVersion: Version | null;
+          readonly reason: string;
+          readonly event: TaskAttemptRejected;
+        };
       },
 ) {
   const { profile, event, fromVersion } =

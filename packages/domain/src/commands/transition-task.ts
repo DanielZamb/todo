@@ -1,10 +1,13 @@
 import type { TaskId } from "../entities/ids.ts";
-import type { TaskAppend, TransitionTaskInput } from "./task-append.ts";
+import type {
+  TransitionTaskCommand,
+  TransitionTaskInput,
+} from "./task-append.ts";
 
 export function transitionTask<Result>(
   id: TaskId,
   { from_version, ...input }: TransitionTaskInput,
-  append: TaskAppend<Result>,
+  append: (command: TransitionTaskCommand) => Result,
 ) {
   return append({
     ...input,
