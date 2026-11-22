@@ -78,6 +78,7 @@ export {
 } from "./graph/dependency.ts";
 export { dependencyOrder } from "./graph/dependency-order.ts";
 export { dependencyWarnings } from "./graph/dependency-warnings.ts";
+export { graphMermaid } from "./graph/mermaid.ts";
 export {
   dependencyState,
   lightestNext,
@@ -91,6 +92,7 @@ export { TaskGraph } from "./graph/task-graph.ts";
 export { importChanges } from "./import/changes.ts";
 export { type ImportWitness, planImport } from "./import/plan.ts";
 export { definitionSummaries } from "./queries/definition-counts.ts";
+export { type ExportScope, selectExportTasks } from "./queries/export-tasks.ts";
 export {
   enrichTaskListRows,
   evaluateTaskList,
@@ -102,6 +104,7 @@ export {
   type TaskListResult,
   type TaskListRow,
 } from "./queries/list-tasks.ts";
+export { type ReviewPeriod, reviewTaskGroups } from "./queries/review-tasks.ts";
 export { searchTaskRows } from "./queries/search-task-rows.ts";
 export {
   showTask,

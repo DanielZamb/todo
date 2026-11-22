@@ -19,6 +19,7 @@ import {
   terminalSafe,
 } from "./output.ts";
 import { readPassphrase } from "./passphrase.ts";
+import { planningCommands } from "./planning-commands.ts";
 import {
   ConfigResponse,
   InitResponse,
@@ -234,6 +235,7 @@ export async function runCli(input: readonly string[], build: string) {
       ...sessionCommands(host),
       ...taskWrites(host),
       ...taskReads(host),
+      ...planningCommands(host),
       config,
       manual,
       schema,

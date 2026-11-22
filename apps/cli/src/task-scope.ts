@@ -10,6 +10,7 @@ import {
   describeTaskConflict,
   InvalidTaskInput,
   NotFound,
+  type ProfileSummary,
   SearchTooBroadResponse,
   Task,
   TaskConflict,
@@ -19,13 +20,13 @@ import { type CommandHost, selectedSession } from "./command-context.ts";
 import { asCliFailure, CliFailure } from "./output.ts";
 import { dueDay, renderTask, taskView } from "./task-output.ts";
 
-type Settings = {
+export type TaskSettings = {
   readonly db: Option.Option<string>;
   readonly profile: string;
   readonly credentialProfile: Option.Option<string>;
 };
 
-export async function taskScope(host: CommandHost, cfg: Settings) {
+export async function taskScope(host: CommandHost, cfg: TaskSettings) {
   const local = host.local(cfg);
   const credential = selectedSession(local.database, cfg).read();
   const { client } = await local.connect();
@@ -45,7 +46,7 @@ export async function taskScope(host: CommandHost, cfg: Settings) {
       "Profile not found; run todo init --profile <name>",
     );
   const scope = client.setScope({ credential, profile: profile.id });
-  return { client, scope, credential };
+  return { client, scope, credential, profile };
 }
 
 export async function bootstrap(
@@ -121,9 +122,30 @@ export function withCurrent(
 const shellFlag = (flag: string, value: string) =>
   `${flag}${value.startsWith("-") ? "=" : " "}${/^[a-zA-Z0-9_./:-]+$/u.test(value) ? value : `'${value.replaceAll("'", "'\\''")}'`}`;
 
+export function taskNotFound(
+  cfg: TaskSettings,
+  profile: Pick<typeof ProfileSummary.Type, "id" | "name">,
+  task_id: string,
+) {
+  const prefix = shellFlag(
+    "--prefix",
+    /^[a-fA-F0-9-]{1,36}$/u.test(task_id) ? task_id : "<hex-prefix>",
+  );
+  const credential = Option.getOrElse(cfg.credentialProfile, () => cfg.profile);
+  const credentialFlag = shellFlag("--credential-profile", credential);
+  const listCredential = credential === profile.id ? "" : ` ${credentialFlag}`;
+  const recovery = `Run todo list ${shellFlag("--profile", profile.id)} ${prefix}${listCredential} for this Profile, or todo lookup ${prefix} ${credentialFlag} across Profiles this credential can access. Mutations need the full Task id and an explicit Profile.`;
+  return new CliFailure(
+    3,
+    "not_found",
+    `Task not found in Profile ${profile.name} (${profile.id}). ${recovery}`,
+    { profile: { id: profile.id, name: profile.name }, task_id, recovery },
+  );
+}
+
 export async function taskFailure(
   host: CommandHost,
-  cfg: Settings,
+  cfg: TaskSettings,
   scope: ProfileScope,
   error: unknown,
 ) {
@@ -149,25 +171,7 @@ export async function taskFailure(
     if (Option.isSome(missing)) {
       const detail = missing.value.details;
       if (!detail) return new CliFailure(3, "not_found", missing.value.message);
-      const { profile, task_id } = detail;
-      const prefix = shellFlag(
-        "--prefix",
-        /^[a-fA-F0-9-]{1,36}$/u.test(task_id) ? task_id : "<hex-prefix>",
-      );
-      const credential = Option.getOrElse(
-        cfg.credentialProfile,
-        () => cfg.profile,
-      );
-      const credentialFlag = shellFlag("--credential-profile", credential);
-      const listCredential =
-        credential === profile.id ? "" : ` ${credentialFlag}`;
-      const recovery = `Run todo list ${shellFlag("--profile", profile.id)} ${prefix}${listCredential} for this Profile, or todo lookup ${prefix} ${credentialFlag} across Profiles this credential can access. Mutations need the full Task id and an explicit Profile.`;
-      return new CliFailure(
-        3,
-        "not_found",
-        `Task not found in Profile ${profile.name} (${profile.id}). ${recovery}`,
-        { profile, task_id, recovery },
-      );
+      return taskNotFound(cfg, detail.profile, detail.task_id);
     }
     const dependency = Schema.decodeUnknownOption(DependencyRejected)(
       error.body,
@@ -190,7 +194,7 @@ export async function taskFailure(
 
 export async function scopedTask<A>(
   host: CommandHost,
-  cfg: Settings,
+  cfg: TaskSettings,
   run: (bound: Awaited<ReturnType<typeof taskScope>>) => Promise<A>,
 ) {
   const bound = await taskScope(host, cfg);

@@ -25,7 +25,11 @@ type Result = "completed" | "refused" | "conflicted" | "failed";
 export function cliTrace(command?: string, build = "dev") {
   const inventory = interactionCategories.find(
     ({ id, subtypes }) =>
-      (id === "C01" || id === "C02" || id === "C03") &&
+      (id === "C01" ||
+        id === "C02" ||
+        id === "C03" ||
+        (id === "C07" &&
+          (command === "export" || command === "sync.obsidian"))) &&
       subtypes.some((subtype) => subtype === command),
   );
   const category = Schema.decodeUnknownOption(InteractionCategory)({
@@ -56,6 +60,19 @@ export function cliTrace(command?: string, build = "dev") {
     spans.publish({ span, trace: joins });
     if (interaction) profiler.observeSpan(span, joins);
   };
+  function start(stage: SpanSample["stage"]) {
+    const start_ms = performance.now();
+    return (outcome: Result) => {
+      const result = decodeSpanSample({
+        stage,
+        start_ms,
+        duration_ms: performance.now() - start_ms,
+        outcome,
+      });
+      if (result._tag === "Some")
+        observe(result.value, { trace_id, action_id });
+    };
+  }
   return {
     observe,
     request(signal?: AbortSignal): {
@@ -82,18 +99,17 @@ export function cliTrace(command?: string, build = "dev") {
     end(outcome: Result) {
       interaction?.end(outcome);
     },
-    start(stage: SpanSample["stage"]) {
-      const start_ms = performance.now();
-      return (outcome: Result) => {
-        const result = decodeSpanSample({
-          stage,
-          start_ms,
-          duration_ms: performance.now() - start_ms,
-          outcome,
-        });
-        if (result._tag === "Some")
-          observe(result.value, { trace_id, action_id });
-      };
+    start,
+    measure<A>(stage: SpanSample["stage"], run: () => A) {
+      const finish = start(stage);
+      try {
+        const value = run();
+        finish("completed");
+        return value;
+      } catch (error) {
+        finish("failed");
+        throw error;
+      }
     },
   };
 }
