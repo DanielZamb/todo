@@ -651,9 +651,12 @@ await withCleanup(async () => {
       await shot("history", "tab");
       await click("button", "Open History view");
     }
+  } else if (compact) {
+    await click("button", /^History/);
   } else {
-    await shot("history", "entry");
-    await click("button", compact ? "History" : "Open History");
+    await click("tab", /^History\b/);
+    await shot("history", "tab");
+    await click("button", "Open History view");
   }
   await pause(300);
   await shot("history", compact ? "drill-in" : "full");
@@ -677,7 +680,9 @@ await withCleanup(async () => {
   } else {
     await click("button", [/Back to Task/i, /Back to Tasks/i]);
     if (!(await find("region", "Edit task", false))) await open(fixture.history.task);
-    await shot("dependencies", "entry-gap");
+    if (compact) await click("button", /^Dependencies\b/);
+    else await click("tab", /^Dependencies\b/);
+    await shot("dependencies", compact ? "drill-in" : "tab");
     await click("button", /Back to tasks/i);
     await open("Review the release metrics");
     await shot("recurrence", "entry-gap");
