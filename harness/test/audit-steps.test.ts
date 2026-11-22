@@ -117,13 +117,138 @@ it("returns the rejected-authorization rows, oldest first, with the credentials 
           actor: "credential-1",
         },
       ]);
-      expect(authRejections(path, 5).map(({ seq }) => seq)).toEqual([6, 7]);
+      expect(authRejections(path, { since: 5 }).map(({ seq }) => seq)).toEqual([
+        6, 7,
+      ]);
       // The rows are in the WAL: the main file holds nothing a checkpoint-blind reader could count.
       expect(statSync(`${path}-wal`).size).toBeGreaterThan(0);
     } finally {
       writer.close();
     }
   });
+});
+
+it("filters by Profile or by none, keeps one label per credential across filters, and leaves positions out when asked", async () => {
+  await withScratch("audit-filter", async (root) => {
+    const { path, writer, refuse } = liveDatabase(root);
+    refuse("first-credential", "m63-a", "read", "profile_scope");
+    refuse("second-credential", "m63-b", "mutate", "profile_scope");
+    refuse("second-credential", null, "authenticate", "profile_scope");
+    refuse("first-credential", "m63-b", "read", "profile_scope");
+    try {
+      // The label of a credential is the same in every filtered view of the log.
+      expect(
+        authRejections(path, { profile: "m63-b" }).map(
+          ({ seq, action, actor }) => [seq, action, actor],
+        ),
+      ).toEqual([
+        [2, "mutate", "credential-2"],
+        [4, "read", "credential-1"],
+      ]);
+      expect(
+        authRejections(path, { unnamed: true }).map(
+          ({ seq, profile, actor }) => [seq, profile, actor],
+        ),
+      ).toEqual([[3, null, "credential-2"]]);
+      expect(authRejections(path, { profile: "elsewhere" })).toEqual([]);
+      // `bare` leaves the position out, so an earlier arm's extra rows cannot move it.
+      expect(
+        authRejections(path, { since: 1, bare: true }).map((row) => ({
+          ...row,
+        })),
+      ).toEqual([
+        {
+          profile: "m63-b",
+          action: "mutate",
+          detail: "profile_scope",
+          outcome: "rejected",
+          reason: "auth",
+          actor: "credential-2",
+        },
+        {
+          profile: null,
+          action: "authenticate",
+          detail: "profile_scope",
+          outcome: "rejected",
+          reason: "auth",
+          actor: "credential-2",
+        },
+        {
+          profile: "m63-b",
+          action: "read",
+          detail: "profile_scope",
+          outcome: "rejected",
+          reason: "auth",
+          actor: "credential-1",
+        },
+      ]);
+      expect(() =>
+        authRejections(path, { profile: "m63-a", unnamed: true }),
+      ).toThrow("a Profile or none");
+      const answer = await auditStep(
+        { database: path },
+        { kind: "auth-rejections", profile: "m63-a" },
+        new AbortController().signal,
+      );
+      // A Profile filter names the column, so the rows do not carry it.
+      expect(answer).toEqual({
+        rows: [
+          {
+            seq: 1,
+            action: "read",
+            detail: "profile_scope",
+            outcome: "rejected",
+            reason: "auth",
+            actor: "credential-1",
+          },
+        ],
+      });
+      // Without a filter the rows are what they were, byte for byte: the column is there, in its place.
+      expect(JSON.stringify(authRejections(path).at(0))).toBe(
+        '{"seq":1,"profile":"m63-a","action":"read","detail":"profile_scope","outcome":"rejected","reason":"auth","actor":"credential-1"}',
+      );
+      // `unnamed` names no Profile, so its rows keep the column (null).
+      expect(
+        authRejections(path, { unnamed: true }).map((row) => row.profile),
+      ).toEqual([null]);
+      await expect(
+        auditStep(
+          { database: path },
+          { kind: "auth-rejections", profile: "" },
+          new AbortController().signal,
+        ),
+      ).rejects.toThrow();
+      await expect(
+        auditStep(
+          { database: path },
+          { kind: "auth-rejections", unnamed: false },
+          new AbortController().signal,
+        ),
+      ).rejects.toThrow();
+    } finally {
+      writer.close();
+    }
+  });
+});
+
+it("counts the operations between two positions, and refuses positions out of order", async () => {
+  const signal = new AbortController().signal;
+  expect(
+    await auditStep({}, { kind: "audit-span", from: 14, to: 17 }, signal),
+  ).toEqual({ operations: 2 });
+  expect(
+    await auditStep({}, { kind: "audit-span", from: 7, to: 8 }, signal),
+  ).toEqual({ operations: 0 });
+  for (const bad of [
+    { kind: "audit-span", from: 5, to: 5 },
+    { kind: "audit-span", from: 9, to: 4 },
+    { kind: "audit-span", from: -1, to: 4 },
+    { kind: "audit-span", from: 1.5, to: 4 },
+    { kind: "audit-span", from: 1 },
+    { kind: "audit-span", from: 1, to: 4, extra: true },
+  ])
+    await expect(auditStep({}, bad, signal)).rejects.toThrow();
+  expect(isAuditKind("audit-span")).toBe(true);
 });
 
 it("answers through the step kind, with the session's own database and nothing else", async () => {
@@ -139,6 +264,7 @@ it("answers through the step kind, with the session's own database and nothing e
         signal,
         (raw) => evidence.push(raw),
       );
+      // No filter: the column is there.
       expect(answer).toEqual({
         rows: [
           {

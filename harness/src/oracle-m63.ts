@@ -4,6 +4,7 @@ import { isAbsolute, join, normalize } from "node:path";
 import { Schema } from "effect";
 import { referenceName } from "./m63-driver.ts";
 import { m63CliPlan, m63Plan, matchesM63Step } from "./oracle-m63-steps.ts";
+import { isProfileScopePosition } from "./oracle-profile-scope.ts";
 import type { ScenarioStep } from "./scenario.ts";
 import { JsonPointer, readPointer } from "./scenario-pointer.ts";
 
@@ -26,7 +27,8 @@ export type M63Kind =
   | "digest"
   | "bytes"
   | "copy"
-  | "schema";
+  | "schema"
+  | "position";
 
 const instants = new Set([
   "created_at",
@@ -101,6 +103,7 @@ function snapshotFilesKind(path: string): M63Kind | undefined {
 }
 
 function leafKind(step: ScenarioStep, path: string): M63Kind | undefined {
+  if (isProfileScopePosition(step.id, path)) return "position";
   // A CLI step and an HTTP step may share an id (move-mover is both): the surface says which plan.
   const cliPlan = step.surface === "cli" ? m63CliPlan(step.id) : undefined;
   if (cliPlan) return cliLeafKind(cliPlan, path);
@@ -154,11 +157,14 @@ const reasons = {
   uuid: "A build allocates this id. Its single occurrence has no consumer in a later response.",
   actor:
     "A build allocates this Actor id for the credential that wrote. Its single occurrence has no consumer in a later response.",
+  position:
+    "This write follows every rejected row an earlier arm wrote, and those rows are compared arm by arm. Each arm's own operations are counted between its two writes, which is where its positions are compared.",
 } as const;
 const valueTypes = {
   instant: "RFC 3339 UTC instant",
   uuid: "UUID",
   actor: "32 lowercase hexadecimal digits",
+  position: "positive integer operation position",
 } as const;
 const snapshotReasons = {
   digest:
@@ -190,7 +196,10 @@ export function m63Normalization(step: ScenarioStep, path: string) {
       reason: snapshotReasons[kind],
       valueType: snapshotValueTypes[kind],
     };
-  return kind === "instant" || kind === "uuid" || kind === "actor"
+  return kind === "instant" ||
+    kind === "uuid" ||
+    kind === "actor" ||
+    kind === "position"
     ? { kind, reason: reasons[kind], valueType: valueTypes[kind] }
     : undefined;
 }
@@ -287,7 +296,7 @@ export function m63Accepts(
     return typeof value === "string" && /^[a-f0-9]{32}$/u.test(value);
   if (kind === "digest")
     return typeof value === "string" && /^[a-f0-9]{64}$/u.test(value);
-  if (kind === "bytes" || kind === "schema")
+  if (kind === "bytes" || kind === "schema" || kind === "position")
     return Number.isSafeInteger(value) && Number(value) > 0;
   if (kind === "copy")
     return (

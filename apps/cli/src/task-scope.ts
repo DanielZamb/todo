@@ -18,7 +18,7 @@ import {
 } from "@todo/contract";
 import { Effect, Option, Schema } from "effect";
 import { type CommandHost, selectedSession } from "./command-context.ts";
-import { asCliFailure, CliFailure } from "./output.ts";
+import { asCliFailure, CliFailure, profileNotFound } from "./output.ts";
 import { dueDay, renderTask, taskView } from "./task-output.ts";
 
 export type TaskSettings = {
@@ -37,15 +37,17 @@ export async function taskScope(host: CommandHost, cfg: TaskSettings) {
     (api) => api.reads.profiles({ query: {} }),
     host.trace.request(),
   );
-  const profile =
+  // The list turns a name into an id, and nothing more. A Profile the credential cannot list is
+  // not refused here: the user's real operation goes to it as named, and the server decides (a
+  // Token of another Profile gets 403 `profile_scope`, an absent Profile 404), and records the
+  // refusal as candidate 15's store does. See `profileScopeRefusal` in output.ts.
+  const found =
     profiles.find(({ id }) => id === requested) ??
     profiles.find(({ name }) => name === cfg.profile);
-  if (!profile)
-    throw new CliFailure(
-      3,
-      "not_found",
-      "Profile not found; run todo init --profile <name>",
-    );
+  const profile: Pick<typeof ProfileSummary.Type, "id" | "name"> = found ?? {
+    id: requested,
+    name: cfg.profile,
+  };
   const scope = client.setScope({ credential, profile: profile.id });
   return { client, scope, credential, profile };
 }
@@ -184,7 +186,9 @@ export async function taskFailure(
     const missing = Schema.decodeUnknownOption(NotFound)(error.body);
     if (Option.isSome(missing)) {
       const detail = missing.value.details;
-      if (!detail) return new CliFailure(3, "not_found", missing.value.message);
+      // The server names a Task only inside a Profile it found. A Task-level 404 without that detail
+      // says the Profile itself is not there for this credential, which candidate 15 answers by name.
+      if (!detail) return profileNotFound();
       return taskNotFound(cfg, detail.profile, detail.task_id);
     }
     const dependency = Schema.decodeUnknownOption(DependencyRejected)(

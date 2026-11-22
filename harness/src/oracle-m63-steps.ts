@@ -17,6 +17,11 @@ import {
 } from "./oracle-m65-delete-plans.ts";
 import { m65LookupPlans } from "./oracle-m65-lookup-plans.ts";
 import { bindsSelector } from "./oracle-operation.ts";
+import {
+  profileScopeCliPlans,
+  profileScopeHttpPlans,
+  profileScopeScenario,
+} from "./oracle-profile-scope.ts";
 import type { ScenarioStep } from "./scenario.ts";
 
 export type { M63CliPlan, M63Plan };
@@ -36,6 +41,7 @@ export const m63CliScenarios: readonly string[] = [
   "cli-rm-force",
   "cli-m63-transfer",
   "cli-rm-force-snapshots",
+  profileScopeScenario,
 ];
 /** The HTTP Scenarios of M6-4 and M6-5: they run the same setup and share the classifier. */
 export const m6xScenarios: readonly string[] = [
@@ -56,13 +62,17 @@ const byId = new Map(
     ...m63SnapshotHttpPlans,
     ...m65LookupPlans,
     ...m65DeleteRulesPlans,
+    ...profileScopeHttpPlans,
   ].map((entry) => [entry.id, entry]),
 );
 export const m63Plan = (id: string) => byId.get(id);
 const cliById = new Map(
-  [...m63CliPlans, ...m63SnapshotCliPlans, ...m65DeleteRulesCliPlans].map(
-    (entry) => [entry.id, entry],
-  ),
+  [
+    ...m63CliPlans,
+    ...m63SnapshotCliPlans,
+    ...profileScopeCliPlans,
+    ...m65DeleteRulesCliPlans,
+  ].map((entry) => [entry.id, entry]),
 );
 export const m63CliPlan = (id: string) => cliById.get(id);
 
