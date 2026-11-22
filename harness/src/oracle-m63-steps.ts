@@ -21,6 +21,7 @@ import {
   m65DeleteRulesPlans,
 } from "./oracle-m65-delete-plans.ts";
 import { m65LookupPlans } from "./oracle-m65-lookup-plans.ts";
+import { m65SseRevokePlans } from "./oracle-m65-sse-revoke-plans.ts";
 import { bindsSelector } from "./oracle-operation.ts";
 import {
   profileScopeCliPlans,
@@ -54,6 +55,7 @@ export const m6xScenarios: readonly string[] = [
   "http-m65-delete-rules",
   "http-m65-delete",
   "http-m65-delete-cut",
+  "http-m65-sse-revoke",
 ];
 export const isM63Scenario = (id: string | undefined) =>
   id === m63Scenario ||
@@ -71,6 +73,7 @@ const byId = new Map(
     ...m65DeleteRulesPlans,
     ...m65DeletePlans,
     ...m65CutPlans,
+    ...m65SseRevokePlans,
     ...profileScopeHttpPlans,
   ].map((entry) => [entry.id, entry]),
 );

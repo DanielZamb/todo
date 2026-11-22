@@ -1,0 +1,2622 @@
+{
+  "id": "http-m65-sse-revoke",
+  "boundary": "Both builds run the same step list, each against its own server and scratch HOME, with the credentials of the M6-3 session: the Owner, a writer and a reader of m63-a, a Token of m63-b and an unscoped one. m63-a holds a Task and the reader's Token is a read credential under its own Profile. The reader and the Owner each open the event stream of m63-a and read its backlog, which holds only the Profile's own entries (the issue of the writer's and the reader's Tokens and the Task, at positions 3, 4 and 7; the issue of the Token of m63-b and the unscoped Token are in neither stream); a write after the opens is the very next frame of each stream. The Owner then revokes the reader's Token directly: the reader's stream, with no further write, shows the Unauthorized \"revoked\" failure and ends, and the Owner's stream shows no frame for the revocation, only the next write. Handshake errors are observed apart from the stream: the revoked reader, no credential, a writer of m63-a on another Profile's stream, an unsupported X-Todo-Client value and a wrong-case one are each refused with their own status and body, an absent Profile's stream opens, and the three accepted client values (electron, swiftui, cli) each open a stream that is ready. The client labels change nothing observable on the wire. The Operation log's rows for m63-a close the Scenario. Not shown here: the rows of a Profile that is deleted and the stream open after a deletion (the cut and cli-profile-scope).",
+  "steps": [
+    {
+      "id": "sr-create-a0",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "POST",
+        "segments": ["profiles", "m63-a", "tasks"],
+        "bearer": "owner",
+        "json": {
+          "title": "m65-sr-0"
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/operation_position/generation",
+          "value": "initial"
+        },
+        {
+          "path": "/body/operation_position/seq",
+          "value": 7
+        },
+        {
+          "path": "/body/title",
+          "value": "m65-sr-0"
+        },
+        {
+          "path": "/body/description",
+          "value": null
+        },
+        {
+          "path": "/body/project_id",
+          "value": null
+        },
+        {
+          "path": "/body/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/body/scheduled_at",
+          "value": null
+        },
+        {
+          "path": "/body/due_at",
+          "value": null
+        },
+        {
+          "path": "/body/energy",
+          "value": null
+        },
+        {
+          "path": "/body/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/body/source",
+          "value": "manual"
+        },
+        {
+          "path": "/body/profile_id",
+          "value": "m63-a"
+        },
+        {
+          "path": "/body/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/occurrence",
+          "value": null
+        },
+        {
+          "path": "/body/completed_at",
+          "value": null
+        },
+        {
+          "path": "/body/deleted_at",
+          "value": null
+        },
+        {
+          "path": "/body/tags",
+          "arrayLength": 0
+        }
+      ],
+      "capture": ["/body/id", "/body/created_at"],
+      "equalsCapture": [
+        {
+          "path": "/body/updated_at",
+          "from": "/body/created_at"
+        }
+      ]
+    },
+    {
+      "id": "sr-window",
+      "surface": "http",
+      "input": {
+        "kind": "auth-window"
+      },
+      "expect": [
+        {
+          "path": "/ready",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": "sr-open-reader",
+      "surface": "sse",
+      "input": {
+        "kind": "open",
+        "stream": "reader",
+        "segments": ["profiles", "m63-a", "events"],
+        "timeoutMs": 12000,
+        "bearer": "reader"
+      },
+      "expect": [
+        {
+          "path": "/kind",
+          "value": "stream"
+        },
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/headers/content-type",
+          "value": "text/event-stream"
+        },
+        {
+          "path": "/headers/cache-control",
+          "value": "no-store"
+        }
+      ]
+    },
+    {
+      "id": "sr-ready-reader",
+      "surface": "sse",
+      "input": {
+        "kind": "read",
+        "stream": "reader"
+      },
+      "expect": [
+        {
+          "path": "/kind",
+          "value": "frame"
+        },
+        {
+          "path": "/frame/event",
+          "value": "ready"
+        },
+        {
+          "path": "/frame/data",
+          "value": null
+        },
+        {
+          "path": "/lastEventId",
+          "value": ""
+        }
+      ]
+    },
+    {
+      "id": "sr-open-owner-a",
+      "surface": "sse",
+      "input": {
+        "kind": "open",
+        "stream": "owner-a",
+        "segments": ["profiles", "m63-a", "events"],
+        "timeoutMs": 12000,
+        "bearer": "owner"
+      },
+      "expect": [
+        {
+          "path": "/kind",
+          "value": "stream"
+        },
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/headers/content-type",
+          "value": "text/event-stream"
+        },
+        {
+          "path": "/headers/cache-control",
+          "value": "no-store"
+        }
+      ]
+    },
+    {
+      "id": "sr-ready-owner-a",
+      "surface": "sse",
+      "input": {
+        "kind": "read",
+        "stream": "owner-a"
+      },
+      "expect": [
+        {
+          "path": "/kind",
+          "value": "frame"
+        },
+        {
+          "path": "/frame/event",
+          "value": "ready"
+        },
+        {
+          "path": "/frame/data",
+          "value": null
+        },
+        {
+          "path": "/lastEventId",
+          "value": ""
+        }
+      ]
+    },
+    {
+      "id": "sr-back-reader-1",
+      "surface": "sse",
+      "input": {
+        "kind": "read",
+        "stream": "reader"
+      },
+      "expect": [
+        {
+          "path": "/kind",
+          "value": "frame"
+        },
+        {
+          "path": "/frame/event",
+          "value": "operation"
+        },
+        {
+          "path": "/frame/id",
+          "value": "3"
+        },
+        {
+          "path": "/frame/data/seq",
+          "value": 3
+        },
+        {
+          "path": "/frame/data/profile",
+          "value": "m63-a"
+        },
+        {
+          "path": "/frame/data/from_version",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/frame/data/event/kind",
+          "value": "AuthChanged"
+        },
+        {
+          "path": "/frame/data/event/action",
+          "value": "issueToken"
+        },
+        {
+          "path": "/frame/data/to_version",
+          "value": null
+        },
+        {
+          "path": "/frame/data/outcome",
+          "value": "committed"
+        },
+        {
+          "path": "/frame/data/reason",
+          "value": null
+        },
+        {
+          "path": "/lastEventId",
+          "value": "3"
+        }
+      ],
+      "capture": [
+        "/frame/data/actor",
+        "/frame/data/event/occurred_at",
+        "/frame/data/event/credential_id"
+      ]
+    },
+    {
+      "id": "sr-back-reader-2",
+      "surface": "sse",
+      "input": {
+        "kind": "read",
+        "stream": "reader"
+      },
+      "expect": [
+        {
+          "path": "/kind",
+          "value": "frame"
+        },
+        {
+          "path": "/frame/event",
+          "value": "operation"
+        },
+        {
+          "path": "/frame/id",
+          "value": "4"
+        },
+        {
+          "path": "/frame/data/seq",
+          "value": 4
+        },
+        {
+          "path": "/frame/data/actor",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "sr-back-reader-1",
+              "path": "/frame/data/actor"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/profile",
+          "value": "m63-a"
+        },
+        {
+          "path": "/frame/data/from_version",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/frame/data/event/kind",
+          "value": "AuthChanged"
+        },
+        {
+          "path": "/frame/data/event/action",
+          "value": "issueToken"
+        },
+        {
+          "path": "/frame/data/to_version",
+          "value": null
+        },
+        {
+          "path": "/frame/data/outcome",
+          "value": "committed"
+        },
+        {
+          "path": "/frame/data/reason",
+          "value": null
+        },
+        {
+          "path": "/lastEventId",
+          "value": "4"
+        }
+      ],
+      "capture": [
+        "/frame/data/event/occurred_at",
+        "/frame/data/event/credential_id"
+      ]
+    },
+    {
+      "id": "sr-back-reader-3",
+      "surface": "sse",
+      "input": {
+        "kind": "read",
+        "stream": "reader"
+      },
+      "expect": [
+        {
+          "path": "/kind",
+          "value": "frame"
+        },
+        {
+          "path": "/frame/event",
+          "value": "operation"
+        },
+        {
+          "path": "/frame/id",
+          "value": "7"
+        },
+        {
+          "path": "/frame/data/seq",
+          "value": 7
+        },
+        {
+          "path": "/frame/data/actor",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "sr-back-reader-1",
+              "path": "/frame/data/actor"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/profile",
+          "value": "m63-a"
+        },
+        {
+          "path": "/frame/data/from_version",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/frame/data/event/occurred_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "sr-create-a0",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/event/kind",
+          "value": "TaskCreated"
+        },
+        {
+          "path": "/frame/data/event/task/title",
+          "value": "m65-sr-0"
+        },
+        {
+          "path": "/frame/data/event/task/description",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/task/project_id",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/task/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/frame/data/event/task/scheduled_at",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/task/due_at",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/task/energy",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/task/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/task/source",
+          "value": "manual"
+        },
+        {
+          "path": "/frame/data/event/task/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "sr-create-a0",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/event/task/profile_id",
+          "value": "m63-a"
+        },
+        {
+          "path": "/frame/data/event/task/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/frame/data/event/task/row_version",
+          "value": 1
+        },
+        {
+          "path": "/frame/data/event/task/status",
+          "value": "open"
+        },
+        {
+          "path": "/frame/data/event/task/occurrence",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/task/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "sr-create-a0",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/event/task/updated_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "sr-create-a0",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/event/task/completed_at",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/task/deleted_at",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/series",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/project",
+          "value": null
+        },
+        {
+          "path": "/frame/data/to_version",
+          "value": 1
+        },
+        {
+          "path": "/frame/data/outcome",
+          "value": "committed"
+        },
+        {
+          "path": "/frame/data/reason",
+          "value": null
+        },
+        {
+          "path": "/lastEventId",
+          "value": "7"
+        },
+        {
+          "path": "/frame/data/event/task/tags",
+          "arrayLength": 0
+        },
+        {
+          "path": "/frame/data/event/tags",
+          "arrayLength": 0
+        }
+      ]
+    },
+    {
+      "id": "sr-back-owner-a-1",
+      "surface": "sse",
+      "input": {
+        "kind": "read",
+        "stream": "owner-a"
+      },
+      "expect": [
+        {
+          "path": "/kind",
+          "value": "frame"
+        },
+        {
+          "path": "/frame/event",
+          "value": "operation"
+        },
+        {
+          "path": "/frame/id",
+          "value": "3"
+        },
+        {
+          "path": "/frame/data/seq",
+          "value": 3
+        },
+        {
+          "path": "/frame/data/actor",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "sr-back-reader-1",
+              "path": "/frame/data/actor"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/profile",
+          "value": "m63-a"
+        },
+        {
+          "path": "/frame/data/from_version",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/frame/data/event/occurred_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "sr-back-reader-1",
+              "path": "/frame/data/event/occurred_at"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/event/kind",
+          "value": "AuthChanged"
+        },
+        {
+          "path": "/frame/data/event/action",
+          "value": "issueToken"
+        },
+        {
+          "path": "/frame/data/event/credential_id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "sr-back-reader-1",
+              "path": "/frame/data/event/credential_id"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/to_version",
+          "value": null
+        },
+        {
+          "path": "/frame/data/outcome",
+          "value": "committed"
+        },
+        {
+          "path": "/frame/data/reason",
+          "value": null
+        },
+        {
+          "path": "/lastEventId",
+          "value": "3"
+        }
+      ]
+    },
+    {
+      "id": "sr-back-owner-a-2",
+      "surface": "sse",
+      "input": {
+        "kind": "read",
+        "stream": "owner-a"
+      },
+      "expect": [
+        {
+          "path": "/kind",
+          "value": "frame"
+        },
+        {
+          "path": "/frame/event",
+          "value": "operation"
+        },
+        {
+          "path": "/frame/id",
+          "value": "4"
+        },
+        {
+          "path": "/frame/data/seq",
+          "value": 4
+        },
+        {
+          "path": "/frame/data/actor",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "sr-back-reader-1",
+              "path": "/frame/data/actor"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/profile",
+          "value": "m63-a"
+        },
+        {
+          "path": "/frame/data/from_version",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/frame/data/event/occurred_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "sr-back-reader-2",
+              "path": "/frame/data/event/occurred_at"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/event/kind",
+          "value": "AuthChanged"
+        },
+        {
+          "path": "/frame/data/event/action",
+          "value": "issueToken"
+        },
+        {
+          "path": "/frame/data/event/credential_id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "sr-back-reader-2",
+              "path": "/frame/data/event/credential_id"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/to_version",
+          "value": null
+        },
+        {
+          "path": "/frame/data/outcome",
+          "value": "committed"
+        },
+        {
+          "path": "/frame/data/reason",
+          "value": null
+        },
+        {
+          "path": "/lastEventId",
+          "value": "4"
+        }
+      ]
+    },
+    {
+      "id": "sr-back-owner-a-3",
+      "surface": "sse",
+      "input": {
+        "kind": "read",
+        "stream": "owner-a"
+      },
+      "expect": [
+        {
+          "path": "/kind",
+          "value": "frame"
+        },
+        {
+          "path": "/frame/event",
+          "value": "operation"
+        },
+        {
+          "path": "/frame/id",
+          "value": "7"
+        },
+        {
+          "path": "/frame/data/seq",
+          "value": 7
+        },
+        {
+          "path": "/frame/data/actor",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "sr-back-reader-1",
+              "path": "/frame/data/actor"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/profile",
+          "value": "m63-a"
+        },
+        {
+          "path": "/frame/data/from_version",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/frame/data/event/occurred_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "sr-create-a0",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/event/kind",
+          "value": "TaskCreated"
+        },
+        {
+          "path": "/frame/data/event/task/title",
+          "value": "m65-sr-0"
+        },
+        {
+          "path": "/frame/data/event/task/description",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/task/project_id",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/task/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/frame/data/event/task/scheduled_at",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/task/due_at",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/task/energy",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/task/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/task/source",
+          "value": "manual"
+        },
+        {
+          "path": "/frame/data/event/task/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "sr-create-a0",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/event/task/profile_id",
+          "value": "m63-a"
+        },
+        {
+          "path": "/frame/data/event/task/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/frame/data/event/task/row_version",
+          "value": 1
+        },
+        {
+          "path": "/frame/data/event/task/status",
+          "value": "open"
+        },
+        {
+          "path": "/frame/data/event/task/occurrence",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/task/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "sr-create-a0",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/event/task/updated_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "sr-create-a0",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/event/task/completed_at",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/task/deleted_at",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/series",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/project",
+          "value": null
+        },
+        {
+          "path": "/frame/data/to_version",
+          "value": 1
+        },
+        {
+          "path": "/frame/data/outcome",
+          "value": "committed"
+        },
+        {
+          "path": "/frame/data/reason",
+          "value": null
+        },
+        {
+          "path": "/lastEventId",
+          "value": "7"
+        },
+        {
+          "path": "/frame/data/event/task/tags",
+          "arrayLength": 0
+        },
+        {
+          "path": "/frame/data/event/tags",
+          "arrayLength": 0
+        }
+      ]
+    },
+    {
+      "id": "sr-fence-1",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "POST",
+        "segments": ["profiles", "m63-a", "tasks"],
+        "bearer": "owner",
+        "json": {
+          "title": "m65-sr-1"
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/operation_position/generation",
+          "value": "initial"
+        },
+        {
+          "path": "/body/operation_position/seq",
+          "value": 8
+        },
+        {
+          "path": "/body/title",
+          "value": "m65-sr-1"
+        },
+        {
+          "path": "/body/description",
+          "value": null
+        },
+        {
+          "path": "/body/project_id",
+          "value": null
+        },
+        {
+          "path": "/body/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/body/scheduled_at",
+          "value": null
+        },
+        {
+          "path": "/body/due_at",
+          "value": null
+        },
+        {
+          "path": "/body/energy",
+          "value": null
+        },
+        {
+          "path": "/body/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/body/source",
+          "value": "manual"
+        },
+        {
+          "path": "/body/profile_id",
+          "value": "m63-a"
+        },
+        {
+          "path": "/body/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/occurrence",
+          "value": null
+        },
+        {
+          "path": "/body/completed_at",
+          "value": null
+        },
+        {
+          "path": "/body/deleted_at",
+          "value": null
+        },
+        {
+          "path": "/body/tags",
+          "arrayLength": 0
+        }
+      ],
+      "capture": ["/body/id", "/body/created_at"],
+      "equalsCapture": [
+        {
+          "path": "/body/updated_at",
+          "from": "/body/created_at"
+        }
+      ]
+    },
+    {
+      "id": "sr-live-reader",
+      "surface": "sse",
+      "input": {
+        "kind": "read",
+        "stream": "reader"
+      },
+      "expect": [
+        {
+          "path": "/kind",
+          "value": "frame"
+        },
+        {
+          "path": "/frame/event",
+          "value": "operation"
+        },
+        {
+          "path": "/frame/id",
+          "value": "8"
+        },
+        {
+          "path": "/frame/data/seq",
+          "value": 8
+        },
+        {
+          "path": "/frame/data/actor",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "sr-back-reader-1",
+              "path": "/frame/data/actor"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/profile",
+          "value": "m63-a"
+        },
+        {
+          "path": "/frame/data/from_version",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/frame/data/event/occurred_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "sr-fence-1",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/event/kind",
+          "value": "TaskCreated"
+        },
+        {
+          "path": "/frame/data/event/task/title",
+          "value": "m65-sr-1"
+        },
+        {
+          "path": "/frame/data/event/task/description",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/task/project_id",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/task/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/frame/data/event/task/scheduled_at",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/task/due_at",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/task/energy",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/task/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/task/source",
+          "value": "manual"
+        },
+        {
+          "path": "/frame/data/event/task/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "sr-fence-1",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/event/task/profile_id",
+          "value": "m63-a"
+        },
+        {
+          "path": "/frame/data/event/task/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/frame/data/event/task/row_version",
+          "value": 1
+        },
+        {
+          "path": "/frame/data/event/task/status",
+          "value": "open"
+        },
+        {
+          "path": "/frame/data/event/task/occurrence",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/task/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "sr-fence-1",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/event/task/updated_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "sr-fence-1",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/event/task/completed_at",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/task/deleted_at",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/series",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/project",
+          "value": null
+        },
+        {
+          "path": "/frame/data/to_version",
+          "value": 1
+        },
+        {
+          "path": "/frame/data/outcome",
+          "value": "committed"
+        },
+        {
+          "path": "/frame/data/reason",
+          "value": null
+        },
+        {
+          "path": "/lastEventId",
+          "value": "8"
+        },
+        {
+          "path": "/frame/data/event/task/tags",
+          "arrayLength": 0
+        },
+        {
+          "path": "/frame/data/event/tags",
+          "arrayLength": 0
+        }
+      ]
+    },
+    {
+      "id": "sr-live-owner-a",
+      "surface": "sse",
+      "input": {
+        "kind": "read",
+        "stream": "owner-a"
+      },
+      "expect": [
+        {
+          "path": "/kind",
+          "value": "frame"
+        },
+        {
+          "path": "/frame/event",
+          "value": "operation"
+        },
+        {
+          "path": "/frame/id",
+          "value": "8"
+        },
+        {
+          "path": "/frame/data/seq",
+          "value": 8
+        },
+        {
+          "path": "/frame/data/actor",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "sr-back-reader-1",
+              "path": "/frame/data/actor"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/profile",
+          "value": "m63-a"
+        },
+        {
+          "path": "/frame/data/from_version",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/frame/data/event/occurred_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "sr-fence-1",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/event/kind",
+          "value": "TaskCreated"
+        },
+        {
+          "path": "/frame/data/event/task/title",
+          "value": "m65-sr-1"
+        },
+        {
+          "path": "/frame/data/event/task/description",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/task/project_id",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/task/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/frame/data/event/task/scheduled_at",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/task/due_at",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/task/energy",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/task/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/task/source",
+          "value": "manual"
+        },
+        {
+          "path": "/frame/data/event/task/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "sr-fence-1",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/event/task/profile_id",
+          "value": "m63-a"
+        },
+        {
+          "path": "/frame/data/event/task/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/frame/data/event/task/row_version",
+          "value": 1
+        },
+        {
+          "path": "/frame/data/event/task/status",
+          "value": "open"
+        },
+        {
+          "path": "/frame/data/event/task/occurrence",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/task/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "sr-fence-1",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/event/task/updated_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "sr-fence-1",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/event/task/completed_at",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/task/deleted_at",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/series",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/project",
+          "value": null
+        },
+        {
+          "path": "/frame/data/to_version",
+          "value": 1
+        },
+        {
+          "path": "/frame/data/outcome",
+          "value": "committed"
+        },
+        {
+          "path": "/frame/data/reason",
+          "value": null
+        },
+        {
+          "path": "/lastEventId",
+          "value": "8"
+        },
+        {
+          "path": "/frame/data/event/task/tags",
+          "arrayLength": 0
+        },
+        {
+          "path": "/frame/data/event/tags",
+          "arrayLength": 0
+        }
+      ]
+    },
+    {
+      "id": "sr-revoke-reader",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "DELETE",
+        "segments": ["auth", "tokens", "m63-reader"],
+        "bearer": "owner"
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 204
+        },
+        {
+          "path": "/contentType",
+          "value": null
+        },
+        {
+          "path": "/body",
+          "value": null
+        }
+      ]
+    },
+    {
+      "id": "sr-after-reader-1",
+      "surface": "sse",
+      "input": {
+        "kind": "read",
+        "stream": "reader"
+      },
+      "expect": [
+        {
+          "path": "/kind",
+          "value": "frame"
+        },
+        {
+          "path": "/frame/event",
+          "value": "effect/http-api/stream/failure"
+        },
+        {
+          "path": "/frame/data/0/_tag",
+          "value": "Fail"
+        },
+        {
+          "path": "/frame/data/0/error/_tag",
+          "value": "Unauthorized"
+        },
+        {
+          "path": "/frame/data/0/error/message",
+          "value": "revoked"
+        },
+        {
+          "path": "/frame/data/0/error/exit_code",
+          "value": 3
+        },
+        {
+          "path": "/frame/data/0/error/exit_meaning",
+          "value": "not found or auth missing"
+        },
+        {
+          "path": "/lastEventId",
+          "value": "8"
+        },
+        {
+          "path": "/frame/data",
+          "arrayLength": 1
+        }
+      ]
+    },
+    {
+      "id": "sr-after-reader-2",
+      "surface": "sse",
+      "input": {
+        "kind": "read",
+        "stream": "reader"
+      },
+      "expect": [
+        {
+          "path": "/kind",
+          "value": "end"
+        }
+      ]
+    },
+    {
+      "id": "sr-fence-2",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "POST",
+        "segments": ["profiles", "m63-a", "tasks"],
+        "bearer": "owner",
+        "json": {
+          "title": "m65-sr-2"
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/operation_position/generation",
+          "value": "initial"
+        },
+        {
+          "path": "/body/operation_position/seq",
+          "value": 11
+        },
+        {
+          "path": "/body/title",
+          "value": "m65-sr-2"
+        },
+        {
+          "path": "/body/description",
+          "value": null
+        },
+        {
+          "path": "/body/project_id",
+          "value": null
+        },
+        {
+          "path": "/body/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/body/scheduled_at",
+          "value": null
+        },
+        {
+          "path": "/body/due_at",
+          "value": null
+        },
+        {
+          "path": "/body/energy",
+          "value": null
+        },
+        {
+          "path": "/body/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/body/source",
+          "value": "manual"
+        },
+        {
+          "path": "/body/profile_id",
+          "value": "m63-a"
+        },
+        {
+          "path": "/body/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/occurrence",
+          "value": null
+        },
+        {
+          "path": "/body/completed_at",
+          "value": null
+        },
+        {
+          "path": "/body/deleted_at",
+          "value": null
+        },
+        {
+          "path": "/body/tags",
+          "arrayLength": 0
+        }
+      ],
+      "capture": ["/body/id", "/body/created_at"],
+      "equalsCapture": [
+        {
+          "path": "/body/updated_at",
+          "from": "/body/created_at"
+        }
+      ]
+    },
+    {
+      "id": "sr-live-owner-a-2",
+      "surface": "sse",
+      "input": {
+        "kind": "read",
+        "stream": "owner-a"
+      },
+      "expect": [
+        {
+          "path": "/kind",
+          "value": "frame"
+        },
+        {
+          "path": "/frame/event",
+          "value": "operation"
+        },
+        {
+          "path": "/frame/id",
+          "value": "11"
+        },
+        {
+          "path": "/frame/data/seq",
+          "value": 11
+        },
+        {
+          "path": "/frame/data/actor",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "sr-back-reader-1",
+              "path": "/frame/data/actor"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/profile",
+          "value": "m63-a"
+        },
+        {
+          "path": "/frame/data/from_version",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/frame/data/event/occurred_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "sr-fence-2",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/event/kind",
+          "value": "TaskCreated"
+        },
+        {
+          "path": "/frame/data/event/task/title",
+          "value": "m65-sr-2"
+        },
+        {
+          "path": "/frame/data/event/task/description",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/task/project_id",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/task/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/frame/data/event/task/scheduled_at",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/task/due_at",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/task/energy",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/task/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/task/source",
+          "value": "manual"
+        },
+        {
+          "path": "/frame/data/event/task/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "sr-fence-2",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/event/task/profile_id",
+          "value": "m63-a"
+        },
+        {
+          "path": "/frame/data/event/task/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/frame/data/event/task/row_version",
+          "value": 1
+        },
+        {
+          "path": "/frame/data/event/task/status",
+          "value": "open"
+        },
+        {
+          "path": "/frame/data/event/task/occurrence",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/task/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "sr-fence-2",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/event/task/updated_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "sr-fence-2",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/event/task/completed_at",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/task/deleted_at",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/series",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/project",
+          "value": null
+        },
+        {
+          "path": "/frame/data/to_version",
+          "value": 1
+        },
+        {
+          "path": "/frame/data/outcome",
+          "value": "committed"
+        },
+        {
+          "path": "/frame/data/reason",
+          "value": null
+        },
+        {
+          "path": "/lastEventId",
+          "value": "11"
+        },
+        {
+          "path": "/frame/data/event/task/tags",
+          "arrayLength": 0
+        },
+        {
+          "path": "/frame/data/event/tags",
+          "arrayLength": 0
+        }
+      ]
+    },
+    {
+      "id": "sr-open-revoked",
+      "surface": "sse",
+      "input": {
+        "kind": "open",
+        "stream": "refused-revoked",
+        "segments": ["profiles", "m63-a", "events"],
+        "timeoutMs": 12000,
+        "bearer": "reader"
+      },
+      "expect": [
+        {
+          "path": "/kind",
+          "value": "response"
+        },
+        {
+          "path": "/status",
+          "value": 401
+        },
+        {
+          "path": "/headers/content-type",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/_tag",
+          "value": "Unauthorized"
+        },
+        {
+          "path": "/body/message",
+          "value": "revoked"
+        },
+        {
+          "path": "/body/exit_code",
+          "value": 3
+        },
+        {
+          "path": "/body/exit_meaning",
+          "value": "not found or auth missing"
+        }
+      ]
+    },
+    {
+      "id": "sr-open-none",
+      "surface": "sse",
+      "input": {
+        "kind": "open",
+        "stream": "refused-none",
+        "segments": ["profiles", "m63-a", "events"],
+        "timeoutMs": 12000
+      },
+      "expect": [
+        {
+          "path": "/kind",
+          "value": "response"
+        },
+        {
+          "path": "/status",
+          "value": 401
+        },
+        {
+          "path": "/headers/content-type",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/_tag",
+          "value": "Unauthorized"
+        },
+        {
+          "path": "/body/message",
+          "value": "invalid_credential"
+        },
+        {
+          "path": "/body/exit_code",
+          "value": 3
+        },
+        {
+          "path": "/body/exit_meaning",
+          "value": "not found or auth missing"
+        }
+      ]
+    },
+    {
+      "id": "sr-open-other-profile",
+      "surface": "sse",
+      "input": {
+        "kind": "open",
+        "stream": "refused-other",
+        "segments": ["profiles", "m63-b", "events"],
+        "timeoutMs": 12000,
+        "bearer": "writer"
+      },
+      "expect": [
+        {
+          "path": "/kind",
+          "value": "response"
+        },
+        {
+          "path": "/status",
+          "value": 403
+        },
+        {
+          "path": "/headers/content-type",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/_tag",
+          "value": "Forbidden"
+        },
+        {
+          "path": "/body/message",
+          "value": "profile_scope"
+        },
+        {
+          "path": "/body/exit_code",
+          "value": 3
+        },
+        {
+          "path": "/body/exit_meaning",
+          "value": "not found or auth missing"
+        }
+      ]
+    },
+    {
+      "id": "sr-open-absent",
+      "surface": "sse",
+      "input": {
+        "kind": "open",
+        "stream": "absent",
+        "segments": ["profiles", "never-present", "events"],
+        "timeoutMs": 12000,
+        "bearer": "owner"
+      },
+      "expect": [
+        {
+          "path": "/kind",
+          "value": "stream"
+        },
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/headers/content-type",
+          "value": "text/event-stream"
+        },
+        {
+          "path": "/headers/cache-control",
+          "value": "no-store"
+        }
+      ]
+    },
+    {
+      "id": "sr-ready-absent",
+      "surface": "sse",
+      "input": {
+        "kind": "read",
+        "stream": "absent"
+      },
+      "expect": [
+        {
+          "path": "/kind",
+          "value": "frame"
+        },
+        {
+          "path": "/frame/event",
+          "value": "ready"
+        },
+        {
+          "path": "/frame/data",
+          "value": null
+        },
+        {
+          "path": "/lastEventId",
+          "value": ""
+        }
+      ]
+    },
+    {
+      "id": "sr-open-bad-client",
+      "surface": "sse",
+      "input": {
+        "kind": "open",
+        "stream": "refused-client",
+        "segments": ["profiles", "m63-a", "events"],
+        "timeoutMs": 12000,
+        "bearer": "owner",
+        "headers": {
+          "x-todo-client": "bogus"
+        }
+      },
+      "expect": [
+        {
+          "path": "/kind",
+          "value": "response"
+        },
+        {
+          "path": "/status",
+          "value": 400
+        },
+        {
+          "path": "/headers/content-type",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/_tag",
+          "value": "BadRequest"
+        },
+        {
+          "path": "/body/message",
+          "value": "Invalid request headers; check the endpoint schema and retry."
+        },
+        {
+          "path": "/body/exit_code",
+          "value": 2
+        },
+        {
+          "path": "/body/exit_meaning",
+          "value": "validation or usage"
+        }
+      ]
+    },
+    {
+      "id": "sr-open-wrong-case",
+      "surface": "sse",
+      "input": {
+        "kind": "open",
+        "stream": "refused-case",
+        "segments": ["profiles", "m63-a", "events"],
+        "timeoutMs": 12000,
+        "bearer": "owner",
+        "headers": {
+          "x-todo-client": "Electron"
+        }
+      },
+      "expect": [
+        {
+          "path": "/kind",
+          "value": "response"
+        },
+        {
+          "path": "/status",
+          "value": 400
+        },
+        {
+          "path": "/headers/content-type",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/_tag",
+          "value": "BadRequest"
+        },
+        {
+          "path": "/body/message",
+          "value": "Invalid request headers; check the endpoint schema and retry."
+        },
+        {
+          "path": "/body/exit_code",
+          "value": 2
+        },
+        {
+          "path": "/body/exit_meaning",
+          "value": "validation or usage"
+        }
+      ]
+    },
+    {
+      "id": "sr-open-client-electron",
+      "surface": "sse",
+      "input": {
+        "kind": "open",
+        "stream": "client-electron",
+        "segments": ["profiles", "m63-a", "events"],
+        "timeoutMs": 12000,
+        "bearer": "owner",
+        "headers": {
+          "x-todo-client": "electron"
+        }
+      },
+      "expect": [
+        {
+          "path": "/kind",
+          "value": "stream"
+        },
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/headers/content-type",
+          "value": "text/event-stream"
+        },
+        {
+          "path": "/headers/cache-control",
+          "value": "no-store"
+        }
+      ]
+    },
+    {
+      "id": "sr-ready-client-electron",
+      "surface": "sse",
+      "input": {
+        "kind": "read",
+        "stream": "client-electron"
+      },
+      "expect": [
+        {
+          "path": "/kind",
+          "value": "frame"
+        },
+        {
+          "path": "/frame/event",
+          "value": "ready"
+        },
+        {
+          "path": "/frame/data",
+          "value": null
+        },
+        {
+          "path": "/lastEventId",
+          "value": ""
+        }
+      ]
+    },
+    {
+      "id": "sr-open-client-swiftui",
+      "surface": "sse",
+      "input": {
+        "kind": "open",
+        "stream": "client-swiftui",
+        "segments": ["profiles", "m63-a", "events"],
+        "timeoutMs": 12000,
+        "bearer": "owner",
+        "headers": {
+          "x-todo-client": "swiftui"
+        }
+      },
+      "expect": [
+        {
+          "path": "/kind",
+          "value": "stream"
+        },
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/headers/content-type",
+          "value": "text/event-stream"
+        },
+        {
+          "path": "/headers/cache-control",
+          "value": "no-store"
+        }
+      ]
+    },
+    {
+      "id": "sr-ready-client-swiftui",
+      "surface": "sse",
+      "input": {
+        "kind": "read",
+        "stream": "client-swiftui"
+      },
+      "expect": [
+        {
+          "path": "/kind",
+          "value": "frame"
+        },
+        {
+          "path": "/frame/event",
+          "value": "ready"
+        },
+        {
+          "path": "/frame/data",
+          "value": null
+        },
+        {
+          "path": "/lastEventId",
+          "value": ""
+        }
+      ]
+    },
+    {
+      "id": "sr-open-client-cli",
+      "surface": "sse",
+      "input": {
+        "kind": "open",
+        "stream": "client-cli",
+        "segments": ["profiles", "m63-a", "events"],
+        "timeoutMs": 12000,
+        "bearer": "owner",
+        "headers": {
+          "x-todo-client": "cli"
+        }
+      },
+      "expect": [
+        {
+          "path": "/kind",
+          "value": "stream"
+        },
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/headers/content-type",
+          "value": "text/event-stream"
+        },
+        {
+          "path": "/headers/cache-control",
+          "value": "no-store"
+        }
+      ]
+    },
+    {
+      "id": "sr-ready-client-cli",
+      "surface": "sse",
+      "input": {
+        "kind": "read",
+        "stream": "client-cli"
+      },
+      "expect": [
+        {
+          "path": "/kind",
+          "value": "frame"
+        },
+        {
+          "path": "/frame/event",
+          "value": "ready"
+        },
+        {
+          "path": "/frame/data",
+          "value": null
+        },
+        {
+          "path": "/lastEventId",
+          "value": ""
+        }
+      ]
+    },
+    {
+      "id": "sr-rows",
+      "surface": "http",
+      "input": {
+        "kind": "auth-rejections",
+        "profile": "m63-a"
+      },
+      "expect": [
+        {
+          "path": "/rows/0/seq",
+          "value": 10
+        },
+        {
+          "path": "/rows/0/action",
+          "value": "authenticate"
+        },
+        {
+          "path": "/rows/0/detail",
+          "value": "revoked"
+        },
+        {
+          "path": "/rows/0/outcome",
+          "value": "rejected"
+        },
+        {
+          "path": "/rows/0/reason",
+          "value": "auth"
+        },
+        {
+          "path": "/rows/0/actor",
+          "value": "credential-1"
+        },
+        {
+          "path": "/rows/1/seq",
+          "value": 12
+        },
+        {
+          "path": "/rows/1/action",
+          "value": "authenticate"
+        },
+        {
+          "path": "/rows/1/detail",
+          "value": "invalid_credential"
+        },
+        {
+          "path": "/rows/1/outcome",
+          "value": "rejected"
+        },
+        {
+          "path": "/rows/1/reason",
+          "value": "auth"
+        },
+        {
+          "path": "/rows/1/actor",
+          "value": "anonymous"
+        },
+        {
+          "path": "/rows",
+          "arrayLength": 2
+        }
+      ]
+    }
+  ],
+  "normalize": [],
+  "differences": [
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "sr-create-a0",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-create.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "sr-create-a0",
+      "path": "/body/entity_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-create.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "sr-create-a0",
+      "path": "/body/row_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-create.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "sr-create-a0",
+      "path": "/body/version",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 1
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "sr-open-reader",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "sr-open-owner-a",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "sr-fence-1",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-create.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "sr-fence-1",
+      "path": "/body/entity_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-create.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "sr-fence-1",
+      "path": "/body/row_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-create.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "sr-fence-1",
+      "path": "/body/version",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 1
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "sr-revoke-reader",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "sr-fence-2",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-create.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "sr-fence-2",
+      "path": "/body/entity_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-create.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "sr-fence-2",
+      "path": "/body/row_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-create.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "sr-fence-2",
+      "path": "/body/version",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 1
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "sr-open-revoked",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "sr-open-none",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "sr-open-other-profile",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "sr-open-absent",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "sr-open-bad-client",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "sr-open-wrong-case",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "sr-open-client-electron",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "sr-open-client-swiftui",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "sr-open-client-cli",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    }
+  ]
+}
