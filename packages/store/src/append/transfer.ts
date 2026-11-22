@@ -7,6 +7,7 @@ import {
   TaskId,
   Version,
 } from "@todo/domain";
+import type { ManagedAttachments } from "../attachments/managed-files.ts";
 import type { AuthorityOptions } from "../authority/model.ts";
 import { instant } from "../authority/model.ts";
 import { classifyProfile } from "../authority/profiles.ts";
@@ -21,8 +22,13 @@ import {
   taskIdInUse,
 } from "../projection/tasks.ts";
 import { generationOf, readPublicPosition } from "../sqlite/generation.ts";
-import { attachmentFilesOf, type Store, withWriter } from "../sqlite/store.ts";
-import { copyAttachments } from "./copy-attachments.ts";
+import {
+  attachmentFilesOf,
+  type Store,
+  withStorePreview,
+  withWriter,
+} from "../sqlite/store.ts";
+import { copyAttachments, previewCopyAttachments } from "./copy-attachments.ts";
 import { taskCreated } from "./facts.ts";
 import { record } from "./log.ts";
 import { commitMove, moveDeparture } from "./move.ts";
@@ -31,6 +37,7 @@ import { publishTaskCommit } from "./publication.ts";
 import { boundedReceived } from "./rejection.ts";
 import { resolveMetadata, taskDefinitions } from "./resolve-metadata.ts";
 import { advanceTask } from "./task-version.ts";
+import { admitTransferPreview } from "./transfer-preview.ts";
 import { recordMutationRefusal } from "./transfer-refusal.ts";
 
 export type TransferTarget = {
@@ -40,14 +47,21 @@ export type TransferTarget = {
   readonly task: TaskId;
 };
 
-export async function appendTransfer(
+/**
+ * The decision and the commit of one Move or Copy, on the Store it is given.
+ * The real call gives the live Store; a preview gives a fork of it, where the
+ * same rules run and the commit is thrown away with the fork. A preview only
+ * reads the managed images and never writes a file.
+ */
+function transferIn(
   store: Store,
+  files: ManagedAttachments,
+  preview: boolean,
   target: TransferTarget,
   operation: "move" | "copy",
   input: typeof MoveTask.Type,
   options: AuthorityOptions,
   observe?: AppendObserver,
-  wake?: () => void,
 ) {
   const now = options.now ?? Date.now;
   const time = instant(now());
@@ -55,7 +69,7 @@ export async function appendTransfer(
   const authSpans = authorizationSpans(options.observe);
   const spans = appendObservations(observe);
   const created: (() => void)[] = [];
-  const result = (() => {
+  return (() => {
     try {
       return withWriter(store, (writer) => {
         const authorize = (profile: ProfileId) =>
@@ -223,14 +237,13 @@ export async function appendTransfer(
             addedDefinitions: added,
             spans,
           });
-        const attachments = copyAttachments(
-          attachmentFilesOf(store),
-          before,
-          task,
-          created,
-        );
+        const copied = preview
+          ? previewCopyAttachments(files, before)
+          : { attachments: copyAttachments(files, before, task, created) };
         const copy =
-          attachments === undefined ? task : { ...task, attachments };
+          copied.attachments === undefined
+            ? task
+            : { ...task, attachments: copied.attachments };
         return spans.phase(
           "projection",
           () => {
@@ -259,6 +272,12 @@ export async function appendTransfer(
               kind: "committed",
               task: copy,
               position: readPublicPosition(writer, seq),
+              ...("managed_image_count" in copied
+                ? {
+                    managed_image_count: copied.managed_image_count,
+                    managed_image_bytes: copied.managed_image_bytes,
+                  }
+                : {}),
             } as const;
           },
           () => "completed",
@@ -284,14 +303,69 @@ export async function appendTransfer(
       authSpans.deliver();
     }
   })();
+}
+
+export async function appendTransfer(
+  store: Store,
+  target: TransferTarget,
+  operation: "move" | "copy",
+  input: typeof MoveTask.Type,
+  options: AuthorityOptions,
+  observe?: AppendObserver,
+  wake?: () => void,
+) {
+  const files = attachmentFilesOf(store);
+  if (input.dry_run === true) {
+    const admitted = admitTransferPreview(
+      store,
+      target,
+      input.destination_profile,
+      options,
+    );
+    if (admitted.kind !== "admitted") return admitted;
+    const result = await withStorePreview(admitted.image, async (fork) =>
+      transferIn(fork, files, true, target, operation, input, options, observe),
+    );
+    if (result.kind !== "committed") return result;
+    return {
+      kind: "preview",
+      task: result.task,
+      ...("removed_dependencies" in result
+        ? {
+            removed_dependencies: result.removed_dependencies,
+            affected_versions: result.affected_versions,
+          }
+        : {}),
+      ...("managed_image_count" in result
+        ? {
+            managed_image_count: result.managed_image_count,
+            managed_image_bytes: result.managed_image_bytes,
+          }
+        : {}),
+    } as const;
+  }
+  const result = transferIn(
+    store,
+    files,
+    false,
+    target,
+    operation,
+    input,
+    options,
+    observe,
+  );
   if (result.kind !== "committed" || !wake) return result;
   const published = await publishTaskCommit(
     store,
     target.profile,
     target.generation,
-    { credential: target.credential, now, observe: options.observe },
+    {
+      credential: target.credential,
+      now: options.now ?? Date.now,
+      observe: options.observe,
+    },
     wake,
-    destination,
+    input.destination_profile,
   );
   return published.kind === "publish" ? result : published;
 }

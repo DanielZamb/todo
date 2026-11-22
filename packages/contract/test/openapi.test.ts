@@ -197,19 +197,47 @@ const operations = Object.entries(document.paths).flatMap(([path, methods]) =>
 
 it("pins the published OpenAPI bytes and contract ID", () => {
   const generated = `${JSON.stringify(OpenApi.fromApi(TodoApi), null, 2)}\n`;
-  expect(Buffer.byteLength(generated)).toBe(1_946_033);
+  expect(Buffer.byteLength(generated)).toBe(1_946_717);
   expect(createHash("sha256").update(generated).digest("hex")).toBe(
-    "f9b36d1169869793f888e9457c56cd5779ae3b7feb96a9bb89e943d155164e94",
+    "84081bf49b4323e051181527fd8a956a654f509fb66a2edfc0f01bfe49dcbd42",
   );
   expect(CONTRACT_ID).toBe(
-    "c1905f207caa47438ba5f69a6263bc7ab68df5aefd342fed10171c16edaa851e",
+    "edfd144720c5fbc266d146390ec24e99d611395d5ce46b8bc5694a7ba96c0a84",
+  );
+});
+
+// The Move and Copy preview added the optional dry_run to both payloads and the
+// two optional managed-image leaves to TaskWrite, and moved nothing else.
+function beforeTransferPreview() {
+  const previous = structuredClone(document);
+  for (const { post } of [
+    previous.paths["/profiles/{profile}/tasks/{task}/move"],
+    previous.paths["/profiles/{profile}/tasks/{task}/copy"],
+  ])
+    Reflect.deleteProperty(
+      post.requestBody.content["application/json"].schema.properties,
+      "dry_run",
+    );
+  for (const leaf of ["managed_image_count", "managed_image_bytes"])
+    Reflect.deleteProperty(
+      previous.components.schemas.TaskWrite.properties,
+      leaf,
+    );
+  return previous;
+}
+
+it("preserves every previous OpenAPI byte after removing dry_run from Move and Copy", () => {
+  const previous = `${JSON.stringify(beforeTransferPreview(), null, 2)}\n`;
+  expect(Buffer.byteLength(previous)).toBe(1_946_033);
+  expect(createHash("sha256").update(previous).digest("hex")).toBe(
+    "f9b36d1169869793f888e9457c56cd5779ae3b7feb96a9bb89e943d155164e94",
   );
 });
 
 // Profile lifecycle added GET /tasks/lookup, DELETE /profiles/{profile} and the
 // ProfileDeleteError schema, and moved nothing else.
 function beforeProfileLifecycle() {
-  const previous = structuredClone(document);
+  const previous = beforeTransferPreview();
   for (const path of ["/tasks/lookup", "/profiles/{profile}"])
     Reflect.deleteProperty(previous.paths, path);
   Reflect.deleteProperty(previous.components.schemas, "ProfileDeleteError");
