@@ -116,7 +116,7 @@ export async function probeTaskStock({
     win.waitFor(
       async () =>
         (await win.evaluate(
-          `document.querySelector('input[name=title]')?.value === ${JSON.stringify(text)}`,
+          `document.querySelector('[name=title]')?.value === ${JSON.stringify(text)}`,
         )) === true,
       `Expected Title ${text}`,
     );
