@@ -30,6 +30,7 @@ import {
   readPointer,
 } from "./scenario-pointer.ts";
 import { type BuildRole, taskBindings } from "./scenario-task-bindings.ts";
+import { withinTieTolerance } from "./scenario-tie.ts";
 import { ScratchCleanupRefused } from "./scratch.ts";
 
 type Json = Schema.Json;
@@ -211,6 +212,39 @@ function resolveExpectation(
   return bytes.kind === "resolved"
     ? bytes
     : { kind: "binding", step, fromStep: bytes.fromStep, path: bytes.path };
+}
+
+/**
+ * What a step's `equalsCapture` ties find in what it observed: each tied path must equal its source,
+ * except that a tie named in `scenario-tie.ts` takes the bound that build's clock leaves it.
+ */
+export function tieDifferences(
+  scenarioId: string,
+  step: ScenarioStep,
+  observed: Json,
+  role: BuildRole | undefined,
+): Difference[] | ExecutionFailure {
+  const failed: Difference[] = [];
+  for (const { path, from } of step.equalsCapture ?? []) {
+    const expected = readPointer(observed, from);
+    if (expected === undefined || !isJsonScalar(expected))
+      return { kind: "binding", step: step.id, fromStep: step.id, path: from };
+    const actual = readPointer(observed, path);
+    if (
+      withinTieTolerance(
+        scenarioId,
+        step.id,
+        path,
+        from,
+        role,
+        actual,
+        expected,
+      )
+    )
+      continue;
+    failed.push(...differences([{ path, value: expected }], observed));
+  }
+  return failed;
 }
 
 function differences(
@@ -406,17 +440,9 @@ export async function runScenario<Session>(
       }
       steps.push({ id: step.id, surface: step.surface, observed });
       const failed = differences(expectations, observed);
-      for (const { path, from } of step.equalsCapture ?? []) {
-        const expected = readPointer(observed, from);
-        if (expected === undefined || !isJsonScalar(expected))
-          return {
-            kind: "binding",
-            step: step.id,
-            fromStep: step.id,
-            path: from,
-          };
-        failed.push(...differences([{ path, value: expected }], observed));
-      }
+      const ties = tieDifferences(scenario.id, step, observed, buildRole);
+      if (!Array.isArray(ties)) return ties;
+      failed.push(...ties);
       if (failed.length > 0)
         return { kind: "assertion", step: step.id, differences: failed };
       for (const { step: stepId, path } of scenario.normalize) {
