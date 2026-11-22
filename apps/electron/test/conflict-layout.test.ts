@@ -213,3 +213,15 @@ it("keeps the returning note clear of the panel's top edge when it scrolls itsel
     "scroll-padding-block: var(--near)",
   );
 });
+
+it("draws Save changes as the dimmed primary at 0.6 while a conflict stands, over the resting rules", () => {
+  const held = normal(
+    body(editor, '.task-editor-foot [data-slot="button"][data-held]') ?? "",
+  );
+  expect(held).toContain("opacity: 0.6");
+  expect(held).toContain("cursor: default");
+  // It comes after the unavailable rule, so it is the one that applies when both are set.
+  expect(editor.indexOf('[data-slot="button"][data-held]')).toBeGreaterThan(
+    editor.indexOf('[data-slot="button"]:is(:disabled, [data-disabled])'),
+  );
+});

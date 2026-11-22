@@ -53,3 +53,41 @@ it("draws Save at rest like candidate 16's secondary button and dims it only whe
   expect(draw(false)).not.toContain("data-disabled");
   expect(draw(true)).toContain('data-disabled=""');
 });
+
+const dirty = { kind: "dirty", text: "Unsaved changes · ⌘S" } as const;
+const draw = (held: boolean, reasonId?: string) =>
+  renderToStaticMarkup(
+    <EditorFooter
+      state={dirty}
+      form="f"
+      canSave
+      unavailable={false}
+      held={held}
+      reasonId={reasonId}
+      label="Save changes"
+      onSave={() => {}}
+    />,
+  );
+
+it("holds Save changes while a conflict stands: dimmed (data-held), aria-disabled, the note named as its reason, still the primary", () => {
+  const save =
+    draw(true, "task-conflict-reason").match(/<button[^>]*>/)?.[0] ?? "";
+  expect(save).toContain('aria-disabled="true"');
+  expect(save).toContain('data-held=""');
+  expect(save).toContain('aria-describedby="task-conflict-reason"');
+  expect(save).toContain('data-variant="solid"');
+  expect(save).not.toMatch(/\sdisabled=/);
+  // Without a conflict it is the live primary: nothing held, nothing refused.
+  const live =
+    draw(false, "task-conflict-reason").match(/<button[^>]*>/)?.[0] ?? "";
+  expect(live).not.toContain("aria-disabled");
+  expect(live).not.toContain("data-held");
+  expect(live).not.toContain("aria-describedby");
+  // With no note to point at (the Series dialog says the conflict), it is held and names nothing.
+  expect(draw(true)).not.toContain("aria-describedby");
+  expect(draw(true)).toContain('data-held=""');
+});
+
+it("still opens the review on a press while it is held: the press is not refused", () => {
+  expect(press(true)).toEqual(["prevent", "save"]);
+});

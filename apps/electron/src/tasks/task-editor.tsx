@@ -671,6 +671,12 @@ export function TaskEditor({
           form={formId}
           canSave={gate.canSave}
           unavailable={!canWrite || busy || unknown}
+          held={Boolean(conflict)}
+          reasonId={
+            conflictPanelShown(conflict, seriesOpen)
+              ? "task-conflict-reason"
+              : undefined
+          }
           label="Save changes"
           onSave={(event) => {
             if (form.current?.reportValidity()) save(event);

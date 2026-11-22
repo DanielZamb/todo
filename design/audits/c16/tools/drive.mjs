@@ -176,6 +176,22 @@ async function fill(role, name, value) {
 // The Series conflict (rewrite only; candidate 15's conflicts() has no Series rule and candidate 16 has no such view): the dialog
 // adds Tuesday to the weekly rule, another client takes Friday out through the public API, Save Series is refused and the view
 // opens in the dialog with the rule as a choice. Frames: draft, note, open, scrolled (Wide: one frame mid-dialog), choice, resolved.
+// S6: while the editor's note stands Save changes is the dimmed primary: aria-disabled, 0.6, the note named as its reason.
+async function saveHeld() {
+  await pause(300);
+  return evaluate(`(() => {
+    const save = [...document.querySelectorAll(".task-editor-foot button")].find((button) => button.textContent.trim() === "Save changes");
+    if (!save) return null;
+    return {
+      ariaDisabled: save.getAttribute("aria-disabled"),
+      held: save.hasAttribute("data-held"),
+      opacity: getComputedStyle(save).opacity,
+      reason: save.getAttribute("aria-describedby"),
+      reasonText: document.getElementById(save.getAttribute("aria-describedby") ?? "")?.textContent ?? null,
+    };
+  })()`);
+}
+
 async function captureSeriesConflict() {
   const title = "Review the release metrics";
   await open(title);
@@ -299,6 +315,10 @@ async function captureSeriesConflict() {
   const closed = { dialogs: await said(".series-dialog"), editorNotes: await said(".task-conflict"), dialogNotes: await said(".series-conflict-block") };
   assert.deepEqual(closed, { dialogs: 0, editorNotes: 1, dialogNotes: 0 }, "The editor's note returns, once, when the dialog closes");
   report({ kind: "series-conflict-returned", ...closed });
+  const closedHeld = await saveHeld();
+  assert.ok(closedHeld && closedHeld.ariaDisabled === "true" && closedHeld.held && closedHeld.opacity === "0.6" && closedHeld.reason === "task-conflict-reason",
+    "Save changes is held again once the dialog closes on the conflict");
+  report({ kind: "series-conflict-save-held-ui", ...closedHeld });
   await shot("series-conflict", "closed");
   // S1: parked, not discarded: the Task is unsaved, never "Saved", while the draft waits.
   const parked = await evaluate('(() => { const state = document.querySelector(".task-editor-state"); return state ? { text: state.textContent, state: state.getAttribute("data-state") } : null; })()');
@@ -488,6 +508,10 @@ await withCleanup(async () => {
     if (!candidate) {
       // The rewrite says it in the Task details first; Review conflict opens the view that candidate 16 opens at once.
       await find("button", "Review conflict");
+      const held = await saveHeld();
+      assert.ok(held && held.ariaDisabled === "true" && held.held && held.opacity === "0.6" && held.reason === "task-conflict-reason" && /^Version \d+ was accepted since you opened this Task/u.test(held.reasonText ?? ""),
+        "Save changes is the dimmed primary while the note stands, and names the note as its reason");
+      report({ kind: "conflict-save-held-ui", ...held });
       await shot("conflict", "note");
       await click("button", "Review conflict");
     }

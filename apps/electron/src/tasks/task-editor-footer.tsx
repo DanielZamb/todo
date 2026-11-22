@@ -15,11 +15,15 @@ export function activateSave(
   if (canSave) onSave(event.nativeEvent);
 }
 
+// While a conflict stands Save sends nothing: it looks unavailable (dimmed, aria-disabled), gives the note as its reason, and a
+// press still opens the review (the same rule as Save Series and Skip Occurrence in the Series dialog).
 export function EditorFooter({
   state,
   form,
   canSave,
   unavailable,
+  held = false,
+  reasonId,
   label,
   onSave,
 }: {
@@ -27,6 +31,9 @@ export function EditorFooter({
   form: string;
   canSave: boolean;
   unavailable: boolean;
+  // A conflict stands, and the id of the note that says why.
+  held?: boolean;
+  reasonId?: string | undefined;
   label: string;
   onSave: (event: Event) => void;
 }) {
@@ -39,8 +46,10 @@ export function EditorFooter({
         type="submit"
         form={form}
         data-variant={state.kind === "dirty" ? "solid" : undefined}
-        aria-disabled={canSave ? undefined : true}
+        aria-disabled={canSave && !held ? undefined : true}
+        aria-describedby={held ? reasonId : undefined}
         data-disabled={unavailable ? "" : undefined}
+        data-held={held ? "" : undefined}
         onClick={(event) => activateSave(canSave, event, onSave)}
       >
         <Icon name="check" />

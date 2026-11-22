@@ -260,6 +260,12 @@
   cursor: default;
 }
 
+/* While a conflict stands Save changes is the dimmed primary (G1): it sends nothing, and a press opens the review. */
+.task-editor-foot [data-slot="button"][data-held] {
+  opacity: 0.6;
+  cursor: default;
+}
+
 /* The note that a refusal named a newer accepted Version: amber while the conflict stands, and it is
    there only then. */
 .task-conflict {
