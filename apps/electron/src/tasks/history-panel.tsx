@@ -1,4 +1,5 @@
 import type { Ref } from "react";
+import type { HistoryContext } from "./history-record.tsx";
 import { HistoryEntries } from "./history-view.tsx";
 import type { History } from "./use-task-history.ts";
 
@@ -7,10 +8,12 @@ import type { History } from "./use-task-history.ts";
 export function HistoryPanel({
   history,
   allowed,
+  context,
   result,
 }: {
   history: History | undefined;
   allowed: boolean;
+  context: HistoryContext;
   result: Ref<HTMLDivElement>;
 }) {
   return (
@@ -31,7 +34,7 @@ export function HistoryPanel({
           No History entries.
         </p>
       ) : (
-        <HistoryEntries entries={history.entries} />
+        <HistoryEntries entries={history.entries} context={context} />
       )}
     </div>
   );

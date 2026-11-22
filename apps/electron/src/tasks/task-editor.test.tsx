@@ -40,6 +40,7 @@ function render({
       history={{
         allowed: true,
         entries: undefined,
+        context: { task: "task-1", title: (id) => id },
         result: { current: null },
         open: () => {},
         watch: () => {},

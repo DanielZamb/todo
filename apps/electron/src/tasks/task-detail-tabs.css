@@ -62,7 +62,11 @@
   background: transparent;
 }
 
-.task-detail-tab-open[aria-disabled="true"] {
+/* Disabled, the arrow is as bare and muted as History's: the editor's disabled-control fill is for a hover or a focus only. */
+.task-editor
+  .task-detail-tabs
+  .task-detail-tab-open[aria-disabled="true"]:not(:hover, :focus-visible) {
+  background: transparent;
   opacity: 0.55;
 }
 

@@ -38,8 +38,12 @@ export type DependencyLists = {
   readonly blocks: readonly RelationRow[];
 };
 
-const byTitle = (a: RelationRow, b: RelationRow) =>
-  a.title.localeCompare(b.title, "en") || a.id.localeCompare(b.id, "en");
+// The order of the lists: the server's own for a Task's incident edges (`readIncidentDependencies`, ORDER BY dependent_id,
+// blocker_id), which for one list is the neighbour's id ascending, byte by byte as SQLite compares. Candidate 16 shows the
+// graph report's edges as they come; the synced view's edges are not in a stable order (a fresh bootstrap reads them
+// without ORDER BY, and a patch appends), so the order is applied here, once, for Wide and Compact alike.
+const byId = (a: RelationRow, b: RelationRow) =>
+  a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
 
 export function dependencyLists(
   snapshot: Snapshot,
@@ -81,8 +85,8 @@ export function dependencyLists(
   const graph = snapshot.graph.get(id);
   return {
     state: graph?.blocked ? "blocked" : graph?.ready ? "ready" : "free",
-    dependsOn: dependsOn.toSorted(byTitle),
-    blocks: blocks.toSorted(byTitle),
+    dependsOn: dependsOn.toSorted(byId),
+    blocks: blocks.toSorted(byId),
   };
 }
 

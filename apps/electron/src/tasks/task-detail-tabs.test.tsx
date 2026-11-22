@@ -57,6 +57,7 @@ function render(
       history={{
         allowed,
         entries,
+        context: { task: "task-1", title: (id) => id },
         result: { current: null },
         open: () => {},
       }}
@@ -157,10 +158,13 @@ const loaded = (count: number): History =>
     kind: "loaded",
     entries: Array.from({ length: count }, (_, index) => ({
       seq: index + 1,
-      outcome: "accepted",
+      actor: "owner",
+      outcome: "committed",
+      reason: null,
       event: {
         kind: "TaskCreated",
         occurred_at: "2026-11-21T00:00:00Z",
+        task: { id: task.id, title: task.title, priority: task.priority },
       },
     })),
   }) as never;
@@ -170,6 +174,7 @@ const panel = (history: History | undefined, allowed = true) =>
     <HistoryPanel
       history={history}
       allowed={allowed}
+      context={{ task: "task-1", title: (id) => id }}
       result={{ current: null }}
     />,
   );

@@ -5,7 +5,8 @@ import { Icon } from "../shell/icons.tsx";
 import type { ShellProfiler } from "../shell/interaction.ts";
 import { TaskIdentity } from "../shell/task-id.tsx";
 import type { Task } from "./commands.ts";
-import { HistoryRecord } from "./history-record.tsx";
+import { revertedSequences } from "./history-content.ts";
+import { type HistoryContext, HistoryRecord } from "./history-record.tsx";
 import type { History } from "./use-task-history.ts";
 import "./history-view.css";
 
@@ -34,18 +35,27 @@ export function HistoryEntry({
 // the same list; it keeps its own minute clock for the relative times.
 export function HistoryEntries({
   entries,
+  context,
 }: {
   entries: Extract<History, { kind: "loaded" }>["entries"];
+  context: HistoryContext;
 }) {
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 60_000);
     return () => clearInterval(timer);
   }, []);
+  const reverted = revertedSequences(entries);
   return (
     <ol className="history-records" aria-label="History entries">
       {entries.toReversed().map((entry) => (
-        <HistoryRecord key={entry.seq} entry={entry} now={now} />
+        <HistoryRecord
+          key={entry.seq}
+          entry={entry}
+          now={now}
+          context={context}
+          reverted={reverted}
+        />
       ))}
     </ol>
   );
@@ -54,6 +64,7 @@ export function HistoryEntries({
 export function HistoryView({
   history,
   task,
+  context,
   compact,
   intoEditor,
   back,
@@ -64,6 +75,7 @@ export function HistoryView({
 }: {
   history: History;
   task?: Task;
+  context: HistoryContext;
   compact: boolean;
   intoEditor: boolean;
   back: (event: Event) => void;
@@ -119,13 +131,25 @@ export function HistoryView({
                 <dd>{task.version}</dd>
               </div>
             )}
+            {task && (
+              <div>
+                <dt>Created</dt>
+                <dd className="history-stat-date">
+                  {new Intl.DateTimeFormat(undefined, {
+                    dateStyle: "medium",
+                  }).format(new Date(task.created_at))}
+                </dd>
+              </div>
+            )}
           </dl>
         )}
       </header>
       {history.kind === "loading" && <p role="status">Loading History…</p>}
       {history.kind === "failed" && <p role="alert">Could not load History.</p>}
       {entries?.length === 0 && <p role="status">No History entries.</p>}
-      {entries && entries.length > 0 && <HistoryEntries entries={entries} />}
+      {entries && entries.length > 0 && (
+        <HistoryEntries entries={entries} context={context} />
+      )}
     </main>
   );
 }

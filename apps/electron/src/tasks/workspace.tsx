@@ -131,6 +131,14 @@ export function TaskWorkspace({
   });
   const compact = useSyncExternalStore(subscribeToLayout, compactNow);
   // The selected Task's Dependencies come from the same snapshot as the list's rows, so a patch redraws both.
+  // What History lines say about other Tasks: today's title from the same snapshot, the id when it holds none.
+  const historyContext = useMemo(
+    () => ({
+      task: selected ?? "",
+      title: (id: string) => snapshot.tasks.get(id as Task["id"])?.title ?? id,
+    }),
+    [snapshot, selected],
+  );
   const relations = useMemo(
     () => (task ? dependencyLists(snapshot, task.id) : undefined),
     [snapshot, task],
@@ -351,6 +359,7 @@ export function TaskWorkspace({
       history={{
         allowed: history.allowed,
         entries: history.tab,
+        context: historyContext,
         result: history.tabResult,
         open: history.open,
         watch: history.watch,
@@ -481,6 +490,7 @@ export function TaskWorkspace({
         <HistoryView
           history={history.history}
           task={task || snapshot.tasks.get(history.history.task)}
+          context={{ ...historyContext, task: history.history.task }}
           compact={compact}
           intoEditor={Boolean(task)}
           result={history.result}

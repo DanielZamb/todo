@@ -96,8 +96,8 @@ it("says ready, with what it blocks, for a Task nothing open blocks", () => {
     state: "ready",
     dependsOn: [],
     blocks: [
-      ["post", "Publish the launch post", "blocked", "Launch"],
       ["checklist", "Write the release checklist", "blocked", "Launch"],
+      ["post", "Publish the launch post", "blocked", "Launch"],
     ],
   });
 });
@@ -111,8 +111,8 @@ it("says blocked, with both lists, for a Task that waits and is waited on", () =
   expect(view(dependencyLists(snapshot(edges), id("post")))).toEqual({
     state: "blocked",
     dependsOn: [
-      ["notes", "Prepare launch notes", "open", undefined],
       ["checklist", "Write the release checklist", "blocked", "Launch"],
+      ["notes", "Prepare launch notes", "open", undefined],
     ],
     blocks: [],
   });
@@ -126,30 +126,37 @@ it("says free for a Task that is neither ready nor blocked, and draws a done nei
   });
   const done = snapshot([...edges, edge("post", "hotfix")]);
   expect(view(dependencyLists(done, id("post"))).dependsOn).toEqual([
-    ["notes", "Prepare launch notes", "open", undefined],
-    ["hotfix", "Ship the 2.3 hotfix", "done", undefined],
     ["checklist", "Write the release checklist", "blocked", "Launch"],
+    ["hotfix", "Ship the 2.3 hotfix", "done", undefined],
+    ["notes", "Prepare launch notes", "open", undefined],
   ]);
 });
 
-it("sorts each list by title, then by id", () => {
-  const twin = fixtureTask({
-    id: id("a-twin"),
-    title: "Publish the launch post",
-  });
-  const lists = dependencyLists(
-    snapshot(
-      [...edges, edge("a-twin", "notes")],
-      [notes, checklist, post, hotfix, twin],
-      [graphRow("notes", false, true), graphRow("a-twin", true, false)],
-    ),
-    id("notes"),
-  );
-  expect(lists.blocks.map(({ id: other }) => other)).toEqual([
-    "a-twin",
-    "post",
-    "checklist",
-  ]);
+it("orders each list by the neighbour's id, as the server orders a Task's incident edges, whatever order the edges arrive in", () => {
+  const twin = fixtureTask({ id: id("a-twin"), title: "Zebra Task" });
+  const tasks = [notes, checklist, post, hotfix, twin];
+  const rows = [
+    graphRow("notes", false, true),
+    graphRow("a-twin", true, false),
+  ];
+  const arrivals = [
+    [
+      edge("post", "notes"),
+      edge("a-twin", "notes"),
+      edge("checklist", "notes"),
+    ],
+    [
+      edge("checklist", "notes"),
+      edge("post", "notes"),
+      edge("a-twin", "notes"),
+    ],
+  ];
+  for (const edges of arrivals)
+    expect(
+      dependencyLists(snapshot(edges, tasks, rows), id("notes")).blocks.map(
+        ({ id: other }) => other,
+      ),
+    ).toEqual(["a-twin", "checklist", "post"]);
 });
 
 it("keeps an edge to a Task the snapshot does not hold, drawn by its id and not openable", () => {

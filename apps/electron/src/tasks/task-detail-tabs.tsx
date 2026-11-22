@@ -13,6 +13,7 @@ import {
 } from "./dependency-lists.ts";
 import { DependencySummary } from "./dependency-summary.tsx";
 import { HistoryPanel } from "./history-panel.tsx";
+import type { HistoryContext } from "./history-record.tsx";
 import { TaskDetailsValue } from "./task-details-values.tsx";
 import type { History } from "./use-task-history.ts";
 import "./task-detail-tabs.css";
@@ -42,6 +43,7 @@ const attachmentsField = taskDisplayFields.find(
 export type HistoryTab = {
   allowed: boolean;
   entries: History | undefined;
+  context: HistoryContext;
   result: Ref<HTMLDivElement>;
   open: (event: Event, trigger: HTMLElement) => void;
 };
@@ -143,6 +145,7 @@ export function TaskDetailTabs({
         <HistoryPanel
           history={history.entries}
           allowed={history.allowed}
+          context={history.context}
           result={history.result}
         />
       </TabsPanel>

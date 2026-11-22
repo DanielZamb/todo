@@ -38,3 +38,38 @@ it("draws a blocked neighbour with a dashed outline and a closed one struck thro
     /\.dependency-row:is\(\[data-state="done"\], \[data-state="cancelled"\]\)\s*\.dependency-title \{[^}]*line-through/,
   );
 });
+
+const tabs = readFileSync(
+  new URL("../src/tasks/task-detail-tabs.css", import.meta.url),
+  "utf8",
+);
+const view = readFileSync(
+  new URL("../src/tasks/history-view.css", import.meta.url),
+  "utf8",
+);
+
+// Fix round 1, L1: the disabled graph arrow is bare and muted like History's; the editor's disabled fill is for hover and focus.
+it("draws the disabled Dependency graph arrow without a fill unless it is hovered or focused", () => {
+  expect(tabs).toMatch(
+    /\.task-detail-tab-open\[aria-disabled="true"\]:not\(:hover, :focus-visible\) \{\s*background: transparent;\s*opacity: 0\.55;/,
+  );
+});
+
+// Fix round 1, R1: the timeline rail runs down every History list, with a dot at each entry and a destructive one for a rejection.
+it("draws the timeline rail in the full view, in Compact and in the tab", () => {
+  expect(view).toMatch(
+    /\.history-view \.history-records::before \{[^}]*width: 1\.5px/,
+  );
+  expect(view).toMatch(
+    /\.history-view \.history-records li::before \{[^}]*border-radius: 9999px/,
+  );
+  expect(view).toMatch(
+    /\.history-view \.history-records li\[data-rejected\]::before \{[^}]*var\(--destructive\)/,
+  );
+  expect(tabs).toMatch(
+    /\.history-panel \.history-records::before \{[^}]*width: 1\.5px/,
+  );
+  expect(tabs).toMatch(
+    /\.history-panel \.history-records li\[data-rejected\]::before \{[^}]*var\(--destructive\)/,
+  );
+});
