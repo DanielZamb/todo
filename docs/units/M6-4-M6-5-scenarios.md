@@ -1,11 +1,11 @@
-# M6-4 and M6-5 canonical Scenarios: Stage 1 (lookup, Profile deletion and the repaired Snapshot Scenario)
+# M6-4 and M6-5 canonical Scenarios: Stage 1 (lookup, Profile deletion, its stream cut and the repaired Snapshot Scenario)
 
 Branch `surfaces/m64-m65-scenarios`, from `line/surfaces` `fb22829c`; the commits of this stage are listed under
 [Commits](#commits). The comparison target is candidate 15 at `d9a9ef9a`, compiled. The rewrite under test is built offline
-from a fresh clone of this repository at the head named in each run (`f13c7816` for the gated runs). The head SHA of this
+from a fresh clone of this repository at the head named in each run (`2f99201c` for the gated runs, with this branch's harness at the commit each `window.log` names). The head SHA of this
 report's own commit is in the hand-off message, because a report cannot cite the commit that holds it.
 
-Stage 1 is the M6-5 half and the repair of one M6-3 Scenario: three new Scenario files, one repaired file, and the step kinds
+Stage 1 is the M6-5 half and the repair of one M6-3 Scenario: four new Scenario files, one repaired file, and the step kinds
 and rules they needed. Stage 2 (M6-4: the Snapshot routes, Restore failures, Prune and the Purged-id union) is not in this
 report yet.
 
@@ -14,6 +14,7 @@ report yet.
 | [`http-m65-lookup.json`](../../harness/scenarios/http-m65-lookup.json) | 81 | 909 | 168 | 8 | `GET /tasks/lookup?prefix=`: the caller matrix, the prefix grammar, the model arms and the credential rows. |
 | [`http-m65-delete-rules.json`](../../harness/scenarios/http-m65-delete-rules.json) | 49 | 395 | 61 | 19 | The rules of `DELETE /profiles/{profile}`, with nothing deleted: callers, bodies, paths, rule order. |
 | [`http-m65-delete.json`](../../harness/scenarios/http-m65-delete.json) | 47 | 554 | 63 | 50 | The deletion that applies: Snapshot, revocation, Restore, the last Profile, the name taken again. |
+| [`http-m65-delete-cut.json`](../../harness/scenarios/http-m65-delete-cut.json) | 25 | 490 | 16 | 2 | The event streams of the deleted Profile's Token and of the Owner, cut by the deletion; the two cuts in the Operation log. |
 | [`cli-rm-force-snapshots.json`](../../harness/scenarios/cli-rm-force-snapshots.json) | 21 | 550 | 25 | 30 | M6-3's Purge Scenario, repaired for the Purge-time journal (witness `http.snapshots.purged-journal-at-purge`). |
 
 ## What each Scenario shows
@@ -93,7 +94,36 @@ m63-b holds two visible Tasks, `m65-0` and `m65-1`, and a deleted one; m63-a hol
   `AuthAttemptRejected` rows for those reads (`read`, `mutate`, `read`, all `profile_deleted`, at positions 16 to 18 of the first
   probe) and the rewrite writes none until P1 dc37e014 part 4. Every position after them differed by 3, and no step after them
   shows one.** The order is pinned by a test. The arm that reads the rows and the one with a stream open after the deletion
-  return with dc37e014.
+  belong to `cli-profile-scope`, added with dc37e014 (not to this Scenario or to the cut).
+
+### http-m65-delete-cut
+
+The event streams of a Profile that is deleted.
+
+The Token of m63-b and the Owner each open `/profiles/m63-b/events` and read it to the end of its backlog. m63-b holds two Tasks,
+`m65-0` and `m65-1`; **`m65-1` is deleted before any stream opens, so exactly one Task is alive when the Profile is deleted.** The
+reason is the order of the Tasks at a deletion: candidate 15 reads a Profile's Tasks `ORDER BY id` (`packages/domain/src/store/projection.ts:96`,
+read at `store.ts:447`, looped at `store.ts:504`) and the rewrite does the same (`packages/store/src/projection/tasks.ts:50`, `ORDER BY id
+COLLATE BINARY`, read at `append/profile-deletion-facts.ts:19`, looped at `append/profile-deletion.ts:205`). Ids are random, so with two
+live Tasks the `TaskDeleted` frames would follow ids a Scenario cannot state. **The order of two or more live Tasks at a deletion is
+therefore not covered by this Scenario**; the two builds' code agrees on it, but no run shows it. With one Task alive the deletion also
+shows that the already-deleted Task gets no second `TaskDeleted` frame.
+
+- **Setup and backlog** (`dc-create-*`, `dc-delete-b1`, `dc-back-*`): each stream opens 200 `text/event-stream`, `no-store`, then a
+  `ready` frame, then four frames, ids 5 (`AuthChanged` `issueToken`), 7 and 8 (`TaskCreated`) and 9 (`TaskDeleted` of `m65-1`). Seq 6
+  is on neither stream. Each frame's Task, Actor and credential are bound to the reply that made them.
+- **The deletion** (`dc-apply`): `tasks_affected` 1, `access_tokens_revoked` 1, position 11, generation `initial`.
+- **The Token's stream** (`dc-after-other-*`): the failure `Unauthorized` "revoked" (exit 3) is the first frame after the deletion, at
+  lastEventId 9, then the end: **no frame of the deletion reaches it.** Seven frames in all.
+- **The Owner's stream** (`dc-after-owner-*`): id 10 `TaskDeleted` of `m65-0`, id 11 `ProfileDeleted` with the Token's id, the failure
+  `not_found` "Profile not found; choose a Profile from GET /profiles" at lastEventId 11, then the end. Nine frames in all.
+- **The rows** (`dc-read-revoked`, `dc-rows`): the Token's cut is `authenticate`/`revoked` at position 12, the Owner's cut
+  `authenticate`/`profile_deleted` at 13 (P1 4168fe50; a plain expectation, no witness) and the read as the revoked Token `read`/`revoked`
+  at 14.
+
+The streams are read through the sse surface: a step's `open` and `read` kinds, a frame's allocated leaves ruled under `/frame/data` only
+(see [Shared changes](#shared-changes)), and the credential alias mapped to its Token by the driver. The stream open and the rows of a
+read of the deleted Profile (P1 dc37e014 part 4) are not in this Scenario: they belong to `cli-profile-scope`, with that fix.
 
 ### cli-rm-force-snapshots
 
@@ -109,10 +139,10 @@ daily Snapshot's `seq`. The refused Purge (`snap-files-fault`) still counts 8, s
 
 | Ledger row | Where (Scenario: witnesses) | Ruling |
 | --- | --- | --- |
-| `http.header.contract-major` | `http-m65-lookup`: 72; `http-m65-delete-rules`: 45; `http-m65-delete`: 38; `cli-rm-force-snapshots`: 9 | decisions.md#contract major-version names |
-| `http.task-version.tasks-create.200.body` | `http-m65-lookup`: 84; `http-m65-delete-rules`: 12; `http-m65-delete`: 12; `cli-rm-force-snapshots`: 3 | decisions.md#one Task Version on the wire |
+| `http.header.contract-major` | `http-m65-lookup`: 72; `http-m65-delete-rules`: 45; `http-m65-delete`: 38; `http-m65-delete-cut`: 7; `cli-rm-force-snapshots`: 9 | decisions.md#contract major-version names |
+| `http.task-version.tasks-create.200.body` | `http-m65-lookup`: 84; `http-m65-delete-rules`: 12; `http-m65-delete`: 12; `http-m65-delete-cut`: 6; `cli-rm-force-snapshots`: 3 | decisions.md#one Task Version on the wire |
 | `http.task-version.tasks-transition.200.body` | `http-m65-lookup`: 6 | decisions.md#one Task Version on the wire |
-| `http.task-version.tasks-delete.200.body` | `http-m65-lookup`: 6; `http-m65-delete-rules`: 3; `http-m65-delete`: 3; `cli-rm-force-snapshots`: 3 | decisions.md#one Task Version on the wire; decisions.md#M3-1 Patch wire review |
+| `http.task-version.tasks-delete.200.body` | `http-m65-lookup`: 6; `http-m65-delete-rules`: 3; `http-m65-delete`: 3; `http-m65-delete-cut`: 3; `cli-rm-force-snapshots`: 3 | decisions.md#one Task Version on the wire; decisions.md#M3-1 Patch wire review |
 | `http.snapshots.daily-after-init` | `http-m65-delete-rules`: 1; `http-m65-delete`: 7; `cli-rm-force-snapshots`: 4 | M6-4.md#Differences from candidate 15: the first daily Snapshot follows the first init (L2 and L3, 2026-11-22) |
 | `http.task-version.tasks-show.200.body` | `http-m65-delete`: 3 | decisions.md#one Task Version on the wire |
 | `cli.error.rm-force.snapshot-checksum` | `cli-rm-force-snapshots`: 5 | decisions.md#Purge refused by an older Snapshot's bad checksum (asked by SURFACES, from bbc3bbd9) |
@@ -121,6 +151,37 @@ daily Snapshot's `seq`. The refused Purge (`snap-files-fault`) still counts 8, s
 Everything else is literal: statuses, error codes and texts, the refusal rows with their `action` and `detail`, the rule order,
 the positions, the counts and the file effects. Normalized only: allocated ids, instants, a build's digest, size and copy, and the
 schema version of a Snapshot, each bound to its echo or checked by shape.
+
+## Ledger credit
+
+Two commits credit rows, each by a script that reads the result hashes out of the evidence folders. Each row's citation names the
+Scenario and step for every part of its proof sentence and ends with the two gated-head pair hashes.
+
+| Row | Scenario | Destination | What the steps show |
+| --- | --- | --- | --- |
+| `http.operation.reads.lookup` | `http-m65-lookup` | parity | The caller matrix, the prefix grammar bounded at 1 to 36 characters, the visible set, the model arms. |
+| `http.operation.reads.deleteprofile` | `http-m65-delete` and `http-m65-delete-rules` | parity | Preview, perform, the last-Profile refusal, the not-empty refusal, the Task deletions and the Token revocation. |
+| `http.task-version.tasks-transition.200.body` | `http-m65-lookup` | approved difference | One `version` at the concurrency Version and neither candidate field. |
+| `http.snapshots.purged-journal-at-purge` | `cli-rm-force-snapshots` | approved difference | `snapshots/purged.json` is written at Purge on the rewrite (8 against 9 files). |
+| `http.snapshots.daily-after-init` | `cli-rm-force-snapshots`, `http-m65-delete-rules`, `http-m65-delete` | approved difference | The daily Snapshot's `seq` at 12 listings. |
+| `sse.event.profiledeleted` | `http-m65-delete-cut` | parity | The Owner's stream delivers only committed entries through the `ProfileDeleted` sequence and the terminal failure closes it. |
+| `sse.frame.ready` | `http-m65-delete-cut` | parity | The first frame of each stream is `ready`, null data, no authored id. |
+| `sse.frame.operation` | `http-m65-delete-cut` | parity | **Backlog replay, not live delivery:** an operation frame whose id equals the decimal seq, committed, matching Profile, typed payload. |
+
+Rows the cut's steps touch and that stay **not credited**, each with the part no step shows:
+
+| Row | Why not |
+| --- | --- |
+| `sse.frame.effect-stream-failure` | The sentence says "revoke an already connected read credential under its own Profile". The Token here is revoked as part of deleting its Profile (two causes at once) and is a read-write Token. The frame itself (typed `Unauthorized`, "revoked", the end) is shown. |
+| `sse.event.authchanged` | The positive half is shown (`issueToken` and the credential id in m63-b's stream). No step opens another Profile's stream, so "only in the same Profile" is not. |
+| `sse.replay.stream-headers` | The handshake headers are shown; the `X-Todo-Client` labels and the rejection of an unsupported one are not. |
+| `sse.event.taskcreated` | Also asks for initial Dependencies and a copy across Profiles. |
+| `sse.event.taskdeleted` | Asks for the event codec when edges are removed; no edge is removed here. |
+| `sse.replay.terminal` | Asks for a commit outside the subscription after the deletion; none is made. |
+| `sse.scope.subscription` | Asks for an unauthorized credential and its access errors. |
+| `sse.scope.committed-only`, `sse.scope.rejected-attempts` | Ask for refused changes in the subscribed Profile and a fence write; none is made. |
+
+A follow-up Scenario for the first three is next (the direct revoke, the other Profile's stream, the client header values).
 
 ## Shared changes
 
@@ -141,6 +202,14 @@ schema version of a Snapshot, each bound to its echo or checked by shape.
 - **`rejections`** (`audit-steps.ts`, a sibling of `auth-rejections`, which is untouched): the refusal rows of the Operation log that
   are not authorization ones, from a closed `kinds` list (today `ProfileDeletionRejected`). A row keeps every field the event stored
   but its time; an event whose field is named like a column of its row is refused.
+- **Stream steps** (`oracle-m63-plan.ts`, `oracle-m63-steps.ts`, `oracle-m63.ts`, `m63-driver.ts`, `scripts/m63-oracle.ts`): the plan
+  kinds `open` and `read` match steps of the `sse` surface (and no HTTP step), a stream and its deadline are pinned, and a read
+  carries no credential. A frame's allocated leaves get a rule under `/frame/data` only: the Actor and the credential ids
+  (`credential_id`, `access_token_ids/N`) are 32 hexadecimal digits, instants are instants, and ids are UUIDs, `task_ids/N` among
+  them. `task_ids` is carried by `TaskHistoryRedacted`, the event a Purge writes (candidate 15 `packages/domain/src/events.ts:313`,
+  the rewrite `packages/domain/src/history/entries.ts:108`); the stream cut does not trigger it, so the rule is there for a frame
+  that may carry it and a literal test row pins it. The frame's kind, its position and order, the event's kind and fields and the
+  codes of a failure stay literal. `m63SseDriver` maps the alias of an opened stream to its Token, so a Scenario never holds one.
 - **Witnesses** (`witness-specs-snapshots.ts`): the Purge-journal witness and the daily Snapshot's position at its twelve listings.
 
 ## Mutants
@@ -159,8 +228,10 @@ Each mutant is one change to one file, applied by a script that restores the fil
 | the Restore leaf rules, the generation tie and B's plans | `out-restore3-20261122-064822.jsonl` | 14 | 14 |
 | `http-m65-delete.json` | `out-delete-final-20261122-070633.jsonl` | 78 | 78 |
 | the Ledger row text of the daily Snapshot | `out-row-20261122-071331.jsonl` | 5 | 5 |
-| the sse matcher, the frame leaf rules and the alias driver (not yet committed) | `out-sse-20261122-071605.jsonl` | 14 | 14 |
-| **All** | | **277** | **277** |
+| the sse matcher, the frame leaf rules (the `task_ids` rule among them) and the alias driver | `out-sse2-20261122-072032.jsonl` | 15 | 15 |
+| the plan table of `http-m65-delete-cut` | `out-cut-plans-20261122-073045.jsonl` | 16 | 16 |
+| `http-m65-delete-cut.json` | `out-cut-json-20261122-074153.jsonl` | 107 | 107 |
+| **All** | | **401** | **401** |
 
 ## Skips and pending items
 
@@ -168,13 +239,14 @@ Nothing is skipped silently.
 
 | Item | State | Why |
 | --- | --- | --- |
-| The Snapshot fault (500 "Storage operation failed", nothing written, the dry run still 200) | **Pending** a folder-break step | Needs a new mode of `snapshot-steps.ts` that breaks and mends the session's own Snapshot folder (L2, 06:02). |
+| The Snapshot fault (500 "Storage operation failed", nothing written, the dry run still 200) | **Pending** the Stage 2 planting step | Needs a step that breaks and mends the session's own Snapshot folder; it joins `http-m64-restore-failures` once `snapshot-plant` exists (L2, 07:46). |
 | Two applies at once (the race) | Skipped | Steps run one after another; PLATFORM's latch fixture covers the rewrite alone. |
 | Candidate 15's preview-then-Snapshot gap | Skipped | M6-5 records it as an approved difference; invisible on the wire. |
 | The older-database restart | Skipped | No session-restart step exists; PLATFORM's S14 covers the rewrite. |
 | `ProfileDeletionRejected` rows | **Pending** | The `rejections` step kind is in; its arm in A and B waits for a probe. |
-| The rows and the stream open after a deletion (P1 dc37e014 part 4) | **Pending** the fix | Candidate 15 writes an `AuthAttemptRejected` `profile_deleted` row for a read of the deleted Profile and the rewrite none; B's reads of it come last for that reason. |
-| The stream cut | **In progress** | Its own file, `http-m65-delete-cut`; its shared diffs are with the L2. |
+| The rows and the stream open after a deletion (P1 dc37e014 part 4) | **Not in this report** | Candidate 15 writes an `AuthAttemptRejected` `profile_deleted` row for a read of the deleted Profile and the rewrite none; B's reads of it come last for that reason. Owner's decision (L2, 2026-11-22 07:37): that arm (the reads and the `/events` open after a deletion) belongs to `cli-profile-scope`, added with P1 dc37e014, not to the cut Scenario. |
+| The stream cut | Done | Its own file, `http-m65-delete-cut`. |
+| The order of two or more live Tasks at a deletion | **Not covered** | Both builds delete a Profile's Tasks in ascending id order, which random ids make unstatable: candidate 15 `packages/domain/src/store/projection.ts:96` (`ORDER BY id`, read at `store.ts:447`, looped at `store.ts:504`), the rewrite `packages/store/src/projection/tasks.ts:50` (`ORDER BY id COLLATE BINARY`, read at `append/profile-deletion-facts.ts:19`, looped at `append/profile-deletion.ts:205`). The cut Scenario deletes its second Task before the streams open, so one Task is alive and the order cannot vary. |
 | A deletion path of dots (`/profiles/..`) | **Driver limit** | `new URL()` normalizes `..` and `%2e%2e`, so the Driver refuses to send it; no build is at fault. |
 | "Bounded matches" in the lookup's Ledger sentence | **Read as the prefix grammar and the visible set** | Neither build caps the matches (candidate 15 `packages/domain/src/discovery.ts:60-97`). |
 | M6-4 (Snapshot routes, Restore failures, Prune, the Purged-id union) | **Stage 2** | Not in this report. |
@@ -186,6 +258,7 @@ Nothing is skipped silently.
 | `http-m65-lookup` | 23 tests in `m65-lookup-scenario.test.ts`, `m65-lookup-plans.test.ts`, `lookup-steps.test.ts`, with its mutants | matched against the recorded probe of both builds, with the counts of its pairs | 4 pairs, 4 matched, 1 on the gated head |
 | `http-m65-delete-rules` | 12 tests in `m65-delete-rules-scenario.test.ts`, `m65-delete-plans.test.ts`, with its mutants | matched against the recorded probe of both builds, with the counts of its pairs | 3 pairs, 3 matched, 1 on the gated head |
 | `http-m65-delete` | 14 tests in `m65-delete-scenario.test.ts`, `m65-delete-apply-plans.test.ts`, `m65-restore-generation.test.ts`, with its mutants | matched against the recorded probe of both builds, with the counts of its pairs | 2 pairs, 2 matched, 2 on the gated head |
+| `http-m65-delete-cut` | 13 tests in `m65-delete-cut-scenario.test.ts`, `m65-cut-plans.test.ts`, `m65-sse-rules.test.ts`, with its mutants | matched against the recorded probe of both builds, with the counts of its pairs | 2 pairs, 2 matched, 2 on the gated head |
 | `cli-rm-force-snapshots` | 16 tests in `m63-snapshot-scenario.test.ts`, `m63-snapshot-classifier.test.ts`, with its mutants | matched against the recorded probe of both builds, with the counts of its pairs | 3 pairs, 3 matched, 1 on the gated head |
 
 ## Evidence
@@ -201,12 +274,20 @@ Nothing is skipped silently.
 | `http-m65-delete-rules` on the rewrite built at 1b22fe00 | matched | 49 and 49 | 0 | `57bc454ad6ba71dceeaeccbb6a9d21bccad80e85fdc01ab79b973e35c3a3eb44` |
 | `http-m65-delete` on the rewrite built at gated head 2f99201c | matched | 47 and 47 | 0 | `fd835fda428a4eefc93854688768c424a78972c6cdcdafdb500d7e87b2e432af` |
 | `http-m65-delete` on the rewrite built at gated head 2f99201c | matched | 47 and 47 | 0 | `d0a21a086e85ca0b74e12f5e41efa7f8120952a29083f404fba02b6b6897b990` |
+| `http-m65-delete-cut` on the rewrite built at gated head 2f99201c | matched | 25 and 25 | 0 | `c16c304229b7c7bc32e78e8a0348e2372bb24630e2bd60185d364241d8f1480b` |
+| `http-m65-delete-cut` on the rewrite built at gated head 2f99201c | matched | 25 and 25 | 0 | `1a1d94f5162dde7e94c3e61bfd4053bacc4736d38b434be7c92651581970034f` |
 | `cli-rm-force-snapshots` on the rewrite built at gated head 2f99201c | matched | 21 and 21 | 0 | `29a62bd6d4d2153b15ac7adce1dddbcc87b1400f3d2c13d3d7283f2ee7abf92b` |
 | `cli-rm-force-snapshots` on the rewrite built at 1b22fe00 | matched | 21 and 21 | 0 | `fbd659f5e913dbdf8839aa133587f5df8db4d3a0d2619aebe5a458d7464c940c` |
 | `cli-rm-force-snapshots` on the rewrite built at 1b22fe00 | matched | 21 and 21 | 0 | `6f974d5edf5ac41421b296c9c7e2a7471a16a8b3d6b03b93f8e63ca3d6123acb` |
 
 ## Commits
 
+- `f4818bcc8da02c96751c1d30c69d132be86a7eb3` Credit the SSE Ledger rows that http-m65-delete-cut shows
+- `7edc00b1579c162bd0b9b468ca07a0afdf28748c` Add the HTTP Scenario http-m65-delete-cut: the stream cut by a Profile deletion
+- `32ace26134311ba3afa9d36a48b3ac67a5b2d77a` Delete the second Task of http-m65-delete-cut before the streams open
+- `8b19dd2d2338fa22864e81a12ed8fcf6b1800f58` Credit the Stage 1 Ledger rows of the M6-4 and M6-5 Scenarios
+- `24d3782a88290009cd2118e79d8be49eaef910ed` Let the Oracle run stream steps: sse plans, frame leaf rules, the alias driver and the cut's plans
+- `2a27d0a015fc293b4127770da03afe8ff24ba7fc` Add the Stage 1 report of the M6-4 and M6-5 Scenarios
 - `f13c781630d026f231b25fbf439875ee9f0d6b6f` Name the daily Snapshot's twelve listings in its Ledger row, and tie the text to the witness paths
 - `2f99201c7aa2b84784cc6cf8a8e0cc14229be911` Merge line/surfaces a9f44ba9 (main 881598fb, P1 4168fe50) into the M6-4 and M6-5 Scenarios
 - `7d4730fb5f7a732c7336367561cb1d5346e1c83c` Add the HTTP Scenario http-m65-delete: the deletion that applies, its Snapshot, Restore and last-Profile rule
