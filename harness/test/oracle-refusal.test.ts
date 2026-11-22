@@ -388,7 +388,6 @@ it("knows an audit read by its input kind, and no other step", () => {
   expect(isAuditRead({ kind: "auth-rejections", profile: "m63-a" })).toBe(true);
   for (const input of [
     { kind: "rejections" },
-    { kind: "audit-span" },
     { kind: "auth-window" },
     { kind: "request" },
     {},

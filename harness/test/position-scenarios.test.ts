@@ -76,7 +76,7 @@ it("pins every step of the list and the rules that put it there", () => {
   const scenarios = listPositionScenarios();
   expect(formatPositionScenarios(scenarios)).toBe(fixture("list.txt"));
   expect(formatPositionScenarios(scenarios, true)).toBe(fixture("why.txt"));
-  expect(scenarios.reduce((n, { steps }) => n + steps.length, 0)).toBe(435);
+  expect(scenarios.reduce((n, { steps }) => n + steps.length, 0)).toBe(426);
 });
 
 it("classifies every Scenario file: listed, one-sided or position-free, and nothing else", () => {
@@ -266,8 +266,9 @@ it("position-input: rows after a position, bound or literal", () => {
   ).toEqual([]);
 });
 
-it("audit-span: the operations between two positions", () => {
-  expect(rulesOf({ input: { kind: "audit-span" } })).toEqual(["audit-span"]);
+it("audit-span: no longer a rule, since the step kind is retired (a build's operation count is its own)", () => {
+  expect(positionRules).not.toContain("audit-span");
+  expect(rulesOf({ input: { kind: "audit-span" } })).toEqual([]);
   expect(rulesOf({ input: { kind: "audit-spanner" } })).toEqual([]);
 });
 
@@ -347,10 +348,10 @@ it("literal-position: an expected literal that holds a position key at any depth
   // It comes after the other rules, in the order of positionRules.
   expect(
     rulesOf({
-      input: { kind: "audit-span" },
+      input: { kind: "auth-rejections" },
       expect: [{ path: "/body", value: { seq: 1 } }],
     }),
-  ).toEqual(["audit-span", "literal-position"]);
+  ).toEqual(["rejection-rows", "literal-position"]);
   // The three steps it adds today, each in a Scenario that is already listed, and no Scenario it adds.
   const rulesAt = (scenario: string, step: string) =>
     listPositionScenarios()
@@ -397,13 +398,13 @@ it("formats one line per Scenario, or one per step with --why, tab separated", (
       scenario: "a",
       steps: [
         { id: "x", rules: ["seq-field"] as const },
-        { id: "y", rules: ["audit-span", "rejection-rows"] as const },
+        { id: "y", rules: ["position-input", "rejection-rows"] as const },
       ],
     },
     { scenario: "b", steps: [{ id: "z", rules: ["last-event-id"] as const }] },
   ];
   expect(formatPositionScenarios(scenarios)).toBe("a\tx,y\nb\tz\n");
   expect(formatPositionScenarios(scenarios, true)).toBe(
-    "a\tx\tseq-field\na\ty\taudit-span,rejection-rows\nb\tz\tlast-event-id\n",
+    "a\tx\tseq-field\na\ty\tposition-input,rejection-rows\nb\tz\tlast-event-id\n",
   );
 });

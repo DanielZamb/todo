@@ -33,9 +33,6 @@ import { Schema } from "effect";
  *   `auth-rejections`, which it leaves as it is: that kind still reads `AuthAttemptRejected` rows alone.
  *   `since`, `profile` and `bare` mean what they mean there, and `actor` is `credential-N` in the order
  *   the requested rows first name a credential. Only the event's own time (`occurred_at`) is left out, as the build's own.
- * - `audit-span`: the number of operations between two positions a Scenario read from two writes
- *   (`{ from, to }`, both bound), as `{ operations }`. It reads nothing: a Scenario compares an
- *   arm's positions by this count, so rows an earlier arm added do not move it.
  * - `auth-window`: waits, bounded, until the UTC second is below 45, then answers `{ ready: true }`
  *   and records how long it waited. Both builds suppress a repeated refusal of one actor, Profile,
  *   action and detail inside one UTC minute (candidate 15 `rejection-history.ts`, the rewrite
@@ -45,7 +42,6 @@ import { Schema } from "effect";
 export const auditKinds = [
   "auth-rejections",
   "auth-window",
-  "audit-span",
   "rejections",
 ] as const;
 export type AuditKind = (typeof auditKinds)[number];
@@ -95,14 +91,6 @@ const decodeRefusalRow = Schema.decodeUnknownSync(
     reason: Schema.NullOr(Schema.String),
     event: Schema.String,
   }),
-);
-const decodeSpan = Schema.decodeUnknownSync(
-  Schema.Struct({
-    kind: Schema.Literal("audit-span"),
-    from: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
-    to: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
-  }),
-  { onExcessProperty: "error" },
 );
 const decodeWindow = Schema.decodeUnknownSync(
   Schema.Struct({ kind: Schema.Literal("auth-window") }),
@@ -343,12 +331,6 @@ export async function auditStep(
       waited_ms: wait,
     });
     return { ready: true };
-  }
-  if (kind === "audit-span") {
-    const { from, to } = decodeSpan(input);
-    if (to <= from)
-      throw new Error("The later position must come after the earlier one");
-    return { operations: to - from - 1 };
   }
   if (kind === "rejections") {
     const { kind: _, kinds, ...filter } = decodeRefusals(input);

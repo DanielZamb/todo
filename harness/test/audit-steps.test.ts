@@ -231,24 +231,18 @@ it("filters by Profile or by none, keeps one label per credential across filters
   });
 });
 
-it("counts the operations between two positions, and refuses positions out of order", async () => {
+it("no longer counts the operations between two positions: `audit-span` is no step kind", async () => {
+  // Unit D1 (P1 79f92716) retired the kind with its last Scenario: a build's operation count is its own
+  // (the owner, 2026-11-22 12:30), so no step states it. An old Scenario naming the kind is refused as
+  // an unknown step, not run.
   const signal = new AbortController().signal;
-  expect(
-    await auditStep({}, { kind: "audit-span", from: 14, to: 17 }, signal),
-  ).toEqual({ operations: 2 });
-  expect(
-    await auditStep({}, { kind: "audit-span", from: 7, to: 8 }, signal),
-  ).toEqual({ operations: 0 });
-  for (const bad of [
-    { kind: "audit-span", from: 5, to: 5 },
-    { kind: "audit-span", from: 9, to: 4 },
-    { kind: "audit-span", from: -1, to: 4 },
-    { kind: "audit-span", from: 1.5, to: 4 },
-    { kind: "audit-span", from: 1 },
-    { kind: "audit-span", from: 1, to: 4, extra: true },
+  expect(isAuditKind("audit-span")).toBe(false);
+  for (const old of [
+    { kind: "audit-span", from: 14, to: 17 },
+    { kind: "audit-span", from: 7, to: 8 },
+    { kind: "audit-span" },
   ])
-    await expect(auditStep({}, bad, signal)).rejects.toThrow();
-  expect(isAuditKind("audit-span")).toBe(true);
+    await expect(auditStep({}, old, signal)).rejects.toThrow();
 });
 
 it("answers through the step kind, with the session's own database and nothing else", async () => {
