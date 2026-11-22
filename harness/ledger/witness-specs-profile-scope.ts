@@ -7,7 +7,7 @@ const inStep = (id: string) => (step: ScenarioStep) => step.id === id;
 
 /**
  * The rejected-authorization rows of Scenario cli-profile-scope where the rewrite differs from candidate 15, one
- * location each, with both literals. Rows A to C are TEMPORARY, retired by P1 dc37e014-89b8-4b42-9a36-c8bc9af6016c (rw-p1-refused-audit-profile).
+ * location each, with both literals.
  */
 export const profileScopeSpecs: readonly (readonly [string, WitnessSpec])[] = [
   [
@@ -16,30 +16,63 @@ export const profileScopeSpecs: readonly (readonly [string, WitnessSpec])[] = [
       appliesTo: (step) =>
         [
           "ps-a-rows",
+          "ps-a-span",
           "ps-b-rows",
+          "ps-b-span",
           "ps-d01-rows",
           "ps-d02-rows",
           "ps-d03-rows",
           "ps-d04-rows",
           "ps-d05-rows",
-          "ps-d06-rows",
-          "ps-h1-rows",
-          "ps-h2-rows",
-          "ps-e-absent-rows",
-          "ps-e-absent-owner-rows",
         ].includes(step.id) && step.surface === "http",
       locations: [
         {
-          path: "/rows/0/action",
+          path: "/rows/2",
           appliesTo: inStep("ps-a-rows"),
-          candidate: { kind: "value", value: "read" },
-          rewrite: { kind: "value", value: "authenticate" },
+          candidate: missing,
+          rewrite: {
+            kind: "value",
+            value: {
+              action: "authenticate",
+              detail: "profile_scope",
+              outcome: "rejected",
+              reason: "auth",
+              actor: "credential-1",
+            },
+          },
+        },
+        {
+          path: "/operations",
+          appliesTo: inStep("ps-a-span"),
+          candidate: { kind: "value", value: 2 },
+          rewrite: { kind: "value", value: 3 },
         },
         {
           path: "/rows/0/action",
           appliesTo: inStep("ps-b-rows"),
           candidate: { kind: "value", value: "read" },
           rewrite: { kind: "value", value: "authenticate" },
+        },
+        {
+          path: "/rows/1",
+          appliesTo: inStep("ps-b-rows"),
+          candidate: missing,
+          rewrite: {
+            kind: "value",
+            value: {
+              action: "read",
+              detail: "profile_scope",
+              outcome: "rejected",
+              reason: "auth",
+              actor: "credential-2",
+            },
+          },
+        },
+        {
+          path: "/operations",
+          appliesTo: inStep("ps-b-span"),
+          candidate: { kind: "value", value: 1 },
+          rewrite: { kind: "value", value: 2 },
         },
         {
           path: "/rows/0/action",
@@ -71,36 +104,6 @@ export const profileScopeSpecs: readonly (readonly [string, WitnessSpec])[] = [
           candidate: { kind: "value", value: "read" },
           rewrite: { kind: "value", value: "authenticate" },
         },
-        {
-          path: "/rows/0/action",
-          appliesTo: inStep("ps-d06-rows"),
-          candidate: { kind: "value", value: "read" },
-          rewrite: { kind: "value", value: "authenticate" },
-        },
-        {
-          path: "/rows/0/action",
-          appliesTo: inStep("ps-h1-rows"),
-          candidate: { kind: "value", value: "read" },
-          rewrite: { kind: "value", value: "authenticate" },
-        },
-        {
-          path: "/rows/0/action",
-          appliesTo: inStep("ps-h2-rows"),
-          candidate: { kind: "value", value: "read" },
-          rewrite: { kind: "value", value: "authenticate" },
-        },
-        {
-          path: "/rows/0/action",
-          appliesTo: inStep("ps-e-absent-rows"),
-          candidate: { kind: "value", value: "read" },
-          rewrite: { kind: "value", value: "authenticate" },
-        },
-        {
-          path: "/rows/0/action",
-          appliesTo: inStep("ps-e-absent-owner-rows"),
-          candidate: { kind: "value", value: "read" },
-          rewrite: { kind: "value", value: "authenticate" },
-        },
       ],
     },
   ],
@@ -124,7 +127,7 @@ export const profileScopeSpecs: readonly (readonly [string, WitnessSpec])[] = [
           path: "/rows/0/action",
           appliesTo: inStep("ps-c-rows"),
           candidate: { kind: "value", value: "mutate" },
-          rewrite: { kind: "value", value: "authenticate" },
+          rewrite: { kind: "value", value: "read" },
         },
         {
           path: "/rows/1",
@@ -157,7 +160,7 @@ export const profileScopeSpecs: readonly (readonly [string, WitnessSpec])[] = [
           path: "/rows/0/action",
           appliesTo: inStep("ps-d10-rows"),
           candidate: { kind: "value", value: "mutate" },
-          rewrite: { kind: "value", value: "authenticate" },
+          rewrite: { kind: "value", value: "read" },
         },
         {
           path: "/rows/1",
@@ -184,7 +187,7 @@ export const profileScopeSpecs: readonly (readonly [string, WitnessSpec])[] = [
           path: "/rows/0/action",
           appliesTo: inStep("ps-d20-rows"),
           candidate: { kind: "value", value: "mutate" },
-          rewrite: { kind: "value", value: "authenticate" },
+          rewrite: { kind: "value", value: "read" },
         },
         {
           path: "/rows/0/action",
@@ -196,7 +199,7 @@ export const profileScopeSpecs: readonly (readonly [string, WitnessSpec])[] = [
           path: "/rows/0/action",
           appliesTo: inStep("ps-d22-rows"),
           candidate: { kind: "value", value: "mutate" },
-          rewrite: { kind: "value", value: "authenticate" },
+          rewrite: { kind: "value", value: "read" },
         },
         {
           path: "/operations",
@@ -211,19 +214,9 @@ export const profileScopeSpecs: readonly (readonly [string, WitnessSpec])[] = [
     "cli.audit.destination-label",
     {
       appliesTo: (step) =>
-        [
-          "ps-e-destination-rows",
-          "ps-e-span",
-          "ps-g-absent-rows",
-          "ps-g-hidden-rows",
-        ].includes(step.id) && step.surface === "http",
+        ["ps-e-destination-rows", "ps-e-revert-rows"].includes(step.id) &&
+        step.surface === "http",
       locations: [
-        {
-          path: "/rows/0/action",
-          appliesTo: inStep("ps-e-destination-rows"),
-          candidate: { kind: "value", value: "authenticate" },
-          rewrite: { kind: "value", value: "mutate" },
-        },
         {
           path: "/rows/1",
           appliesTo: inStep("ps-e-destination-rows"),
@@ -240,22 +233,25 @@ export const profileScopeSpecs: readonly (readonly [string, WitnessSpec])[] = [
           rewrite: missing,
         },
         {
-          path: "/operations",
-          appliesTo: inStep("ps-e-span"),
-          candidate: { kind: "value", value: 4 },
-          rewrite: { kind: "value", value: 3 },
+          path: "/rows/0/action",
+          appliesTo: inStep("ps-e-revert-rows"),
+          candidate: { kind: "value", value: "mutate" },
+          rewrite: { kind: "value", value: "authenticate" },
         },
         {
-          path: "/rows/0/action",
-          appliesTo: inStep("ps-g-absent-rows"),
-          candidate: { kind: "value", value: "authenticate" },
-          rewrite: { kind: "value", value: "mutate" },
-        },
-        {
-          path: "/rows/0/action",
-          appliesTo: inStep("ps-g-hidden-rows"),
-          candidate: { kind: "value", value: "authenticate" },
-          rewrite: { kind: "value", value: "mutate" },
+          path: "/rows/1",
+          appliesTo: inStep("ps-e-revert-rows"),
+          candidate: missing,
+          rewrite: {
+            kind: "value",
+            value: {
+              action: "mutate",
+              detail: "write_scope",
+              outcome: "rejected",
+              reason: "auth",
+              actor: "credential-3",
+            },
+          },
         },
       ],
     },
@@ -264,15 +260,8 @@ export const profileScopeSpecs: readonly (readonly [string, WitnessSpec])[] = [
     "cli.audit.unscoped-absent-destination",
     {
       appliesTo: (step) =>
-        ["ps-g-unscoped-rows", "ps-g-span"].includes(step.id) &&
-        step.surface === "http",
+        ["ps-g-span"].includes(step.id) && step.surface === "http",
       locations: [
-        {
-          path: "/rows/0/action",
-          appliesTo: inStep("ps-g-unscoped-rows"),
-          candidate: { kind: "value", value: "authenticate" },
-          rewrite: { kind: "value", value: "mutate" },
-        },
         {
           path: "/operations",
           appliesTo: inStep("ps-g-span"),
@@ -296,19 +285,13 @@ export const profileScopeSpecs: readonly (readonly [string, WitnessSpec])[] = [
           rewrite: {
             kind: "value",
             value: {
-              action: "authenticate",
+              action: "read",
               detail: "profile_scope",
               outcome: "rejected",
               reason: "auth",
               actor: "credential-2",
             },
           },
-        },
-        {
-          path: "/rows/0/action",
-          appliesTo: inStep("ps-f-new-id-rows"),
-          candidate: { kind: "value", value: "read" },
-          rewrite: { kind: "value", value: "authenticate" },
         },
         {
           path: "/rows/0/actor",
