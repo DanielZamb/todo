@@ -6,6 +6,7 @@ import {
   transitionTask,
 } from "./commands.ts";
 import type { MergeValues } from "./conflict-merge.ts";
+import type { WriteState } from "./task-write.ts";
 
 // A refusal that names the latest accepted Task means a draft was made against a Version that is
 // no longer the latest. Resending it at the latest Version would overwrite the other change
@@ -91,3 +92,20 @@ export function conflictLatest(
 }
 
 export const newerNotice = "A newer Version arrived; saving will show it.";
+
+// The conflict the view and the Series dialog show. A refusal names it; while the write that answers it is in flight, or
+// did not settle (failed, unknown outcome, stale scope), the last one stands: the person is still choosing, and the view
+// must stay to take the next refusal (which refreshes it) or to say what went wrong. It ends when a write settled.
+export function standingConflict(
+  conflict: Task | undefined,
+  kept: Task | undefined,
+  state: WriteState["kind"],
+): Task | undefined {
+  if (conflict) return conflict;
+  return state === "pending" ||
+    state === "failed" ||
+    state === "unknown" ||
+    state === "stale_scope"
+    ? kept
+    : undefined;
+}

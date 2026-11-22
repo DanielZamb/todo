@@ -38,6 +38,7 @@ import {
   resolutionCall,
   saveGate,
   savePlan,
+  standingConflict,
 } from "./conflict-guard.ts";
 import { type MergeValues, valuesOf } from "./conflict-merge.ts";
 import { ConflictResolution } from "./conflict-resolution.tsx";
@@ -212,10 +213,16 @@ export function TaskEditor({
   const unknown =
     write.state.kind === "unknown" || write.state.kind === "stale_scope";
   const refusal = write.state.kind === "refused" ? write.state : undefined;
-  const { latest: conflict, newer } = conflictLatest(
+  const { latest: conflict } = conflictLatest(
     refusal?.current ?? undefined,
     task,
   );
+  // The view keeps the last conflict while the write that answers it is in flight or did not settle.
+  const kept = useRef<Task | undefined>(undefined);
+  if (conflict) kept.current = conflict;
+  const standing = standingConflict(conflict, kept.current, write.state.kind);
+  if (!standing) kept.current = undefined;
+  const { newer } = conflictLatest(standing, task);
   const locked =
     !canWrite || busy || unknown || Boolean(attemptedTransition && conflict);
   const draft = state.draft;
@@ -261,7 +268,7 @@ export function TaskEditor({
     onConflictView(false);
   }
   useEffect(() => {
-    if (viewOpen && !conflict) closeView();
+    if (viewOpen && !standing) closeView();
   });
   // The editor going away (another Task, Back) takes its view with it: nothing is left open in the window.
   // biome-ignore lint/correctness/useExhaustiveDependencies: the host's setter is stable
@@ -399,18 +406,18 @@ export function TaskEditor({
   const draftTask = { ...(draft?.base ?? task), ...values };
   const writeError = writeErrorText(write.state);
   const resolution =
-    viewOpen && conflict && conflictHost
+    viewOpen && standing && conflictHost
       ? createPortal(
           <ConflictResolution
             mode={attemptedTransition ? "retry" : "edit"}
             host="pane"
             compact={compact}
             baseVersion={(draft?.base ?? task).version}
-            latestVersion={conflict.version}
+            latestVersion={standing.version}
             newer={newer}
             draft={valuesOf(draftTask)}
             base={valuesOf(draft?.base ?? task)}
-            latest={valuesOf(conflict)}
+            latest={valuesOf(standing)}
             context={{
               projects: catalog.projects,
               tags: catalog.tags,
@@ -550,9 +557,9 @@ export function TaskEditor({
                 task,
                 draft,
                 values,
-                conflict: conflict
+                conflict: standing
                   ? {
-                      latest: conflict,
+                      latest: standing,
                       base: draft?.base ?? task,
                       values,
                       newer,

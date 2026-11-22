@@ -8,6 +8,7 @@ import {
   resolutionCall,
   saveGate,
   savePlan,
+  standingConflict,
 } from "./conflict-guard.ts";
 import { valuesOf } from "./conflict-merge.ts";
 import { route } from "./task-call-route.ts";
@@ -138,4 +139,19 @@ it("freezes the latest Task at the refusal: a newer Version in the snapshot is o
     latest: undefined,
     newer: false,
   });
+});
+
+it("keeps the conflict the person is choosing against while the answering write is in flight or did not settle, so the view is there for the next refusal or the error", () => {
+  const named = fixtureTask({ version: 5 as never });
+  const kept = fixtureTask({ version: 4 as never });
+  // A refusal names one: it is the conflict, whatever was kept.
+  expect(standingConflict(named, kept, "refused")).toBe(named);
+  // No refusal now: the kept one stands while the write is pending, failed, unknown or out of scope.
+  for (const state of ["pending", "failed", "unknown", "stale_scope"] as const)
+    expect(standingConflict(undefined, kept, state)).toBe(kept);
+  // It ends when a write settled, when nothing is in flight, and when a refusal named no Version.
+  for (const state of ["settled", "idle", "refused"] as const)
+    expect(standingConflict(undefined, kept, state)).toBeUndefined();
+  // Nothing kept, nothing to stand.
+  expect(standingConflict(undefined, undefined, "pending")).toBeUndefined();
 });
