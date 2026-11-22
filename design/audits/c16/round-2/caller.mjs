@@ -372,13 +372,46 @@ export async function captureRoundTwo({
         await fill("textbox", /^Title$/i, draftTitle);
       }
       // Escape in an open menu closes the menu only, not the editor.
+      // The snapshot is taken first and reported before any assertion reads it, so a
+      // failure always carries what the page held: every role=menu element (and
+      // whether it is the editor's own, hidden or visible), the editor's own trigger,
+      // the editor's data-view, and the focused element.
+      const menuSnapshot = () => evaluate(`(() => {
+        const editor = document.querySelector(".task-editor");
+        const trigger = document.querySelector('.task-editor-heading [data-slot="menu-trigger"]');
+        const shown = (node) => node.getClientRects().length > 0 && getComputedStyle(node).visibility !== "hidden";
+        const focus = document.activeElement;
+        return {
+          editorOpen: editor !== null,
+          view: editor?.getAttribute("data-view") ?? null,
+          trigger: trigger ? { expanded: trigger.getAttribute("aria-expanded"), popupOpen: trigger.hasAttribute("data-popup-open") } : null,
+          menus: [...document.querySelectorAll('[role="menu"]')].map((node) => ({
+            id: node.id || null, label: node.getAttribute("aria-label"), className: String(node.className).slice(0, 80),
+            parent: node.parentElement ? node.parentElement.tagName.toLowerCase() + "." + String(node.parentElement.className).slice(0, 40) : null,
+            hiddenAttribute: node.hasAttribute("hidden"), shown: shown(node),
+            inEditor: Boolean(editor?.contains(node)), own: node.textContent.includes("Discard changes") })),
+          active: { tag: focus.tagName.toLowerCase(), name: focus.getAttribute("aria-label") || focus.getAttribute("name") || focus.textContent.trim().slice(0, 40),
+            inEditor: Boolean(editor?.contains(focus)), inMenu: Boolean(focus.closest('[role="menu"]')) },
+        };
+      })()`);
       await click("button", "Task actions");
       await find("menuitem", "Discard changes");
+      const menuBefore = await menuSnapshot();
+      report({ kind: "escape-in-menu-before", compact, ...menuBefore });
+      assert.equal(menuBefore.trigger?.expanded, "true", "The editor's own trigger is expanded while its menu is open");
+      assert.ok(menuBefore.menus.some((menu) => menu.own && menu.shown), "The editor's own menu is open and drawn");
       await press("Escape");
-      await until("Menu closed", () => evaluate(`document.querySelector('[role="menu"]') === null`), Boolean);
-      const stillOpen = await evaluate(`document.querySelector(".task-editor") !== null`);
-      report({ kind: "escape-in-menu", editorStillOpen: stillOpen });
-      assert.equal(stillOpen, true, "Escape in the menu closes the menu only");
+      let menuAfter;
+      try {
+        menuAfter = await until("Menu closed", menuSnapshot, (state) => state.trigger?.expanded === "false" && !state.menus.some((menu) => menu.shown && (menu.inEditor || menu.own)));
+      } catch (error) {
+        report({ kind: "escape-in-menu-after", compact, closed: false, ...(await menuSnapshot()) });
+        throw error;
+      }
+      report({ kind: "escape-in-menu-after", compact, closed: true, ...menuAfter });
+      assert.equal(menuAfter.view, menuBefore.view, "One Escape closes the menu only: the drill stays where it was");
+      assert.equal(menuAfter.editorOpen, true, "Escape in the menu closes the menu only");
+      report({ kind: "escape-in-menu", editorStillOpen: menuAfter.editorOpen, viewBefore: menuBefore.view, viewAfter: menuAfter.view });
       // Discard changes is the one explicit drop; Copy Task id shares one confirmation path.
       await click("button", "Task actions");
       await find("menuitem", "Discard changes");
