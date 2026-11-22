@@ -237,6 +237,156 @@ describe.skipIf(!binary)(
       });
     });
 
+    it("records a refused Revert as candidate 15 does: `read` at the door, then `mutate`, or `authenticate` for a moved pair", async () => {
+      await snapshotFixture(async ({ http, database }) => {
+        // c15 revertTask: readState (`read`, commands.ts:1927), then a moved pair authenticates its
+        // departure and arrival (`authenticate`, :1990-1999); any other Revert writes as `mutate`.
+        const edited = await http.write("POST", at("work"), { title: "edit" });
+        await http.write("PATCH", at("work", edited.id), {
+          from_version: edited.version,
+          changes: { title: "edited" },
+        });
+        const edit = {
+          from_version: edited.version + 1,
+          seq: maxSeq(database),
+        };
+        const moving = await http.write("POST", at("work"), { title: "move" });
+        const moved = await http.write(
+          "POST",
+          `${at("work", moving.id)}/move`,
+          {
+            from_version: moving.version,
+            destination_profile: "play",
+          },
+        );
+        const arrival = { from_version: moved.version, seq: maxSeq(database) };
+        const cases = [
+          // [what, path Profile, task, payload, Token, body, row]
+          [
+            "Token of another Profile",
+            "work",
+            edited.id,
+            edit,
+            { profile: "play", scope: "read-write" },
+            forbidden("profile_scope"),
+            { action: "read", profile: "work", detail: "profile_scope" },
+          ],
+          [
+            "read-only Token",
+            "work",
+            edited.id,
+            edit,
+            { profile: "work", scope: "read-only" },
+            forbidden("write_scope"),
+            { action: "mutate", profile: "work", detail: "write_scope" },
+          ],
+          [
+            "moved pair, read-only unscoped Token",
+            "play",
+            moving.id,
+            arrival,
+            { profile: null, scope: "read-only" },
+            forbidden("write_scope"),
+            { action: "authenticate", profile: "work", detail: "write_scope" },
+          ],
+          [
+            "moved pair, Token of the arrival Profile",
+            "play",
+            moving.id,
+            arrival,
+            { profile: "play", scope: "read-write" },
+            forbidden("profile_scope"),
+            {
+              action: "authenticate",
+              profile: "work",
+              detail: "profile_scope",
+            },
+          ],
+        ] as const;
+        for (const [name, from, task, payload, token, body, row] of cases) {
+          const actor = await fresh(http, token.profile, token.scope);
+          const before = maxSeq(database);
+          const refused = await http.call(
+            "POST",
+            `${at(from, task)}/revert`,
+            403,
+            { payload, authorization: actor.credential },
+          );
+          expect(refused.body, name).toEqual(body);
+          expect(refusals(database, before), name).toEqual([
+            { actor: actor.id, ...row },
+          ]);
+        }
+
+        // Two refusals of one Token inside one minute leave ONE row when the second records the
+        // same action, detail and Profile as the first, because the second is suppressed as a
+        // repeat. A clock minute that turns between them is retried with a Token of its own.
+        const once = async (
+          name: string,
+          token: { profile: string; scope: "read-write" | "read-only" },
+          first: (credential: string) => Promise<unknown>,
+          second: (credential: string) => Promise<unknown>,
+          row: { action: string; profile: string; detail: string },
+        ) => {
+          for (let attempt = 0; ; attempt++) {
+            const actor = await fresh(http, token.profile, token.scope);
+            const minute = Math.floor(Date.now() / 60_000);
+            const before = maxSeq(database);
+            await first(actor.credential);
+            await second(actor.credential);
+            if (Math.floor(Date.now() / 60_000) !== minute) {
+              if (attempt < 2) continue;
+              throw new Error("The clock minute changed on every attempt");
+            }
+            expect(refusals(database, before), name).toEqual([
+              { actor: actor.id, ...row },
+            ]);
+            return;
+          }
+        };
+        // The regression this pins (http-m63-transfer, revert-move-denied): a Token of the arrival
+        // Profile, refused a copy out of the departure Profile, then refused the moved pair's
+        // Revert at the arrival: c15 reads the arrival, then authenticates the departure, the same
+        // `authenticate` refusal as the copy, so it writes nothing more.
+        const copyable = await http.write("POST", at("work"), {
+          title: "copy",
+        });
+        await once(
+          "moved pair after a refused copy",
+          { profile: "play", scope: "read-write" },
+          (credential) =>
+            http.call("POST", `${at("work", copyable.id)}/copy`, 403, {
+              payload: {
+                from_version: copyable.version,
+                destination_profile: "play",
+              },
+              authorization: credential,
+            }),
+          (credential) =>
+            http.call("POST", `${at("play", moving.id)}/revert`, 403, {
+              payload: arrival,
+              authorization: credential,
+            }),
+          { action: "authenticate", profile: "work", detail: "profile_scope" },
+        );
+        // And the door: a refused read, then a refused Revert of the same Profile.
+        await once(
+          "read, then Revert",
+          { profile: "play", scope: "read-write" },
+          (credential) =>
+            http.call("GET", at("work", edited.id), 403, {
+              authorization: credential,
+            }),
+          (credential) =>
+            http.call("POST", `${at("work", edited.id)}/revert`, 403, {
+              payload: edit,
+              authorization: credential,
+            }),
+          { action: "read", profile: "work", detail: "profile_scope" },
+        );
+      });
+    });
+
     it("records a read or a stream open on an already deleted Profile, once a minute per actor and route", async () => {
       await snapshotFixture(
         async ({ http, database, port, owner: ownerCredential }) => {
