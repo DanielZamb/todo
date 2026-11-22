@@ -66,10 +66,14 @@ const seed =
 function plan(
   id: string,
   words: readonly Token[],
-  format: "json" | "md" | "table",
+  format: "json" | "md" | "table" | "default",
   options: { exit?: 0 | 2 | 3; m56?: Meta } = {},
 ): M56Plan {
-  const tokens = [...words, ...route, format];
+  // "default" omits --format, so the command prints its own default, Markdown.
+  const tokens = [
+    ...words,
+    ...(format === "default" ? route.slice(0, -1) : [...route, format]),
+  ];
   return {
     id,
     argv: tokens.map((token) => (typeof token === "string" ? token : null)),
@@ -270,6 +274,9 @@ export const m56Plans: readonly M56Plan[] = [
   read("version-two-review-weekly", ["review", "weekly"], "json"),
   exportScoped("version-two-export", "all", "json"),
   edit("version-two-confirm", "2", "Fresh Inbox final"),
+  // Every default at once: no --format, --scope, --template or --output.
+  plan("review-daily-default-format", ["review", "daily"], "default"),
+  plan("export-all-defaults", ["export"], "default"),
 ];
 
 const byId = new Map(m56Plans.map((entry) => [entry.id, entry]));

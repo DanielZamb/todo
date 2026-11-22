@@ -73,7 +73,7 @@ function run(role: ReplayRole, day: Day, options?: Options) {
 const failure = (result: Awaited<ReturnType<typeof run>>) =>
   result.kind === "failed" ? result.failure : undefined;
 
-it("is the 46 planned commands, each exactly as planned, with the approved first 41", () => {
+it("is the 48 planned commands, each exactly as planned, with the approved first 41", () => {
   expect(scenario.id).toBe("cli-m56-review-export-obsidian");
   expect(scenario.steps.map(({ id }) => id)).toEqual(
     m56Plans.map(({ id }) => id),
@@ -127,6 +127,8 @@ it("is the 46 planned commands, each exactly as planned, with the approved first
     "version-two-review-weekly",
     "version-two-export",
     "version-two-confirm",
+    "review-daily-default-format",
+    "export-all-defaults",
   ]);
   for (const step of scenario.steps) expect(matchesM56Step(step)).toBe(true);
   const files = scenario.steps
@@ -163,7 +165,7 @@ it.each(days)(
       const result = await run(role, day);
       expect(failure(result)).toBeUndefined();
       expect(result.kind).toBe("passed");
-      expect(result.steps).toHaveLength(46);
+      expect(result.steps).toHaveLength(48);
     }
     const result = await runOracle(scenario, {
       candidate: build("candidate", day),
@@ -205,8 +207,26 @@ it("fails the run, never matches, when a process crosses the end of Planning day
   expect(oracle.kind).toBe("incomplete");
 });
 
+it("runs the two default commands with no format, scope, template or output flag", () => {
+  for (const id of ["review-daily-default-format", "export-all-defaults"]) {
+    const input = scenario.steps.find((step) => step.id === id)?.input as {
+      argv: string[];
+      output: string;
+    };
+    expect(input.output).toBe("bytes");
+    for (const flag of ["--format", "--scope", "--template", "--output"])
+      expect(input.argv).not.toContain(flag);
+    expect(input.argv.slice(-4)).toEqual([
+      "--profile",
+      "m56-cli",
+      "--credential-profile",
+      "m56-session",
+    ]);
+  }
+});
+
 const reorderScheduled: Tamper = (id, ideal) => {
-  if (id !== "review-daily-md") return;
+  if (id !== "review-daily-md" && id !== "review-daily-default-format") return;
   const out = (ideal.output as { stdout: { data: string } }).stdout;
   const lines = out.data.split("\n");
   const first = lines.findIndex((line) => line === "## Scheduled") + 1;
@@ -222,6 +242,32 @@ it("fails when Markdown rows leave Task id order", async () => {
   expect(failure(result)).toMatchObject({
     kind: "assertion",
     step: "review-daily-md",
+  });
+});
+
+it("fails when the default Markdown review leaves Task id order", async () => {
+  const result = await run("rewrite", madrid, {
+    tamper: (id, ideal) => {
+      if (id === "review-daily-default-format") reorderScheduled(id, ideal);
+    },
+  });
+  expect(failure(result)).toMatchObject({
+    kind: "assertion",
+    step: "review-daily-default-format",
+  });
+});
+
+it("fails when the default export leaves planning order", async () => {
+  const result = await run("candidate", kiritimati, {
+    tamper: (id, ideal) => {
+      if (id !== "export-all-defaults") return;
+      const out = (ideal.output as { stdout: { data: string } }).stdout;
+      out.data = out.data.split("\n").reverse().join("\n");
+    },
+  });
+  expect(failure(result)).toMatchObject({
+    kind: "assertion",
+    step: "export-all-defaults",
   });
 });
 

@@ -12548,6 +12548,233 @@
           "path": "/output/value/task/id"
         }
       ]
+    },
+    {
+      "id": "review-daily-default-format",
+      "surface": "cli",
+      "input": {
+        "argv": [
+          "review",
+          "daily",
+          "--profile",
+          "m56-cli",
+          "--credential-profile",
+          "m56-session"
+        ],
+        "output": "bytes"
+      },
+      "expect": [
+        {
+          "path": "/exitCode",
+          "value": 0
+        },
+        {
+          "path": "/signal",
+          "value": null
+        },
+        {
+          "path": "/output/kind",
+          "value": "bytes"
+        },
+        {
+          "path": "/output/stderr",
+          "value": {
+            "encoding": "utf8",
+            "data": ""
+          }
+        },
+        {
+          "path": "/output/stdout/encoding",
+          "value": "utf8"
+        },
+        {
+          "path": "/output/stdout/data",
+          "bytes": [
+            "# Today\n\n## Overdue\n- [ ] [P2] Late blocker [x]|& (id: ",
+            {
+              "step": "add-late",
+              "path": "/output/value/task/id"
+            },
+            ", v:1) #ops @Launch due:",
+            {
+              "step": "empty-review-weekly",
+              "path": "/planning/before"
+            },
+            "\n\n## Scheduled\n",
+            {
+              "sorted": [
+                {
+                  "key": {
+                    "step": "add-due",
+                    "path": "/output/value/task/id"
+                  },
+                  "parts": [
+                    "- [ ] [P1] Due today (id: ",
+                    {
+                      "step": "add-due",
+                      "path": "/output/value/task/id"
+                    },
+                    ", v:1) due:",
+                    {
+                      "step": "empty-review-weekly",
+                      "path": "/planning/today"
+                    },
+                    "\n"
+                  ]
+                },
+                {
+                  "key": {
+                    "step": "add-scheduled",
+                    "path": "/output/value/task/id"
+                  },
+                  "parts": [
+                    "- [ ] [P3] Scheduled only (id: ",
+                    {
+                      "step": "add-scheduled",
+                      "path": "/output/value/task/id"
+                    },
+                    ", v:1) @Launch\n"
+                  ]
+                }
+              ]
+            },
+            "\n## Inbox\n- [ ] [P1] Fresh Inbox final (id: ",
+            {
+              "step": "add-fresh",
+              "path": "/output/value/task/id"
+            },
+            ", v:3) @Launch\n"
+          ]
+        },
+        {
+          "path": "/m56/day",
+          "bytes": [
+            {
+              "step": "empty-review-weekly",
+              "path": "/planning/today"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "export-all-defaults",
+      "surface": "cli",
+      "input": {
+        "argv": [
+          "export",
+          "--profile",
+          "m56-cli",
+          "--credential-profile",
+          "m56-session"
+        ],
+        "output": "bytes"
+      },
+      "expect": [
+        {
+          "path": "/exitCode",
+          "value": 0
+        },
+        {
+          "path": "/signal",
+          "value": null
+        },
+        {
+          "path": "/output/kind",
+          "value": "bytes"
+        },
+        {
+          "path": "/output/stderr",
+          "value": {
+            "encoding": "utf8",
+            "data": ""
+          }
+        },
+        {
+          "path": "/output/stdout/encoding",
+          "value": "utf8"
+        },
+        {
+          "path": "/output/stdout/data",
+          "bytes": [
+            "# Tasks\n\n- [x] [P1] Closed due today (id: ",
+            {
+              "step": "add-closed",
+              "path": "/output/value/task/id"
+            },
+            ", v:2) due:",
+            {
+              "step": "empty-review-weekly",
+              "path": "/planning/today"
+            },
+            "\n- [ ] [P1] Due today (id: ",
+            {
+              "step": "add-due",
+              "path": "/output/value/task/id"
+            },
+            ", v:1) due:",
+            {
+              "step": "empty-review-weekly",
+              "path": "/planning/today"
+            },
+            "\n  Depends on: ",
+            {
+              "step": "add-late",
+              "path": "/output/value/task/id"
+            },
+            "\n- [ ] [P1] Fresh Inbox final (id: ",
+            {
+              "step": "add-fresh",
+              "path": "/output/value/task/id"
+            },
+            ", v:3) @Launch\n- [ ] [P2] Late blocker [x]|& (id: ",
+            {
+              "step": "add-late",
+              "path": "/output/value/task/id"
+            },
+            ", v:1) #ops @Launch due:",
+            {
+              "step": "empty-review-weekly",
+              "path": "/planning/before"
+            },
+            "\n- [ ] [P2] Week boundary (id: ",
+            {
+              "step": "add-weekend",
+              "path": "/output/value/task/id"
+            },
+            ", v:1) @Launch due:",
+            {
+              "step": "empty-review-weekly",
+              "path": "/planning/weekEnd"
+            },
+            "\n- [ ] [P2] After week (id: ",
+            {
+              "step": "add-afterweek",
+              "path": "/output/value/task/id"
+            },
+            ", v:1) @Launch due:",
+            {
+              "step": "empty-review-weekly",
+              "path": "/planning/afterWeek"
+            },
+            "\n- [ ] [P3] Scheduled only (id: ",
+            {
+              "step": "add-scheduled",
+              "path": "/output/value/task/id"
+            },
+            ", v:1) @Launch\n"
+          ]
+        },
+        {
+          "path": "/m56/day",
+          "bytes": [
+            {
+              "step": "empty-review-weekly",
+              "path": "/planning/today"
+            }
+          ]
+        }
+      ]
     }
   ],
   "normalize": [
