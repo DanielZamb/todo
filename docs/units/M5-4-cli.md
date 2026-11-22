@@ -108,6 +108,20 @@ Both replacement serial pairs matched all seven commands per build with zero une
 
 The last replacement run ended at 18:26:08 -05. The outside census found 184 empty groups, 13 closed listeners, and 11 absent roots across the replacement tests, stock runs, and mutants. The mutant binaries and Bun temporaries were removed. The replacement 30-member manifest `ack-SHA256SUMS` has SHA-256 `b6ed80acfbff299927f53322c5a557e6c45ab9eeeb75b1f9f797063d6f2581b8`.
 
+## Review round 3 after P1
+
+The worker merged main `6dbc7b5da78d0f622fcb31e7ddbb4804f3790bf6` into frozen round 2 head `1eda9d06187d77f6ed65296fa2801556b9b031b8`. The CLI now passes P1's `freshConnection: true` on each post-write enrichment read. Both attempts still share one 1,000 ms deadline. Standalone reads retain their original request options. The round 3 change is confined to the CLI and its test fixtures. [CLI enrichment](../../apps/cli/src/task-scope.ts) · [P1 transport proof](p1-write-transport.md)
+
+The retained pre-header trace `m54-ack-read-requests-attribution.log`, SHA-256 `2ebe7d51dffb01ba0e9ff020b7a2609cabd1f295086877c69702c7cd1e196a60`, records three peer GETs after one confirmed write. Bun replayed the first interrupted GET with its original Request ID. The unchanged L2 caller ran on the fixed product and exited 0. The same interruption produced two peer GETs with distinct Request IDs. The tracked fixture records one write and the two GETs within one Trace. The Task and operation position agree with the single committed Edit in History. The CLI exits 0 and prints one `enrichment_unavailable: recurrence omitted (server unavailable)` line. The saved trace supplies the negative observation. [Packaged regression](../../apps/cli/test/packaged/task-cli-write-enrichment.ts)
+
+The existing and tracked packaged callers exited 0. They cover the 200 and 409 responses followed by two 503s, one stalled read before headers, a delayed 503 followed by a stalled read within the shared deadline, successful enrichment on the second read, the empty HTTP 200 stream, and visible standalone Show and List failures. The locked local `pnpm check` exited 0 at 19:17:13 -05.
+
+The frozen round 3 product is `ca7ec8cbf4b11a44dbf8936f232770e6a6a71571`, tree `bd2f8039b7064f43a781c2a773cb5416ce5c252b`. Its CLI SHA-256 is `6b0a8b36627109ba968f6a866e6815eae6bc8e493bd3099d1641694c05954bc2`, and its server SHA-256 is `67fc0503df78889c310575559468f41eb5b64f89011debd91a3cfcc0e60d879e`. The Engine and contract identities match the previous shipping product. The unchanged caller driver and peer hashes are `fd9654f91acec1e20e11dc3cceddcdb0461b926a2896700d591e77bc393b3425` and `88f6b3a1be527834b24652e7c7e32bd848a56e1449e9567b73585b3d02d1db1e`.
+
+Both fresh stock pairs matched all seven commands on each side. Each pair classified the same 98 differences with zero unexpected or unwitnessed differences. The audit checked 28 process receipts, four independent Stores, and five raw History entries per side. The separate successor comparison passed all six Show and List observations against the retained candidate archive. The raw outputs are `r3-pair-{1,2}-{candidate,rewrite}-raw.json` and `r3-successor.json`. The earlier round 2 manifest still verifies all 30 members.
+
+The last protected product run ended at 19:16:06 -05. Its outside census found 119 empty groups, nine closed listeners, and nine absent roots. Port 14310 had no listener when the lease was released. The local gate group also drained. The 23-member round 3 manifest `r3-SHA256SUMS` has SHA-256 `33ae6d4d8c2de9838f36840d93fe770b5ecd968927178392b6de8343c434e6c4`.
+
 ## Proof levels and remaining work
 
 **Looks right in a capture.** The captured CLI JSON matches the Scenario and successor archive. This unit includes no renderer capture.
