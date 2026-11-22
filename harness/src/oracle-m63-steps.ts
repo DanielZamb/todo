@@ -12,6 +12,10 @@ import {
 } from "./oracle-m63-snapshot-plans.ts";
 import { m63Plans } from "./oracle-m63-transfer-plans.ts";
 import {
+  m65DeleteCliPlans,
+  m65DeletePlans,
+} from "./oracle-m65-delete-apply-plans.ts";
+import {
   m65DeleteRulesCliPlans,
   m65DeleteRulesPlans,
 } from "./oracle-m65-delete-plans.ts";
@@ -47,6 +51,7 @@ export const m63CliScenarios: readonly string[] = [
 export const m6xScenarios: readonly string[] = [
   "http-m65-lookup",
   "http-m65-delete-rules",
+  "http-m65-delete",
 ];
 export const isM63Scenario = (id: string | undefined) =>
   id === m63Scenario ||
@@ -62,6 +67,7 @@ const byId = new Map(
     ...m63SnapshotHttpPlans,
     ...m65LookupPlans,
     ...m65DeleteRulesPlans,
+    ...m65DeletePlans,
     ...profileScopeHttpPlans,
   ].map((entry) => [entry.id, entry]),
 );
@@ -72,6 +78,7 @@ const cliById = new Map(
     ...m63SnapshotCliPlans,
     ...profileScopeCliPlans,
     ...m65DeleteRulesCliPlans,
+    ...m65DeleteCliPlans,
   ].map((entry) => [entry.id, entry]),
 );
 export const m63CliPlan = (id: string) => cliById.get(id);

@@ -130,6 +130,19 @@ function leafKind(step: ScenarioStep, path: string): M63Kind | undefined {
     if (last === "path") return "copy";
     if (last === "schema_version") return "schema";
   }
+  // A Restore's report: the generation it started (shown twice) and the safety Snapshot it took beside it.
+  if (
+    planned.segments?.[0] === "snapshots" &&
+    planned.segments?.[2] === "restore"
+  ) {
+    if (last === "generation") return "uuid";
+    if (parent === "safety_snapshot") {
+      if (last === "sha256") return "digest";
+      if (last === "size") return "bytes";
+      if (last === "path") return "copy";
+      if (last === "schema_version") return "schema";
+    }
+  }
   if (deletes.has(step.id) && path === "/body/dependency_fingerprint")
     return "fingerprint";
   if (last === "actor") return "actor";
