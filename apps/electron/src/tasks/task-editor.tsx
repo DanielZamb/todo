@@ -1,5 +1,12 @@
 import { Button } from "@ui-sdk/react/button";
-import { Menu, MenuContent, MenuItem, MenuTrigger } from "@ui-sdk/react/menu";
+import {
+  Menu,
+  MenuContent,
+  MenuGroup,
+  MenuGroupLabel,
+  MenuItem,
+  MenuTrigger,
+} from "@ui-sdk/react/menu";
 import { useShortcut } from "@ui-sdk/react/shortcuts";
 import {
   type FormEvent,
@@ -288,21 +295,26 @@ export function TaskEditor({
             <Icon name="more" />
           </MenuTrigger>
           <MenuContent className="shell-menu" align="end">
-            {actions.map((action) => (
-              <MenuItem
-                key={action}
-                value={action}
-                disabled={menu.transitionsDisabled}
-                onSelect={(event) => transition(action, event)}
-              >
-                {transitionLabels[action]}
-              </MenuItem>
-            ))}
-            {menu.canDiscard && (
-              <MenuItem value="discard" onSelect={(event) => dismiss(event)}>
-                Discard changes
-              </MenuItem>
-            )}
+            <MenuGroup>
+              {compact && (
+                <MenuGroupLabel>Version {task.version}</MenuGroupLabel>
+              )}
+              {actions.map((action) => (
+                <MenuItem
+                  key={action}
+                  value={action}
+                  disabled={menu.transitionsDisabled}
+                  onSelect={(event) => transition(action, event)}
+                >
+                  {transitionLabels[action]}
+                </MenuItem>
+              ))}
+              {menu.canDiscard && (
+                <MenuItem value="discard" onSelect={(event) => dismiss(event)}>
+                  Discard changes
+                </MenuItem>
+              )}
+            </MenuGroup>
           </MenuContent>
         </Menu>
       </header>
@@ -406,6 +418,7 @@ export function TaskEditor({
           !unknown &&
           (dirty || Boolean(attemptedTransition && conflict))
         }
+        unavailable={!canWrite || busy || unknown}
         label={saveLabel}
         onSave={(event) => {
           if (form.current?.reportValidity()) save(event);

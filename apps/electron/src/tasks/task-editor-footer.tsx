@@ -4,6 +4,8 @@ import type { FooterState } from "./task-editor-state.ts";
 
 // Save stays focusable while there is nothing to save, so pressing it never
 // drops focus to the page. It refuses the press instead of being disabled.
+// With nothing to save it reads as candidate 16's resting secondary button;
+// it dims only when saving is unavailable (offline or busy).
 export function activateSave(
   canSave: boolean,
   event: { preventDefault(): void; nativeEvent: Event },
@@ -17,12 +19,14 @@ export function EditorFooter({
   state,
   form,
   canSave,
+  unavailable,
   label,
   onSave,
 }: {
   state: FooterState;
   form: string;
   canSave: boolean;
+  unavailable: boolean;
   label: string;
   onSave: (event: Event) => void;
 }) {
@@ -36,7 +40,7 @@ export function EditorFooter({
         form={form}
         data-variant={state.kind === "dirty" ? "solid" : undefined}
         aria-disabled={canSave ? undefined : true}
-        data-disabled={canSave ? undefined : ""}
+        data-disabled={unavailable ? "" : undefined}
         onClick={(event) => activateSave(canSave, event, onSave)}
       >
         <Icon name="check" />

@@ -105,6 +105,7 @@ it("shows the context, the saved footer and the Version", () => {
   expect(html).not.toContain("Cancel");
   const save = html.match(/<button form="task-editor-form"[^>]*>/)?.[0] ?? "";
   expect(save).toContain('aria-disabled="true"');
+  expect(save).not.toContain("data-disabled");
   expect(save).not.toMatch(/\sdisabled=/);
 });
 
@@ -141,6 +142,7 @@ it("says it is read only offline and locks the fields", () => {
   expect(html).toContain(
     '<span class="task-editor-state" data-state="offline" role="status">Read only while offline</span>',
   );
+  expect(html).toMatch(/<button form="task-editor-form"[^>]*data-disabled=""/);
   expect(html).toMatch(/<textarea name="title"[^>]*\breadonly=""/);
   expect(html).toMatch(/<textarea name="description"[^>]*\breadonly=""/);
 });

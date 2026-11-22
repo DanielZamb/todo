@@ -27,13 +27,29 @@ it("keeps Save focusable while it refuses: aria-disabled, never disabled", () =>
       state={{ kind: "saved", text: "Saved · Version 2" }}
       form="f"
       canSave={false}
+      unavailable={false}
       label="Save changes"
       onSave={() => {}}
     />,
   );
   const save = html.match(/<button[^>]*>/)?.[0] ?? "";
   expect(save).toContain('aria-disabled="true"');
-  expect(save).toContain('data-disabled=""');
   expect(save).not.toMatch(/\sdisabled=/);
   expect(html.match(/<button/g)).toHaveLength(1);
+});
+
+it("draws Save at rest like candidate 16's secondary button and dims it only when unavailable", () => {
+  const draw = (unavailable: boolean) =>
+    renderToStaticMarkup(
+      <EditorFooter
+        state={{ kind: "saved", text: "Saved · Version 2" }}
+        form="f"
+        canSave={false}
+        unavailable={unavailable}
+        label="Save changes"
+        onSave={() => {}}
+      />,
+    );
+  expect(draw(false)).not.toContain("data-disabled");
+  expect(draw(true)).toContain('data-disabled=""');
 });

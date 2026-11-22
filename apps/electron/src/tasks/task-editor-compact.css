@@ -108,6 +108,12 @@
   font-weight: 650;
 }
 
+/* Candidate 16 inherits a 22px line height here: two lines and 20px of
+   padding make its 64px card. */
+.task-editor-ask-option > :is(span, small) {
+  line-height: 22px;
+}
+
 .task-editor-ask-option > small,
 .task-editor-drill > small {
   overflow: hidden;
