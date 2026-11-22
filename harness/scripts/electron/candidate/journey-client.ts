@@ -110,12 +110,16 @@ const pipe = chromiumPipe({
   write: child.stdio[3] as never,
 });
 const loaded = Promise.withResolvers<void>();
+let loadedAt = Date.now();
 createInterface({ input: child.stdout as NodeJS.ReadableStream }).on(
   "line",
   (line) => {
     process.stdout.write(`${line}\n`);
     try {
-      if (JSON.parse(line).kind === "renderer-loaded") loaded.resolve();
+      if (JSON.parse(line).kind === "renderer-loaded") {
+        loadedAt = Date.now();
+        loaded.resolve();
+      }
     } catch {}
   },
 );
@@ -230,19 +234,44 @@ await withCleanup(
       return;
     }
     // Candidate 15's row buttons have no label: their name is their content, resolved here by the Task's title.
-    const elements = await page.elements(signal);
-    const rows: Record<string, string> = {};
-    for (const title of [fixtureTitle, sessionLabels.title(journey)]) {
-      const names = elements
-        .filter(
-          (e) =>
-            e.role === "button" &&
-            e.name.includes(title) &&
-            !/^(Complete|Reopen|Open) /u.test(e.name),
-        )
-        .map((e) => e.name);
-      if (names.length === 1) rows[title] = names[0] as string;
+    // The list is drawn after the first read, so the row is waited for (candidate only; the rewrite's rows are
+    // named `Open <title>`).
+    const wanted =
+      journey === "search" || journey === "complete"
+        ? fixtureTitle
+        : sessionLabels.title(journey);
+    const resolveRows = async () => {
+      const elements = await page.elements(signal);
+      const found: Record<string, string> = {};
+      for (const title of [fixtureTitle, sessionLabels.title(journey)]) {
+        const names = elements
+          .filter(
+            (e) =>
+              e.role === "button" &&
+              e.name.includes(title) &&
+              !/^(Complete|Reopen|Open|Task actions for) /u.test(e.name),
+          )
+          .map((e) => e.name);
+        if (names.length === 1) found[title] = names[0] as string;
+      }
+      return found;
+    };
+    let rows = await resolveRows();
+    const listed = Date.now() + 10_000;
+    let polls = 1;
+    while (candidate && !rows[wanted] && Date.now() < listed) {
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      rows = await resolveRows();
+      polls += 1;
     }
+    // When the row was found, in ms after the host's renderer-loaded receipt (the evidence for the list-renders-late reading).
+    report({
+      kind: "row-timing",
+      wanted,
+      found: rows[wanted] !== undefined,
+      polls,
+      afterRendererLoadedMs: Date.now() - loadedAt,
+    });
     report({ kind: "rows", rows });
     if (!(await checked(await scenarioFor(rows)))) process.exitCode = 2;
   },

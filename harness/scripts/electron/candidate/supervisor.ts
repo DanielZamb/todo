@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  cpSync,
+  mkdirSync,
+  readFileSync,
+  realpathSync,
+  writeFileSync,
+} from "node:fs";
 import { dirname, isAbsolute, join } from "node:path";
 import { withCandidate15Runner } from "../../../src/candidate15.ts";
 import { withCleanup } from "../../../src/cleanup-error.mjs";
@@ -42,11 +48,17 @@ import { withKeychainWatch } from "./watch.ts";
 // <build dir> holds runtime/Electron.app, c15/apps/electron/dist (candidate) and rewrite/apps/electron/dist plus
 // rewrite/.scratch/bin/{todo,todo-server,libtodo-sqlite3.dylib} and rewrite-stock.json (rewrite, receipt.ts);
 // <retained dir> holds candidate 15's stock todo, todo-server and receipt.json.
-const [side, root, build, output, retained, journey] = process.argv.slice(
+const [side, root, buildPath, output, retained, journey] = process.argv.slice(
   2,
 ) as [Side, string, string, string, string, Journey];
 assert.ok(side === "candidate" || side === "rewrite");
 assert.ok(journeys.includes(journey));
+// The journey client runs in the app's scratch directory: every path it is given must be absolute.
+for (const path of [root, buildPath, output, retained])
+  assert.ok(isAbsolute(path), `Pass absolute paths, not ${path}`);
+// Everything under the build is used by its resolved path ("/private/var/..." for "/var/..."): Electron reports
+// the resolved path in a page URL, and the host compares its own paths with it.
+const build = realpathSync(buildPath);
 const candidate = side === "candidate";
 const electron = join(build, "runtime/Electron.app/Contents/MacOS/Electron");
 const dist = join(
@@ -158,7 +170,8 @@ async function drive(
   const seedId = Object.values(ids).at(-1) as string;
   const versionKey = candidate ? "row_version" : "version";
   const readAll = async () => {
-    const list = (await call(["list", "--all"])) as Json;
+    // Candidate 15 and the rewrite both list every status without a flag; `--all` is a usage error on c15.
+    const list = (await call(["list"])) as Json;
     const tasks = (list.tasks ?? list) as unknown as Json[];
     return tasks;
   };
@@ -185,8 +198,14 @@ async function drive(
       `The runtime HOME must lie under the scratch root ${scratchRoot}: ${runtimeHome}`,
     );
     let entry: string;
-    if (candidate) entry = join(dist, "verification/write-host.mjs");
-    else {
+    // The page the window loads, as Electron reports it: the resolved path ("/private/var/..." for a folder under
+    // "/var/..."), and for the rewrite the copy under the app folder that its main loads. The client matches the
+    // owned renderer by this exact URL.
+    let page: string;
+    if (candidate) {
+      entry = join(dist, "verification/write-host.mjs");
+      page = realpathSync(join(dist, "renderer/index.html"));
+    } else {
       // The stock rewrite main with the window kept from showing: nothing to see, nothing to steal focus.
       const app = join(appRoot, "app");
       mkdirSync(app, { mode: 0o700 });
@@ -208,6 +227,7 @@ require("./dist/desktop/main.cjs");
         { mode: 0o600 },
       );
       entry = app;
+      page = realpathSync(join(app, "dist/renderer/index.html"));
     }
     await withCleanup(
       async () => {
@@ -224,7 +244,7 @@ require("./dist/desktop/main.cjs");
             side,
             electron,
             entry,
-            join(dist, "renderer/index.html"),
+            page,
             root,
             output,
             journey,
