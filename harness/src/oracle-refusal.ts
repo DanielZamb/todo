@@ -104,7 +104,14 @@ export function stampFor(
   if (typeof status === "number") {
     const body = record(seen.body);
     const profile = pathProfile(input) ?? "unknown";
-    if (status === 401) return { step: step.id, actor: "anonymous", profile };
+    // The rewrite files a row under `anonymous` only for an invalid credential; a revoked or expired one is filed under that credential
+    // (packages/store/src/authority/resolve.ts:51-70), so any other 401 leaves the class open.
+    if (status === 401)
+      return {
+        step: step.id,
+        actor: body?.message === "invalid_credential" ? "anonymous" : "unknown",
+        profile,
+      };
     if (status === 403) return { step: step.id, actor: "credential", profile };
     // A Profile the credential cannot reach or that is not there: the body says "Profile not found" and is not the Task-level NotFound.
     if (
@@ -183,6 +190,45 @@ export function coverage(
       ),
   );
   return { covered: missing.length === 0, missing };
+}
+
+/** What an audit read could see: every row, the rows of one Profile (`profile`, which also leaves the column out), or the rows under none (`unnamed`). */
+export type AuditScope = {
+  readonly profile?: string;
+  readonly unnamed?: true;
+};
+
+export function scopeOf(input: Json): AuditScope {
+  const filter = record(input);
+  return {
+    ...(typeof filter?.profile === "string" && { profile: filter.profile }),
+    ...(filter?.unnamed === true && { unnamed: true as const }),
+  };
+}
+
+/**
+ * Settles the refusals stamped so far against the rows seen so far, `seen` including the read just made. A stamp with a row is covered and dropped. A stamp
+ * with none is `missing` only when this read could have shown it: an unfiltered read, or the filter names the stamp's Profile. Any other read (another
+ * Profile's, or the rows under none, where an absent Profile's refusal and a present one's cannot be told apart from here) leaves the stamp pending for a
+ * later read, and a stamp no read can judge is never a failure. `seen` is the run's rows, not this read's alone: the row a repeat in the same minute
+ * deduped into may sit before a `since` this read starts after.
+ */
+export function settle(
+  pending: readonly Refusal[],
+  seen: readonly RowKey[],
+  scope: AuditScope,
+): { readonly missing: Refusal[]; readonly pending: Refusal[] } {
+  const covered = new Set(
+    pending.filter((each) => coverage([each], seen).covered),
+  );
+  const open = pending.filter((each) => !covered.has(each));
+  const judged = (each: Refusal) =>
+    scope.unnamed !== true &&
+    (scope.profile === undefined || scope.profile === each.profile);
+  return {
+    missing: open.filter(judged),
+    pending: open.filter((each) => !judged(each)),
+  };
 }
 
 /** The leaves of an audit-reading step that are rows or counts of rows: free under `parity: "outcome"` (a `refusal-row` method difference), because the number, the labels and the order of refusal rows are the build's own. */

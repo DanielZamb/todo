@@ -6,6 +6,8 @@ import {
   isRefusalRowPath,
   type Refusal,
   rowKeys,
+  scopeOf,
+  settle,
   stampFor,
 } from "../src/oracle-refusal.ts";
 
@@ -38,13 +40,26 @@ const cli = (
     { exitCode: exit, output: { kind: "json", value: { code, message } } },
   );
 
-it("stamps an HTTP 401 as an anonymous refusal and a 403 as a credential's, under the Profile the path names", () => {
+it("stamps an HTTP 401 as anonymous only for an invalid credential (a revoked one is a credential's) and a 403 as a credential's, under the Profile the path names", () => {
   const path = ["profiles", "m63-a", "tasks"];
   expect(
     http(401, { _tag: "Unauthorized", message: "invalid_credential" }, path),
   ).toEqual({
     step: "s",
     actor: "anonymous",
+    profile: "m63-a",
+  });
+  for (const message of ["revoked", "expired", "profile_deleted"])
+    expect(http(401, { _tag: "Unauthorized", message }, path), message).toEqual(
+      {
+        step: "s",
+        actor: "unknown",
+        profile: "m63-a",
+      },
+    );
+  expect(http(401, undefined, path)).toEqual({
+    step: "s",
+    actor: "unknown",
     profile: "m63-a",
   });
   expect(
@@ -281,4 +296,74 @@ it("treats the rows and the count of an audit read as the build's own, and nothi
     expect(isRefusalRowPath(path), path).toBe(true);
   for (const path of ["", "/status", "/rowsX", "/body/rows/0", "/covered"])
     expect(isRefusalRowPath(path), path).toBe(false);
+});
+
+const rowOf = (actor: "anonymous" | "credential", profile: string | null) => ({
+  actor,
+  profile,
+});
+
+it("reads the scope of an audit read from its input", () => {
+  expect(
+    scopeOf({
+      kind: "auth-rejections",
+      profile: "m63-a",
+      bare: true,
+      since: 3,
+    }),
+  ).toEqual({ profile: "m63-a" });
+  expect(scopeOf({ kind: "auth-rejections", unnamed: true })).toEqual({
+    unnamed: true,
+  });
+  expect(scopeOf({ kind: "auth-rejections" })).toEqual({});
+  expect(scopeOf(null)).toEqual({});
+});
+
+it("settles a stamp with a row as covered, and one without as missing only when the read could have shown it", () => {
+  const a = stamp("credential", "m63-a");
+  const b = stamp("credential", "m63-b");
+  // Unfiltered read: both are judged.
+  expect(settle([a, b], [rowOf("credential", "m63-a")], {})).toEqual({
+    missing: [b],
+    pending: [],
+  });
+  // A read filtered to m63-a judges a, not b: b waits for a read that can see it.
+  expect(settle([a, b], [], { profile: "m63-a" })).toEqual({
+    missing: [a],
+    pending: [b],
+  });
+  expect(
+    settle([a, b], [rowOf("credential", "m63-a")], { profile: "m63-a" }),
+  ).toEqual({ missing: [], pending: [b] });
+  // The rows under none: no stamp is judged there (a present Profile's refusal and an absent one's cannot be told apart), but a row covers.
+  expect(settle([a], [], { unnamed: true })).toEqual({
+    missing: [],
+    pending: [a],
+  });
+  expect(settle([a], [rowOf("credential", null)], { unnamed: true })).toEqual({
+    missing: [],
+    pending: [],
+  });
+  // A stamp with an unknown Profile is judged only by an unfiltered read.
+  const unknown = stamp("credential", "unknown");
+  expect(settle([unknown], [], { profile: "m63-a" })).toEqual({
+    missing: [],
+    pending: [unknown],
+  });
+  expect(settle([unknown], [], {})).toEqual({
+    missing: [unknown],
+    pending: [],
+  });
+  expect(settle([], [], {})).toEqual({ missing: [], pending: [] });
+});
+
+it("settles against every row seen in the run, so a repeat deduped into an earlier row stays covered", () => {
+  // Read 1 saw the row; read 2 starts after it (a `since`) and sees none; the repeat's stamp is covered by what read 1 saw.
+  const earlier = [rowOf("credential", "m63-a")];
+  expect(
+    settle([stamp("credential", "m63-a")], [...earlier], { profile: "m63-a" }),
+  ).toEqual({
+    missing: [],
+    pending: [],
+  });
 });
