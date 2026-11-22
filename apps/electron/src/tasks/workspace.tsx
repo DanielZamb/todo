@@ -99,6 +99,10 @@ export function TaskWorkspace({
   const { snapshot, profiles } = state;
   const [selected, setSelected] = useState<Task["id"]>();
   const [quickOpen, setQuickOpen] = useState(false);
+  // The Conflict resolution view takes the Shell's work area (Wide keeps the sidebar). The editor draws it
+  // through a portal into the element the Shell renders for it and keeps its own state while it is open.
+  const [conflictHost, setConflictHost] = useState<HTMLElement | null>(null);
+  const [conflictOpen, setConflictOpen] = useState(false);
   const [parked, setParked] = useState<ReadonlyMap<Task["id"], EditorDraft>>(
     () => new Map(),
   );
@@ -268,7 +272,16 @@ export function TaskWorkspace({
       )}
     </div>
   );
-  const host = { bridge, session, profiler, canWrite, dismiss, openCreated };
+  const host = {
+    bridge,
+    session,
+    profiler,
+    canWrite,
+    dismiss,
+    openCreated,
+    conflictHost,
+    onConflictView: setConflictOpen,
+  };
   const quickAddButton = (compact: boolean) => (
     <Button
       ref={addButton}
@@ -340,6 +353,11 @@ export function TaskWorkspace({
             },
           }}
           detail={panel}
+          takeover={
+            conflictOpen ? (
+              <div className="conflict-host" ref={setConflictHost} />
+            ) : undefined
+          }
           queryViewResult
           planning={(
             view,

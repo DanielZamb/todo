@@ -36,6 +36,18 @@ The Scenarios tie the two leaves of the `upload-image` reply: `/body/updated_at`
   calls it. The only new logic is the `withinTieTolerance` skip before the exact comparison. It is a shared file; the diff was read
   and approved by the L2 before the commit (+37 −11).
 
+## Later change: the registry has a third key, and a guard
+
+The first use of the position batch for the line (2026-11-22 11:01 to 11:04) stopped at **`cli-rm-force`**. Candidate 15's own run failed at its `upload-image` on `/body/updated_at` (expected `…15.242Z`, actual `…15.243Z`), the one-millisecond
+split above. `cli-rm-force` has the same `equalsCapture` tie as the two transfer Scenarios and was not named, because I had named only the two I was working in and had not scanned the others; it had matched earlier only because the clock did not straddle.
+
+- **The registry now names `cli-rm-force`, step `upload-image`**, with the same path, source and bounds (candidate 1 ms, rewrite 0).
+- **A guard in `scenario-tie.test.ts` scans every `harness/scenarios/*.json`.** The image-upload form is an `equalsCapture` of `/body/updated_at` from `/body/attachments/N/added_at` at a step that posts to `.../attachments/upload`. The test fails on a
+  two-sided Scenario that states it and is not in the registry, and on a registry key that no Scenario states. Today the three keys are `cli-m63-transfer`, `http-m63-transfer` and `cli-rm-force`.
+- **A reference attach is told apart by its request, not its name:** it posts to `.../attachments` (candidate 15's `change` stamps `added_at` and `updated_at` from one `time`), so the seven reference ties (`attach-reference`, `attach-att`, `attach-link`, `attach-second-uri`, `reference-attach`) stay exact, and the test asserts each is exact for every role.
+- **One Scenario with the image-upload tie is exempt:** `http-m63-purge-contract`, which runs on the rewrite alone (`oneSided` in `position-scenarios.ts`, whose bound for the rewrite is 0 anyway). The test pins that it is the only exempt one.
+- 22 mutants are red: the 16 above and six for the guard (the `cli-rm-force` key dropped, a key for a Scenario without the tie, a key at another step, a reference attach registered, the Purge contract registered, the exemption widened to a two-sided Scenario).
+
 ## Tests and mutants
 
 Nine tests with literal values, in two files.

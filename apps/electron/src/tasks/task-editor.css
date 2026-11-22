@@ -260,30 +260,21 @@
   cursor: default;
 }
 
-/* A conflict blocks the draft's Save: the primary stays, dimmed as the Series dialog's Save Series is. */
-.task-editor-foot [data-slot="button"][data-blocked] {
+/* While a conflict stands Save changes is the dimmed primary (G1): it sends nothing, and a press opens the review. */
+.task-editor-foot [data-slot="button"][data-held] {
   opacity: 0.6;
   cursor: default;
 }
 
+/* The note that a refusal named a newer accepted Version: amber while the conflict stands, and it is
+   there only then. */
 .task-conflict {
   padding: var(--group);
   border-radius: var(--radius);
   background: var(--tint-warning);
-}
-
-.task-conflict h3 {
-  margin-block-end: var(--near);
-  font-weight: 650;
-}
-
-.task-conflict dl {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: var(--bound) var(--near);
-  align-items: baseline;
-  margin-block: var(--near);
-  overflow-wrap: anywhere;
+  /* The note brings itself into view (scrollIntoView): the room above it is the header's and the group's, so it never
+     lands against the panel's top edge, where Compact puts it first. */
+  scroll-margin-block-start: calc(var(--group) + var(--near));
 }
 
 .task-scope-status {
@@ -313,19 +304,39 @@
   color: var(--muted-foreground);
 }
 
-.task-conflict dt {
-  font-size: 12px;
-  font-weight: 650;
-}
-
 .task-conflict-actions {
   display: flex;
   gap: var(--near);
   margin-block: var(--near);
 }
 
-.task-conflict dl.conflict-rows {
-  grid-template-columns: minmax(0, 1fr);
-  align-items: start;
-  margin-block: var(--group) 0;
+/* Said once a conflict resolution settled (candidate 16's "Conflict resolved." banner): the success tint, a check and
+   Dismiss. The live wrapper takes no room while it is empty. */
+.task-resolved-live:empty {
+  display: none;
+}
+
+.task-resolved {
+  display: flex;
+  align-items: center;
+  gap: var(--near);
+  margin: var(--near) var(--group) var(--group);
+  padding: var(--near) var(--group);
+  border-radius: calc(var(--radius) * 2.2);
+  background: var(--tint-primary);
+  color: var(--foreground);
+}
+
+.task-resolved > svg {
+  flex: none;
+  color: var(--primary);
+}
+
+.task-resolved > p {
+  flex: 1;
+}
+
+.task-resolved [data-slot="button"] {
+  border-color: transparent;
+  background: transparent;
 }

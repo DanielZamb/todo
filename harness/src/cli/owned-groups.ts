@@ -122,6 +122,10 @@ export async function stopDetachedGroups(
 ) {
   try {
     const deadline = performance.now() + 5000;
+    // The five seconds bound how long groups may keep appearing after they were stopped, not how long finding them takes: each
+    // `groups()` is one `lsof` per CLI launch, so a Scenario with ninety launches spends about four seconds in its first
+    // enumeration alone. A group found on the first pass is always signalled, whatever the clock says.
+    let stopped = false;
     while (true) {
       const failures: unknown[] = [];
       const groups = launches.flatMap((launch) => {
@@ -134,11 +138,12 @@ export async function stopDetachedGroups(
           return [];
         }
       });
-      if (performance.now() >= deadline && groups.length > 0)
+      if (stopped && performance.now() >= deadline && groups.length > 0)
         failures.push(
           new Error("CLI launch still has detached process groups"),
         );
-      else
+      else {
+        if (groups.length > 0) stopped = true;
         failures.push(
           ...rejectionReasons(
             await Promise.allSettled(
@@ -151,6 +156,7 @@ export async function stopDetachedGroups(
             ),
           ),
         );
+      }
       throwFailures(failures);
       if (groups.length === 0) return;
     }

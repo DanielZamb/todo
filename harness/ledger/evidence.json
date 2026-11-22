@@ -1686,5 +1686,29 @@
       "kind": "differential",
       "result": "green"
     }
+  },
+  "electron.editor.conflict": {
+    "candidate": {
+      "scenario": "electron-editor-conflict",
+      "citation": "docs/units/P1-6886134b.md#the-native-journey, the harness journey `conflict` (harness/scripts/electron/candidate/journeys.ts) on candidate 15 d9a9ef9a (the verification host, build `fe685ce4…`): the person retitles a Task at Version 1, another client retitles it through the CLI (Version 2), the stale Save is refused and candidate 15 opens its `dialog \"Resolve task conflict\"`; choosing `radio \"Your change\"` and `button \"Save resolution\"` writes Version 3 with the person's title and the rejected attempt kept in History (`TaskCreated none>1`, `TaskEdited 1>2`, `TaskEdited 2>3`, `TaskAttemptRejected 1>none rejected`). Observed here: the dialog names the latest accepted Version and offers the choices; candidate 15's `This Task changed` dialog, which the row names, is the transfer (move or copy) path, which this journey does not exercise."
+    },
+    "rewrite": {
+      "scenario": "electron-editor-conflict",
+      "citation": "docs/units/P1-6886134b.md#the-native-journey, the harness journey `conflict` on the rewrite built from b549556a (line/surfaces 5549d9d8 merged), pair 5 of 5 (journey-091738, 09:17:52, compare.ts matched with no problems, projections byte-identical to candidate 15's, sha256 7ec7ee3b…): the same path, opened from `Review conflict` into `heading \"Resolve task conflict\"` (the documented row: dialog against heading), focus asserted (the heading on open, `Review conflict` after Escape and after Back to the Task), the same four History steps and Version 3. The Q42 watch is clean. Observed: the view names Version 1 (started) and Version 2 (saved elsewhere) and offers the choices.",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "electron.editor.merge": {
+    "candidate": {
+      "scenario": "electron-editor-merge",
+      "citation": "docs/units/P1-6886134b.md#the-native-journey, the harness journey `conflict` (harness/scripts/electron/candidate/journeys.ts) on candidate 15 d9a9ef9a (the verification host, build `fe685ce4…`): the person retitles a Task at Version 1, another client retitles it through the CLI (Version 2), the stale Save is refused and candidate 15 opens its `dialog \"Resolve task conflict\"`; choosing `radio \"Your change\"` and `button \"Save resolution\"` writes Version 3 with the person's title and the rejected attempt kept in History (`TaskCreated none>1`, `TaskEdited 1>2`, `TaskEdited 2>3`, `TaskAttemptRejected 1>none rejected`). Observed here: one overlap (Title), a choice per overlap, Save resolution at the latest Version, the merged Task reloaded at Version 3."
+    },
+    "rewrite": {
+      "scenario": "electron-editor-merge",
+      "citation": "docs/units/P1-6886134b.md#the-native-journey, the harness journey `conflict` on the rewrite built from b549556a (line/surfaces 5549d9d8 merged), pair 5 of 5 (journey-091738, 09:17:52, compare.ts matched with no problems, projections byte-identical to candidate 15's, sha256 7ec7ee3b…): the same path, opened from `Review conflict` into `heading \"Resolve task conflict\"` (the documented row: dialog against heading), focus asserted (the heading on open, `Review conflict` after Escape and after Back to the Task), the same four History steps and Version 3. The Q42 watch is clean. Observed: one overlap (Title), a required choice, Save resolution at the latest Version 2 accepted as Version 3, the merged Task shown at Version 3. The Series rule is not exercised by this journey and its row stays planned.",
+      "kind": "differential",
+      "result": "green"
+    }
   }
 }

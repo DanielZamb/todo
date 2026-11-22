@@ -1,0 +1,570 @@
+/* The Conflict resolution view (candidate 16's conflict-view and shell.css:2496-2700, on tokens). One scroll
+   region holds the whole body and the footer is pinned under it, in the pane and in the Series dialog, Wide and
+   Compact alike. Amber (--warning) marks a conflict that stands and nothing else: the eyebrow, "Both changed",
+   the differing words of a card nobody chose, the choice still owed. Green (--primary) marks what was chosen. */
+
+.conflict-host {
+  min-width: 0;
+}
+
+.conflict-view {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--background);
+  color: var(--foreground);
+}
+
+.conflict-view[data-host="pane"] {
+  height: 100dvh;
+}
+
+.conflict-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 36px clamp(24px, 4vw, 64px) var(--region);
+}
+
+.conflict-view[data-layout="compact"] .conflict-scroll {
+  padding: var(--group) var(--group) var(--apart);
+  background: var(--card);
+}
+
+.conflict-scroll > * {
+  max-width: 760px;
+  margin-inline: auto;
+}
+
+.conflict-head {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  margin-block-end: var(--region);
+}
+
+.conflict-back {
+  margin-block-end: var(--group);
+  margin-inline-start: calc(-1 * var(--near));
+  color: var(--foreground);
+}
+
+.conflict-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-block-end: var(--near);
+  padding: 3px 10px;
+  border-radius: 9999px;
+  background: var(--tint-warning);
+  color: var(--warning);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.conflict-view h1 {
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 38px;
+  letter-spacing: -0.035em;
+  overflow-wrap: anywhere;
+}
+
+.conflict-view h1:focus {
+  outline: none;
+}
+
+.conflict-lede {
+  margin-block-start: 10px;
+  color: var(--muted-foreground);
+  font-size: 16px;
+  line-height: 24px;
+}
+
+.conflict-refreshed {
+  margin-block-start: var(--near);
+  color: var(--warning);
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.conflict-newer {
+  margin-block-start: var(--near);
+  color: var(--muted-foreground);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.conflict-fork {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto auto;
+  column-gap: 56px;
+  row-gap: 12px;
+  margin: 28px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.conflict-fork li {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 180px;
+  padding: 10px 14px;
+  border-radius: var(--radius-xl);
+  background: var(--surface-sunk);
+}
+
+.fork-name {
+  font-weight: 700;
+}
+
+.fork-note {
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+
+.conflict-fork li > svg {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  color: var(--muted-foreground);
+}
+
+.conflict-fork [data-node="base"] {
+  grid-row: 1 / 3;
+  align-self: center;
+}
+
+.conflict-fork [data-node="base"]::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 100%;
+  width: 56px;
+  height: 64px;
+  translate: 0 -50%;
+  border: 2px solid var(--border);
+  border-left: 0;
+  border-radius: 0 16px 16px 0;
+}
+
+.conflict-fork [data-node="mine"] {
+  background: var(--tint-primary);
+}
+
+.conflict-view[data-layout="compact"] .conflict-fork {
+  grid-template-columns: 1fr;
+  grid-template-rows: none;
+  row-gap: var(--near);
+}
+
+.conflict-view[data-layout="compact"] .conflict-fork [data-node="base"] {
+  grid-row: auto;
+}
+
+.conflict-view[data-layout="compact"] .conflict-fork [data-node="base"]::after {
+  content: none;
+}
+
+.conflict-step {
+  margin-block-end: 44px;
+}
+
+.conflict-step > h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-block-end: var(--group);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 26px;
+}
+
+.step-number {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 9999px;
+  background: var(--foreground);
+  color: var(--background);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.conflict-progress {
+  margin-inline-start: auto;
+  color: var(--muted-foreground);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.conflict-changes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--near);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.conflict-changes li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--near);
+  height: 34px;
+  padding: 0 6px 0 14px;
+  border-radius: 9999px;
+  background: var(--surface-sunk);
+}
+
+.change-field {
+  font-weight: 650;
+}
+
+.change-badge {
+  padding: 2px 10px;
+  border-radius: 9999px;
+  background: var(--background);
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.conflict-changes li[data-status="conflict"] {
+  background: var(--tint-warning);
+}
+
+.conflict-changes li[data-status="conflict"] .change-badge {
+  background: var(--warning);
+  color: var(--warning-foreground);
+}
+
+.conflict-changes li[data-status="yours"] .change-badge {
+  color: color-mix(in oklch, var(--primary) 80%, var(--foreground));
+}
+
+.conflict-bulk {
+  display: flex;
+  gap: var(--bound);
+  margin: -6px 0 12px calc(-1 * var(--near));
+}
+
+.resolution-field {
+  margin: 0 0 20px;
+  padding: 0;
+  border: 0;
+}
+
+.resolution-field legend {
+  margin-block-end: var(--bound);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.resolution-reveal {
+  margin-block-end: var(--bound);
+}
+
+.conflict-view [data-slot="switch"][data-checked] {
+  background: var(--primary);
+}
+
+.resolution-before {
+  margin-block-end: 10px;
+  color: var(--muted-foreground);
+  font-size: 13px;
+}
+
+.resolution-before span {
+  text-decoration: line-through;
+}
+
+.resolution-options[data-slot] {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  inline-size: 100%;
+}
+
+.conflict-view[data-layout="compact"] .resolution-options[data-slot] {
+  grid-template-columns: 1fr;
+}
+
+.resolution-option[data-slot] {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 10px;
+  inline-size: auto;
+  block-size: auto;
+  min-block-size: 120px;
+  padding: 16px 18px;
+  border: 1.5px solid var(--border);
+  border-radius: calc(var(--radius) * 2.2);
+  background: var(--card);
+  color: var(--foreground);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition:
+    border-color 120ms ease-out,
+    box-shadow 120ms ease-out;
+}
+
+.resolution-option[data-slot]::before,
+.resolution-option[data-slot]::after {
+  content: none;
+}
+
+.resolution-option[data-slot]:hover {
+  border-color: color-mix(in oklch, var(--foreground) 30%, transparent);
+}
+
+.resolution-option[data-slot]:focus-visible {
+  outline: 2px solid var(--focus-outline);
+  outline-offset: 2px;
+}
+
+.resolution-option[data-slot][aria-checked="true"] {
+  border-color: var(--primary);
+  background: var(--tint-primary);
+  box-shadow: 0 12px 32px -20px
+    color-mix(in oklch, var(--primary) 70%, transparent);
+}
+
+.resolution-option[data-slot]:is(
+  :disabled,
+  [aria-disabled="true"],
+  [data-disabled]
+) {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.resolution-source {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted-foreground);
+}
+
+.resolution-source small {
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.resolution-check {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin-inline-start: auto;
+  border: 1.5px solid var(--border);
+  border-radius: 9999px;
+  color: transparent;
+}
+
+.resolution-option[aria-checked="true"] .resolution-check {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.resolution-value {
+  font-size: 18px;
+  font-weight: 650;
+  line-height: 26px;
+  letter-spacing: -0.015em;
+  overflow-wrap: anywhere;
+}
+
+.resolution-value mark {
+  padding: 0 3px;
+  border-radius: 5px;
+  background: color-mix(in oklch, var(--warning) 26%, transparent);
+  color: inherit;
+}
+
+.resolution-option[aria-checked="true"] .resolution-value mark {
+  background: color-mix(in oklch, var(--primary) 30%, transparent);
+}
+
+/* A Series rule is drawn as the dialog's own glyph, the days named, and the RFC 5545 text in mono; what this side has that
+   the other lacks is marked, in each of the three. */
+.rule-card {
+  display: grid;
+  gap: 8px;
+  min-inline-size: 0;
+}
+
+.rule-card .preset-glyph i[data-diff] {
+  background: color-mix(in oklch, var(--warning) 70%, transparent);
+}
+
+.resolution-option[aria-checked="true"] .rule-card .preset-glyph i[data-on] {
+  background: color-mix(in oklch, var(--primary) 45%, transparent);
+}
+
+.resolution-option[aria-checked="true"] .rule-card .preset-glyph i[data-diff] {
+  background: var(--primary);
+}
+
+.rule-text {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.85em;
+  overflow-wrap: anywhere;
+}
+
+.conflict-result {
+  padding: 18px 20px;
+  border-radius: calc(var(--radius) * 2.2);
+  background: var(--surface-sunk);
+  box-shadow: inset 0 0 0 1.5px var(--border);
+}
+
+.conflict-result[data-ready="true"] {
+  box-shadow: inset 0 0 0 2px var(--primary);
+}
+
+.conflict-result-head {
+  display: flex;
+  align-items: center;
+  gap: var(--near);
+  margin-block-end: 14px;
+  font-weight: 700;
+}
+
+.conflict-result dl {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-block-end: 12px;
+}
+
+.conflict-result dl > div {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 12px;
+  padding: var(--near) 10px;
+  border-radius: var(--radius-xl);
+  background: var(--background);
+}
+
+.conflict-result dt {
+  color: var(--muted-foreground);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.conflict-result dd {
+  display: flex;
+  align-items: center;
+  gap: var(--near);
+  margin: 0;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.result-source {
+  color: var(--muted-foreground);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.conflict-result div[data-status="conflict"] .result-source {
+  color: var(--warning);
+}
+
+.conflict-view[data-layout="compact"] .conflict-result dl > div {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.conflict-view[data-layout="compact"] .conflict-result dt {
+  grid-column: 1 / -1;
+}
+
+.conflict-foot {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--near);
+  padding: var(--group) max(clamp(24px, 4vw, 64px), calc((100% - 760px) / 2));
+  border-block-start: 1px solid var(--border);
+  background: var(--background);
+}
+
+.conflict-view[data-layout="compact"] .conflict-foot {
+  padding-inline: var(--group);
+}
+
+.conflict-foot > :first-child {
+  margin-inline-end: auto;
+  min-inline-size: 0;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+/* What the footer says may wrap on its own line; the buttons never shrink into it. */
+.conflict-foot [data-slot="button"] {
+  flex: none;
+  white-space: nowrap;
+}
+
+.conflict-foot p[role="alert"] {
+  color: var(--destructive);
+}
+
+/* Candidate 16 draws Keep all mine, Keep all theirs and Not now as plain text buttons: only Save resolution is filled, and
+   while it is not available it reads as the resting grey, not as a dimmed green. */
+.conflict-bulk [data-slot="button"],
+.conflict-foot [data-slot="button"]:not([data-variant="solid"]) {
+  border-color: transparent;
+  background: transparent;
+}
+
+.conflict-bulk [data-slot="button"]:hover:not([data-disabled]),
+.conflict-foot
+  [data-slot="button"]:not([data-variant="solid"]):hover:not([data-disabled]) {
+  background: var(--muted);
+}
+
+.conflict-foot
+  [data-slot="button"][data-variant="solid"]:is(
+    :disabled,
+    [aria-disabled="true"],
+    [data-disabled]
+  ) {
+  border-color: transparent;
+  background: var(--muted);
+  color: var(--muted-foreground);
+  opacity: 1;
+}
+
+.conflict-view[data-host="dialog"] {
+  flex: 1;
+  background: transparent;
+}
+
+.conflict-view[data-host="dialog"] .conflict-scroll {
+  padding: 0 11px var(--group) 4px;
+  background: transparent;
+}
+
+.conflict-view[data-host="dialog"] .conflict-foot {
+  padding-inline: 0;
+  background: transparent;
+}

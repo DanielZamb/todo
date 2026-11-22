@@ -1,14 +1,22 @@
 import { expect, it } from "@effect/vitest";
+import { ruleDraft } from "@todo/client-core";
 import type { SeriesRule } from "@todo/contract";
 import { Dialog } from "@ui-sdk/react/dialog";
 import { renderToStaticMarkup } from "react-dom/server";
-import { ConflictActions } from "./series-conflict.tsx";
+import { mergeChoices } from "./conflict-merge.ts";
+import { conflictRows } from "./conflict-view-model.ts";
 import {
   SeriesDialogBody,
   type SeriesDialogProps,
   SeriesFooter,
 } from "./series-dialog.tsx";
-import { seriesControls } from "./series-dialog-state.ts";
+import {
+  frozenRule,
+  seriesControls,
+  seriesSides,
+} from "./series-dialog-state.ts";
+import { draftValues } from "./task-editor-state.ts";
+import { fixtureTask } from "./task-fixture.ts";
 
 const bogota = (utc: string) =>
   ({ kind: "instant", utc, time_zone: "America/Bogota" }) as const;
@@ -23,9 +31,14 @@ const base: SeriesDialogProps = {
   today: "2026-11-22",
   locked: false,
   busy: false,
+  compact: false,
+  names: { projects: [], tags: [] },
+  resolving: false,
+  onResolving: () => {},
   onCreate: () => {},
   onSave: () => {},
   onSkip: () => {},
+  onResolve: () => {},
   finalFocus: () => null,
 };
 const render = (props: Partial<SeriesDialogProps>) =>
@@ -261,6 +274,7 @@ function footerPresses(
     onCreate: () => calls.push("create"),
     onSave: () => calls.push("save"),
     onSkip: () => calls.push("skip"),
+    onReview: () => calls.push("review"),
   });
   const buttons = (footer.props as { children: readonly unknown[] }).children
     .flat()
@@ -334,21 +348,21 @@ it("refuses a press on Skip, Create or Save when it is not available, and acts w
   expect(footerPresses(invalid, true).calls).toEqual(["skip"]);
 });
 
-const standing = (
-  reviewed = false,
-  review: () => void = () => {},
-  fields: NonNullable<
-    Parameters<typeof SeriesFooter>[0]["conflict"]
-  >["fields"] = [],
-) => ({
-  version: 9,
-  reviewed,
-  review,
-  startFrom: () => {},
-  fields,
+// A refusal named Version 9: the draft started from Version 3 and changed the title.
+const opened = fixtureTask({ version: 3 as never });
+const latest = fixtureTask({
+  version: 9 as never,
+  title: "Review the release metrics",
+});
+const standing = (action: "save" | "skip" = "save") => ({
+  latest,
+  base: opened,
+  values: { ...draftValues(opened), title: "Reviewed metrics" },
+  newer: false,
+  action,
 });
 
-it("on a conflict keeps the draft, disables Save and Skip with the reason, and offers Review conflict", () => {
+it("on a conflict keeps the draft and the controls, and offers Review conflict at the top of the one scroll region", () => {
   const html = render({
     stored: stored("FREQ=WEEKLY;BYDAY=MO,WE,FR"),
     alert:
@@ -356,150 +370,323 @@ it("on a conflict keeps the draft, disables Save and Skip with the reason, and o
     conflict: standing(),
   });
   expect(button(html, "Review conflict")).toBeDefined();
-  expect(button(html, "Start from Version 9")).toBeUndefined();
-  for (const name of ["Skip Occurrence", "Save Series"]) {
-    const markup = button(html, name) ?? "";
-    expect(markup).toContain('aria-disabled="true"');
-    expect(markup).toContain('aria-describedby="series-conflict-reason"');
-    expect(markup).not.toMatch(/\sdisabled=/);
-  }
   // The note is the copy the L3 set: the Version from the data, nothing sent, the next step.
   expect(html).toMatch(
-    /id="series-conflict-reason"[^>]*>Version 9 was accepted since you opened this Task\. Your changes are kept and not sent\. Review the conflict first\.</,
+    /id="series-conflict-reason"[^>]*>Version 9 was accepted since you opened this Task\. Your changes are kept and not sent\. Review the conflict to choose what to keep\.</,
   );
   expect(html).not.toContain("is stale");
+  for (const gone of ["Start from Version", "Conflict comparison"])
+    expect(html).not.toContain(gone);
   // The draft is still the draft: the weekly cards and days stand as they were.
   expect(html.match(/role="radio"[^>]*aria-checked="true"/g)).toHaveLength(1);
-  expect(html).not.toContain('aria-label="Conflict comparison"');
 });
 
-it("says the conflict first: the note and its action come before the controls, so Compact shows them without scrolling", () => {
+it("keeps one scroll region for the whole body and the footer pinned under it: the note, the columns, then the footer outside the scroll", () => {
   const html = render({
     stored: stored("FREQ=WEEKLY;BYDAY=MO,WE,FR"),
     conflict: standing(),
   });
   const order = [
     "</header>",
+    'class="series-scroll"',
     'class="series-conflict-block"',
     "Review conflict",
+    'class="series-body"',
     'class="series-controls"',
     'class="series-side"',
     'class="series-footer"',
   ].map((marker) => html.indexOf(marker));
   expect(order.every((index) => index >= 0)).toBe(true);
   expect([...order].sort((a, b) => a - b)).toEqual(order);
-  // And the action is in the block, not left at the end of the dialog beside Save and Skip.
-  expect(html.slice(html.indexOf('class="series-footer"'))).not.toContain(
-    "Review conflict",
+  // The footer is a sibling of the scroll region, not inside it: every element opened from the scroll
+  // region to the footer is closed again before the footer opens.
+  const scroll = html.slice(
+    html.indexOf('<div class="series-scroll"'),
+    html.indexOf('<footer class="series-footer"'),
   );
-});
-
-it("Review conflict shows the rule and each field Save would carry, against the latest, read only, and offers Start from Version N", () => {
-  const reviewed = render({
-    stored: stored("FREQ=WEEKLY;BYDAY=MO,WE,FR"),
-    conflict: standing(true, undefined, [
-      {
-        key: "title",
-        label: "Title",
-        yours: "Reviewed metrics",
-        latest: "Review the release metrics",
-        hidden: false,
-      },
-    ]),
-  });
-  const comparison =
-    reviewed.match(
-      /<dl[^>]*aria-label="Conflict comparison"[\s\S]*?<\/dl>/,
-    )?.[0] ?? "";
-  expect(text(comparison)).toBe(
-    "Your rule Weekly on chosen days FREQ=WEEKLY;BYDAY=MO,WE,FR Latest accepted · Version 9 Weekly on chosen days FREQ=WEEKLY;BYDAY=MO,WE,FR Title Yours Reviewed metrics Version 9 Review the release metrics",
-  );
-  expect(comparison).not.toMatch(/<(button|input|select)/);
-  // Once reviewed the note names the next step, Review conflict is gone and Start from Version N is in
-  // its place; Save and Skip are still not available until the person starts from it.
-  expect(reviewed).toContain(
-    "Your changes are kept and not sent. Start from Version 9 to apply your changes again.",
-  );
-  expect(button(reviewed, "Review conflict")).toBeUndefined();
-  expect(button(reviewed, "Start from Version 9")).toBeDefined();
-  expect(button(reviewed, "Save Series")).toContain('aria-disabled="true"');
-  expect(button(reviewed, "Skip Occurrence")).toContain('aria-disabled="true"');
-});
-
-it("after Start from Version N the dialog holds the latest rule, shows the earlier draft read only, and Save waits for a change", () => {
-  const html = render({
-    stored: stored("FREQ=WEEKLY;BYDAY=MO,WE"),
-    reference: {
-      version: 9,
-      fields: [],
-      rule: {
-        yours: { name: "Daily", rrule: "FREQ=DAILY" },
-        latest: {
-          name: "Weekly on chosen days",
-          rrule: "FREQ=WEEKLY;BYDAY=MO,WE",
-        },
-      },
-    },
-  });
-  expect(text(html)).toContain("Started from Version 9");
-  expect(text(html)).toContain("Your earlier rule Daily FREQ=DAILY");
-  expect(text(html)).not.toContain("was accepted since you opened this Task");
-  // The cards and the rule preview are the latest accepted rule, not the stale draft.
-  expect(html.match(/role="radio"[^>]*aria-checked="true"/g)).toHaveLength(1);
-  expect(html).toMatch(
-    /aria-checked="true"[^>]*>(?:(?!<\/button>).)*Weekly on chosen days/s,
-  );
-  // Nothing differs from Version 9 yet, so Save has nothing to send; Skip is available again.
-  expect(button(html, "Save Series")).toContain('aria-disabled="true"');
-  expect(button(html, "Skip Occurrence")).not.toContain("aria-disabled");
-  // Without the reference (before a conflict) Save Series is as c16 draws it.
+  expect(scroll.match(/<div/g)?.length).toBe(scroll.match(/<\/div>/g)?.length);
   expect(
-    button(
-      render({ stored: stored("FREQ=WEEKLY;BYDAY=MO,WE") }),
-      "Save Series",
-    ),
-  ).not.toContain("aria-disabled");
-  // The editor's field draft differing from its base also gives Save something to send.
-  const changed = render({
-    stored: stored("FREQ=WEEKLY;BYDAY=MO,WE"),
-    dirty: true,
-    reference: { version: 9, fields: [] },
-  });
-  expect(button(changed, "Save Series")).not.toContain("aria-disabled");
+    html.slice(html.indexOf('<footer class="series-footer"')),
+  ).not.toContain("Review conflict");
 });
 
-it("presses on Save and Skip send nothing on a conflict; Review conflict only reviews", () => {
+it("dims Save Series and Skip Occurrence while a conflict stands, and not otherwise", () => {
+  const footer = (conflict?: ReturnType<typeof standing>) =>
+    renderToStaticMarkup(
+      <SeriesFooter
+        controls={seriesControls({
+          stored: true,
+          custom: false,
+          valid: true,
+          locked: false,
+          conflict: conflict !== undefined,
+        })}
+        recurrence={{} as never}
+        stored
+        conflict={conflict}
+        onCreate={() => {}}
+        onSave={() => {}}
+        onSkip={() => {}}
+        onReview={() => {}}
+      />,
+    );
+  const held = footer(standing());
+  expect(button(held, "Save Series")).toContain('aria-disabled="true"');
+  expect(button(held, "Skip Occurrence")).toContain('aria-disabled="true"');
+  const free = footer();
+  expect(button(free, "Save Series")).not.toContain("aria-disabled");
+  expect(button(free, "Skip Occurrence")).not.toContain("aria-disabled");
+});
+
+it("a standing conflict leaves Save Series and Skip Occurrence pressable: a press reviews and sends nothing", () => {
   const controls = seriesControls({
     stored: true,
     custom: false,
     valid: true,
     locked: false,
-    conflict: true,
   });
-  let reviews = 0;
-  const pressed = footerPresses(
-    controls,
-    true,
-    standing(false, () => reviews++),
-  );
-  expect(pressed).toEqual({
+  expect(footerPresses(controls, true, standing())).toEqual({
     names: ["Skip Occurrence", "Save Series"],
-    calls: [],
+    calls: ["review", "review"],
     prevented: 2,
   });
-  // Review conflict is the block's action, not the footer's: it only reviews and sends nothing.
-  const reviewing = ConflictActions({
-    conflict: standing(false, () => reviews++),
-    onStart: () => {},
+  // Without a conflict the same presses write.
+  expect(footerPresses(controls, true).calls).toEqual(["skip", "save"]);
+  // A locked editor refuses both, conflict or not.
+  const locked = seriesControls({
+    stored: true,
+    custom: false,
+    valid: true,
+    locked: true,
   });
-  const review = (
-    reviewing.props as {
-      children: { props: { onClick: (event: unknown) => void } };
-    }
-  ).children;
-  review.props.onClick({
-    preventDefault: () => {},
-    nativeEvent: new Event("click"),
+  expect(footerPresses(locked, true, standing()).calls).toEqual([]);
+});
+
+it("Review conflict puts the Conflict resolution view in the dialog in place of the controls, with the dialog's own title above it", () => {
+  const html = render({
+    stored: stored("FREQ=WEEKLY;BYDAY=MO,WE,FR"),
+    conflict: standing(),
+    resolving: true,
   });
-  expect(reviews).toBe(1);
+  expect(html).toContain(">Series recurrence</h2>");
+  expect(html).toMatch(
+    /<div class="conflict-view" data-layout="wide" data-host="dialog" aria-labelledby=/,
+  );
+  expect(html).not.toContain("<main");
+  expect(html).not.toContain('class="series-controls"');
+  expect(html).not.toContain('class="series-footer"');
+  expect(text(html)).toContain(
+    "Version 3 You started here Version 9 Saved elsewhere Your edits Not saved yet",
+  );
+  expect(text(html)).toContain("Title Both changed");
+  expect(button(html, "Back to the Series")).toBeDefined();
+  expect(button(html, "Save resolution")).toContain('disabled=""');
+});
+
+it("a refused Skip Occurrence reviews as a retry: no draft, one action", () => {
+  const html = render({
+    stored: stored("FREQ=WEEKLY;BYDAY=MO,WE,FR"),
+    conflict: standing("skip"),
+    resolving: true,
+  });
+  expect(text(html)).toContain(
+    "The server rejected this action with conflict. Review the latest accepted Version and retry.",
+  );
+  expect(button(html, "Retry action")).not.toContain("disabled");
+  expect(button(html, "Save resolution")).toBeUndefined();
+});
+
+it("without a standing conflict the dialog stays on its controls even if the view was asked for", () => {
+  const html = render({
+    stored: stored("FREQ=WEEKLY;BYDAY=MO,WE,FR"),
+    resolving: true,
+  });
+  expect(html).toContain('class="series-controls"');
+  expect(html).not.toContain("conflict-view");
+});
+
+const sidesOf = (opened: string, now: string, draft: string | null) =>
+  seriesSides({
+    conflict: standing(),
+    latestRule: stored(now).recurrence,
+    openedOn: stored(opened).recurrence,
+    recurrence: draft === null ? null : stored(draft).recurrence,
+  });
+
+it("takes the rule as a tenth key: the rule the dialog opened on is the base, the stored rule is the latest, the dialog's rule is the draft", () => {
+  const rows = (sides: ReturnType<typeof sidesOf>) =>
+    conflictRows({
+      ...sides,
+      context: {
+        projects: [],
+        tags: [],
+        time: () => "a time",
+        rule: (value) => `rule ${value.rrule}`,
+      },
+    }).map(({ key, status, before, mine, latest }) => ({
+      key,
+      status,
+      before,
+      mine,
+      latest,
+    }));
+  const ruleRows = (sides: ReturnType<typeof sidesOf>) =>
+    rows(sides).filter(({ key }) => key === "rule");
+  // Both changed the rule, differently: an overlap with all three words.
+  expect(
+    ruleRows(
+      sidesOf("FREQ=DAILY", "FREQ=WEEKLY;BYDAY=MO", "FREQ=WEEKLY;BYDAY=FR"),
+    ),
+  ).toEqual([
+    {
+      key: "rule",
+      status: "conflict",
+      before: "rule FREQ=DAILY",
+      mine: "rule FREQ=WEEKLY;BYDAY=FR",
+      latest: "rule FREQ=WEEKLY;BYDAY=MO",
+    },
+  ]);
+  // Only they changed it: it merges, no choice.
+  expect(
+    ruleRows(sidesOf("FREQ=DAILY", "FREQ=WEEKLY;BYDAY=MO", "FREQ=DAILY"))[0]
+      ?.status,
+  ).toBe("theirs");
+  // Only the dialog changed it, or both chose the same rule: no overlap.
+  expect(
+    ruleRows(sidesOf("FREQ=DAILY", "FREQ=DAILY", "FREQ=WEEKLY;BYDAY=FR"))[0]
+      ?.status,
+  ).toBe("yours");
+  expect(
+    ruleRows(
+      sidesOf("FREQ=DAILY", "FREQ=WEEKLY;BYDAY=MO", "FREQ=WEEKLY;BYDAY=MO"),
+    ),
+  ).toEqual([]);
+  // A rule the dialog cannot write yet is not part of the merge: there is no rule row at all.
+  expect(ruleRows(sidesOf("FREQ=DAILY", "FREQ=WEEKLY;BYDAY=MO", null))).toEqual(
+    [],
+  );
+  expect(
+    sidesOf("FREQ=DAILY", "FREQ=WEEKLY;BYDAY=MO", null).draft,
+  ).not.toHaveProperty("rule");
+});
+
+it("merges the rule like a field: taking theirs writes the stored rule, taking mine writes the dialog's", () => {
+  const sides = sidesOf(
+    "FREQ=DAILY",
+    "FREQ=WEEKLY;BYDAY=MO",
+    "FREQ=WEEKLY;BYDAY=FR",
+  );
+  expect(
+    mergeChoices(sides.draft, sides.base, sides.latest, { rule: "mine" }).rule
+      ?.rrule,
+  ).toBe("FREQ=WEEKLY;BYDAY=FR");
+  expect(
+    mergeChoices(sides.draft, sides.base, sides.latest, { rule: "latest" }).rule
+      ?.rrule,
+  ).toBe("FREQ=WEEKLY;BYDAY=MO");
+});
+
+it("says a newer Version arrived and resets nothing: a plain line under the lede, in the view inside the dialog too", () => {
+  const html = render({
+    stored: stored("FREQ=WEEKLY;BYDAY=MO,WE,FR"),
+    conflict: { ...standing(), newer: true },
+    resolving: true,
+  });
+  expect(text(html)).toContain(
+    "Another client changed this task while you were editing. A newer Version arrived; saving will show it.",
+  );
+  expect(html).toContain('<p class="conflict-newer" role="status">');
+  const quiet = render({
+    stored: stored("FREQ=WEEKLY;BYDAY=MO,WE,FR"),
+    conflict: standing(),
+    resolving: true,
+  });
+  expect(quiet).not.toContain("conflict-newer");
+});
+
+it("keeps the latest rule the refusal found while a newer Version has only arrived since, and takes the stored rule again on a new refusal", () => {
+  const a = stored("FREQ=WEEKLY;BYDAY=MO").recurrence;
+  const b = stored("FREQ=WEEKLY;BYDAY=FR").recurrence;
+  expect(frozenRule(a, b, true)).toBe(a);
+  expect(frozenRule(a, b, false)).toBe(b);
+  expect(frozenRule(undefined, b, true)).toBeUndefined();
+});
+
+// The reviewer's example: the dialog opened on Version 1 (Mon Wed Fri Sun), added Tue; another client made Version 2 (Mon Wed Sun).
+const firstVersion = fixtureTask({ version: 1 as never });
+const secondVersion = fixtureTask({
+  version: 2 as never,
+  title: "Review the release metrics",
+});
+const fridayLost = "FREQ=WEEKLY;BYDAY=MO,WE,SU";
+const startedFrom = "FREQ=WEEKLY;BYDAY=MO,WE,FR,SU";
+const tuesdayAdded = "FREQ=WEEKLY;BYDAY=MO,TU,WE,FR,SU";
+const parkedRule = {
+  draft: {
+    rule: ruleDraft(tuesdayAdded),
+    start: stored(startedFrom).recurrence.dtstart,
+  },
+  openedOn: stored(startedFrom).recurrence,
+  base: firstVersion,
+} as never;
+const ruleConflict = {
+  latest: secondVersion,
+  base: firstVersion,
+  values: draftValues(firstVersion),
+  newer: false,
+  action: "save" as const,
+};
+
+it("opens on the draft that was parked with the Task, not on the stored rule", () => {
+  const html = render({
+    stored: stored(fridayLost),
+    parked: parkedRule,
+  });
+  expect(html).toContain("<code>FREQ=WEEKLY;BYDAY=MO,TU,WE,FR,SU</code>");
+  expect(html).not.toContain("<code>FREQ=WEEKLY;BYDAY=MO,WE,SU</code>");
+  // Without one it opens on the stored rule, as it always did.
+  expect(render({ stored: stored(fridayLost) })).toContain(
+    "<code>FREQ=WEEKLY;BYDAY=MO,WE,SU</code>",
+  );
+});
+
+it("says the Rule step as the rule to keep, with the base card on the Version the dialog opened on and each side's own days marked", () => {
+  const html = render({
+    stored: stored(fridayLost),
+    parked: parkedRule,
+    conflict: ruleConflict,
+    resolving: true,
+  });
+  // S2: the fork reads Version 1 (opened) then Version 2 (latest), never Version 2 twice.
+  expect(text(html)).toContain(
+    "Version 1 You started here Version 2 Saved elsewhere Your edits Not saved yet",
+  );
+  // S3: the step is the rule, drawn as the glyph, the days and the RRULE.
+  expect(text(html)).toContain("Choose the rule to keep");
+  const [, afterMine = ""] = html.split('data-choice="mine"');
+  const [mineCard = "", latestCard = ""] = afterMine.split(
+    'data-choice="latest"',
+  );
+  const marks = (card: string) =>
+    [...card.matchAll(/<mark>([^<]*)<\/mark>/g)].map(([, mark]) => mark);
+  expect(marks(mineCard)).toEqual(["Tue", "Fri", "TU", "FR"]);
+  expect(marks(latestCard)).toEqual([]);
+  // The whole rule is never one mark.
+  expect(html).not.toMatch(/<mark>[^<]*FREQ=WEEKLY/);
+  expect(mineCard).toContain('class="preset-glyph" data-preset="weekly"');
+});
+
+it("says the count, then Ready to save, in the footer, and puts no stale-Version text in it", () => {
+  const html = render({
+    stored: stored(fridayLost),
+    parked: parkedRule,
+    conflict: ruleConflict,
+    resolving: true,
+    // What the editor's write state would have said before: the refusal's red text.
+    alert: undefined,
+  });
+  const footer = html.slice(html.indexOf('<footer class="conflict-foot"'));
+  expect(footer).toContain("1 choice left");
+  expect(footer).not.toContain('role="alert"');
+  expect(footer).not.toContain("Version is stale");
 });

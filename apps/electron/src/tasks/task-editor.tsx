@@ -18,6 +18,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import { createPortal } from "react-dom";
 import { type DesktopBridge, wideWindowWidth } from "../../desktop/bridge.ts";
 import type { DesktopSession } from "../App.tsx";
 import { Icon } from "../shell/icons.tsx";
@@ -31,14 +32,21 @@ import {
   transitionTask,
 } from "./commands.ts";
 import {
-  type ConflictRule,
-  conflictFields,
+  conflictLatest,
+  conflictPanelShown,
+  escapeIsBack,
+  focusTarget,
+  resolutionCall,
   saveGate,
   savePlan,
+  standingConflict,
 } from "./conflict-guard.ts";
+import { type MergeValues, valuesOf } from "./conflict-merge.ts";
+import { ConflictResolution } from "./conflict-resolution.tsx";
+import { type Resolution, resolvedShown } from "./conflict-view-model.ts";
 import { seriesController } from "./series-controller.ts";
-import { seriesAlert } from "./series-dialog-state.ts";
-import { TaskConflict, TaskReference } from "./task-conflict.tsx";
+import { seriesAction, seriesAlert } from "./series-dialog-state.ts";
+import { ResolvedNotice, TaskConflict } from "./task-conflict.tsx";
 import { TaskDetails } from "./task-details.tsx";
 import { CompactNav, CompactOverview } from "./task-editor-compact.tsx";
 import { writableFields } from "./task-editor-fields.ts";
@@ -59,13 +67,14 @@ import {
   editorReducer,
   editorView,
   escapeAction,
+  fieldPart,
   focusWithin,
   footerState,
   initialEditorState,
-  restartAction,
   taskActionsState,
 } from "./task-editor-state.ts";
 import { copyFeedbackPlacement } from "./task-row-actions.tsx";
+import { timeLabel } from "./task-time.ts";
 import { taskInteraction, useTaskWrite } from "./task-write.ts";
 import "./task-editor.css";
 
@@ -83,6 +92,10 @@ export type TaskEditorHost = {
     draft: EditorDraft | undefined,
     announcement: string,
   ) => void;
+  // The Conflict resolution view replaces the list and the detail panel (DESIGN.md): the editor renders
+  // it into this element, beside the History view, and says when it is open so the shell can step aside.
+  conflictHost: HTMLElement | null;
+  onConflictView: (open: boolean) => void;
 };
 export type { EditorDraft };
 
@@ -111,6 +124,8 @@ export function TaskEditor({
   canWrite,
   dismiss,
   openCreated,
+  conflictHost,
+  onConflictView,
   catalog,
   seriesRule,
   connection,
@@ -132,13 +147,22 @@ export function TaskEditor({
     initialEditorState,
   );
   const [attemptedTransition, setAttemptedTransition] = useState<Transition>();
-  // The Version of the latest accepted Task the person has opened for review.
-  const [reviewed, setReviewed] = useState<number>();
-  const conflictHeading = useRef<HTMLHeadingElement>(null);
+  // The Conflict resolution view is open, and the control that opened it, which takes focus back.
+  const [viewOpen, setViewOpen] = useState(false);
+  const reviewButton = useRef<HTMLButtonElement>(null);
+  const opener = useRef<HTMLElement | null>(null);
+  const viewHeading = useRef<HTMLHeadingElement>(null);
+  const [seriesAttempt, setSeriesAttempt] = useState<string>();
+  // What the last settled resolution kept, said in the Task details until dismissed or the next edit.
+  const [resolved, setResolved] = useState<Resolution>();
+  const body = useRef<HTMLDivElement>(null);
   const write = useTaskWrite(session, task.profile_id, profiler);
   const form = useRef<HTMLFormElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [seriesWriting, setSeriesWriting] = useState(false);
+  const [seriesOpen, setSeriesOpen] = useState(false);
+  // Counts the requests to open the Series dialog on its parked draft: the editor's Save, and Review conflict.
+  const [seriesRequest, setSeriesRequest] = useState(0);
   const copyId = useCopyTaskId({
     id: task.id,
     copyText: bridge.copyText,
@@ -198,14 +222,28 @@ export function TaskEditor({
   const unknown =
     write.state.kind === "unknown" || write.state.kind === "stale_scope";
   const refusal = write.state.kind === "refused" ? write.state : undefined;
-  const conflict =
-    refusal?.current &&
-    (task.version > refusal.current.version ? task : refusal.current);
+  const { latest: conflict } = conflictLatest(
+    refusal?.current ?? undefined,
+    task,
+  );
+  // The view keeps the last conflict while the write that answers it is in flight or did not settle.
+  const kept = useRef<Task | undefined>(undefined);
+  if (conflict) kept.current = conflict;
+  const standing = standingConflict(conflict, kept.current, write.state.kind);
+  if (!standing) kept.current = undefined;
+  const { newer } = conflictLatest(standing, task);
   const locked =
     !canWrite || busy || unknown || Boolean(attemptedTransition && conflict);
   const draft = state.draft;
-  const values = draft?.values ?? task;
+  // The editor shows and writes the field part of the draft only while it holds one; a rule parked alone is not a
+  // field part, and what the editor shows is the Task as it is (each parked part keeps the Version it was based on).
+  const fields = fieldPart(draft);
+  const values = fields?.values ?? task;
   const dirty = editorDirty(draft);
+  const ruleOnly = Boolean(draft?.rule) && !fields;
+  const dialogOwnsConflict =
+    seriesWriting &&
+    (Boolean(draft?.rule) || seriesAction(seriesAttempt) === "skip");
   const actions: readonly Transition[] =
     task.status === "done" || task.status === "cancelled"
       ? ["reopen"]
@@ -231,39 +269,71 @@ export function TaskEditor({
     dirty,
     conflict: Boolean(conflict),
     attemptedTransition: Boolean(attemptedTransition),
+    ruleOnly,
   });
-  // A draft is never resent against a Task that moved on (conflict-guard.ts); only a
-  // transition retried after a conflict keeps its Resubmit.
-  const saveLabel =
-    conflict && attemptedTransition ? "Resubmit transition" : "Save changes";
-  const seen = conflict ? reviewed === conflict.version : false;
-  const reference = conflict ? undefined : state.reference;
-  // What Save would carry that the latest accepted Task holds differently: the review's rows.
-  const fields = conflict
-    ? conflictFields(draft?.base ?? task, values, conflict)
-    : [];
-  useEffect(() => {
-    if (seen || reference) conflictHeading.current?.focus();
-  }, [seen, reference]);
-
-  // Start from Version N: the latest accepted Task becomes the form's base and values, the
-  // earlier draft stays on screen read only, and nothing is sent. Save is then an ordinary
-  // Save against that Version, so a second conflict repeats the whole flow.
-  function startFrom(rule?: ConflictRule) {
-    if (!conflict) return;
-    write.reset();
-    setSeriesWriting(false);
-    setReviewed(undefined);
-    setAttemptedTransition(undefined);
-    dispatch(
-      restartAction({
-        latest: conflict,
-        earlier: draft?.base ?? task,
-        values,
-        rule,
-      }),
-    );
+  // A draft is never resent against a Task that moved on (conflict-guard.ts): while a conflict
+  // stands Save opens the Conflict resolution view.
+  // The view's own state: it opens from Review conflict and from Save, and closes on Back, on Escape and
+  // when the conflict is gone (the resolution settled, or the Task was reloaded).
+  // The conflict is the dialog's when a Series write brought it and either a rule draft is parked (the rule is a key only the
+  // dialog's view has) or it was a Skip (a retry): Review conflict reopens the dialog, in the view. Otherwise the pane's opens.
+  function reviewConflict(from: HTMLElement | null) {
+    if (dialogOwnsConflict) setSeriesRequest((count) => count + 1);
+    else openView(from);
   }
+  function openView(from: HTMLElement | null) {
+    opener.current = from;
+    setViewOpen(true);
+    onConflictView(true);
+  }
+  function closeView() {
+    setViewOpen(false);
+    onConflictView(false);
+  }
+  useEffect(() => {
+    if (viewOpen && !standing) closeView();
+  });
+  // After a resolution the details open at their top, under the confirmation: the note that brought the person
+  // here had scrolled them down, and the breadcrumb and the headline must not stay above the fold.
+  useEffect(() => {
+    if (resolved !== undefined) body.current?.scrollTo({ top: 0 });
+  }, [resolved]);
+  // The next edit ends the confirmation of the last resolution.
+  useEffect(() => {
+    if (dirty) setResolved(undefined);
+  }, [dirty]);
+  // The editor going away (another Task, Back) takes its view with it: nothing is left open in the window.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the host's setter is stable
+  useEffect(() => () => onConflictView(false), []);
+  useLayoutEffect(() => {
+    if (viewOpen && conflictHost) viewHeading.current?.focus();
+  }, [viewOpen, conflictHost]);
+  const wasOpen = useRef(false);
+  useEffect(() => {
+    // Back returns focus to the control that opened the view; when that control is gone (the resolution
+    // settled and the note went with it) focus goes to the editor.
+    if (wasOpen.current && !viewOpen) {
+      const target = focusTarget(opener.current, write.surface.current);
+      // The editor itself is taller than its pane: focusing it must not scroll the Task's title out of sight.
+      target?.focus({ preventScroll: target === write.surface.current });
+    }
+    wasOpen.current = viewOpen;
+  }, [viewOpen, write.surface]);
+  useShortcut(
+    "escape",
+    (event) => {
+      event.preventDefault();
+      if (!pending) closeView();
+    },
+    {
+      allowInInput: true,
+      when: () =>
+        escapeIsBack(
+          viewOpen,
+          focusWithin(conflictHost, document.activeElement),
+        ),
+    },
+  );
 
   function commit(interaction: ReturnType<typeof taskInteraction>) {
     if (interaction)
@@ -305,26 +375,50 @@ export function TaskEditor({
       dirty,
       conflict: Boolean(conflict),
       attemptedTransition: Boolean(attemptedTransition),
+      ruleOnly,
     });
     if (plan === "none") return;
+    if (plan === "series") {
+      // A parked rule has no field to send: the dialog opens on it, and Save Series sends it at its base Version.
+      setSeriesRequest((count) => count + 1);
+      return;
+    }
+    if (plan === "review") {
+      if (!dialogOwnsConflict) setSeriesWriting(false);
+      reviewConflict(document.activeElement as HTMLElement | null);
+      return;
+    }
     setSeriesWriting(false);
-    if (plan === "transition" && conflict && attemptedTransition) {
+    if (plan === "edit" && fields) {
       write.submit(
-        transitionTask(conflict, attemptedTransition),
-        task.id,
-        { inventory_id: "I16", subtype: "retryAction" },
-        event,
-        () => setAttemptedTransition(undefined),
-      );
-    } else if (plan === "edit" && draft) {
-      write.submit(
-        editTask(draft.base, draft.values, draft.base.version),
+        editTask(fields.base, fields.values, fields.base.version),
         task.id,
         { inventory_id: "I12", subtype: "save" },
         event,
-        () => dispatch({ type: "saved" }),
+        () => dispatch({ type: "savedFields" }),
       );
     }
+  }
+
+  // Save resolution: the draft with every choice applied, written at the latest Version. A second
+  // refusal names a newer one and the view shows it; a settled write clears the draft and the view.
+  // Retry action is the same call for a refused transition, which carries no draft.
+  function resolve(merged: MergeValues, event: Event, resolution: Resolution) {
+    if (!conflict) return;
+    write.submit(
+      resolutionCall(conflict, merged, attemptedTransition),
+      task.id,
+      attemptedTransition
+        ? { inventory_id: "I16", subtype: "retryAction" }
+        : { inventory_id: "I12", subtype: "save" },
+      event,
+      () => {
+        if (attemptedTransition) setAttemptedTransition(undefined);
+        else dispatch({ type: "savedFields" });
+        setResolved(resolution);
+        closeView();
+      },
+    );
   }
 
   function transition(action: Transition, event: Event) {
@@ -347,209 +441,250 @@ export function TaskEditor({
 
   // Where the conflict is said: under the Task details in Wide, and first in Compact, where
   // the details are a drill-down and a panel at the end would sit below the fold.
-  const conflictPanel = conflict ? (
-    <TaskConflict
-      latest={conflict}
-      fields={fields}
-      seen={seen}
-      headingRef={conflictHeading}
-      onReview={() => setReviewed(conflict.version)}
-      onStart={() => startFrom()}
-      profiler={profiler}
-    />
-  ) : reference ? (
-    <TaskReference
-      reference={reference}
-      headingRef={conflictHeading}
-      profiler={profiler}
-    />
-  ) : null;
+  const conflictPanel =
+    conflict && conflictPanelShown(conflict, seriesOpen) ? (
+      <TaskConflict
+        latest={conflict}
+        reviewRef={reviewButton}
+        onReview={() => reviewConflict(reviewButton.current)}
+      />
+    ) : null;
+  const draftTask = { ...(fields?.base ?? task), ...values };
+  const writeError = writeErrorText(write.state);
+  const resolution =
+    viewOpen && standing && conflictHost
+      ? createPortal(
+          <ConflictResolution
+            mode={attemptedTransition ? "retry" : "edit"}
+            host="pane"
+            compact={compact}
+            baseVersion={(fields?.base ?? task).version}
+            latestVersion={standing.version}
+            newer={newer}
+            draft={valuesOf(draftTask)}
+            base={valuesOf(fields?.base ?? task)}
+            latest={valuesOf(standing)}
+            context={{
+              projects: catalog.projects,
+              tags: catalog.tags,
+              time: (value) => timeLabel(value),
+              rule: (value) => value.rrule,
+            }}
+            pending={busy}
+            readOnly={!canWrite}
+            error={writeError}
+            headingRef={viewHeading}
+            onBack={() => closeView()}
+            onSave={resolve}
+            profiler={profiler}
+          />,
+          conflictHost,
+        )
+      : null;
 
   return (
-    <section
-      className="task-editor"
-      ref={write.surface}
-      aria-labelledby="task-editor-title"
-      data-view={view.kind}
-      tabIndex={-1}
-    >
-      <header className="task-editor-heading">
-        <Button
-          className="shell-control"
-          aria-label="Back to tasks"
-          disabled={busy || unknown}
-          onClick={(event) => close("back", event.nativeEvent)}
-        >
-          <Icon name={compact ? "back" : "close"} />
-        </Button>
-        <h2 id="task-editor-title" className="sr-only">
-          Edit task
-        </h2>
-        <p className="task-version">
-          <span className="sr-only">{task.status} · </span>Version{" "}
-          {task.version}
-        </p>
-        <Menu open={menuOpen} onOpenChange={setMenuOpen}>
-          <MenuTrigger
+    <>
+      <section
+        className="task-editor"
+        ref={write.surface}
+        aria-labelledby="task-editor-title"
+        data-view={view.kind}
+        tabIndex={-1}
+      >
+        <header className="task-editor-heading">
+          <Button
             className="shell-control"
-            aria-label="Task actions"
-            disabled={menu.triggerDisabled}
+            aria-label="Back to tasks"
+            disabled={busy || unknown}
+            onClick={(event) => close("back", event.nativeEvent)}
           >
-            <Icon name="more" />
-          </MenuTrigger>
-          <MenuContent className="shell-menu" align="end">
-            <MenuGroup>
-              {compact && (
-                <MenuGroupLabel>Version {task.version}</MenuGroupLabel>
-              )}
-              {actions.map((action) => (
+            <Icon name={compact ? "back" : "close"} />
+          </Button>
+          <h2 id="task-editor-title" className="sr-only">
+            Edit task
+          </h2>
+          <p className="task-version">
+            <span className="sr-only">{task.status} · </span>Version{" "}
+            {task.version}
+          </p>
+          <Menu open={menuOpen} onOpenChange={setMenuOpen}>
+            <MenuTrigger
+              className="shell-control"
+              aria-label="Task actions"
+              disabled={menu.triggerDisabled}
+            >
+              <Icon name="more" />
+            </MenuTrigger>
+            <MenuContent className="shell-menu" align="end">
+              <MenuGroup>
+                {compact && (
+                  <MenuGroupLabel>Version {task.version}</MenuGroupLabel>
+                )}
+                {actions.map((action) => (
+                  <MenuItem
+                    key={action}
+                    value={action}
+                    disabled={menu.transitionsDisabled}
+                    onSelect={(event) => transition(action, event)}
+                  >
+                    {transitionLabels[action]}
+                  </MenuItem>
+                ))}
                 <MenuItem
-                  key={action}
-                  value={action}
-                  disabled={menu.transitionsDisabled}
-                  onSelect={(event) => transition(action, event)}
+                  value="copy-id"
+                  closeOnSelect={false}
+                  onSelect={(event) => {
+                    void copyId.copy(event);
+                  }}
                 >
-                  {transitionLabels[action]}
+                  Copy Task id
+                  <span className="task-editor-menu-status" aria-hidden="true">
+                    {feedback.menu}
+                  </span>
                 </MenuItem>
-              ))}
-              <MenuItem
-                value="copy-id"
-                closeOnSelect={false}
-                onSelect={(event) => {
-                  void copyId.copy(event);
-                }}
-              >
-                Copy Task id
-                <span className="task-editor-menu-status" aria-hidden="true">
-                  {feedback.menu}
-                </span>
-              </MenuItem>
-              {menu.canDiscard && (
-                <MenuItem
-                  value="discard"
-                  data-destructive=""
-                  onSelect={(event) => close("discard", event)}
-                >
-                  Discard changes
-                </MenuItem>
+                {menu.canDiscard && (
+                  <MenuItem
+                    value="discard"
+                    data-destructive=""
+                    onSelect={(event) => close("discard", event)}
+                  >
+                    Discard changes
+                  </MenuItem>
+                )}
+              </MenuGroup>
+            </MenuContent>
+          </Menu>
+        </header>
+        <ResolvedNotice
+          version={task.version}
+          kind={resolvedShown(resolved, dirty) ? resolved : undefined}
+          onDismiss={() => setResolved(undefined)}
+        />
+        <div className="task-editor-body" ref={body}>
+          <form
+            id={formId}
+            ref={form}
+            onSubmit={(event: FormEvent<HTMLFormElement>) => {
+              event.preventDefault();
+              save(event.nativeEvent);
+            }}
+            aria-busy={busy}
+          >
+            <div className="task-editor-lead">
+              <EditorContext
+                profile={catalog.profile.name}
+                project={projectName}
+                status={task.status}
+              />
+              {compact && conflictPanel}
+              {view.kind === "overview" && (
+                <CompactOverview
+                  task={task}
+                  values={values}
+                  catalog={catalog}
+                  onOpen={openField}
+                />
               )}
-            </MenuGroup>
-          </MenuContent>
-        </Menu>
-      </header>
-      <div className="task-editor-body">
-        <form
-          id={formId}
-          ref={form}
-          onSubmit={(event: FormEvent<HTMLFormElement>) => {
-            event.preventDefault();
-            save(event.nativeEvent);
-          }}
-          aria-busy={busy}
-        >
-          <div className="task-editor-lead">
-            <EditorContext
-              profile={catalog.profile.name}
-              project={projectName}
-              status={task.status}
-            />
-            {compact && conflictPanel}
-            {view.kind === "overview" && (
-              <CompactOverview
-                task={task}
+              {view.kind === "field" && (
+                <CompactNav
+                  task={task}
+                  field={view.field}
+                  onField={openField}
+                  onBack={leaveField}
+                />
+              )}
+              <LeadFields
                 values={values}
-                catalog={catalog}
-                onOpen={openField}
+                locked={locked}
+                active={activeField}
+                onChange={change}
               />
-            )}
-            {view.kind === "field" && (
-              <CompactNav
-                task={task}
-                field={view.field}
-                onField={openField}
-                onBack={leaveField}
-              />
-            )}
-            <LeadFields
+            </div>
+            <TaskDetails
+              task={task}
               values={values}
+              seriesRule={seriesRule}
+              series={seriesController({
+                task,
+                draft: fields,
+                rule: draft?.rule,
+                values,
+                conflict: standing
+                  ? {
+                      latest: standing,
+                      base: fields?.base ?? task,
+                      values,
+                      newer,
+                      action: seriesAction(seriesAttempt),
+                    }
+                  : undefined,
+                compact,
+                names: { projects: catalog.projects, tags: catalog.tags },
+                today: new Date().toLocaleDateString("en-CA"),
+                dialog: setSeriesOpen,
+                park: (rule) => dispatch({ type: "park", rule }),
+                request: seriesRequest,
+                resolved: setResolved,
+                locked,
+                busy,
+                alert: seriesWriting ? seriesAlert(write.state) : undefined,
+                submit: (call, id, category, event, complete) => {
+                  setSeriesWriting(true);
+                  setSeriesAttempt(category.subtype);
+                  write.submit(call, id, category, event, complete);
+                },
+                saved: () => dispatch({ type: "saved" }),
+                openCreated: (created) =>
+                  openCreated(created, draft, "Series created"),
+              })}
+              catalog={catalog}
+              profiler={profiler}
+              onEdit={change}
               locked={locked}
-              active={activeField}
-              onChange={change}
+              activeField={activeField}
+            />
+            {view.kind === "field" && !writableFields.has(view.field) && (
+              <p className="task-editor-readonly">Read only here</p>
+            )}
+            {dirty && !conflict && draft?.base.version !== task.version && (
+              <p role="status">
+                The Task changed while you were editing Version{" "}
+                {draft?.base.version}.
+              </p>
+            )}
+            {!compact && conflictPanel}
+            <WriteAlerts state={write.state} />
+          </form>
+          {connection}
+          <div className="task-editor-record">
+            <TaskIdRecord
+              id={task.id}
+              copy={copyId.copy}
+              message={feedback.announce}
+              status={copyId.status}
+              covered={feedback.menu !== undefined}
             />
           </div>
-          <TaskDetails
-            task={task}
-            values={values}
-            seriesRule={seriesRule}
-            series={seriesController({
-              task,
-              draft,
-              values,
-              conflict: conflict
-                ? {
-                    version: conflict.version,
-                    reviewed: seen,
-                    review: () => setReviewed(conflict.version),
-                    startFrom,
-                    fields,
-                  }
-                : undefined,
-              reference,
-              dirty,
-              today: new Date().toLocaleDateString("en-CA"),
-              locked,
-              busy,
-              alert: seriesWriting ? seriesAlert(write.state) : undefined,
-              submit: (call, id, category, event, complete) => {
-                setSeriesWriting(true);
-                write.submit(call, id, category, event, complete);
-              },
-              saved: () => dispatch({ type: "saved" }),
-              openCreated: (created) =>
-                openCreated(created, draft, "Series created"),
-            })}
-            catalog={catalog}
-            profiler={profiler}
-            onEdit={change}
-            locked={locked}
-            activeField={activeField}
-          />
-          {view.kind === "field" && !writableFields.has(view.field) && (
-            <p className="task-editor-readonly">Read only here</p>
-          )}
-          {dirty && !conflict && draft?.base.version !== task.version && (
-            <p role="status">
-              The Task changed while you were editing Version{" "}
-              {draft?.base.version}.
-            </p>
-          )}
-          {!compact && conflictPanel}
-          <WriteAlerts state={write.state} />
-        </form>
-        {connection}
-        <div className="task-editor-record">
-          <TaskIdRecord
-            id={task.id}
-            copy={copyId.copy}
-            message={feedback.announce}
-            status={copyId.status}
-            covered={feedback.menu !== undefined}
-          />
         </div>
-      </div>
-      <EditorFooter
-        state={footer}
-        form={formId}
-        canSave={gate.canSave}
-        unavailable={!canWrite || busy || unknown}
-        blocked={gate.blockedByConflict}
-        reason={gate.blockedByConflict ? "task-conflict-reason" : undefined}
-        label={saveLabel}
-        onSave={(event) => {
-          if (form.current?.reportValidity()) save(event);
-        }}
-      />
-    </section>
+        <EditorFooter
+          state={footer}
+          form={formId}
+          canSave={gate.canSave}
+          unavailable={!canWrite || busy || unknown}
+          held={Boolean(conflict)}
+          reasonId={
+            conflictPanelShown(conflict, seriesOpen)
+              ? "task-conflict-reason"
+              : undefined
+          }
+          label="Save changes"
+          onSave={(event) => {
+            if (form.current?.reportValidity()) save(event);
+          }}
+        />
+      </section>
+      {resolution}
+    </>
   );
 }
 
@@ -571,6 +706,24 @@ export function WriteFeedback({
   if (pending) return <p role="status">Pending…</p>;
   if (state.kind === "settled") return <p role="status">Saved</p>;
   return <WriteAlerts state={state} />;
+}
+
+// The words of a write that did not settle and is not a conflict, for the view's own error line.
+function writeErrorText(
+  state: ReturnType<typeof useTaskWrite>["state"],
+): string | undefined {
+  switch (state.kind) {
+    case "refused":
+      return state.current ? undefined : state.reason;
+    case "failed":
+      return state.error.message;
+    case "unknown":
+      return state.reason;
+    case "stale_scope":
+      return "The authorized scope changed. Check History before trying again.";
+    default:
+      return undefined;
+  }
 }
 
 // The editor's footer says saved, pending and offline. The form adds alerts only.

@@ -14,14 +14,22 @@ import {
   runScenario,
 } from "../../../src/index.ts";
 import { untilAborted } from "../../../src/process-group.ts";
+import { cliDone } from "./cli-requests.ts";
 import { waitForEditorCommit } from "./editor-wait.ts";
+import {
+  activeElementExpression,
+  type Focus,
+  focusMismatch,
+} from "./focus-check.ts";
 import {
   boundaries,
   completeSteps,
+  conflictSegments,
   fixtureTitle,
   type Journey,
   journeys,
   type Side,
+  seriesConflictSegments,
   seriesSteps,
   sessionLabels,
   signIn,
@@ -78,6 +86,8 @@ const scenarioFor = async (rows: Readonly<Record<string, string>>) => {
         : { ...(await fixture("complete")), boundary },
     );
   }
+  if (journey === "conflict" || journey === "conflict-series")
+    throw new Error("The conflict journeys run in segments");
   return decodeScenario({
     id: `p1-${journey}-${side}`,
     boundary,
@@ -125,16 +135,43 @@ createInterface({ input: child.stdout as NodeJS.ReadableStream }).on(
 );
 const permission = Promise.withResolvers<void>();
 void permission.promise.catch(() => undefined);
-const gate = createInterface({ input: process.stdin });
-gate.once("line", (line) => {
+// The supervisor talks to this client on its stdin, one line at a time: `go` first, then the answer to each
+// request the client made (`cli-done <n>`), so a journey can wait for the world to change between two steps.
+const lines = createInterface({ input: process.stdin });
+const inbox: string[] = [];
+const waiting: { resolve(line: string): void; reject(error: Error): void }[] =
+  [];
+let inputClosed = false;
+lines.on("line", (line) => {
+  const next = waiting.shift();
+  if (next) next.resolve(line);
+  else inbox.push(line);
+});
+lines.once("close", () => {
+  inputClosed = true;
+  permission.reject(new Error("Driver permission pipe closed"));
+  for (const next of waiting.splice(0))
+    next.reject(new Error("The supervisor's pipe closed"));
+});
+const nextLine = () =>
+  new Promise<string>((resolve, reject) => {
+    const queued = inbox.shift();
+    if (queued !== undefined) resolve(queued);
+    else if (inputClosed) reject(new Error("The supervisor's pipe closed"));
+    else waiting.push({ resolve, reject });
+  });
+void nextLine().then((line) => {
   if (line === "go") permission.resolve();
   else permission.reject(new Error("Driver permission withheld"));
-  gate.close();
-  process.stdin.pause();
 });
-gate.once("close", () =>
-  permission.reject(new Error("Driver permission pipe closed")),
-);
+let requests = 0;
+// Ask the supervisor to run a public CLI call and wait until it has (it stops the arm if the call fails).
+async function external(argv: readonly string[]) {
+  requests += 1;
+  report({ kind: "cli-request", n: requests, argv });
+  const reply = await untilAborted(AbortSignal.timeout(20_000), nextLine);
+  assert.equal(reply, cliDone(requests), `The reply to request ${requests}`);
+}
 
 await withCleanup(
   async () => {
@@ -273,7 +310,73 @@ await withCleanup(
       afterRendererLoadedMs: Date.now() - loadedAt,
     });
     report({ kind: "rows", rows });
-    if (!(await checked(await scenarioFor(rows)))) process.exitCode = 2;
+    if (journey === "conflict" || journey === "conflict-series") {
+      let part = 0;
+      const segments =
+        journey === "conflict-series"
+          ? seriesConflictSegments(side, rows)
+          : conflictSegments(side, rows);
+      for (const segment of segments) {
+        if ("cli" in segment) {
+          await external(segment.cli);
+          continue;
+        }
+        if ("key" in segment) {
+          for (const type of ["keyDown", "keyUp"])
+            await page.command(
+              "Input.dispatchKeyEvent",
+              {
+                type,
+                key: "Escape",
+                code: "Escape",
+                windowsVirtualKeyCode: 27,
+              },
+              signal,
+            );
+          report({ kind: "key", key: segment.key });
+          continue;
+        }
+        if ("focus" in segment) {
+          // Focus lands after the render that moved it: look for it for a moment before saying it is elsewhere.
+          const until = Date.now() + 2000;
+          let actual: Focus | undefined;
+          let why: string | undefined;
+          do {
+            const read = (await page.command(
+              "Runtime.evaluate",
+              { expression: activeElementExpression, returnByValue: true },
+              signal,
+            )) as { result?: { value?: Focus } };
+            actual = read.result?.value;
+            why = focusMismatch(actual, segment.focus);
+            if (why) await new Promise((resolve) => setTimeout(resolve, 50));
+          } while (why && Date.now() < until);
+          report({
+            kind: "focus",
+            expected: segment.focus,
+            actual,
+            held: !why,
+          });
+          if (why) {
+            await capture(`p1-conflict-${side}-focus-failed`);
+            process.exitCode = 2;
+            break;
+          }
+          continue;
+        }
+        part += 1;
+        const scenario = decodeScenario({
+          id: `p1-${journey}-${side}-${part}`,
+          boundary,
+          normalize: [],
+          steps: segment.steps,
+        });
+        if (!(await checked(scenario))) {
+          process.exitCode = 2;
+          break;
+        }
+      }
+    } else if (!(await checked(await scenarioFor(rows)))) process.exitCode = 2;
   },
   () => pipe.close(),
   () => (child.stdio[3] as unknown as { end(): void }).end(),
@@ -286,7 +389,7 @@ await withCleanup(
       ...(await untilAborted(AbortSignal.timeout(4000), () => closed.promise)),
     }),
   () => {
-    gate.close();
+    lines.close();
     process.stdin.pause();
   },
 );
