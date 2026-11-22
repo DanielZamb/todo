@@ -4,7 +4,10 @@ import { Event, liveTask } from "@todo/domain/history";
 import { Schema } from "effect";
 import { type AuthorityOptions, instant } from "../authority/model.ts";
 import { authorizationSpans } from "../authority/resolve.ts";
-import { authorizeTaskWriter } from "../authority/task-write.ts";
+import {
+  authorizeTaskReader,
+  authorizeTaskWriter,
+} from "../authority/task-write.ts";
 import { projectDependency } from "../projection/dependencies.ts";
 import { projectSeries } from "../projection/series.ts";
 import { externalIdInUse, readTask, updateTask } from "../projection/tasks.ts";
@@ -68,15 +71,45 @@ export async function appendRevert(
   const result = (() => {
     try {
       return withWriter(store, (writer) => {
-        const authorize = (profile: ProfileId) =>
+        const authorize = (
+          profile: ProfileId,
+          action: "mutate" | "authenticate" = "mutate",
+        ) =>
           authorizeTaskWriter(
             writer,
             credential,
             profile,
             now(),
             authSpans.collect,
+            action,
           );
-        const source = authorize(profile);
+        // Candidate 15 reads before it writes (commands.ts:1927, readState): a
+        // credential that cannot read the Profile is refused as `read`.
+        const read = authorizeTaskReader(
+          writer,
+          credential,
+          profile,
+          now(),
+          authSpans.collect,
+        );
+        if (read.kind !== "allowed") return read;
+        const entry = taskHistoryEntry(writer, profile, task, input.seq);
+        const event = entry?.event;
+        const moved =
+          entry?.outcome === "committed" &&
+          (event?.kind === "TaskMovedOut" || event?.kind === "TaskMovedIn") &&
+          event.task.profile_id === profile
+            ? movePair(writer, event, entry.seq, task)
+            : null;
+        // A moved pair authenticates its departure, then its arrival, as
+        // `authenticate` (commands.ts:1989-1998); any other Revert is a `mutate`.
+        const leaving = moved
+          ? authorize(moved.departure.profile_id, "authenticate")
+          : undefined;
+        if (leaving !== undefined && leaving.kind !== "allowed") return leaving;
+        const source = moved
+          ? authorize(moved.arrival.profile_id, "authenticate")
+          : authorize(profile);
         if (source.kind !== "allowed") return source;
         if (generationOf(writer) !== generation)
           return {
@@ -84,8 +117,6 @@ export async function appendRevert(
             reason: "stale_generation",
             seq: null,
           } as const;
-        const entry = taskHistoryEntry(writer, profile, task, input.seq);
-        const event = entry?.event;
         const attempt = {
           kind: "TaskReverted",
           occurred_at: time,
@@ -136,17 +167,10 @@ export async function appendRevert(
           entry?.outcome === "committed" &&
           (event?.kind === "TaskMovedOut" || event?.kind === "TaskMovedIn")
         ) {
-          if (event.task.profile_id !== profile)
-            return invalid("invalid_revert");
-          const pair = movePair(writer, event, entry.seq, task);
-          if (!pair) return invalid("invalid_revert");
-          const { departure, arrival } = pair;
-          const opposite =
-            departure.profile_id === profile
-              ? arrival.profile_id
-              : departure.profile_id;
-          const access = authorize(opposite);
-          if (access.kind !== "allowed") return access;
+          // Both Profiles of the pair were authorized above; an entry that is not a
+          // valid pair was authorized as an ordinary Revert and is invalid here.
+          if (!moved) return invalid("invalid_revert");
+          const { departure, arrival } = moved;
           const state = current(arrival.profile_id);
           if (state.kind !== "current") return state;
           const { before } = state;
