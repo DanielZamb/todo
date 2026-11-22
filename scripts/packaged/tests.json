@@ -1,0 +1,561 @@
+{
+  "roots": ["apps", "packages", "harness"],
+  "ambient": ["PATH"],
+  "builds": {
+    "server": {
+      "kind": "package-script",
+      "package": "apps/server",
+      "script": "build",
+      "outputs": ["todo-server", "libtodo-sqlite3.dylib"]
+    },
+    "cli": {
+      "kind": "package-script",
+      "package": "apps/cli",
+      "script": "build",
+      "outputs": ["todo"],
+      "smoke": true
+    },
+    "store-append": {
+      "kind": "compile",
+      "source": "packages/store/test/fixtures/append-runtime.ts",
+      "output": "store-append"
+    },
+    "store-attachment": {
+      "kind": "compile",
+      "source": "packages/store/test/fixtures/attachment-runtime.ts",
+      "output": "store-attachment"
+    },
+    "store-bulk": {
+      "kind": "compile",
+      "source": "packages/store/test/fixtures/bulk-runtime.ts",
+      "output": "store-bulk"
+    },
+    "store-command": {
+      "kind": "compile",
+      "source": "packages/store/test/fixtures/command-runtime.ts",
+      "output": "store-command"
+    },
+    "store-delete-refusal": {
+      "kind": "compile",
+      "source": "packages/store/test/fixtures/delete-refusal-runtime.ts",
+      "output": "store-delete-refusal"
+    },
+    "store-dependency": {
+      "kind": "compile",
+      "source": "packages/store/test/fixtures/dependency-runtime.ts",
+      "output": "store-dependency"
+    },
+    "store-point-read": {
+      "kind": "compile",
+      "source": "packages/store/test/fixtures/point-read-runtime.ts",
+      "output": "store-point-read"
+    },
+    "store-recurrence": {
+      "kind": "compile",
+      "source": "packages/store/test/fixtures/recurrence-runtime.ts",
+      "output": "store-recurrence"
+    },
+    "store-storage": {
+      "kind": "compile",
+      "source": "packages/store/test/fixtures/storage-runtime.ts",
+      "output": "store-storage"
+    },
+    "store-snapshot": {
+      "kind": "compile",
+      "source": "packages/store/test/fixtures/snapshot-runtime.ts",
+      "output": "store-snapshot"
+    },
+    "store-profile-deletion": {
+      "kind": "compile",
+      "source": "packages/store/test/fixtures/profile-deletion-runtime.ts",
+      "output": "store-profile-deletion"
+    },
+    "authority-runtime": {
+      "kind": "compile",
+      "source": "apps/server/test/fixtures/authority-runtime.ts",
+      "output": "authority-runtime"
+    },
+    "authority-listener": {
+      "kind": "compile",
+      "source": "apps/server/test/fixtures/authority-listener-process.ts",
+      "output": "authority-listener"
+    },
+    "feed-reader": {
+      "kind": "compile",
+      "source": "apps/server/test/fixtures/feed-reader-runtime.ts",
+      "output": "feed-reader"
+    },
+    "feed-route": {
+      "kind": "compile",
+      "source": "apps/server/test/fixtures/feed-route-runtime.ts",
+      "output": "feed-route"
+    },
+    "recording": {
+      "kind": "compile",
+      "source": "apps/server/test/fixtures/recording-runtime.ts",
+      "output": "recording"
+    },
+    "dependency-fault": {
+      "kind": "compile",
+      "source": "apps/server/test/fixtures/dependency-storage-fault.ts",
+      "output": "dependency-fault"
+    },
+    "http-store-witness": {
+      "kind": "compile",
+      "source": "apps/server/test/fixtures/http-store-witness.ts",
+      "output": "http-store-witness"
+    },
+    "quick-add-store": {
+      "kind": "compile",
+      "source": "apps/server/test/fixtures/quick-add-store.ts",
+      "output": "quick-add-store"
+    },
+    "patch-property": {
+      "kind": "compile",
+      "source": "apps/server/test/fixtures/patch-property-runtime.ts",
+      "output": "patch-property"
+    },
+    "profile-classification": {
+      "kind": "compile",
+      "source": "apps/server/test/fixtures/profile-classification-runtime.ts",
+      "output": "profile-classification"
+    },
+    "profile-list-seed": {
+      "kind": "compile",
+      "source": "apps/server/test/fixtures/profile-list-seed.ts",
+      "output": "profile-list-seed"
+    },
+    "task-fields": {
+      "kind": "compile",
+      "source": "apps/server/test/fixtures/task-fields-runtime.ts",
+      "output": "task-fields"
+    },
+    "task-list": {
+      "kind": "compile",
+      "source": "apps/server/test/fixtures/task-list-runtime.ts",
+      "output": "task-list"
+    },
+    "transfer-fence": {
+      "kind": "compile",
+      "source": "apps/server/test/fixtures/transfer-fence-runtime.ts",
+      "output": "transfer-fence"
+    },
+    "restore-fence": {
+      "kind": "compile",
+      "source": "apps/server/test/fixtures/restore-fence-runtime.ts",
+      "output": "restore-fence"
+    },
+    "profile-delete-fence": {
+      "kind": "compile",
+      "source": "apps/server/test/fixtures/profile-delete-fence-runtime.ts",
+      "output": "profile-delete-fence"
+    },
+    "daily-snapshots": {
+      "kind": "compile",
+      "source": "apps/server/test/fixtures/daily-snapshots-runtime.ts",
+      "output": "daily-snapshots"
+    },
+    "contract-fixture": {
+      "kind": "compile",
+      "source": "packages/contract/test/fixture/serve.ts",
+      "output": "contract-fixture"
+    },
+    "engine-stale": {
+      "kind": "engine",
+      "variant": "stale",
+      "output": "sqlite-3.51.2.dylib"
+    },
+    "engine-other-source-id": {
+      "kind": "engine",
+      "variant": "other-source-id",
+      "output": "sqlite-other-source-id.dylib"
+    },
+    "v8-store": {
+      "kind": "fixture",
+      "directory": "packages/store/test/fixtures/v8-store",
+      "provenance": "packages/store/test/fixtures/v8-store.provenance.json"
+    }
+  },
+  "companions": {
+    "contract": {
+      "build": "contract-fixture",
+      "env": {
+        "TODO_PORT": "0"
+      },
+      "announces": ["port", "streamPort"]
+    }
+  },
+  "env": {
+    "TODO_APPEND_TEST_BINARY": {
+      "build": "store-append"
+    },
+    "TODO_APPEND_TEST_ISOLATION": {
+      "isolation": true
+    },
+    "TODO_APPEND_TEST_VERBOSE": {
+      "unset": true
+    },
+    "TODO_ATTACHMENT_TEST_BINARY": {
+      "build": "store-attachment"
+    },
+    "TODO_ATTACHMENT_TEST_ISOLATION": {
+      "isolation": true
+    },
+    "TODO_AUTH_LISTENER_FIXTURE": {
+      "build": "authority-listener"
+    },
+    "TODO_AUTH_PROOF_NODE": {
+      "node": true
+    },
+    "TODO_AUTH_RUNTIME_FIXTURE": {
+      "build": "authority-runtime"
+    },
+    "TODO_BULK_TEST_BINARY": {
+      "build": "store-bulk"
+    },
+    "TODO_COMMAND_TEST_BINARY": {
+      "build": "store-command"
+    },
+    "TODO_CONTRACT_FIXTURE_PORT": {
+      "companion": "contract",
+      "field": "port"
+    },
+    "TODO_CONTRACT_FIXTURE_STREAM_PORT": {
+      "companion": "contract",
+      "field": "streamPort"
+    },
+    "TODO_DAILY_SNAPSHOT_FIXTURE": {
+      "build": "daily-snapshots"
+    },
+    "TODO_DELETE_REFUSAL_TEST_BINARY": {
+      "build": "store-delete-refusal"
+    },
+    "TODO_DEPENDENCY_TEST_BINARY": {
+      "build": "store-dependency"
+    },
+    "TODO_DEPENDENCY_TEST_VERBOSE": {
+      "unset": true
+    },
+    "TODO_ENGINE_TEST_OTHER_DYLIB": {
+      "build": "engine-other-source-id"
+    },
+    "TODO_ENGINE_TEST_PACKAGE": {
+      "binDir": true
+    },
+    "TODO_ENGINE_TEST_STALE_DYLIB": {
+      "build": "engine-stale"
+    },
+    "TODO_FEED_READER_FIXTURE": {
+      "build": "feed-reader"
+    },
+    "TODO_FEED_ROUTE_FIXTURE": {
+      "build": "feed-route"
+    },
+    "TODO_HTTP_TEST_DEPENDENCY_FAULT": {
+      "build": "dependency-fault"
+    },
+    "TODO_HTTP_TEST_EVIDENCE": {
+      "evidence": "http-evidence.jsonl"
+    },
+    "TODO_HTTP_TEST_NODE": {
+      "node": true
+    },
+    "TODO_HTTP_TEST_QUICK_ADD_STORE": {
+      "build": "quick-add-store"
+    },
+    "TODO_HTTP_TEST_RECORDER": {
+      "build": "recording"
+    },
+    "TODO_HTTP_TEST_SERVER": {
+      "build": "server",
+      "output": "todo-server"
+    },
+    "TODO_HTTP_TEST_WITNESS": {
+      "build": "http-store-witness"
+    },
+    "TODO_LIST_TEST_BINARY": {
+      "build": "task-list"
+    },
+    "TODO_LIST_TEST_ISOLATION": {
+      "isolation": true
+    },
+    "TODO_PATCH_PROPERTY_FIXTURE": {
+      "build": "patch-property"
+    },
+    "TODO_POINT_READ_TEST_BINARY": {
+      "build": "store-point-read"
+    },
+    "TODO_POINT_READ_TEST_ISOLATION": {
+      "isolation": true
+    },
+    "TODO_PROFILE_CLASSIFICATION_FIXTURE": {
+      "build": "profile-classification"
+    },
+    "TODO_PROFILE_DELETION_BINARY": {
+      "build": "store-profile-deletion"
+    },
+    "TODO_PROFILE_FENCE_FIXTURE": {
+      "build": "profile-delete-fence"
+    },
+    "TODO_PROFILE_LIST_EVIDENCE": {
+      "evidence": "profile-list-evidence.jsonl"
+    },
+    "TODO_PROFILE_LIST_RECORDER": {
+      "build": "recording"
+    },
+    "TODO_PROFILE_LIST_SEED": {
+      "build": "profile-list-seed"
+    },
+    "TODO_PURGE_ERASURE_EVIDENCE": {
+      "evidence": "purge-erasure-evidence.jsonl"
+    },
+    "TODO_RECORDER_TEST_DYLIB": {
+      "build": "server",
+      "output": "libtodo-sqlite3.dylib"
+    },
+    "TODO_RECORDER_TEST_PACKAGE": {
+      "binDir": true
+    },
+    "TODO_RECURRENCE_STORE_BINARY": {
+      "build": "store-recurrence"
+    },
+    "TODO_RESTORE_FENCE_FIXTURE": {
+      "build": "restore-fence"
+    },
+    "TODO_SNAPSHOT_TEST_BINARY": {
+      "build": "store-snapshot"
+    },
+    "TODO_SNAPSHOT_TEST_ISOLATION": {
+      "isolation": true
+    },
+    "TODO_SNAPSHOT_V8_DATABASE": {
+      "build": "v8-store"
+    },
+    "TODO_SNAPSHOT_V8_TASK": {
+      "provenance": "task",
+      "build": "v8-store"
+    },
+    "TODO_STORAGE_TEST_BINARY": {
+      "build": "store-storage"
+    },
+    "TODO_STORAGE_TEST_VERBOSE": {
+      "unset": true
+    },
+    "TODO_TASK_FIELDS_TEST_BINARY": {
+      "build": "task-fields"
+    },
+    "TODO_TRACE_TEST_EVIDENCE": {
+      "evidence": "trace-evidence.jsonl"
+    },
+    "TODO_TRANSFER_FENCE_FIXTURE": {
+      "build": "transfer-fence"
+    }
+  },
+  "files": {
+    "apps/server/test/authority-runtime.test.ts": {
+      "id": "server-authority-runtime",
+      "mode": "outer"
+    },
+    "apps/server/test/catalog-runtime.test.ts": {
+      "id": "server-catalog-runtime",
+      "mode": "outer"
+    },
+    "apps/server/test/daily-snapshots.test.ts": {
+      "id": "server-daily-snapshots",
+      "mode": "outer"
+    },
+    "apps/server/test/engine-startup.test.ts": {
+      "id": "server-engine-startup",
+      "mode": "outer"
+    },
+    "apps/server/test/feed-reader-runtime.test.ts": {
+      "id": "server-feed-reader-runtime",
+      "mode": "outer"
+    },
+    "apps/server/test/feed-route-runtime.test.ts": {
+      "id": "server-feed-route-runtime",
+      "mode": "outer"
+    },
+    "apps/server/test/packaged-attachments.test.ts": {
+      "id": "server-packaged-attachments",
+      "mode": "outer"
+    },
+    "apps/server/test/packaged-bulk-http.test.ts": {
+      "id": "server-packaged-bulk-http",
+      "mode": "outer"
+    },
+    "apps/server/test/packaged-dependency-http.test.ts": {
+      "id": "server-packaged-dependency-http",
+      "mode": "outer"
+    },
+    "apps/server/test/packaged-dependency-spans.test.ts": {
+      "id": "server-packaged-dependency-spans",
+      "mode": "outer"
+    },
+    "apps/server/test/packaged-feed.test.ts": {
+      "id": "server-packaged-feed",
+      "mode": "outer"
+    },
+    "apps/server/test/packaged-http.test.ts": {
+      "id": "server-packaged-http",
+      "mode": "outer"
+    },
+    "apps/server/test/packaged-lifetime.test.ts": {
+      "id": "server-packaged-lifetime",
+      "mode": "outer"
+    },
+    "apps/server/test/packaged-profile-delete-fence.test.ts": {
+      "id": "server-packaged-profile-delete-fence",
+      "mode": "outer"
+    },
+    "apps/server/test/packaged-profile-delete.test.ts": {
+      "id": "server-packaged-profile-delete",
+      "mode": "outer"
+    },
+    "apps/server/test/packaged-profile-feeds.test.ts": {
+      "id": "server-packaged-profile-feeds",
+      "mode": "outer"
+    },
+    "apps/server/test/packaged-profile-lookup.test.ts": {
+      "id": "server-packaged-profile-lookup",
+      "mode": "outer"
+    },
+    "apps/server/test/packaged-purge-erasure.test.ts": {
+      "id": "server-packaged-purge-erasure",
+      "mode": "outer"
+    },
+    "apps/server/test/packaged-quick-add.test.ts": {
+      "id": "server-packaged-quick-add",
+      "mode": "outer"
+    },
+    "apps/server/test/packaged-recurrence.test.ts": {
+      "id": "server-packaged-recurrence",
+      "mode": "outer"
+    },
+    "apps/server/test/packaged-restore-fence.test.ts": {
+      "id": "server-packaged-restore-fence",
+      "mode": "outer"
+    },
+    "apps/server/test/packaged-series-sync.test.ts": {
+      "id": "server-packaged-series-sync",
+      "mode": "outer"
+    },
+    "apps/server/test/packaged-snapshots-import.test.ts": {
+      "id": "server-packaged-snapshots-import",
+      "mode": "outer"
+    },
+    "apps/server/test/packaged-snapshots-purge.test.ts": {
+      "id": "server-packaged-snapshots-purge",
+      "mode": "outer"
+    },
+    "apps/server/test/packaged-snapshots-restore.test.ts": {
+      "id": "server-packaged-snapshots-restore",
+      "mode": "outer"
+    },
+    "apps/server/test/packaged-snapshots-spans.test.ts": {
+      "id": "server-packaged-snapshots-spans",
+      "mode": "outer"
+    },
+    "apps/server/test/packaged-snapshots.test.ts": {
+      "id": "server-packaged-snapshots",
+      "mode": "outer"
+    },
+    "apps/server/test/packaged-store-http.test.ts": {
+      "id": "server-packaged-store-http",
+      "mode": "outer"
+    },
+    "apps/server/test/packaged-trace.test.ts": {
+      "id": "server-packaged-trace",
+      "mode": "outer"
+    },
+    "apps/server/test/packaged-transfer-fence.test.ts": {
+      "id": "server-packaged-transfer-fence",
+      "mode": "outer"
+    },
+    "apps/server/test/packaged-transfer-rules.test.ts": {
+      "id": "server-packaged-transfer-rules",
+      "mode": "outer"
+    },
+    "apps/server/test/packaged-transfer.test.ts": {
+      "id": "server-packaged-transfer",
+      "mode": "outer"
+    },
+    "apps/server/test/patch-property.test.ts": {
+      "id": "server-patch-property",
+      "mode": "outer"
+    },
+    "apps/server/test/profile-classification-runtime.test.ts": {
+      "id": "server-profile-classification-runtime",
+      "mode": "outer"
+    },
+    "apps/server/test/profile-list-runtime.test.ts": {
+      "id": "server-profile-list-runtime",
+      "mode": "outer"
+    },
+    "apps/server/test/recording-startup.test.ts": {
+      "id": "server-recording-startup",
+      "mode": "outer"
+    },
+    "apps/server/test/task-fields-runtime.test.ts": {
+      "id": "server-task-fields-runtime",
+      "mode": "inner"
+    },
+    "apps/server/test/task-list-runtime.test.ts": {
+      "id": "server-task-list-runtime",
+      "mode": "inner"
+    },
+    "packages/contract/test/wire.test.ts": {
+      "id": "contract-wire",
+      "mode": "outer",
+      "companion": "contract"
+    },
+    "packages/profiler/test/recorder.test.ts": {
+      "id": "profiler-recorder",
+      "mode": "outer"
+    },
+    "packages/store/test/append-runtime.test.ts": {
+      "id": "store-append-runtime",
+      "mode": "inner"
+    },
+    "packages/store/test/attachment-runtime.test.ts": {
+      "id": "store-attachment-runtime",
+      "mode": "inner"
+    },
+    "packages/store/test/bulk-runtime.test.ts": {
+      "id": "store-bulk-runtime",
+      "mode": "inner"
+    },
+    "packages/store/test/command-runtime.test.ts": {
+      "id": "store-command-runtime",
+      "mode": "inner"
+    },
+    "packages/store/test/delete-refusal-runtime.test.ts": {
+      "id": "store-delete-refusal-runtime",
+      "mode": "inner"
+    },
+    "packages/store/test/dependency-runtime.test.ts": {
+      "id": "store-dependency-runtime",
+      "mode": "inner"
+    },
+    "packages/store/test/point-read-runtime.test.ts": {
+      "id": "store-point-read-runtime",
+      "mode": "inner"
+    },
+    "packages/store/test/profile-deletion-runtime.test.ts": {
+      "id": "store-profile-deletion-runtime",
+      "mode": "inner"
+    },
+    "packages/store/test/recurrence-runtime.test.ts": {
+      "id": "store-recurrence-runtime",
+      "mode": "inner"
+    },
+    "packages/store/test/snapshot-runtime.test.ts": {
+      "id": "store-snapshot-runtime",
+      "mode": "inner"
+    },
+    "packages/store/test/storage-runtime.test.ts": {
+      "id": "store-storage-runtime",
+      "mode": "outer"
+    }
+  }
+}

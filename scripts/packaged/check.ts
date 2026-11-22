@@ -1,0 +1,214 @@
+import { spawnSync } from "node:child_process";
+import { existsSync, readFileSync } from "node:fs";
+import { dirname, join, normalize } from "node:path";
+import { scanEnvReads } from "./env-scan.ts";
+import { verifyFixture } from "./fixture.ts";
+import { isIsolation, MANIFEST_PATH, type Manifest } from "./manifest.ts";
+
+const codeFile = /\.(ts|tsx|mts|cts|js|jsx|mjs|cjs)$/;
+const relativeImport = /(?:from|import)\s*\(?\s*["'](\.{1,2}\/[^"']+)["']/g;
+
+/** Tracked source files under the manifest's roots that mention `skipIf`. */
+export function gatedFiles(root: string, roots: ReadonlyArray<string>) {
+  const grep = spawnSync("git", ["grep", "-l", "skipIf", "--", ...roots], {
+    cwd: root,
+    encoding: "utf8",
+  });
+  if (grep.status !== 0 && grep.status !== 1)
+    throw new Error(`git grep exited ${grep.status}: ${grep.stderr}`);
+  return grep.stdout
+    .split("\n")
+    .filter((file) => file !== "" && codeFile.test(file))
+    .sort();
+}
+
+const testTree = (file: string) => {
+  const at = file.indexOf("/test/");
+  return at < 0 ? dirname(file) : file.slice(0, at + "/test/".length);
+};
+
+function resolveImport(root: string, from: string, spec: string) {
+  const base = normalize(join(dirname(from), spec));
+  for (const candidate of [
+    base,
+    base.replace(/\.js$/, ".ts"),
+    `${base}.ts`,
+    join(base, "index.ts"),
+  ])
+    if (existsSync(join(root, candidate)) && codeFile.test(candidate))
+      return candidate;
+  return undefined;
+}
+
+/** The file and every file it imports by a relative path inside its package's test tree. */
+export function importClosure(root: string, file: string) {
+  const tree = testTree(file);
+  const seen = new Set<string>();
+  const pending = [file];
+  while (pending.length > 0) {
+    const next = pending.pop() as string;
+    if (seen.has(next)) continue;
+    seen.add(next);
+    const text = readFileSync(join(root, next), "utf8");
+    for (const match of text.matchAll(relativeImport)) {
+      const target = resolveImport(root, next, match[1] as string);
+      if (target?.startsWith(tree) && !seen.has(target)) pending.push(target);
+    }
+  }
+  return [...seen].sort();
+}
+
+export type FileReads = {
+  readonly names: ReadonlyArray<string>;
+  readonly dynamic: ReadonlyArray<string>;
+};
+
+export function readsOf(root: string, file: string): FileReads {
+  const names = new Set<string>();
+  const dynamic: string[] = [];
+  for (const member of importClosure(root, file)) {
+    const reads = scanEnvReads(readFileSync(join(root, member), "utf8"));
+    for (const name of reads.names) names.add(name);
+    for (const read of reads.dynamic) dynamic.push(`${member}: ${read}`);
+  }
+  return { names: [...names].sort(), dynamic };
+}
+
+/**
+ * Every way the manifest and the tree can disagree. Each line names the rule,
+ * the file and the variable, so a gate failure says what to change.
+ */
+export function checkManifest(root: string, manifest: Manifest) {
+  const failures: string[] = [];
+  const fail = (rule: string, detail: string) =>
+    failures.push(`manifest ${rule}: ${detail}`);
+
+  const derived = gatedFiles(root, manifest.roots);
+  for (const file of derived)
+    if (!(file in manifest.files))
+      fail("file-list", `${file} uses skipIf and is not in ${MANIFEST_PATH}`);
+  const ids = new Map<string, string>();
+  for (const [file, entry] of Object.entries(manifest.files)) {
+    if (!existsSync(join(root, file)))
+      fail(
+        "file-missing",
+        `${MANIFEST_PATH} names ${file}, which does not exist`,
+      );
+    else if (!derived.includes(file))
+      fail(
+        "file-not-gated",
+        `${MANIFEST_PATH} names ${file}, which no longer uses skipIf`,
+      );
+    const other = ids.get(entry.id);
+    if (other) fail("file-id", `${file} and ${other} share id ${entry.id}`);
+    ids.set(entry.id, file);
+    if (entry.companion && !(entry.companion in manifest.companions))
+      fail("companion", `${file} names unknown companion ${entry.companion}`);
+  }
+
+  for (const [name, source] of Object.entries(manifest.env)) {
+    if ("build" in source) {
+      const build = manifest.builds[source.build];
+      if (!build)
+        fail("env-build", `${name} maps to unknown build ${source.build}`);
+      else if ("output" in source && source.output !== undefined) {
+        const outputs = build.kind === "package-script" ? build.outputs : [];
+        if (!outputs.includes(source.output))
+          fail(
+            "env-build",
+            `${name} wants ${source.output}, which build ${source.build} does not produce`,
+          );
+      }
+    }
+    if ("companion" in source && !(source.companion in manifest.companions))
+      fail(
+        "env-companion",
+        `${name} maps to unknown companion ${source.companion}`,
+      );
+  }
+  for (const [name, companion] of Object.entries(manifest.companions)) {
+    const build = manifest.builds[companion.build];
+    if (build?.kind !== "compile")
+      fail(
+        "companion",
+        `companion ${name} needs a compile build, not ${companion.build}`,
+      );
+  }
+
+  const read = new Set<string>();
+  for (const file of derived.filter((name) => name in manifest.files)) {
+    const entry = manifest.files[file];
+    if (!entry || !existsSync(join(root, file))) continue;
+    const reads = readsOf(root, file);
+    for (const dynamic of reads.dynamic)
+      fail(
+        "read-dynamic",
+        `${file} reads an environment variable by computed name (${dynamic})`,
+      );
+    for (const name of reads.names) {
+      read.add(name);
+      if (manifest.ambient.includes(name)) continue;
+      if (!(name in manifest.env))
+        fail(
+          "var-unmapped",
+          `${file} reads ${name}, which ${MANIFEST_PATH} does not map`,
+        );
+    }
+    const isolated = reads.names.some((name) => {
+      const source = manifest.env[name];
+      return source !== undefined && isIsolation(source);
+    });
+    const expected = isolated ? "inner" : "outer";
+    if (entry.mode !== expected)
+      fail(
+        "mode",
+        `${file} is ${entry.mode} but ${isolated ? "reads an isolation variable" : "reads none"}, so it must be ${expected}`,
+      );
+    if (entry.companion) {
+      const wanted = Object.entries(manifest.env).filter(
+        ([, source]) =>
+          "companion" in source && source.companion === entry.companion,
+      );
+      for (const [name] of wanted)
+        if (!reads.names.includes(name))
+          fail(
+            "companion",
+            `${file} has companion ${entry.companion} but does not read ${name}`,
+          );
+    }
+  }
+  for (const name of Object.keys(manifest.env))
+    if (!read.has(name))
+      fail(
+        "var-stale",
+        `${MANIFEST_PATH} maps ${name}, which no gated file reads`,
+      );
+
+  const used = new Set<string>();
+  for (const source of Object.values(manifest.env))
+    if ("build" in source) used.add(source.build);
+  for (const companion of Object.values(manifest.companions))
+    used.add(companion.build);
+  for (const [id, build] of Object.entries(manifest.builds)) {
+    if (!used.has(id) && !(build.kind === "package-script" && build.smoke))
+      fail("build-unused", `build ${id} feeds no variable`);
+    if (build.kind === "compile" && !existsSync(join(root, build.source)))
+      fail("build-source", `build ${id} source ${build.source} does not exist`);
+    if (
+      build.kind === "package-script" &&
+      !existsSync(join(root, build.package, "package.json"))
+    )
+      fail(
+        "build-source",
+        `build ${id} package ${build.package} does not exist`,
+      );
+    if (build.kind === "fixture")
+      for (const detail of verifyFixture(
+        root,
+        build.directory,
+        build.provenance,
+      ))
+        fail("fixture", `${id}: ${detail}`);
+  }
+  return failures;
+}
