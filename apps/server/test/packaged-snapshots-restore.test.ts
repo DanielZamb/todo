@@ -152,6 +152,12 @@ describe.skipIf(!binary)(
             safety_snapshot: null,
             generation: "initial",
           });
+          // Checked before any later request: listing Snapshots also removes leftovers.
+          expect(
+            readdirSync(snapshots).filter((name) =>
+              name.startsWith(".restore-"),
+            ),
+          ).toEqual([]);
           expect((await http.call("GET", at("work"), 200)).body).toEqual(
             worklist,
           );
