@@ -8,6 +8,10 @@ export {
 export type { TaskCommand } from "./append/command.ts";
 export type { AppendObserver } from "./append/observations.ts";
 export { type Authority, createAuthority } from "./authority/authority.ts";
+export {
+  nextCredentialExpiry,
+  pruneExpiredCredentials,
+} from "./authority/cleanup.ts";
 export { initializeOwnerAndProfile } from "./authority/initialize.ts";
 export type {
   AuthorityOptions,

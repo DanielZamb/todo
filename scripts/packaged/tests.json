@@ -41,6 +41,11 @@
       "source": "packages/store/test/fixtures/command-runtime.ts",
       "output": "store-command"
     },
+    "store-credential-cleanup": {
+      "kind": "compile",
+      "source": "packages/store/test/fixtures/credential-cleanup-runtime.ts",
+      "output": "store-credential-cleanup"
+    },
     "store-delete-refusal": {
       "kind": "compile",
       "source": "packages/store/test/fixtures/delete-refusal-runtime.ts",
@@ -249,6 +254,11 @@
     "TODO_CONTRACT_FIXTURE_STREAM_PORT": {
       "companion": "contract",
       "field": "streamPort"
+    },
+    "TODO_CREDENTIAL_CLEANUP_FIXTURE": {
+      "build": "store-credential-cleanup",
+      "binDir": true,
+      "requires": ["libtodo-sqlite3.dylib"]
     },
     "TODO_DAILY_SNAPSHOT_FIXTURE": {
       "build": "daily-snapshots",
@@ -625,6 +635,10 @@
     "packages/store/test/command-runtime.test.ts": {
       "id": "store-command-runtime",
       "mode": "inner"
+    },
+    "packages/store/test/credential-cleanup-runtime.test.ts": {
+      "id": "store-credential-cleanup-runtime",
+      "mode": "outer"
     },
     "packages/store/test/delete-refusal-runtime.test.ts": {
       "id": "store-delete-refusal-runtime",
