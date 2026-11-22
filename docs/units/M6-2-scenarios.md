@@ -75,3 +75,25 @@ all 89 responses on each side, including the six HTTP advice witnesses.
 Thirteen changes to the extension recordings exercised blocker multiplicity,
 ordering, the cap, graph output, advice and persisted event times.
 Shipping comparisons and Ledger credit have separate receipts.
+
+## Shipping stock pairs
+
+SURFACES replayed both Batch pairs and both Import pairs from their public HTTP requests, full response bodies, headers, served documents and writer and reader Token metadata. Each of the eight fresh Store sessions had its own writer. Every computed Oracle result reproduced the archived result in full.
+
+| Scenario | Candidate 15 | Rewrite | Requests per side in each pair | Pair 1 Oracle SHA-256 | Pair 2 Oracle SHA-256 |
+| --- | --- | --- | ---: | --- | --- |
+| Batch Edit | `d9a9ef9a` | `7425c61d` | 22 | `0c6b66e46d25c29e79665430f75989c922f5d333723b086975f183cd0616d0f8` | `4a7e0277c9e1e5b91f8f18668f3e436ebb7081d818f32e40d38e920e72760078` |
+| Import | `d9a9ef9a` | `5ceca790` | 89 | `3ebbb2e973c6ee599726c6e6caa5005a86f3e184ea7a16010c882dccdeb4c518` | `278fe947a839383552e193534fb70f4fcf241166e4f2dd67c072904a9db87ca2` |
+
+The 100-member Batch packet has manifest SHA-256 `78b7df048c3fde2559a17d0aaf215d605bc4fe8e225fe18952855c8c3dc7070b`. Both pairs matched all 52 literal Ledger witnesses. Preview preserved the public cut. Apply committed the accepted Task at 10 and recorded the stale and missing refusals at 11 and 12. All 32 History rows matched their issuing writer.
+
+The 369-member Import packet has manifest SHA-256 `9dac173b584ae4093412feba8d1bc57428d6e2edd92e54e54dbc3c376f5e3217`. Each pair matched 272 witnesses, 89 differing captures, 609 differing bound values, 21 independent clocks and 14 formatted error strings. The public seed identities determine the full blocker bodies, graph ordering and each Mermaid edge. All 232 History rows matched their issuing writer. The four cap History rereads reproduced every byte of the corresponding first response.
+
+| Credited row | Stock observation |
+| --- | --- |
+| `tasks.batchEdit` | Preview and apply each return accepted, stale and missing rows in order. Preview reports current Versions 1, 2 and null. Apply reports 2, 2 and null. Show and History confirm the single accepted write. |
+| `tasks.importTasks` | Preview and apply exercise create, update, unchanged and rejected records, forward references, adoption and individually reviewed close candidates. The final cap target is `cap-beta` at Version 15 with thirteen distinct edges and public cut 59. |
+| Import HTTP 200 nested blocker Task Version | Each side populates ten Task bodies across the mixed, collision and distinct preview/apply reports. Candidate 15 gives `entity_version: 1` and `row_version: 1`. The rewrite gives only `version: 1`. The two colliding entries identify the same Task, while the control reports two different Tasks. Public Shows and accepted adoptions establish the underlying Versions. |
+| HTTP Import Dependency advice | The outer and nested message in both cap reports and the stored refusal message use each build's ruled wording. The sixth witness checks the UTF-8 size of the stored witness JSON, 372 and 406 bytes respectively. The final History repeat rechecks the whole original refusal. |
+
+Only candidate 15's served document declares top-level 409 and 422 for these operations. Both stock pairs returned the item-level refusals inside HTTP 200 reports. The Import `done_dependents` Task root remains open. [M6-2 product evidence](M6-2.md)

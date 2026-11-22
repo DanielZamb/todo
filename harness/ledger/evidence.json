@@ -259,6 +259,18 @@
       "citation": "docs/units/M1-9.md#cli, edit, stale-edit and done, exact stale guidance and current_version 2, then --expected-version 2 advances the Task"
     }
   },
+  "http.import.dependency-advice-wording": {
+    "candidate": {
+      "scenario": "http-m62-import",
+      "citation": "docs/units/M6-2-scenarios.md#shipping-stock-pairs, The cap preview and apply each return the original advice in two message fields. The durable refusal retains that text and the 372-byte serialized witness."
+    },
+    "rewrite": {
+      "scenario": "http-m62-import",
+      "citation": "docs/units/M6-2-scenarios.md#shipping-stock-pairs, The four report fields and durable refusal use the approved intermediate Task wording. The serialized witness is 406 bytes. The entire 16-event reread echoes the original advice and total.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
   "http.openapi.content": {
     "candidate": {
       "scenario": "ledger-c15-discovery",
@@ -403,6 +415,18 @@
       "result": "green"
     }
   },
+  "http.operation.tasks.batchedit": {
+    "candidate": {
+      "scenario": "http-m62-batch-edit",
+      "citation": "docs/units/M6-2-scenarios.md#shipping-stock-pairs, The preview and apply rows report accepted, stale and missing Tasks in request order. Preview currents are 1, 2 and null, and apply currents are 2, 2 and null. The accepted edit commits at sequence 10 and the refusals follow at 11 and 12."
+    },
+    "rewrite": {
+      "scenario": "http-m62-batch-edit",
+      "citation": "docs/units/M6-2-scenarios.md#shipping-stock-pairs, The preview and apply rows report accepted, stale and missing Tasks in request order. Preview currents are 1, 2 and null, and apply currents are 2, 2 and null. The accepted edit commits at sequence 10 and the refusals follow at 11 and 12.",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
   "http.operation.tasks.create": {
     "candidate": {
       "scenario": "m1-9-http-task-core",
@@ -483,6 +507,18 @@
     "rewrite": {
       "scenario": "http-m55-dependencies",
       "citation": "docs/units/M5-5-scenarios.md#paired-stock-results, single-graph, chain-graph, after-preview, dag-graph and tree-graph compared all ordered nodes, edges, Mermaid and the converging tree orientation. The disconnected Task stayed outside the component and cross-profile-graph returned 403.",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "http.operation.tasks.importtasks": {
+    "candidate": {
+      "scenario": "http-m62-import",
+      "citation": "docs/units/M6-2-scenarios.md#shipping-stock-pairs, Mixed preview and apply cover two creations with a forward Dependency, update, unchanged, adoption and rejection. Each reviewed cancellation uses its singleton preview. Public Show, raw History and Catalog confirm the committed outcomes, the collision and the 13-edge cap."
+    },
+    "rewrite": {
+      "scenario": "http-m62-import",
+      "citation": "docs/units/M6-2-scenarios.md#shipping-stock-pairs, Mixed preview and apply cover two creations with a forward Dependency, update, unchanged, adoption and rejection. Each reviewed cancellation uses its singleton preview. Public Show, raw History and Catalog confirm the committed outcomes, the collision and the 13-edge cap.",
       "kind": "differential",
       "result": "green"
     }
@@ -771,6 +807,18 @@
     "rewrite": {
       "scenario": "http-m55-dependencies",
       "citation": "docs/units/M5-5-scenarios.md#paired-stock-results, The five successful graph reads compared eleven Tasks at /body/nodes/{0,1,2}/task as present. Candidate 15 returned entity_version 1 and row_version. The rewrite returned only version with the same value, including tree-graph Versions 3, 1 and 5 in node order.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.tasks-importtasks.200.items.item.error.details.dependency-error.details.blockers.item": {
+    "candidate": {
+      "scenario": "http-m62-import",
+      "citation": "docs/units/M6-2-scenarios.md#shipping-stock-pairs, The two mixed and four adoption reports populate ten nested blocker Task bodies per pair side, each with row_version 1 and entity_version 1."
+    },
+    "rewrite": {
+      "scenario": "http-m62-import",
+      "citation": "docs/units/M6-2-scenarios.md#shipping-stock-pairs, At those exact ten Task roots, version 1 equals the publicly witnessed concurrency Version and both prior aliases are absent. The control preserves both complete blocker bodies in Task id order.",
       "kind": "approved-difference",
       "result": "green"
     }
