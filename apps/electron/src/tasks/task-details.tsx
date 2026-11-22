@@ -24,65 +24,70 @@ const emptyReveal = (field: TaskDisplayField, task: Task) =>
 
 export function TaskDetails({
   activeField,
+  omit = [],
   ...props
 }: Omit<
   ComponentProps<typeof TaskDetailsValue>,
   "field" | "returnRecurrenceFocus"
 > & {
   activeField?: CompactField | null;
+  // Groups drawn elsewhere: Wide draws Attachments as a tab of the detail panel.
+  omit?: readonly TaskDisplayField["group"][];
 }) {
   const whenHeading = useRef<HTMLHeadingElement>(null);
   return (
     <div className="task-details">
-      {Array.from(detailGroups, ([group, fields]) => (
-        <section key={group} aria-label={group} data-group={group}>
-          {group === "When" ? (
-            <h3 ref={whenHeading} tabIndex={-1}>
-              {group}
-            </h3>
-          ) : (
-            <h3>{group}</h3>
-          )}
-          <dl>
-            {fields.map((field) => {
-              if (emptyReveal(field, props.task)) return null;
-              const compact = compactFieldOf.get(field.key);
-              return (
-                <div
-                  key={field.key}
-                  data-field={compact}
-                  data-active={compact === activeField || undefined}
-                  tabIndex={compact === activeField ? -1 : undefined}
-                >
-                  <dt
-                    className={
-                      field.kind === "attachments" ? "sr-only" : undefined
-                    }
+      {Array.from(detailGroups)
+        .filter(([group]) => !omit.includes(group))
+        .map(([group, fields]) => (
+          <section key={group} aria-label={group} data-group={group}>
+            {group === "When" ? (
+              <h3 ref={whenHeading} tabIndex={-1}>
+                {group}
+              </h3>
+            ) : (
+              <h3>{group}</h3>
+            )}
+            <dl>
+              {fields.map((field) => {
+                if (emptyReveal(field, props.task)) return null;
+                const compact = compactFieldOf.get(field.key);
+                return (
+                  <div
+                    key={field.key}
+                    data-field={compact}
+                    data-active={compact === activeField || undefined}
+                    tabIndex={compact === activeField ? -1 : undefined}
                   >
-                    {compact === "recurrence" ? (
-                      <Icon name="recurrence" />
-                    ) : null}
-                    {field.label}
-                  </dt>
-                  <dd
-                    className={
-                      field.kind === "attachments"
-                        ? "task-detail-attachments"
-                        : undefined
-                    }
-                  >
-                    <TaskDetailsValue
-                      field={field}
-                      returnRecurrenceFocus={() => whenHeading.current}
-                      {...props}
-                    />
-                  </dd>
-                </div>
-              );
-            })}
-          </dl>
-        </section>
-      ))}
+                    <dt
+                      className={
+                        field.kind === "attachments" ? "sr-only" : undefined
+                      }
+                    >
+                      {compact === "recurrence" ? (
+                        <Icon name="recurrence" />
+                      ) : null}
+                      {field.label}
+                    </dt>
+                    <dd
+                      className={
+                        field.kind === "attachments"
+                          ? "task-detail-attachments"
+                          : undefined
+                      }
+                    >
+                      <TaskDetailsValue
+                        field={field}
+                        returnRecurrenceFocus={() => whenHeading.current}
+                        {...props}
+                      />
+                    </dd>
+                  </div>
+                );
+              })}
+            </dl>
+          </section>
+        ))}
     </div>
   );
 }

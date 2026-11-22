@@ -88,3 +88,10 @@ it("names the Copy controls with the full Task id", () => {
   expect(html).toContain(`aria-description="${task.id}"`);
   expect(html).toContain(`Copy Task id <code>${task.id}</code>`);
 });
+
+it("holds a Copy Task id item, with the id, in the open menu, and not in the closed one", () => {
+  const open = render(undefined, true);
+  expect(open).toContain(`aria-description="${task.id}"`);
+  expect(open).toContain(`Copy Task id <code>${task.id}</code>`);
+  expect(render(undefined, false)).not.toContain("aria-description");
+});

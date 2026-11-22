@@ -62,6 +62,7 @@ export function Shell({
   queryViewResult,
   detail,
   takeover,
+  record,
   settings,
   focusOnMount,
 }: {
@@ -85,6 +86,9 @@ export function Shell({
   // the details, Compact gives it the whole window. The list and the details stay mounted underneath,
   // hidden, with their state.
   takeover?: ReactNode;
+  // A full record of the selected Task (its History): Wide puts it in the main pane, in place of the list, and keeps the
+  // details on the right; Compact has no room for both and the host draws it over the window.
+  record?: ReactNode;
   settings?: ReactNode;
   focusOnMount?: boolean;
 }) {
@@ -116,6 +120,7 @@ export function Shell({
   const focusAfterResize = useRef(false);
   const page = settingsOpen ? "settings" : view;
   const project = projects?.find(({ id }) => id === projectId);
+  const recordShown = !compact && !settingsOpen && Boolean(record);
   const sidebarVisible =
     !compact && (Boolean(takeover) || !detail || sidebarShown);
   const orderControl = { value: order, select: changeOrder };
@@ -274,7 +279,9 @@ export function Shell({
       )}
       <main
         hidden={
-          Boolean(takeover) || (compact && Boolean(detail) && !settingsOpen)
+          Boolean(takeover) ||
+          recordShown ||
+          (compact && Boolean(detail) && !settingsOpen)
         }
         className="shell-pane flex min-w-0 grow flex-col"
         aria-labelledby="view-title"
@@ -402,6 +409,7 @@ export function Shell({
           </>
         )}
       </main>
+      {recordShown && <div className="shell-record">{record}</div>}
       {!settingsOpen && detail && (
         <aside
           className="shell-detail"
