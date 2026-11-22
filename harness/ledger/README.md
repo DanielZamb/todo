@@ -66,6 +66,27 @@ sh scripts/disk-guard.sh batch
 
 `discovery.ts --build <source repo> <pnpm store> <evidence directory>` is available when no retained pair exists and a build is authorized. The public builder clones the pin in user temp, installs offline under the pinned lockfile, compiles only CLI/server, and releases its own clone and binaries. Use the shared scratch cleanup script as its own shell command for manual cleanup. [Candidate runner](../README.md), [M1-1 proof](../../docs/units/M1-1.md)
 
+### The committed snapshot, and when to verify it
+
+`pnpm check` runs this audit with no candidate repository and no machine path. `harness/test/ledger-source-snapshot.test.ts` compares the Ledger
+with [source-facts.snapshot.tsv](source-facts.snapshot.tsv), a committed snapshot of the facts above: the pin, the derivation command, the
+candidate 15 files they were read from, a sha256 of the rest of the file, one fact per line, and, for each source path a row names, its
+non-empty line ranges (so a row's `path:line` anchor is checked too). The test refuses a snapshot whose sha256 does not match, whose pin is
+not the Ledger's or whose derivation command is not the one below. A row whose source path the snapshot does not hold fails with its own
+finding, "anchor path not in the snapshot": regenerate it.
+
+```sh
+pnpm exec bun harness/ledger/source-audit.ts --check                              # the same comparison, no repository: 0 clean, 1 findings, 2 snapshot unreadable
+pnpm exec bun harness/ledger/source-audit.ts --regenerate "$C15_SOURCE_REPO"      # rebuilds the snapshot from the pinned commit
+pnpm exec bun harness/ledger/source-audit.ts --verify "$C15_SOURCE_REPO"          # derives again and compares byte for byte with the snapshot
+```
+
+`--verify` exits 0 when the committed snapshot equals what the pinned commit produces, 1 when it differs, and **2 when the repository or the
+pinned commit is missing, never 0**, so it cannot be skipped by accident. **It must run** on any change to `source-audit.ts`, `source-facts.ts`
+or `source-snapshot.ts`, on any change to the snapshot, and before each milestone close; the unit report records its exit code and the snapshot's
+sha256. It is not part of `pnpm check`: the packaged suite runs with `PATH` as its only ambient variable, so it cannot receive a repository path
+without a machine path in `scripts/packaged/tests.json`. A test on a small in-memory fixture runs the derivation code itself inside `pnpm check`.
+
 ### Read Version paths
 
 A path in a Task Version row uses `[]` to describe array members. It is a source inventory path. In a Scenario, use exact JSON Pointers with a fixed array index. A live proof asserts an edited Task's `version: 2` and advances it with `--expected-version 2`. It checks absence of the old live fields at the exact path. Raw History and SSE event snapshots keep the event codec, including the then-current `row_version` and `entity_version: 1`. Schema evidence describes a declared branch. For example, the candidate's create Conflict can return `latest: null`, and its schema also advertises a nonnull Task. The approved proof for the nonnull branch checks document narrowing. The live parity proof checks 409 and literal null. See the `where the single Version applies` and `error responses declared but unreachable` headings in the decisions log.
