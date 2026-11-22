@@ -5,7 +5,7 @@ import { Argument, Command, Flag } from "effect/cli";
 import { type CommandHost, cliRoot } from "./command-context.ts";
 import { asCliFailure, CliFailure, invalidArgs } from "./output.ts";
 import { withGuide } from "./reference.ts";
-import { dueDay, receiptView, renderTask } from "./task-output.ts";
+import { dueDay, renderTask, taskView } from "./task-output.ts";
 import {
   scopedTask,
   taskCut,
@@ -21,13 +21,14 @@ const refused =
   "Revert refused. Read the current Task and its History before retrying.";
 
 /**
- * A Revert prints the Task as candidate 15's store holds it: the attachments
- * list is there only when the Task has one.
+ * A Revert prints the Task as candidate 15's store holds it, not as a List row
+ * would show it: no graph facts, whatever Dependencies the Profile has, and the
+ * attachments list only when the Task has one.
  */
 export const revertView = (
-  task: Parameters<typeof receiptView>[0],
-  cut?: Parameters<typeof receiptView>[1],
-) => receiptView(task, cut, "sparse");
+  task: Parameters<typeof taskView>[0],
+  cut?: Parameters<typeof taskView>[1],
+) => taskView(task, cut, "sparse");
 
 export const revertConflict = (
   latest: Parameters<typeof withCurrent>[3],

@@ -1,7 +1,13 @@
 import { expect, it } from "@effect/vitest";
+import { profileSnapshotFromBootstrap } from "@todo/client-core";
 import { Task } from "@todo/contract";
 import { Schema } from "effect";
-import { now, task } from "../../../packages/client-core/test/sync-fixture.ts";
+import {
+  edge,
+  full,
+  now,
+  task,
+} from "../../../packages/client-core/test/sync-fixture.ts";
 import { receiptView, taskView } from "../src/task-output.ts";
 import { revertConflict, revertView } from "../src/task-revert.ts";
 import { withCurrent } from "../src/task-scope.ts";
@@ -71,4 +77,26 @@ it("prints a Revert's Task and a refused batch's latest as candidate 15's store 
     conflictDetails(held([attachment]), undefined).latest.attachments,
   ).toHaveLength(1);
   expect(conflictDetails(held([]), undefined).current_version).toBe(1);
+});
+
+it("prints a Revert's Task without graph facts even when the Profile has a Dependency", () => {
+  const blocker = task("blocker");
+  const dependent = task("dependent");
+  const cut = profileSnapshotFromBootstrap(
+    full({
+      tasks: [blocker, dependent],
+      dependencies: [edge("dependent", "blocker")],
+    }),
+  );
+  // A List row or an Edit receipt shows them, so the cut does hold the edge.
+  expect(keys(receiptView(dependent, cut))).toContain("depends_on");
+  for (const view of [revertView(dependent, cut), revertView(blocker, cut)])
+    for (const fact of [
+      "depends_on",
+      "blocks",
+      "ready",
+      "blocked",
+      "remaining_energy",
+    ])
+      expect(keys(view)).not.toContain(fact);
 });
