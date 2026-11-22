@@ -260,6 +260,9 @@ export function TaskEditor({
   useEffect(() => {
     if (viewOpen && !conflict) closeView();
   });
+  // The editor going away (another Task, Back) takes its view with it: nothing is left open in the window.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the host's setter is stable
+  useEffect(() => () => onConflictView(false), []);
   useLayoutEffect(() => {
     if (viewOpen && conflictHost) viewHeading.current?.focus();
   }, [viewOpen, conflictHost]);

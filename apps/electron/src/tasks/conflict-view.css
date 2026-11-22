@@ -461,7 +461,7 @@
   align-items: center;
   justify-content: flex-end;
   gap: var(--near);
-  padding: var(--group) clamp(24px, 4vw, 64px);
+  padding: var(--group) max(clamp(24px, 4vw, 64px), calc((100% - 760px) / 2));
   border-block-start: 1px solid var(--border);
   background: var(--background);
 }

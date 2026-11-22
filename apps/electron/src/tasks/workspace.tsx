@@ -99,8 +99,8 @@ export function TaskWorkspace({
   const { snapshot, profiles } = state;
   const [selected, setSelected] = useState<Task["id"]>();
   const [quickOpen, setQuickOpen] = useState(false);
-  // The Conflict resolution view takes the whole window in place of the Shell, as History does.
-  // The editor draws it through a portal into this element and keeps its own state while it is open.
+  // The Conflict resolution view takes the Shell's work area (Wide keeps the sidebar). The editor draws it
+  // through a portal into the element the Shell renders for it and keeps its own state while it is open.
   const [conflictHost, setConflictHost] = useState<HTMLElement | null>(null);
   const [conflictOpen, setConflictOpen] = useState(false);
   const [parked, setParked] = useState<ReadonlyMap<Task["id"], EditorDraft>>(
@@ -322,7 +322,7 @@ export function TaskWorkspace({
 
   return (
     <div ref={surface}>
-      <div hidden={Boolean(history.history) || conflictOpen}>
+      <div hidden={Boolean(history.history)}>
         <Shell
           focusOnMount
           setCompact={bridge.setCompact}
@@ -353,6 +353,11 @@ export function TaskWorkspace({
             },
           }}
           detail={panel}
+          takeover={
+            conflictOpen ? (
+              <div className="conflict-host" ref={setConflictHost} />
+            ) : undefined
+          }
           queryViewResult
           planning={(
             view,
@@ -443,11 +448,6 @@ export function TaskWorkspace({
           profiler={profiler}
         />
       )}
-      <div
-        className="conflict-host"
-        ref={setConflictHost}
-        hidden={!conflictOpen}
-      />
     </div>
   );
 }
