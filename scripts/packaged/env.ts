@@ -1,4 +1,4 @@
-import { closeSync, openSync } from "node:fs";
+import { closeSync, existsSync, openSync } from "node:fs";
 import { join } from "node:path";
 import { outputPath } from "./build.ts";
 import type { Context } from "./context.ts";
@@ -42,4 +42,30 @@ export function resolveEnvironment(
     }
   }
   return env;
+}
+
+/**
+ * Variables whose file or directory is not there. The build stage checks each
+ * build's own outputs; this catches a build that was never run, and a fixed
+ * name a test opens inside a bin directory.
+ */
+export function missingArtifacts(
+  ctx: Context,
+  manifest: Manifest,
+  environment: Record<string, string>,
+) {
+  const missing: string[] = [];
+  for (const [name, source] of Object.entries(manifest.env)) {
+    const value = environment[name];
+    if (value === undefined) continue;
+    if ("isolation" in source || "node" in source || "provenance" in source)
+      continue;
+    if (!existsSync(value))
+      missing.push(`${name} points at ${value}, which does not exist`);
+    if ("binDir" in source)
+      for (const file of source.requires ?? [])
+        if (!existsSync(join(ctx.bin, file)))
+          missing.push(`${name} needs ${file} in ${ctx.bin}`);
+  }
+  return missing;
 }

@@ -15,7 +15,7 @@ import { join, resolve } from "node:path";
 import { buildAll } from "./build.ts";
 import { checkManifest } from "./check.ts";
 import { contextFor, Exit } from "./context.ts";
-import { resolveEnvironment } from "./env.ts";
+import { missingArtifacts, resolveEnvironment } from "./env.ts";
 import { renderProfile } from "./isolation.ts";
 import { loadManifest, MANIFEST_PATH } from "./manifest.ts";
 import { census, childEnvironment, runGroup } from "./process.ts";
@@ -122,6 +122,13 @@ async function build() {
 async function run() {
   if (!profile.ok || !node) return;
   const environment = resolveEnvironment(ctx, manifest, profile.path, node);
+  const missing = missingArtifacts(ctx, manifest, environment);
+  for (const line of missing) say(line);
+  if (missing.length > 0)
+    stop(
+      Exit.build,
+      `${missing.length} variable(s) point at an artifact no build made`,
+    );
   for (const entry of Object.values(manifest.files))
     try {
       unlinkSync(join(ctx.reports, `${entry.id}.json`));
