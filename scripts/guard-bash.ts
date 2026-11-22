@@ -1,4 +1,6 @@
-// PreToolUse hook for Claude Code's Bash tool, registered in .claude/settings.json.
+// PreToolUse hook for Claude Code's Bash tool, and (P1 b3cc2cc2) for Read, Edit, MultiEdit, Write, NotebookEdit, LS,
+// Glob and Grep, registered in .claude/settings.json. Bash is read as described below; every other matched tool goes to
+// scripts/owner-path-rule.ts, which refuses a path that names or reaches the owner's real-home Todo folders.
 //
 // It refuses a deletion (rm, rmdir or unlink) that shares its command line with
 // anything else: `;`, `&&`, `||`, `|`, `&`, a newline, `$(` or a backtick. The
@@ -24,17 +26,27 @@
 // expands to. Passes: paths under a scratch root, `.todo-routing`, `.todos`, a
 // bare `.todo-cli` with no real-home prefix. Known gaps, which only the
 // standing order covers: `cd ~ && ls .todo-cli`, `ls $(echo ~)/.todo-cli`,
-// `d=.todo-cli; ls ~/$d`, and the Read, Edit, Write, Glob and Grep tools, which
-// this hook does not watch.
+// `d=.todo-cli; ls ~/$d`. The path tools' own gaps are in owner-path-rule.ts: a
+// symlink into the folder, a `cd` followed by a relative path, an environment
+// variable other than HOME.
 //
 // Exit 2 blocks the call and shows the reason to the agent. The guard fails
-// open twice over: unreadable hook input exits 0 here, and a missing bun or a
-// missing script gives a non-2 exit, which Claude Code does not treat as a block.
+// open: unreadable hook input, a missing tool name, a non-object input and a
+// non-string field exit 0; a crash exits 1 and a missing bun or a missing script
+// gives a non-2 exit, and Claude Code treats none of those as a block.
+//
+// Recovering from a broken guard: a guard that crashes blocks nothing. One that
+// wrongly refuses blocks only the matched tools, and Bash stays usable, so from a
+// Bash call run `git checkout <good commit> -- .claude/settings.json` (the
+// matcher goes back to `Bash`) or `git revert` the commit that extended the
+// matcher. Claude Code reads the hooks at session start, so a running session
+// keeps the broken matcher until it is restarted.
 
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { userInfo } from "node:os";
 import { folderSource } from "./owner-folder-rule.ts";
+import { ownerPathRefusal, pathTools } from "./owner-path-rule.ts";
 
 const DELETERS = new Set(["rm", "rmdir", "unlink"]);
 const WRAPPERS = new Set([
@@ -56,6 +68,10 @@ export const REASON =
 
 export const OWNER_REASON =
   "Refused by scripts/guard-bash.ts: this command names the owner's real-home Todo folder (the legacy ~/.todo-cli or the future ~/.todo, STANDING-ORDERS section 4). No command names it, not even to list, stat or check it unchanged; the section 5 controls are the proof of isolation. Use a scratch HOME under the user temp folder.";
+
+/** The refusal of a path tool call (Read, Edit, Glob, Grep and the rest): the Bash rule's wording, the subject changed. */
+export const ownerToolReason = (tool: string): string =>
+  `Refused by scripts/guard-bash.ts: this ${tool} call names or reaches the owner's real-home Todo folder (the legacy ~/.todo-cli or the future ~/.todo, STANDING-ORDERS section 4). No tool reads, writes, lists or searches it; the section 5 controls are the proof of isolation. Use a scratch HOME under the user temp folder.`;
 
 const escapeRegExp = (text: string): string =>
   text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -211,26 +227,58 @@ export const refusal = (
   return segments.some(deletes) ? REASON : undefined;
 };
 
+/** `undefined` when a path tool's call may run, or the reason it is refused. */
+export const toolRefusal = (
+  tool: string,
+  input: unknown,
+  cwd: string,
+  homes: () => readonly string[] = realHomes,
+): string | undefined => {
+  let known: readonly string[] | undefined;
+  const lazy = (): readonly string[] => {
+    known ??= homes();
+    return known;
+  };
+  const refused = ownerPathRefusal(tool, input, {
+    cwd,
+    homes: lazy,
+    envHome: process.env.HOME ?? "",
+    names: (text) => ownerFolderRefusal(text, lazy()) !== undefined,
+  });
+  return refused ? ownerToolReason(tool) : undefined;
+};
+
 if (import.meta.main) {
-  let command: unknown;
+  let tool: unknown;
+  let toolInput: unknown;
+  let cwd: unknown;
   try {
     const input: unknown = JSON.parse(readFileSync(0, "utf8"));
     if (typeof input === "object" && input !== null) {
-      const { tool_name, tool_input } = input as {
-        tool_name?: unknown;
-        tool_input?: { command?: unknown };
-      };
-      if (tool_name === "Bash") command = tool_input?.command;
+      ({
+        tool_name: tool,
+        tool_input: toolInput,
+        cwd,
+      } = input as Record<string, unknown>);
     }
   } catch {
     process.exit(0);
   }
-  if (typeof command === "string") {
-    const reason = refusal(command);
-    if (reason !== undefined) {
-      process.stderr.write(`${reason}\n`);
-      process.exit(2);
-    }
+  let reason: string | undefined;
+  if (tool === "Bash") {
+    const command = (toolInput as { command?: unknown } | null | undefined)
+      ?.command;
+    if (typeof command === "string") reason = refusal(command);
+  } else if (typeof tool === "string" && pathTools.includes(tool)) {
+    reason = toolRefusal(
+      tool,
+      toolInput,
+      typeof cwd === "string" && cwd !== "" ? cwd : process.cwd(),
+    );
+  }
+  if (reason !== undefined) {
+    process.stderr.write(`${reason}\n`);
+    process.exit(2);
   }
   process.exit(0);
 }

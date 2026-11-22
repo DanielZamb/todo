@@ -276,6 +276,7 @@ it("exempts the rule's own files by exact path, not by directory or name", () =>
       { path: "scripts/guard-bash.ts", text },
       { path: "scripts/owner-folder-rule.ts", text },
       { path: "harness/test/guard-bash.test.ts", text },
+      { path: "harness/test/guard-tools.test.ts", text },
       { path: "harness/test/owner-folder-rule.test.ts", text },
     ),
   ).toEqual([]);
