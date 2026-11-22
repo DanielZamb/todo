@@ -78,6 +78,15 @@ const Step = Schema.Struct({
   input: Schema.Json,
   expect: Schema.Array(Expectation),
   bindings: Schema.optionalKey(Schema.Array(InputBinding)),
+  /**
+   * Whether a CLI refusal that prints a message the CLI also prints without asking the server ("Profile not found; run todo init --profile ...",
+   * "target Profile not found; ...") reached the server. `server`: the CLI sent the request and the server refused it, so the rewrite must have recorded
+   * a row for it. `local`: the CLI refused on its own, so no build writes one. Every step that prints one of those two messages names which
+   * (a test fails on a step that does not); nothing decides it from the output, because the output is the same.
+   */
+  refusal: Schema.optionalKey(
+    Schema.Union([Schema.Literal("server"), Schema.Literal("local")]),
+  ),
   capture: Schema.optionalKey(Schema.Array(JsonPointer)),
   equalsCapture: Schema.optionalKey(
     Schema.Array(

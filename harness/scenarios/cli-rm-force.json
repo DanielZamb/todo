@@ -1170,6 +1170,7 @@
     {
       "id": "force-missing-profile",
       "surface": "cli",
+      "refusal": "server",
       "input": {
         "argv": [
           "rm",
@@ -10898,6 +10899,7 @@
     {
       "id": "force-foreign-token",
       "surface": "cli",
+      "refusal": "server",
       "input": {
         "argv": [
           "rm",

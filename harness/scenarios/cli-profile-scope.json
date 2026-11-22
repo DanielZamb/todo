@@ -160,6 +160,7 @@
     {
       "id": "ps-a-show",
       "surface": "cli",
+      "refusal": "server",
       "input": {
         "argv": [
           "show",
@@ -222,6 +223,7 @@
     {
       "id": "ps-a-edit",
       "surface": "cli",
+      "refusal": "server",
       "input": {
         "argv": [
           "edit",
@@ -288,6 +290,7 @@
     {
       "id": "ps-a-list",
       "surface": "cli",
+      "refusal": "server",
       "input": {
         "argv": [
           "list",
@@ -342,6 +345,7 @@
     {
       "id": "ps-a-show-again",
       "surface": "cli",
+      "refusal": "server",
       "input": {
         "argv": [
           "show",
@@ -634,6 +638,7 @@
     {
       "id": "ps-b-list",
       "surface": "cli",
+      "refusal": "server",
       "input": {
         "argv": [
           "list",
@@ -688,6 +693,7 @@
     {
       "id": "ps-b-show",
       "surface": "cli",
+      "refusal": "server",
       "input": {
         "argv": [
           "show",
@@ -956,6 +962,7 @@
     {
       "id": "ps-c-edit",
       "surface": "cli",
+      "refusal": "server",
       "input": {
         "argv": [
           "edit",
@@ -1249,6 +1256,7 @@
     {
       "id": "ps-d01-list",
       "surface": "cli",
+      "refusal": "server",
       "input": {
         "argv": [
           "list",
@@ -1376,6 +1384,7 @@
     {
       "id": "ps-d02-review-daily",
       "surface": "cli",
+      "refusal": "server",
       "input": {
         "argv": [
           "review",
@@ -1504,6 +1513,7 @@
     {
       "id": "ps-d03-review-weekly",
       "surface": "cli",
+      "refusal": "server",
       "input": {
         "argv": [
           "review",
@@ -1632,6 +1642,7 @@
     {
       "id": "ps-d04-export",
       "surface": "cli",
+      "refusal": "server",
       "input": {
         "argv": [
           "export",
@@ -1759,6 +1770,7 @@
     {
       "id": "ps-d05-sync-obsidian",
       "surface": "cli",
+      "refusal": "server",
       "input": {
         "argv": [
           "sync",
@@ -1889,6 +1901,7 @@
     {
       "id": "ps-d06-show",
       "surface": "cli",
+      "refusal": "server",
       "input": {
         "argv": [
           "show",
@@ -2028,6 +2041,7 @@
     {
       "id": "ps-d07-history",
       "surface": "cli",
+      "refusal": "server",
       "input": {
         "argv": [
           "history",
@@ -2167,6 +2181,7 @@
     {
       "id": "ps-d08-add",
       "surface": "cli",
+      "refusal": "server",
       "input": {
         "argv": [
           "add",
@@ -2299,6 +2314,7 @@
     {
       "id": "ps-d09-add-parse",
       "surface": "cli",
+      "refusal": "server",
       "input": {
         "argv": [
           "add",
@@ -2428,6 +2444,7 @@
     {
       "id": "ps-d10-edit",
       "surface": "cli",
+      "refusal": "server",
       "input": {
         "argv": [
           "edit",
@@ -2563,6 +2580,7 @@
     {
       "id": "ps-d11-edit-project",
       "surface": "cli",
+      "refusal": "server",
       "input": {
         "argv": [
           "edit",
@@ -2706,6 +2724,7 @@
     {
       "id": "ps-d12-done",
       "surface": "cli",
+      "refusal": "server",
       "input": {
         "argv": [
           "done",
@@ -2847,6 +2866,7 @@
     {
       "id": "ps-d13-cancel",
       "surface": "cli",
+      "refusal": "server",
       "input": {
         "argv": [
           "cancel",
@@ -2988,6 +3008,7 @@
     {
       "id": "ps-d14-reopen",
       "surface": "cli",
+      "refusal": "server",
       "input": {
         "argv": [
           "reopen",
@@ -3129,6 +3150,7 @@
     {
       "id": "ps-d15-rm",
       "surface": "cli",
+      "refusal": "server",
       "input": {
         "argv": [
           "rm",
@@ -3270,6 +3292,7 @@
     {
       "id": "ps-d16-rm-force",
       "surface": "cli",
+      "refusal": "server",
       "input": {
         "argv": [
           "rm",
@@ -3412,6 +3435,7 @@
     {
       "id": "ps-d17-move",
       "surface": "cli",
+      "refusal": "server",
       "input": {
         "argv": [
           "move",
@@ -3555,6 +3579,7 @@
     {
       "id": "ps-d18-copy",
       "surface": "cli",
+      "refusal": "server",
       "input": {
         "argv": [
           "copy",
@@ -3698,6 +3723,7 @@
     {
       "id": "ps-d19-revert",
       "surface": "cli",
+      "refusal": "server",
       "input": {
         "argv": [
           "revert",
@@ -3828,6 +3854,7 @@
     {
       "id": "ps-d20-done-no-version",
       "surface": "cli",
+      "refusal": "server",
       "input": {
         "argv": [
           "done",
@@ -3963,6 +3990,7 @@
     {
       "id": "ps-d21-rm-force-no-version",
       "surface": "cli",
+      "refusal": "server",
       "input": {
         "argv": [
           "rm",
@@ -4099,6 +4127,7 @@
     {
       "id": "ps-d22-edit-no-version",
       "surface": "cli",
+      "refusal": "server",
       "input": {
         "argv": [
           "edit",
@@ -4441,6 +4470,7 @@
     {
       "id": "ps-h-show-md",
       "surface": "cli",
+      "refusal": "server",
       "input": {
         "argv": [
           "show",
@@ -4495,6 +4525,7 @@
     {
       "id": "ps-h-show-table",
       "surface": "cli",
+      "refusal": "server",
       "input": {
         "argv": [
           "show",
@@ -4845,6 +4876,7 @@
     {
       "id": "ps-e-absent-show",
       "surface": "cli",
+      "refusal": "server",
       "input": {
         "argv": [
           "show",
@@ -4954,6 +4986,7 @@
     {
       "id": "ps-e-absent-owner",
       "surface": "cli",
+      "refusal": "server",
       "input": {
         "argv": [
           "show",
@@ -5063,6 +5096,7 @@
     {
       "id": "ps-e-move-hidden",
       "surface": "cli",
+      "refusal": "server",
       "input": {
         "argv": [
           "move",
@@ -5129,6 +5163,7 @@
     {
       "id": "ps-e-move-reader",
       "surface": "cli",
+      "refusal": "server",
       "input": {
         "argv": [
           "move",
@@ -5195,6 +5230,7 @@
     {
       "id": "ps-e-copy-hidden",
       "surface": "cli",
+      "refusal": "server",
       "input": {
         "argv": [
           "copy",
@@ -5609,6 +5645,7 @@
     {
       "id": "ps-g-cli-owner-absent",
       "surface": "cli",
+      "refusal": "local",
       "input": {
         "argv": [
           "move",
@@ -5722,6 +5759,7 @@
     {
       "id": "ps-g-cli-writer-absent",
       "surface": "cli",
+      "refusal": "server",
       "input": {
         "argv": [
           "move",
@@ -5972,6 +6010,7 @@
     {
       "id": "ps-g-cli-unscoped-absent",
       "surface": "cli",
+      "refusal": "server",
       "input": {
         "argv": [
           "move",
@@ -6977,6 +7016,7 @@
     {
       "id": "ps-f-show-name",
       "surface": "cli",
+      "refusal": "server",
       "input": {
         "argv": [
           "show",
@@ -7039,6 +7079,7 @@
     {
       "id": "ps-f-show-id",
       "surface": "cli",
+      "refusal": "server",
       "input": {
         "argv": [
           "show",

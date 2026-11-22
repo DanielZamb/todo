@@ -1902,6 +1902,7 @@
     {
       "id": "move-missing-destination",
       "surface": "cli",
+      "refusal": "local",
       "input": {
         "argv": [
           "move",
@@ -14036,6 +14037,7 @@
     {
       "id": "move-read-only",
       "surface": "cli",
+      "refusal": "server",
       "input": {
         "argv": [
           "move",
@@ -14100,6 +14102,7 @@
     {
       "id": "move-writer",
       "surface": "cli",
+      "refusal": "server",
       "input": {
         "argv": [
           "move",
@@ -14164,6 +14167,7 @@
     {
       "id": "copy-other",
       "surface": "cli",
+      "refusal": "server",
       "input": {
         "argv": [
           "copy",
