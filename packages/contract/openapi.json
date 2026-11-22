@@ -6694,6 +6694,9 @@
                   "destination_profile": {
                     "type": "string",
                     "minLength": 1
+                  },
+                  "dry_run": {
+                    "type": "boolean"
                   }
                 },
                 "required": [
@@ -6956,6 +6959,9 @@
                   "destination_profile": {
                     "type": "string",
                     "minLength": 1
+                  },
+                  "dry_run": {
+                    "type": "boolean"
                   }
                 },
                 "required": [
@@ -43008,6 +43014,18 @@
           },
           "dry_run": {
             "type": "boolean"
+          },
+          "managed_image_count": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "A Copy preview only: how many managed images the Copy would write for the new Task."
+          },
+          "managed_image_bytes": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "A Copy preview only: the total size in bytes of those managed images."
           }
         },
         "required": [
