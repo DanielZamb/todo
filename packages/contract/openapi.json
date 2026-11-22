@@ -7170,13 +7170,16 @@
             }
           },
           "422": {
-            "description": "PurgeRequiresDelete | InvalidTaskInput",
+            "description": "PurgeRequiresDelete | PurgeStoppedBySnapshot | InvalidTaskInput",
             "content": {
               "application/json": {
                 "schema": {
                   "anyOf": [
                     {
                       "$ref": "#/components/schemas/PurgeRequiresDelete"
+                    },
+                    {
+                      "$ref": "#/components/schemas/PurgeStoppedBySnapshot"
                     },
                     {
                       "$ref": "#/components/schemas/InvalidTaskInput"
@@ -43048,6 +43051,59 @@
           "updated_at",
           "completed_at",
           "deleted_at"
+        ],
+        "additionalProperties": false
+      },
+      "PurgeStoppedBySnapshot": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": [
+              "InvalidTask"
+            ]
+          },
+          "exit_code": {
+            "type": "number",
+            "enum": [
+              2
+            ]
+          },
+          "exit_meaning": {
+            "type": "string",
+            "enum": [
+              "validation or usage"
+            ]
+          },
+          "message": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string",
+            "enum": [
+              "invalid_snapshot"
+            ]
+          },
+          "details": {
+            "type": "object",
+            "properties": {
+              "snapshot_id": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "snapshot_id"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "_tag",
+          "exit_code",
+          "exit_meaning",
+          "message",
+          "code",
+          "details"
         ],
         "additionalProperties": false
       },

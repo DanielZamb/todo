@@ -564,9 +564,12 @@ async function rollback() {
       { mode: 0o600 },
     );
     const listing = readdirSync(snapshotsFolder).sort();
-    const refusal = await fixture.purge("gone-b").then(() => null, message);
+    const refusal = await fixture
+      .purge("gone-b")
+      .then(({ result }) => result, message);
     return {
       case: "rollback",
+      corrupt: base.id,
       refusal,
       unchanged: before.equals(readFileSync(journalFile)),
       journal: journalValue(),

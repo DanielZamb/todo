@@ -1,6 +1,7 @@
 import { lstatSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { loadManifests, replaceManifest } from "../snapshots/files.ts";
+import { PurgeStoppedBySnapshot } from "../snapshots/refusal.ts";
 import { maintainCopy } from "./maintain-copy.ts";
 import { checksum, copiedFacts, syncFile } from "./owner-snapshot.ts";
 import { privateFile, privatePath } from "./paths.ts";
@@ -20,7 +21,7 @@ export function redactOwnerSnapshots(
       Number(file.size) !== value.size ||
       checksum(path) !== value.sha256
     )
-      throw new Error("Snapshot checksum or identity mismatch; Purge stopped");
+      throw new PurgeStoppedBySnapshot(value.id);
     if (
       ["-wal", "-shm", "-journal"].some((suffix) =>
         lstatSync(path + suffix, { throwIfNoEntry: false }),
