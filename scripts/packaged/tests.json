@@ -41,6 +41,11 @@
       "source": "packages/store/test/fixtures/command-runtime.ts",
       "output": "store-command"
     },
+    "store-credential-cleanup": {
+      "kind": "compile",
+      "source": "packages/store/test/fixtures/credential-cleanup-runtime.ts",
+      "output": "store-credential-cleanup"
+    },
     "store-delete-refusal": {
       "kind": "compile",
       "source": "packages/store/test/fixtures/delete-refusal-runtime.ts",
@@ -161,6 +166,11 @@
       "source": "apps/server/test/fixtures/stream-cut-runtime.ts",
       "output": "stream-cut"
     },
+    "credential-cleanup-job": {
+      "kind": "compile",
+      "source": "apps/server/test/fixtures/credential-cleanup-job.ts",
+      "output": "credential-cleanup-job"
+    },
     "daily-snapshots": {
       "kind": "compile",
       "source": "apps/server/test/fixtures/daily-snapshots-runtime.ts",
@@ -249,6 +259,16 @@
     "TODO_CONTRACT_FIXTURE_STREAM_PORT": {
       "companion": "contract",
       "field": "streamPort"
+    },
+    "TODO_CREDENTIAL_CLEANUP_FIXTURE": {
+      "build": "store-credential-cleanup",
+      "binDir": true,
+      "requires": ["libtodo-sqlite3.dylib"]
+    },
+    "TODO_CREDENTIAL_JOB_FIXTURE": {
+      "build": "credential-cleanup-job",
+      "binDir": true,
+      "requires": ["libtodo-sqlite3.dylib"]
     },
     "TODO_DAILY_SNAPSHOT_FIXTURE": {
       "build": "daily-snapshots",
@@ -445,6 +465,10 @@
       "id": "server-catalog-runtime",
       "mode": "outer"
     },
+    "apps/server/test/credential-cleanup.test.ts": {
+      "id": "server-credential-cleanup",
+      "mode": "outer"
+    },
     "apps/server/test/daily-snapshots.test.ts": {
       "id": "server-daily-snapshots",
       "mode": "outer"
@@ -625,6 +649,10 @@
     "packages/store/test/command-runtime.test.ts": {
       "id": "store-command-runtime",
       "mode": "inner"
+    },
+    "packages/store/test/credential-cleanup-runtime.test.ts": {
+      "id": "store-credential-cleanup-runtime",
+      "mode": "outer"
     },
     "packages/store/test/delete-refusal-runtime.test.ts": {
       "id": "store-delete-refusal-runtime",
