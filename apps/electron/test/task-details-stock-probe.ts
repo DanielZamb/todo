@@ -206,7 +206,6 @@ export async function probeTaskDetailsStock({
     ["External id", ""],
     ["Energy", "2"],
     ["Estimate", "45 min"],
-    ["Attachments", "Release notes"],
   ]);
   async function details(stage: string) {
     const rows =
@@ -215,6 +214,16 @@ export async function probeTaskDetailsStock({
       row.querySelector('dd [role="radio"][aria-checked="true"]')?.textContent ?? row.querySelector("dd")?.textContent,
     ])`);
     assert.deepEqual(rows, JSON.parse(detailText), stage);
+    // Wide draws Attachments as the first tab of the detail panel, not as a group of the Details (round 4).
+    assert.equal(
+      await win.evaluate(
+        `[document.querySelector('.task-details [data-group="Attachments"]') === null,
+          document.querySelector('.task-detail-tabs [role="tab"][aria-selected="true"]')?.textContent.replace(/\\d+$/, ""),
+          document.querySelector(".task-detail-tabs .task-detail-attachments")?.textContent.includes("Release notes")].join()`,
+      ),
+      "true,Attachments,true",
+      `${stage} Attachments are the first tab`,
+    );
     assert.equal(
       await win.evaluate(
         `document.querySelector(".task-editor")?.textContent.includes("Profile · Team 2")`,
