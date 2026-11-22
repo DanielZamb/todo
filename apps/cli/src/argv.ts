@@ -54,6 +54,7 @@ const valueFlags = new Set([
   "--output",
   "--vault",
   "--file",
+  "--to",
 ]);
 
 export function prepareArgv(input: readonly string[]) {
