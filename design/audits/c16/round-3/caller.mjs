@@ -45,6 +45,9 @@ export async function captureRoundThree({
   const dialogOpen = () => evaluate(`document.querySelector(${JSON.stringify(dialogSelector)}) !== null`);
 
   async function openTask(title) {
+    // A row the list has scrolled out of view is brought back before it is opened.
+    await until(`The row ${title}`, () => evaluate(`(() => { const row = document.querySelector(${JSON.stringify(`.task-open[aria-label=${JSON.stringify(`Open ${title}`)}]`)});
+      if (!row) return false; row.scrollIntoView({ block: "center" }); return true; })()`), Boolean);
     await click("button", `Open ${title}`);
     if (compact) await find("heading", "What do you want to change?");
     else await find("textbox", /^Title$/i);
@@ -171,11 +174,15 @@ export async function captureRoundThree({
       const box = (node) => { if (!node || !node.getClientRects().length) return null; const { x, y, width, height } = node.getBoundingClientRect(); return { x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10, width: Math.round(width * 10) / 10, height: Math.round(height * 10) / 10, right: Math.round((x + width) * 10) / 10, bottom: Math.round((y + height) * 10) / 10 }; };
       const dt = field?.querySelector("dt");
       const summary = value?.querySelector(".series-recurrence-summary");
-      const overlap = (a, b) => Boolean(a && b && a.x < b.right && b.x < a.right && a.y < b.bottom && b.y < a.bottom);
+      // Text rectangles: a label squeezed to a few pixels still draws its text, over its neighbour.
+      const text = (node) => { if (!node) return null; const range = document.createRange(); range.selectNodeContents(node); return box({ getClientRects: () => range.getClientRects(), getBoundingClientRect: () => range.getBoundingClientRect() }); };
+      const overlap = (a, b) => Boolean(a && b && a.x < b.right - 0.5 && b.x < a.right - 0.5 && a.y < b.bottom && b.y < a.bottom);
       const parts = [box(dt), box(summary), box(trigger)];
+      const texts = [text(dt), text(summary), text(trigger)];
       return { label: dt?.textContent ?? null, summary: summary?.textContent ?? null, action: trigger?.textContent.trim() ?? null,
-        boxes: { dt: parts[0], summary: parts[1], action: parts[2] },
-        overlaps: { labelSummary: overlap(parts[0], parts[1]), summaryAction: overlap(parts[1], parts[2]), labelAction: overlap(parts[0], parts[2]) } };
+        boxes: { dt: parts[0], summary: parts[1], action: parts[2] }, texts: { dt: texts[0], summary: texts[1], action: texts[2] },
+        labelOverflow: dt ? dt.scrollWidth - dt.clientWidth : null,
+        overlaps: { labelSummary: overlap(parts[0], parts[1]) || overlap(texts[0], texts[1]), summaryAction: overlap(parts[1], parts[2]) || overlap(texts[1], texts[2]), labelAction: overlap(parts[0], parts[2]) || overlap(texts[0], texts[2]) } };
     })()`);
     report({ kind: "recurrence-row", side, compact, theme, state: label, ...row });
     return row;
