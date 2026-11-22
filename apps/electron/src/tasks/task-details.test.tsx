@@ -135,7 +135,8 @@ it("renders a legacy live rule only in the authorized Profile cut", () => {
         catalog={{ projects: [], tags: [] }}
       />,
     );
-  expect(renderIn(snapshot)).toContain("<code>FREQ=DAILY;COUNT=3</code>");
+  expect(renderIn(snapshot)).toContain("<span>Custom rule</span>");
+  expect(renderIn(snapshot)).not.toContain("FREQ=DAILY;COUNT=3");
   expect(renderIn(snapshot)).toContain('aria-label="Recurrence"');
   expect(
     renderIn({ ...snapshot, profile_id: Task.fields.profile_id.make("other") }),

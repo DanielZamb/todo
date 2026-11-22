@@ -5,7 +5,17 @@
   gap: var(--near);
 }
 
-.series-recurrence-value code,
+.series-recurrence-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--bound) var(--near);
+}
+
+.series-recurrence-summary span {
+  color: var(--muted-foreground);
+}
+
 .series-recurrence-dialog code {
   font-family: var(--font-mono);
   overflow-wrap: anywhere;
@@ -35,7 +45,8 @@
 }
 
 .series-recurrence-dialog [data-slot="dialog-description"],
-.series-recurrence-dialog dt {
+.series-recurrence-dialog dt,
+.series-recurrence-dialog h3 {
   color: var(--muted-foreground);
   font-size: 0.8125rem;
 }

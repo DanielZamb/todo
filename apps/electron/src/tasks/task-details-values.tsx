@@ -148,20 +148,20 @@ export function TaskDetailsValue({
     case "occurrence": {
       const occurrence = task[field.key];
       return (
-        <>
-          {occurrence ? (
-            <TaskTimeValue
-              value={occurrence.time ?? { kind: "date", date: occurrence.date }}
-            />
-          ) : (
-            !seriesRule && missing
-          )}
-          <SeriesRecurrence
-            rule={seriesRule}
-            returnFocus={returnRecurrenceFocus}
-            profiler={profiler}
-          />
-        </>
+        <SeriesRecurrence
+          date={
+            occurrence && (
+              <TaskTimeValue
+                value={
+                  occurrence.time ?? { kind: "date", date: occurrence.date }
+                }
+              />
+            )
+          }
+          rule={seriesRule}
+          returnFocus={returnRecurrenceFocus}
+          profiler={profiler}
+        />
       );
     }
     case "priority":

@@ -8,7 +8,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@ui-sdk/react/dialog";
-import { useRef, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { Icon } from "../shell/icons.tsx";
 import type { ShellProfiler } from "../shell/interaction.ts";
 import { useTaskReceipt } from "./receipt.ts";
@@ -33,10 +33,12 @@ function repeatLabel(rule: string) {
 }
 
 export function SeriesRecurrence({
+  date,
   rule,
   returnFocus,
   profiler,
 }: {
+  date: ReactNode;
   rule?: SeriesRule;
   returnFocus: () => HTMLElement | null;
   profiler?: ShellProfiler;
@@ -47,6 +49,7 @@ export function SeriesRecurrence({
   if (openSeries !== null && openSeries !== rule?.id) setOpenSeries(null);
 
   const recurrence = rule?.recurrence;
+  const label = recurrence && repeatLabel(recurrence.rrule);
   return (
     <Dialog
       open={rule !== undefined && openSeries === rule.id}
@@ -61,9 +64,12 @@ export function SeriesRecurrence({
         setOpenSeries(open ? (rule?.id ?? null) : null);
       }}
     >
-      {recurrence && (
+      {label ? (
         <div className="series-recurrence-value" ref={surface}>
-          <code>{recurrence.rrule}</code>
+          <div className="series-recurrence-summary">
+            {date}
+            <span>{label}</span>
+          </div>
           <DialogTrigger
             ref={trigger}
             type="button"
@@ -74,6 +80,8 @@ export function SeriesRecurrence({
             <Icon name="forward" />
           </DialogTrigger>
         </div>
+      ) : (
+        (date ?? "—")
       )}
       <DialogBackdrop />
       <DialogContent
@@ -89,7 +97,7 @@ export function SeriesRecurrence({
           <dl>
             <div>
               <dt>Repeat</dt>
-              <dd>{repeatLabel(recurrence.rrule)}</dd>
+              <dd>{label}</dd>
             </div>
             <div>
               <dt>Series start</dt>
@@ -118,6 +126,12 @@ export function SeriesRecurrence({
               </div>
             )}
           </dl>
+        )}
+        {label === "Custom rule" && (
+          <section aria-label="Rhythm">
+            <h3>Rhythm</h3>
+            <p>A custom rule, shown as it falls.</p>
+          </section>
         )}
         <footer>
           <DialogClose className="shell-control">Close</DialogClose>
