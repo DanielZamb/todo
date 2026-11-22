@@ -38,7 +38,7 @@ function receipts(packet, appearance) {
     if (record.kind === "editor-geometry") {
       const { kind, side, state, layout, theme, ...rest } = record;
       geometry[state] = rest;
-    } else if (["copy-feedback", "copy-announcement", "editor-rest-checks", "editor-rest-look", "discard-menu", "discard-drops-draft", "save-focus", "energy-writes", "resize-survival", "compact-back-focus", "menu-version-label", "interaction-observer", "drill-history-row"].includes(record.kind)) {
+    } else if (["copy-feedback", "copy-announcement", "editor-rest-checks", "editor-rest-look", "discard-menu", "discard-drops-draft", "save-focus", "energy-writes", "resize-survival", "compact-back-focus", "menu-version-label", "interaction-observer", "drill-history-row", "editor-id", "editor-record", "close-keeps-draft", "discard-danger", "editor-menu-copy", "escape-in-menu", "escape-in-menu-before", "escape-in-menu-after", "escape-in-menu-skipped"].includes(record.kind)) {
       const { kind, side, ...rest } = record;
       (checks[kind] ??= []).push(rest);
     }

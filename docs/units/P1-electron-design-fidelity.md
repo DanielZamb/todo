@@ -109,8 +109,8 @@ CLI friction entries changed.
 
 Task `c9b2fe44-9cd4-47d3-948e-26c1303783b0`, branch `surfaces/p1-c16-details-editor`.
 Base is the round 1 merge `e41519c9` (tree `f96fb519`). The captured product is
-`3344fa9f` (tree `83b865ce`); `78718da5` is one CSS selector fixed after the
-last capture.
+`da4dc258` (tree `b0fdacdf`). The branch head `d7f8f225` only adds caller
+commits under `design/`, which are not part of the build.
 
 [Boards](../../design/audits/c16/round-2/index.html) ·
 [Manifest](../../design/audits/c16/round-2/manifest.json) ·
@@ -122,75 +122,123 @@ last capture.
 - **Wide editor.** The headline and its context come first. When, Details and
   Effort are drawn from the ADR-0016 descriptors with the `--apart` rhythm,
   candidate 16's weights and spacing, Priority and Energy as segmented pickers,
-  the Task id with Copy, and a pinned footer that says Saved · Version N,
-  Unsaved changes · ⌘S, Saving… or Read only while offline.
+  and a pinned footer that says Saved · Version N, Unsaved changes · ⌘S,
+  Saving… or Read only while offline. The Task id is c16's own record at the
+  end of the scroll: muted 11px id and a 28px icon-only Copy.
 - **Compact.** It asks “What do you want to change?” in two columns, each option
   showing its current value. A choice shows that field alone with a field
-  toolbar and Back. The draft, the drill and the opener live in one reducer
+  toolbar and Back, and keeps its name in the field well (a drilled Priority
+  shows “Priority” beside its picker, as c16's drilled row keeps its label,
+  shell.css:5285–5291; the active toolbar pill is inverted as in c16,
+  shell.css:4796–4799). The draft, the drill and the opener live in one reducer
   (`task-editor-state.ts`); every field stays mounted, so a resize keeps the
   draft and the drill.
 - **Writes.** Priority and Energy edit the draft and write through `editTask`
   at the draft base's Version, or the Conflict's. Pressing the checked Energy
   step again writes `energy: null` (candidate 16 renderer.tsx:4440).
-- **Row Copy.** One live region and one visible confirmation, whether the menu
-  is open or closed.
-- **Ids.** The id with Copy is always drawn, in Wide and Compact.
+- **Closing never drops a draft silently.** ✕, Back and Escape park it per
+  Task, as c16's ✕ does (renderer.tsx:318–326). **Discard changes** in the
+  Task actions menu, drawn in the menu's danger colour, is the only explicit
+  drop (`closeRequest`).
+- **Escape belongs to an open menu first** (`escapeAction`): an open Task
+  actions menu closes, and only a closed one lets Escape leave a drilled
+  Compact field or close the editor. See finding 1.
+- **Task id.** One record at the end of the Wide editor and at the end of the
+  Compact overview, none in a drilled field, and Copy also in the Task actions
+  menu. Row Copy has one live region and one visible confirmation, whether the
+  menu is open or closed.
+- **Reviewer fixes.** No History row under a drilled Compact field; the Compact
+  `⋯` sits at the right edge; Recurrence reads “Once” and an empty Attachments
+  reads “None” at the left edge.
 - **Profiler.** `packages/profiler` gained I08 `openField` and `fieldBack`
   (commit `6f632b58`, profiler only, granted by the L3).
 
 ### Native intervals
 
-All times are UTC−05 on November 21, 2026, with the protected supervisor
-(scratch Store, in-memory credentials, A.6 log watch armed before setup and
-drained after, HID idle and foreground checked, one non-showing Electron).
-Every interval had A.6 matchCount 0 and voidCount 0, supervisor groups
-remaining 0, 14310 empty and the foreground app unchanged afterwards.
+All times are UTC−05, with the protected supervisor (scratch Store, in-memory
+credentials, A.6 log watch armed before setup and drained after, HID idle and
+foreground checked, one non-showing Electron) under the L2's 14310 lease, and
+`lsof` on 14310 empty before and after every one. Every interval ended with
+supervisor groups remaining 0 and the foreground app unchanged.
 
 | Interval | Time | Build | Result |
 | --- | --- | --- | --- |
-| A | 23:27:59–23:28:13 | After `2bf3f64`, Wide Light | exit 0, smoke of the journey, superseded |
+| A | Nov 21 23:27:59–23:28:13 | After `2bf3f64`, Wide Light | exit 0, smoke, superseded |
 | B | 23:29:38–23:30:04 | After `2bf3f64`, Wide Dark, Compact Light | Compact Light exit 1: **found** focus loss after Save, fixed |
-| C' | 23:31:47–23:32:40 | Before, four appearances | all four exit 1 on my caller's last step; frames not published |
+| C' | 23:31:47–23:32:40 | Before, four | all four exit 1 on my caller's last step; not published |
 | F1 | 23:39:44–23:40:27 | After `15c472b`, four | exit 0, superseded |
-| F2 | 23:41:01–23:41:39 | Before `e41519c9`, four | exit 0, **published** (28 frames) |
+| F2 | 23:41:01–23:41:39 | Before `e41519c9`, four | exit 0, superseded |
 | F3 | 23:42:24–23:42:25 | `task-details-stock` probe | exit 1, stale pin, see Skips |
-| F1' | 23:47:14–23:47:56 | After `3344fa9f`, four | exit 0, **published** (30 frames) |
+| F1' | 23:47:14–23:47:56 | After `3344fa9f`, four | exit 0, superseded |
+| G1 | Nov 22 00:06:56–00:07:47 | After `756c73bb` | wide exit 0; both Compact exit 1 on the new Escape-in-menu step; not published |
+| H1 | 00:14:14–00:14:59 | After `756c73bb`, caller narrowed to the editor's own menu | three exit 0, **compact-light exit 1: product finding** (finding 1); not published |
+| K1 | 00:25:33–00:26:17 | After `da4dc258`, four | exit 0, **published** (32 frames) |
+| K2 | 00:26:17–00:26:55 | Before `e41519c9`, four | exit 0, **published** (28 frames) |
+
+A.6 matchCount was 0 and voidCount 0 in every interval but H1, which had 3
+matches, all three launchservices cache lines from the macOS system process
+`Keychain Circle Notification` (pid 8492, parent 1, outside every process group
+of the run), excluded by the supervisor's own rule: no notification, verdict
+clean, void 0. The L2 ruled it valid and the permanent third signature per RW-3.
+Before H1 the harness saw a `node` listener on 14310 for about six seconds (it
+was the M5-6 worker's harness suite); I did not start or touch it, and launched
+only after a fresh empty `lsof`.
 
 The Before frames come from a rebuild of `e41519c9`, byte-identical to the
 earlier before-dist (`diff -rq` empty). Every frozen hash (dist, server, CLI,
 Engine, runtime, Driver, supervisor, seed, fixture, caller) is in the local
-freeze receipts and was re-hashed before each launch.
+freeze receipts (`freeze7`) and was re-hashed before each launch. The frozen
+After dist differs from the previous freeze only in its hashed assets, and its
+stylesheet gained one unused utility, `.table{display:table}`: Tailwind's source
+scan took `const table = [` from a test as a class candidate. No element uses a
+`table` class, so nothing renders differently; it is left as is.
 
 ### Proof levels
 
-- **Looks right in a capture.** 30 After and 28 Before frames. I viewed 21 of
-  the 58 individually at full or reduced size: 17 After (Wide rest Dark, dirty
-  Light, picker Dark, saved Light, focused Dark, Copy open Light and Dark, Copy
-  closed Dark; Compact rest Dark, dirty Light, picker Light and Dark, saved
-  Light, Back Light, focused Dark, Copy open Light, Copy closed Dark) and 4
-  Before (Wide rest Light, Compact rest Light, Copy open Light, Compact dirty
-  Dark). The other 37 are the same state in another appearance and were not
-  individually viewed; they are covered by the assertions below and by the
-  recorded geometry. The L2 and the UI reviewer score the boards.
-- **Logic passes.** `pnpm check` rc 0 three times, apps/electron 107 tests,
-  50 mutants, and the Round 2 caller's assertions in the real app.
+- **Looks right in a capture.** 32 After and 28 Before frames, all from the K
+  intervals. I viewed 9 of the 60 individually: After Wide Light record,
+  Wide Dark record, Wide Light saved, Compact Dark rest, Compact Light dirty
+  (the drill), Compact Light Back, Compact Light picker, Compact Dark Copy open;
+  and Before Wide Light rest. The other 51 are the same state in another
+  appearance or side and were not individually viewed; they are covered by the
+  assertions below and the recorded geometry. The L2 and the UI reviewer score
+  the boards.
+- **Logic passes.** `pnpm check` rc 0 on `d7f8f225` (963 passed, 169 skipped,
+  0 failed; apps/electron 113 tests), 63 mutants, and the Round 2 caller's
+  assertions in the real app, four appearances, both sides.
 - **Used for real.** Not shown. Only the owner or a hands-on pass shows it.
 
-### Asserted in the real app (F1', all four appearances)
+### Asserted in the real app (K1, all four appearances)
 
-Opening focuses the editor region, not the title. The header draws
-“Version 2”. There is no External id row and no Cancel button. When reads
-“November 21” and “November 21 at 10:00 AM”. Save at rest has the foreground
-colour with `aria-disabled`. Discard changes appears in the Task actions menu
-only while dirty (status changes disabled) and a reopen shows Saved with the
-saved title. Save keeps focus after saving. Energy writes at Versions 3, 4, 5
-read back through the public API as 2, none, 4. One Priority press, one Energy
-set and one Energy clear each make exactly one Interaction. Copy: one live
-region, one visible confirmation, the full UUID in the open menu, contrast
-14.57:1 in the menu and 19.81:1 in the row (Light), one announcement across
-open and close, focus back on the trigger. Compact: nine 64 px cards, the
-Version in the menu, Back focus on the last field visited, and in the Wide
-appearances a real-window resize that kept the draft and the drill.
+Opening focuses the editor region, not the title. The header draws “Version 2”.
+There is no External id row and no Cancel button. When reads “November 22” and
+“November 22 at 10:00 AM”. Save at rest has the foreground colour with
+`aria-disabled`. Energy writes at Versions 3, 4, 5 read back through the public
+API as 2, none, 4. One Priority press, one Energy set and one Energy clear each
+make exactly one Interaction. Copy: one live region, one visible confirmation,
+the full UUID in the open menu, one announcement across open and close, focus
+back on the trigger. Compact: nine 64 px cards, the Version in the menu, Back
+focus on the last field visited, no History row in a drill, `⋯` at the right
+edge, and in the Wide appearances a real-window resize that kept the draft and
+the drill. New in this round's last two builds:
+
+- **Record (Wide, both themes).** Id text 11px in the muted foreground, Copy
+  28 × 28 and icon only, name `Copy Task id <id>`, title “Copy Task id”, 40px
+  above the record. Compact draws it once at the end of the overview, none in a
+  drill.
+- **Close paths.** Escape and the back button both reopen to “Unsaved changes ·
+  ⌘S” with the draft title. Discard changes in the menu reopens to “Saved ·
+  Version 2” with the saved title, in the danger colour `--menu-danger`.
+- **Escape in the open menu, three ways, four appearances (12 of 12).**
+  `immediate` (the moment the trigger reports the menu open) and `trigger`
+  (focus put back on the trigger while the menu is open) both hit the window
+  where focus is not yet in the menu, in Wide and Compact; `focused` is after
+  focus reached the menu. One Escape closed the menu (trigger `aria-expanded`
+  true → false, no menu left), the view was the same before and after (`wide`
+  → `wide`, `field` → `field`), the editor stayed open and focus returned to the
+  trigger.
+- **Copy Task id from the menu.** One live region, “Task id copied” drawn in the
+  menu item, none inside the menu.
 
 ### Meaningful-ui checklist
 
@@ -204,6 +252,7 @@ screens untouched, captured in light, dark and Compact.
 | State | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Editor at rest | M | P | M | M | M | M | P | – | M |
+| Task id record | M | M | M | M | M | M | – | – | M |
 | Focused field | M | P | M | M | M | M | P | – | M |
 | Dirty | M | P | M | M | M | M | P | – | M |
 | Saved | M | P | M | M | M | M | P | – | M |
@@ -219,22 +268,56 @@ the Compact overview has nine options. **7** Dates, Recurrence, Project, Tags,
 Estimate, External id and Attachments are read only (approved gap, below);
 Priority and Energy are one button per value. **8** the nine options use
 DESIGN.md's two-column editor rule rather than a full row each, and the Compact
-bar lacks the Search parent (known gap). Red is not used in the editor; amber
-marks P2 and the unsaved dot, purple P1. Colour and contrast were measured only
-for the Copy states, Save and the primary text, not for every label.
+bar lacks the Search parent (known gap). Red is not used in the editor except
+Discard changes in the menu; amber marks P2 and the unsaved dot, purple P1.
+Colour and contrast were measured natively only for the Copy states, Save and
+the primary text. The Discard changes colour was asserted equal to
+`--menu-danger` natively; its contrast is computed from the token values on the
+menu's inverted surface (`--foreground` as the background): 6.85:1 in Light
+(oklch 0.704 on oklch 0.145) and 6.93:1 in Dark (oklch 0.48 on oklch 0.985),
+both above 4.5:1. I first suspected the two token values were swapped; the menu
+is an inverted surface, so they are right.
 
 ### Findings, ranked by impact
 
-1. **Focus dropped to the page after Save** (found by the Compact Light caller
+1. **Escape did not belong to an open menu** (found by the K-series caller's
+   Escape step; the L2 ruled it a real product defect). The editor's Escape
+   shortcut also hears the key while focus is still on the Task actions
+   trigger, before the open menu has taken focus. There it ran `leaveField` in a
+   drilled Compact field, or closed the editor in Wide, and the menu stayed
+   open. G1 first looked like my page-wide `[role="menu"]` query matching a stray
+   menu; the H1 snapshot showed the editor's own menu is not portaled
+   (parent `header.task-editor-heading`) and that in compact-light focus was
+   still on the trigger when Escape arrived, so the drill went to Overview
+   and the menu stayed open. Fixed in `da4dc258` by `escapeAction`, tested with
+   a six-row table and four mutants, and proved natively by the three Escape
+   variants (12 of 12 pass, the window hit in all four appearances). The wiring
+   (that the shortcut calls what `escapeAction` names) is proved only natively:
+   the repository has no keyboard in a server-render test.
+2. **Focus dropped to the page after Save** (found by the Compact Light caller
    in interval B, fixed). Save disabled itself when clean, so the focused
    button left the tab order and Escape did nothing from the footer. Save is
    now `aria-disabled` and refuses the press (tested); Escape and ⌘S hold
    anywhere in the editor.
-2. **Compact drill showed a History row under a single field** (found while
-   inspecting the F1' frames). The hide rule lost on specificity to
-   `history-view.css`. Fixed in `78718da5`; the caller now asserts it; **not
-   captured natively**, so the published After frames still show it.
-3. **Known gap: the Compact bar's Search field.** Candidate 16 puts it in the
+3. **Reviewer findings, answered.** *F1* a History row showed under a drilled
+   Compact field (its hide rule lost on specificity to `history-view.css`):
+   fixed in `78718da5`, asserted natively (0 visible rows, both Compact
+   appearances). *F2* the Task id once, at the end of the Compact overview, in
+   c16's muted record, none in a drill, Copy also in the menu: done; c16 itself
+   hides the record in the overview (`form[data-asking] .editor-record`,
+   shell.css:4700–4705) and does not render it in a drill (renderer.tsx:4652),
+   so this is a deviation under the owner rule that a Task's id with quick copy
+   is shown wherever a Task is. *F3* the Compact `⋯` at the right edge: asserted
+   (≤ 24px). *Q1* Escape and ✕ never silently drop a draft and Discard changes
+   is the only explicit drop, in the danger colour: asserted (`closeRequest`,
+   two close paths and Discard, per appearance). *Q2* the Wide record frame
+   measured against c16 (shell.css:1538–1557): the [record
+   board](../../design/audits/c16/round-2/record.html) tabulates margin 40px,
+   11px muted id, 28 × 28 icon-only Copy; the 4px gap is by `--bound` and was
+   not measured natively. *Low items:* Recurrence “Once”, empty Attachments
+   “None” at the left edge, and the drill keeps the field name in its well (cites
+   in What changed).
+4. **Known gap: the Compact bar's Search field.** Candidate 16 puts it in the
    Compact editor bar (renderer.tsx:3913, field 2135–2163). Its handler only
    sets the shared query and debounces a list refresh (865–875), and the list
    pane is hidden while editing (shell.css:5090, 5231–5235), so nothing visible
@@ -242,7 +325,7 @@ for the Copy states, Save and the primary text, not for every label.
    controller and chip-edit state lifted out of the list slot
    (`apps/electron/src/search/task-search.tsx:105–108`, a 379-line component).
    Out of scope for a design-fidelity round.
-4. **Approved gap: read-only fields.** No renderer write path yet. Each would
+5. **Approved gap: read-only fields.** No renderer write path yet. Each would
    write through these contract fields, to be done in M5-7 or M7-2: Dates
    `due_at` and `scheduled_at` (`TaskPatch`, `packages/domain/src/task-input/task.ts`
    line 25), Project `project_id` and `project_name`, Tags `tags` and
@@ -251,23 +334,29 @@ for the Copy states, Save and the primary text, not for every label.
    (`/profiles/:profile/tasks/:task/recurrence`, `packages/contract/src/http/tasks.ts`
    line 133), Attachments the `/attachments`, `/attachments/detach`,
    `/attachments/label` and `/attachments/upload` endpoints (same file, 226–256).
-5. **Native probes not runnable at the base.** `task-details-stock` and
+6. **Native probes not runnable at the base.** `task-details-stock` and
    `task-stock` fail in `apps/electron/test/auth-seed.ts:35` on a stale pinned
    contract id (pinned `89b67d45…`, current `6ba259dd…`, already so at
    `e41519c9`). I edited both for this round's behaviour without a native run;
    the Round 2 caller covers those behaviours in the real app. Follow-up P2
    Task `006fa67f-e695-4692-b013-2b2221e0e89b`. `auth-seed.ts` is untouched.
-6. **Deviations from candidate 16 for the reviewer to accept or reject.** The
+7. **Deviations from candidate 16 for the reviewer to accept or reject.** The
    year shows only when a date is not in the current year (c16 `timeText` never
    shows one). “Discard changes” in the Task actions menu replaces the Cancel
    button; c16 has no discard (✕ keeps the draft per Task, renderer.tsx
-   318–326). Titles are a wrapping textarea as in c16; the harness selector
+   318–326). c16 has no Escape handler; the rewrite's Escape closes an open
+   menu, then leaves a drilled field, then closes the editor, and never drops a
+   draft. The Task id record shows at the end of the Compact overview, which c16
+   hides. Titles are a wrapping textarea as in c16; the harness selector
    `input[name=title]` became `[name=title]` in three files (`9dfdea6`,
    granted).
-7. **Smaller.** Recurrence “—” versus c16's “Create Series…” is round 3;
+8. **Smaller.** Recurrence “Once” versus c16's “Create Series…” is round 3;
    Attachments versus c16's tabs is round 4; the Version text keeps “open · ”
    as screen-reader text for two harness parsers; `useSyncExternalStore` takes
    a server snapshot so the editor can be rendered in tests.
+9. **Follow-up Tasks.** The L2 opened `d15062ef` and `2911e321` for the
+   reviewer's items that are not this round's work; their scope is the L2's and
+   nothing for them changed here.
 
 ### Tests and mutants
 
@@ -282,11 +371,14 @@ the tree restored and green after (exit 1 red, exit 0 baseline and restored).
 | Energy exactly one edit, Back to the last field (X1–X4) | 4 | 4 |
 | Discard, menu state, Save refusal, shortcut scope, dates, External id, Version text (D1–D16) | 16 | 16 |
 | Save at rest, unavailable flag (G1–G3) | 3 | 3 |
+| Close paths and the id record: Escape or Back dropping the draft, Discard parking it, a clean close carrying one, Recurrence or empty Attachments reading a dash, record Copy with a label or no tooltip, Attachments losing its left-edge class (H1–H9) | 9 | 9 |
+| `escapeAction`: dropping the menu branch, restricting it to a drill, closing the editor from a drill, leaving a field outside a drill (I1–I4) | 4 | 4 |
 
 New or extended test files, all `@effect/vitest` with literal values:
-`task-row-actions`, `task-editor-state`, `commands`, `task-editor-fields`,
-`task-editor-interactions`, `task-title-input`, `task-time` (also run under
-four time zones), `task-editor-footer`, `task-editor`, `task-details`, and
+`task-row-actions`, `task-editor-state` (including the six-row `escapeAction`
+table), `commands`, `task-editor-fields`, `task-editor-interactions`,
+`task-title-input`, `task-time` (also run under four time zones),
+`task-editor-footer`, `task-editor`, `task-details`, and
 `packages/profiler/test/diagnostic-event.test.ts`. Rendered-markup tests use
 `renderToStaticMarkup`, since the repository has no DOM environment and
 dependencies did not change.
@@ -303,18 +395,19 @@ editor share one hook, so one confirmation path), and I07 `closeInspector` and
 
 ### Checks and skips
 
-`pnpm check` on `ad52305` rc 0 in 24 s; on `f09c18f3` rc 0 in 23 s; on
-`68277111` rc 0 in 23 s (957 passed, 169 skipped, 0 failed, biome “Checked 901
-files”). The 169 skips are the same each time and none is in apps/electron,
-client-core, sync, domain, cli or harness: the packaged store, server and
-contract suites need their `TODO_*_TEST_*` fixture binaries (PLATFORM line, this
-branch changes none of those packages), and the profiler recorder suite (17
-tests) needs `TODO_RECORDER_TEST_DYLIB`. I ran that last one for real against
-the compiled Engine on the final profiler tree: rc 0, 50 passed, 0 skipped.
-The two native probes above are the only other unverified suites.
+`pnpm check` rc 0 in 23–24 s on `ad52305`, `f09c18f3`, `68277111`, `3c3e1a2`
+and, last, `d7f8f225` (963 passed, 169 skipped, 0 failed, biome “Checked 901
+files”; the `3c3e1a2` run had 962 passed). The 169 skips are the same each time
+and none is in apps/electron, client-core, sync, domain, cli or harness: the
+packaged store, server and contract suites need their `TODO_*_TEST_*` fixture
+binaries (PLATFORM line, this branch changes none of those packages), and the
+profiler recorder suite (17 tests) needs `TODO_RECORDER_TEST_DYLIB`. I ran that
+last one for real against the compiled Engine on the final profiler tree: rc 0,
+50 passed, 0 skipped. The two native probes above are the only other unverified
+suites.
 
 ### Not done in this round
 
 The Series dialog (round 3), History and Dependencies placement (round 4), the
-list and shell (round 1), and writes for the read-only fields. The after-capture
-History selector fix has no native frame.
+list and shell (round 1), the Compact bar's Search field, and writes for the
+read-only fields.

@@ -8,15 +8,15 @@
     "tree": "f96fb519e7a00ef2013dd23f62c56536403b7dca"
   },
   "after": {
-    "commit": "3344fa9f65e6a95398a1033520092ecf700dc205",
-    "tree": "83b865cec3fea7f7c7eb0d34e4611cfb918e2054"
+    "commit": "da4dc258242e7d98663bc97e368ee0e5c6c86671",
+    "tree": "b0fdacdf3a1e0fa1168bd6381e604076071a920e"
   },
   "sources": [
     {
       "side": "before",
       "commit": "e41519c990a74fe39bb86b4ba8c947ca151ccce9",
       "tree": "f96fb519e7a00ef2013dd23f62c56536403b7dca",
-      "day": "2026-11-21",
+      "day": "2026-11-22",
       "appearances": [
         "wide-light",
         "wide-dark",
@@ -26,9 +26,9 @@
     },
     {
       "side": "after",
-      "commit": "3344fa9f65e6a95398a1033520092ecf700dc205",
-      "tree": "83b865cec3fea7f7c7eb0d34e4611cfb918e2054",
-      "day": "2026-11-21",
+      "commit": "da4dc258242e7d98663bc97e368ee0e5c6c86671",
+      "tree": "b0fdacdf3a1e0fa1168bd6381e604076071a920e",
+      "day": "2026-11-22",
       "appearances": [
         "wide-light",
         "wide-dark",
@@ -44,9 +44,9 @@
       "state": "picker-active",
       "appearance": "compact-dark",
       "path": "frames/after/details/picker-active--compact-dark.png",
-      "commit": "3344fa9f65e6a95398a1033520092ecf700dc205",
-      "day": "2026-11-21",
-      "sha256": "309b3b957ca661d8cc439d5fe3a4dce8cef5b4837ee551874b343cc20310bbc5",
+      "commit": "da4dc258242e7d98663bc97e368ee0e5c6c86671",
+      "day": "2026-11-22",
+      "sha256": "e23af7f16367e674ae07d39819bbc3906f10f877bf4eda8b2b359569087b22fc",
       "width": 786,
       "height": 852
     },
@@ -56,9 +56,9 @@
       "state": "picker-active",
       "appearance": "compact-light",
       "path": "frames/after/details/picker-active--compact-light.png",
-      "commit": "3344fa9f65e6a95398a1033520092ecf700dc205",
-      "day": "2026-11-21",
-      "sha256": "4d91a59e5e9c2b8b20d60b3996742bb07d635b7c63861528ed91a4a83cfe82eb",
+      "commit": "da4dc258242e7d98663bc97e368ee0e5c6c86671",
+      "day": "2026-11-22",
+      "sha256": "24b1a8539b94ab5cd89fcb96f4cd63e1cf8299a49f0efb0106425c22cd5738f0",
       "width": 786,
       "height": 852
     },
@@ -68,9 +68,9 @@
       "state": "picker-active",
       "appearance": "wide-dark",
       "path": "frames/after/details/picker-active--wide-dark.png",
-      "commit": "3344fa9f65e6a95398a1033520092ecf700dc205",
-      "day": "2026-11-21",
-      "sha256": "54710f2f438ba0e16ca67de719079b0d41ce725c95ddbbac807542a5cc8d90c2",
+      "commit": "da4dc258242e7d98663bc97e368ee0e5c6c86671",
+      "day": "2026-11-22",
+      "sha256": "797a5000fd697edc103efdd201c284813dfe064fd72f511a480b11104389eba3",
       "width": 2560,
       "height": 1854
     },
@@ -80,9 +80,9 @@
       "state": "picker-active",
       "appearance": "wide-light",
       "path": "frames/after/details/picker-active--wide-light.png",
-      "commit": "3344fa9f65e6a95398a1033520092ecf700dc205",
-      "day": "2026-11-21",
-      "sha256": "6569e1f5e00701e2789c817022bd228955a7e0396244946ae2fcc0c6b4eea525",
+      "commit": "da4dc258242e7d98663bc97e368ee0e5c6c86671",
+      "day": "2026-11-22",
+      "sha256": "454b2cabe474cad5e70adf0d79d443c82dadea6cbd841fbd277301f825e9f3fa",
       "width": 2560,
       "height": 1854
     },
@@ -92,9 +92,9 @@
       "state": "back",
       "appearance": "compact-dark",
       "path": "frames/after/editor/back--compact-dark.png",
-      "commit": "3344fa9f65e6a95398a1033520092ecf700dc205",
-      "day": "2026-11-21",
-      "sha256": "9922cb437c886c75f4e38b91ac882d08d9564b42f071605d5c8fd56b809a5186",
+      "commit": "da4dc258242e7d98663bc97e368ee0e5c6c86671",
+      "day": "2026-11-22",
+      "sha256": "efe9c746517b0b50e8b39ff8b8c93adb709be1eada5220aab98ec6e9723125ef",
       "width": 786,
       "height": 852
     },
@@ -104,9 +104,9 @@
       "state": "back",
       "appearance": "compact-light",
       "path": "frames/after/editor/back--compact-light.png",
-      "commit": "3344fa9f65e6a95398a1033520092ecf700dc205",
-      "day": "2026-11-21",
-      "sha256": "05f13afd391382bc58a4d0ddf8e95fb23806eb22c755110bcf4d62e6191f6784",
+      "commit": "da4dc258242e7d98663bc97e368ee0e5c6c86671",
+      "day": "2026-11-22",
+      "sha256": "e4abf4bba32ff77e09ef768ddd3500e1ee5602bf4288c3bf2d8417ee26f80560",
       "width": 786,
       "height": 852
     },
@@ -116,9 +116,9 @@
       "state": "dirty",
       "appearance": "compact-dark",
       "path": "frames/after/editor/dirty--compact-dark.png",
-      "commit": "3344fa9f65e6a95398a1033520092ecf700dc205",
-      "day": "2026-11-21",
-      "sha256": "e26e58151e465390675cf9ecc3cd324437ec4aa2cf9fb2db440ea7dd05fbe4e8",
+      "commit": "da4dc258242e7d98663bc97e368ee0e5c6c86671",
+      "day": "2026-11-22",
+      "sha256": "bb7629fa307041e73db99ecf645cc0d36fc65a22c5c1069e9d95a8f718ffafec",
       "width": 786,
       "height": 852
     },
@@ -128,9 +128,9 @@
       "state": "dirty",
       "appearance": "compact-light",
       "path": "frames/after/editor/dirty--compact-light.png",
-      "commit": "3344fa9f65e6a95398a1033520092ecf700dc205",
-      "day": "2026-11-21",
-      "sha256": "69d3923b83423afad30b32f0d405059a5fdff442faf3d27d84ac50abb50c5858",
+      "commit": "da4dc258242e7d98663bc97e368ee0e5c6c86671",
+      "day": "2026-11-22",
+      "sha256": "1031e9e330c6a95b7ff0e9a5f234689555aadb89c61626f74b182d25d77f4855",
       "width": 786,
       "height": 852
     },
@@ -140,9 +140,9 @@
       "state": "dirty",
       "appearance": "wide-dark",
       "path": "frames/after/editor/dirty--wide-dark.png",
-      "commit": "3344fa9f65e6a95398a1033520092ecf700dc205",
-      "day": "2026-11-21",
-      "sha256": "e5d90bcdb4827313b7ce2758a180208d1d302651a0c1106a0ef4391b137d14e3",
+      "commit": "da4dc258242e7d98663bc97e368ee0e5c6c86671",
+      "day": "2026-11-22",
+      "sha256": "12abfbc6796cb3b135cd5b1205ea6ffef68b8c3692add26b51043318816d24bc",
       "width": 2560,
       "height": 1854
     },
@@ -152,9 +152,9 @@
       "state": "dirty",
       "appearance": "wide-light",
       "path": "frames/after/editor/dirty--wide-light.png",
-      "commit": "3344fa9f65e6a95398a1033520092ecf700dc205",
-      "day": "2026-11-21",
-      "sha256": "ec2d1b7e7b3d315a1a7caaa7104aac9aaba0d8b5905b991c7d5540d0773f86e0",
+      "commit": "da4dc258242e7d98663bc97e368ee0e5c6c86671",
+      "day": "2026-11-22",
+      "sha256": "568dfae558cdbd692fb969d596daf3bc5c97b122eb0686f217cd7fd59d3e10fa",
       "width": 2560,
       "height": 1854
     },
@@ -164,9 +164,9 @@
       "state": "focused",
       "appearance": "compact-dark",
       "path": "frames/after/editor/focused--compact-dark.png",
-      "commit": "3344fa9f65e6a95398a1033520092ecf700dc205",
-      "day": "2026-11-21",
-      "sha256": "3825b57e22913bde4c9ac1cd43b0b997cfa3ddd5b537b66dbf8a8fb54ff051cd",
+      "commit": "da4dc258242e7d98663bc97e368ee0e5c6c86671",
+      "day": "2026-11-22",
+      "sha256": "42f156f4d3c92c2292eba4d3cdf694f4a7f62b27c1abd6e84ec6802646e8edc3",
       "width": 786,
       "height": 852
     },
@@ -176,9 +176,9 @@
       "state": "focused",
       "appearance": "compact-light",
       "path": "frames/after/editor/focused--compact-light.png",
-      "commit": "3344fa9f65e6a95398a1033520092ecf700dc205",
-      "day": "2026-11-21",
-      "sha256": "8936f18f09bb31b195b12cdd76cd1ab7398188dd09342288884a302883fc84fd",
+      "commit": "da4dc258242e7d98663bc97e368ee0e5c6c86671",
+      "day": "2026-11-22",
+      "sha256": "84d06be0a6a045e0a3e4e6415ca9efaba3286704fd621689afa1ca1768028373",
       "width": 786,
       "height": 852
     },
@@ -188,9 +188,9 @@
       "state": "focused",
       "appearance": "wide-dark",
       "path": "frames/after/editor/focused--wide-dark.png",
-      "commit": "3344fa9f65e6a95398a1033520092ecf700dc205",
-      "day": "2026-11-21",
-      "sha256": "4524af66197adc88b58fe6b89094599810f0642b971e1c683ac8e7f61f9c5f58",
+      "commit": "da4dc258242e7d98663bc97e368ee0e5c6c86671",
+      "day": "2026-11-22",
+      "sha256": "8d4db207f7ae1e42b5eec8949d030a074c822cc4424d10f7d19d961f85f1206a",
       "width": 2560,
       "height": 1854
     },
@@ -200,9 +200,33 @@
       "state": "focused",
       "appearance": "wide-light",
       "path": "frames/after/editor/focused--wide-light.png",
-      "commit": "3344fa9f65e6a95398a1033520092ecf700dc205",
-      "day": "2026-11-21",
-      "sha256": "f2bb7f45509ad9ea209db021889060fb757c1e4345a05108173b1b347b02e8ed",
+      "commit": "da4dc258242e7d98663bc97e368ee0e5c6c86671",
+      "day": "2026-11-22",
+      "sha256": "6c028031e5f92624dcbea040d5bfa9276ae89e6cba1e30ae2ba82476b5f803e7",
+      "width": 2560,
+      "height": 1854
+    },
+    {
+      "side": "after",
+      "screen": "editor",
+      "state": "record",
+      "appearance": "wide-dark",
+      "path": "frames/after/editor/record--wide-dark.png",
+      "commit": "da4dc258242e7d98663bc97e368ee0e5c6c86671",
+      "day": "2026-11-22",
+      "sha256": "fd7618cf8a0d98a937e60c60332511d8f46d84c4be17d7519b6b76f32c790729",
+      "width": 2560,
+      "height": 1854
+    },
+    {
+      "side": "after",
+      "screen": "editor",
+      "state": "record",
+      "appearance": "wide-light",
+      "path": "frames/after/editor/record--wide-light.png",
+      "commit": "da4dc258242e7d98663bc97e368ee0e5c6c86671",
+      "day": "2026-11-22",
+      "sha256": "df34bc1d6b6578f425c9f1a9796a36241eacb85e33418ae694e9fdd0797e65a0",
       "width": 2560,
       "height": 1854
     },
@@ -212,9 +236,9 @@
       "state": "rest",
       "appearance": "compact-dark",
       "path": "frames/after/editor/rest--compact-dark.png",
-      "commit": "3344fa9f65e6a95398a1033520092ecf700dc205",
-      "day": "2026-11-21",
-      "sha256": "14ac4c995256a58ef034220d4b1544fe56ef7dc5fbf53b2be61752fd50fed064",
+      "commit": "da4dc258242e7d98663bc97e368ee0e5c6c86671",
+      "day": "2026-11-22",
+      "sha256": "7b3d6d682cdcb3b50ed55d9f4e3383bab3fae8e12f40f740088f047caeb457db",
       "width": 786,
       "height": 852
     },
@@ -224,9 +248,9 @@
       "state": "rest",
       "appearance": "compact-light",
       "path": "frames/after/editor/rest--compact-light.png",
-      "commit": "3344fa9f65e6a95398a1033520092ecf700dc205",
-      "day": "2026-11-21",
-      "sha256": "da9d9ae1644e8be20b8eadfb5d755ec3650300dce474112db750b7371089c205",
+      "commit": "da4dc258242e7d98663bc97e368ee0e5c6c86671",
+      "day": "2026-11-22",
+      "sha256": "5c80fe334fcb6bbdcf396c588821b7eb9e84fa00589af35f5f23a1bdbbbc3e0a",
       "width": 786,
       "height": 852
     },
@@ -236,9 +260,9 @@
       "state": "rest",
       "appearance": "wide-dark",
       "path": "frames/after/editor/rest--wide-dark.png",
-      "commit": "3344fa9f65e6a95398a1033520092ecf700dc205",
-      "day": "2026-11-21",
-      "sha256": "e1a284d92b5b6949312d3419ecc83c75386c14d3c1af205a7d1647a201e04a40",
+      "commit": "da4dc258242e7d98663bc97e368ee0e5c6c86671",
+      "day": "2026-11-22",
+      "sha256": "394bf5ecc8d9d2e88560598b21e668d202e805087ff2b3aa61d33c4069efc25d",
       "width": 2560,
       "height": 1854
     },
@@ -248,9 +272,9 @@
       "state": "rest",
       "appearance": "wide-light",
       "path": "frames/after/editor/rest--wide-light.png",
-      "commit": "3344fa9f65e6a95398a1033520092ecf700dc205",
-      "day": "2026-11-21",
-      "sha256": "9052d753fa3b98ec65dbb98e3dc4b70d8f09a8bc4065539f8bc1081ab1fcbab1",
+      "commit": "da4dc258242e7d98663bc97e368ee0e5c6c86671",
+      "day": "2026-11-22",
+      "sha256": "fbd923dd9984cf83a32ed0fc290b28fe4def5d20f4db6b052fecaaf2bd6a4556",
       "width": 2560,
       "height": 1854
     },
@@ -260,9 +284,9 @@
       "state": "saved",
       "appearance": "compact-dark",
       "path": "frames/after/editor/saved--compact-dark.png",
-      "commit": "3344fa9f65e6a95398a1033520092ecf700dc205",
-      "day": "2026-11-21",
-      "sha256": "579da3c75826466a2c1ec668204a56b85bcab07ee58ee06277f31483162a920b",
+      "commit": "da4dc258242e7d98663bc97e368ee0e5c6c86671",
+      "day": "2026-11-22",
+      "sha256": "ed90fe3baee72b0c658e71782e272af6fa2adbaae6357224eaf0a3d42b67572a",
       "width": 786,
       "height": 852
     },
@@ -272,9 +296,9 @@
       "state": "saved",
       "appearance": "compact-light",
       "path": "frames/after/editor/saved--compact-light.png",
-      "commit": "3344fa9f65e6a95398a1033520092ecf700dc205",
-      "day": "2026-11-21",
-      "sha256": "a9ca99a33480a3dca6282aa062ce318f0dbabe3f0c4d7452e69dcc0a3607670f",
+      "commit": "da4dc258242e7d98663bc97e368ee0e5c6c86671",
+      "day": "2026-11-22",
+      "sha256": "7442f4edd4938b3ec1b15a86ec5545e518c24b0b83344afa6be5e9d7c1dd0e76",
       "width": 786,
       "height": 852
     },
@@ -284,9 +308,9 @@
       "state": "saved",
       "appearance": "wide-dark",
       "path": "frames/after/editor/saved--wide-dark.png",
-      "commit": "3344fa9f65e6a95398a1033520092ecf700dc205",
-      "day": "2026-11-21",
-      "sha256": "2fa6b0648101aa086367bcc1fe4c512e590df4af5630ce111af9ff344176fdc3",
+      "commit": "da4dc258242e7d98663bc97e368ee0e5c6c86671",
+      "day": "2026-11-22",
+      "sha256": "a353a722516fcde55eea9bcae68556275fd673bc36836de1197fa64c80aab0c8",
       "width": 2560,
       "height": 1854
     },
@@ -296,9 +320,9 @@
       "state": "saved",
       "appearance": "wide-light",
       "path": "frames/after/editor/saved--wide-light.png",
-      "commit": "3344fa9f65e6a95398a1033520092ecf700dc205",
-      "day": "2026-11-21",
-      "sha256": "e3be48702ea81c80500fc87bcc24eb854ed7af2d654ea9ad212c0f33317a8acf",
+      "commit": "da4dc258242e7d98663bc97e368ee0e5c6c86671",
+      "day": "2026-11-22",
+      "sha256": "a397445a473f28ea168728d3cb9ad9a1db47fb8f6650bfde4ad3f2acb4485ef0",
       "width": 2560,
       "height": 1854
     },
@@ -308,9 +332,9 @@
       "state": "copy-menu-closed",
       "appearance": "compact-dark",
       "path": "frames/after/list/copy-menu-closed--compact-dark.png",
-      "commit": "3344fa9f65e6a95398a1033520092ecf700dc205",
-      "day": "2026-11-21",
-      "sha256": "fb4873fa32bce15b35443ef73d96a6be9a737b30ec6e5d5a21704edae8620d52",
+      "commit": "da4dc258242e7d98663bc97e368ee0e5c6c86671",
+      "day": "2026-11-22",
+      "sha256": "cfe6ec76b2ba34485fa9a48ee844dc2ab05854f4e213bd7cf24e59673d4268b6",
       "width": 786,
       "height": 852
     },
@@ -320,9 +344,9 @@
       "state": "copy-menu-closed",
       "appearance": "compact-light",
       "path": "frames/after/list/copy-menu-closed--compact-light.png",
-      "commit": "3344fa9f65e6a95398a1033520092ecf700dc205",
-      "day": "2026-11-21",
-      "sha256": "2fc56c4b6cbb4e68d2564f26c23a15ab74fbec667b855ef5331c20732a53c056",
+      "commit": "da4dc258242e7d98663bc97e368ee0e5c6c86671",
+      "day": "2026-11-22",
+      "sha256": "29f34d81b993dde0a996a871298975b456ad36548f68383ae09d7c57b68aaacd",
       "width": 786,
       "height": 852
     },
@@ -332,9 +356,9 @@
       "state": "copy-menu-closed",
       "appearance": "wide-dark",
       "path": "frames/after/list/copy-menu-closed--wide-dark.png",
-      "commit": "3344fa9f65e6a95398a1033520092ecf700dc205",
-      "day": "2026-11-21",
-      "sha256": "7a2e974740c8c63b23dae26b590541d60910651c839b5e915cd0cd13f03d4319",
+      "commit": "da4dc258242e7d98663bc97e368ee0e5c6c86671",
+      "day": "2026-11-22",
+      "sha256": "ad8dca8246bc179971f52f18737f2845d20047f705a894f51241e0f159a19293",
       "width": 2560,
       "height": 1854
     },
@@ -344,9 +368,9 @@
       "state": "copy-menu-closed",
       "appearance": "wide-light",
       "path": "frames/after/list/copy-menu-closed--wide-light.png",
-      "commit": "3344fa9f65e6a95398a1033520092ecf700dc205",
-      "day": "2026-11-21",
-      "sha256": "d79d7377812dc54ad2a00574e8b7a4e355f9dd95183719d121465e558d542556",
+      "commit": "da4dc258242e7d98663bc97e368ee0e5c6c86671",
+      "day": "2026-11-22",
+      "sha256": "c632560ddc8f6d2185c362ce63804811a8a75a5f0e3ad1a84e15e72f0bc9186e",
       "width": 2560,
       "height": 1854
     },
@@ -356,9 +380,9 @@
       "state": "copy-menu-open",
       "appearance": "compact-dark",
       "path": "frames/after/list/copy-menu-open--compact-dark.png",
-      "commit": "3344fa9f65e6a95398a1033520092ecf700dc205",
-      "day": "2026-11-21",
-      "sha256": "9a014706752f09762538a1abd193a6a12f95655d6314c36bac85f5c2562c603c",
+      "commit": "da4dc258242e7d98663bc97e368ee0e5c6c86671",
+      "day": "2026-11-22",
+      "sha256": "15e86e3b49b3264a14be1acd6eb485fdbe8ff9019144377f159046a8a6446522",
       "width": 786,
       "height": 852
     },
@@ -368,9 +392,9 @@
       "state": "copy-menu-open",
       "appearance": "compact-light",
       "path": "frames/after/list/copy-menu-open--compact-light.png",
-      "commit": "3344fa9f65e6a95398a1033520092ecf700dc205",
-      "day": "2026-11-21",
-      "sha256": "48af44b7cebfc43f47bc65f19b8f250c590589149fee1edf25de7e07968d02e8",
+      "commit": "da4dc258242e7d98663bc97e368ee0e5c6c86671",
+      "day": "2026-11-22",
+      "sha256": "ea411a7dbaa3766b154dc9a70c2c1f828d605e7bf0404ebb98adddc25e494f71",
       "width": 786,
       "height": 852
     },
@@ -380,9 +404,9 @@
       "state": "copy-menu-open",
       "appearance": "wide-dark",
       "path": "frames/after/list/copy-menu-open--wide-dark.png",
-      "commit": "3344fa9f65e6a95398a1033520092ecf700dc205",
-      "day": "2026-11-21",
-      "sha256": "3a207d09f3cf5b27046c13daccad31ff8806feeecd2d7cb451de68db3a283645",
+      "commit": "da4dc258242e7d98663bc97e368ee0e5c6c86671",
+      "day": "2026-11-22",
+      "sha256": "23e6f7c60700abc27b33357d01ae8d79407769ba5589276908da688be382a9a4",
       "width": 2560,
       "height": 1854
     },
@@ -392,9 +416,9 @@
       "state": "copy-menu-open",
       "appearance": "wide-light",
       "path": "frames/after/list/copy-menu-open--wide-light.png",
-      "commit": "3344fa9f65e6a95398a1033520092ecf700dc205",
-      "day": "2026-11-21",
-      "sha256": "03b47ec0adb9daf7f33631b14c2980800730c036a10a66904260c2e906ed6caf",
+      "commit": "da4dc258242e7d98663bc97e368ee0e5c6c86671",
+      "day": "2026-11-22",
+      "sha256": "0d41811e14a5d326a865a8f0c6722784b412c7fcd8bdc87f221e6945f1caea17",
       "width": 2560,
       "height": 1854
     },
@@ -405,8 +429,8 @@
       "appearance": "compact-dark",
       "path": "frames/before/details/picker-active--compact-dark.png",
       "commit": "e41519c990a74fe39bb86b4ba8c947ca151ccce9",
-      "day": "2026-11-21",
-      "sha256": "85b1e5f8b2aec03fb0be47ca9e4963a3262fb94ae4bedd3a488c64abda389e72",
+      "day": "2026-11-22",
+      "sha256": "1cdc974a4ea807f3e8c1e884545559a427eed93ad9b8a35dd737a04eebfcb03a",
       "width": 786,
       "height": 852
     },
@@ -417,8 +441,8 @@
       "appearance": "compact-light",
       "path": "frames/before/details/picker-active--compact-light.png",
       "commit": "e41519c990a74fe39bb86b4ba8c947ca151ccce9",
-      "day": "2026-11-21",
-      "sha256": "be6268a12c0190b71b97685ae17a9dd407b5f09bc93ed36ed033eddc43332d7c",
+      "day": "2026-11-22",
+      "sha256": "ad6586e21abe312ebac461603368693e95a7bd8c821104013a1fc906f2c3c574",
       "width": 786,
       "height": 852
     },
@@ -429,8 +453,8 @@
       "appearance": "wide-dark",
       "path": "frames/before/details/picker-active--wide-dark.png",
       "commit": "e41519c990a74fe39bb86b4ba8c947ca151ccce9",
-      "day": "2026-11-21",
-      "sha256": "64a74938480d1f5fe85d0b027c82594f0859ac920e156ee7a768d44d7cf07afc",
+      "day": "2026-11-22",
+      "sha256": "fdda2655faea6e9a92f6fe8697bc895096b3db7d1e06639d8018cb242459a64e",
       "width": 2560,
       "height": 1854
     },
@@ -441,8 +465,8 @@
       "appearance": "wide-light",
       "path": "frames/before/details/picker-active--wide-light.png",
       "commit": "e41519c990a74fe39bb86b4ba8c947ca151ccce9",
-      "day": "2026-11-21",
-      "sha256": "5799ddeb64eeb925c1dd7fbff24e3fd754762ff82f02c5093cd95c889599f336",
+      "day": "2026-11-22",
+      "sha256": "4eeec804469d2a73bdbbadaf69f2c85d9178056b3c496ec61340599815481481",
       "width": 2560,
       "height": 1854
     },
@@ -453,8 +477,8 @@
       "appearance": "compact-dark",
       "path": "frames/before/editor/dirty--compact-dark.png",
       "commit": "e41519c990a74fe39bb86b4ba8c947ca151ccce9",
-      "day": "2026-11-21",
-      "sha256": "792452edbf2006792d1e731da5bf1845a14aedd9996d43b0463f63f44a14963d",
+      "day": "2026-11-22",
+      "sha256": "c8f10b58fee01a2c8188401b2aa0da66aa08b3ff76aee0475234e0e45a9953f5",
       "width": 786,
       "height": 852
     },
@@ -465,8 +489,8 @@
       "appearance": "compact-light",
       "path": "frames/before/editor/dirty--compact-light.png",
       "commit": "e41519c990a74fe39bb86b4ba8c947ca151ccce9",
-      "day": "2026-11-21",
-      "sha256": "a84910f262de6db110c96ab6063aba4612a9e6dd7f70e9175facb16ef90f270f",
+      "day": "2026-11-22",
+      "sha256": "e7eaa1351a018b9ce10dd296a76d4b75c51c95516e5beb464c952f0dd6ee7390",
       "width": 786,
       "height": 852
     },
@@ -477,8 +501,8 @@
       "appearance": "wide-dark",
       "path": "frames/before/editor/dirty--wide-dark.png",
       "commit": "e41519c990a74fe39bb86b4ba8c947ca151ccce9",
-      "day": "2026-11-21",
-      "sha256": "3d2e0915b36baa2c6ad6b07832be67c4005af8d7fb00fcabc7eec43d9b1d348e",
+      "day": "2026-11-22",
+      "sha256": "138307173dfdc5836c1ac4dab39101f0e4d26c549974d1e8d8b3341f236707f3",
       "width": 2560,
       "height": 1854
     },
@@ -489,8 +513,8 @@
       "appearance": "wide-light",
       "path": "frames/before/editor/dirty--wide-light.png",
       "commit": "e41519c990a74fe39bb86b4ba8c947ca151ccce9",
-      "day": "2026-11-21",
-      "sha256": "961e1b1b7100b0e6b6ccfba9fbb88a43ac988d5305b9d000f2c6d1f5fb46a328",
+      "day": "2026-11-22",
+      "sha256": "e670159fb78d89faa1eff301bf994e4a495b936c0023c90c3b855600df278529",
       "width": 2560,
       "height": 1854
     },
@@ -501,8 +525,8 @@
       "appearance": "compact-dark",
       "path": "frames/before/editor/focused--compact-dark.png",
       "commit": "e41519c990a74fe39bb86b4ba8c947ca151ccce9",
-      "day": "2026-11-21",
-      "sha256": "2b9bf9136e70a95e016d4c2a9497c052aec7d48553fb844aebdba9ee90db3da2",
+      "day": "2026-11-22",
+      "sha256": "c4921d69e7dfc6e49aa36e0bf2486723037e793b423be947723796999ac35320",
       "width": 786,
       "height": 852
     },
@@ -513,8 +537,8 @@
       "appearance": "compact-light",
       "path": "frames/before/editor/focused--compact-light.png",
       "commit": "e41519c990a74fe39bb86b4ba8c947ca151ccce9",
-      "day": "2026-11-21",
-      "sha256": "2deafdb3432026e4a616312fefcf48c2904f6ac8b81e0bd2b94baacc6258c507",
+      "day": "2026-11-22",
+      "sha256": "664244885fc1a24f3e133e4d0e209080ad13805af27271707c30d4f0dd770335",
       "width": 786,
       "height": 852
     },
@@ -525,8 +549,8 @@
       "appearance": "wide-dark",
       "path": "frames/before/editor/focused--wide-dark.png",
       "commit": "e41519c990a74fe39bb86b4ba8c947ca151ccce9",
-      "day": "2026-11-21",
-      "sha256": "23fcd1121e922688d06240c9868c382d4a01c5e0c5e445f3d3188eaccd10c078",
+      "day": "2026-11-22",
+      "sha256": "03e16c079813dd7569a003df5352335903aa826b7a639e71f3c952f7ac6e8847",
       "width": 2560,
       "height": 1854
     },
@@ -537,8 +561,8 @@
       "appearance": "wide-light",
       "path": "frames/before/editor/focused--wide-light.png",
       "commit": "e41519c990a74fe39bb86b4ba8c947ca151ccce9",
-      "day": "2026-11-21",
-      "sha256": "12e5db9885cfd01a62aea7850f7e5725768b27cb9bbc39fea7dea08a79029eaf",
+      "day": "2026-11-22",
+      "sha256": "182c5a043f972419a0ec1eb843ae6e80b51fdd7856ed1d5ff3c0e518884b768f",
       "width": 2560,
       "height": 1854
     },
@@ -549,8 +573,8 @@
       "appearance": "compact-dark",
       "path": "frames/before/editor/rest--compact-dark.png",
       "commit": "e41519c990a74fe39bb86b4ba8c947ca151ccce9",
-      "day": "2026-11-21",
-      "sha256": "a10b1b20392af66548456ee7bd39ae66d6ddccce38f9264d8844183b7155177e",
+      "day": "2026-11-22",
+      "sha256": "f9cfd19decb5729fe71ae809a28e41f05e67928b34bfc00df0eb5f8715796804",
       "width": 786,
       "height": 852
     },
@@ -561,8 +585,8 @@
       "appearance": "compact-light",
       "path": "frames/before/editor/rest--compact-light.png",
       "commit": "e41519c990a74fe39bb86b4ba8c947ca151ccce9",
-      "day": "2026-11-21",
-      "sha256": "5d4256888596d207f8eecd197151ec8318cc1795f3b46ea5ab79dcb24c8209da",
+      "day": "2026-11-22",
+      "sha256": "86683e109639779fb5a271251a70ee5d3aef8158d251d634932ce808a14f644a",
       "width": 786,
       "height": 852
     },
@@ -573,8 +597,8 @@
       "appearance": "wide-dark",
       "path": "frames/before/editor/rest--wide-dark.png",
       "commit": "e41519c990a74fe39bb86b4ba8c947ca151ccce9",
-      "day": "2026-11-21",
-      "sha256": "64a74938480d1f5fe85d0b027c82594f0859ac920e156ee7a768d44d7cf07afc",
+      "day": "2026-11-22",
+      "sha256": "fdda2655faea6e9a92f6fe8697bc895096b3db7d1e06639d8018cb242459a64e",
       "width": 2560,
       "height": 1854
     },
@@ -585,8 +609,8 @@
       "appearance": "wide-light",
       "path": "frames/before/editor/rest--wide-light.png",
       "commit": "e41519c990a74fe39bb86b4ba8c947ca151ccce9",
-      "day": "2026-11-21",
-      "sha256": "5799ddeb64eeb925c1dd7fbff24e3fd754762ff82f02c5093cd95c889599f336",
+      "day": "2026-11-22",
+      "sha256": "4eeec804469d2a73bdbbadaf69f2c85d9178056b3c496ec61340599815481481",
       "width": 2560,
       "height": 1854
     },
@@ -597,8 +621,8 @@
       "appearance": "compact-dark",
       "path": "frames/before/editor/saved--compact-dark.png",
       "commit": "e41519c990a74fe39bb86b4ba8c947ca151ccce9",
-      "day": "2026-11-21",
-      "sha256": "d3b5f9dc26410a49270c85e52c4506a9da913a33c3695ff8d0d41be38959b46a",
+      "day": "2026-11-22",
+      "sha256": "5f7bb02d391517f03dcb1aa280238d0dc85e686eaa077d231f5c9bade5423632",
       "width": 786,
       "height": 852
     },
@@ -609,8 +633,8 @@
       "appearance": "compact-light",
       "path": "frames/before/editor/saved--compact-light.png",
       "commit": "e41519c990a74fe39bb86b4ba8c947ca151ccce9",
-      "day": "2026-11-21",
-      "sha256": "170324ec90ba356edf522e013a4ce9a3a408fe84bf6e8073900dca606a54c5fe",
+      "day": "2026-11-22",
+      "sha256": "a4021eb6063a738d3b467f51848fe5e6694d119ca724ec2890e55e04c63a8804",
       "width": 786,
       "height": 852
     },
@@ -621,8 +645,8 @@
       "appearance": "wide-dark",
       "path": "frames/before/editor/saved--wide-dark.png",
       "commit": "e41519c990a74fe39bb86b4ba8c947ca151ccce9",
-      "day": "2026-11-21",
-      "sha256": "fc267d2b9ad4ca5efbbf88ebe84d3074f233778ea038727e04033a5869191c72",
+      "day": "2026-11-22",
+      "sha256": "db205174800d105a6c7fb974e85df8bca32e72d4841fb07d23bf20db77557cb6",
       "width": 2560,
       "height": 1854
     },
@@ -633,8 +657,8 @@
       "appearance": "wide-light",
       "path": "frames/before/editor/saved--wide-light.png",
       "commit": "e41519c990a74fe39bb86b4ba8c947ca151ccce9",
-      "day": "2026-11-21",
-      "sha256": "e7339c6433acf9511d1574457535ca21920949a18c9d62ba2024ce8654282eb4",
+      "day": "2026-11-22",
+      "sha256": "db361fcee6ad6a522bd7f3917662332c4a97876eac089ac17d21c1fb0fddd7a2",
       "width": 2560,
       "height": 1854
     },
@@ -645,8 +669,8 @@
       "appearance": "compact-dark",
       "path": "frames/before/list/copy-menu-closed--compact-dark.png",
       "commit": "e41519c990a74fe39bb86b4ba8c947ca151ccce9",
-      "day": "2026-11-21",
-      "sha256": "da7dfda90880dfe28a960ac09cf8bd61cd50feb229c1c8dc0d6979fe8badfd5e",
+      "day": "2026-11-22",
+      "sha256": "54578e83517eb79533f48c8f7840f5a3cff46e6634f0e4860e96d565d53d45ed",
       "width": 786,
       "height": 852
     },
@@ -657,8 +681,8 @@
       "appearance": "compact-light",
       "path": "frames/before/list/copy-menu-closed--compact-light.png",
       "commit": "e41519c990a74fe39bb86b4ba8c947ca151ccce9",
-      "day": "2026-11-21",
-      "sha256": "4f0b432798e3ddbcc1fc89cf14138e191569680fdaa84b233271d11c567077d7",
+      "day": "2026-11-22",
+      "sha256": "2d07e6c412f8086332aa5853529569ccaa6a541a7536e654c1656149431d2306",
       "width": 786,
       "height": 852
     },
@@ -669,8 +693,8 @@
       "appearance": "wide-dark",
       "path": "frames/before/list/copy-menu-closed--wide-dark.png",
       "commit": "e41519c990a74fe39bb86b4ba8c947ca151ccce9",
-      "day": "2026-11-21",
-      "sha256": "efe7ea239b8530880a1f9c112cfd9b0cbf6d24eb72cd07b08104272c7439800b",
+      "day": "2026-11-22",
+      "sha256": "6989b3085e63d7c4e0c92267b11e9cac36f3d2b1e3de3fbfeb679893668ab3e6",
       "width": 2560,
       "height": 1854
     },
@@ -681,8 +705,8 @@
       "appearance": "wide-light",
       "path": "frames/before/list/copy-menu-closed--wide-light.png",
       "commit": "e41519c990a74fe39bb86b4ba8c947ca151ccce9",
-      "day": "2026-11-21",
-      "sha256": "30cb2020dbd69533a6284fb0ff8c425426dae8a5f10d68f7cdf6db1ec346fa14",
+      "day": "2026-11-22",
+      "sha256": "60e3ba98418e8af97347702e4c9e241c82f8071c74a24bca0bf4a0dee39c62b2",
       "width": 2560,
       "height": 1854
     },
@@ -693,8 +717,8 @@
       "appearance": "compact-dark",
       "path": "frames/before/list/copy-menu-open--compact-dark.png",
       "commit": "e41519c990a74fe39bb86b4ba8c947ca151ccce9",
-      "day": "2026-11-21",
-      "sha256": "2e9724bd57f5c38f388a5ad97b431d0dd8cee5879acc3e87102d7bc0aa049cb7",
+      "day": "2026-11-22",
+      "sha256": "60239cd692ecdf3ec7924705c6fa1fc29e901cdfbca6ff06f89aebfe6b1d821b",
       "width": 786,
       "height": 852
     },
@@ -705,8 +729,8 @@
       "appearance": "compact-light",
       "path": "frames/before/list/copy-menu-open--compact-light.png",
       "commit": "e41519c990a74fe39bb86b4ba8c947ca151ccce9",
-      "day": "2026-11-21",
-      "sha256": "f854403643d69f54bb9d3a16bfb8033981757d34cd9478a243ed15fa6fbba9d9",
+      "day": "2026-11-22",
+      "sha256": "431cd5b66d577d30b4899ca8d1b21a9d3e312ae56635e1be78b5d4878ae73330",
       "width": 786,
       "height": 852
     },
@@ -717,8 +741,8 @@
       "appearance": "wide-dark",
       "path": "frames/before/list/copy-menu-open--wide-dark.png",
       "commit": "e41519c990a74fe39bb86b4ba8c947ca151ccce9",
-      "day": "2026-11-21",
-      "sha256": "cdf2d9206ca1952c529d3eda8e66498a4c35ef82a416db1aa8f2675008f99653",
+      "day": "2026-11-22",
+      "sha256": "81a04eb2502ffec7cb2caebdf3e83d4e1c79dd834d77a7ce2c9abbb286a09d6b",
       "width": 2560,
       "height": 1854
     },
@@ -729,8 +753,8 @@
       "appearance": "wide-light",
       "path": "frames/before/list/copy-menu-open--wide-light.png",
       "commit": "e41519c990a74fe39bb86b4ba8c947ca151ccce9",
-      "day": "2026-11-21",
-      "sha256": "12c9b50e02776ce76b9979fd08f5c84ad306da4119f5fdfd63a6097068e8592b",
+      "day": "2026-11-22",
+      "sha256": "b61c989a53ff47d47b62c078dd8176a51912eebcabcdd1ba683f13793dfba6ca",
       "width": 2560,
       "height": 1854
     }
@@ -847,7 +871,7 @@
                 "width": 388,
                 "height": 28
               },
-              "code": "0e6f12ce-6af3-40c8-a80c-187ed03ee2fd"
+              "code": "3c75cfe3-a019-419c-89e3-a123c24bf41d"
             },
             "footer": {
               "box": {
@@ -983,7 +1007,7 @@
                 "width": 388,
                 "height": 28
               },
-              "code": "0e6f12ce-6af3-40c8-a80c-187ed03ee2fd"
+              "code": "3c75cfe3-a019-419c-89e3-a123c24bf41d"
             },
             "footer": {
               "box": {
@@ -1119,7 +1143,7 @@
                 "width": 388,
                 "height": 28
               },
-              "code": "0e6f12ce-6af3-40c8-a80c-187ed03ee2fd"
+              "code": "3c75cfe3-a019-419c-89e3-a123c24bf41d"
             },
             "footer": {
               "box": {
@@ -1255,7 +1279,7 @@
                 "width": 388,
                 "height": 28
               },
-              "code": "0e6f12ce-6af3-40c8-a80c-187ed03ee2fd"
+              "code": "3c75cfe3-a019-419c-89e3-a123c24bf41d"
             },
             "footer": {
               "box": {
@@ -1391,7 +1415,7 @@
                 "width": 388,
                 "height": 28
               },
-              "code": "0e6f12ce-6af3-40c8-a80c-187ed03ee2fd"
+              "code": "3c75cfe3-a019-419c-89e3-a123c24bf41d"
             },
             "footer": {
               "box": {
@@ -1424,7 +1448,7 @@
           "copy-feedback": [
             {
               "state": "menu-open",
-              "expectedId": "0e6f12ce-6af3-40c8-a80c-187ed03ee2fd",
+              "expectedId": "3c75cfe3-a019-419c-89e3-a123c24bf41d",
               "probe": {
                 "liveRegions": 1,
                 "liveTexts": [
@@ -1496,7 +1520,7 @@
             },
             {
               "state": "menu-closed",
-              "expectedId": "0e6f12ce-6af3-40c8-a80c-187ed03ee2fd",
+              "expectedId": "3c75cfe3-a019-419c-89e3-a123c24bf41d",
               "probe": {
                 "liveRegions": 1,
                 "liveTexts": [
@@ -1533,10 +1557,19 @@
               "mutationsWithMessage": 1,
               "distinctChangesWithMessage": 1
             }
+          ],
+          "editor-id": [
+            {
+              "id": "3c75cfe3-a019-419c-89e3-a123c24bf41d",
+              "record": {
+                "present": true,
+                "width": 388
+              }
+            }
           ]
         },
         "commit": "e41519c990a74fe39bb86b4ba8c947ca151ccce9",
-        "day": "2026-11-21"
+        "day": "2026-11-22"
       },
       "wide-dark": {
         "geometry": {
@@ -1648,7 +1681,7 @@
                 "width": 388,
                 "height": 28
               },
-              "code": "6f4d6e05-4cae-4266-84c8-8336eb6641c6"
+              "code": "d2d863a7-f3b1-4e5f-bd47-7a511eb56d98"
             },
             "footer": {
               "box": {
@@ -1784,7 +1817,7 @@
                 "width": 388,
                 "height": 28
               },
-              "code": "6f4d6e05-4cae-4266-84c8-8336eb6641c6"
+              "code": "d2d863a7-f3b1-4e5f-bd47-7a511eb56d98"
             },
             "footer": {
               "box": {
@@ -1920,7 +1953,7 @@
                 "width": 388,
                 "height": 28
               },
-              "code": "6f4d6e05-4cae-4266-84c8-8336eb6641c6"
+              "code": "d2d863a7-f3b1-4e5f-bd47-7a511eb56d98"
             },
             "footer": {
               "box": {
@@ -2056,7 +2089,7 @@
                 "width": 388,
                 "height": 28
               },
-              "code": "6f4d6e05-4cae-4266-84c8-8336eb6641c6"
+              "code": "d2d863a7-f3b1-4e5f-bd47-7a511eb56d98"
             },
             "footer": {
               "box": {
@@ -2192,7 +2225,7 @@
                 "width": 388,
                 "height": 28
               },
-              "code": "6f4d6e05-4cae-4266-84c8-8336eb6641c6"
+              "code": "d2d863a7-f3b1-4e5f-bd47-7a511eb56d98"
             },
             "footer": {
               "box": {
@@ -2225,7 +2258,7 @@
           "copy-feedback": [
             {
               "state": "menu-open",
-              "expectedId": "6f4d6e05-4cae-4266-84c8-8336eb6641c6",
+              "expectedId": "d2d863a7-f3b1-4e5f-bd47-7a511eb56d98",
               "probe": {
                 "liveRegions": 1,
                 "liveTexts": [
@@ -2297,7 +2330,7 @@
             },
             {
               "state": "menu-closed",
-              "expectedId": "6f4d6e05-4cae-4266-84c8-8336eb6641c6",
+              "expectedId": "d2d863a7-f3b1-4e5f-bd47-7a511eb56d98",
               "probe": {
                 "liveRegions": 1,
                 "liveTexts": [
@@ -2334,10 +2367,19 @@
               "mutationsWithMessage": 1,
               "distinctChangesWithMessage": 1
             }
+          ],
+          "editor-id": [
+            {
+              "id": "d2d863a7-f3b1-4e5f-bd47-7a511eb56d98",
+              "record": {
+                "present": true,
+                "width": 388
+              }
+            }
           ]
         },
         "commit": "e41519c990a74fe39bb86b4ba8c947ca151ccce9",
-        "day": "2026-11-21"
+        "day": "2026-11-22"
       },
       "compact-light": {
         "geometry": {
@@ -2444,7 +2486,7 @@
                 "width": 361,
                 "height": 28
               },
-              "code": "5c193cbd-f5e5-4935-b8e3-ca88e7aeb772"
+              "code": "11ca123a-33cf-4bec-b9f2-ae94df4648ed"
             },
             "footer": {
               "box": {
@@ -2575,7 +2617,7 @@
                 "width": 361,
                 "height": 28
               },
-              "code": "5c193cbd-f5e5-4935-b8e3-ca88e7aeb772"
+              "code": "11ca123a-33cf-4bec-b9f2-ae94df4648ed"
             },
             "footer": {
               "box": {
@@ -2706,7 +2748,7 @@
                 "width": 361,
                 "height": 28
               },
-              "code": "5c193cbd-f5e5-4935-b8e3-ca88e7aeb772"
+              "code": "11ca123a-33cf-4bec-b9f2-ae94df4648ed"
             },
             "footer": {
               "box": {
@@ -2837,7 +2879,7 @@
                 "width": 361,
                 "height": 28
               },
-              "code": "5c193cbd-f5e5-4935-b8e3-ca88e7aeb772"
+              "code": "11ca123a-33cf-4bec-b9f2-ae94df4648ed"
             },
             "footer": {
               "box": {
@@ -2968,7 +3010,7 @@
                 "width": 361,
                 "height": 28
               },
-              "code": "5c193cbd-f5e5-4935-b8e3-ca88e7aeb772"
+              "code": "11ca123a-33cf-4bec-b9f2-ae94df4648ed"
             },
             "footer": {
               "box": {
@@ -3001,7 +3043,7 @@
           "copy-feedback": [
             {
               "state": "menu-open",
-              "expectedId": "5c193cbd-f5e5-4935-b8e3-ca88e7aeb772",
+              "expectedId": "11ca123a-33cf-4bec-b9f2-ae94df4648ed",
               "probe": {
                 "liveRegions": 1,
                 "liveTexts": [
@@ -3073,7 +3115,7 @@
             },
             {
               "state": "menu-closed",
-              "expectedId": "5c193cbd-f5e5-4935-b8e3-ca88e7aeb772",
+              "expectedId": "11ca123a-33cf-4bec-b9f2-ae94df4648ed",
               "probe": {
                 "liveRegions": 1,
                 "liveTexts": [
@@ -3110,10 +3152,19 @@
               "mutationsWithMessage": 1,
               "distinctChangesWithMessage": 1
             }
+          ],
+          "editor-id": [
+            {
+              "id": "11ca123a-33cf-4bec-b9f2-ae94df4648ed",
+              "record": {
+                "present": true,
+                "width": 361
+              }
+            }
           ]
         },
         "commit": "e41519c990a74fe39bb86b4ba8c947ca151ccce9",
-        "day": "2026-11-21"
+        "day": "2026-11-22"
       },
       "compact-dark": {
         "geometry": {
@@ -3220,7 +3271,7 @@
                 "width": 361,
                 "height": 28
               },
-              "code": "50bde9bc-ba29-4195-b0ef-24eed231acb7"
+              "code": "19011be3-d5dd-4cec-b532-42be3b1433bc"
             },
             "footer": {
               "box": {
@@ -3351,7 +3402,7 @@
                 "width": 361,
                 "height": 28
               },
-              "code": "50bde9bc-ba29-4195-b0ef-24eed231acb7"
+              "code": "19011be3-d5dd-4cec-b532-42be3b1433bc"
             },
             "footer": {
               "box": {
@@ -3482,7 +3533,7 @@
                 "width": 361,
                 "height": 28
               },
-              "code": "50bde9bc-ba29-4195-b0ef-24eed231acb7"
+              "code": "19011be3-d5dd-4cec-b532-42be3b1433bc"
             },
             "footer": {
               "box": {
@@ -3613,7 +3664,7 @@
                 "width": 361,
                 "height": 28
               },
-              "code": "50bde9bc-ba29-4195-b0ef-24eed231acb7"
+              "code": "19011be3-d5dd-4cec-b532-42be3b1433bc"
             },
             "footer": {
               "box": {
@@ -3744,7 +3795,7 @@
                 "width": 361,
                 "height": 28
               },
-              "code": "50bde9bc-ba29-4195-b0ef-24eed231acb7"
+              "code": "19011be3-d5dd-4cec-b532-42be3b1433bc"
             },
             "footer": {
               "box": {
@@ -3777,7 +3828,7 @@
           "copy-feedback": [
             {
               "state": "menu-open",
-              "expectedId": "50bde9bc-ba29-4195-b0ef-24eed231acb7",
+              "expectedId": "19011be3-d5dd-4cec-b532-42be3b1433bc",
               "probe": {
                 "liveRegions": 1,
                 "liveTexts": [
@@ -3849,7 +3900,7 @@
             },
             {
               "state": "menu-closed",
-              "expectedId": "50bde9bc-ba29-4195-b0ef-24eed231acb7",
+              "expectedId": "19011be3-d5dd-4cec-b532-42be3b1433bc",
               "probe": {
                 "liveRegions": 1,
                 "liveTexts": [
@@ -3886,10 +3937,19 @@
               "mutationsWithMessage": 1,
               "distinctChangesWithMessage": 1
             }
+          ],
+          "editor-id": [
+            {
+              "id": "19011be3-d5dd-4cec-b532-42be3b1433bc",
+              "record": {
+                "present": true,
+                "width": 361
+              }
+            }
           ]
         },
         "commit": "e41519c990a74fe39bb86b4ba8c947ca151ccce9",
-        "day": "2026-11-21"
+        "day": "2026-11-22"
       }
     },
     "after": {
@@ -4010,11 +4070,11 @@
             "record": {
               "box": {
                 "x": 890,
-                "y": 861.3,
+                "y": 853.3,
                 "width": 360,
                 "height": 28
               },
-              "code": "a20ed4c3-3660-4bd0-8bf3-6f97ce767e5d"
+              "code": "6460c8aa-932b-4520-866a-b9ef20f64392"
             },
             "footer": {
               "box": {
@@ -4042,7 +4102,159 @@
             },
             "body": {
               "scrollTop": 0,
-              "scrollHeight": 891,
+              "scrollHeight": 883,
+              "clientHeight": 813
+            },
+            "view": "wide"
+          },
+          "record": {
+            "editor": {
+              "x": 860,
+              "y": 0,
+              "width": 420,
+              "height": 927
+            },
+            "heading": {
+              "x": 860,
+              "y": 0,
+              "width": 420,
+              "height": 46
+            },
+            "context": {
+              "box": {
+                "x": 890,
+                "y": 33.5,
+                "width": 360,
+                "height": 18
+              },
+              "type": {
+                "fontSize": "12px",
+                "lineHeight": "18px",
+                "fontWeight": "600",
+                "letterSpacing": "normal",
+                "color": "oklch(0.542 0.034 322.5)"
+              }
+            },
+            "title": {
+              "box": {
+                "x": 882,
+                "y": 61.5,
+                "width": 376,
+                "height": 38
+              },
+              "type": {
+                "fontSize": "26px",
+                "lineHeight": "32px",
+                "fontWeight": "700",
+                "letterSpacing": "-0.78px",
+                "color": "oklch(0.145 0.008 326)"
+              },
+              "rows": 1
+            },
+            "description": {
+              "box": {
+                "x": 882,
+                "y": 109.5,
+                "width": 376,
+                "height": 62
+              },
+              "type": {
+                "fontSize": "15px",
+                "lineHeight": "24px",
+                "fontWeight": "400",
+                "letterSpacing": "normal",
+                "color": "oklch(0.23234 0.01372 325.23)"
+              }
+            },
+            "groups": {
+              "When": {
+                "x": 890,
+                "y": 203.5,
+                "width": 360,
+                "height": 137.3
+              },
+              "Details": {
+                "x": 890,
+                "y": 372.8,
+                "width": 360,
+                "height": 142
+              },
+              "Effort": {
+                "x": 890,
+                "y": 546.8,
+                "width": 360,
+                "height": 102
+              },
+              "Attachments": {
+                "x": 890,
+                "y": 680.8,
+                "width": 360,
+                "height": 62
+              }
+            },
+            "gapsBetweenGroups": {
+              "When to Details": 32,
+              "Details to Effort": 32,
+              "Effort to Attachments": 32
+            },
+            "rowMinHeight": "0px",
+            "sectionLabel": {
+              "fontSize": "11px",
+              "lineHeight": "16px",
+              "fontWeight": "650",
+              "letterSpacing": "0.88px",
+              "color": "oklch(0.542 0.034 322.5)"
+            },
+            "label": {
+              "fontSize": "11px",
+              "lineHeight": "16.5px",
+              "fontWeight": "650",
+              "letterSpacing": "0.88px",
+              "color": "oklch(0.542 0.034 322.5)"
+            },
+            "value": {
+              "fontSize": "16px",
+              "lineHeight": "24px",
+              "fontWeight": "650",
+              "letterSpacing": "-0.16px",
+              "color": "oklch(0.145 0.008 326)"
+            },
+            "record": {
+              "box": {
+                "x": 890,
+                "y": 822.8,
+                "width": 360,
+                "height": 28
+              },
+              "code": "6460c8aa-932b-4520-866a-b9ef20f64392"
+            },
+            "footer": {
+              "box": {
+                "x": 860,
+                "y": 859,
+                "width": 420,
+                "height": 68
+              },
+              "state": "Saved · Version 2",
+              "stateType": {
+                "fontSize": "12px",
+                "lineHeight": "18px",
+                "fontWeight": "600",
+                "letterSpacing": "normal",
+                "color": "oklch(0.542 0.034 322.5)"
+              },
+              "save": {
+                "x": 1129.2,
+                "y": 873,
+                "width": 130.8,
+                "height": 40
+              },
+              "cancel": null,
+              "hairline": "oklch(0.922 0.005 325.62) 0px -1px 0px 0px"
+            },
+            "body": {
+              "scrollTop": 30.5,
+              "scrollHeight": 883,
               "clientHeight": 813
             },
             "view": "wide"
@@ -4162,11 +4374,11 @@
             "record": {
               "box": {
                 "x": 890,
-                "y": 861.3,
+                "y": 853.3,
                 "width": 360,
                 "height": 28
               },
-              "code": "a20ed4c3-3660-4bd0-8bf3-6f97ce767e5d"
+              "code": "6460c8aa-932b-4520-866a-b9ef20f64392"
             },
             "footer": {
               "box": {
@@ -4194,7 +4406,7 @@
             },
             "body": {
               "scrollTop": 0,
-              "scrollHeight": 891,
+              "scrollHeight": 883,
               "clientHeight": 813
             },
             "view": "wide"
@@ -4314,11 +4526,11 @@
             "record": {
               "box": {
                 "x": 890,
-                "y": 893.3,
+                "y": 885.3,
                 "width": 360,
                 "height": 28
               },
-              "code": "a20ed4c3-3660-4bd0-8bf3-6f97ce767e5d"
+              "code": "6460c8aa-932b-4520-866a-b9ef20f64392"
             },
             "footer": {
               "box": {
@@ -4346,7 +4558,7 @@
             },
             "body": {
               "scrollTop": 0,
-              "scrollHeight": 923,
+              "scrollHeight": 915,
               "clientHeight": 813
             },
             "view": "wide"
@@ -4466,11 +4678,11 @@
             "record": {
               "box": {
                 "x": 890,
-                "y": 861.3,
+                "y": 853.3,
                 "width": 360,
                 "height": 28
               },
-              "code": "a20ed4c3-3660-4bd0-8bf3-6f97ce767e5d"
+              "code": "6460c8aa-932b-4520-866a-b9ef20f64392"
             },
             "footer": {
               "box": {
@@ -4498,7 +4710,7 @@
             },
             "body": {
               "scrollTop": 0,
-              "scrollHeight": 891,
+              "scrollHeight": 883,
               "clientHeight": 813
             },
             "view": "wide"
@@ -4618,11 +4830,11 @@
             "record": {
               "box": {
                 "x": 890,
-                "y": 861.3,
+                "y": 853.3,
                 "width": 360,
                 "height": 28
               },
-              "code": "a20ed4c3-3660-4bd0-8bf3-6f97ce767e5d"
+              "code": "6460c8aa-932b-4520-866a-b9ef20f64392"
             },
             "footer": {
               "box": {
@@ -4650,7 +4862,7 @@
             },
             "body": {
               "scrollTop": 0,
-              "scrollHeight": 891,
+              "scrollHeight": 883,
               "clientHeight": 813
             },
             "view": "wide"
@@ -4660,7 +4872,7 @@
           "copy-feedback": [
             {
               "state": "menu-open",
-              "expectedId": "a20ed4c3-3660-4bd0-8bf3-6f97ce767e5d",
+              "expectedId": "6460c8aa-932b-4520-866a-b9ef20f64392",
               "probe": {
                 "liveRegions": 1,
                 "liveTexts": [
@@ -4684,14 +4896,14 @@
                 "menuOpen": true,
                 "menuBox": {
                   "x": 928,
-                  "y": 430,
+                  "y": 362,
                   "width": 294.4140625,
                   "height": 72.5
                 },
-                "codeText": "a20ed4c3-3660-4bd0-8bf3-6f97ce767e5d",
+                "codeText": "6460c8aa-932b-4520-866a-b9ef20f64392",
                 "codeBox": {
                   "x": 964,
-                  "y": 457.5,
+                  "y": 389.5,
                   "width": 246.4140625,
                   "height": 18.5
                 },
@@ -4755,7 +4967,7 @@
             },
             {
               "state": "menu-closed",
-              "expectedId": "a20ed4c3-3660-4bd0-8bf3-6f97ce767e5d",
+              "expectedId": "6460c8aa-932b-4520-866a-b9ef20f64392",
               "probe": {
                 "liveRegions": 1,
                 "liveTexts": [
@@ -4793,6 +5005,15 @@
               "distinctChangesWithMessage": 1
             }
           ],
+          "editor-id": [
+            {
+              "id": "6460c8aa-932b-4520-866a-b9ef20f64392",
+              "record": {
+                "present": true,
+                "width": 360
+              }
+            }
+          ],
           "editor-rest-look": [
             {
               "saveColor": "oklch(0.145 0.008 326)",
@@ -4811,8 +5032,8 @@
               "versionVisible": "Version 2",
               "externalIdRow": false,
               "when": [
-                "November 21",
-                "November 21 at 10:00 AM"
+                "November 22",
+                "November 22 at 10:00 AM"
               ],
               "buttons": [
                 "Back to tasks",
@@ -4827,9 +5048,214 @@
                 "Energy 4",
                 "Energy 5",
                 "Open History",
-                "Copy Task id a20ed4c3-3660-4bd0-8bf3-6f97ce767e5d",
+                "Copy Task id 6460c8aa-932b-4520-866a-b9ef20f64392",
                 "Save changes"
-              ]
+              ],
+              "recurrence": "Once",
+              "attachments": "None",
+              "attachmentsLeftEdge": 0,
+              "menuRight": 18,
+              "recordCount": 1,
+              "recordBelowOptions": null
+            }
+          ],
+          "editor-record": [
+            {
+              "codeSize": "11px",
+              "codeColor": "oklch(0.542 0.034 322.5)",
+              "muted": "oklch(0.542 0.034 322.5)",
+              "copy": [
+                28,
+                28
+              ],
+              "copyText": "",
+              "copyName": "Copy Task id 6460c8aa-932b-4520-866a-b9ef20f64392",
+              "copyTitle": "Copy Task id",
+              "marginTop": "40px",
+              "id": "6460c8aa-932b-4520-866a-b9ef20f64392"
+            }
+          ],
+          "close-keeps-draft": [
+            {
+              "via": "Escape",
+              "footer": "Unsaved changes · ⌘S",
+              "title": "Prepare launch notes for the pilot group"
+            },
+            {
+              "via": "Back to tasks",
+              "footer": "Unsaved changes · ⌘S",
+              "title": "Prepare launch notes for the pilot group"
+            }
+          ],
+          "escape-in-menu-before": [
+            {
+              "variant": "immediate",
+              "compact": false,
+              "windowHit": true,
+              "viewBefore": "wide",
+              "editorOpen": true,
+              "view": "wide",
+              "trigger": {
+                "expanded": "true",
+                "popupOpen": false
+              },
+              "menus": [
+                {
+                  "id": "ui-sdk-_r_59_-content",
+                  "label": null,
+                  "className": "shell-menu",
+                  "parent": "header.task-editor-heading",
+                  "hiddenAttribute": false,
+                  "shown": true,
+                  "inEditor": true,
+                  "own": true
+                }
+              ],
+              "active": {
+                "tag": "button",
+                "name": "Task actions",
+                "inEditor": true,
+                "inMenu": false
+              }
+            },
+            {
+              "variant": "trigger",
+              "compact": false,
+              "windowHit": true,
+              "viewBefore": "wide",
+              "editorOpen": true,
+              "view": "wide",
+              "trigger": {
+                "expanded": "true",
+                "popupOpen": false
+              },
+              "menus": [
+                {
+                  "id": "ui-sdk-_r_59_-content",
+                  "label": null,
+                  "className": "shell-menu",
+                  "parent": "header.task-editor-heading",
+                  "hiddenAttribute": false,
+                  "shown": true,
+                  "inEditor": true,
+                  "own": true
+                }
+              ],
+              "active": {
+                "tag": "button",
+                "name": "Task actions",
+                "inEditor": true,
+                "inMenu": false
+              }
+            },
+            {
+              "variant": "focused",
+              "compact": false,
+              "windowHit": false,
+              "viewBefore": "wide",
+              "editorOpen": true,
+              "view": "wide",
+              "trigger": {
+                "expanded": "true",
+                "popupOpen": false
+              },
+              "menus": [
+                {
+                  "id": "ui-sdk-_r_59_-content",
+                  "label": null,
+                  "className": "shell-menu",
+                  "parent": "header.task-editor-heading",
+                  "hiddenAttribute": false,
+                  "shown": true,
+                  "inEditor": true,
+                  "own": true
+                }
+              ],
+              "active": {
+                "tag": "div",
+                "name": "Complete taskCancel taskCopy Task idDisc",
+                "inEditor": true,
+                "inMenu": true
+              }
+            }
+          ],
+          "escape-in-menu-after": [
+            {
+              "variant": "immediate",
+              "compact": false,
+              "closed": true,
+              "editorOpen": true,
+              "view": "wide",
+              "trigger": {
+                "expanded": "false",
+                "popupOpen": false
+              },
+              "menus": [],
+              "active": {
+                "tag": "button",
+                "name": "Task actions",
+                "inEditor": true,
+                "inMenu": false
+              }
+            },
+            {
+              "variant": "trigger",
+              "compact": false,
+              "closed": true,
+              "editorOpen": true,
+              "view": "wide",
+              "trigger": {
+                "expanded": "false",
+                "popupOpen": false
+              },
+              "menus": [],
+              "active": {
+                "tag": "button",
+                "name": "Task actions",
+                "inEditor": true,
+                "inMenu": false
+              }
+            },
+            {
+              "variant": "focused",
+              "compact": false,
+              "closed": true,
+              "editorOpen": true,
+              "view": "wide",
+              "trigger": {
+                "expanded": "false",
+                "popupOpen": false
+              },
+              "menus": [],
+              "active": {
+                "tag": "button",
+                "name": "Task actions",
+                "inEditor": true,
+                "inMenu": false
+              }
+            }
+          ],
+          "escape-in-menu": [
+            {
+              "variant": "immediate",
+              "editorStillOpen": true,
+              "viewBefore": "wide",
+              "viewAfter": "wide",
+              "windowHit": true
+            },
+            {
+              "variant": "trigger",
+              "editorStillOpen": true,
+              "viewBefore": "wide",
+              "viewAfter": "wide",
+              "windowHit": true
+            },
+            {
+              "variant": "focused",
+              "editorStillOpen": true,
+              "viewBefore": "wide",
+              "viewAfter": "wide",
+              "windowHit": false
             }
           ],
           "discard-menu": [
@@ -4844,16 +5270,33 @@
                   true
                 ],
                 [
+                  "Copy Task id",
+                  false
+                ],
+                [
                   "Discard changes",
                   false
                 ]
               ]
             }
           ],
+          "discard-danger": [
+            {
+              "colour": "oklch(0.704 0.191 22.216)",
+              "expected": "oklch(0.704 0.191 22.216)"
+            }
+          ],
           "menu-version-label": [
             {
               "compact": false,
               "label": null
+            }
+          ],
+          "editor-menu-copy": [
+            {
+              "live": 1,
+              "inMenu": "Task id copied",
+              "menuLive": 0
             }
           ],
           "discard-drops-draft": [
@@ -4864,7 +5307,7 @@
           ],
           "interaction-observer": [
             {
-              "observedEvents": 8,
+              "observedEvents": 13,
               "editPriority": 1
             }
           ],
@@ -4904,8 +5347,8 @@
             }
           ]
         },
-        "commit": "3344fa9f65e6a95398a1033520092ecf700dc205",
-        "day": "2026-11-21"
+        "commit": "da4dc258242e7d98663bc97e368ee0e5c6c86671",
+        "day": "2026-11-22"
       },
       "wide-dark": {
         "geometry": {
@@ -5024,11 +5467,11 @@
             "record": {
               "box": {
                 "x": 890,
-                "y": 861.3,
+                "y": 853.3,
                 "width": 360,
                 "height": 28
               },
-              "code": "e7c0ca1f-7ae5-41bc-bddd-72cfadcd7fe1"
+              "code": "b5b5bb8d-9e8a-4931-abde-e086e48907ce"
             },
             "footer": {
               "box": {
@@ -5056,7 +5499,159 @@
             },
             "body": {
               "scrollTop": 0,
-              "scrollHeight": 891,
+              "scrollHeight": 883,
+              "clientHeight": 813
+            },
+            "view": "wide"
+          },
+          "record": {
+            "editor": {
+              "x": 860,
+              "y": 0,
+              "width": 420,
+              "height": 927
+            },
+            "heading": {
+              "x": 860,
+              "y": 0,
+              "width": 420,
+              "height": 46
+            },
+            "context": {
+              "box": {
+                "x": 890,
+                "y": 33.5,
+                "width": 360,
+                "height": 18
+              },
+              "type": {
+                "fontSize": "12px",
+                "lineHeight": "18px",
+                "fontWeight": "600",
+                "letterSpacing": "normal",
+                "color": "oklch(0.711 0.019 323.02)"
+              }
+            },
+            "title": {
+              "box": {
+                "x": 882,
+                "y": 61.5,
+                "width": 376,
+                "height": 38
+              },
+              "type": {
+                "fontSize": "26px",
+                "lineHeight": "32px",
+                "fontWeight": "700",
+                "letterSpacing": "-0.78px",
+                "color": "oklch(0.985 0 0)"
+              },
+              "rows": 1
+            },
+            "description": {
+              "box": {
+                "x": 882,
+                "y": 109.5,
+                "width": 376,
+                "height": 62
+              },
+              "type": {
+                "fontSize": "15px",
+                "lineHeight": "24px",
+                "fontWeight": "400",
+                "letterSpacing": "normal",
+                "color": "oklch(0.92472 0.00418 351.864)"
+              }
+            },
+            "groups": {
+              "When": {
+                "x": 890,
+                "y": 203.5,
+                "width": 360,
+                "height": 137.3
+              },
+              "Details": {
+                "x": 890,
+                "y": 372.8,
+                "width": 360,
+                "height": 142
+              },
+              "Effort": {
+                "x": 890,
+                "y": 546.8,
+                "width": 360,
+                "height": 102
+              },
+              "Attachments": {
+                "x": 890,
+                "y": 680.8,
+                "width": 360,
+                "height": 62
+              }
+            },
+            "gapsBetweenGroups": {
+              "When to Details": 32,
+              "Details to Effort": 32,
+              "Effort to Attachments": 32
+            },
+            "rowMinHeight": "0px",
+            "sectionLabel": {
+              "fontSize": "11px",
+              "lineHeight": "16px",
+              "fontWeight": "650",
+              "letterSpacing": "0.88px",
+              "color": "oklch(0.711 0.019 323.02)"
+            },
+            "label": {
+              "fontSize": "11px",
+              "lineHeight": "16.5px",
+              "fontWeight": "650",
+              "letterSpacing": "0.88px",
+              "color": "oklch(0.711 0.019 323.02)"
+            },
+            "value": {
+              "fontSize": "16px",
+              "lineHeight": "24px",
+              "fontWeight": "650",
+              "letterSpacing": "-0.16px",
+              "color": "oklch(0.985 0 0)"
+            },
+            "record": {
+              "box": {
+                "x": 890,
+                "y": 822.8,
+                "width": 360,
+                "height": 28
+              },
+              "code": "b5b5bb8d-9e8a-4931-abde-e086e48907ce"
+            },
+            "footer": {
+              "box": {
+                "x": 860,
+                "y": 859,
+                "width": 420,
+                "height": 68
+              },
+              "state": "Saved · Version 2",
+              "stateType": {
+                "fontSize": "12px",
+                "lineHeight": "18px",
+                "fontWeight": "600",
+                "letterSpacing": "normal",
+                "color": "oklch(0.711 0.019 323.02)"
+              },
+              "save": {
+                "x": 1129.2,
+                "y": 873,
+                "width": 130.8,
+                "height": 40
+              },
+              "cancel": null,
+              "hairline": "oklch(1 0 0 / 0.1) 0px -1px 0px 0px"
+            },
+            "body": {
+              "scrollTop": 30.5,
+              "scrollHeight": 883,
               "clientHeight": 813
             },
             "view": "wide"
@@ -5176,11 +5771,11 @@
             "record": {
               "box": {
                 "x": 890,
-                "y": 861.3,
+                "y": 853.3,
                 "width": 360,
                 "height": 28
               },
-              "code": "e7c0ca1f-7ae5-41bc-bddd-72cfadcd7fe1"
+              "code": "b5b5bb8d-9e8a-4931-abde-e086e48907ce"
             },
             "footer": {
               "box": {
@@ -5208,7 +5803,7 @@
             },
             "body": {
               "scrollTop": 0,
-              "scrollHeight": 891,
+              "scrollHeight": 883,
               "clientHeight": 813
             },
             "view": "wide"
@@ -5328,11 +5923,11 @@
             "record": {
               "box": {
                 "x": 890,
-                "y": 893.3,
+                "y": 885.3,
                 "width": 360,
                 "height": 28
               },
-              "code": "e7c0ca1f-7ae5-41bc-bddd-72cfadcd7fe1"
+              "code": "b5b5bb8d-9e8a-4931-abde-e086e48907ce"
             },
             "footer": {
               "box": {
@@ -5360,7 +5955,7 @@
             },
             "body": {
               "scrollTop": 0,
-              "scrollHeight": 923,
+              "scrollHeight": 915,
               "clientHeight": 813
             },
             "view": "wide"
@@ -5480,11 +6075,11 @@
             "record": {
               "box": {
                 "x": 890,
-                "y": 861.3,
+                "y": 853.3,
                 "width": 360,
                 "height": 28
               },
-              "code": "e7c0ca1f-7ae5-41bc-bddd-72cfadcd7fe1"
+              "code": "b5b5bb8d-9e8a-4931-abde-e086e48907ce"
             },
             "footer": {
               "box": {
@@ -5512,7 +6107,7 @@
             },
             "body": {
               "scrollTop": 0,
-              "scrollHeight": 891,
+              "scrollHeight": 883,
               "clientHeight": 813
             },
             "view": "wide"
@@ -5632,11 +6227,11 @@
             "record": {
               "box": {
                 "x": 890,
-                "y": 861.3,
+                "y": 853.3,
                 "width": 360,
                 "height": 28
               },
-              "code": "e7c0ca1f-7ae5-41bc-bddd-72cfadcd7fe1"
+              "code": "b5b5bb8d-9e8a-4931-abde-e086e48907ce"
             },
             "footer": {
               "box": {
@@ -5664,7 +6259,7 @@
             },
             "body": {
               "scrollTop": 0,
-              "scrollHeight": 891,
+              "scrollHeight": 883,
               "clientHeight": 813
             },
             "view": "wide"
@@ -5674,7 +6269,7 @@
           "copy-feedback": [
             {
               "state": "menu-open",
-              "expectedId": "e7c0ca1f-7ae5-41bc-bddd-72cfadcd7fe1",
+              "expectedId": "b5b5bb8d-9e8a-4931-abde-e086e48907ce",
               "probe": {
                 "liveRegions": 1,
                 "liveTexts": [
@@ -5702,7 +6297,7 @@
                   "width": 294.4140625,
                   "height": 72.5
                 },
-                "codeText": "e7c0ca1f-7ae5-41bc-bddd-72cfadcd7fe1",
+                "codeText": "b5b5bb8d-9e8a-4931-abde-e086e48907ce",
                 "codeBox": {
                   "x": 964,
                   "y": 457.5,
@@ -5769,7 +6364,7 @@
             },
             {
               "state": "menu-closed",
-              "expectedId": "e7c0ca1f-7ae5-41bc-bddd-72cfadcd7fe1",
+              "expectedId": "b5b5bb8d-9e8a-4931-abde-e086e48907ce",
               "probe": {
                 "liveRegions": 1,
                 "liveTexts": [
@@ -5807,6 +6402,15 @@
               "distinctChangesWithMessage": 1
             }
           ],
+          "editor-id": [
+            {
+              "id": "b5b5bb8d-9e8a-4931-abde-e086e48907ce",
+              "record": {
+                "present": true,
+                "width": 360
+              }
+            }
+          ],
           "editor-rest-look": [
             {
               "saveColor": "oklch(0.985 0 0)",
@@ -5825,8 +6429,8 @@
               "versionVisible": "Version 2",
               "externalIdRow": false,
               "when": [
-                "November 21",
-                "November 21 at 10:00 AM"
+                "November 22",
+                "November 22 at 10:00 AM"
               ],
               "buttons": [
                 "Back to tasks",
@@ -5841,9 +6445,214 @@
                 "Energy 4",
                 "Energy 5",
                 "Open History",
-                "Copy Task id e7c0ca1f-7ae5-41bc-bddd-72cfadcd7fe1",
+                "Copy Task id b5b5bb8d-9e8a-4931-abde-e086e48907ce",
                 "Save changes"
-              ]
+              ],
+              "recurrence": "Once",
+              "attachments": "None",
+              "attachmentsLeftEdge": 0,
+              "menuRight": 18,
+              "recordCount": 1,
+              "recordBelowOptions": null
+            }
+          ],
+          "editor-record": [
+            {
+              "codeSize": "11px",
+              "codeColor": "oklch(0.711 0.019 323.02)",
+              "muted": "oklch(0.711 0.019 323.02)",
+              "copy": [
+                28,
+                28
+              ],
+              "copyText": "",
+              "copyName": "Copy Task id b5b5bb8d-9e8a-4931-abde-e086e48907ce",
+              "copyTitle": "Copy Task id",
+              "marginTop": "40px",
+              "id": "b5b5bb8d-9e8a-4931-abde-e086e48907ce"
+            }
+          ],
+          "close-keeps-draft": [
+            {
+              "via": "Escape",
+              "footer": "Unsaved changes · ⌘S",
+              "title": "Prepare launch notes for the pilot group"
+            },
+            {
+              "via": "Back to tasks",
+              "footer": "Unsaved changes · ⌘S",
+              "title": "Prepare launch notes for the pilot group"
+            }
+          ],
+          "escape-in-menu-before": [
+            {
+              "variant": "immediate",
+              "compact": false,
+              "windowHit": true,
+              "viewBefore": "wide",
+              "editorOpen": true,
+              "view": "wide",
+              "trigger": {
+                "expanded": "true",
+                "popupOpen": false
+              },
+              "menus": [
+                {
+                  "id": "ui-sdk-_r_59_-content",
+                  "label": null,
+                  "className": "shell-menu",
+                  "parent": "header.task-editor-heading",
+                  "hiddenAttribute": false,
+                  "shown": true,
+                  "inEditor": true,
+                  "own": true
+                }
+              ],
+              "active": {
+                "tag": "button",
+                "name": "Task actions",
+                "inEditor": true,
+                "inMenu": false
+              }
+            },
+            {
+              "variant": "trigger",
+              "compact": false,
+              "windowHit": true,
+              "viewBefore": "wide",
+              "editorOpen": true,
+              "view": "wide",
+              "trigger": {
+                "expanded": "true",
+                "popupOpen": false
+              },
+              "menus": [
+                {
+                  "id": "ui-sdk-_r_59_-content",
+                  "label": null,
+                  "className": "shell-menu",
+                  "parent": "header.task-editor-heading",
+                  "hiddenAttribute": false,
+                  "shown": true,
+                  "inEditor": true,
+                  "own": true
+                }
+              ],
+              "active": {
+                "tag": "button",
+                "name": "Task actions",
+                "inEditor": true,
+                "inMenu": false
+              }
+            },
+            {
+              "variant": "focused",
+              "compact": false,
+              "windowHit": false,
+              "viewBefore": "wide",
+              "editorOpen": true,
+              "view": "wide",
+              "trigger": {
+                "expanded": "true",
+                "popupOpen": false
+              },
+              "menus": [
+                {
+                  "id": "ui-sdk-_r_59_-content",
+                  "label": null,
+                  "className": "shell-menu",
+                  "parent": "header.task-editor-heading",
+                  "hiddenAttribute": false,
+                  "shown": true,
+                  "inEditor": true,
+                  "own": true
+                }
+              ],
+              "active": {
+                "tag": "div",
+                "name": "Complete taskCancel taskCopy Task idDisc",
+                "inEditor": true,
+                "inMenu": true
+              }
+            }
+          ],
+          "escape-in-menu-after": [
+            {
+              "variant": "immediate",
+              "compact": false,
+              "closed": true,
+              "editorOpen": true,
+              "view": "wide",
+              "trigger": {
+                "expanded": "false",
+                "popupOpen": false
+              },
+              "menus": [],
+              "active": {
+                "tag": "button",
+                "name": "Task actions",
+                "inEditor": true,
+                "inMenu": false
+              }
+            },
+            {
+              "variant": "trigger",
+              "compact": false,
+              "closed": true,
+              "editorOpen": true,
+              "view": "wide",
+              "trigger": {
+                "expanded": "false",
+                "popupOpen": false
+              },
+              "menus": [],
+              "active": {
+                "tag": "button",
+                "name": "Task actions",
+                "inEditor": true,
+                "inMenu": false
+              }
+            },
+            {
+              "variant": "focused",
+              "compact": false,
+              "closed": true,
+              "editorOpen": true,
+              "view": "wide",
+              "trigger": {
+                "expanded": "false",
+                "popupOpen": false
+              },
+              "menus": [],
+              "active": {
+                "tag": "button",
+                "name": "Task actions",
+                "inEditor": true,
+                "inMenu": false
+              }
+            }
+          ],
+          "escape-in-menu": [
+            {
+              "variant": "immediate",
+              "editorStillOpen": true,
+              "viewBefore": "wide",
+              "viewAfter": "wide",
+              "windowHit": true
+            },
+            {
+              "variant": "trigger",
+              "editorStillOpen": true,
+              "viewBefore": "wide",
+              "viewAfter": "wide",
+              "windowHit": true
+            },
+            {
+              "variant": "focused",
+              "editorStillOpen": true,
+              "viewBefore": "wide",
+              "viewAfter": "wide",
+              "windowHit": false
             }
           ],
           "discard-menu": [
@@ -5858,16 +6667,33 @@
                   true
                 ],
                 [
+                  "Copy Task id",
+                  false
+                ],
+                [
                   "Discard changes",
                   false
                 ]
               ]
             }
           ],
+          "discard-danger": [
+            {
+              "colour": "oklch(0.48 0.192 27)",
+              "expected": "oklch(0.48 0.192 27)"
+            }
+          ],
           "menu-version-label": [
             {
               "compact": false,
               "label": null
+            }
+          ],
+          "editor-menu-copy": [
+            {
+              "live": 1,
+              "inMenu": "Task id copied",
+              "menuLive": 0
             }
           ],
           "discard-drops-draft": [
@@ -5878,7 +6704,7 @@
           ],
           "interaction-observer": [
             {
-              "observedEvents": 8,
+              "observedEvents": 13,
               "editPriority": 1
             }
           ],
@@ -5918,8 +6744,8 @@
             }
           ]
         },
-        "commit": "3344fa9f65e6a95398a1033520092ecf700dc205",
-        "day": "2026-11-21"
+        "commit": "da4dc258242e7d98663bc97e368ee0e5c6c86671",
+        "day": "2026-11-22"
       },
       "compact-light": {
         "geometry": {
@@ -6004,11 +6830,11 @@
             "record": {
               "box": {
                 "x": 18,
-                "y": 659.5,
+                "y": 651.5,
                 "width": 357,
                 "height": 28
               },
-              "code": "47f8c81a-4243-49e8-b72f-23000dca5559"
+              "code": "8fbe8fd1-a08a-4799-92f6-b4e41eded44e"
             },
             "footer": {
               "box": {
@@ -6036,7 +6862,7 @@
             },
             "body": {
               "scrollTop": 0,
-              "scrollHeight": 670,
+              "scrollHeight": 662,
               "clientHeight": 320
             },
             "view": "overview"
@@ -6125,13 +6951,8 @@
               "color": "oklch(0.145 0.008 326)"
             },
             "record": {
-              "box": {
-                "x": 18,
-                "y": 288,
-                "width": 357,
-                "height": 28
-              },
-              "code": "47f8c81a-4243-49e8-b72f-23000dca5559"
+              "box": null,
+              "code": "8fbe8fd1-a08a-4799-92f6-b4e41eded44e"
             },
             "footer": {
               "box": {
@@ -6248,13 +7069,8 @@
               "color": "oklch(0.145 0.008 326)"
             },
             "record": {
-              "box": {
-                "x": 18,
-                "y": 294,
-                "width": 357,
-                "height": 28
-              },
-              "code": "47f8c81a-4243-49e8-b72f-23000dca5559"
+              "box": null,
+              "code": "8fbe8fd1-a08a-4799-92f6-b4e41eded44e"
             },
             "footer": {
               "box": {
@@ -6371,13 +7187,8 @@
               "color": "oklch(0.145 0.008 326)"
             },
             "record": {
-              "box": {
-                "x": 18,
-                "y": 280,
-                "width": 357,
-                "height": 28
-              },
-              "code": "47f8c81a-4243-49e8-b72f-23000dca5559"
+              "box": null,
+              "code": "8fbe8fd1-a08a-4799-92f6-b4e41eded44e"
             },
             "footer": {
               "box": {
@@ -6494,13 +7305,8 @@
               "color": "oklch(0.145 0.008 326)"
             },
             "record": {
-              "box": {
-                "x": 18,
-                "y": 280,
-                "width": 357,
-                "height": 28
-              },
-              "code": "47f8c81a-4243-49e8-b72f-23000dca5559"
+              "box": null,
+              "code": "8fbe8fd1-a08a-4799-92f6-b4e41eded44e"
             },
             "footer": {
               "box": {
@@ -6538,7 +7344,7 @@
           "copy-feedback": [
             {
               "state": "menu-open",
-              "expectedId": "47f8c81a-4243-49e8-b72f-23000dca5559",
+              "expectedId": "8fbe8fd1-a08a-4799-92f6-b4e41eded44e",
               "probe": {
                 "liveRegions": 1,
                 "liveTexts": [
@@ -6562,14 +7368,14 @@
                 "menuOpen": true,
                 "menuBox": {
                   "x": 81,
-                  "y": 172,
+                  "y": 240,
                   "width": 294.4140625,
                   "height": 72.5
                 },
-                "codeText": "47f8c81a-4243-49e8-b72f-23000dca5559",
+                "codeText": "8fbe8fd1-a08a-4799-92f6-b4e41eded44e",
                 "codeBox": {
                   "x": 117,
-                  "y": 199.5,
+                  "y": 267.5,
                   "width": 246.4140625,
                   "height": 18.5
                 },
@@ -6633,7 +7439,7 @@
             },
             {
               "state": "menu-closed",
-              "expectedId": "47f8c81a-4243-49e8-b72f-23000dca5559",
+              "expectedId": "8fbe8fd1-a08a-4799-92f6-b4e41eded44e",
               "probe": {
                 "liveRegions": 1,
                 "liveTexts": [
@@ -6671,6 +7477,15 @@
               "distinctChangesWithMessage": 1
             }
           ],
+          "editor-id": [
+            {
+              "id": "8fbe8fd1-a08a-4799-92f6-b4e41eded44e",
+              "record": {
+                "present": true,
+                "width": 357
+              }
+            }
+          ],
           "editor-rest-look": [
             {
               "saveColor": "oklch(0.145 0.008 326)",
@@ -6699,8 +7514,8 @@
               "versionVisible": "Version 2",
               "externalIdRow": false,
               "when": [
-                "November 21",
-                "November 21 at 10:00 AM"
+                "November 22",
+                "November 22 at 10:00 AM"
               ],
               "buttons": [
                 "Back to tasks",
@@ -6725,9 +7540,203 @@
                 "Energy 4",
                 "Energy 5",
                 "History",
-                "Copy Task id 47f8c81a-4243-49e8-b72f-23000dca5559",
+                "Copy Task id 8fbe8fd1-a08a-4799-92f6-b4e41eded44e",
                 "Save changes"
-              ]
+              ],
+              "recurrence": "Once",
+              "attachments": "None",
+              "attachmentsLeftEdge": 0,
+              "menuRight": 18,
+              "recordCount": 1,
+              "recordBelowOptions": true
+            }
+          ],
+          "drill-history-row": [
+            {
+              "visible": 0
+            }
+          ],
+          "close-keeps-draft": [
+            {
+              "via": "Escape",
+              "footer": "Unsaved changes · ⌘S",
+              "title": "Prepare launch notes for the pilot group"
+            },
+            {
+              "via": "Back to tasks",
+              "footer": "Unsaved changes · ⌘S",
+              "title": "Prepare launch notes for the pilot group"
+            }
+          ],
+          "escape-in-menu-before": [
+            {
+              "variant": "immediate",
+              "compact": true,
+              "windowHit": true,
+              "viewBefore": "field",
+              "editorOpen": true,
+              "view": "field",
+              "trigger": {
+                "expanded": "true",
+                "popupOpen": false
+              },
+              "menus": [
+                {
+                  "id": "ui-sdk-_r_4s_-content",
+                  "label": null,
+                  "className": "shell-menu",
+                  "parent": "header.task-editor-heading",
+                  "hiddenAttribute": false,
+                  "shown": true,
+                  "inEditor": true,
+                  "own": true
+                }
+              ],
+              "active": {
+                "tag": "button",
+                "name": "Task actions",
+                "inEditor": true,
+                "inMenu": false
+              }
+            },
+            {
+              "variant": "trigger",
+              "compact": true,
+              "windowHit": true,
+              "viewBefore": "field",
+              "editorOpen": true,
+              "view": "field",
+              "trigger": {
+                "expanded": "true",
+                "popupOpen": false
+              },
+              "menus": [
+                {
+                  "id": "ui-sdk-_r_4s_-content",
+                  "label": null,
+                  "className": "shell-menu",
+                  "parent": "header.task-editor-heading",
+                  "hiddenAttribute": false,
+                  "shown": true,
+                  "inEditor": true,
+                  "own": true
+                }
+              ],
+              "active": {
+                "tag": "button",
+                "name": "Task actions",
+                "inEditor": true,
+                "inMenu": false
+              }
+            },
+            {
+              "variant": "focused",
+              "compact": true,
+              "windowHit": false,
+              "viewBefore": "field",
+              "editorOpen": true,
+              "view": "field",
+              "trigger": {
+                "expanded": "true",
+                "popupOpen": false
+              },
+              "menus": [
+                {
+                  "id": "ui-sdk-_r_4s_-content",
+                  "label": null,
+                  "className": "shell-menu",
+                  "parent": "header.task-editor-heading",
+                  "hiddenAttribute": false,
+                  "shown": true,
+                  "inEditor": true,
+                  "own": true
+                }
+              ],
+              "active": {
+                "tag": "div",
+                "name": "Version 2Complete taskCancel taskCopy Ta",
+                "inEditor": true,
+                "inMenu": true
+              }
+            }
+          ],
+          "escape-in-menu-after": [
+            {
+              "variant": "immediate",
+              "compact": true,
+              "closed": true,
+              "editorOpen": true,
+              "view": "field",
+              "trigger": {
+                "expanded": "false",
+                "popupOpen": false
+              },
+              "menus": [],
+              "active": {
+                "tag": "button",
+                "name": "Task actions",
+                "inEditor": true,
+                "inMenu": false
+              }
+            },
+            {
+              "variant": "trigger",
+              "compact": true,
+              "closed": true,
+              "editorOpen": true,
+              "view": "field",
+              "trigger": {
+                "expanded": "false",
+                "popupOpen": false
+              },
+              "menus": [],
+              "active": {
+                "tag": "button",
+                "name": "Task actions",
+                "inEditor": true,
+                "inMenu": false
+              }
+            },
+            {
+              "variant": "focused",
+              "compact": true,
+              "closed": true,
+              "editorOpen": true,
+              "view": "field",
+              "trigger": {
+                "expanded": "false",
+                "popupOpen": false
+              },
+              "menus": [],
+              "active": {
+                "tag": "button",
+                "name": "Task actions",
+                "inEditor": true,
+                "inMenu": false
+              }
+            }
+          ],
+          "escape-in-menu": [
+            {
+              "variant": "immediate",
+              "editorStillOpen": true,
+              "viewBefore": "field",
+              "viewAfter": "field",
+              "windowHit": true
+            },
+            {
+              "variant": "trigger",
+              "editorStillOpen": true,
+              "viewBefore": "field",
+              "viewAfter": "field",
+              "windowHit": true
+            },
+            {
+              "variant": "focused",
+              "editorStillOpen": true,
+              "viewBefore": "field",
+              "viewAfter": "field",
+              "windowHit": false
             }
           ],
           "discard-menu": [
@@ -6742,16 +7751,33 @@
                   true
                 ],
                 [
+                  "Copy Task id",
+                  false
+                ],
+                [
                   "Discard changes",
                   false
                 ]
               ]
             }
           ],
+          "discard-danger": [
+            {
+              "colour": "oklch(0.704 0.191 22.216)",
+              "expected": "oklch(0.704 0.191 22.216)"
+            }
+          ],
           "menu-version-label": [
             {
               "compact": true,
               "label": "Version 2"
+            }
+          ],
+          "editor-menu-copy": [
+            {
+              "live": 1,
+              "inMenu": "Task id copied",
+              "menuLive": 0
             }
           ],
           "discard-drops-draft": [
@@ -6771,7 +7797,7 @@
           ],
           "interaction-observer": [
             {
-              "observedEvents": 14,
+              "observedEvents": 22,
               "editPriority": 1
             }
           ],
@@ -6800,8 +7826,8 @@
             }
           ]
         },
-        "commit": "3344fa9f65e6a95398a1033520092ecf700dc205",
-        "day": "2026-11-21"
+        "commit": "da4dc258242e7d98663bc97e368ee0e5c6c86671",
+        "day": "2026-11-22"
       },
       "compact-dark": {
         "geometry": {
@@ -6886,11 +7912,11 @@
             "record": {
               "box": {
                 "x": 18,
-                "y": 659.5,
+                "y": 651.5,
                 "width": 357,
                 "height": 28
               },
-              "code": "2e9718bd-17e9-4df0-a8b5-9db770347c3c"
+              "code": "c8cb47f9-b57f-422a-8982-3cd879547cbd"
             },
             "footer": {
               "box": {
@@ -6918,7 +7944,7 @@
             },
             "body": {
               "scrollTop": 0,
-              "scrollHeight": 670,
+              "scrollHeight": 662,
               "clientHeight": 320
             },
             "view": "overview"
@@ -7007,13 +8033,8 @@
               "color": "oklch(0.985 0 0)"
             },
             "record": {
-              "box": {
-                "x": 18,
-                "y": 288,
-                "width": 357,
-                "height": 28
-              },
-              "code": "2e9718bd-17e9-4df0-a8b5-9db770347c3c"
+              "box": null,
+              "code": "c8cb47f9-b57f-422a-8982-3cd879547cbd"
             },
             "footer": {
               "box": {
@@ -7130,13 +8151,8 @@
               "color": "oklch(0.985 0 0)"
             },
             "record": {
-              "box": {
-                "x": 18,
-                "y": 294,
-                "width": 357,
-                "height": 28
-              },
-              "code": "2e9718bd-17e9-4df0-a8b5-9db770347c3c"
+              "box": null,
+              "code": "c8cb47f9-b57f-422a-8982-3cd879547cbd"
             },
             "footer": {
               "box": {
@@ -7253,13 +8269,8 @@
               "color": "oklch(0.985 0 0)"
             },
             "record": {
-              "box": {
-                "x": 18,
-                "y": 280,
-                "width": 357,
-                "height": 28
-              },
-              "code": "2e9718bd-17e9-4df0-a8b5-9db770347c3c"
+              "box": null,
+              "code": "c8cb47f9-b57f-422a-8982-3cd879547cbd"
             },
             "footer": {
               "box": {
@@ -7376,13 +8387,8 @@
               "color": "oklch(0.985 0 0)"
             },
             "record": {
-              "box": {
-                "x": 18,
-                "y": 280,
-                "width": 357,
-                "height": 28
-              },
-              "code": "2e9718bd-17e9-4df0-a8b5-9db770347c3c"
+              "box": null,
+              "code": "c8cb47f9-b57f-422a-8982-3cd879547cbd"
             },
             "footer": {
               "box": {
@@ -7420,7 +8426,7 @@
           "copy-feedback": [
             {
               "state": "menu-open",
-              "expectedId": "2e9718bd-17e9-4df0-a8b5-9db770347c3c",
+              "expectedId": "c8cb47f9-b57f-422a-8982-3cd879547cbd",
               "probe": {
                 "liveRegions": 1,
                 "liveTexts": [
@@ -7448,7 +8454,7 @@
                   "width": 294.4140625,
                   "height": 72.5
                 },
-                "codeText": "2e9718bd-17e9-4df0-a8b5-9db770347c3c",
+                "codeText": "c8cb47f9-b57f-422a-8982-3cd879547cbd",
                 "codeBox": {
                   "x": 117,
                   "y": 335.5,
@@ -7515,7 +8521,7 @@
             },
             {
               "state": "menu-closed",
-              "expectedId": "2e9718bd-17e9-4df0-a8b5-9db770347c3c",
+              "expectedId": "c8cb47f9-b57f-422a-8982-3cd879547cbd",
               "probe": {
                 "liveRegions": 1,
                 "liveTexts": [
@@ -7553,6 +8559,15 @@
               "distinctChangesWithMessage": 1
             }
           ],
+          "editor-id": [
+            {
+              "id": "c8cb47f9-b57f-422a-8982-3cd879547cbd",
+              "record": {
+                "present": true,
+                "width": 357
+              }
+            }
+          ],
           "editor-rest-look": [
             {
               "saveColor": "oklch(0.985 0 0)",
@@ -7581,8 +8596,8 @@
               "versionVisible": "Version 2",
               "externalIdRow": false,
               "when": [
-                "November 21",
-                "November 21 at 10:00 AM"
+                "November 22",
+                "November 22 at 10:00 AM"
               ],
               "buttons": [
                 "Back to tasks",
@@ -7607,9 +8622,203 @@
                 "Energy 4",
                 "Energy 5",
                 "History",
-                "Copy Task id 2e9718bd-17e9-4df0-a8b5-9db770347c3c",
+                "Copy Task id c8cb47f9-b57f-422a-8982-3cd879547cbd",
                 "Save changes"
-              ]
+              ],
+              "recurrence": "Once",
+              "attachments": "None",
+              "attachmentsLeftEdge": 0,
+              "menuRight": 18,
+              "recordCount": 1,
+              "recordBelowOptions": true
+            }
+          ],
+          "drill-history-row": [
+            {
+              "visible": 0
+            }
+          ],
+          "close-keeps-draft": [
+            {
+              "via": "Escape",
+              "footer": "Unsaved changes · ⌘S",
+              "title": "Prepare launch notes for the pilot group"
+            },
+            {
+              "via": "Back to tasks",
+              "footer": "Unsaved changes · ⌘S",
+              "title": "Prepare launch notes for the pilot group"
+            }
+          ],
+          "escape-in-menu-before": [
+            {
+              "variant": "immediate",
+              "compact": true,
+              "windowHit": true,
+              "viewBefore": "field",
+              "editorOpen": true,
+              "view": "field",
+              "trigger": {
+                "expanded": "true",
+                "popupOpen": false
+              },
+              "menus": [
+                {
+                  "id": "ui-sdk-_r_4s_-content",
+                  "label": null,
+                  "className": "shell-menu",
+                  "parent": "header.task-editor-heading",
+                  "hiddenAttribute": false,
+                  "shown": true,
+                  "inEditor": true,
+                  "own": true
+                }
+              ],
+              "active": {
+                "tag": "button",
+                "name": "Task actions",
+                "inEditor": true,
+                "inMenu": false
+              }
+            },
+            {
+              "variant": "trigger",
+              "compact": true,
+              "windowHit": true,
+              "viewBefore": "field",
+              "editorOpen": true,
+              "view": "field",
+              "trigger": {
+                "expanded": "true",
+                "popupOpen": false
+              },
+              "menus": [
+                {
+                  "id": "ui-sdk-_r_4s_-content",
+                  "label": null,
+                  "className": "shell-menu",
+                  "parent": "header.task-editor-heading",
+                  "hiddenAttribute": false,
+                  "shown": true,
+                  "inEditor": true,
+                  "own": true
+                }
+              ],
+              "active": {
+                "tag": "button",
+                "name": "Task actions",
+                "inEditor": true,
+                "inMenu": false
+              }
+            },
+            {
+              "variant": "focused",
+              "compact": true,
+              "windowHit": false,
+              "viewBefore": "field",
+              "editorOpen": true,
+              "view": "field",
+              "trigger": {
+                "expanded": "true",
+                "popupOpen": false
+              },
+              "menus": [
+                {
+                  "id": "ui-sdk-_r_4s_-content",
+                  "label": null,
+                  "className": "shell-menu",
+                  "parent": "header.task-editor-heading",
+                  "hiddenAttribute": false,
+                  "shown": true,
+                  "inEditor": true,
+                  "own": true
+                }
+              ],
+              "active": {
+                "tag": "div",
+                "name": "Version 2Complete taskCancel taskCopy Ta",
+                "inEditor": true,
+                "inMenu": true
+              }
+            }
+          ],
+          "escape-in-menu-after": [
+            {
+              "variant": "immediate",
+              "compact": true,
+              "closed": true,
+              "editorOpen": true,
+              "view": "field",
+              "trigger": {
+                "expanded": "false",
+                "popupOpen": false
+              },
+              "menus": [],
+              "active": {
+                "tag": "button",
+                "name": "Task actions",
+                "inEditor": true,
+                "inMenu": false
+              }
+            },
+            {
+              "variant": "trigger",
+              "compact": true,
+              "closed": true,
+              "editorOpen": true,
+              "view": "field",
+              "trigger": {
+                "expanded": "false",
+                "popupOpen": false
+              },
+              "menus": [],
+              "active": {
+                "tag": "button",
+                "name": "Task actions",
+                "inEditor": true,
+                "inMenu": false
+              }
+            },
+            {
+              "variant": "focused",
+              "compact": true,
+              "closed": true,
+              "editorOpen": true,
+              "view": "field",
+              "trigger": {
+                "expanded": "false",
+                "popupOpen": false
+              },
+              "menus": [],
+              "active": {
+                "tag": "button",
+                "name": "Task actions",
+                "inEditor": true,
+                "inMenu": false
+              }
+            }
+          ],
+          "escape-in-menu": [
+            {
+              "variant": "immediate",
+              "editorStillOpen": true,
+              "viewBefore": "field",
+              "viewAfter": "field",
+              "windowHit": true
+            },
+            {
+              "variant": "trigger",
+              "editorStillOpen": true,
+              "viewBefore": "field",
+              "viewAfter": "field",
+              "windowHit": true
+            },
+            {
+              "variant": "focused",
+              "editorStillOpen": true,
+              "viewBefore": "field",
+              "viewAfter": "field",
+              "windowHit": false
             }
           ],
           "discard-menu": [
@@ -7624,16 +8833,33 @@
                   true
                 ],
                 [
+                  "Copy Task id",
+                  false
+                ],
+                [
                   "Discard changes",
                   false
                 ]
               ]
             }
           ],
+          "discard-danger": [
+            {
+              "colour": "oklch(0.48 0.192 27)",
+              "expected": "oklch(0.48 0.192 27)"
+            }
+          ],
           "menu-version-label": [
             {
               "compact": true,
               "label": "Version 2"
+            }
+          ],
+          "editor-menu-copy": [
+            {
+              "live": 1,
+              "inMenu": "Task id copied",
+              "menuLive": 0
             }
           ],
           "discard-drops-draft": [
@@ -7653,7 +8879,7 @@
           ],
           "interaction-observer": [
             {
-              "observedEvents": 14,
+              "observedEvents": 22,
               "editPriority": 1
             }
           ],
@@ -7682,8 +8908,8 @@
             }
           ]
         },
-        "commit": "3344fa9f65e6a95398a1033520092ecf700dc205",
-        "day": "2026-11-21"
+        "commit": "da4dc258242e7d98663bc97e368ee0e5c6c86671",
+        "day": "2026-11-22"
       }
     }
   }
