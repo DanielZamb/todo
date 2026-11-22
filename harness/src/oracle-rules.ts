@@ -7,6 +7,7 @@ import {
 } from "./oracle-volatility.ts";
 import type { Scenario, ScenarioBinding } from "./scenario.ts";
 import { ScenarioValidationError } from "./scenario.ts";
+import { byteSources } from "./scenario-bytes.ts";
 import { importOrderRule } from "./scenario-import-order.ts";
 
 type Witness = NonNullable<Scenario["differences"]>[number];
@@ -60,9 +61,7 @@ export function oracleRules(scenario: Scenario) {
           sources.add(address(source.step, source.path));
         add(id, path, { kind: "binding", from: rule.from });
       } else if ("bytes" in expectation) {
-        const from = expectation.bytes.filter(
-          (part) => typeof part !== "string",
-        );
+        const from = byteSources(expectation.bytes);
         for (const part of from) sources.add(address(part.step, part.path));
         add(id, path, { kind: "bytes", from });
       } else if ("value" in expectation) {
