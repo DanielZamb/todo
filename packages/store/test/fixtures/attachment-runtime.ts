@@ -54,12 +54,12 @@ const batchInput = {
   ],
 };
 
-async function setup(store: Store) {
+async function setup(store: Store, now?: () => number) {
   await initializeOwnerAndProfile(store, { profile, passphrase });
   await initializeOwnerAndProfile(store, {
     profile: ProfileId.make("foreign"),
   });
-  const authority = createAuthority(store);
+  const authority = createAuthority(store, now ? { now } : {});
   const session = await authority.signIn(passphrase);
   if (session.kind !== "issued") throw new Error("Could not sign in");
   const owner = { ...actor, credential: session.issued.credential };
@@ -242,8 +242,49 @@ async function readOrdering() {
   });
 }
 
+// Once armed, every read of this clock moves it on by one millisecond, so two
+// reads inside one upload can never name the same instant.
+async function uploadInstant() {
+  const base = Date.parse("2026-11-21T12:00:00.000Z");
+  let armed = false;
+  let reads = 0;
+  const now = () => (armed ? base + reads++ : base);
+  return useStore(async (store) => {
+    const { authority, owner, target } = await setup(store, now);
+    armed = true;
+    const reply = await authority.appendAttachment(target, upload(1));
+    armed = false;
+    if (reply.kind !== "committed")
+      throw new Error("Fixture upload was refused");
+    const image = reply.task.attachments?.[0];
+    if (image?.kind !== "image")
+      throw new Error("Fixture has no Attachment image");
+    const history = authority.taskHistory(
+      { profile, credential: owner.credential },
+      taskId,
+    );
+    if (history.kind !== "read") throw new Error("Missing upload History");
+    const added = history.value.find(
+      ({ outcome, event }) =>
+        outcome === "committed" && event.kind === "AttachmentAdded",
+    );
+    if (!added) throw new Error("Upload left no AttachmentAdded event");
+    return {
+      reads,
+      added_at: image.added_at,
+      updated_at: reply.task.updated_at,
+      occurred_at: added.event.occurred_at,
+    };
+  });
+}
+
 if (mode === "read-order") {
   console.log(JSON.stringify(await readOrdering()));
+  process.exit(0);
+}
+
+if (mode === "upload-instant") {
+  console.log(JSON.stringify(await uploadInstant()));
   process.exit(0);
 }
 

@@ -183,18 +183,20 @@ export async function appendAttachment(
                   mime: mime_type,
                 });
                 remove = file.remove;
+                // One instant per operation: added_at, updated_at and the
+                // event all carry occurred_at, as attach, detach and label do.
                 const attachment: Attachment = {
                   id,
                   kind: "image",
                   path: file.path,
                   byte_size: image.length,
-                  added_at: instant(now()),
+                  added_at: occurred_at,
                   ...(name === undefined ? {} : { name }),
                   ...(label === undefined ? {} : { label }),
                 };
                 return {
                   kind: "changed",
-                  task: changedAttachments(before, instant(now()), [
+                  task: changedAttachments(before, occurred_at, [
                     ...previous,
                     attachment,
                   ]),
