@@ -1,0 +1,26 @@
+{
+  "zone": "America/Bogota",
+  "profile": "Work",
+  "emptyProfile": "Personal",
+  "tasks": [
+    {"title":"Prepare launch notes","project":"Launch","priority":"P1","energy":4,"estimate":90,"due":0,"scheduled":[0,"10:00"],"tags":["writing"],"description":"Summarize the three headline changes and link the migration guide."},
+    {"title":"Review homepage hero copy","project":"Website","priority":"P2","energy":2,"estimate":20,"due":0,"tags":["review"]},
+    {"title":"Fix broken footer links","project":"Website","priority":"P1","energy":1,"estimate":15,"due":-2,"tags":["ops"]},
+    {"title":"Renew SSL certificate","project":"Website","priority":"P1","energy":2,"estimate":25,"due":-3,"tags":["ops"]},
+    {"title":"Draft onboarding email sequence","project":"Launch","priority":"P2","energy":5,"estimate":180,"scheduled":[0],"tags":["writing"]},
+    {"title":"Sync with design on the icon set","project":"Mobile app","priority":"P3","energy":1,"estimate":30,"scheduled":[0,"15:00"],"tags":["design"]},
+    {"title":"Audit color contrast in Settings","project":"Mobile app","priority":"P3","energy":3,"estimate":50,"scheduled":[0,"16:30"],"tags":["design"]},
+    {"title":"Write the release checklist","project":"Launch","priority":"P2","energy":3,"estimate":45,"due":0,"dependsOn":["Prepare launch notes"]},
+    {"title":"Publish the launch post","project":"Launch","priority":"P2","energy":2,"estimate":20,"due":0,"tags":["writing"],"dependsOn":["Prepare launch notes","Write the release checklist"]},
+    {"title":"Collect beta feedback","project":"Mobile app","priority":"P3","energy":2,"estimate":30,"due":-1,"tags":["review"]},
+    {"title":"Update pricing page screenshots","project":"Website","priority":"P4","energy":1,"estimate":20},
+    {"title":"Plan the Q1 roadmap","project":"Launch","priority":"P3","energy":5,"estimate":240,"description":"Start from the customer interview notes."},
+    {"title":"Clean up analytics events","project":"Website","priority":"P4","energy":2,"estimate":35,"tags":["ops"]},
+    {"title":"Refactor auth middleware","project":"Mobile app","priority":"P2","energy":4,"estimate":120,"scheduled":[0,"13:30"],"tags":["focus"]},
+    {"title":"Archive old feature flags","project":"Website","priority":"P4","energy":3,"estimate":50,"due":-4},
+    {"title":"Review the release metrics","project":"Launch","priority":"P3","energy":3,"estimate":45,"scheduled":[1],"series":"FREQ=WEEKLY;BYDAY=MO,WE,FR,SU"},
+    {"title":"Ship the 2.3 hotfix","project":"Launch","priority":"P1","energy":4,"estimate":60,"closed":true}
+  ],
+  "history": {"task":"Prepare launch notes","field":"description","before":"Summarize the changes and link the migration guide."},
+  "conflict": {"task":"Prepare launch notes","draft":"Prepare launch notes for the pilot group","competing":"Prepare release notes"}
+}
