@@ -1,0 +1,359 @@
+import { type M63Plan, plan } from "./oracle-m63-plan.ts";
+
+/** One planned CLI step: the argv with a null where an earlier step's id or number is bound, and how its output is read. */
+export type M63CliPlan = {
+  readonly id: string;
+  readonly argv: readonly (string | null)[];
+  readonly output: "json" | "bytes";
+};
+
+const cli = (
+  id: string,
+  head: readonly (string | null)[],
+  options: {
+    readonly cred?: string;
+    readonly profile?: string;
+    readonly after?: readonly string[];
+    readonly output?: "json" | "bytes";
+  } = {},
+): M63CliPlan => {
+  const {
+    cred = "m63-owner",
+    profile = "m63-a",
+    after = [],
+    output = "json",
+  } = options;
+  return {
+    id,
+    output,
+    argv: [
+      ...head,
+      "--profile",
+      profile,
+      "--credential-profile",
+      cred,
+      ...after,
+      ...(output === "json" ? ["--format", "json"] : []),
+    ],
+  };
+};
+
+/** Every CLI step of cli-rm-force and cli-m63-transfer, in plan order. */
+export const m63CliPlans: readonly M63CliPlan[] = [
+  cli("copy-source-cli", ["copy", null, "--to", "m63-b"]),
+  cli("force-no-credential", ["rm", null, "--force"], {
+    cred: "m63-missing",
+    after: ["--expected-version", "3"],
+  }),
+  cli("force-missing-profile", ["rm", null, "--force"], {
+    profile: "missing-profile",
+    after: ["--expected-version", "3"],
+  }),
+  cli("force-read-only", ["rm", null, "--force"], {
+    cred: "m63-reader",
+    after: ["--expected-version", "3"],
+  }),
+  cli("force-missing-task", ["rm", "m63-absent-task", "--force"], {
+    after: ["--expected-version", "1"],
+  }),
+  cli("force-live-stale", ["rm", null, "--force"], {
+    after: ["--expected-version", "1"],
+  }),
+  cli("force-live-stale-md", ["rm", null, "--force"], {
+    after: ["--expected-version", "1"],
+    output: "bytes",
+  }),
+  cli("force-live-current", ["rm", null, "--force"], {
+    after: ["--expected-version", "3"],
+  }),
+  cli("force-live-dry-run", ["rm", null, "--force", "--dry-run"], {
+    after: ["--expected-version", "3"],
+  }),
+  cli("force-no-version", ["rm", null, "--force"]),
+  cli("force-deleted-stale", ["rm", null, "--force"], {
+    after: ["--expected-version", "1"],
+  }),
+  cli("force-owner-preview", ["rm", null, "--force", "--dry-run"], {
+    after: ["--expected-version", "4"],
+  }),
+  cli("force-owner-preview-md", ["rm", null, "--force", "--dry-run"], {
+    after: ["--expected-version", "4"],
+    output: "bytes",
+  }),
+  cli("force-writer-preview", ["rm", null, "--force", "--dry-run"], {
+    cred: "m63-writer",
+    after: ["--expected-version", "4"],
+  }),
+  cli("force-unscoped-preview", ["rm", null, "--force", "--dry-run"], {
+    cred: "m63-unscoped",
+    after: ["--expected-version", "4"],
+  }),
+  cli("force-writer-apply", ["rm", null, "--force"], {
+    cred: "m63-writer",
+    after: ["--expected-version", "4"],
+  }),
+  cli("force-already-purged", ["rm", null, "--force"], {
+    after: ["--expected-version", "4"],
+  }),
+  cli("force-foreign-token", ["rm", null, "--force"], {
+    cred: "m63-other",
+    after: ["--expected-version", "3"],
+  }),
+  cli("move-mover", ["move", null, "--to", "m63-b"]),
+  cli("revert-move", ["revert", null, "--expected-version", "2"]),
+  cli("copy-related", ["copy", null, "--to", "m63-b"]),
+  cli("move-md", ["move", null, "--to", "m63-b"], { output: "bytes" }),
+  cli("move-same-profile", ["move", null, "--to", "m63-a"]),
+  cli("copy-same-profile", ["copy", null, "--to", "m63-a"]),
+  cli("move-missing-destination", ["move", null, "--to", "nowhere"]),
+  cli("move-missing-task", ["move", "m63-absent-task", "--to", "m63-b"]),
+  cli("move-stale", ["move", null, "--to", "m63-b"], {
+    after: ["--expected-version", "1"],
+  }),
+  cli("copy-stale-md", ["copy", null, "--to", "m63-b"], {
+    after: ["--expected-version", "1"],
+    output: "bytes",
+  }),
+  cli("copy-stale", ["copy", null, "--to", "m63-b"], {
+    after: ["--expected-version", "1"],
+  }),
+  cli("move-no-to", ["move", null]),
+  cli("move-nothing-selected", ["move", "--to", "m63-b"]),
+  cli("move-bad-status", ["move", "--status", "later", "--to", "m63-b"]),
+  cli("move-by-filter", ["move", "--tag", "m63-shared", "--to", "m63-b"]),
+  cli("copy-by-project", ["copy", "--project", "m63-proj-a", "--to", "m63-b"]),
+  cli("copy-by-tag", ["copy", "--tag", "m63-tag-a", "--to", "m63-b"]),
+  cli("copy-by-priority", ["copy", "--priority", "P1", "--to", "m63-b"]),
+  cli("move-by-project", ["move", "--project", "m63-proj-ab", "--to", "m63-b"]),
+  cli("move-by-tag", ["move", "--tag", "m63-tag-b", "--to", "m63-b"]),
+  cli("move-by-priority", ["move", "--priority", "P1", "--to", "m63-b"]),
+  cli("copy-explicit", [
+    "copy",
+    null,
+    "--to",
+    "m63-b",
+    "--expected-version",
+    "1",
+  ]),
+  cli("move-explicit", [
+    "move",
+    null,
+    "--to",
+    "m63-b",
+    "--expected-version",
+    "1",
+  ]),
+  cli("revert-restore", ["revert", null, "--expected-version", "2"]),
+  cli("revert-stale", ["revert", null, "--expected-version", "1"]),
+  cli("revert-unknown-seq", ["revert", "99999", "--expected-version", "1"]),
+  cli("revert-bad-version", ["revert", "1", "--expected-version", "0"]),
+  cli("revert-bad-seq", ["revert", "0", "--expected-version", "1"]),
+  cli("move-mixed", ["move", null, "m63-absent-task", "--to", "m63-b"]),
+  cli("copy-ext-first", ["copy", null, "--to", "m63-b"]),
+  cli("copy-ext-second", ["copy", null, "--to", "m63-b"]),
+  cli("move-collision", ["move", null, "--to", "m63-b"]),
+  cli("move-collision-md", ["move", null, "--to", "m63-b"], {
+    output: "bytes",
+  }),
+  cli("copy-collision", ["copy", null, "--to", "m63-b"]),
+  cli("edit-att", [
+    "edit",
+    null,
+    "--title",
+    "m63-att-edited",
+    "--expected-version",
+    "2",
+  ]),
+  cli("revert-att-stale", ["revert", null, "--expected-version", "1"]),
+  cli("revert-att", ["revert", null, "--expected-version", "3"]),
+  cli("revert-att-again-md", ["revert", null, "--expected-version", "4"], {
+    output: "bytes",
+  }),
+  cli("move-stale-att", [
+    "move",
+    null,
+    "--to",
+    "m63-b",
+    "--expected-version",
+    "1",
+  ]),
+  cli("move-unscoped", ["move", null, "--to", "m63-b"], {
+    cred: "m63-unscoped",
+  }),
+  cli("copy-series", ["copy", null, "--to", "m63-b"]),
+  cli("move-series", ["move", null, "--to", "m63-b"]),
+  cli("move-read-only", ["move", null, "--to", "m63-b"], {
+    cred: "m63-reader",
+  }),
+  cli("move-writer", ["move", null, "--to", "m63-b"], { cred: "m63-writer" }),
+  cli("copy-other", ["copy", null, "--to", "m63-b"], { cred: "m63-other" }),
+  cli("revert-reader", ["revert", null, "--expected-version", "1"], {
+    cred: "m63-reader",
+  }),
+];
+
+/** The requests of the CLI Scenarios that the transfer plans do not already name. */
+export const m63CliHttpPlans: readonly M63Plan[] = [
+  plan(
+    "show-copy",
+    "request",
+    "GET",
+    ["profiles", "m63-b", "tasks", null],
+    "owner",
+  ),
+  plan(
+    "history-purged-cli",
+    "request",
+    "GET",
+    ["profiles", "m63-a", "tasks", null, "history"],
+    "reader",
+  ),
+  plan(
+    "show-source-purged-cli",
+    "request",
+    "GET",
+    ["profiles", "m63-a", "tasks", null],
+    "reader",
+  ),
+  plan(
+    "delete-purged",
+    "request",
+    "DELETE",
+    ["profiles", "m63-a", "tasks", null],
+    "owner",
+  ),
+  plan(
+    "history-mover-source",
+    "request",
+    "GET",
+    ["profiles", "m63-a", "tasks", null, "history"],
+    "owner",
+  ),
+  plan(
+    "create-sel-p1",
+    "request",
+    "POST",
+    ["profiles", "m63-a", "tasks"],
+    "owner",
+  ),
+  plan(
+    "create-sel-p2",
+    "request",
+    "POST",
+    ["profiles", "m63-a", "tasks"],
+    "owner",
+  ),
+  plan(
+    "create-sel-p3",
+    "request",
+    "POST",
+    ["profiles", "m63-a", "tasks"],
+    "owner",
+  ),
+  plan(
+    "create-sel-p4",
+    "request",
+    "POST",
+    ["profiles", "m63-a", "tasks"],
+    "owner",
+  ),
+  plan(
+    "create-expl",
+    "request",
+    "POST",
+    ["profiles", "m63-a", "tasks"],
+    "owner",
+  ),
+  plan("create-x", "request", "POST", ["profiles", "m63-a", "tasks"], "owner"),
+  plan(
+    "delete-x",
+    "request",
+    "DELETE",
+    ["profiles", "m63-a", "tasks", null],
+    "owner",
+  ),
+  plan(
+    "history-x",
+    "request",
+    "GET",
+    ["profiles", "m63-a", "tasks", null, "history"],
+    "owner",
+  ),
+  plan(
+    "create-mixed",
+    "request",
+    "POST",
+    ["profiles", "m63-a", "tasks"],
+    "owner",
+  ),
+  plan(
+    "create-ext",
+    "request",
+    "POST",
+    ["profiles", "m63-a", "tasks"],
+    "owner",
+  ),
+  plan(
+    "create-dest-ext",
+    "request",
+    "POST",
+    ["profiles", "m63-b", "tasks"],
+    "owner",
+  ),
+  plan(
+    "create-src-ext",
+    "request",
+    "POST",
+    ["profiles", "m63-a", "tasks"],
+    "owner",
+  ),
+  plan(
+    "create-att",
+    "request",
+    "POST",
+    ["profiles", "m63-a", "tasks"],
+    "owner",
+  ),
+  plan(
+    "attach-att",
+    "request",
+    "POST",
+    ["profiles", "m63-a", "tasks", null, "attachments"],
+    "owner",
+  ),
+  plan(
+    "history-att",
+    "request",
+    "GET",
+    ["profiles", "m63-a", "tasks", null, "history"],
+    "owner",
+  ),
+  plan(
+    "create-utask",
+    "request",
+    "POST",
+    ["profiles", "m63-a", "tasks"],
+    "owner",
+  ),
+  plan(
+    "create-series",
+    "request",
+    "POST",
+    ["profiles", "m63-a", "series"],
+    "owner",
+  ),
+  plan(
+    "create-series-2",
+    "request",
+    "POST",
+    ["profiles", "m63-a", "series"],
+    "owner",
+  ),
+  plan(
+    "create-wtask",
+    "request",
+    "POST",
+    ["profiles", "m63-a", "tasks"],
+    "owner",
+  ),
+];

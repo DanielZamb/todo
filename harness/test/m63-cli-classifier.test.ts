@@ -1,0 +1,346 @@
+import { expect, it } from "@effect/vitest";
+import { Schema } from "effect";
+import {
+  witnessHasEvidence,
+  witnessSpecProblem,
+} from "../ledger/witness-specs.ts";
+import { m63Capture, m63Normalization } from "../src/oracle-m63.ts";
+import {
+  isM63Scenario,
+  m63CliPlan,
+  m63CliPlans,
+  m63CliScenarios,
+  matchesM63Step,
+} from "../src/oracle-m63-steps.ts";
+import type { ScenarioStep } from "../src/scenario.ts";
+import { JsonPointer } from "../src/scenario-pointer.ts";
+
+const pointer = Schema.decodeUnknownSync(JsonPointer);
+
+function step(name: string, change: Partial<ScenarioStep> = {}): ScenarioStep {
+  const plan = m63CliPlan(name);
+  if (!plan) throw new Error(name);
+  const bindings = plan.argv.flatMap((word, index) =>
+    word === null
+      ? [
+          {
+            inputPath: pointer(`/argv/${index}`),
+            step: "earlier",
+            path: pointer("/body/id"),
+          },
+        ]
+      : [],
+  );
+  return {
+    id: name,
+    surface: "cli",
+    input: { argv: plan.argv, output: plan.output },
+    expect: [],
+    ...(bindings.length > 0 && { bindings }),
+    ...change,
+  } as never;
+}
+
+it("plans every CLI step once, as a command with its id or number left to a binding", () => {
+  expect(m63CliPlans).toHaveLength(64);
+  expect(new Set(m63CliPlans.map(({ id }) => id)).size).toBe(64);
+  for (const plan of m63CliPlans) {
+    expect(matchesM63Step(step(plan.id))).toBe(true);
+    expect(plan.argv.slice(-2)).toEqual(
+      plan.output === "json"
+        ? ["--format", "json"]
+        : expect.not.arrayContaining(["--format"]),
+    );
+  }
+  expect(m63CliPlan("move-mover")).toEqual({
+    id: "move-mover",
+    output: "json",
+    argv: [
+      "move",
+      null,
+      "--to",
+      "m63-b",
+      "--profile",
+      "m63-a",
+      "--credential-profile",
+      "m63-owner",
+      "--format",
+      "json",
+    ],
+  });
+  expect(m63CliPlan("force-no-credential")?.argv).toEqual([
+    "rm",
+    null,
+    "--force",
+    "--profile",
+    "m63-a",
+    "--credential-profile",
+    "m63-missing",
+    "--expected-version",
+    "3",
+    "--format",
+    "json",
+  ]);
+  expect(m63CliPlan("move-md")?.output).toBe("bytes");
+  expect(m63CliScenarios).toEqual(["cli-rm-force", "cli-m63-transfer"]);
+  for (const id of m63CliScenarios) expect(isM63Scenario(id)).toBe(true);
+  expect(isM63Scenario("cli-m54-set-recurrence")).toBe(false);
+});
+
+it("refuses a CLI step that is not exactly its plan", () => {
+  const base = step("move-mover");
+  const words = [...(base.input as { argv: (string | null)[] }).argv];
+  const argv = (...next: (string | null)[]) => ({
+    ...base,
+    input: { argv: next, output: "json" },
+  });
+  expect(matchesM63Step(argv(...words.filter((_, i) => i !== 2)))).toBe(false);
+  expect(
+    matchesM63Step(argv(...words.map((w, i) => (i === 3 ? "m63-a" : w)))),
+  ).toBe(false);
+  expect(matchesM63Step(argv(...words, "--dry-run"))).toBe(false);
+  // The id slot must stay empty for its binding.
+  expect(
+    matchesM63Step(argv(...words.map((w, i) => (i === 1 ? "some-id" : w)))),
+  ).toBe(false);
+  expect(
+    matchesM63Step({ ...base, input: { argv: [], output: "json" } } as never),
+  ).toBe(false);
+  expect(
+    matchesM63Step({
+      ...base,
+      input: { ...(base.input as object), output: "bytes" },
+    } as never),
+  ).toBe(false);
+  // A binding on a fixed word, on the output, or on the whole input changes the command.
+  for (const inputPath of ["/argv/2", "/argv/0", "/output", "/argv", ""])
+    expect(
+      matchesM63Step({
+        ...base,
+        bindings: [{ inputPath, step: "earlier", path: "/body/id" }],
+      } as never),
+    ).toBe(false);
+  expect(matchesM63Step({ ...base, id: "move-unknown" })).toBe(false);
+  expect(matchesM63Step({ ...base, surface: "http" } as never)).toBe(false);
+  // A step with no id slot takes no binding.
+  expect(
+    matchesM63Step({
+      ...step("move-nothing-selected"),
+      bindings: [{ inputPath: "/argv/1", step: "earlier", path: "/body/id" }],
+    } as never),
+  ).toBe(false);
+});
+
+const kinds = (name: string, path: string) => ({
+  capture: m63Capture(step(name), path)?.kind,
+  normalize: m63Normalization(step(name), path)?.kind,
+});
+
+it("lets a planned CLI step normalize or capture only its own ids, instants and attachment paths", () => {
+  expect(kinds("move-mover", "/output/value/generated_at")).toEqual({
+    capture: "instant",
+    normalize: "instant",
+  });
+  expect(kinds("copy-related", "/output/value/results/0/target_id")).toEqual({
+    capture: "uuid",
+    normalize: "uuid",
+  });
+  expect(kinds("copy-related", "/output/value/results/0/source_id")).toEqual({
+    capture: "uuid",
+    normalize: "uuid",
+  });
+  expect(
+    kinds("move-stale", "/output/value/details/latest/created_at"),
+  ).toEqual({ capture: "instant", normalize: "instant" });
+  expect(kinds("revert-att", "/output/value/task/id")).toEqual({
+    capture: "uuid",
+    normalize: "uuid",
+  });
+  expect(
+    kinds("revert-att-stale", "/output/value/details/latest/attachments/0/path")
+      .capture,
+  ).toBe("path");
+  // Everything else is literal: positions, Versions, outcomes, messages, exit codes.
+  for (const path of [
+    "/exitCode",
+    "/signal",
+    "/output/kind",
+    "/output/value/operation_position/seq",
+    "/output/value/operation_position/generation",
+    "/output/value/results/0/outcome",
+    "/output/value/results/0/current_version",
+    "/output/value/code",
+    "/output/value/message",
+    "/output/value/details/latest/version",
+    "/output/value/details/latest/attachments/0/label",
+    "/output/stderr/data",
+    "/body/id",
+  ])
+    expect(kinds("move-mover", path)).toEqual({
+      capture: undefined,
+      normalize: undefined,
+    });
+  // A path value outside a list of attachments is not a path.
+  expect(
+    kinds("revert-att", "/output/value/task/path").capture,
+  ).toBeUndefined();
+  // Text output has no volatile leaf: its ids are bound parts.
+  for (const path of ["/output/stdout/data", "/output/stderr/data"])
+    expect(kinds("move-md", path)).toEqual({
+      capture: undefined,
+      normalize: undefined,
+    });
+  // A step that is not exactly its plan gets no rule.
+  expect(
+    m63Capture(
+      step("move-mover", {
+        bindings: [
+          {
+            inputPath: pointer("/argv/2"),
+            step: "earlier",
+            path: pointer("/x"),
+          },
+        ],
+      }),
+      "/output/value/generated_at",
+    ),
+  ).toBeUndefined();
+});
+
+const none = { kind: "missing" } as const;
+const value = (number: number) => ({ kind: "value", value: number }) as const;
+const ruling = "decisions.md#one Task Version on the wire";
+function cli(argv: readonly (string | null)[], exit: number): ScenarioStep {
+  return {
+    id: "arm",
+    surface: "cli",
+    input: { argv, output: "json" },
+    expect: [{ path: pointer("/exitCode"), value: exit }],
+    bindings: [
+      {
+        inputPath: pointer("/argv/1"),
+        step: "earlier",
+        path: pointer("/body/id"),
+      },
+    ],
+  } as never;
+}
+type Observation = typeof none | ReturnType<typeof value>;
+const witness = (
+  row: string,
+  path: string,
+  candidate: Observation = none,
+  rewrite: Observation = none,
+) => ({
+  row,
+  ruling,
+  step: "arm",
+  path: pointer(path),
+  candidate,
+  rewrite,
+});
+/** The three fields the Ledger declares for a Task at `root`, with the literals it fixes. */
+const fields = (row: string, root: string) => [
+  witness(row, `${root}/entity_version`, value(1), none),
+  witness(row, `${root}/row_version`, value(3), none),
+  witness(row, `${root}/version`, none, value(3)),
+];
+const latest = "/output/value/details/latest";
+const outside = "witness is outside the Ledger operation or pointer";
+
+it.each([
+  ["cli.task-error-version.revert.latest", "revert", latest],
+  ["cli.task-version.move.details.latest", "move", latest],
+  ["cli.task-version.copy.details.latest", "copy", latest],
+  ["cli.task-error-version.rm.latest", "rm", latest],
+  ["cli.task-version.revert.task", "revert", "/output/value/task"],
+] as const)(
+  "pins %s to its command and its Task pointer",
+  (row, command, root) => {
+    const own = cli([command, null], 4);
+    for (const each of fields(row, root))
+      expect(witnessSpecProblem(own, each)).toBeUndefined();
+    const elsewhere = root === latest ? "/output/value/task" : latest;
+    for (const each of fields(row, elsewhere))
+      expect(witnessSpecProblem(own, each)).toBe(outside);
+    const other = cli([command === "move" ? "copy" : "move", null], 4);
+    for (const each of fields(row, root))
+      expect(witnessSpecProblem(other, each)).toBe(outside);
+    // The Ledger fixes the candidate's entity_version at 1 and the rewrite's as missing.
+    expect(
+      witnessSpecProblem(
+        own,
+        witness(row, `${root}/entity_version`, value(2), none),
+      ),
+    ).toBe("witness differs from the Ledger's fixed literals");
+  },
+);
+
+function run(id: string, observed: unknown) {
+  return { steps: [{ id, observed }], evidence: [] } as never;
+}
+const task = (fields: object) => ({ ...fields, id: "t", title: "x" });
+const refused = (exit: number, latestTask: object) => ({
+  exitCode: exit,
+  output: { kind: "json", value: { details: { latest: latestTask } } },
+});
+
+it("accepts a refused Purge's Task at exit 4 and at exit 2, and nothing else", () => {
+  const row = "cli.task-error-version.rm.latest";
+  const [entity, rowVersion, version] = fields(row, latest) as [
+    ReturnType<typeof witness>,
+    ReturnType<typeof witness>,
+    ReturnType<typeof witness>,
+  ];
+  for (const exit of [4, 2]) {
+    const left = run(
+      "arm",
+      refused(exit, task({ entity_version: 1, row_version: 3 })),
+    );
+    const right = run("arm", refused(exit, task({ version: 3 })));
+    for (const each of [entity, rowVersion, version])
+      expect(witnessHasEvidence(each, left, right)).toBe(true);
+    // A rename that also changes the value is not the declared difference.
+    expect(
+      witnessHasEvidence(
+        version,
+        left,
+        run("arm", refused(exit, task({ version: 4 }))),
+      ),
+    ).toBe(false);
+  }
+  // Exit 3 is not a refusal that shows the Task.
+  expect(
+    witnessHasEvidence(
+      version,
+      run("arm", refused(3, task({ entity_version: 1, row_version: 3 }))),
+      run("arm", refused(3, task({ version: 3 }))),
+    ),
+  ).toBe(false);
+  // The two builds must have run the step at the same status.
+  expect(
+    witnessHasEvidence(
+      version,
+      run("arm", refused(4, task({ entity_version: 1, row_version: 3 }))),
+      run("arm", refused(2, task({ version: 3 }))),
+    ),
+  ).toBe(false);
+  // The other rows keep their single status: Edit's `latest` is read at exit 4 only.
+  const edit = "cli.task-error-version.edit.latest";
+  const editVersion = witness(edit, `${latest}/version`, none, value(3));
+  expect(
+    witnessHasEvidence(
+      editVersion,
+      run("arm", refused(4, task({ entity_version: 1, row_version: 3 }))),
+      run("arm", refused(4, task({ version: 3 }))),
+    ),
+  ).toBe(true);
+  for (const exit of [0, 2, 3])
+    expect(
+      witnessHasEvidence(
+        editVersion,
+        run("arm", refused(exit, task({ entity_version: 1, row_version: 3 }))),
+        run("arm", refused(exit, task({ version: 3 }))),
+      ),
+    ).toBe(false);
+});

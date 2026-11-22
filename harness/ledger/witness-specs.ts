@@ -143,7 +143,7 @@ const cliJsonCommand = Schema.decodeUnknownOption(
 );
 const taskVersionCli = (
   command: string,
-  status: 0 | 4,
+  status: 0 | 2 | 4,
   path: string | readonly string[] = "/output/value/task",
   prefix: readonly string[] = [command],
 ) =>
@@ -218,6 +218,8 @@ const adviceLiterals = {
       "to add a few intermediate Tasks that each depend on part of this work.",
   },
 } as const;
+
+const cliLatest = "/output/value/details/latest";
 
 const specs: ReadonlyMap<string, WitnessSpec> = new Map<string, WitnessSpec>([
   ...attachmentOperations.flatMap(([operation, suffix]) => {
@@ -395,6 +397,22 @@ const specs: ReadonlyMap<string, WitnessSpec> = new Map<string, WitnessSpec>([
     "cli.task-error-version.edit.latest",
     taskVersionCli("edit", 4, "/output/value/details/latest"),
   ],
+  ["cli.task-version.revert.task", taskVersionCli("revert", 0)],
+  // The Task a refused Revert, Move, Copy or Purge shows. A Purge shows it at
+  // exit 4 (stale Version) and at exit 2 (a live Task, or no Version given).
+  ...(
+    [
+      ["cli.task-error-version.revert.latest", "revert", [4]],
+      ["cli.task-version.move.details.latest", "move", [4]],
+      ["cli.task-version.copy.details.latest", "copy", [4]],
+      ["cli.task-error-version.rm.latest", "rm", [4, 2]],
+    ] as const
+  ).map(([row, command, statuses]): [string, WitnessSpec] => [
+    row,
+    versionCases(
+      ...statuses.map((status) => taskVersionCli(command, status, cliLatest)),
+    ),
+  ]),
   [
     "http.health.contract-major",
     {
@@ -541,21 +559,24 @@ export function witnessHasEvidence(
   }
   const spec = specs.get(witness.row);
   if (spec?.taskVersions) {
-    const version = spec.taskVersions.find(
+    const versions = spec.taskVersions.filter(
       (entry) =>
         witness.path === entry.entityVersion ||
         witness.path === entry.rowVersion ||
         witness.path === entry.version,
     );
-    if (!version) return false;
     const left = candidate.steps.find(({ id }) => id === witness.step);
     const right = rewrite.steps.find(({ id }) => id === witness.step);
     if (!left || !right) return false;
-    const previous = observedTaskVersion(left.observed, version, "candidate");
-    return (
-      previous !== undefined &&
-      previous === observedTaskVersion(right.observed, version, "rewrite")
-    );
+    // Cases of one row may read the same pointer at different statuses; the
+    // step's own status picks the one that applies.
+    return versions.some((version) => {
+      const previous = observedTaskVersion(left.observed, version, "candidate");
+      return (
+        previous !== undefined &&
+        previous === observedTaskVersion(right.observed, version, "rewrite")
+      );
+    });
   }
   const route = spec?.droppedRoute ?? spec?.addedRoute;
   if (!route) return true;

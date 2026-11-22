@@ -3,7 +3,7 @@ import { realpathSync } from "node:fs";
 import { join, normalize } from "node:path";
 import { Schema } from "effect";
 import { referenceName } from "./m63-driver.ts";
-import { m63Plan, matchesM63Step } from "./oracle-m63-steps.ts";
+import { m63CliPlan, m63Plan, matchesM63Step } from "./oracle-m63-steps.ts";
 import type { ScenarioStep } from "./scenario.ts";
 import { JsonPointer, readPointer } from "./scenario-pointer.ts";
 
@@ -35,6 +35,8 @@ const instants = new Set([
 ]);
 const ids = new Set([
   "id",
+  "source_id",
+  "target_id",
   "task_id",
   "project_id",
   "blocker_id",
@@ -45,7 +47,36 @@ const ids = new Set([
 const index = /^(?:0|[1-9]\d*)$/u;
 const deletes = new Set(["delete-source", "delete-again"]);
 
+/**
+ * A planned CLI step's JSON: the ids and instants its command prints, and the
+ * path of a listed attachment. Everything else, positions and Versions among
+ * them, stays literal. Text output has no volatile leaf: its ids are bound.
+ */
+function cliLeafKind(
+  plan: NonNullable<ReturnType<typeof m63CliPlan>>,
+  path: string,
+): M63Kind | undefined {
+  if (plan.output !== "json") return undefined;
+  const [output, value, ...rest] = path.split("/").slice(1);
+  const last = rest.at(-1);
+  const parent = rest.at(-2);
+  if (output !== "output" || value !== "value" || last === undefined)
+    return undefined;
+  if (instants.has(last)) return "instant";
+  if (ids.has(last)) return "uuid";
+  if (
+    last === "path" &&
+    parent !== undefined &&
+    index.test(parent) &&
+    rest.at(-3) === "attachments"
+  )
+    return "path";
+  return undefined;
+}
+
 function leafKind(step: ScenarioStep, path: string): M63Kind | undefined {
+  const cliPlan = m63CliPlan(step.id);
+  if (cliPlan) return cliLeafKind(cliPlan, path);
   const planned = m63Plan(step.id);
   if (!planned) return undefined;
   if (planned.kind === "m63-fixture")
