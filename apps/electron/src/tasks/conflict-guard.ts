@@ -76,3 +76,18 @@ export const focusTarget = <Target extends { readonly isConnected: boolean }>(
   opener: Target | null,
   fallback: Target | null,
 ) => (opener?.isConnected ? opener : fallback);
+
+// The latest accepted Task the view shows is the one a refusal named, frozen there (candidates 15 and 16 refresh it only
+// on a refused save). A newer Version that reaches the snapshot while the view is open changes nothing the person is
+// choosing between: `newer` only lets the view say so, and the next refused Save resolution names it and starts over.
+export function conflictLatest(
+  refused: Task | undefined,
+  task: Pick<Task, "version">,
+): { latest: Task | undefined; newer: boolean } {
+  return {
+    latest: refused,
+    newer: refused !== undefined && task.version > refused.version,
+  };
+}
+
+export const newerNotice = "A newer Version arrived; saving will show it.";

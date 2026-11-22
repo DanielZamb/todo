@@ -1,6 +1,6 @@
 import { expect, it } from "@effect/vitest";
 import type { Task } from "./commands.ts";
-import { resolutionCall, savePlan } from "./conflict-guard.ts";
+import { conflictLatest, resolutionCall, savePlan } from "./conflict-guard.ts";
 import { type Choices, mergeChoices, valuesOf } from "./conflict-merge.ts";
 import {
   choicesAt,
@@ -140,4 +140,23 @@ it("a write that settled clears the draft, and the view closes with it", () => {
   const saved = editorReducer(dirty, { type: "saved" } as EditorAction);
   expect(saved.draft).toBeUndefined();
   expect(editorDirty(saved.draft)).toBe(false);
+});
+
+it("an event while choosing changes no choice and keeps the Version being chosen against; only the refusal of Save resolution starts over", () => {
+  const made = { version: 5, choices: { title: "mine" as const } };
+  // Version 6 reaches the snapshot while the person is choosing: the view still shows Version 5.
+  const event = conflictLatest(latest5, latest6);
+  expect(event.latest?.version).toBe(5);
+  expect(event.newer).toBe(true);
+  expect(choicesAt(made, event.latest?.version ?? 0)).toEqual({
+    title: "mine",
+  });
+  expect(
+    conflictRows(sidesAgainst(event.latest ?? latest5)).map(({ key }) => key),
+  ).toEqual(["title", "description", "priority"]);
+  // Save resolution is written at Version 5, is refused, and the refusal names Version 6.
+  const refusal = conflictLatest(latest6, latest6);
+  expect(refusal.latest?.version).toBe(6);
+  expect(refusal.newer).toBe(false);
+  expect(choicesAt(made, refusal.latest?.version ?? 0)).toEqual({});
 });

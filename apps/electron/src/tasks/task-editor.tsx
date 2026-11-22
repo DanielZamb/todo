@@ -32,6 +32,7 @@ import {
   transitionTask,
 } from "./commands.ts";
 import {
+  conflictLatest,
   escapeIsBack,
   focusTarget,
   resolutionCall,
@@ -211,9 +212,10 @@ export function TaskEditor({
   const unknown =
     write.state.kind === "unknown" || write.state.kind === "stale_scope";
   const refusal = write.state.kind === "refused" ? write.state : undefined;
-  const conflict =
-    refusal?.current &&
-    (task.version > refusal.current.version ? task : refusal.current);
+  const { latest: conflict, newer } = conflictLatest(
+    refusal?.current ?? undefined,
+    task,
+  );
   const locked =
     !canWrite || busy || unknown || Boolean(attemptedTransition && conflict);
   const draft = state.draft;
@@ -405,6 +407,7 @@ export function TaskEditor({
             compact={compact}
             baseVersion={(draft?.base ?? task).version}
             latestVersion={conflict.version}
+            newer={newer}
             draft={valuesOf(draftTask)}
             base={valuesOf(draft?.base ?? task)}
             latest={valuesOf(conflict)}
@@ -552,6 +555,7 @@ export function TaskEditor({
                       latest: conflict,
                       base: draft?.base ?? task,
                       values,
+                      newer,
                       action: seriesAttempt === "skip" ? "skip" : "save",
                     }
                   : undefined,

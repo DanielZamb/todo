@@ -32,6 +32,7 @@ export type ConflictResolutionProps = {
   readOnly: boolean;
   error?: string | undefined;
   hold?: string | undefined;
+  newer?: boolean;
   headingRef: Ref<HTMLHeadingElement>;
   backLabel?: string;
   onBack: (event: Event) => void;

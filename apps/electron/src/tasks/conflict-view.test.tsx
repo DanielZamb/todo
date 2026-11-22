@@ -314,3 +314,19 @@ it("holds Save when the host says why, though every overlap is chosen, and says 
     ),
   ).toContain("Offline (read only)");
 });
+
+it("says a newer Version arrived in one plain line under the lede, and nothing else changes", () => {
+  const chosen = {
+    choices: { title: "mine" as const },
+    result: resultRows(sides, { title: "mine" }),
+  };
+  const html = view({ ...chosen, newer: true });
+  expect(html).toContain(
+    '<p class="conflict-newer" role="status">A newer Version arrived; saving will show it.</p>',
+  );
+  // The choice stands and the Version shown is the one being chosen against.
+  expect(html).toMatch(/data-choice="mine"[^>]*aria-checked="true"/);
+  expect(text(html)).toContain("Version 8 Saved elsewhere");
+  expect(text(html)).toContain("Ready to save");
+  expect(view(chosen)).not.toContain("conflict-newer");
+});

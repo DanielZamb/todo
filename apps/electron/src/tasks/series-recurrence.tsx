@@ -27,6 +27,8 @@ export type SeriesConflict = {
   latest: Task;
   base: Task;
   values: TaskDraft;
+  // A newer Version reached the snapshot after the refusal named `latest` (conflict-guard.ts).
+  newer: boolean;
   action: "save" | "skip";
 };
 

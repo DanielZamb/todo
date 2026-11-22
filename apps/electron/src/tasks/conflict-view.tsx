@@ -4,6 +4,7 @@ import { type ReactNode, type Ref, useId } from "react";
 import { RevealSwitch, useReveal } from "../shell/hidden-value.tsx";
 import { Icon } from "../shell/icons.tsx";
 import type { ShellProfiler } from "../shell/interaction.ts";
+import { newerNotice } from "./conflict-guard.ts";
 import {
   allChosen,
   type Choice,
@@ -144,6 +145,7 @@ export function ConflictView({
   readOnly,
   error,
   hold,
+  newer,
   headingRef,
   onBack,
   onSave,
@@ -165,6 +167,8 @@ export function ConflictView({
   // Why Save is held although every overlap is chosen (the Series dialog's rule is not valid yet): it
   // is said in the footer in place of the count, and nothing is sent until it is gone.
   hold?: string | undefined;
+  // A newer Version reached the snapshot after the refusal: said plainly, nothing is reset (conflict-guard.ts).
+  newer?: boolean;
   headingRef: Ref<HTMLHeadingElement>;
   onBack: (event: Event) => void;
   onSave: (event: Event) => void;
@@ -209,6 +213,11 @@ export function ConflictView({
               ? "The server rejected this action with conflict. Review the latest accepted Version and retry."
               : "Another client changed this task while you were editing."}
           </p>
+          {newer && (
+            <p className="conflict-newer" role="status">
+              {newerNotice}
+            </p>
+          )}
           <ol className="conflict-fork" aria-label="What happened">
             <li data-node="base">
               <span className="fork-name">Version {baseVersion}</span>

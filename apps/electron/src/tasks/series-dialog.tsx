@@ -50,6 +50,7 @@ import { ConflictResolution } from "./conflict-resolution.tsx";
 import { useTaskReceipt } from "./receipt.ts";
 import { press, SeriesConflictNotice } from "./series-conflict.tsx";
 import {
+  frozenRule,
   initialSeriesDraft,
   isCustomRule,
   resolutionHold,
@@ -441,9 +442,21 @@ export function SeriesDialogBody({
     if (opener.current.isConnected) opener.current.focus();
     opener.current = null;
   }, [showing]);
+  // The latest rule stays as the refusal found it while a newer Version has only arrived since (frozenRule).
+  const latestRule = useRef(stored?.recurrence);
+  latestRule.current = frozenRule(
+    latestRule.current,
+    stored?.recurrence,
+    conflict?.newer ?? false,
+  );
   const sides =
     conflict && stored
-      ? seriesSides({ conflict, stored, openedOn, recurrence })
+      ? seriesSides({
+          conflict,
+          openedOn,
+          latestRule: latestRule.current,
+          recurrence,
+        })
       : undefined;
   return (
     <>
@@ -473,6 +486,7 @@ export function SeriesDialogBody({
             compact={compact}
             baseVersion={conflict.base.version}
             latestVersion={conflict.latest.version}
+            newer={conflict.newer}
             draft={sides.draft}
             base={sides.base}
             latest={sides.latest}

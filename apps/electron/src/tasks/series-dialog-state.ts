@@ -166,13 +166,13 @@ export function seriesAlert(state: WriteState): string | undefined {
 // (the rule the dialog opened on) and the latest accepted one (the rule stored now).
 export function seriesSides({
   conflict,
-  stored,
   openedOn,
+  latestRule,
   recurrence,
 }: {
   conflict: SeriesConflict;
-  stored: SeriesRule;
   openedOn: SeriesRecurrence | undefined;
+  latestRule: SeriesRecurrence | undefined;
   recurrence: SeriesRecurrence | null;
 }): { draft: MergeValues; base: MergeValues; latest: MergeValues } {
   return {
@@ -181,9 +181,18 @@ export function seriesSides({
       recurrence ?? undefined,
     ),
     base: valuesOf(conflict.base, openedOn),
-    latest: valuesOf(conflict.latest, stored.recurrence),
+    latest: valuesOf(conflict.latest, latestRule),
   };
 }
+
+// The latest accepted rule the view shows is frozen with the refusal, like the Task's fields: while a newer Version
+// has arrived since (`newer`) the rule the dialog last saw before it stays, and a refusal that names a newer one
+// takes the stored rule again.
+export const frozenRule = (
+  kept: SeriesRecurrence | undefined,
+  stored: SeriesRecurrence | undefined,
+  newer: boolean,
+) => (newer ? kept : stored);
 
 // Inside the Series dialog Escape goes Back from the Conflict resolution view to the controls; with
 // the controls showing it closes the dialog, as it does for any dialog.

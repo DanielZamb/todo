@@ -341,52 +341,46 @@ await withCleanup(async () => {
       report({ kind: "conflict-first-public", ...first });
       await selectorClick('.resolution-option[data-choice="mine"]', "Your change");
       await session.compete("Prepare final release notes");
+      if (!candidate) {
+        // A newer Version reaches the rewrite while the person is choosing: the view says so, still shows the Version the refusal
+        // named and keeps the choice. (Candidate 16 shows nothing until the refused Save.)
+        const noticeExpression = `({
+          notice: document.querySelector(".conflict-newer")?.textContent,
+          version: document.querySelector('.conflict-fork [data-node="theirs"] span')?.textContent,
+          chosen: document.querySelector('.resolution-option[data-choice="mine"]')?.getAttribute("aria-checked"),
+        })`;
+        const noticeExpected = { notice: "A newer Version arrived; saving will show it.", version: "Version 3", chosen: "true" };
+        const noticeBy = Date.now() + 4500;
+        let noticed = await evaluate(noticeExpression);
+        while (JSON.stringify(noticed) !== JSON.stringify(noticeExpected) && Date.now() < noticeBy) {
+          await pause(80);
+          noticed = await evaluate(noticeExpression);
+        }
+        assert.deepEqual(noticed, noticeExpected);
+        report({ kind: "conflict-newer-ui", ...noticed });
+      }
       let actual;
-      if (candidate) {
-        await shot("conflict", "competing-again");
-        await click("button", "Save resolution");
-        const deadline = Date.now() + 4000;
+      await shot("conflict", "competing-again");
+      await click("button", "Save resolution");
+      const deadline = Date.now() + 4000;
+      actual = await session.mutationState();
+      while (actual.version === 4 && actual.refusals.length === 1 && Date.now() < deadline) {
+        await pause(100);
         actual = await session.mutationState();
-        while (actual.version === 4 && actual.refusals.length === 1 && Date.now() < deadline) {
-          await pause(100);
-          actual = await session.mutationState();
-        }
-        report({ kind: "conflict-retry-public", ...actual });
-        if (actual.version === 4) {
-          assert.deepEqual(actual.refusals.map(({ fromVersion }) => fromVersion), [2, 3]);
-          assert.equal(actual.title, "Prepare final release notes");
-          const expression = `({
-            version: document.querySelector('.conflict-fork [data-node="theirs"] span')?.textContent,
-            latest: document.querySelector('.resolution-option[data-choice="latest"] .resolution-value')?.textContent,
-            mine: document.querySelector('.resolution-option[data-choice="mine"] .resolution-value')?.textContent,
-          })`;
-          const expected = {
-            version: "Version 4",
-            latest: "Prepare final release notes", mine: fixture.conflict.draft,
-          };
-          const repaintBy = Date.now() + 4500;
-          let shown = await evaluate(expression);
-          while (JSON.stringify(shown) !== JSON.stringify(expected) && Date.now() < repaintBy) {
-            await pause(80);
-            shown = await evaluate(expression);
-          }
-          assert.deepEqual(shown, expected);
-          report({ kind: "conflict-second-ui", ...shown });
-          await shot("conflict", "second-refusal");
-          await selectorClick('.resolution-option[data-choice="mine"]', "Your change");
-          await click("button", "Save resolution");
-        } else {
-          assert.fail("Candidate 16 refuses the stale resolution a second time");
-        }
-      } else {
-        // The rewrite's view follows the newest accepted Version as it arrives: it shows Version 4 and starts the choices over,
-        // so there is no second refusal. Wait for the view to say so, then choose again and save.
+      }
+      report({ kind: "conflict-retry-public", ...actual });
+      if (actual.version === 4) {
+        assert.deepEqual(actual.refusals.map(({ fromVersion }) => fromVersion), [2, 3]);
+        assert.equal(actual.title, "Prepare final release notes");
         const expression = `({
           version: document.querySelector('.conflict-fork [data-node="theirs"] span')?.textContent,
           latest: document.querySelector('.resolution-option[data-choice="latest"] .resolution-value')?.textContent,
           mine: document.querySelector('.resolution-option[data-choice="mine"] .resolution-value')?.textContent,
         })`;
-        const expected = { version: "Version 4", latest: "Prepare final release notes", mine: fixture.conflict.draft };
+        const expected = {
+          version: "Version 4",
+          latest: "Prepare final release notes", mine: fixture.conflict.draft,
+        };
         const repaintBy = Date.now() + 4500;
         let shown = await evaluate(expression);
         while (JSON.stringify(shown) !== JSON.stringify(expected) && Date.now() < repaintBy) {
@@ -394,13 +388,12 @@ await withCleanup(async () => {
           shown = await evaluate(expression);
         }
         assert.deepEqual(shown, expected);
-        actual = await session.mutationState();
-        assert.equal(actual.version, 4);
-        assert.deepEqual(actual.refusals.map(({ fromVersion }) => fromVersion), [2]);
         report({ kind: "conflict-second-ui", ...shown });
         await shot("conflict", "second-refusal");
         await selectorClick('.resolution-option[data-choice="mine"]', "Your change");
         await click("button", "Save resolution");
+      } else {
+        assert.fail("The stale resolution is refused a second time on both sides");
       }
       const settled = Date.now() + 4000;
       while (actual.version !== 5 && Date.now() < settled) {

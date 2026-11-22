@@ -1,6 +1,7 @@
 import { expect, it } from "@effect/vitest";
 import type { Transition } from "./commands.ts";
 import {
+  conflictLatest,
   conflictNotice,
   escapeIsBack,
   focusTarget,
@@ -118,4 +119,23 @@ it("gives focus back to the control that opened the view, or to the editor when 
   expect(focusTarget({ ...opener, isConnected: false }, editor)).toBe(editor);
   expect(focusTarget(null, editor)).toBe(editor);
   expect(focusTarget(null, null)).toBeNull();
+});
+
+it("freezes the latest Task at the refusal: a newer Version in the snapshot is only noted, never swapped in", () => {
+  const refused = fixtureTask({
+    version: 5 as never,
+    title: "Named by the refusal",
+  });
+  const same = conflictLatest(refused, { version: 5 as never });
+  expect(same).toEqual({ latest: refused, newer: false });
+  const older = conflictLatest(refused, { version: 3 as never });
+  expect(older.newer).toBe(false);
+  const arrived = conflictLatest(refused, { version: 6 as never });
+  expect(arrived.latest).toBe(refused);
+  expect(arrived.latest?.version).toBe(5);
+  expect(arrived.newer).toBe(true);
+  expect(conflictLatest(undefined, { version: 6 as never })).toEqual({
+    latest: undefined,
+    newer: false,
+  });
 });

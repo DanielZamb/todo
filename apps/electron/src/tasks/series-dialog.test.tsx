@@ -9,7 +9,11 @@ import {
   type SeriesDialogProps,
   SeriesFooter,
 } from "./series-dialog.tsx";
-import { seriesControls, seriesSides } from "./series-dialog-state.ts";
+import {
+  frozenRule,
+  seriesControls,
+  seriesSides,
+} from "./series-dialog-state.ts";
 import { draftValues } from "./task-editor-state.ts";
 import { fixtureTask } from "./task-fixture.ts";
 
@@ -353,6 +357,7 @@ const standing = (action: "save" | "skip" = "save") => ({
   latest,
   base: opened,
   values: { ...draftValues(opened), title: "Reviewed metrics" },
+  newer: false,
   action,
 });
 
@@ -474,7 +479,7 @@ it("without a standing conflict the dialog stays on its controls even if the vie
 const sidesOf = (opened: string, now: string, draft: string | null) =>
   seriesSides({
     conflict: standing(),
-    stored: stored(now),
+    latestRule: stored(now).recurrence,
     openedOn: stored(opened).recurrence,
     recurrence: draft === null ? null : stored(draft).recurrence,
   });
@@ -550,4 +555,30 @@ it("merges the rule like a field: taking theirs writes the stored rule, taking m
     mergeChoices(sides.draft, sides.base, sides.latest, { rule: "latest" }).rule
       ?.rrule,
   ).toBe("FREQ=WEEKLY;BYDAY=MO");
+});
+
+it("says a newer Version arrived and resets nothing: a plain line under the lede, in the view inside the dialog too", () => {
+  const html = render({
+    stored: stored("FREQ=WEEKLY;BYDAY=MO,WE,FR"),
+    conflict: { ...standing(), newer: true },
+    resolving: true,
+  });
+  expect(text(html)).toContain(
+    "Another client changed this task while you were editing. A newer Version arrived; saving will show it.",
+  );
+  expect(html).toContain('<p class="conflict-newer" role="status">');
+  const quiet = render({
+    stored: stored("FREQ=WEEKLY;BYDAY=MO,WE,FR"),
+    conflict: standing(),
+    resolving: true,
+  });
+  expect(quiet).not.toContain("conflict-newer");
+});
+
+it("keeps the latest rule the refusal found while a newer Version has only arrived since, and takes the stored rule again on a new refusal", () => {
+  const a = stored("FREQ=WEEKLY;BYDAY=MO").recurrence;
+  const b = stored("FREQ=WEEKLY;BYDAY=FR").recurrence;
+  expect(frozenRule(a, b, true)).toBe(a);
+  expect(frozenRule(a, b, false)).toBe(b);
+  expect(frozenRule(undefined, b, true)).toBeUndefined();
 });

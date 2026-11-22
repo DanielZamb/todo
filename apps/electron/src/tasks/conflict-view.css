@@ -82,6 +82,13 @@
   line-height: 24px;
 }
 
+.conflict-newer {
+  margin-block-start: var(--near);
+  color: var(--muted-foreground);
+  font-size: 14px;
+  font-weight: 600;
+}
+
 .conflict-fork {
   display: grid;
   grid-template-columns: auto 1fr;

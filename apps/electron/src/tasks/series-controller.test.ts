@@ -144,6 +144,7 @@ const standing = (action: "save" | "skip" = "save") => {
     }),
     base,
     values: { ...draftValues(base), title: "Renamed" },
+    newer: false,
     action,
   };
 };
