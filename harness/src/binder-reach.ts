@@ -64,7 +64,7 @@ function parse(tree: Tree, path: string, source: string): Module {
   };
   let rest = text;
   for (const match of text.matchAll(
-    /import\s+(type\s+)?([\s\S]*?)\s+from\s+["']([^"']+)["'];?/gu,
+    /^[ \t]*import\s+(type\s+)?([\s\S]*?)\s+from\s+["']([^"']+)["'];?/gmu,
   )) {
     rest = rest.replace(match[0], " ");
     const from = resolveSpec(tree, path, match[3] ?? "");
@@ -83,7 +83,7 @@ function parse(tree: Tree, path: string, source: string): Module {
         module.imports.set(local, { from, name: original });
   }
   for (const match of text.matchAll(
-    /export\s+(type\s+)?\{([\s\S]*?)\}\s+from\s+["']([^"']+)["'];?/gu,
+    /^[ \t]*export\s+(type\s+)?\{([\s\S]*?)\}\s+from\s+["']([^"']+)["'];?/gmu,
   )) {
     rest = rest.replace(match[0], " ");
     const from = resolveSpec(tree, path, match[3] ?? "");
@@ -92,7 +92,7 @@ function parse(tree: Tree, path: string, source: string): Module {
       module.reexports.push({ from, exported: local, original });
   }
   for (const match of text.matchAll(
-    /export\s+\*\s+from\s+["']([^"']+)["']/gu,
+    /^[ \t]*export\s+\*\s+from\s+["']([^"']+)["']/gmu,
   )) {
     const from = resolveSpec(tree, path, match[1] ?? "");
     if (from) module.stars.push(from);

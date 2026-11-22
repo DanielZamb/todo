@@ -162,6 +162,18 @@ it("ignores type imports, comments and strings", () => {
   ).toEqual([]);
 });
 
+it("does not read an import statement inside a string as an import", () => {
+  expect(
+    testsReachingBinders(
+      tree({
+        ...base,
+        "harness/test/a.test.ts":
+          'const text = \'import { proveIsolation } from "../src/isolation.ts"; proveIsolation();\';\nit("x", () => { expect(text).toBeTruthy(); });',
+      }),
+    ),
+  ).toEqual([]);
+});
+
 it("follows a helper a test imports, and keeps the shortest chain", () => {
   const files = {
     "harness/test/helper.ts":
