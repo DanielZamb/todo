@@ -11,6 +11,7 @@ import {
 } from "./http.ts";
 import { type ConfirmedIntent, retireConfirmation } from "./intents.ts";
 import type { RequestOptions } from "./observation.ts";
+import { type OperationReadOptions, readOperation } from "./operation-read.ts";
 import { type PatchFeedOptions, readPatchFeed } from "./patch-feed.ts";
 import {
   type ProfileSync,
@@ -193,6 +194,15 @@ function scoped<P extends ProfileId | null>(
       if (profile === null)
         throw invalidArgs("A Todo Patch feed requires a Profile.");
       return readPatchFeed(http, { credential, profile }, epoch, options);
+    },
+    operation(
+      this: { readonly profile: ProfileId },
+      seq: number,
+      options: OperationReadOptions,
+    ) {
+      if (profile === null)
+        throw invalidArgs("A Todo operation read requires a Profile.");
+      return readOperation(http, { credential, profile }, epoch, seq, options);
     },
     commit(publish: () => void): boolean {
       if (epoch.aborted) return false;

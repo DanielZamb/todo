@@ -67,9 +67,14 @@ export async function proveDeferred(
         `SyntaxError: JSON Parse error: Unexpected identifier "invalid"`,
       ],
       [
-        ["rm", "some-task", "--force", "--expected-version", "2", "--dry-run"],
+        ["move", "some-task", "--to", "work", "--dry-run"],
         "not_yet_available",
-        "Purge is not available in this build (M6-3)",
+        "Move dry run is not available in this build (preview on POST move, a PLATFORM follow-up to M6-3)",
+      ],
+      [
+        ["copy", "some-task", "--to", "work", "--dry-run"],
+        "not_yet_available",
+        "Copy dry run is not available in this build (preview on POST copy, a PLATFORM follow-up to M6-3)",
       ],
       [
         [
