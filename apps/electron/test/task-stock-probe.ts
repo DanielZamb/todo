@@ -214,7 +214,8 @@ export async function probeTaskStock({
   await win.key("Escape");
   assert.equal(await focus(), "Open Preserved desktop draft");
   await win.key("Enter");
-  await win.find("textbox", "Title");
+  // Compact opens on the question, with every field hidden: the editor is the thing to find.
+  await win.find("region", "Edit task");
   await win.click("button", "Task actions");
   await win.click("menuitem", "Complete task");
   await version("done · Version 5");
@@ -251,7 +252,8 @@ export async function probeTaskStock({
   for (const [id, subtype, mode] of [
     ["I07", "task.selection.pointer", "full"],
     ["I07", "task.selection.keyboard", "compact"],
-    ["I09", "cancelDraft", "compact"],
+    // Escape in Compact closes the editor and parks its draft (a Back); only Discard changes is a cancelDraft, and it is Wide's here.
+    ["I07", "compactBack", "compact"],
     ["I12", "save", "full"],
     ["I12", "complete", "compact"],
     ["I11", "sheetAdd", "compact"],
