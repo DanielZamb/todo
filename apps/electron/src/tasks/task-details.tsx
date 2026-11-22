@@ -1,4 +1,8 @@
-import { type TaskDisplayField, taskDisplayFields } from "@todo/contract";
+import {
+  type Task,
+  type TaskDisplayField,
+  taskDisplayFields,
+} from "@todo/contract";
 import type { ComponentProps } from "react";
 import { TaskDetailsValue } from "./task-details-values.tsx";
 import { compactFieldOf } from "./task-editor-fields.ts";
@@ -13,6 +17,10 @@ for (const field of taskDisplayFields.toSorted((a, b) => a.order - b.order)) {
   detailGroups.set(field.group, group);
 }
 
+// A hidden text value with nothing to hide (an empty External id) is not drawn.
+const emptyReveal = (field: TaskDisplayField, task: Task) =>
+  field.kind === "text" && field.reveal && !task[field.key];
+
 export function TaskDetails({
   activeField,
   ...props
@@ -26,6 +34,7 @@ export function TaskDetails({
           <h3>{group}</h3>
           <dl>
             {fields.map((field) => {
+              if (emptyReveal(field, props.task)) return null;
               const compact = compactFieldOf.get(field.key);
               return (
                 <div

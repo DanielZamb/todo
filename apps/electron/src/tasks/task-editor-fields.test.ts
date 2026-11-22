@@ -24,7 +24,11 @@ const summary = (
   field: (typeof compactFieldKeys)[number],
   overrides: Parameters<typeof fixtureTask>[0] = {},
   draft = values,
-) => compactSummary(field, fixtureTask(overrides), draft, catalog);
+) =>
+  compactSummary(field, fixtureTask(overrides), draft, catalog, {
+    zone: "America/Bogota",
+    now: new Date("2026-11-21T15:00:00Z"),
+  });
 
 it("maps every contract descriptor to a Compact option", () => {
   expect(taskDisplayFields.map(({ key }) => compactFieldOf.get(key))).toEqual([

@@ -157,3 +157,50 @@ export function energyFromClick(
 ): null | undefined {
   return pressed === current ? null : undefined;
 }
+
+// What the Task actions menu offers. Status changes would lose an open draft,
+// so they wait while it is dirty; Discard drops the draft (candidate 16 has
+// no discard control: closing keeps the draft and only editing the fields
+// back to the saved values drops it). With nothing to discard, the menu
+// waits while the Task is busy, offline or in conflict.
+export function taskActionsState({
+  busy,
+  unknown,
+  conflict,
+  canWrite,
+  dirty,
+}: {
+  busy: boolean;
+  unknown: boolean;
+  conflict: boolean;
+  canWrite: boolean;
+  dirty: boolean;
+}) {
+  return {
+    triggerDisabled: busy || unknown || (!dirty && (conflict || !canWrite)),
+    transitionsDisabled: dirty || !canWrite,
+    canDiscard: dirty && !busy,
+  };
+}
+
+// The editor's shortcuts hold anywhere inside it, including the footer.
+export function focusWithin(
+  root: { contains(node: Node | null): boolean } | null,
+  active: Node | null,
+): boolean {
+  return Boolean(root?.contains(active));
+}
+
+// Closing with Back parks the draft for that Task. Closing without one, which
+// is what Discard and Escape do, drops whatever was parked.
+export function parkedAfterClose(
+  parked: ReadonlyMap<Task["id"], EditorDraft>,
+  task: Task["id"],
+  draft: EditorDraft | undefined,
+): ReadonlyMap<Task["id"], EditorDraft> {
+  if (!draft && !parked.has(task)) return parked;
+  const next = new Map(parked);
+  if (draft) next.set(task, draft);
+  else next.delete(task);
+  return next;
+}

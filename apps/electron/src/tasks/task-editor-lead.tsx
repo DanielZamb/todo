@@ -1,7 +1,6 @@
 import { taskDisplayFields } from "@todo/contract";
 import { Field, FieldLabel } from "@ui-sdk/react/field";
 import { Textarea } from "@ui-sdk/react/textarea";
-import type { Ref } from "react";
 import { Icon } from "../shell/icons.tsx";
 import type { Task, TaskDraft } from "./commands.ts";
 import type { CompactField } from "./task-editor-state.ts";
@@ -43,13 +42,11 @@ export function LeadFields({
   values,
   locked,
   active,
-  titleRef,
   onChange,
 }: {
   values: TaskDraft;
   locked: boolean;
   active: CompactField | null;
-  titleRef: Ref<HTMLTextAreaElement>;
   onChange: <Key extends "title" | "description">(
     key: Key,
     value: TaskDraft[Key],
@@ -66,7 +63,6 @@ export function LeadFields({
       >
         <FieldLabel className="sr-only">{leadLabels.title}</FieldLabel>
         <Textarea
-          ref={titleRef}
           rows={1}
           required
           placeholder="Task title"

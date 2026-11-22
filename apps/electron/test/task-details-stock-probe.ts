@@ -301,7 +301,7 @@ export async function probeTaskDetailsStock({
   await win.fill("Search tasks", "");
   await controls("Wide dirty", {
     "Quick add": false,
-    "Task actions": true,
+    "Task actions": false,
     "Open History": false,
   });
   await win.click("button", "Quick add");
@@ -445,7 +445,7 @@ export async function probeTaskDetailsStock({
   await win.key("Escape");
 
   await controls("Compact dirty", {
-    "Task actions": true,
+    "Task actions": false,
     History: false,
   });
   await absent("Quick add", "button");
@@ -483,7 +483,7 @@ export async function probeTaskDetailsStock({
   await absent("Task id copied");
   await win.click("button", copy);
   await win.find("StaticText", "Task id copied");
-  await win.click("button", "Cancel");
+  await win.key("Escape");
   const otherTitle = "Review Team 2 release";
   const other = listed.map(object).find(({ title }) => title === otherTitle);
   assert.ok(other && typeof other.id === "string" && other.id !== task.id);

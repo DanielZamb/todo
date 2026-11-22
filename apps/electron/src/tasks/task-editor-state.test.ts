@@ -1,6 +1,7 @@
 import { expect, it } from "@effect/vitest";
 import type { TaskDraft } from "./commands.ts";
 import {
+  draftValues,
   drillReturnField,
   type EditorAction,
   editorDirty,
@@ -8,8 +9,11 @@ import {
   editorView,
   energyFromChange,
   energyFromClick,
+  focusWithin,
   footerState,
   initialEditorState,
+  parkedAfterClose,
+  taskActionsState,
 } from "./task-editor-state.ts";
 import { fixtureTask } from "./task-fixture.ts";
 
@@ -147,4 +151,64 @@ it("says pending, offline, unsaved or saved with the Version", () => {
   expect(
     footerState({ busy: false, canWrite: true, dirty: false, version }),
   ).toEqual({ kind: "saved", text: "Saved · Version 2" });
+});
+
+const menu = (overrides: Partial<Parameters<typeof taskActionsState>[0]>) =>
+  taskActionsState({
+    busy: false,
+    unknown: false,
+    conflict: false,
+    canWrite: true,
+    dirty: false,
+    ...overrides,
+  });
+
+it("offers Discard only while dirty and keeps status changes for a clean Task", () => {
+  expect(menu({})).toEqual({
+    triggerDisabled: false,
+    transitionsDisabled: false,
+    canDiscard: false,
+  });
+  expect(menu({ dirty: true })).toEqual({
+    triggerDisabled: false,
+    transitionsDisabled: true,
+    canDiscard: true,
+  });
+});
+
+it("waits while busy or unknown, and lets a dirty draft be discarded offline or in conflict", () => {
+  expect(menu({ busy: true, dirty: true })).toEqual({
+    triggerDisabled: true,
+    transitionsDisabled: true,
+    canDiscard: false,
+  });
+  expect(menu({ unknown: true }).triggerDisabled).toBe(true);
+  expect(menu({ conflict: true }).triggerDisabled).toBe(true);
+  expect(menu({ canWrite: false }).triggerDisabled).toBe(true);
+  expect(menu({ conflict: true, dirty: true })).toEqual({
+    triggerDisabled: false,
+    transitionsDisabled: true,
+    canDiscard: true,
+  });
+  expect(menu({ canWrite: false, dirty: true }).canDiscard).toBe(true);
+});
+
+it("holds the editor's shortcuts anywhere inside it, footer included", () => {
+  const footer = {} as Node;
+  const outside = {} as Node;
+  const root = { contains: (node: Node | null) => node === footer };
+  expect(focusWithin(root, footer)).toBe(true);
+  expect(focusWithin(root, outside)).toBe(false);
+  expect(focusWithin(root, null)).toBe(false);
+  expect(focusWithin(null, footer)).toBe(false);
+});
+
+it("drops a parked draft when closed without one, and parks it when closed with one", () => {
+  const draft = { base: task, values: draftValues(task) };
+  const parked = new Map([[task.id, draft]]);
+  expect(parkedAfterClose(parked, task.id, undefined).has(task.id)).toBe(false);
+  expect(parkedAfterClose(new Map(), task.id, draft).get(task.id)).toBe(draft);
+  expect(parkedAfterClose(parked, task.id, draft).get(task.id)).toBe(draft);
+  const empty = new Map();
+  expect(parkedAfterClose(empty, task.id, undefined)).toBe(empty);
 });

@@ -3,7 +3,7 @@ import { taskDisplayFields } from "@todo/contract";
 import type { IconName } from "../shell/icons.tsx";
 import type { Task, TaskDraft } from "./commands.ts";
 import type { CompactField } from "./task-editor-state.ts";
-import { briefTimeLabel } from "./task-time.ts";
+import { timeLabel } from "./task-time.ts";
 
 type Catalog = Pick<ProfileSnapshot["catalog"], "projects" | "tags">;
 
@@ -63,6 +63,13 @@ export const compactOptions = (Object.keys(options) as CompactField[]).map(
   (key) => ({ key, ...options[key] }),
 );
 
+// An empty External id is not drawn: it has no value to show and no write here.
+export function compactOptionsFor(task: Pick<Task, "external_id">) {
+  return compactOptions.filter(
+    ({ key }) => key !== "external_id" || Boolean(task.external_id),
+  );
+}
+
 export const compactFieldOf = new Map<string, CompactField>(
   compactOptions.flatMap(({ key, keys }) =>
     keys.map((descriptor) => [descriptor, key] as const),
@@ -74,6 +81,7 @@ export function compactSummary(
   task: Task,
   values: TaskDraft,
   catalog: Catalog,
+  time: Parameters<typeof timeLabel>[1] = {},
 ): string {
   switch (field) {
     case "title":
@@ -82,9 +90,9 @@ export function compactSummary(
       return values.description?.split("\n")[0] || "Empty";
     case "when":
       return task.due_at
-        ? `Due ${briefTimeLabel(task.due_at)}`
+        ? `Due ${timeLabel(task.due_at, time)}`
         : task.scheduled_at
-          ? briefTimeLabel(task.scheduled_at)
+          ? timeLabel(task.scheduled_at, time)
           : "No dates";
     case "recurrence":
       return task.occurrence ? "Series" : "Once";

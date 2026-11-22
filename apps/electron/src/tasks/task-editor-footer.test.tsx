@@ -1,0 +1,39 @@
+import { expect, it } from "@effect/vitest";
+import { renderToStaticMarkup } from "react-dom/server";
+import { activateSave, EditorFooter } from "./task-editor-footer.tsx";
+
+function press(canSave: boolean) {
+  const calls: string[] = [];
+  const native = {} as Event;
+  activateSave(
+    canSave,
+    { preventDefault: () => calls.push("prevent"), nativeEvent: native },
+    (event) => calls.push(event === native ? "save" : "other"),
+  );
+  return calls;
+}
+
+it("saves on a press when there is something to save", () => {
+  expect(press(true)).toEqual(["prevent", "save"]);
+});
+
+it("refuses a press while there is nothing to save, without a native submit", () => {
+  expect(press(false)).toEqual(["prevent"]);
+});
+
+it("keeps Save focusable while it refuses: aria-disabled, never disabled", () => {
+  const html = renderToStaticMarkup(
+    <EditorFooter
+      state={{ kind: "saved", text: "Saved · Version 2" }}
+      form="f"
+      canSave={false}
+      label="Save changes"
+      onSave={() => {}}
+    />,
+  );
+  const save = html.match(/<button[^>]*>/)?.[0] ?? "";
+  expect(save).toContain('aria-disabled="true"');
+  expect(save).toContain('data-disabled=""');
+  expect(save).not.toMatch(/\sdisabled=/);
+  expect(html.match(/<button/g)).toHaveLength(1);
+});

@@ -2,6 +2,7 @@ import { expect, it } from "@effect/vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { TaskEditor } from "./task-editor.tsx";
 import { CompactNav } from "./task-editor-compact.tsx";
+import { parkedAfterClose } from "./task-editor-state.ts";
 import { fixtureTask } from "./task-fixture.ts";
 
 const task = fixtureTask();
@@ -11,9 +12,11 @@ function render({
   compact = false,
   canWrite = true,
   draft,
+  forTask = task,
 }: {
   compact?: boolean;
   canWrite?: boolean;
+  forTask?: typeof task;
   draft?: { title: string; priority: "P2"; energy: null };
 } = {}) {
   globalThis.matchMedia = ((query: string) => ({
@@ -24,7 +27,7 @@ function render({
   })) as unknown as typeof matchMedia;
   return renderToStaticMarkup(
     <TaskEditor
-      task={task}
+      task={forTask}
       session={{} as never}
       bridge={{ copyText: async () => {} } as never}
       pending={false}
@@ -69,7 +72,14 @@ it("leads with the headline and its context, then When, Details, Effort and the 
 
 it("keeps the hooks the harness reads and the Title name the Driver finds", () => {
   const html = render();
-  expect(html).toContain('<p class="task-version">open · Version 2</p>');
+  expect(html).toContain(
+    '<p class="task-version"><span class="sr-only">open · </span>Version 2</p>',
+  );
+  const version = html.match(/<p class="task-version">(.*?)<\/p>/)?.[1] ?? "";
+  expect(version.replace(/<[^>]+>/g, "")).toBe("open · Version 2");
+  expect(version.replace(/<span class="sr-only">.*?<\/span>/, "")).toBe(
+    "Version 2",
+  );
   expect(html).toContain('<form id="task-editor-form" aria-busy="false">');
   expect(html).toContain(
     `<div class="task-editor-record"><span class="task-identity"><code>${task.id}</code>`,
@@ -92,7 +102,10 @@ it("shows the context, the saved footer and the Version", () => {
   expect(html).toContain(
     '<span class="task-editor-state" data-state="saved" role="status">Saved · Version 2</span>',
   );
-  expect(html).toMatch(/<button form="task-editor-form"[^>]*disabled=""/);
+  expect(html).not.toContain("Cancel");
+  const save = html.match(/<button form="task-editor-form"[^>]*>/)?.[0] ?? "";
+  expect(save).toContain('aria-disabled="true"');
+  expect(save).not.toMatch(/\sdisabled=/);
 });
 
 it("shows a parked draft as unsaved, with its Priority and a cleared Energy", () => {
@@ -115,8 +128,10 @@ it("shows a parked draft as unsaved, with its Priority and a cleared Energy", ()
   expect(energy.slice(0, energy.indexOf("</dl>"))).not.toContain(
     'aria-checked="true"',
   );
-  expect(html).not.toMatch(/<button form="task-editor-form"[^>]*disabled=""/);
-  expect(html).toMatch(
+  const save = html.match(/<button form="task-editor-form"[^>]*>/)?.[0] ?? "";
+  expect(save).not.toContain("aria-disabled");
+  expect(save).toContain('data-variant="solid"');
+  expect(html).not.toMatch(
     /<button class="shell-control" aria-label="Task actions"[^>]*disabled=""/,
   );
 });
@@ -148,7 +163,6 @@ it("asks what to change in Compact, with every field's value and the id still sh
     "tags",
     "energy",
     "estimate",
-    "external_id",
     "attachments",
   ]);
   expect(html).toMatch(
@@ -171,7 +185,12 @@ it("asks what to change in Compact, with every field's value and the id still sh
 
 it("navigates the fields from a toolbar with All fields first and the current one marked", () => {
   const html = renderToStaticMarkup(
-    <CompactNav field="priority" onField={() => {}} onBack={() => {}} />,
+    <CompactNav
+      task={task}
+      field="priority"
+      onField={() => {}}
+      onBack={() => {}}
+    />,
   );
   expect(html).toContain('role="toolbar"');
   expect(html).toContain('aria-label="Fields"');
@@ -180,4 +199,42 @@ it("navigates the fields from a toolbar with All fields first and the current on
   );
   expect(html.match(/aria-current="true"/g)).toHaveLength(1);
   expect(html).toMatch(/aria-current="true"[^>]*>(<svg.*?<\/svg>)Priority</s);
+});
+
+it("offers the External id row in Compact only when the Task has one", () => {
+  const html = render({
+    compact: true,
+    forTask: fixtureTask({ external_id: "private-fixture-id" }),
+  });
+  expect(
+    [...html.matchAll(/data-option="([a-z_]+)"/g)]
+      .map(([, key]) => key)
+      .slice(-2),
+  ).toEqual(["external_id", "attachments"]);
+  expect(html).not.toContain("private-fixture-id");
+});
+
+it("shows no draft after Discard drops the parked one", () => {
+  const draft = {
+    title: "Prepare launch notes for the pilot group",
+    priority: "P2" as const,
+    energy: null,
+  };
+  const parked = new Map([
+    [
+      task.id,
+      { base: task, values: { ...draft, description: task.description } },
+    ],
+  ]);
+  const reopened = (map: ReadonlyMap<typeof task.id, never>) =>
+    render({ draft: map.get(task.id) ? draft : undefined });
+  expect(reopened(parked as never)).toContain("Unsaved changes · ⌘S");
+
+  const discarded = parkedAfterClose(parked, task.id, undefined);
+  expect(discarded.has(task.id)).toBe(false);
+  const html = reopened(discarded as never);
+  expect(html).toContain(
+    '<span class="task-editor-state" data-state="saved" role="status">Saved · Version 2</span>',
+  );
+  expect(html).toContain(">Prepare launch notes</textarea>");
 });

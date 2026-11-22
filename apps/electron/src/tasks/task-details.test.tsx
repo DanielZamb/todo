@@ -42,7 +42,6 @@ it("renders the supported missing values alongside the Task's Priority", () => {
     "<dt>Recurrence</dt><dd>—</dd>",
     "<dt>Project</dt><dd>—</dd>",
     "<dt>Tags</dt><dd>—</dd>",
-    "<dt>External id</dt><dd>—</dd>",
     "<dt>Energy</dt><dd>—</dd>",
     "<dt>Estimate</dt><dd>—</dd>",
     '<dt class="sr-only">Attachments</dt><dd>—</dd>',
@@ -72,10 +71,11 @@ it("renders populated Effort and omits the unrevealed External id", () => {
 });
 
 it("renders an Occurrence date and conceals file and image targets", () => {
+  const year = new Date().getFullYear();
   const [Occurrence] = Task.fields.occurrence.members;
   const [File, Image] = Task.fields.attachments.schema.value.members;
   const occurrence = Occurrence.make({
-    date: Occurrence.fields.date.make("2026-11-25"),
+    date: Occurrence.fields.date.make(`${year}-11-25`),
     id: Occurrence.fields.id.make("occurrence-1"),
     series_id: Occurrence.fields.series_id.make("series-1"),
   });
@@ -102,7 +102,7 @@ it("renders an Occurrence date and conceals file and image targets", () => {
     />,
   );
   expect(html).toContain(
-    '<dt>Recurrence</dt><dd><time dateTime="2026-11-25">November 25, 2026</time></dd>',
+    `<dt>Recurrence</dt><dd><time dateTime="${year}-11-25">November 25</time></dd>`,
   );
   expect(html).toContain('aria-label="Reveal Agenda"');
   expect(html).toContain('aria-label="Reveal Planning sketch"');
@@ -169,9 +169,22 @@ it("marks each row with its Compact field and the active one", () => {
     ["priority", true],
     ["project", false],
     ["tags", false],
-    ["external_id", false],
     ["energy", false],
     ["estimate", false],
     ["attachments", false],
   ]);
+});
+
+it("draws an External id only when it has a value, behind its reveal switch", () => {
+  const empty = renderToStaticMarkup(<TaskDetails {...editable} />);
+  expect(empty).not.toContain("External id");
+  const filled = renderToStaticMarkup(
+    <TaskDetails
+      {...editable}
+      task={{ ...task, external_id: "private-fixture-id" }}
+    />,
+  );
+  expect(filled).toContain("<dt>External id</dt>");
+  expect(filled).toContain('aria-label="Reveal External id"');
+  expect(filled).not.toContain("private-fixture-id");
 });

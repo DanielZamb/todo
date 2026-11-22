@@ -2,21 +2,28 @@ import { Button } from "@ui-sdk/react/button";
 import { Icon } from "../shell/icons.tsx";
 import type { FooterState } from "./task-editor-state.ts";
 
+// Save stays focusable while there is nothing to save, so pressing it never
+// drops focus to the page. It refuses the press instead of being disabled.
+export function activateSave(
+  canSave: boolean,
+  event: { preventDefault(): void; nativeEvent: Event },
+  onSave: (event: Event) => void,
+) {
+  event.preventDefault();
+  if (canSave) onSave(event.nativeEvent);
+}
+
 export function EditorFooter({
   state,
   form,
-  busy,
   canSave,
   label,
-  onCancel,
   onSave,
 }: {
   state: FooterState;
   form: string;
-  busy: boolean;
   canSave: boolean;
   label: string;
-  onCancel: (event: Event) => void;
   onSave: (event: Event) => void;
 }) {
   return (
@@ -25,22 +32,12 @@ export function EditorFooter({
         {state.text}
       </span>
       <Button
-        type="button"
-        className="task-editor-cancel"
-        disabled={busy}
-        onClick={(event) => onCancel(event.nativeEvent)}
-      >
-        Cancel
-      </Button>
-      <Button
         type="submit"
         form={form}
         data-variant={state.kind === "dirty" ? "solid" : undefined}
-        disabled={!canSave}
-        onClick={(event) => {
-          event.preventDefault();
-          onSave(event.nativeEvent);
-        }}
+        aria-disabled={canSave ? undefined : true}
+        data-disabled={canSave ? undefined : ""}
+        onClick={(event) => activateSave(canSave, event, onSave)}
       >
         <Icon name="check" />
         {label}

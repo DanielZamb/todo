@@ -40,8 +40,10 @@ import {
   editorDirty,
   editorReducer,
   editorView,
+  focusWithin,
   footerState,
   initialEditorState,
+  taskActionsState,
 } from "./task-editor-state.ts";
 import { taskInteraction, useTaskWrite } from "./task-write.ts";
 import "./task-editor.css";
@@ -100,7 +102,6 @@ export function TaskEditor({
   );
   const [attemptedTransition, setAttemptedTransition] = useState<Transition>();
   const write = useTaskWrite(session, task.profile_id, profiler);
-  const title = useRef<HTMLTextAreaElement>(null);
   const form = useRef<HTMLFormElement>(null);
   const entering = useRef<CompactField | null>(null);
   const compact = useSyncExternalStore(
@@ -111,12 +112,9 @@ export function TaskEditor({
   const view = editorView(state, compact);
   const activeField = view.kind === "field" ? view.field : null;
 
-  const openedCompact = useRef(compact);
   useLayoutEffect(() => {
-    if (openedCompact.current)
-      form.current?.querySelector<HTMLElement>("[data-option]")?.focus();
-    else title.current?.focus();
-  }, []);
+    write.surface.current?.focus();
+  }, [write.surface]);
 
   useLayoutEffect(() => {
     const field = entering.current;
@@ -137,7 +135,7 @@ export function TaskEditor({
     },
     {
       allowInInput: true,
-      when: () => form.current?.contains(document.activeElement) ?? false,
+      when: () => focusWithin(write.surface.current, document.activeElement),
     },
   );
   useShortcut(
@@ -146,7 +144,7 @@ export function TaskEditor({
     {
       allowInInput: true,
       when: () =>
-        !pending && form.current?.contains(document.activeElement) === true,
+        !pending && focusWithin(write.surface.current, document.activeElement),
     },
   );
 
@@ -166,6 +164,13 @@ export function TaskEditor({
     task.status === "done" || task.status === "cancelled"
       ? ["reopen"]
       : ["complete", "cancel"];
+  const menu = taskActionsState({
+    busy,
+    unknown,
+    conflict: Boolean(conflict),
+    canWrite,
+    dirty,
+  });
   const footer = footerState({
     busy,
     canWrite,
@@ -254,6 +259,7 @@ export function TaskEditor({
       ref={write.surface}
       aria-labelledby="task-editor-title"
       data-view={view.kind}
+      tabIndex={-1}
     >
       <header className="task-editor-heading">
         <Button
@@ -270,15 +276,14 @@ export function TaskEditor({
           Edit task
         </h2>
         <p className="task-version">
-          {task.status} · Version {task.version}
+          <span className="sr-only">{task.status} · </span>Version{" "}
+          {task.version}
         </p>
         <Menu>
           <MenuTrigger
             className="shell-control"
             aria-label="Task actions"
-            disabled={
-              !canWrite || busy || dirty || unknown || Boolean(conflict)
-            }
+            disabled={menu.triggerDisabled}
           >
             <Icon name="more" />
           </MenuTrigger>
@@ -287,11 +292,17 @@ export function TaskEditor({
               <MenuItem
                 key={action}
                 value={action}
+                disabled={menu.transitionsDisabled}
                 onSelect={(event) => transition(action, event)}
               >
                 {transitionLabels[action]}
               </MenuItem>
             ))}
+            {menu.canDiscard && (
+              <MenuItem value="discard" onSelect={(event) => dismiss(event)}>
+                Discard changes
+              </MenuItem>
+            )}
           </MenuContent>
         </Menu>
       </header>
@@ -321,6 +332,7 @@ export function TaskEditor({
             )}
             {view.kind === "field" && (
               <CompactNav
+                task={task}
                 field={view.field}
                 onField={openField}
                 onBack={leaveField}
@@ -330,7 +342,6 @@ export function TaskEditor({
               values={values}
               locked={locked}
               active={activeField}
-              titleRef={title}
               onChange={change}
             />
           </div>
@@ -389,7 +400,6 @@ export function TaskEditor({
       <EditorFooter
         state={footer}
         form={formId}
-        busy={busy}
         canSave={
           canWrite &&
           !busy &&
@@ -397,7 +407,6 @@ export function TaskEditor({
           (dirty || Boolean(attemptedTransition && conflict))
         }
         label={saveLabel}
-        onCancel={dismiss}
         onSave={(event) => {
           if (form.current?.reportValidity()) save(event);
         }}

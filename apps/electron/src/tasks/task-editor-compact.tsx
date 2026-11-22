@@ -3,7 +3,11 @@ import { Toolbar, ToolbarButton } from "@ui-sdk/react/toolbar";
 import { useId, useLayoutEffect, useRef } from "react";
 import { Icon } from "../shell/icons.tsx";
 import type { Task, TaskDraft } from "./commands.ts";
-import { compactOptions, compactSummary } from "./task-editor-fields.ts";
+import {
+  type compactOptions,
+  compactOptionsFor,
+  compactSummary,
+} from "./task-editor-fields.ts";
 import type { CompactField } from "./task-editor-state.ts";
 import "./task-editor-compact.css";
 
@@ -11,8 +15,8 @@ type Option = (typeof compactOptions)[number];
 type Catalog = Pick<ProfileSnapshot["catalog"], "projects" | "tags">;
 
 // The first nine options are the two-column question. The rest are quiet rows.
-const asked = compactOptions.slice(0, 9);
-const more = compactOptions.slice(9);
+const asked = (options: readonly Option[]) => options.slice(0, 9);
+const more = (options: readonly Option[]) => options.slice(9);
 
 export function CompactOverview({
   task,
@@ -33,7 +37,7 @@ export function CompactOverview({
       <p className="task-editor-ask-title">{values.title || "Untitled Task"}</p>
       <h3 className="task-editor-question">What do you want to change?</h3>
       <ul className="task-editor-ask-grid">
-        {asked.map((option) => (
+        {asked(compactOptionsFor(task)).map((option) => (
           <li key={option.key}>
             <button
               type="button"
@@ -51,7 +55,7 @@ export function CompactOverview({
         ))}
       </ul>
       <ul className="task-editor-drills" aria-label="More about this Task">
-        {more.map((option) => (
+        {more(compactOptionsFor(task)).map((option) => (
           <li key={option.key}>
             <button
               type="button"
@@ -74,10 +78,12 @@ export function CompactOverview({
 }
 
 export function CompactNav({
+  task,
   field,
   onField,
   onBack,
 }: {
+  task: Pick<Task, "external_id">;
   field: CompactField;
   onField: (field: CompactField, event: Event) => void;
   onBack: (event: Event) => void;
@@ -97,7 +103,7 @@ export function CompactNav({
       >
         <Icon name="fields" />
       </ToolbarButton>
-      {compactOptions.map((option) => (
+      {compactOptionsFor(task).map((option) => (
         <ToolbarButton
           key={option.key}
           className="task-editor-nav-item"
