@@ -3,6 +3,7 @@ import {
   httpFailureStatus,
   type ProfileScope,
   profileSnapshotFromBootstrap,
+  type RequestOptions,
 } from "@todo/client-core";
 import {
   DependencyRejected,
@@ -50,10 +51,10 @@ export async function taskScope(host: CommandHost, cfg: Settings) {
 export async function bootstrap(
   host: CommandHost,
   scope: ProfileScope,
-  signal = AbortSignal.timeout(5_000),
+  request: RequestOptions = host.trace.request(AbortSignal.timeout(5_000)),
 ) {
   const feed = scope.patches({
-    ...host.trace.request(signal),
+    ...request,
     requireBootstrap: true,
   });
   try {
@@ -72,9 +73,9 @@ export async function bootstrap(
 export async function taskCut(
   host: CommandHost,
   scope: ProfileScope,
-  signal?: AbortSignal,
+  request?: RequestOptions,
 ) {
-  return profileSnapshotFromBootstrap(await bootstrap(host, scope, signal));
+  return profileSnapshotFromBootstrap(await bootstrap(host, scope, request));
 }
 
 export async function writeReceiptCut(host: CommandHost, scope: ProfileScope) {
@@ -82,7 +83,10 @@ export async function writeReceiptCut(host: CommandHost, scope: ProfileScope) {
   let status: number | undefined;
   for (let attempt = 0; attempt < 2 && !signal.aborted; attempt++) {
     try {
-      return await taskCut(host, scope, signal);
+      return await taskCut(host, scope, {
+        ...host.trace.request(signal),
+        freshConnection: true,
+      });
     } catch (error) {
       status = httpFailureStatus(error) ?? status;
     }

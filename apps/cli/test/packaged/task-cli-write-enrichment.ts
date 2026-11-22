@@ -1,13 +1,25 @@
 import assert from "node:assert/strict";
 import type { Invocation, Invoke } from "./task-cli-types.ts";
 
-export type BootstrapFault = "503" | "slow-503" | "stall" | "empty-200";
+export type BootstrapFault =
+  | "503"
+  | "slow-503"
+  | "stall"
+  | "empty-200"
+  | "disconnect";
+
+export type WireIdentity = {
+  requestId: string;
+  traceId: string;
+};
 
 type ProbeResult = {
   command: Invocation;
   writes: readonly number[];
   reads: readonly (BootstrapFault | "live")[];
   readMs: number;
+  readIds: readonly WireIdentity[];
+  writeIds: readonly WireIdentity[];
 };
 
 const warning = (status: number | "unavailable") =>
@@ -91,6 +103,49 @@ export async function proveWriteEnrichment(
   assert.deepEqual(add.command.value.operation_position, {
     generation: "initial",
     seq: entries[0].seq,
+  });
+
+  const interrupted = await probe(
+    [
+      "edit",
+      id,
+      "--expected-version",
+      "2",
+      "--title",
+      "Confirmed before disconnect",
+    ],
+    ["disconnect", "disconnect"],
+  );
+  assert.deepEqual(interrupted.writes, [200]);
+  assert.deepEqual(interrupted.reads, ["disconnect", "disconnect"]);
+  assert.equal(interrupted.writeIds.length, 1);
+  assert.equal(interrupted.readIds.length, 2);
+  const trace = [...interrupted.writeIds, ...interrupted.readIds];
+  assert.equal(new Set(trace.map(({ traceId }) => traceId)).size, 1);
+  assert.equal(new Set(trace.map(({ requestId }) => requestId)).size, 3);
+  assert(interrupted.readMs < 1500, String(interrupted.readMs));
+  assert.deepEqual(
+    [interrupted.command.exitCode, interrupted.command.stderr],
+    [0, warning("unavailable")],
+  );
+  const { task: edited, operation_position } = interrupted.command.value;
+  assert.deepEqual(
+    [edited.id, edited.version, edited.title, edited.occurrence],
+    [id, 3, "Confirmed before disconnect", current],
+  );
+  missingRule(edited);
+  const after = await invoke(database, ["history", id]);
+  assert.equal(after.exitCode, 0);
+  assert.equal(after.value.entries.length, entries.length + 1);
+  assert.deepEqual(after.value.entries.slice(0, -1), entries);
+  const committed = after.value.entries.at(-1);
+  assert.deepEqual(
+    [committed.outcome, committed.from_version, committed.to_version],
+    ["committed", 2, 3],
+  );
+  assert.deepEqual(operation_position, {
+    generation: "initial",
+    seq: committed.seq,
   });
 
   for (const args of [["show", id], ["list"]] as const) {

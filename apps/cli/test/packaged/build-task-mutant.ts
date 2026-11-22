@@ -153,8 +153,13 @@ const rules = {
   ],
   "enrichment-shared-deadline": [
     "task-scope",
-    "return await taskCut(host, scope, signal);",
-    "return await taskCut(host, scope, AbortSignal.timeout(1_000));",
+    "...host.trace.request(signal),",
+    "...host.trace.request(AbortSignal.timeout(1_000)),",
+  ],
+  "enrichment-pooled-connection": [
+    "task-scope",
+    "        freshConnection: true,\n",
+    "",
   ],
   "purge-deferred": [
     "task-writes",

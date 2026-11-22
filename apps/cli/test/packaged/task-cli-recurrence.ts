@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { mkdirSync, writeFileSync } from "node:fs";
-import { createServer as createHttp } from "node:http";
+import {
+  createServer as createHttp,
+  type IncomingHttpHeaders,
+} from "node:http";
 import { createServer, type Socket } from "node:net";
 import { setTimeout as delay } from "node:timers/promises";
 import {
@@ -13,6 +16,7 @@ import type { Invoke } from "./task-cli-types.ts";
 import {
   type BootstrapFault,
   proveWriteEnrichment,
+  type WireIdentity,
 } from "./task-cli-write-enrichment.ts";
 
 const rule = {
@@ -25,8 +29,17 @@ type EnrichmentObservation = {
   faults: BootstrapFault[];
   writes: number[];
   reads: (BootstrapFault | "live")[];
+  readIds: WireIdentity[];
+  writeIds: WireIdentity[];
   firstRead?: number;
 };
+
+function wireIdentity(headers: IncomingHttpHeaders): WireIdentity {
+  const requestId = headers["x-todo-request"];
+  const traceId = headers["x-todo-trace"];
+  assert(typeof requestId === "string" && typeof traceId === "string");
+  return { requestId, traceId };
+}
 
 export async function proveRecurrence({
   invoke,
@@ -65,6 +78,11 @@ export async function proveRecurrence({
         const fault = observation.faults.shift();
         observation.firstRead ??= performance.now();
         observation.reads.push(fault ?? "live");
+        observation.readIds.push(wireIdentity(request.headers));
+        if (fault === "disconnect") {
+          request.socket.destroy();
+          return;
+        }
         if (fault === "stall") return;
         if (fault === "empty-200") {
           reply.writeHead(200, {
@@ -94,6 +112,7 @@ export async function proveRecurrence({
       if (body) headers.set("Content-Type", "application/json");
       if (method === "PATCH" || method === "POST") {
         assert.equal(headers.get("authorization"), `Bearer ${bearer}`);
+        observation?.writeIds.push(wireIdentity(request.headers));
         dispatched.push({
           path: new URL(path, origin).pathname,
           payload: JSON.parse(body),
@@ -450,6 +469,8 @@ export async function proveRecurrence({
           faults: [...faults],
           writes: [],
           reads: [],
+          readIds: [],
+          writeIds: [],
         };
         observation = capture;
         try {
@@ -458,6 +479,8 @@ export async function proveRecurrence({
             command,
             writes: capture.writes,
             reads: capture.reads,
+            readIds: capture.readIds,
+            writeIds: capture.writeIds,
             readMs:
               performance.now() - (capture.firstRead ?? performance.now()),
           };
@@ -466,6 +489,8 @@ export async function proveRecurrence({
               enrichmentProbe: args[0],
               writes: result.writes,
               reads: result.reads,
+              writeIds: result.writeIds,
+              readIds: result.readIds,
               readMs: result.readMs,
             }),
           );
