@@ -164,6 +164,10 @@ it.each(readAllowed)("allows a Read of %s", (_row, path, cwd) => {
 
 // Glob: the pattern resolves against `path`; a root that is a home or an ancestor reaches the folders without naming them.
 type Search = readonly [string, Record<string, string>, string?];
+// One more alternative than the rule expands (32).
+const manyAlternatives = Array.from({ length: 33 }, (_, i) => `a${i}`).join(
+  ",",
+);
 const globRefused: readonly Search[] = [
   ["a pattern in the legacy folder", { pattern: "~/.todo-cli/**" }],
   [
@@ -194,6 +198,12 @@ const globRefused: readonly Search[] = [
     { path: "/System/Volumes/Data", pattern: "**" },
   ],
   ["a brace root", { pattern: `{${home}/.todo-cli,/tmp}/x` }],
+  // A brace the expansion cannot resolve is a wildcard segment: the root stays the home, which a search reaches through.
+  ["an unbalanced brace under the home", { pattern: `${home}/{x/*.ts` }],
+  [
+    "more alternatives than the bound under the home",
+    { pattern: `${home}/{${manyAlternatives}}/*.ts` },
+  ],
   ["no path, the cwd is the home", { pattern: "*.md" }, home],
 ];
 const globAllowed: readonly Search[] = [
@@ -462,6 +472,11 @@ it.each([
     { file_path: "~/Work/todo/a.ts" },
   ],
   ["a Write", "Write", { file_path: `${scratch}/a`, content: "~/.todo-cli" }],
+  [
+    "a tool the rule does not read",
+    "WebFetch",
+    { file_path: `${home}/.todo-cli/x` },
+  ],
   ["a Glob in the repository", "Glob", { pattern: "**/*.ts" }],
   [
     "a Glob with a path",
