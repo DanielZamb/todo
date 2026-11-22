@@ -160,9 +160,10 @@ const tombstone = await useStore(async (store) => {
     "auth_refused",
   );
   assert.deepEqual(await write(absent), { kind: "profile_absent" });
+  // The refusal names who was refused: the credential's id and its kind.
   assert.deepEqual(await write(work, ""), {
     kind: "profile_deleted",
-    actor: session.issued.id,
+    actor: { id: session.issued.id, kind: "session" },
   });
   const deletedToken = authority.issueToken(secret, {
     name: "after-deletion",
