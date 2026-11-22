@@ -20,6 +20,7 @@ export function connectStorePreview(
       throw new Error("Bun SQLite cannot register the domain write guard");
     }
     db.function("domain_write_allowed", () => Number(domainWriteAllowed()));
+    db.function("purge_history_allowed", () => 0);
     return {
       engine,
       path: ":memory:",
@@ -49,6 +50,7 @@ export function openMaintenance(path: string) {
 export function connect(
   databasePath: string,
   domainWriteAllowed: () => boolean,
+  purgeHistoryAllowed: () => boolean = () => false,
 ) {
   const engine = loadPackagedEngine();
   const path = privatePath(databasePath, true);
@@ -86,6 +88,9 @@ export function connect(
     let migrating = pending !== undefined;
     writer.function("domain_write_allowed", () =>
       Number(migrating || domainWriteAllowed()),
+    );
+    writer.function("purge_history_allowed", () =>
+      Number(purgeHistoryAllowed()),
     );
     try {
       if (pending !== undefined) migrate(writer, pending);

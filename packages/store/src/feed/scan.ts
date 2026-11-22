@@ -17,7 +17,36 @@ export type FeedScan = {
   readonly entries: readonly (typeof CommittedOperation.Type)[];
   readonly scannedThrough: number;
   readonly crossedGeneration: boolean;
+  readonly transferCuts?: ReadonlyMap<number, number>;
 };
+
+function matchedArrival(
+  lease: ReadLease,
+  entry: typeof CommittedOperation.Type,
+) {
+  const { seq, event, actor, profile } = entry;
+  if (event.kind !== "TaskMovedOut") return undefined;
+  const arrival = seq + 1;
+  const rows = lease.all(
+    `SELECT seq FROM op_log WHERE seq = ? AND outcome = 'committed'
+     AND actor = ? AND profile <> ?
+     AND json_extract(event, '$.kind') = 'TaskMovedIn'
+     AND json_extract(event, '$.move_id') = ?
+     AND json_extract(event, '$.task.id') = ?
+     AND json_extract(event, '$.original_seq') IS ?
+     AND json_extract(event, '$.occurred_at') = ?`,
+    arrival,
+    actor,
+    profile,
+    event.move_id,
+    event.task.id,
+    event.original_seq,
+    event.occurred_at,
+  );
+  if (rows.length !== 1)
+    throw new Error("Committed Move departure has no matching arrival");
+  return arrival;
+}
 
 export function scanCommitted(
   lease: ReadLease,
@@ -52,6 +81,7 @@ export function scanCommitted(
   );
   return lease.measureRead({ stage: "history_decode", metadata }, () => {
     const entries: (typeof CommittedOperation.Type)[] = [];
+    const transferCuts = new Map<number, number>();
     let scannedThrough =
       rows.length === pageSize ? after : Math.max(after, through);
     let crossedGeneration = false;
@@ -60,11 +90,20 @@ export function scanCommitted(
         const { seq, barrier, entry } = decodeRow(raw);
         scannedThrough = Math.max(scannedThrough, seq);
         crossedGeneration ||= barrier === 1;
-        if (entry !== null) entries.push(entry);
+        if (entry !== null) {
+          const arrival = matchedArrival(lease, entry);
+          if (arrival !== undefined) transferCuts.set(entry.seq, arrival);
+          entries.push(entry);
+        }
       }
     } catch {
       throw new Error("Invalid committed feed record");
     }
-    return { entries, scannedThrough, crossedGeneration };
+    return {
+      entries,
+      scannedThrough,
+      crossedGeneration,
+      ...(transferCuts.size ? { transferCuts } : {}),
+    };
   });
 }

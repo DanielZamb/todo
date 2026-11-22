@@ -29,6 +29,7 @@ export function configure(
     PRAGMA foreign_keys = ON;
     PRAGMA wal_autocheckpoint = 1000;
     PRAGMA recursive_triggers = ON;
+    PRAGMA secure_delete = ON;
     PRAGMA query_only = ${kind === "reader" ? 1 : 0};
   `);
   requirePragma(db, "busy_timeout", 50);
@@ -37,6 +38,7 @@ export function configure(
   requirePragma(db, "wal_autocheckpoint", 1000);
   if (kind !== "dependency_preview") requirePragma(db, "mmap_size", 0, 0);
   requirePragma(db, "recursive_triggers", 1);
+  requirePragma(db, "secure_delete", 1);
   requirePragma(db, "query_only", kind === "reader" ? 1 : 0);
 }
 

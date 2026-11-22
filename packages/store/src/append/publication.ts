@@ -16,6 +16,7 @@ export async function publishTaskCommit(
       }
     | undefined,
   wake: () => void | Promise<void>,
+  secondProfile?: ProfileId,
 ) {
   let delivery: "delivered" | "failed";
   try {
@@ -28,19 +29,25 @@ export async function publishTaskCommit(
   const authSpans = authorizationSpans(authority.observe);
   try {
     const time = authority.now();
-    const { value: access, marker } = store.readCut((reader) =>
-      taskWriteAuthority(
-        reader,
-        authority.credential,
-        profile,
-        time,
-        authSpans.collect,
-      ),
-    );
+    const { value, marker } = store.readCut((reader) => {
+      const check = (id: ProfileId) =>
+        taskWriteAuthority(
+          reader,
+          authority.credential,
+          id,
+          time,
+          authSpans.collect,
+        );
+      const first = check(profile);
+      return first.kind === "allowed" && secondProfile !== undefined
+        ? { access: check(secondProfile), id: secondProfile }
+        : { access: first, id: profile };
+    });
+    const { access, id } = value;
     if (access.kind === "denied") {
       auditReadRefusal(
         store,
-        { action: "mutate", actor: access.actor, profile, time },
+        { action: "mutate", actor: access.actor, profile: id, time },
         access.refusal,
       );
       return access.refusal;

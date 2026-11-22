@@ -25,7 +25,7 @@ const readCounts = Schema.decodeUnknownSync(
 );
 const readNumber = Schema.decodeUnknownSync(count);
 
-function copiedFacts(path: string) {
+export function copiedFacts(path: string) {
   const db = new Database(path, { readonly: true, strict: true });
   try {
     const schema_version = readNumber(
@@ -49,7 +49,7 @@ function copiedFacts(path: string) {
   }
 }
 
-function syncFile(path: string) {
+export function syncFile(path: string) {
   const fd = openSync(path, "r");
   try {
     fsyncSync(fd);
@@ -58,7 +58,7 @@ function syncFile(path: string) {
   }
 }
 
-function checksum(path: string) {
+export function checksum(path: string) {
   const hash = createHash("sha256");
   const bytes = Buffer.alloc(64 * 1024);
   const fd = openSync(path, "r");
@@ -79,6 +79,7 @@ export function createOwnerSnapshot(
   store: Store,
   reason: string,
   now: () => number,
+  copySnapshot = store.copySnapshot,
 ) {
   const directory = join(dirname(store.databasePath), "snapshots");
   try {
@@ -97,7 +98,7 @@ export function createOwnerSnapshot(
   const staged = `${path}.tmp`;
   const stagedManifest = `${manifest}.tmp`;
   try {
-    store.copySnapshot(staged);
+    copySnapshot(staged);
     ownedCopy = staged;
     const facts = copiedFacts(staged);
     const size = Number(privateFile(staged)?.size);

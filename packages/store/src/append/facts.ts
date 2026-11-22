@@ -15,7 +15,7 @@ import type {
 import type { Json } from "effect/Schema";
 import type { TaskDefinitions } from "../projection/task-definitions.ts";
 
-function storedTask({ version, ...task }: Task) {
+export function storedTask({ version, ...task }: Task) {
   return { ...task, entity_version: 1, row_version: version } as const;
 }
 

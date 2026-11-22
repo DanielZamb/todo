@@ -8,9 +8,12 @@ import {
   EditSeries,
   ImportRequest,
   LabelAttachment,
+  MoveTask,
   ProfileId,
+  PurgeTask,
   QuickAddDraft,
   QuickAddInput,
+  RevertTask,
   SetRecurrence,
   SkipOccurrence,
   TaskId,
@@ -40,6 +43,7 @@ import {
   EditTask,
   TransitionTask,
 } from "../task/intents.ts";
+import { PurgeReport, PurgeRequiresDelete } from "../task/purge.ts";
 import { TaskRead, TaskWrite } from "../task/replies.ts";
 import {
   readCatalog,
@@ -52,6 +56,7 @@ import {
   FilterUsageError,
   Forbidden,
   InternalError,
+  InvalidTask,
   InvalidTaskInput,
   NotFound,
   ProfileNotFound,
@@ -88,6 +93,13 @@ const transitionDependencyError = Schema.Union([
 const deleteDependencyError = taskDependencyErrors.hasDependencies.annotate({
   httpApiStatus: 422,
 });
+const revertDependencyError = Schema.Union([
+  taskDependencyErrors.cycle,
+  taskDependencyErrors.profileMismatch,
+  taskDependencyErrors.tooMany,
+  taskDependencyErrors.blocked,
+  taskDependencyErrors.blocksDoneTask,
+]).annotate({ httpApiStatus: 422 });
 export const Tasks = HttpApiGroup.make("tasks")
   .add(
     HttpApiEndpoint.get("list", "/profiles/:profile/tasks", {
@@ -168,7 +180,13 @@ export const Tasks = HttpApiGroup.make("tasks")
       params: target,
       query: DeleteTask,
       success: TaskWrite,
-      error: [...scopedErrors, NotFound, TaskConflict, deleteDependencyError],
+      error: [
+        ...scopedErrors,
+        NotFound,
+        TaskConflict,
+        deleteDependencyError,
+        InvalidTaskInput,
+      ],
     })
       .middleware(ValidationHistory)
       .annotate(OpenApi.Description, DeletePreviewConfirmationDescription)
@@ -186,6 +204,60 @@ export const Tasks = HttpApiGroup.make("tasks")
           ),
         }),
       ),
+    HttpApiEndpoint.post("move", "/profiles/:profile/tasks/:task/move", {
+      params: target,
+      payload: MoveTask,
+      success: TaskWrite,
+      error: [
+        Forbidden,
+        ProfileNotFound,
+        NotFound,
+        TaskConflict,
+        InvalidTask,
+        InternalError,
+      ],
+    }).middleware(ValidationHistory),
+    HttpApiEndpoint.post("copy", "/profiles/:profile/tasks/:task/copy", {
+      params: target,
+      payload: MoveTask,
+      success: TaskWrite,
+      error: [
+        Forbidden,
+        ProfileNotFound,
+        NotFound,
+        TaskConflict,
+        InvalidTaskInput,
+        InternalError,
+      ],
+    }).middleware(ValidationHistory),
+    HttpApiEndpoint.post("purge", "/profiles/:profile/tasks/:task/purge", {
+      params: target,
+      payload: PurgeTask,
+      success: PurgeReport,
+      error: [
+        Forbidden,
+        ProfileNotFound,
+        NotFound,
+        TaskConflict,
+        PurgeRequiresDelete,
+        InvalidTaskInput,
+        InternalError,
+      ],
+    }).middleware(RequestDecoding),
+    HttpApiEndpoint.post("revert", "/profiles/:profile/tasks/:task/revert", {
+      params: target,
+      payload: RevertTask,
+      success: TaskWrite,
+      error: [
+        Forbidden,
+        ProfileNotFound,
+        NotFound,
+        TaskConflict,
+        InvalidTaskInput,
+        revertDependencyError,
+        InternalError,
+      ],
+    }).middleware(ValidationHistory),
     HttpApiEndpoint.post(
       "depend",
       "/profiles/:profile/tasks/:task/dependencies",

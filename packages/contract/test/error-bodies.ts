@@ -145,6 +145,21 @@ const taskConflict = body(
   "latest.version:integer",
 );
 const invalidTask = body('_tag:"InvalidTask"', ...validationExit, message);
+const transferCollision = body(
+  '_tag:"InvalidTask"',
+  ...validationExit,
+  message,
+  "details?:object",
+  "details.external_id:string",
+  "details.profile_id:string",
+);
+const purgeRequiresDelete = body(
+  '_tag:"InvalidTask"',
+  ...validationExit,
+  'message:"validation"',
+  "latest:object",
+  "latest.version:integer",
+);
 const broadSearch = body(
   'code:"search_too_broad"',
   ...validationExit,
@@ -254,7 +269,24 @@ export const errorBodies: Readonly<
   "tasks.skipOccurrence": { ...write, 422: [invalidTask] },
   "tasks.edit": { ...write, 422: [invalidTask] },
   "tasks.transition": { ...write, 422: [invalidTask, blocked, blocksDoneTask] },
-  "tasks.delete": { ...write, 422: [hasDependencies] },
+  "tasks.delete": { ...write, 422: [hasDependencies, invalidTask] },
+  "tasks.move": { ...attachmentWrite, 422: [transferCollision] },
+  "tasks.copy": { ...attachmentWrite, 422: [invalidTask] },
+  "tasks.revert": {
+    ...attachmentWrite,
+    422: [
+      invalidTask,
+      cycle,
+      profileMismatch,
+      tooMany,
+      blocked,
+      blocksDoneTask,
+    ],
+  },
+  "tasks.purge": {
+    ...attachmentWrite,
+    422: [purgeRequiresDelete, invalidTask],
+  },
   "tasks.depend": {
     ...scoped,
     409: [taskConflict],
