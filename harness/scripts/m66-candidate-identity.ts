@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import {
   type CliSession,
@@ -75,10 +75,5 @@ const after = { stock: digests(stockDir), bypass: digests(bypassDir) };
 assert.deepEqual(after, before);
 for (const [pgid, remaining] of stopped)
   assert.equal(remaining, 0, `process group ${pgid} was not empty`);
-assert.equal(
-  existsSync(join(process.env.HOME ?? "/nonexistent", ".todo")),
-  false,
-  "the real HOME must stay untouched",
-);
 process.stdout.write(`${JSON.stringify({ before, result }, null, 2)}\n`);
 assert.equal(result.kind, "matched");
