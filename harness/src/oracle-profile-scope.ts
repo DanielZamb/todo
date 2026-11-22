@@ -29,6 +29,8 @@ import { type M63Plan, plan } from "./oracle-m63-plan.ts";
  *   for a session, a scoped Token and an unscoped Token.
  * - F: a Profile deleted and made again has a random id; addressed by its NAME, candidate 15 files
  *   the row under that id.
+ * - I: reads and stream opens on a Profile that was deleted, over HTTP, for a Token and the Owner
+ *   (P1 dc37e014, part 4).
  *
  * Every refusal step ends the same way on both builds (exit 3 and the same text); what differs, if
  * anything, is only in the rows and the positions after them.
@@ -55,8 +57,8 @@ const other = "m63-other";
 const unscoped = "m63-unscoped";
 const task = { step: "ps-seed", path: "/output/value/task/id" } as const;
 
-/** Where `GET /profiles` lists the recreated Profile: the list is sorted by name, so after m63-a, m63-b and the 22 of arm D, before `ps-h1`. */
-export const recreatedAt = 24;
+/** Where `GET /profiles` lists the recreated Profile: the list is sorted by name, so after m63-a, m63-b, the 22 of arm D and `ps-dest` of arm E, before `ps-h1`. */
+export const recreatedAt = 25;
 
 /** Binds the null slots of `words`, in order, to `bindings`. */
 function withSlots(
@@ -402,7 +404,11 @@ export const profileScopeSteps: readonly ScopeStep[] = [
     rowsOf("ps-h2-rows", "ps-h-open", { profile: "ps-h2" }),
   ),
 
-  // E: an absent Profile, and the arms off the `--profile` path.
+  // E: an absent Profile, and the arms off the `--profile` path. The destination of its Move and Copy
+  // is a Profile of its own (`ps-dest`): since P1 dc37e014 a refused destination is filed under the
+  // same action as arm B's refused list, and a build writes one row for each credential, Profile,
+  // action, detail and minute, so a destination shared with an earlier arm could lose its row to it.
+  cliStep("ps-e-dest-init", ["init"], { profile: "ps-dest", cred: null }),
   window("ps-window-e"),
   ...arm(
     "e",
@@ -417,14 +423,14 @@ export const profileScopeSteps: readonly ScopeStep[] = [
       bindings: onTask,
     }),
     rowsOf("ps-e-absent-owner-rows", "ps-e-open", { unnamed: true }),
-    moveTo("ps-e-move-hidden", writer, "m63-b"),
-    moveTo("ps-e-move-reader", reader, "m63-b"),
-    cliStep("ps-e-copy-hidden", ["copy", null, "--to", "m63-b"], {
+    moveTo("ps-e-move-hidden", writer, "ps-dest"),
+    moveTo("ps-e-move-reader", reader, "ps-dest"),
+    cliStep("ps-e-copy-hidden", ["copy", null, "--to", "ps-dest"], {
       cred: writer,
       after: ["--expected-version", "1"],
       bindings: onTask,
     }),
-    rowsOf("ps-e-destination-rows", "ps-e-open", { profile: "m63-b" }),
+    rowsOf("ps-e-destination-rows", "ps-e-open", { profile: "ps-dest" }),
     cliStep("ps-e-revert-reader", ["revert", null], {
       cred: reader,
       after: ["--expected-version", "1"],
@@ -480,6 +486,59 @@ export const profileScopeSteps: readonly ScopeStep[] = [
         path: `/body/${recreatedAt}/id`,
       }),
     }),
+  ),
+
+  // I: reads and stream opens on a Profile that was deleted (P1 dc37e014, part 4). Every one answers
+  // 404; both builds file a refusal under the deleted Profile's id, once for each credential, action
+  // and minute: `read` for a list, a show, a History and a catalog, `authenticate` for a quick-add
+  // parse and for the stream open (candidate 15 has no Patch feed route, so only `/events`).
+  cliStep("ps-i-init", ["init"], { profile: "ps-del", cred: null }),
+  request("ps-i-delete", "DELETE", ["profiles", "ps-del"], "owner", {
+    with_tasks: true,
+    dry_run: false,
+  }),
+  window("ps-window-i"),
+  ...arm(
+    "i",
+    request("ps-i-list", "GET", ["profiles", "ps-del", "tasks"], "unscoped"),
+    request(
+      "ps-i-show",
+      "GET",
+      ["profiles", "ps-del", "tasks", null],
+      "unscoped",
+      undefined,
+      onTask,
+    ),
+    request(
+      "ps-i-history",
+      "GET",
+      ["profiles", "ps-del", "tasks", null, "history"],
+      "unscoped",
+      undefined,
+      onTask,
+    ),
+    request(
+      "ps-i-catalog",
+      "GET",
+      ["profiles", "ps-del", "catalog"],
+      "unscoped",
+    ),
+    request(
+      "ps-i-quick-add",
+      "POST",
+      ["profiles", "ps-del", "quick-add", "parse"],
+      "unscoped",
+      { text: "Scope probe p1", now: "2026-11-22T12:00:00Z", time_zone: "UTC" },
+    ),
+    request("ps-i-events", "GET", ["profiles", "ps-del", "events"], "unscoped"),
+    request("ps-i-owner-list", "GET", ["profiles", "ps-del", "tasks"], "owner"),
+    request(
+      "ps-i-owner-events",
+      "GET",
+      ["profiles", "ps-del", "events"],
+      "owner",
+    ),
+    rowsOf("ps-i-rows", "ps-i-open", { profile: "ps-del" }),
   ),
 ];
 
