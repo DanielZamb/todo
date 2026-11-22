@@ -191,8 +191,14 @@ async function busy() {
     await provision(socket, { kind: "init", profile, passphrase: first });
     const replies = await Promise.all([
       reset(second),
+      // A second connection while the reset runs is answered `busy` as it is
+      // accepted and closed, so it sends no frame (as the existing busy test).
       new Promise<ProvisioningReply>((resolve, reject) => {
-        setTimeout(() => reset(third).then(resolve, reject), 30);
+        setTimeout(() => {
+          const { socket: connection, response } = exchange(socket);
+          connection.end();
+          response.then(resolve, reject);
+        }, 30);
       }),
     ]);
     const signedIn = [
