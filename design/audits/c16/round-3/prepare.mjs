@@ -24,15 +24,17 @@ function save(name, text) {
   writeFileSync(join(out, name), text, { flag: "wx", mode: 0o600 });
 }
 
-// The four extra Series Tasks. Each starts on Wed Nov 18 at 10:00 AM, the start of
+// The five extra Series Tasks. Each starts on Wed Nov 18 at 10:00 AM, the start of
 // the five locked originals, which is four days before the capture day (Sun Nov 22,
-// 2026). The rules are the originals': daily, weekdays, the 31st, the last Friday.
+// 2026). The rules are the originals': daily, weekdays, the 31st, the last Friday, plus one custom COUNT rule.
 // The weekly original (MO,WE,FR) is made in the Create Series journey, not seeded.
 const extraSeries = [
   ["Daily standup notes", "FREQ=DAILY"],
   ["Weekday inbox sweep", "FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR"],
   ["Month-end close", "FREQ=MONTHLY;BYMONTHDAY=31"],
   ["Last Friday retro", "FREQ=MONTHLY;BYDAY=-1FR"],
+  // A rule the presets cannot write (COUNT), for the read-only custom state.
+  ["Trial run", "FREQ=DAILY;COUNT=5"],
 ];
 const fixture = JSON.parse(readFileSync(join(audit, "fixture.json"), "utf8"));
 for (const [title, series] of extraSeries)
@@ -73,6 +75,18 @@ seed = replaceOnce(seed, "  return {\n    publicState: {", `  return {
     async history(id) {
       return await call(\`\${taskPath(id)}/history\`);
     },
+    async showTask(id) {
+      return await call(taskPath(id));
+    },
+    async tasksNamed(title) {
+      const rows = (await call(\`\${path}/tasks\`)).filter((row) => row.title === title);
+      return await Promise.all(rows.map((row) => call(taskPath(row.id))));
+    },
+    async patchTask(title, changes) {
+      const row = (await call(\`\${path}/tasks\`)).find((entry) => entry.title === title);
+      const base = await call(taskPath(row.id));
+      return await call(taskPath(row.id), "PATCH", { from_version: version(base), changes });
+    },
     publicState: {`);
 save("seed.mjs", seed);
 
@@ -81,8 +95,8 @@ const withSeed = replaceOnce(drive, JSON.stringify(join(audit, "seed.mjs")), JSO
 const withCopy = replaceOnce(withSeed, "const main = new Set();", "const main = new Set();\nconst copies = [];");
 const withRecord = replaceOnce(withCopy, "main.add(record.kind);", `main.add(record.kind);
   if (record.kind === "scratch-clipboard") copies.push(record.sha256);`);
-const withJourney = replaceOnce(withRecord, '  if (scene === "planning") {', `  if (scene === "round3" || scene === "round3-smoke") {
-    await captureRoundThree({ side: ${JSON.stringify(label)}, compact, theme, page, signal, session, evaluate, find, click, fill, pause, preferences, report, selectorNode, shot, clipboard: () => copies, smoke: scene === "round3-smoke" });
+const withJourney = replaceOnce(withRecord, '  if (scene === "planning") {', `  if (/^round3/u.test(scene)) {
+    await captureRoundThree({ side: ${JSON.stringify(label)}, compact, theme, page, signal, session, evaluate, find, click, fill, pause, preferences, report, selectorNode, shot, clipboard: () => copies, scene });
     return;
   }
   if (scene === "planning") {`);
@@ -90,7 +104,7 @@ save("drive.mjs", `import { captureRoundThree } from ${JSON.stringify(caller)};\
 
 const runner = input("run.ts");
 const withSource = replaceOnce(runner, "166e900ae7624f2c4c62d16f265e3cf2f9588323", source);
-const withRange = replaceOnce(withSource, "conflict|series|planning|secondary|history-state", "conflict|series|planning|secondary|history-state|round3(?:-smoke)?");
+const withRange = replaceOnce(withSource, "conflict|series|planning|secondary|history-state", "conflict|series|planning|secondary|history-state|round3(?:-smoke|-frames|-create|-save|-skip|-conflict)?");
 save("run.ts", replaceOnce(withRange,
   'const {BrowserWindow} = require("electron");',
   `const {app, BrowserWindow} = require("electron");

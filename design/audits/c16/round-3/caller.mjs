@@ -12,8 +12,10 @@ const KEYS = {
 // build has the stored-Series dialog only, so Create Series states are After only.
 export async function captureRoundThree({
   side, compact, theme, page, signal, session, evaluate, find, click, fill, pause,
-  report, selectorNode, shot, smoke,
+  report, selectorNode, shot, scene,
 }) {
+  const journey = scene.replace(/^round3-?/u, "") || "frames";
+  const smoke = journey === "smoke";
   const after = side === "after";
   const ev = (method, args = {}) => page.command(method, args, signal);
   const press = async (name) => {
@@ -160,28 +162,106 @@ export async function captureRoundThree({
     await closeTask();
   }
 
-  // ---- Stored weekly Series: the held read-only dialog before, the locked editor after. ----
-  async function storedWeeklyDialog() {
-    await openTask(storedWeekly);
+  // ---- The Recurrence row in the Details: one line, no overlap (a held-line defect). ----
+  async function recurrenceRow(label) {
+    const row = await evaluate(`(() => {
+      const trigger = document.querySelector(${JSON.stringify(triggerSelector)});
+      const value = trigger?.closest(".series-recurrence-value");
+      const field = value?.closest("[data-field]");
+      const box = (node) => { if (!node || !node.getClientRects().length) return null; const { x, y, width, height } = node.getBoundingClientRect(); return { x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10, width: Math.round(width * 10) / 10, height: Math.round(height * 10) / 10, right: Math.round((x + width) * 10) / 10, bottom: Math.round((y + height) * 10) / 10 }; };
+      const dt = field?.querySelector("dt");
+      const summary = value?.querySelector(".series-recurrence-summary");
+      const overlap = (a, b) => Boolean(a && b && a.x < b.right && b.x < a.right && a.y < b.bottom && b.y < a.bottom);
+      const parts = [box(dt), box(summary), box(trigger)];
+      return { label: dt?.textContent ?? null, summary: summary?.textContent ?? null, action: trigger?.textContent.trim() ?? null,
+        boxes: { dt: parts[0], summary: parts[1], action: parts[2] },
+        overlaps: { labelSummary: overlap(parts[0], parts[1]), summaryAction: overlap(parts[1], parts[2]), labelAction: overlap(parts[0], parts[2]) } };
+    })()`);
+    report({ kind: "recurrence-row", side, compact, theme, state: label, ...row });
+    return row;
+  }
+
+  // ---- Stored Series: the held read-only dialog before, the locked editor after. ----
+  async function storedDialog(title, state, expect) {
+    await openTask(title);
     await showRecurrence();
-    await openDialog();
-    await frame("stored-weekly");
+    const row = await recurrenceRow(state);
     if (after) {
-      const geometry = await evaluate(`(${measureDialog})()`);
+      assert.ok(Object.values(row.overlaps).every((value) => value === false), `The Recurrence row does not overlap itself: ${JSON.stringify(row.overlaps)}`);
+      assert.equal(row.action, "Edit Series…");
+    }
+    await shot("editor", `recurrence-${state}`, false);
+    await openDialog();
+    await frame(`stored-${state}`);
+    if (after) {
+      const geometry = await measureNow();
       assert.equal(geometry.title.text, "Series recurrence");
-      assert.equal(geometry.cards.length, 5);
-      assert.deepEqual(geometry.cards.filter(({ checked }) => checked === "true").map(({ name }) => name), ["Weekly on chosen days"]);
-      assert.deepEqual(geometry.days.filter(({ pressed }) => pressed === "true").map(({ name }) => name), ["Mon", "Wed", "Fri", "Sun"]);
+      assert.equal(geometry.cards.filter(({ checked }) => checked === "true").length, 1);
       assert.ok(geometry.footer.buttons.some(({ name }) => name === "Skip Occurrence"), "A stored Series offers Skip Occurrence");
       assert.ok(geometry.footer.buttons.some(({ name }) => name === "Save Series"));
-      assert.equal(geometry.rule.code, "FREQ=WEEKLY;BYDAY=MO,WE,FR,SU");
       assert.equal(geometry.depends, null, "No Depends on row on a stored Series");
+      assert.ok(!(await evaluate(`document.body.innerText.includes("Detach")`)), "No detach button");
+      expect?.(geometry);
     }
     await closeDialog();
     await closeTask();
   }
+  const checked = (geometry) => geometry.cards.find(({ checked }) => checked === "true")?.name;
+  const pressedDays = (geometry) => geometry.days.filter(({ pressed }) => pressed === "true").map(({ name }) => name);
+  const storedStates = [
+    ["Review the release metrics", "weekly", (g) => {
+      assert.equal(checked(g), "Weekly on chosen days");
+      assert.deepEqual(pressedDays(g), ["Mon", "Wed", "Fri", "Sun"]);
+      assert.equal(g.rule.code, "FREQ=WEEKLY;BYDAY=MO,WE,FR,SU");
+    }],
+    ["Daily standup notes", "daily", (g) => {
+      assert.equal(checked(g), "Daily");
+      assert.equal(g.rhythm.meaning, "Every day, weekends included.");
+      assert.deepEqual(g.rhythm.stats.map(({ value }) => value), ["82", "7"]);
+    }],
+    ["Weekday inbox sweep", "weekdays", (g) => {
+      assert.equal(checked(g), "Weekdays");
+      assert.equal(g.rhythm.meaning, "Monday to Friday. Weekends stay free.");
+      assert.deepEqual(g.rhythm.stats.map(({ value }) => value), ["58", "5"]);
+    }],
+    ["Month-end close", "monthly-date", (g) => {
+      assert.equal(checked(g), "Monthly by date");
+      assert.equal(g.rhythm.meaning, "The 31st of each month, when the month has one.");
+      assert.deepEqual(g.rhythm.stats.map(({ value }) => value), ["7", "5"]);
+      assert.equal(g.rhythm.stats[1].tone, "warn");
+    }],
+    ["Last Friday retro", "monthly-position", (g) => {
+      assert.equal(checked(g), "Monthly by position");
+      assert.equal(g.rhythm.meaning, "The last Fri of each month. The date moves.");
+      assert.deepEqual(g.rhythm.stats.map(({ value }) => value), ["12", "0"]);
+    }],
+    ["Trial run", "custom", (g) => {
+      assert.equal(checked(g), "Custom rule");
+      assert.ok(g.cards.every(({ disabled }) => disabled), "A custom rule's cards are read only");
+      assert.equal(g.rule.label, "RFC 5545 · Read only");
+      assert.equal(g.rule.code, "FREQ=DAILY;COUNT=5");
+      assert.ok(g.footer.buttons.find(({ name }) => name === "Save Series").disabled, "Save Series is disabled for a custom rule");
+      assert.ok(!g.footer.buttons.find(({ name }) => name === "Skip Occurrence").disabled, "Skip Occurrence stays");
+    }],
+  ];
 
   // ---- Create Series: the five locked patterns on a Task with no Series. ----
+  const measureNow = () => evaluate(`(${measureDialog})()`);
+  async function pickStart(day) {
+    await focusNode(".series-start");
+    await press("Enter");
+    const cells = `[data-slot="popover-content"] [data-slot="calendar-day"]`;
+    const offered = await until("Calendar", () => evaluate(`[...document.querySelectorAll(${JSON.stringify(cells)})].map((node) => node.getAttribute("data-value"))`), (values) => values.length > 0);
+    if (journey === "frames") await shot("series", "starts-open", false);
+    const target = offered.find((value) => value.endsWith(`-${String(day).padStart(2, "0")}`));
+    report({ kind: "start-pick", day, offered: offered.length, target: target ?? null });
+    assert.ok(target, `The calendar offers the ${day}th`);
+    await evaluate(`document.querySelector(${JSON.stringify(`${cells}[data-value="${target}"]`)}).setAttribute("data-r3-pick", ""); true`);
+    await focusNode("[data-r3-pick]");
+    await press("Enter");
+    await until("Start picked", () => evaluate(`document.querySelector(".series-start")?.textContent.trim() ?? null`), (text) => /November 18/.test(text ?? ""));
+    await idle();
+  }
   async function createStates() {
     await openTask(launch);
     await showRecurrence();
@@ -215,27 +295,160 @@ export async function captureRoundThree({
     await closeDialog();
     await closeTask();
   }
-  const measureNow = () => evaluate(`(${measureDialog})()`);
 
-  // The start button opens a calendar; pick a day of the month it shows. The
-  // receipt keeps what the calendar offered, so a miss is visible.
-  async function pickStart(day) {
-    await focusNode(".series-start");
-    await press("Enter");
-    const cells = `[data-slot="popover-content"] [data-slot="calendar-day"]`;
-    const offered = await until("Calendar", () => evaluate(`[...document.querySelectorAll(${JSON.stringify(cells)})].map((node) => node.getAttribute("data-value"))`), (values) => values.length > 0);
-    const target = offered.find((value) => value.endsWith(`-${String(day).padStart(2, "0")}`));
-    report({ kind: "start-pick", day, offered: offered.length, target: target ?? null });
-    assert.ok(target, `The calendar offers the ${day}th`);
-    await evaluate(`document.querySelector(${JSON.stringify(`${cells}[data-value="${target}"]`)}).setAttribute("data-r3-pick", ""); true`);
-    await focusNode("[data-r3-pick]");
-    await press("Enter");
-    await until("Start picked", () => evaluate(`document.querySelector(".series-start")?.textContent.trim() ?? null`), (text) => /November 18/.test(text ?? ""));
-    await idle();
+  // ---- Write journeys (After only, a fresh Store each). ----
+  async function typeDraftTitle(text) {
+    if (compact) await click("button", "Title");
+    await fill("textbox", /^Title$/i, text);
+    if (compact) await press("Escape");
+    await until("Unsaved footer", () => evaluate(`document.querySelector(".task-editor-state")?.textContent ?? null`), (state) => state === "Unsaved changes · ⌘S");
+  }
+  const footerText = () => evaluate(`document.querySelector(".task-editor-state")?.textContent ?? null`);
+  const editorId = () => evaluate(`document.querySelector(".task-editor-record code")?.textContent ?? null`);
+  const titleValue = () => evaluate(`document.querySelector(".task-editor [name=title]")?.value ?? null`);
+  const announced = (text) => until(`Announced ${text}`, () => evaluate(`[...document.querySelectorAll('[role="status"]')].map((node) => node.textContent)`), (list) => list.includes(text));
+  const brief = (entries) => entries.map((entry) => ({ outcome: entry.outcome, kind: entry.event?.kind ?? null, from: entry.from_version ?? null, to: entry.to_version ?? null, reason: entry.reason ?? null }));
+
+  async function writeCreate() {
+    const original = (await session.tasksNamed(launch))[0];
+    await openTask(launch);
+    const originalId = await until("Editor id", editorId, Boolean);
+    assert.equal(originalId, original.id);
+    await typeDraftTitle("Weekly launch notes");
+    await showRecurrence();
+    await openDialog();
+    await click("radio", "Weekly on chosen days");
+    await click("button", "Wed");
+    await click("button", "Fri");
+    assert.equal(await sentence(), "3 days a week, 4 free.");
+    await shot("series", "journey-create-ready", false);
+    await click("button", "Create Series");
+    await until("Dialog closed after Create", async () => !(await dialogOpen()), Boolean);
+    // The editor opens the Task Create Series made, as candidates 15 and 16 do.
+    await until("The created Task is open", editorId, (id) => id !== null && id !== originalId);
+    const createdId = await editorId();
+    await announced("Series created");
+    assert.equal(await titleValue(), "Weekly launch notes");
+    report({ kind: "journey-create-ui", compact, createdId, originalId, footer: await footerText() });
+    await shot("editor", "journey-create-opened", false);
+    const made = await session.showTask(createdId);
+    const kept = await session.showTask(originalId);
+    const history = await session.history(createdId);
+    report({ kind: "journey-create-public", compact,
+      created: { id: made.id, title: made.title, version: made.row_version ?? made.version, occurrence: made.occurrence ?? null, scheduled_at: made.scheduled_at ?? null, priority: made.priority, energy: made.energy },
+      original: { id: kept.id, title: kept.title, version: kept.row_version ?? kept.version, occurrence: kept.occurrence ?? null },
+      history: brief(history), originalHistory: brief(await session.history(originalId)) });
+    assert.equal(made.title, "Weekly launch notes");
+    assert.ok(made.occurrence, "The created Task is in a Series");
+    assert.equal(kept.title, launch, "The Task being edited keeps its saved title");
+    assert.equal(kept.occurrence ?? null, null, "The Task being edited stays out of the Series");
+    assert.ok(history.length >= 1 && history.every((entry) => entry.outcome === "committed"));
+    // The Task being left keeps its draft, parked.
+    await closeTask();
+    await openTask(launch);
+    assert.equal(await editorId(), originalId);
+    assert.equal(await footerText(), "Unsaved changes · ⌘S", "The Task left behind keeps its draft");
+    assert.equal(await titleValue(), "Weekly launch notes");
   }
 
-  report({ kind: "round3", side, compact, theme, smoke: Boolean(smoke) });
-  await overviewRecord();
-  await storedWeeklyDialog();
-  if (after) await createStates();
+  async function writeSave() {
+    await openTask(storedWeekly);
+    const id = await until("Editor id", editorId, Boolean);
+    const before = await session.showTask(id);
+    await typeDraftTitle("Review the release metrics, weekly");
+    await showRecurrence();
+    await openDialog();
+    await click("button", "Tue");
+    assert.equal(await sentence(), "5 days a week, 2 free.");
+    await shot("series", "journey-save-ready", false);
+    await click("button", "Save Series");
+    await until("Dialog closed after Save", async () => !(await dialogOpen()), Boolean);
+    await announced("Series saved");
+    await until("Saved footer", footerText, (text) => text === `Saved · Version ${(before.row_version ?? before.version) + 1}`);
+    const after = await session.showTask(id);
+    const history = await session.history(id);
+    report({ kind: "journey-save-public", compact, before: { version: before.row_version ?? before.version, title: before.title }, after: { version: after.row_version ?? after.version, title: after.title, occurrence: after.occurrence ?? null }, history: brief(history) });
+    assert.equal(after.title, "Review the release metrics, weekly", "The field draft went with the Series");
+    assert.equal((after.row_version ?? after.version), (before.row_version ?? before.version) + 1);
+    // The new rule reads back in the dialog.
+    await showRecurrence();
+    await openDialog();
+    const geometry = await measureNow();
+    assert.deepEqual(pressedDays(geometry), ["Mon", "Tue", "Wed", "Fri", "Sun"]);
+    assert.equal(geometry.rule.code, "FREQ=WEEKLY;BYDAY=MO,TU,WE,FR,SU");
+    await shot("series", "journey-save-reopened", false);
+    await closeDialog();
+  }
+
+  async function writeSkip() {
+    await openTask(storedWeekly);
+    const id = await until("Editor id", editorId, Boolean);
+    const before = await session.showTask(id);
+    await showRecurrence();
+    await openDialog();
+    await shot("series", "journey-skip-ready", false);
+    await click("button", "Skip Occurrence");
+    await until("Dialog closed after Skip", async () => !(await dialogOpen()), Boolean);
+    await announced("Occurrence skipped");
+    const after = await session.showTask(id);
+    const history = await session.history(id);
+    report({ kind: "journey-skip-public", compact, before: { version: before.row_version ?? before.version, occurrence: before.occurrence ?? null, scheduled_at: before.scheduled_at ?? null }, after: { version: after.row_version ?? after.version, occurrence: after.occurrence ?? null, scheduled_at: after.scheduled_at ?? null }, history: brief(history) });
+    assert.equal((after.row_version ?? after.version), (before.row_version ?? before.version) + 1);
+    assert.notDeepEqual(after.occurrence?.date ?? null, before.occurrence?.date ?? null, "The Occurrence moved on");
+    await shot("editor", "journey-skip-after", false);
+  }
+
+  async function writeConflict() {
+    await openTask(storedWeekly);
+    const id = await until("Editor id", editorId, Boolean);
+    const before = await session.showTask(id);
+    await typeDraftTitle("Reviewed metrics");
+    await showRecurrence();
+    await openDialog();
+    await click("button", "Tue");
+    // A competing edit through the public API takes the next Version.
+    await session.patchTask(storedWeekly, { description: "Changed elsewhere." });
+    const competing = await session.showTask(id);
+    assert.equal(competing.row_version ?? competing.version, (before.row_version ?? before.version) + 1);
+    await click("button", "Save Series");
+    const alert = await until("A refusal is shown in the dialog", () => evaluate(`document.querySelector(".series-alert")?.textContent ?? null`), Boolean);
+    const kept = await evaluate(`(() => ({ dialogOpen: document.querySelector(".series-dialog") !== null,
+      pressed: [...document.querySelectorAll(".weekdays [data-slot=toggle]")].filter((node) => node.getAttribute("aria-pressed") === "true").map((node) => node.getAttribute("aria-label")),
+      title: document.querySelector(".task-editor [name=title]")?.value ?? null,
+      conflictSection: document.querySelector(".task-conflict") !== null,
+      save: document.querySelector(".series-footer [data-variant=solid]")?.getAttribute("aria-disabled") ?? null,
+      sentence: document.querySelector(".rhythm-meaning")?.textContent ?? null }))()`);
+    report({ kind: "journey-conflict-refused", compact, alert, ...kept });
+    assert.equal(kept.dialogOpen, true, "The dialog stays open on a refusal");
+    assert.deepEqual(kept.pressed, ["Mon", "Tue", "Wed", "Fri", "Sun"], "The rule draft is kept");
+    assert.equal(kept.title, "Reviewed metrics", "The field draft is kept");
+    assert.equal(kept.sentence, "5 days a week, 2 free.");
+    assert.notEqual(kept.save, "true", "Save Series is available again");
+    await shot("series", "journey-conflict-refused", false);
+    // Resubmit at the latest Version.
+    await click("button", "Save Series");
+    await until("Dialog closed after the resubmit", async () => !(await dialogOpen()), Boolean);
+    await announced("Series saved");
+    const after = await session.showTask(id);
+    const history = await session.history(id);
+    report({ kind: "journey-conflict-public", compact, before: before.row_version ?? before.version, competing: competing.row_version ?? competing.version, after: { version: after.row_version ?? after.version, title: after.title }, history: brief(history) });
+    assert.equal(after.title, "Reviewed metrics");
+    assert.equal((after.row_version ?? after.version), (competing.row_version ?? competing.version) + 1);
+    assert.ok(history.some((entry) => entry.outcome === "rejected"), "The refused attempt is in the History");
+  }
+
+  report({ kind: "round3", side, compact, theme, journey });
+  if (journey === "create") await writeCreate();
+  else if (journey === "save") await writeSave();
+  else if (journey === "skip") await writeSkip();
+  else if (journey === "conflict") await writeConflict();
+  else if (smoke) {
+    await overviewRecord();
+    await storedDialog(storedWeekly, "weekly", storedStates[0][2]);
+    if (after) await createStates();
+  } else {
+    await overviewRecord();
+    for (const [title, state, expect] of storedStates) await storedDialog(title, state, expect);
+    if (after) await createStates();
+  }
 }
