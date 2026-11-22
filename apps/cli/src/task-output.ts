@@ -52,7 +52,7 @@ const viewFields = {
   tags: Schema.optionalKey(Schema.Array(Schema.String)),
 };
 export const TaskView = Schema.Struct(viewFields);
-const ListTaskView = Schema.Struct({
+export const ListTaskView = Schema.Struct({
   ...viewFields,
   attachments: Schema.optionalKey(viewFields.attachments),
 });
@@ -175,7 +175,7 @@ export function dueDay(time: TaskRead["due_at"]) {
       }).format(new Date(time.utc));
 }
 
-function taskLine(view: TaskView, day?: string) {
+export function taskLine(view: TaskView, day?: string) {
   return [
     `- [${view.status === "done" ? "x" : " "}] [${view.priority}] ${view.title} (id: ${view.id}, v:${view.version})`,
     ...(view.tags ?? []).map((tag) => `#${tag}`),
@@ -188,6 +188,21 @@ function taskLine(view: TaskView, day?: string) {
 
 const table = (views: readonly TaskView[]) =>
   `ID\tV\tSTATUS\tPRIO\tTITLE\n${views.map((task) => `${task.id}\t${task.version}\t${task.status}\t${task.priority}\t${task.title}\n`).join("")}`;
+
+export type TaskOutputRow = { readonly view: TaskView; readonly day?: string };
+
+export function taskOutputRows(
+  tasks: readonly TaskRead[],
+  cut: TaskCut,
+): TaskOutputRow[] {
+  return tasks.map((task) => {
+    const day = dueDay(task.due_at);
+    return {
+      view: taskView(task, cut, "list"),
+      ...(day !== undefined && { day }),
+    };
+  });
+}
 
 export function renderTask(
   view: TaskView,
@@ -218,7 +233,7 @@ export function renderTask(
 }
 
 export function renderList(
-  rows: readonly { view: TaskView; day?: string }[],
+  rows: readonly TaskOutputRow[],
   format: Format,
   filters: Record<string, string>,
 ) {

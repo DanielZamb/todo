@@ -10,7 +10,9 @@ import {
 import { Schema } from "effect";
 import { Command } from "effect/cli";
 import { WriteMode } from "./config.ts";
+import { ObsidianResponse } from "./obsidian-note.ts";
 import { ErrorResponse, generatedAt } from "./output.ts";
+import { ExportResponse, ReviewResponse } from "./planning-output.ts";
 import {
   HistoryResponse,
   ListResponse,
@@ -247,6 +249,62 @@ const guides = {
     "JSON returns generated_at and entries with raw event snapshots. Markdown and table show sequence, operation, outcome, Versions, time and reason.",
     ["todo history TASK --format json"],
   ),
+  review: reference(
+    "Review Tasks for daily or weekly planning.",
+    "todo review daily|weekly",
+    [],
+    "Markdown groups open Tasks. Table and JSON show all visible Tasks in planning order.",
+    ["todo review daily", "todo review weekly --format json"],
+  ),
+  "review daily": reference(
+    "Review open Tasks for the current Planning day.",
+    "todo review daily",
+    [],
+    "Markdown groups Overdue, Scheduled, and Inbox. Table and JSON show all visible Tasks in planning order. JSON includes filters.review.",
+  ),
+  "review weekly": reference(
+    "Review open Tasks for the next seven days, stale Inbox Tasks, and missing metadata.",
+    "todo review weekly",
+    [],
+    "Markdown groups Overdue, Scheduled through six days after today, Inbox Tasks older than seven days, and Missing Metadata. Table and JSON show all visible Tasks in planning order. JSON includes filters.review.",
+  ),
+  export: reference(
+    "Export selected Tasks to stdout or a file.",
+    "todo export [--scope <scope>] [--template <template>] [--output <file>]",
+    [
+      "--scope today|weekly|project:<name>|id:<task-id>|all (default all)",
+      "--template default|jira-context (default default)",
+      "--output <file> (default stdout)",
+    ],
+    "Markdown and table render the selected template. JSON includes generated_at, filters, and Tasks with depends_on when nonempty. With --output, Markdown and table print the path, while JSON prints the same content it writes to the file.",
+    [
+      "todo export --scope project:Launch --template jira-context",
+      "todo export --scope id:TASK --output task.md",
+      "todo export --format json",
+    ],
+  ),
+  sync: reference(
+    "Write a one-way Task projection to an Obsidian vault.",
+    "todo sync obsidian --vault <path> [--file <relative-path>]",
+    [
+      "--vault <path> (required)",
+      "--file <relative-path> (default Todo/CLI Tasks.md)",
+    ],
+    "Replaces the managed Markdown block and preserves surrounding text.",
+  ),
+  "sync obsidian": reference(
+    "Write the selected Profile's Tasks to an Obsidian note inside the canonical vault.",
+    "todo sync obsidian --vault <path> [--file <relative-path>]",
+    [
+      "--vault <path> (required and nonempty)",
+      "--file <relative-path> (default Todo/CLI Tasks.md)",
+    ],
+    "Dependencies add full Task id blocks, same-note links and a Mermaid graph. JSON returns generated_at and path, plus outside_projection ids when needed. Markdown and table print the path. Absolute or out-of-vault file paths exit 2.",
+    [
+      "todo sync obsidian --vault ./vault",
+      "todo sync obsidian --vault ./vault --file Tasks.md",
+    ],
+  ),
   config: reference(
     "Read or write CLI settings.",
     "todo config show | get | set",
@@ -299,6 +357,12 @@ const schemas = new Map<string, Schema.Constraint>([
   ["reopen", TaskCommandResponse],
   ["rm", RemoveResponse],
   ["history", HistoryResponse],
+  ["review", TextResponse],
+  ["review daily", ReviewResponse],
+  ["review weekly", ReviewResponse],
+  ["export", ExportResponse],
+  ["sync", TextResponse],
+  ["sync obsidian", ObsidianResponse],
   ["help", TextResponse],
   ["init", InitResponse],
   ["man", TextResponse],
@@ -355,5 +419,22 @@ export function manualPage(name: string) {
       )}\n\nUse: todo man <command>\n\n## Agent contract\n\n${agentContract}\n\n## Exit codes\n\n${exitCodes}\n`;
   const guide = pages.find(([page]) => page === name)?.[1];
   if (!guide) return undefined;
-  return `# todo man ${name}\n\n## Synopsis\n\n${guide.synopsis}\n\n## Detailed behavior\n\n${guide.purpose}\n\n## Flags\n\n${[...globals, ...guide.flags].map((flag) => `- ${flag}`).join("\n")}\n\n## Output contracts\n\n${guide.output}\n\n## Agent contract\n\n${agentContract}\n\n## Concurrency\n\n${["edit", "done", "cancel", "reopen", "rm"].includes(name) ? "Pass the Task's current Version. A Conflict returns the latest Task and the Version to retry with." : name === "add" ? "A new Task starts at Version 1." : "No Task Versions change."}\n\n## Auth\n\n${["add", "list", "show", "edit", "done", "cancel", "reopen", "rm", "history"].includes(name) ? `A stored credential is required. ${credentialSelection}` : name === "login" ? `Use the Owner passphrase to sign in. ${credentialSelection}` : name === "logout" ? credentialSelection : name === "init" ? "No Session required. The Owner can be configured only once." : "No Session required."}\n\n## Practical examples\n\n${guide.examples.map((example) => `- ${example}`).join("\n")}\n\n## Exit codes\n\n${exitCodes}\n`;
+  const needsCredential = [
+    "add",
+    "list",
+    "show",
+    "edit",
+    "done",
+    "cancel",
+    "reopen",
+    "rm",
+    "history",
+    "review",
+    "review daily",
+    "review weekly",
+    "export",
+    "sync",
+    "sync obsidian",
+  ].includes(name);
+  return `# todo man ${name}\n\n## Synopsis\n\n${guide.synopsis}\n\n## Detailed behavior\n\n${guide.purpose}\n\n## Flags\n\n${[...globals, ...guide.flags].map((flag) => `- ${flag}`).join("\n")}\n\n## Output contracts\n\n${guide.output}\n\n## Agent contract\n\n${agentContract}\n\n## Concurrency\n\n${["edit", "done", "cancel", "reopen", "rm"].includes(name) ? "Pass the Task's current Version. A Conflict returns the latest Task and the Version to retry with." : name === "add" ? "A new Task starts at Version 1." : "No Task Versions change."}\n\n## Auth\n\n${needsCredential ? `A stored credential is required. ${credentialSelection}` : name === "login" ? `Use the Owner passphrase to sign in. ${credentialSelection}` : name === "logout" ? credentialSelection : name === "init" ? "No Session required. The Owner can be configured only once." : "No Session required."}\n\n## Practical examples\n\n${guide.examples.map((example) => `- ${example}`).join("\n")}\n\n## Exit codes\n\n${exitCodes}\n`;
 }

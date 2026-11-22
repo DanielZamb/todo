@@ -49,6 +49,11 @@ const valueFlags = new Set([
   "--text",
   "--filter",
   "--prefix",
+  "--scope",
+  "--template",
+  "--output",
+  "--vault",
+  "--file",
 ]);
 
 export function prepareArgv(input: readonly string[]) {
@@ -56,6 +61,7 @@ export function prepareArgv(input: readonly string[]) {
   const flags = new Map<string, string[]>();
   let ambiguous: string | undefined;
   let command: string | undefined;
+  let subcommand: string | undefined;
   let invalidBoolean: string | undefined;
   let unknownShort: string | undefined;
   for (let index = 0; index < args.length; index++) {
@@ -69,7 +75,10 @@ export function prepareArgv(input: readonly string[]) {
         arg !== "-v"
       )
         unknownShort ??= arg;
-      if (!arg.startsWith("-")) command ??= arg;
+      if (!arg.startsWith("-")) {
+        if (command === undefined) command = arg;
+        else if (command === "review" || command === "sync") subcommand ??= arg;
+      }
       continue;
     }
     const equals = arg.indexOf("=");
@@ -122,7 +131,7 @@ export function prepareArgv(input: readonly string[]) {
 
   return {
     args,
-    command,
+    command: subcommand === undefined ? command : `${command}.${subcommand}`,
     format,
     humanHelp: enabled("--help-human-flag"),
     direct: enabled("--direct") ?? false,
