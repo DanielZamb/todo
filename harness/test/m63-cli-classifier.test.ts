@@ -187,9 +187,30 @@ it("lets a planned CLI step normalize or capture only its own ids, instants and 
   expect(
     kinds("revert-att", "/output/value/task/path").capture,
   ).toBeUndefined();
-  // Text output has no volatile leaf: its ids are bound parts.
-  for (const path of ["/output/stdout/data", "/output/stderr/data"])
-    expect(kinds("move-md", path)).toEqual({
+  // Text output has no volatile leaf: its ids are bound parts. A text plan gets
+  // none of the JSON rules either, even on a path that looks like JSON.
+  for (const path of [
+    "/output/stdout/data",
+    "/output/stderr/data",
+    "/output/value/generated_at",
+    "/output/value/results/0/target_id",
+    "/output/value/task/created_at",
+  ])
+    for (const name of ["move-md", "copy-stale-md", "force-live-stale-md"])
+      expect(kinds(name, path)).toEqual({
+        capture: undefined,
+        normalize: undefined,
+      });
+  // A JSON plan's rules read only under /output/value.
+  for (const path of [
+    "/output/stderr/generated_at",
+    "/output/kind/id",
+    "/output/other/created_at",
+    "/body/x/id",
+    "/signal/target_id",
+    "/exitCode/updated_at",
+  ])
+    expect(kinds("move-mover", path)).toEqual({
       capture: undefined,
       normalize: undefined,
     });
@@ -384,4 +405,33 @@ it("accepts a refused Purge's Task at exit 4 and at exit 2, and nothing else", (
         run("arm", refused(exit, task({ version: 3 }))),
       ),
     ).toBe(false);
+});
+
+const ok = (exit: number, taskFields: object) => ({
+  exitCode: exit,
+  output: { kind: "json", value: { task: taskFields } },
+});
+
+it.each([
+  ["cli.task-error-version.revert.latest", latest, [4]],
+  ["cli.task-version.move.details.latest", latest, [4]],
+  ["cli.task-version.copy.details.latest", latest, [4]],
+  ["cli.task-error-version.rm.latest", latest, [4, 2]],
+  ["cli.task-version.revert.task", "/output/value/task", [0]],
+] as const)("reads %s at its own exit status only", (row, root, accepted) => {
+  const [, , version] = fields(row, root) as [
+    unknown,
+    unknown,
+    ReturnType<typeof witness>,
+  ];
+  for (const exit of [0, 1, 2, 3, 4]) {
+    const shape = root === latest ? refused : ok;
+    expect(
+      witnessHasEvidence(
+        version,
+        run("arm", shape(exit, task({ entity_version: 1, row_version: 3 }))),
+        run("arm", shape(exit, task({ version: 3 }))),
+      ),
+    ).toBe((accepted as readonly number[]).includes(exit));
+  }
 });
