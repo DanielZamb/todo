@@ -22,6 +22,15 @@ type Submit = (
   complete?: (outcome: Settled) => void,
 ) => void;
 
+// The Version a Save Series carries: the one the dialog opened on, or an older one a field draft started from, never the
+// live Version at the moment of the click. A rule edited against Version N is a change to Version N: when another client
+// has moved on to N+1 meanwhile, the write must be refused, not accepted over their rule unseen.
+export const saveVersion = (
+  openedAt: Task["version"],
+  draftBase: Task["version"] | undefined,
+): Task["version"] =>
+  draftBase !== undefined && draftBase < openedAt ? draftBase : openedAt;
+
 // The Series dialog writes through the editor's own write, so a refusal, an
 // unknown outcome or a stale scope leaves the dialog open and every draft where
 // it was: `done` and `saved` run only when the write settled.
@@ -58,8 +67,8 @@ export function seriesController({
   openCreated: (created: Task["id"]) => void;
 }): SeriesController {
   const base = draft?.base ?? task;
-  const version = draft?.base.version ?? task.version;
   return {
+    version: task.version,
     conflict,
     compact,
     names,
@@ -79,9 +88,14 @@ export function seriesController({
           if (created !== undefined) openCreated(created);
         },
       ),
-    save: (recurrence, event, done) =>
+    save: (recurrence, event, done, openedAt = task.version) =>
       submit(
-        editSeries(base, values, version, recurrence),
+        editSeries(
+          base,
+          values,
+          saveVersion(openedAt, draft?.base.version),
+          recurrence,
+        ),
         task.id,
         seriesInteraction.save,
         event,

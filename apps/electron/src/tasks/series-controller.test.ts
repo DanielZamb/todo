@@ -1,6 +1,6 @@
 import { expect, it } from "@effect/vitest";
 import type { TaskCall, TaskDraft } from "./commands.ts";
-import { seriesController } from "./series-controller.ts";
+import { saveVersion, seriesController } from "./series-controller.ts";
 import { draftValues, type EditorDraft } from "./task-editor-state.ts";
 import { fixtureTask } from "./task-fixture.ts";
 import type { Settled } from "./task-write.ts";
@@ -277,4 +277,40 @@ it("creates the Series from the draft's base, not the Task as it is now", () => 
     (input as { payload: { task: { project_id: string } } }).payload.task
       .project_id,
   ).toBe("project-9");
+});
+
+it("sends the Version the dialog opened on, not the live one: a Save Series is a change to that Version", () => {
+  // The dialog opened at Version 3; the Task is at Version 5 now (another client moved on).
+  const stale = harness();
+  stale.controller.save(recurrence, event, () => {}, 3 as never);
+  const [[, input]] = route(stale.writes[0]?.call as TaskCall);
+  expect(
+    (input as { payload: { from_version: number } }).payload.from_version,
+  ).toBe(3);
+  // Without it (a caller that does not know) the live Version stands, as before.
+  const plain = harness();
+  plain.controller.save(recurrence, event, () => {});
+  const [[, plainInput]] = route(plain.writes[0]?.call as TaskCall);
+  expect(
+    (plainInput as { payload: { from_version: number } }).payload.from_version,
+  ).toBe(5);
+});
+
+it("sends the older of the dialog's Version and a field draft's base, and never a newer one", () => {
+  expect(saveVersion(5 as never, undefined)).toBe(5);
+  expect(saveVersion(5 as never, 3 as never)).toBe(3);
+  expect(saveVersion(3 as never, 5 as never)).toBe(3);
+  expect(saveVersion(4 as never, 4 as never)).toBe(4);
+  const base = fixtureTask({ version: 3 as never });
+  const draft: EditorDraft = { base, values: draftValues(base) };
+  const { controller, writes } = harness({ draft, values: draft.values });
+  controller.save(recurrence, event, () => {}, 5 as never);
+  const [[, input]] = route(writes[0]?.call as TaskCall);
+  expect(
+    (input as { payload: { from_version: number } }).payload.from_version,
+  ).toBe(3);
+});
+
+it("exposes the Task's live Version for the dialog to remember when it opens", () => {
+  expect(harness().controller.version).toBe(5);
 });

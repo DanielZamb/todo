@@ -33,6 +33,8 @@ export type SeriesConflict = {
 };
 
 export type SeriesController = {
+  // The Task's live Version: what the dialog opened on, when it opens.
+  version: Task["version"];
   start: SeriesStart;
   today: string;
   locked: boolean;
@@ -43,7 +45,13 @@ export type SeriesController = {
   // The names a Project or Tag card shows in the Conflict resolution view.
   names: Pick<TextContext, "projects" | "tags">;
   create: (recurrence: Recurrence, event: Event, done: () => void) => void;
-  save: (recurrence: Recurrence, event: Event, done: () => void) => void;
+  // `openedAt`: the Version the dialog opened on, which Save Series carries (series-controller.ts).
+  save: (
+    recurrence: Recurrence,
+    event: Event,
+    done: () => void,
+    openedAt?: Task["version"],
+  ) => void;
   skip: (event: Event, done: () => void) => void;
   // Save resolution (or Retry action for a Skip): written at the latest accepted Version.
   resolve: (
@@ -64,6 +72,7 @@ export const dialogContainer = () =>
 
 // Without an editor (nothing to write through) the dialog opens read only.
 const readOnlySeries = (): SeriesController => ({
+  version: 0 as Task["version"],
   start: { kind: "date", date: localToday() } as SeriesStart,
   today: localToday(),
   locked: true,
@@ -98,6 +107,8 @@ export function SeriesRecurrence({
   const [open, setOpen] = useState<string | null>(null);
   // The Conflict resolution view stands in place of the controls; Escape goes back to them.
   const [resolving, setResolving] = useState(false);
+  // The Version the dialog opened on: a Save Series is a change to that Version, whatever the Task has become since.
+  const openedAt = useRef(controller.version);
   const [announcement, setAnnouncement] = useState("");
   const trigger = useRef<HTMLButtonElement>(null);
   const { surface, receipt } = useTaskReceipt<HTMLDivElement>();
@@ -122,6 +133,7 @@ export function SeriesRecurrence({
           return;
         }
         if (!next) setResolving(false);
+        if (next) openedAt.current = controller.version;
         const interaction = taskInteraction(
           profiler,
           next ? seriesInteraction.open : seriesInteraction.close,
@@ -176,7 +188,12 @@ export function SeriesRecurrence({
             controller.create(recurrence, event, () => finish("Series created"))
           }
           onSave={(recurrence, event) =>
-            controller.save(recurrence, event, () => finish("Series saved"))
+            controller.save(
+              recurrence,
+              event,
+              () => finish("Series saved"),
+              openedAt.current,
+            )
           }
           onSkip={(event) =>
             controller.skip(event, () => finish("Occurrence skipped"))
