@@ -4,6 +4,7 @@ import { expect, it } from "@effect/vitest";
 import {
   type M63PurgeRequest,
   type M63Session,
+  m63CliDriver,
   m63Driver,
   referenceText,
 } from "../src/m63-driver.ts";
@@ -170,3 +171,21 @@ it("sends a Token for its alias and refuses an alias it does not hold", () =>
       'Unknown credential alias "reader"',
     );
   }));
+
+it("writes a bound number into a CLI argument as its decimal text and leaves every other word alone", async () => {
+  const seen: unknown[] = [];
+  const cli = m63CliDriver(async ({ input }) => {
+    seen.push(input);
+    return { ok: true };
+  });
+  await cli({
+    session: {} as never,
+    signal,
+    input: { argv: ["revert", 42, "--expected-version", "3"], output: "json" },
+  });
+  await cli({ session: {} as never, signal, input: { kind: "other" } });
+  expect(seen).toEqual([
+    { argv: ["revert", "42", "--expected-version", "3"], output: "json" },
+    { kind: "other" },
+  ]);
+});

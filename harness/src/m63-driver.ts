@@ -136,3 +136,28 @@ export function m63Driver(): ScenarioDriver<M63Session> {
     });
   };
 }
+
+/**
+ * The CLI Driver for a Scenario whose arguments name positions from earlier
+ * replies: a bound number becomes the decimal text of that number, so an
+ * operation sequence can sit in an argv slot.
+ */
+export function m63CliDriver(
+  cli: ScenarioDriver<CliSession>,
+): ScenarioDriver<M63Session> {
+  return (context) => {
+    const input = context.input as { readonly argv?: unknown } & {
+      readonly [key: string]: Schema.Json;
+    };
+    if (!Array.isArray(input?.argv)) return cli(context);
+    return cli({
+      ...context,
+      input: {
+        ...input,
+        argv: input.argv.map((word: Schema.Json) =>
+          typeof word === "number" ? String(word) : word,
+        ),
+      } as Schema.Json,
+    });
+  };
+}
