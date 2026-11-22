@@ -425,3 +425,34 @@ matched to each committed HTTP History instant. The PNGs show rendered
 content. The supervisor records the full A.6 watch lines, attribution,
 counts and verdict through drain. See the
 [M4-8 report](../docs/units/M4-8.md) for the proof boundaries.
+
+## The position batch
+
+A unit that changes which audit or History rows get written moves the Operation-log position of everything after them. The rule
+(L3, 2026-11-22) is that such a unit reruns **every merged two-sided Scenario that compares a position**, not only the ones in
+its own area. Two scripts keep that rule cheap.
+
+`bun harness/scripts/position-scenarios.ts [--why] [--count]` prints those Scenarios, one line each, `id<TAB>step,step,...`. It
+reads `harness/scenarios/*.json` only: no build, no port. `--why` prints one line per step with the rules that matched
+(`operation-position`, `seq-field`, `position-field`, `last-event-id`, `seq-offset`, `position-input`, `audit-span`,
+`rejection-rows`; see `src/position-scenarios.ts`). Scenarios with no candidate 15 side are named in `oneSided` with the reason,
+and are not listed. `test/position-scenarios.test.ts` pins the ids as literals and both full listings in
+`fixtures/position-scenarios/`, and fails for a Scenario file that is neither listed, one-sided nor named position-free, so a new
+Scenario has to be classified on purpose. After adding or changing one, regenerate the fixtures with
+`bun harness/scripts/position-scenarios.ts > harness/fixtures/position-scenarios/list.txt` and the same with `--why` for
+`why.txt`, and read the diff.
+
+`bun harness/scripts/position-batch.ts <candidate bin dir> <rewrite bin dir> <build receipt> <batch dir>` runs one pair of each
+listed Scenario, in list order, through the runner `src/position-runners.ts` names for it (`m63-oracle.ts`, `m53-cli-activation.ts`,
+`rewrite-oracle.ts`, `apps/cli/test/packaged/search-oracle.ts`, `m54-pair.ts` and `m56-pair.ts`), and stops at the first pair that
+is not `matched`. `rewrite-oracle.ts` runs two Scenarios and cannot run one alone. The batch dir must not exist; it is created
+mode 0700 and holds one folder per runner with its stdout, stderr and result files, `position-batch.jsonl` (one line per runner:
+argv, times, exit, verdict, the sha256 of each result file and of the output) and `summary.json`. Nothing is deleted. A runner
+that exits 0 while its result does not say `matched`, that leaves a process group behind, or that leaves anything under the real
+HOME's `.todo` is a failure. A Scenario with no runner is `no-runner` and the exit code is 4 unless `--allow-missing` is given.
+`--dry` prints the commands and runs nothing; `--only id,id` narrows the list. The batch binds no port and takes no lease: the
+window script around it does, and holds the disk, `~/.todo` and build checks. Exit codes: 0 every pair matched, 1 a pair did not,
+2 bad arguments, 4 a Scenario has no runner.
+
+`m54-pair.ts` and `m56-pair.ts` are W1's runners from P1 f9e70b82 window B, moved here with relative imports; their logic is
+unchanged.
