@@ -8,6 +8,7 @@ import {
   SnapshotRestoreReport,
   TodoApi,
 } from "@todo/contract";
+import { SnapshotManifest } from "@todo/domain";
 import type { Authority, AuthRefusal, SnapshotRefused } from "@todo/store";
 import { Effect } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
@@ -72,7 +73,7 @@ export function snapshotHandlers({
           if (result.kind !== "created")
             return yield* Effect.fail(refusal(result));
           return result.manifest;
-        }),
+        }).pipe(spans.encode(SnapshotManifest)),
     ),
     show: HttpApiBuilder.handler(TodoApi, "snapshots", "show", ({ params }) =>
       Effect.gen(function* () {
@@ -83,7 +84,7 @@ export function snapshotHandlers({
         if (result.kind !== "shown")
           return yield* Effect.fail(lookupRefusal(result));
         return result.manifest;
-      }),
+      }).pipe(spans.encode(SnapshotManifest)),
     ),
     restore: HttpApiBuilder.handler(
       TodoApi,
