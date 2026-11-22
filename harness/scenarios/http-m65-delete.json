@@ -1,0 +1,4484 @@
+{
+  "id": "http-m65-delete",
+  "boundary": "Both builds run the same step list, each against its own server and scratch HOME, with the credentials of the M6-3 session: the Owner, a writer and a reader of m63-a, a Token of m63-b, and an unscoped one. Profile m63-b holds two visible Tasks, m65-0 and m65-1, and a deleted one; m63-a holds one. The Scenario deletes m63-b. A dry run changes nothing and takes no Snapshot. The apply deletes the Tasks, revokes the Token of m63-b and takes the Snapshot \"before Profile delete m63-b\" at the cut before its own rows; the listings of the Snapshot folder show each copy's reason, position, rows of a Task and checksum. The Token of m63-b is then refused as revoked, the others keep working, and a second deletion is a 404. Restore of that Snapshot, dry and apply, brings the Profile and its Tasks back and takes a safety Snapshot; the Token stays revoked. A second deletion follows, then the four arms that ask to delete m63-a, the last live Profile, which wins over \"not empty\". Last come the deleted Profile's reads (the Owner's and the unscoped Token's) and the carried batch-edit and Import matrix, then the name m63-b taken again, which is a new Profile. These come last because candidate 15 writes three AuthAttemptRejected rows (read, mutate, read, each profile_deleted) when the deleted Profile is read, and the rewrite writes none until P1 dc37e014 part 4, so every later operation position would differ; no step shows a position after them. Not shown here: the ProfileDeletionRejected rows, the rows of the deleted Profile's reads, the stream cut, the Snapshot fault and the race (the skip list of the report).",
+  "steps": [
+    {
+      "id": "dl-create-b0",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "POST",
+        "segments": ["profiles", "m63-b", "tasks"],
+        "bearer": "owner",
+        "json": {
+          "title": "m65-0"
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/operation_position/generation",
+          "value": "initial"
+        },
+        {
+          "path": "/body/operation_position/seq",
+          "value": 7
+        },
+        {
+          "path": "/body/title",
+          "value": "m65-0"
+        },
+        {
+          "path": "/body/description",
+          "value": null
+        },
+        {
+          "path": "/body/project_id",
+          "value": null
+        },
+        {
+          "path": "/body/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/body/scheduled_at",
+          "value": null
+        },
+        {
+          "path": "/body/due_at",
+          "value": null
+        },
+        {
+          "path": "/body/energy",
+          "value": null
+        },
+        {
+          "path": "/body/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/body/source",
+          "value": "manual"
+        },
+        {
+          "path": "/body/profile_id",
+          "value": "m63-b"
+        },
+        {
+          "path": "/body/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/occurrence",
+          "value": null
+        },
+        {
+          "path": "/body/completed_at",
+          "value": null
+        },
+        {
+          "path": "/body/deleted_at",
+          "value": null
+        },
+        {
+          "path": "/body/tags",
+          "arrayLength": 0
+        }
+      ],
+      "capture": ["/body/id", "/body/created_at"],
+      "equalsCapture": [
+        {
+          "path": "/body/updated_at",
+          "from": "/body/created_at"
+        }
+      ]
+    },
+    {
+      "id": "dl-create-b1",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "POST",
+        "segments": ["profiles", "m63-b", "tasks"],
+        "bearer": "owner",
+        "json": {
+          "title": "m65-1"
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/operation_position/generation",
+          "value": "initial"
+        },
+        {
+          "path": "/body/operation_position/seq",
+          "value": 8
+        },
+        {
+          "path": "/body/title",
+          "value": "m65-1"
+        },
+        {
+          "path": "/body/description",
+          "value": null
+        },
+        {
+          "path": "/body/project_id",
+          "value": null
+        },
+        {
+          "path": "/body/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/body/scheduled_at",
+          "value": null
+        },
+        {
+          "path": "/body/due_at",
+          "value": null
+        },
+        {
+          "path": "/body/energy",
+          "value": null
+        },
+        {
+          "path": "/body/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/body/source",
+          "value": "manual"
+        },
+        {
+          "path": "/body/profile_id",
+          "value": "m63-b"
+        },
+        {
+          "path": "/body/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/occurrence",
+          "value": null
+        },
+        {
+          "path": "/body/completed_at",
+          "value": null
+        },
+        {
+          "path": "/body/deleted_at",
+          "value": null
+        },
+        {
+          "path": "/body/tags",
+          "arrayLength": 0
+        }
+      ],
+      "capture": ["/body/created_at"],
+      "equalsCapture": [
+        {
+          "path": "/body/updated_at",
+          "from": "/body/created_at"
+        }
+      ]
+    },
+    {
+      "id": "dl-create-b2",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "POST",
+        "segments": ["profiles", "m63-b", "tasks"],
+        "bearer": "owner",
+        "json": {
+          "title": "m65-gone"
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/operation_position/generation",
+          "value": "initial"
+        },
+        {
+          "path": "/body/operation_position/seq",
+          "value": 9
+        },
+        {
+          "path": "/body/title",
+          "value": "m65-gone"
+        },
+        {
+          "path": "/body/description",
+          "value": null
+        },
+        {
+          "path": "/body/project_id",
+          "value": null
+        },
+        {
+          "path": "/body/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/body/scheduled_at",
+          "value": null
+        },
+        {
+          "path": "/body/due_at",
+          "value": null
+        },
+        {
+          "path": "/body/energy",
+          "value": null
+        },
+        {
+          "path": "/body/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/body/source",
+          "value": "manual"
+        },
+        {
+          "path": "/body/profile_id",
+          "value": "m63-b"
+        },
+        {
+          "path": "/body/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/occurrence",
+          "value": null
+        },
+        {
+          "path": "/body/completed_at",
+          "value": null
+        },
+        {
+          "path": "/body/deleted_at",
+          "value": null
+        },
+        {
+          "path": "/body/tags",
+          "arrayLength": 0
+        }
+      ],
+      "capture": ["/body/id", "/body/created_at"],
+      "equalsCapture": [
+        {
+          "path": "/body/updated_at",
+          "from": "/body/created_at"
+        }
+      ]
+    },
+    {
+      "id": "dl-create-a0",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "POST",
+        "segments": ["profiles", "m63-a", "tasks"],
+        "bearer": "owner",
+        "json": {
+          "title": "m65-a0"
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/operation_position/generation",
+          "value": "initial"
+        },
+        {
+          "path": "/body/operation_position/seq",
+          "value": 10
+        },
+        {
+          "path": "/body/title",
+          "value": "m65-a0"
+        },
+        {
+          "path": "/body/description",
+          "value": null
+        },
+        {
+          "path": "/body/project_id",
+          "value": null
+        },
+        {
+          "path": "/body/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/body/scheduled_at",
+          "value": null
+        },
+        {
+          "path": "/body/due_at",
+          "value": null
+        },
+        {
+          "path": "/body/energy",
+          "value": null
+        },
+        {
+          "path": "/body/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/body/source",
+          "value": "manual"
+        },
+        {
+          "path": "/body/profile_id",
+          "value": "m63-a"
+        },
+        {
+          "path": "/body/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/occurrence",
+          "value": null
+        },
+        {
+          "path": "/body/completed_at",
+          "value": null
+        },
+        {
+          "path": "/body/deleted_at",
+          "value": null
+        },
+        {
+          "path": "/body/tags",
+          "arrayLength": 0
+        }
+      ],
+      "capture": ["/body/created_at"],
+      "equalsCapture": [
+        {
+          "path": "/body/updated_at",
+          "from": "/body/created_at"
+        }
+      ]
+    },
+    {
+      "id": "dl-delete-b2",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "DELETE",
+        "segments": ["profiles", "m63-b", "tasks", null],
+        "bearer": "owner",
+        "query": {
+          "from_version": "1"
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/operation_position/generation",
+          "value": "initial"
+        },
+        {
+          "path": "/body/operation_position/seq",
+          "value": 11
+        },
+        {
+          "path": "/body/title",
+          "value": "m65-gone"
+        },
+        {
+          "path": "/body/description",
+          "value": null
+        },
+        {
+          "path": "/body/project_id",
+          "value": null
+        },
+        {
+          "path": "/body/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/body/scheduled_at",
+          "value": null
+        },
+        {
+          "path": "/body/due_at",
+          "value": null
+        },
+        {
+          "path": "/body/energy",
+          "value": null
+        },
+        {
+          "path": "/body/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/body/source",
+          "value": "manual"
+        },
+        {
+          "path": "/body/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dl-create-b2",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/profile_id",
+          "value": "m63-b"
+        },
+        {
+          "path": "/body/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/occurrence",
+          "value": null
+        },
+        {
+          "path": "/body/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dl-create-b2",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/completed_at",
+          "value": null
+        },
+        {
+          "path": "/body/dependency_fingerprint",
+          "value": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        {
+          "path": "/body/dry_run",
+          "value": false
+        },
+        {
+          "path": "/body/tags",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/removed_dependencies",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/affected_versions",
+          "arrayLength": 0
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/segments/3",
+          "step": "dl-create-b2",
+          "path": "/body/id"
+        }
+      ],
+      "capture": ["/body/updated_at"],
+      "equalsCapture": [
+        {
+          "path": "/body/deleted_at",
+          "from": "/body/updated_at"
+        }
+      ]
+    },
+    {
+      "id": "dl-files-before",
+      "surface": "http",
+      "input": {
+        "kind": "snapshot-files",
+        "task": null
+      },
+      "expect": [
+        {
+          "path": "/files",
+          "value": 2
+        },
+        {
+          "path": "/snapshots/0/reason",
+          "value": "daily"
+        },
+        {
+          "path": "/snapshots/0/rows",
+          "value": 0
+        },
+        {
+          "path": "/snapshots/0/checksumMatches",
+          "value": true
+        },
+        {
+          "path": "/snapshots/0/sizeMatches",
+          "value": true
+        },
+        {
+          "path": "/snapshots/0/pathMatches",
+          "value": true
+        },
+        {
+          "path": "/snapshots",
+          "arrayLength": 1
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/task",
+          "step": "dl-create-b0",
+          "path": "/body/id"
+        }
+      ],
+      "capture": ["/snapshots/0/id", "/snapshots/0/created_at"]
+    },
+    {
+      "id": "dl-dry",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "DELETE",
+        "segments": ["profiles", "m63-b"],
+        "bearer": "owner",
+        "json": {
+          "with_tasks": true,
+          "dry_run": true
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/profile/id",
+          "value": "m63-b"
+        },
+        {
+          "path": "/body/profile/name",
+          "value": "m63-b"
+        },
+        {
+          "path": "/body/dry_run",
+          "value": true
+        },
+        {
+          "path": "/body/tasks_affected",
+          "value": 2
+        },
+        {
+          "path": "/body/sessions_revoked",
+          "value": 0
+        },
+        {
+          "path": "/body/access_tokens_revoked",
+          "value": 1
+        }
+      ],
+      "capture": ["/body/profile/created_at"],
+      "equalsCapture": [
+        {
+          "path": "/body/profile/updated_at",
+          "from": "/body/profile/created_at"
+        }
+      ]
+    },
+    {
+      "id": "dl-files-dry",
+      "surface": "http",
+      "input": {
+        "kind": "snapshot-files",
+        "task": null
+      },
+      "expect": [
+        {
+          "path": "/files",
+          "value": 2
+        },
+        {
+          "path": "/snapshots/0/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dl-files-before",
+              "path": "/snapshots/0/id"
+            }
+          ]
+        },
+        {
+          "path": "/snapshots/0/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dl-files-before",
+              "path": "/snapshots/0/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/snapshots/0/reason",
+          "value": "daily"
+        },
+        {
+          "path": "/snapshots/0/rows",
+          "value": 0
+        },
+        {
+          "path": "/snapshots/0/checksumMatches",
+          "value": true
+        },
+        {
+          "path": "/snapshots/0/sizeMatches",
+          "value": true
+        },
+        {
+          "path": "/snapshots/0/pathMatches",
+          "value": true
+        },
+        {
+          "path": "/snapshots",
+          "arrayLength": 1
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/task",
+          "step": "dl-create-b0",
+          "path": "/body/id"
+        }
+      ]
+    },
+    {
+      "id": "dl-other-profiles-before",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "GET",
+        "segments": ["profiles"],
+        "bearer": "other"
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/0/id",
+          "value": "m63-b"
+        },
+        {
+          "path": "/body/0/name",
+          "value": "m63-b"
+        },
+        {
+          "path": "/body/0/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dl-dry",
+              "path": "/body/profile/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/0/updated_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dl-dry",
+              "path": "/body/profile/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/0/open_task_count",
+          "value": 2
+        },
+        {
+          "path": "/body/0/inbox_task_count",
+          "value": 2
+        },
+        {
+          "path": "/body/0/visible_task_count",
+          "value": 2
+        },
+        {
+          "path": "/body",
+          "arrayLength": 1
+        }
+      ]
+    },
+    {
+      "id": "dl-window",
+      "surface": "http",
+      "input": {
+        "kind": "auth-window"
+      },
+      "expect": [
+        {
+          "path": "/ready",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": "dl-apply",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "DELETE",
+        "segments": ["profiles", "m63-b"],
+        "bearer": "owner",
+        "json": {
+          "with_tasks": true,
+          "dry_run": false
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/operation_position/generation",
+          "value": "initial"
+        },
+        {
+          "path": "/body/operation_position/seq",
+          "value": 14
+        },
+        {
+          "path": "/body/profile/id",
+          "value": "m63-b"
+        },
+        {
+          "path": "/body/profile/name",
+          "value": "m63-b"
+        },
+        {
+          "path": "/body/profile/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dl-dry",
+              "path": "/body/profile/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/profile/updated_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dl-dry",
+              "path": "/body/profile/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/dry_run",
+          "value": false
+        },
+        {
+          "path": "/body/tasks_affected",
+          "value": 2
+        },
+        {
+          "path": "/body/sessions_revoked",
+          "value": 0
+        },
+        {
+          "path": "/body/access_tokens_revoked",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "dl-files-after",
+      "surface": "http",
+      "input": {
+        "kind": "snapshot-files",
+        "task": null
+      },
+      "expect": [
+        {
+          "path": "/files",
+          "value": 4
+        },
+        {
+          "path": "/snapshots/0/seq",
+          "value": 11
+        },
+        {
+          "path": "/snapshots/0/reason",
+          "value": "before Profile delete m63-b"
+        },
+        {
+          "path": "/snapshots/0/rows",
+          "value": 1
+        },
+        {
+          "path": "/snapshots/0/checksumMatches",
+          "value": true
+        },
+        {
+          "path": "/snapshots/0/sizeMatches",
+          "value": true
+        },
+        {
+          "path": "/snapshots/0/pathMatches",
+          "value": true
+        },
+        {
+          "path": "/snapshots/1/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dl-files-before",
+              "path": "/snapshots/0/id"
+            }
+          ]
+        },
+        {
+          "path": "/snapshots/1/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dl-files-before",
+              "path": "/snapshots/0/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/snapshots/1/reason",
+          "value": "daily"
+        },
+        {
+          "path": "/snapshots/1/rows",
+          "value": 0
+        },
+        {
+          "path": "/snapshots/1/checksumMatches",
+          "value": true
+        },
+        {
+          "path": "/snapshots/1/sizeMatches",
+          "value": true
+        },
+        {
+          "path": "/snapshots/1/pathMatches",
+          "value": true
+        },
+        {
+          "path": "/snapshots",
+          "arrayLength": 2
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/task",
+          "step": "dl-create-b0",
+          "path": "/body/id"
+        }
+      ],
+      "capture": ["/snapshots/0/id", "/snapshots/0/created_at"]
+    },
+    {
+      "id": "dl-other-after",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "GET",
+        "segments": ["profiles"],
+        "bearer": "other"
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 401
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/_tag",
+          "value": "Unauthorized"
+        },
+        {
+          "path": "/body/message",
+          "value": "revoked"
+        },
+        {
+          "path": "/body/exit_code",
+          "value": 3
+        },
+        {
+          "path": "/body/exit_meaning",
+          "value": "not found or auth missing"
+        }
+      ]
+    },
+    {
+      "id": "dl-writer-profiles",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "GET",
+        "segments": ["profiles"],
+        "bearer": "writer"
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/0/id",
+          "value": "m63-a"
+        },
+        {
+          "path": "/body/0/name",
+          "value": "m63-a"
+        },
+        {
+          "path": "/body/0/open_task_count",
+          "value": 1
+        },
+        {
+          "path": "/body/0/inbox_task_count",
+          "value": 1
+        },
+        {
+          "path": "/body/0/visible_task_count",
+          "value": 1
+        },
+        {
+          "path": "/body",
+          "arrayLength": 1
+        }
+      ],
+      "capture": ["/body/0/created_at"],
+      "equalsCapture": [
+        {
+          "path": "/body/0/updated_at",
+          "from": "/body/0/created_at"
+        }
+      ]
+    },
+    {
+      "id": "dl-unscoped-profiles",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "GET",
+        "segments": ["profiles"],
+        "bearer": "unscoped"
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/0/id",
+          "value": "m63-a"
+        },
+        {
+          "path": "/body/0/name",
+          "value": "m63-a"
+        },
+        {
+          "path": "/body/0/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dl-writer-profiles",
+              "path": "/body/0/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/0/updated_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dl-writer-profiles",
+              "path": "/body/0/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/0/open_task_count",
+          "value": 1
+        },
+        {
+          "path": "/body/0/inbox_task_count",
+          "value": 1
+        },
+        {
+          "path": "/body/0/visible_task_count",
+          "value": 1
+        },
+        {
+          "path": "/body",
+          "arrayLength": 1
+        }
+      ]
+    },
+    {
+      "id": "dl-owner-profiles",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "GET",
+        "segments": ["profiles"],
+        "bearer": "owner"
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/0/id",
+          "value": "m63-a"
+        },
+        {
+          "path": "/body/0/name",
+          "value": "m63-a"
+        },
+        {
+          "path": "/body/0/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dl-writer-profiles",
+              "path": "/body/0/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/0/updated_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dl-writer-profiles",
+              "path": "/body/0/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/0/open_task_count",
+          "value": 1
+        },
+        {
+          "path": "/body/0/inbox_task_count",
+          "value": 1
+        },
+        {
+          "path": "/body/0/visible_task_count",
+          "value": 1
+        },
+        {
+          "path": "/body",
+          "arrayLength": 1
+        }
+      ]
+    },
+    {
+      "id": "dl-again-apply",
+      "surface": "http",
+      "input": {
+        "kind": "probe",
+        "method": "DELETE",
+        "segments": ["profiles", "m63-b"],
+        "bearer": "owner",
+        "json": {
+          "with_tasks": true,
+          "dry_run": false
+        },
+        "statuses": [404]
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 404
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/exit_code",
+          "value": 3
+        },
+        {
+          "path": "/body/exit_meaning",
+          "value": "not found or auth missing"
+        },
+        {
+          "path": "/body/code",
+          "value": "not_found"
+        },
+        {
+          "path": "/body/message",
+          "value": "Profile not found; run todo profile list"
+        }
+      ]
+    },
+    {
+      "id": "dl-again-dry",
+      "surface": "http",
+      "input": {
+        "kind": "probe",
+        "method": "DELETE",
+        "segments": ["profiles", "m63-b"],
+        "bearer": "owner",
+        "json": {
+          "with_tasks": true,
+          "dry_run": true
+        },
+        "statuses": [404]
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 404
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/exit_code",
+          "value": 3
+        },
+        {
+          "path": "/body/exit_meaning",
+          "value": "not found or auth missing"
+        },
+        {
+          "path": "/body/code",
+          "value": "not_found"
+        },
+        {
+          "path": "/body/message",
+          "value": "Profile not found; run todo profile list"
+        }
+      ]
+    },
+    {
+      "id": "dl-restore-dry",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "POST",
+        "segments": ["snapshots", null, "restore"],
+        "bearer": "owner",
+        "json": {
+          "dry_run": true
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dl-files-after",
+              "path": "/snapshots/0/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/dry_run",
+          "value": true
+        },
+        {
+          "path": "/body/seq_before",
+          "value": 15
+        },
+        {
+          "path": "/body/seq_after",
+          "value": 11
+        },
+        {
+          "path": "/body/seq_delta",
+          "value": -4
+        },
+        {
+          "path": "/body/task_counts/0/profile",
+          "value": "m63-a"
+        },
+        {
+          "path": "/body/task_counts/0/name",
+          "value": "m63-a"
+        },
+        {
+          "path": "/body/task_counts/0/before",
+          "value": 1
+        },
+        {
+          "path": "/body/task_counts/0/after",
+          "value": 1
+        },
+        {
+          "path": "/body/task_counts/1/profile",
+          "value": "m63-b"
+        },
+        {
+          "path": "/body/task_counts/1/name",
+          "value": "m63-b"
+        },
+        {
+          "path": "/body/task_counts/1/before",
+          "value": 3
+        },
+        {
+          "path": "/body/task_counts/1/after",
+          "value": 3
+        },
+        {
+          "path": "/body/safety_snapshot",
+          "value": null
+        },
+        {
+          "path": "/body/generation",
+          "value": "initial"
+        },
+        {
+          "path": "/body/task_counts",
+          "arrayLength": 2
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/segments/1",
+          "step": "dl-files-after",
+          "path": "/snapshots/0/id"
+        }
+      ]
+    },
+    {
+      "id": "dl-restore-apply",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "POST",
+        "segments": ["snapshots", null, "restore"],
+        "bearer": "owner",
+        "json": {
+          "dry_run": false
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/operation_position/seq",
+          "value": 12
+        },
+        {
+          "path": "/body/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dl-files-after",
+              "path": "/snapshots/0/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/dry_run",
+          "value": false
+        },
+        {
+          "path": "/body/seq_before",
+          "value": 15
+        },
+        {
+          "path": "/body/seq_after",
+          "value": 11
+        },
+        {
+          "path": "/body/seq_delta",
+          "value": -4
+        },
+        {
+          "path": "/body/task_counts/0/profile",
+          "value": "m63-a"
+        },
+        {
+          "path": "/body/task_counts/0/name",
+          "value": "m63-a"
+        },
+        {
+          "path": "/body/task_counts/0/before",
+          "value": 1
+        },
+        {
+          "path": "/body/task_counts/0/after",
+          "value": 1
+        },
+        {
+          "path": "/body/task_counts/1/profile",
+          "value": "m63-b"
+        },
+        {
+          "path": "/body/task_counts/1/name",
+          "value": "m63-b"
+        },
+        {
+          "path": "/body/task_counts/1/before",
+          "value": 3
+        },
+        {
+          "path": "/body/task_counts/1/after",
+          "value": 3
+        },
+        {
+          "path": "/body/safety_snapshot/seq",
+          "value": 15
+        },
+        {
+          "path": "/body/safety_snapshot/reason",
+          "value": "pre-restore"
+        },
+        {
+          "path": "/body/safety_snapshot/task_counts/0/profile",
+          "value": "m63-a"
+        },
+        {
+          "path": "/body/safety_snapshot/task_counts/0/name",
+          "value": "m63-a"
+        },
+        {
+          "path": "/body/safety_snapshot/task_counts/0/count",
+          "value": 1
+        },
+        {
+          "path": "/body/safety_snapshot/task_counts/1/profile",
+          "value": "m63-b"
+        },
+        {
+          "path": "/body/safety_snapshot/task_counts/1/name",
+          "value": "m63-b"
+        },
+        {
+          "path": "/body/safety_snapshot/task_counts/1/count",
+          "value": 3
+        },
+        {
+          "path": "/body/task_counts",
+          "arrayLength": 2
+        },
+        {
+          "path": "/body/safety_snapshot/task_counts",
+          "arrayLength": 2
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/segments/1",
+          "step": "dl-files-after",
+          "path": "/snapshots/0/id"
+        }
+      ],
+      "capture": [
+        "/body/operation_position/generation",
+        "/body/safety_snapshot/id"
+      ],
+      "equalsCapture": [
+        {
+          "path": "/body/generation",
+          "from": "/body/operation_position/generation"
+        }
+      ]
+    },
+    {
+      "id": "dl-owner-profiles-restored",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "GET",
+        "segments": ["profiles"],
+        "bearer": "owner"
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/0/id",
+          "value": "m63-a"
+        },
+        {
+          "path": "/body/0/name",
+          "value": "m63-a"
+        },
+        {
+          "path": "/body/0/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dl-writer-profiles",
+              "path": "/body/0/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/0/updated_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dl-writer-profiles",
+              "path": "/body/0/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/0/open_task_count",
+          "value": 1
+        },
+        {
+          "path": "/body/0/inbox_task_count",
+          "value": 1
+        },
+        {
+          "path": "/body/0/visible_task_count",
+          "value": 1
+        },
+        {
+          "path": "/body/1/id",
+          "value": "m63-b"
+        },
+        {
+          "path": "/body/1/name",
+          "value": "m63-b"
+        },
+        {
+          "path": "/body/1/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dl-dry",
+              "path": "/body/profile/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/1/updated_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dl-dry",
+              "path": "/body/profile/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/1/open_task_count",
+          "value": 2
+        },
+        {
+          "path": "/body/1/inbox_task_count",
+          "value": 2
+        },
+        {
+          "path": "/body/1/visible_task_count",
+          "value": 2
+        },
+        {
+          "path": "/body",
+          "arrayLength": 2
+        }
+      ]
+    },
+    {
+      "id": "dl-other-restored",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "GET",
+        "segments": ["profiles"],
+        "bearer": "other"
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 401
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/_tag",
+          "value": "Unauthorized"
+        },
+        {
+          "path": "/body/message",
+          "value": "revoked"
+        },
+        {
+          "path": "/body/exit_code",
+          "value": 3
+        },
+        {
+          "path": "/body/exit_meaning",
+          "value": "not found or auth missing"
+        }
+      ]
+    },
+    {
+      "id": "dl-owner-b0-restored",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "GET",
+        "segments": ["profiles", "m63-b", "tasks", null],
+        "bearer": "owner"
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/title",
+          "value": "m65-0"
+        },
+        {
+          "path": "/body/description",
+          "value": null
+        },
+        {
+          "path": "/body/project_id",
+          "value": null
+        },
+        {
+          "path": "/body/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/body/scheduled_at",
+          "value": null
+        },
+        {
+          "path": "/body/due_at",
+          "value": null
+        },
+        {
+          "path": "/body/energy",
+          "value": null
+        },
+        {
+          "path": "/body/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/body/source",
+          "value": "manual"
+        },
+        {
+          "path": "/body/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dl-create-b0",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/profile_id",
+          "value": "m63-b"
+        },
+        {
+          "path": "/body/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/occurrence",
+          "value": null
+        },
+        {
+          "path": "/body/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dl-create-b0",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/updated_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dl-create-b0",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/completed_at",
+          "value": null
+        },
+        {
+          "path": "/body/deleted_at",
+          "value": null
+        },
+        {
+          "path": "/body/tags",
+          "arrayLength": 0
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/segments/3",
+          "step": "dl-create-b0",
+          "path": "/body/id"
+        }
+      ]
+    },
+    {
+      "id": "dl-files-restored",
+      "surface": "http",
+      "input": {
+        "kind": "snapshot-files",
+        "task": null
+      },
+      "expect": [
+        {
+          "path": "/files",
+          "value": 7
+        },
+        {
+          "path": "/snapshots/0/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dl-restore-apply",
+              "path": "/body/safety_snapshot/id"
+            }
+          ]
+        },
+        {
+          "path": "/snapshots/0/seq",
+          "value": 15
+        },
+        {
+          "path": "/snapshots/0/reason",
+          "value": "pre-restore"
+        },
+        {
+          "path": "/snapshots/0/rows",
+          "value": 1
+        },
+        {
+          "path": "/snapshots/0/checksumMatches",
+          "value": true
+        },
+        {
+          "path": "/snapshots/0/sizeMatches",
+          "value": true
+        },
+        {
+          "path": "/snapshots/0/pathMatches",
+          "value": true
+        },
+        {
+          "path": "/snapshots/1/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dl-files-after",
+              "path": "/snapshots/0/id"
+            }
+          ]
+        },
+        {
+          "path": "/snapshots/1/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dl-files-after",
+              "path": "/snapshots/0/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/snapshots/1/seq",
+          "value": 11
+        },
+        {
+          "path": "/snapshots/1/reason",
+          "value": "before Profile delete m63-b"
+        },
+        {
+          "path": "/snapshots/1/rows",
+          "value": 1
+        },
+        {
+          "path": "/snapshots/1/checksumMatches",
+          "value": true
+        },
+        {
+          "path": "/snapshots/1/sizeMatches",
+          "value": true
+        },
+        {
+          "path": "/snapshots/1/pathMatches",
+          "value": true
+        },
+        {
+          "path": "/snapshots/2/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dl-files-before",
+              "path": "/snapshots/0/id"
+            }
+          ]
+        },
+        {
+          "path": "/snapshots/2/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dl-files-before",
+              "path": "/snapshots/0/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/snapshots/2/reason",
+          "value": "daily"
+        },
+        {
+          "path": "/snapshots/2/rows",
+          "value": 0
+        },
+        {
+          "path": "/snapshots/2/checksumMatches",
+          "value": true
+        },
+        {
+          "path": "/snapshots/2/sizeMatches",
+          "value": true
+        },
+        {
+          "path": "/snapshots/2/pathMatches",
+          "value": true
+        },
+        {
+          "path": "/snapshots",
+          "arrayLength": 3
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/task",
+          "step": "dl-create-b0",
+          "path": "/body/id"
+        }
+      ],
+      "capture": ["/snapshots/0/created_at"]
+    },
+    {
+      "id": "dl-delete-second",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "DELETE",
+        "segments": ["profiles", "m63-b"],
+        "bearer": "owner",
+        "json": {
+          "with_tasks": true,
+          "dry_run": false
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/operation_position/generation",
+          "bytes": [
+            {
+              "step": "dl-restore-apply",
+              "path": "/body/operation_position/generation"
+            }
+          ]
+        },
+        {
+          "path": "/body/operation_position/seq",
+          "value": 16
+        },
+        {
+          "path": "/body/profile/id",
+          "value": "m63-b"
+        },
+        {
+          "path": "/body/profile/name",
+          "value": "m63-b"
+        },
+        {
+          "path": "/body/profile/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dl-dry",
+              "path": "/body/profile/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/profile/updated_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dl-dry",
+              "path": "/body/profile/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/dry_run",
+          "value": false
+        },
+        {
+          "path": "/body/tasks_affected",
+          "value": 2
+        },
+        {
+          "path": "/body/sessions_revoked",
+          "value": 0
+        },
+        {
+          "path": "/body/access_tokens_revoked",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "dl-files-second",
+      "surface": "http",
+      "input": {
+        "kind": "snapshot-files",
+        "task": null
+      },
+      "expect": [
+        {
+          "path": "/files",
+          "value": 9
+        },
+        {
+          "path": "/snapshots/0/seq",
+          "value": 13
+        },
+        {
+          "path": "/snapshots/0/reason",
+          "value": "before Profile delete m63-b"
+        },
+        {
+          "path": "/snapshots/0/rows",
+          "value": 1
+        },
+        {
+          "path": "/snapshots/0/checksumMatches",
+          "value": true
+        },
+        {
+          "path": "/snapshots/0/sizeMatches",
+          "value": true
+        },
+        {
+          "path": "/snapshots/0/pathMatches",
+          "value": true
+        },
+        {
+          "path": "/snapshots/1/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dl-restore-apply",
+              "path": "/body/safety_snapshot/id"
+            }
+          ]
+        },
+        {
+          "path": "/snapshots/1/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dl-files-restored",
+              "path": "/snapshots/0/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/snapshots/1/seq",
+          "value": 15
+        },
+        {
+          "path": "/snapshots/1/reason",
+          "value": "pre-restore"
+        },
+        {
+          "path": "/snapshots/1/rows",
+          "value": 1
+        },
+        {
+          "path": "/snapshots/1/checksumMatches",
+          "value": true
+        },
+        {
+          "path": "/snapshots/1/sizeMatches",
+          "value": true
+        },
+        {
+          "path": "/snapshots/1/pathMatches",
+          "value": true
+        },
+        {
+          "path": "/snapshots/2/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dl-files-after",
+              "path": "/snapshots/0/id"
+            }
+          ]
+        },
+        {
+          "path": "/snapshots/2/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dl-files-after",
+              "path": "/snapshots/0/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/snapshots/2/seq",
+          "value": 11
+        },
+        {
+          "path": "/snapshots/2/reason",
+          "value": "before Profile delete m63-b"
+        },
+        {
+          "path": "/snapshots/2/rows",
+          "value": 1
+        },
+        {
+          "path": "/snapshots/2/checksumMatches",
+          "value": true
+        },
+        {
+          "path": "/snapshots/2/sizeMatches",
+          "value": true
+        },
+        {
+          "path": "/snapshots/2/pathMatches",
+          "value": true
+        },
+        {
+          "path": "/snapshots/3/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dl-files-before",
+              "path": "/snapshots/0/id"
+            }
+          ]
+        },
+        {
+          "path": "/snapshots/3/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dl-files-before",
+              "path": "/snapshots/0/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/snapshots/3/reason",
+          "value": "daily"
+        },
+        {
+          "path": "/snapshots/3/rows",
+          "value": 0
+        },
+        {
+          "path": "/snapshots/3/checksumMatches",
+          "value": true
+        },
+        {
+          "path": "/snapshots/3/sizeMatches",
+          "value": true
+        },
+        {
+          "path": "/snapshots/3/pathMatches",
+          "value": true
+        },
+        {
+          "path": "/snapshots",
+          "arrayLength": 4
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/task",
+          "step": "dl-create-b0",
+          "path": "/body/id"
+        }
+      ],
+      "capture": ["/snapshots/0/id", "/snapshots/0/created_at"]
+    },
+    {
+      "id": "dl-last-with-tasks-dry",
+      "surface": "http",
+      "input": {
+        "kind": "probe",
+        "method": "DELETE",
+        "segments": ["profiles", "m63-a"],
+        "bearer": "owner",
+        "json": {
+          "with_tasks": true,
+          "dry_run": true
+        },
+        "statuses": [422]
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 422
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/exit_code",
+          "value": 2
+        },
+        {
+          "path": "/body/exit_meaning",
+          "value": "validation or usage"
+        },
+        {
+          "path": "/body/code",
+          "value": "last_profile"
+        },
+        {
+          "path": "/body/message",
+          "value": "The last remaining Profile cannot be deleted; create another Profile first"
+        },
+        {
+          "path": "/body/details/visible_task_count",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "dl-last-with-tasks-apply",
+      "surface": "http",
+      "input": {
+        "kind": "probe",
+        "method": "DELETE",
+        "segments": ["profiles", "m63-a"],
+        "bearer": "owner",
+        "json": {
+          "with_tasks": true,
+          "dry_run": false
+        },
+        "statuses": [422]
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 422
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/exit_code",
+          "value": 2
+        },
+        {
+          "path": "/body/exit_meaning",
+          "value": "validation or usage"
+        },
+        {
+          "path": "/body/code",
+          "value": "last_profile"
+        },
+        {
+          "path": "/body/message",
+          "value": "The last remaining Profile cannot be deleted; create another Profile first"
+        },
+        {
+          "path": "/body/details/visible_task_count",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "dl-last-without-tasks-dry",
+      "surface": "http",
+      "input": {
+        "kind": "probe",
+        "method": "DELETE",
+        "segments": ["profiles", "m63-a"],
+        "bearer": "owner",
+        "json": {
+          "with_tasks": false,
+          "dry_run": true
+        },
+        "statuses": [422]
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 422
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/exit_code",
+          "value": 2
+        },
+        {
+          "path": "/body/exit_meaning",
+          "value": "validation or usage"
+        },
+        {
+          "path": "/body/code",
+          "value": "last_profile"
+        },
+        {
+          "path": "/body/message",
+          "value": "The last remaining Profile cannot be deleted; create another Profile first"
+        },
+        {
+          "path": "/body/details/visible_task_count",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "dl-last-without-tasks-apply",
+      "surface": "http",
+      "input": {
+        "kind": "probe",
+        "method": "DELETE",
+        "segments": ["profiles", "m63-a"],
+        "bearer": "owner",
+        "json": {
+          "with_tasks": false,
+          "dry_run": false
+        },
+        "statuses": [422]
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 422
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/exit_code",
+          "value": 2
+        },
+        {
+          "path": "/body/exit_meaning",
+          "value": "validation or usage"
+        },
+        {
+          "path": "/body/code",
+          "value": "last_profile"
+        },
+        {
+          "path": "/body/message",
+          "value": "The last remaining Profile cannot be deleted; create another Profile first"
+        },
+        {
+          "path": "/body/details/visible_task_count",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "dl-files-end",
+      "surface": "http",
+      "input": {
+        "kind": "snapshot-files",
+        "task": null
+      },
+      "expect": [
+        {
+          "path": "/files",
+          "value": 9
+        },
+        {
+          "path": "/snapshots/0/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dl-files-second",
+              "path": "/snapshots/0/id"
+            }
+          ]
+        },
+        {
+          "path": "/snapshots/0/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dl-files-second",
+              "path": "/snapshots/0/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/snapshots/0/seq",
+          "value": 13
+        },
+        {
+          "path": "/snapshots/0/reason",
+          "value": "before Profile delete m63-b"
+        },
+        {
+          "path": "/snapshots/0/rows",
+          "value": 1
+        },
+        {
+          "path": "/snapshots/0/checksumMatches",
+          "value": true
+        },
+        {
+          "path": "/snapshots/0/sizeMatches",
+          "value": true
+        },
+        {
+          "path": "/snapshots/0/pathMatches",
+          "value": true
+        },
+        {
+          "path": "/snapshots/1/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dl-restore-apply",
+              "path": "/body/safety_snapshot/id"
+            }
+          ]
+        },
+        {
+          "path": "/snapshots/1/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dl-files-restored",
+              "path": "/snapshots/0/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/snapshots/1/seq",
+          "value": 15
+        },
+        {
+          "path": "/snapshots/1/reason",
+          "value": "pre-restore"
+        },
+        {
+          "path": "/snapshots/1/rows",
+          "value": 1
+        },
+        {
+          "path": "/snapshots/1/checksumMatches",
+          "value": true
+        },
+        {
+          "path": "/snapshots/1/sizeMatches",
+          "value": true
+        },
+        {
+          "path": "/snapshots/1/pathMatches",
+          "value": true
+        },
+        {
+          "path": "/snapshots/2/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dl-files-after",
+              "path": "/snapshots/0/id"
+            }
+          ]
+        },
+        {
+          "path": "/snapshots/2/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dl-files-after",
+              "path": "/snapshots/0/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/snapshots/2/seq",
+          "value": 11
+        },
+        {
+          "path": "/snapshots/2/reason",
+          "value": "before Profile delete m63-b"
+        },
+        {
+          "path": "/snapshots/2/rows",
+          "value": 1
+        },
+        {
+          "path": "/snapshots/2/checksumMatches",
+          "value": true
+        },
+        {
+          "path": "/snapshots/2/sizeMatches",
+          "value": true
+        },
+        {
+          "path": "/snapshots/2/pathMatches",
+          "value": true
+        },
+        {
+          "path": "/snapshots/3/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dl-files-before",
+              "path": "/snapshots/0/id"
+            }
+          ]
+        },
+        {
+          "path": "/snapshots/3/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dl-files-before",
+              "path": "/snapshots/0/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/snapshots/3/reason",
+          "value": "daily"
+        },
+        {
+          "path": "/snapshots/3/rows",
+          "value": 0
+        },
+        {
+          "path": "/snapshots/3/checksumMatches",
+          "value": true
+        },
+        {
+          "path": "/snapshots/3/sizeMatches",
+          "value": true
+        },
+        {
+          "path": "/snapshots/3/pathMatches",
+          "value": true
+        },
+        {
+          "path": "/snapshots",
+          "arrayLength": 4
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/task",
+          "step": "dl-create-b0",
+          "path": "/body/id"
+        }
+      ]
+    },
+    {
+      "id": "dl-gone-tasks",
+      "surface": "http",
+      "input": {
+        "kind": "probe",
+        "method": "GET",
+        "segments": ["profiles", "m63-b", "tasks"],
+        "bearer": "owner",
+        "statuses": [404]
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 404
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/exit_code",
+          "value": 3
+        },
+        {
+          "path": "/body/exit_meaning",
+          "value": "not found or auth missing"
+        },
+        {
+          "path": "/body/code",
+          "value": "not_found"
+        },
+        {
+          "path": "/body/message",
+          "value": "Profile not found; choose a Profile from GET /profiles"
+        }
+      ]
+    },
+    {
+      "id": "dl-gone-show",
+      "surface": "http",
+      "input": {
+        "kind": "probe",
+        "method": "GET",
+        "segments": ["profiles", "m63-b", "tasks", null],
+        "bearer": "owner",
+        "statuses": [404]
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 404
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/exit_code",
+          "value": 3
+        },
+        {
+          "path": "/body/exit_meaning",
+          "value": "not found or auth missing"
+        },
+        {
+          "path": "/body/code",
+          "value": "not_found"
+        },
+        {
+          "path": "/body/message",
+          "value": "Profile not found; choose a Profile from GET /profiles"
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/segments/3",
+          "step": "dl-create-b0",
+          "path": "/body/id"
+        }
+      ]
+    },
+    {
+      "id": "dl-gone-history",
+      "surface": "http",
+      "input": {
+        "kind": "probe",
+        "method": "GET",
+        "segments": ["profiles", "m63-b", "tasks", null, "history"],
+        "bearer": "owner",
+        "statuses": [404]
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 404
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/exit_code",
+          "value": 3
+        },
+        {
+          "path": "/body/exit_meaning",
+          "value": "not found or auth missing"
+        },
+        {
+          "path": "/body/code",
+          "value": "not_found"
+        },
+        {
+          "path": "/body/message",
+          "value": "Profile not found; choose a Profile from GET /profiles"
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/segments/3",
+          "step": "dl-create-b0",
+          "path": "/body/id"
+        }
+      ]
+    },
+    {
+      "id": "dl-gone-catalog",
+      "surface": "http",
+      "input": {
+        "kind": "probe",
+        "method": "GET",
+        "segments": ["profiles", "m63-b", "catalog"],
+        "bearer": "owner",
+        "statuses": [404]
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 404
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/exit_code",
+          "value": 3
+        },
+        {
+          "path": "/body/exit_meaning",
+          "value": "not found or auth missing"
+        },
+        {
+          "path": "/body/code",
+          "value": "not_found"
+        },
+        {
+          "path": "/body/message",
+          "value": "Profile not found; choose a Profile from GET /profiles"
+        }
+      ]
+    },
+    {
+      "id": "dl-gone-projects",
+      "surface": "http",
+      "input": {
+        "kind": "probe",
+        "method": "GET",
+        "segments": ["profiles", "m63-b", "projects"],
+        "bearer": "owner",
+        "statuses": [404]
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 404
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/exit_code",
+          "value": 3
+        },
+        {
+          "path": "/body/exit_meaning",
+          "value": "not found or auth missing"
+        },
+        {
+          "path": "/body/code",
+          "value": "not_found"
+        },
+        {
+          "path": "/body/message",
+          "value": "Profile not found; choose a Profile from GET /profiles"
+        }
+      ]
+    },
+    {
+      "id": "dl-gone-create",
+      "surface": "http",
+      "input": {
+        "kind": "probe",
+        "method": "POST",
+        "segments": ["profiles", "m63-b", "tasks"],
+        "bearer": "owner",
+        "json": {
+          "title": "after"
+        },
+        "statuses": [404]
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 404
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/exit_code",
+          "value": 3
+        },
+        {
+          "path": "/body/exit_meaning",
+          "value": "not found or auth missing"
+        },
+        {
+          "path": "/body/code",
+          "value": "not_found"
+        },
+        {
+          "path": "/body/message",
+          "value": "Profile not found; choose a Profile from GET /profiles"
+        }
+      ]
+    },
+    {
+      "id": "dl-gone-unscoped-tasks",
+      "surface": "http",
+      "input": {
+        "kind": "probe",
+        "method": "GET",
+        "segments": ["profiles", "m63-b", "tasks"],
+        "bearer": "unscoped",
+        "statuses": [404]
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 404
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/exit_code",
+          "value": 3
+        },
+        {
+          "path": "/body/exit_meaning",
+          "value": "not found or auth missing"
+        },
+        {
+          "path": "/body/code",
+          "value": "not_found"
+        },
+        {
+          "path": "/body/message",
+          "value": "Profile not found; choose a Profile from GET /profiles"
+        }
+      ]
+    },
+    {
+      "id": "dl-matrix-batch-dry",
+      "surface": "http",
+      "input": {
+        "kind": "probe",
+        "method": "POST",
+        "segments": ["profiles", "m63-b", "batch-edit"],
+        "bearer": "owner",
+        "json": {
+          "items": [
+            {
+              "task_id": null,
+              "from_version": 1
+            }
+          ],
+          "changes": {
+            "title": "x"
+          },
+          "dry_run": true
+        },
+        "statuses": [404]
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 404
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/exit_code",
+          "value": 3
+        },
+        {
+          "path": "/body/exit_meaning",
+          "value": "not found or auth missing"
+        },
+        {
+          "path": "/body/code",
+          "value": "not_found"
+        },
+        {
+          "path": "/body/message",
+          "value": "Profile not found; choose a Profile from GET /profiles"
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/json/items/0/task_id",
+          "step": "dl-create-b0",
+          "path": "/body/id"
+        }
+      ]
+    },
+    {
+      "id": "dl-matrix-batch-apply",
+      "surface": "http",
+      "input": {
+        "kind": "probe",
+        "method": "POST",
+        "segments": ["profiles", "m63-b", "batch-edit"],
+        "bearer": "owner",
+        "json": {
+          "items": [
+            {
+              "task_id": null,
+              "from_version": 1
+            }
+          ],
+          "changes": {
+            "title": "x"
+          },
+          "dry_run": false
+        },
+        "statuses": [404]
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 404
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/exit_code",
+          "value": 3
+        },
+        {
+          "path": "/body/exit_meaning",
+          "value": "not found or auth missing"
+        },
+        {
+          "path": "/body/code",
+          "value": "not_found"
+        },
+        {
+          "path": "/body/message",
+          "value": "Profile not found; choose a Profile from GET /profiles"
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/json/items/0/task_id",
+          "step": "dl-create-b0",
+          "path": "/body/id"
+        }
+      ]
+    },
+    {
+      "id": "dl-matrix-import-empty-dry",
+      "surface": "http",
+      "input": {
+        "kind": "probe",
+        "method": "POST",
+        "segments": ["profiles", "m63-b", "import"],
+        "bearer": "owner",
+        "json": {
+          "items": [],
+          "dry_run": true
+        },
+        "statuses": [404]
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 404
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/exit_code",
+          "value": 3
+        },
+        {
+          "path": "/body/exit_meaning",
+          "value": "not found or auth missing"
+        },
+        {
+          "path": "/body/code",
+          "value": "not_found"
+        },
+        {
+          "path": "/body/message",
+          "value": "Profile not found; choose a Profile from GET /profiles"
+        }
+      ]
+    },
+    {
+      "id": "dl-matrix-import-empty-apply",
+      "surface": "http",
+      "input": {
+        "kind": "probe",
+        "method": "POST",
+        "segments": ["profiles", "m63-b", "import"],
+        "bearer": "owner",
+        "json": {
+          "items": [],
+          "dry_run": false
+        },
+        "statuses": [404]
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 404
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/exit_code",
+          "value": 3
+        },
+        {
+          "path": "/body/exit_meaning",
+          "value": "not found or auth missing"
+        },
+        {
+          "path": "/body/code",
+          "value": "not_found"
+        },
+        {
+          "path": "/body/message",
+          "value": "Profile not found; choose a Profile from GET /profiles"
+        }
+      ]
+    },
+    {
+      "id": "dl-matrix-import-new-dry",
+      "surface": "http",
+      "input": {
+        "kind": "probe",
+        "method": "POST",
+        "segments": ["profiles", "m63-b", "import"],
+        "bearer": "owner",
+        "json": {
+          "items": [
+            {
+              "external_id": "x1",
+              "title": "valid new"
+            }
+          ],
+          "dry_run": true
+        },
+        "statuses": [404]
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 404
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/exit_code",
+          "value": 3
+        },
+        {
+          "path": "/body/exit_meaning",
+          "value": "not found or auth missing"
+        },
+        {
+          "path": "/body/code",
+          "value": "not_found"
+        },
+        {
+          "path": "/body/message",
+          "value": "Profile not found; choose a Profile from GET /profiles"
+        }
+      ]
+    },
+    {
+      "id": "dl-matrix-import-new-apply",
+      "surface": "http",
+      "input": {
+        "kind": "probe",
+        "method": "POST",
+        "segments": ["profiles", "m63-b", "import"],
+        "bearer": "owner",
+        "json": {
+          "items": [
+            {
+              "external_id": "x1",
+              "title": "valid new"
+            }
+          ],
+          "dry_run": false
+        },
+        "statuses": [404]
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 404
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/exit_code",
+          "value": 3
+        },
+        {
+          "path": "/body/exit_meaning",
+          "value": "not found or auth missing"
+        },
+        {
+          "path": "/body/code",
+          "value": "not_found"
+        },
+        {
+          "path": "/body/message",
+          "value": "Profile not found; choose a Profile from GET /profiles"
+        }
+      ]
+    },
+    {
+      "id": "dl-files-matrix",
+      "surface": "http",
+      "input": {
+        "kind": "snapshot-files",
+        "task": null
+      },
+      "expect": [
+        {
+          "path": "/files",
+          "value": 9
+        },
+        {
+          "path": "/snapshots/0/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dl-files-second",
+              "path": "/snapshots/0/id"
+            }
+          ]
+        },
+        {
+          "path": "/snapshots/0/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dl-files-second",
+              "path": "/snapshots/0/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/snapshots/0/seq",
+          "value": 13
+        },
+        {
+          "path": "/snapshots/0/reason",
+          "value": "before Profile delete m63-b"
+        },
+        {
+          "path": "/snapshots/0/rows",
+          "value": 1
+        },
+        {
+          "path": "/snapshots/0/checksumMatches",
+          "value": true
+        },
+        {
+          "path": "/snapshots/0/sizeMatches",
+          "value": true
+        },
+        {
+          "path": "/snapshots/0/pathMatches",
+          "value": true
+        },
+        {
+          "path": "/snapshots/1/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dl-restore-apply",
+              "path": "/body/safety_snapshot/id"
+            }
+          ]
+        },
+        {
+          "path": "/snapshots/1/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dl-files-restored",
+              "path": "/snapshots/0/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/snapshots/1/seq",
+          "value": 15
+        },
+        {
+          "path": "/snapshots/1/reason",
+          "value": "pre-restore"
+        },
+        {
+          "path": "/snapshots/1/rows",
+          "value": 1
+        },
+        {
+          "path": "/snapshots/1/checksumMatches",
+          "value": true
+        },
+        {
+          "path": "/snapshots/1/sizeMatches",
+          "value": true
+        },
+        {
+          "path": "/snapshots/1/pathMatches",
+          "value": true
+        },
+        {
+          "path": "/snapshots/2/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dl-files-after",
+              "path": "/snapshots/0/id"
+            }
+          ]
+        },
+        {
+          "path": "/snapshots/2/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dl-files-after",
+              "path": "/snapshots/0/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/snapshots/2/seq",
+          "value": 11
+        },
+        {
+          "path": "/snapshots/2/reason",
+          "value": "before Profile delete m63-b"
+        },
+        {
+          "path": "/snapshots/2/rows",
+          "value": 1
+        },
+        {
+          "path": "/snapshots/2/checksumMatches",
+          "value": true
+        },
+        {
+          "path": "/snapshots/2/sizeMatches",
+          "value": true
+        },
+        {
+          "path": "/snapshots/2/pathMatches",
+          "value": true
+        },
+        {
+          "path": "/snapshots/3/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dl-files-before",
+              "path": "/snapshots/0/id"
+            }
+          ]
+        },
+        {
+          "path": "/snapshots/3/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dl-files-before",
+              "path": "/snapshots/0/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/snapshots/3/reason",
+          "value": "daily"
+        },
+        {
+          "path": "/snapshots/3/rows",
+          "value": 0
+        },
+        {
+          "path": "/snapshots/3/checksumMatches",
+          "value": true
+        },
+        {
+          "path": "/snapshots/3/sizeMatches",
+          "value": true
+        },
+        {
+          "path": "/snapshots/3/pathMatches",
+          "value": true
+        },
+        {
+          "path": "/snapshots",
+          "arrayLength": 4
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/task",
+          "step": "dl-create-b0",
+          "path": "/body/id"
+        }
+      ]
+    },
+    {
+      "id": "dl-init-b-again",
+      "surface": "cli",
+      "input": {
+        "argv": ["init", "--profile", "m63-b", "--format", "json"],
+        "output": "json"
+      },
+      "expect": [
+        {
+          "path": "/exitCode",
+          "value": 0
+        },
+        {
+          "path": "/signal",
+          "value": null
+        },
+        {
+          "path": "/output/kind",
+          "value": "json"
+        },
+        {
+          "path": "/output/value/status",
+          "value": "initialized"
+        },
+        {
+          "path": "/output/stderr/encoding",
+          "value": "utf8"
+        },
+        {
+          "path": "/output/stderr/data",
+          "value": ""
+        }
+      ]
+    },
+    {
+      "id": "dl-profiles-end",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "GET",
+        "segments": ["profiles"],
+        "bearer": "owner"
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/0/id",
+          "value": "m63-a"
+        },
+        {
+          "path": "/body/0/name",
+          "value": "m63-a"
+        },
+        {
+          "path": "/body/0/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dl-writer-profiles",
+              "path": "/body/0/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/0/updated_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dl-writer-profiles",
+              "path": "/body/0/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/0/open_task_count",
+          "value": 1
+        },
+        {
+          "path": "/body/0/inbox_task_count",
+          "value": 1
+        },
+        {
+          "path": "/body/0/visible_task_count",
+          "value": 1
+        },
+        {
+          "path": "/body/1/name",
+          "value": "m63-b"
+        },
+        {
+          "path": "/body/1/open_task_count",
+          "value": 0
+        },
+        {
+          "path": "/body/1/inbox_task_count",
+          "value": 0
+        },
+        {
+          "path": "/body/1/visible_task_count",
+          "value": 0
+        },
+        {
+          "path": "/body",
+          "arrayLength": 2
+        }
+      ],
+      "capture": ["/body/1/created_at"],
+      "equalsCapture": [
+        {
+          "path": "/body/1/updated_at",
+          "from": "/body/1/created_at"
+        }
+      ]
+    }
+  ],
+  "normalize": [
+    {
+      "step": "dl-create-b1",
+      "path": "/body/id"
+    },
+    {
+      "step": "dl-create-a0",
+      "path": "/body/id"
+    },
+    {
+      "step": "dl-files-before",
+      "path": "/snapshots/0/schema_version"
+    },
+    {
+      "step": "dl-dry",
+      "path": "/body/generated_at"
+    },
+    {
+      "step": "dl-files-dry",
+      "path": "/snapshots/0/schema_version"
+    },
+    {
+      "step": "dl-apply",
+      "path": "/body/generated_at"
+    },
+    {
+      "step": "dl-files-after",
+      "path": "/snapshots/0/schema_version"
+    },
+    {
+      "step": "dl-files-after",
+      "path": "/snapshots/1/schema_version"
+    },
+    {
+      "step": "dl-again-apply",
+      "path": "/body/generated_at"
+    },
+    {
+      "step": "dl-again-dry",
+      "path": "/body/generated_at"
+    },
+    {
+      "step": "dl-restore-apply",
+      "path": "/body/safety_snapshot/created_at"
+    },
+    {
+      "step": "dl-restore-apply",
+      "path": "/body/safety_snapshot/schema_version"
+    },
+    {
+      "step": "dl-restore-apply",
+      "path": "/body/safety_snapshot/size"
+    },
+    {
+      "step": "dl-restore-apply",
+      "path": "/body/safety_snapshot/sha256"
+    },
+    {
+      "step": "dl-restore-apply",
+      "path": "/body/safety_snapshot/path"
+    },
+    {
+      "step": "dl-files-restored",
+      "path": "/snapshots/0/schema_version"
+    },
+    {
+      "step": "dl-files-restored",
+      "path": "/snapshots/1/schema_version"
+    },
+    {
+      "step": "dl-files-restored",
+      "path": "/snapshots/2/schema_version"
+    },
+    {
+      "step": "dl-delete-second",
+      "path": "/body/generated_at"
+    },
+    {
+      "step": "dl-files-second",
+      "path": "/snapshots/0/schema_version"
+    },
+    {
+      "step": "dl-files-second",
+      "path": "/snapshots/1/schema_version"
+    },
+    {
+      "step": "dl-files-second",
+      "path": "/snapshots/2/schema_version"
+    },
+    {
+      "step": "dl-files-second",
+      "path": "/snapshots/3/schema_version"
+    },
+    {
+      "step": "dl-last-with-tasks-dry",
+      "path": "/body/generated_at"
+    },
+    {
+      "step": "dl-last-with-tasks-apply",
+      "path": "/body/generated_at"
+    },
+    {
+      "step": "dl-last-without-tasks-dry",
+      "path": "/body/generated_at"
+    },
+    {
+      "step": "dl-last-without-tasks-apply",
+      "path": "/body/generated_at"
+    },
+    {
+      "step": "dl-files-end",
+      "path": "/snapshots/0/schema_version"
+    },
+    {
+      "step": "dl-files-end",
+      "path": "/snapshots/1/schema_version"
+    },
+    {
+      "step": "dl-files-end",
+      "path": "/snapshots/2/schema_version"
+    },
+    {
+      "step": "dl-files-end",
+      "path": "/snapshots/3/schema_version"
+    },
+    {
+      "step": "dl-gone-tasks",
+      "path": "/body/generated_at"
+    },
+    {
+      "step": "dl-gone-show",
+      "path": "/body/generated_at"
+    },
+    {
+      "step": "dl-gone-history",
+      "path": "/body/generated_at"
+    },
+    {
+      "step": "dl-gone-catalog",
+      "path": "/body/generated_at"
+    },
+    {
+      "step": "dl-gone-projects",
+      "path": "/body/generated_at"
+    },
+    {
+      "step": "dl-gone-create",
+      "path": "/body/generated_at"
+    },
+    {
+      "step": "dl-gone-unscoped-tasks",
+      "path": "/body/generated_at"
+    },
+    {
+      "step": "dl-matrix-batch-dry",
+      "path": "/body/generated_at"
+    },
+    {
+      "step": "dl-matrix-batch-apply",
+      "path": "/body/generated_at"
+    },
+    {
+      "step": "dl-matrix-import-empty-dry",
+      "path": "/body/generated_at"
+    },
+    {
+      "step": "dl-matrix-import-empty-apply",
+      "path": "/body/generated_at"
+    },
+    {
+      "step": "dl-matrix-import-new-dry",
+      "path": "/body/generated_at"
+    },
+    {
+      "step": "dl-matrix-import-new-apply",
+      "path": "/body/generated_at"
+    },
+    {
+      "step": "dl-files-matrix",
+      "path": "/snapshots/0/schema_version"
+    },
+    {
+      "step": "dl-files-matrix",
+      "path": "/snapshots/1/schema_version"
+    },
+    {
+      "step": "dl-files-matrix",
+      "path": "/snapshots/2/schema_version"
+    },
+    {
+      "step": "dl-files-matrix",
+      "path": "/snapshots/3/schema_version"
+    },
+    {
+      "step": "dl-init-b-again",
+      "path": "/output/value/generated_at"
+    },
+    {
+      "step": "dl-profiles-end",
+      "path": "/body/1/id"
+    }
+  ],
+  "differences": [
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "dl-create-b0",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-create.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "dl-create-b0",
+      "path": "/body/entity_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-create.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "dl-create-b0",
+      "path": "/body/row_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-create.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "dl-create-b0",
+      "path": "/body/version",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 1
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "dl-create-b1",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-create.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "dl-create-b1",
+      "path": "/body/entity_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-create.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "dl-create-b1",
+      "path": "/body/row_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-create.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "dl-create-b1",
+      "path": "/body/version",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 1
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "dl-create-b2",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-create.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "dl-create-b2",
+      "path": "/body/entity_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-create.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "dl-create-b2",
+      "path": "/body/row_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-create.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "dl-create-b2",
+      "path": "/body/version",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 1
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "dl-create-a0",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-create.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "dl-create-a0",
+      "path": "/body/entity_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-create.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "dl-create-a0",
+      "path": "/body/row_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-create.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "dl-create-a0",
+      "path": "/body/version",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 1
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "dl-delete-b2",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-delete.200.body",
+      "ruling": "decisions.md#one Task Version on the wire; decisions.md#M3-1 Patch wire review",
+      "step": "dl-delete-b2",
+      "path": "/body/entity_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-delete.200.body",
+      "ruling": "decisions.md#one Task Version on the wire; decisions.md#M3-1 Patch wire review",
+      "step": "dl-delete-b2",
+      "path": "/body/row_version",
+      "candidate": {
+        "kind": "value",
+        "value": 2
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-delete.200.body",
+      "ruling": "decisions.md#one Task Version on the wire; decisions.md#M3-1 Patch wire review",
+      "step": "dl-delete-b2",
+      "path": "/body/version",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 2
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "dl-dry",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "dl-other-profiles-before",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "dl-apply",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "dl-other-after",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "dl-writer-profiles",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "dl-unscoped-profiles",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "dl-owner-profiles",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "dl-again-apply",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "dl-again-dry",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "dl-restore-dry",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "dl-restore-apply",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "dl-owner-profiles-restored",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "dl-other-restored",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "dl-owner-b0-restored",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-show.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "dl-owner-b0-restored",
+      "path": "/body/entity_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-show.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "dl-owner-b0-restored",
+      "path": "/body/row_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-show.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "dl-owner-b0-restored",
+      "path": "/body/version",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 1
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "dl-delete-second",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "dl-last-with-tasks-dry",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "dl-last-with-tasks-apply",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "dl-last-without-tasks-dry",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "dl-last-without-tasks-apply",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "dl-gone-tasks",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "dl-gone-show",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "dl-gone-history",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "dl-gone-catalog",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "dl-gone-projects",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "dl-gone-create",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "dl-gone-unscoped-tasks",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "dl-matrix-batch-dry",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "dl-matrix-batch-apply",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "dl-matrix-import-empty-dry",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "dl-matrix-import-empty-apply",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "dl-matrix-import-new-dry",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "dl-matrix-import-new-apply",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "dl-profiles-end",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.snapshots.daily-after-init",
+      "ruling": "M6-4.md#Differences from candidate 15: the first daily Snapshot follows the first init (L2 and L3, 2026-11-22)",
+      "step": "dl-files-before",
+      "path": "/snapshots/0/seq",
+      "candidate": {
+        "kind": "value",
+        "value": 0
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 1
+      }
+    },
+    {
+      "row": "http.snapshots.daily-after-init",
+      "ruling": "M6-4.md#Differences from candidate 15: the first daily Snapshot follows the first init (L2 and L3, 2026-11-22)",
+      "step": "dl-files-dry",
+      "path": "/snapshots/0/seq",
+      "candidate": {
+        "kind": "value",
+        "value": 0
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 1
+      }
+    },
+    {
+      "row": "http.snapshots.daily-after-init",
+      "ruling": "M6-4.md#Differences from candidate 15: the first daily Snapshot follows the first init (L2 and L3, 2026-11-22)",
+      "step": "dl-files-after",
+      "path": "/snapshots/1/seq",
+      "candidate": {
+        "kind": "value",
+        "value": 0
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 1
+      }
+    },
+    {
+      "row": "http.snapshots.daily-after-init",
+      "ruling": "M6-4.md#Differences from candidate 15: the first daily Snapshot follows the first init (L2 and L3, 2026-11-22)",
+      "step": "dl-files-restored",
+      "path": "/snapshots/2/seq",
+      "candidate": {
+        "kind": "value",
+        "value": 0
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 1
+      }
+    },
+    {
+      "row": "http.snapshots.daily-after-init",
+      "ruling": "M6-4.md#Differences from candidate 15: the first daily Snapshot follows the first init (L2 and L3, 2026-11-22)",
+      "step": "dl-files-second",
+      "path": "/snapshots/3/seq",
+      "candidate": {
+        "kind": "value",
+        "value": 0
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 1
+      }
+    },
+    {
+      "row": "http.snapshots.daily-after-init",
+      "ruling": "M6-4.md#Differences from candidate 15: the first daily Snapshot follows the first init (L2 and L3, 2026-11-22)",
+      "step": "dl-files-end",
+      "path": "/snapshots/3/seq",
+      "candidate": {
+        "kind": "value",
+        "value": 0
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 1
+      }
+    },
+    {
+      "row": "http.snapshots.daily-after-init",
+      "ruling": "M6-4.md#Differences from candidate 15: the first daily Snapshot follows the first init (L2 and L3, 2026-11-22)",
+      "step": "dl-files-matrix",
+      "path": "/snapshots/3/seq",
+      "candidate": {
+        "kind": "value",
+        "value": 0
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 1
+      }
+    }
+  ]
+}
