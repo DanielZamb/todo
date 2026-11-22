@@ -46,8 +46,8 @@ function step(name: string, change: Partial<ScenarioStep> = {}): ScenarioStep {
 }
 
 it("plans every CLI step once, as a command with its id or number left to a binding", () => {
-  expect(m63CliPlans).toHaveLength(91);
-  expect(new Set(m63CliPlans.map(({ id }) => id)).size).toBe(91);
+  expect(m63CliPlans).toHaveLength(92);
+  expect(new Set(m63CliPlans.map(({ id }) => id)).size).toBe(92);
   for (const plan of m63CliPlans) {
     expect(matchesM63Step(step(plan.id))).toBe(true);
     expect(plan.argv.slice(-2)).toEqual(

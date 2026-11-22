@@ -237,6 +237,14 @@ export const m63CliPlans: readonly M63CliPlan[] = [
   }),
   cli("copy-series", ["copy", null, "--to", "m63-b"]),
   cli("move-series", ["move", null, "--to", "m63-b"]),
+  cli("edit-http-made", [
+    "edit",
+    null,
+    "--title",
+    "m63-http-made-edited",
+    "--expected-version",
+    "1",
+  ]),
   cli("add-cli", ["add", "m63-cli-made"]),
   cli("move-stale-cli", [
     "move",
@@ -486,6 +494,13 @@ export const m63CliHttpPlans: readonly M63Plan[] = [
     "request",
     "POST",
     ["profiles", "m63-a", "series"],
+    "owner",
+  ),
+  plan(
+    "create-http-made",
+    "request",
+    "POST",
+    ["profiles", "m63-a", "tasks"],
     "owner",
   ),
   plan(

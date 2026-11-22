@@ -5,7 +5,11 @@ import { Task } from "@todo/contract";
 import { Effect, Schema } from "effect";
 import { now, task } from "../../../packages/client-core/test/sync-fixture.ts";
 import { CliFailure } from "../src/output.ts";
-import { currentFromHistory, renderPurge } from "../src/task-purge.ts";
+import {
+  currentFromHistory,
+  renderPurge,
+  versionRequired,
+} from "../src/task-purge.ts";
 import { taskFailure } from "../src/task-scope.ts";
 
 const generated = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?Z$/u;
@@ -178,4 +182,25 @@ it("lists a Purge refusal's Task without an empty attachments list, and an Edit'
       latestKeys(await taskFailure(host, cfg, scope, refusal, "sparse")),
     ).not.toContain("attachments");
   }
+});
+
+it("names the current Version when a Purge has none, and shows the Task without an empty attachments list", () => {
+  const failure = versionRequired(
+    {
+      version: 4 as never,
+      latest: Schema.decodeUnknownSync(Task)(
+        Schema.encodeSync(Task)(task("t", undefined, { version: 4 as never })),
+      ),
+    },
+    undefined,
+  );
+  expect(failure).toMatchObject({
+    exitCode: 2,
+    code: "invalid_args",
+    message: "--expected-version is required; pass --expected-version 4",
+    details: { current_version: 4, latest: { id: "t", version: 4 } },
+  });
+  expect(
+    Object.keys((failure.details as { latest: object }).latest),
+  ).not.toContain("attachments");
 });

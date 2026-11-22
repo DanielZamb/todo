@@ -75,12 +75,19 @@ export async function purgeVersion(
   );
   const current = currentFromHistory(entries, task);
   if (!current) throw invalidArgs(missingVersion);
-  throw withCurrent(
+  throw versionRequired(current, await taskCut(host, scope));
+}
+
+/** Candidate 15's refusal of a Purge with no Version: it names the current one and shows the Task as its store holds it. */
+export const versionRequired = (
+  current: NonNullable<ReturnType<typeof currentFromHistory>>,
+  cut: Parameters<typeof withCurrent>[4],
+) =>
+  withCurrent(
     2,
     "invalid_args",
     `--expected-version is required; pass --expected-version ${current.version}`,
     current.latest,
-    await taskCut(host, scope),
+    cut,
     "sparse",
   );
-}
