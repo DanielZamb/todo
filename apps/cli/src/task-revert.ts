@@ -20,6 +20,20 @@ const unknownOperation =
 const refused =
   "Revert refused. Read the current Task and its History before retrying.";
 
+/**
+ * A Revert prints the Task as candidate 15's store holds it: the attachments
+ * list is there only when the Task has one.
+ */
+export const revertView = (
+  task: Parameters<typeof receiptView>[0],
+  cut?: Parameters<typeof receiptView>[1],
+) => receiptView(task, cut, "sparse");
+
+export const revertConflict = (
+  latest: Parameters<typeof withCurrent>[3],
+  cut: Parameters<typeof withCurrent>[4],
+) => withCurrent(4, "occ_conflict", refused, latest, cut, "sparse");
+
 const positive = (value: number) => Number.isSafeInteger(value) && value > 0;
 
 /** Candidate 15's Revert refusals, which are not the other writes': the Task is named only by the operation. */
@@ -78,11 +92,7 @@ export function taskRevert(host: CommandHost) {
                   host.trace.request(),
                 );
                 return renderTask(
-                  receiptView(
-                    result,
-                    await writeReceiptCut(host, scope),
-                    "sparse",
-                  ),
+                  revertView(result, await writeReceiptCut(host, scope)),
                   cfg.format,
                   dueDay(result.due_at),
                   result,
@@ -93,14 +103,7 @@ export function taskRevert(host: CommandHost) {
                     Schema.decodeUnknownOption(TaskConflict)(error.body),
                   )?.latest;
                 const failure = await revertFailure(error, async () =>
-                  withCurrent(
-                    4,
-                    "occ_conflict",
-                    refused,
-                    latest,
-                    cut,
-                    "sparse",
-                  ),
+                  revertConflict(latest, cut),
                 );
                 if (failure) throw failure;
                 throw error;

@@ -71,6 +71,15 @@ export const higherPosition = (
   committed: Position | undefined,
 ) => (committed && (!held || committed.seq > held.seq) ? committed : held);
 
+/** The `details` of a refused batch: the first Task that changed, as candidate 15's store read it (no empty attachments list). */
+export const conflictDetails = (
+  latest: Parameters<typeof taskView>[0] & { readonly version: number },
+  cut: Parameters<typeof taskView>[1],
+) => ({
+  current_version: latest.version,
+  latest: taskView(latest, cut, "sparse"),
+});
+
 /** The Version a move or copy sends: the caller's `--expected-version`, else the Task's in the cut. */
 export const sentVersion = (expected: number | undefined, cut: number) =>
   expected ?? cut;
@@ -415,10 +424,7 @@ async function run(
               )?.latest
             : undefined;
         if (latest && !conflict)
-          conflict = {
-            current_version: latest.version,
-            latest: taskView(latest, await taskCut(host, scope), "sparse"),
-          };
+          conflict = conflictDetails(latest, await taskCut(host, scope));
       }
     }
     return transferReport(results, false, conflict, position);
