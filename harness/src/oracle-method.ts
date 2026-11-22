@@ -16,7 +16,7 @@ type Steps = readonly { readonly id: string; readonly observed: Json }[];
  *
  * RANKS are per build and per generation: the paired values of one generation, ascending and distinct, numbered from 1. A generation is the
  * first, second, ... distinct `generation` string a run shows, in step order and document order; a leaf belongs to the nearest one at or before
- * it, and a Restore's new generation therefore opens a new space on both builds. Generation strings themselves are not compared here.
+ * it (a leaf before the first belongs to the first), and a Restore's new generation therefore opens a new space on both builds. Generation strings themselves are not compared here.
  *
  * A REFUSAL ROW is the object holding the leaf when it says `outcome: "rejected"` or an `event.kind` that ends in `AttemptRejected` or
  * `DeletionRejected`. Its positions stay compared exactly: a build that writes a refusal row the other does not would shift every rank.
@@ -112,7 +112,14 @@ function leavesOf(steps: Steps) {
       });
   };
   for (const { id, observed } of steps) walk(id, "", observed, undefined);
-  return found;
+  // A leaf before the run's first `generation` leaf (a listing read before any write) is in that first generation.
+  if (generations.size === 0) return found;
+  return new Map(
+    [...found].map(([name, leaf]) => [
+      name,
+      leaf.generation === 0 ? { ...leaf, generation: 1 } : leaf,
+    ]),
+  );
 }
 
 function ranksOf(leaves: readonly Leaf[]) {

@@ -276,6 +276,22 @@ it("ranks each generation apart: a Restore's new generation starts its own space
   expect(result.methodCounts).toEqual(counts(3));
 });
 
+it("puts a listing read before the first write in the first generation: the order between them binds", async () => {
+  const history = (seq: number) => ({ status: 200, body: [{ seq }] });
+  // The candidate's row is after its write (9 against 5) and the rewrite's before its write (4 against 6): one space, so the order differs.
+  const result = await run(
+    outcome(["listing", "write"]),
+    [history(9), write(5)],
+    [history(4), write(6)],
+  );
+  expect(result.kind).toBe("different");
+  expect(result.methodCounts).toEqual(counts());
+  expect(result.differences.map(({ step, kind }) => [step, kind])).toEqual([
+    ["listing", "unexpected"],
+    ["write", "unexpected"],
+  ]);
+});
+
 it("pairs only leaves of the same generation index: a build that restored where the other did not is unexpected", async () => {
   const result = await run(
     outcome(["a", "b"]),
