@@ -23,9 +23,9 @@ import { Schema } from "effect";
  *   name them over the whole log (so a label means the same credential in every step): a
  *   build's own credential id is random, so a Scenario can only say which rows one credential
  *   wrote, and which another. `since` keeps the rows after that position; `profile` keeps the rows
- *   filed under one Profile and `unnamed` those filed under none; `relative` (with `since`) gives
- *   each row's distance from `since` as `offset` in place of `seq`, so rows an earlier arm added
- *   do not move it.
+ *   filed under one Profile and `unnamed` those filed under none; `bare` leaves out `seq`, so
+ *   rows an earlier arm added do not move the position of this arm's rows; a Scenario then
+ *   reads the arm's positions from the writes around it.
  * - `auth-window`: waits, bounded, until the UTC second is below 45, then answers `{ ready: true }`
  *   and records how long it waited. Both builds suppress a repeated refusal of one actor, Profile,
  *   action and detail inside one UTC minute (candidate 15 `rejection-history.ts`, the rewrite
@@ -46,7 +46,7 @@ const decodeRows = Schema.decodeUnknownSync(
     ),
     profile: Schema.optionalKey(Schema.NonEmptyString),
     unnamed: Schema.optionalKey(Schema.Literal(true)),
-    relative: Schema.optionalKey(Schema.Literal(true)),
+    bare: Schema.optionalKey(Schema.Literal(true)),
   }),
   { onExcessProperty: "error" },
 );
@@ -92,8 +92,8 @@ export type AuditFilter = {
   readonly profile?: string;
   /** Only the rows with no Profile (the refused name was no Profile's id). */
   readonly unnamed?: true;
-  /** Give each row's position as its distance from `since`, so an earlier arm's extra rows do not move it. */
-  readonly relative?: true;
+  /** Leave each row's position out: which rows a Profile has and what they say, not where in the log they sit. */
+  readonly bare?: true;
 };
 
 /**
@@ -111,21 +111,19 @@ type Rejection = {
 };
 export function authRejections(
   database: string,
-  filter: AuditFilter & { readonly relative: true },
-): readonly (Rejection & { readonly offset: number })[];
+  filter: AuditFilter & { readonly bare: true },
+): readonly Rejection[];
 export function authRejections(
   database: string,
-  filter?: Omit<AuditFilter, "relative">,
+  filter?: Omit<AuditFilter, "bare">,
 ): readonly (Rejection & { readonly seq: number })[];
 export function authRejections(
   database: string,
   filter: AuditFilter = {},
-): readonly (Rejection & { seq?: number; offset?: number })[] {
-  const { since = 0, profile, unnamed, relative } = filter;
+): readonly (Rejection & { seq?: number })[] {
+  const { since = 0, profile, unnamed, bare } = filter;
   if (profile !== undefined && unnamed)
     throw new Error("An audit read names a Profile or none, not both");
-  if (relative && filter.since === undefined)
-    throw new Error("A relative audit read needs `since`");
   const db = openAudit(database);
   try {
     const stored = db
@@ -151,7 +149,7 @@ export function authRejections(
           (!unnamed || row.profile === null),
       )
       .map(({ actor, seq, ...rest }) => ({
-        ...(relative ? { offset: seq - since } : { seq }),
+        ...(bare ? {} : { seq }),
         ...rest,
         actor: labels.get(actor) ?? "anonymous",
       }));

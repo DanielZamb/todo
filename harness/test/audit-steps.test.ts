@@ -128,7 +128,7 @@ it("returns the rejected-authorization rows, oldest first, with the credentials 
   });
 });
 
-it("filters by Profile or by none, keeps one label per credential across filters, and counts positions from `since` when asked", async () => {
+it("filters by Profile or by none, keeps one label per credential across filters, and leaves positions out when asked", async () => {
   await withScratch("audit-filter", async (root) => {
     const { path, writer, refuse } = liveDatabase(root);
     refuse("first-credential", "m63-a", "read", "profile_scope");
@@ -151,14 +151,13 @@ it("filters by Profile or by none, keeps one label per credential across filters
         ),
       ).toEqual([[3, null, "credential-2"]]);
       expect(authRejections(path, { profile: "elsewhere" })).toEqual([]);
-      // `relative` replaces the position by its distance from `since`.
+      // `bare` leaves the position out, so an earlier arm's extra rows cannot move it.
       expect(
-        authRejections(path, { since: 1, relative: true }).map(
-          (row) => row as Record<string, unknown>,
-        ),
+        authRejections(path, { since: 1, bare: true }).map((row) => ({
+          ...row,
+        })),
       ).toEqual([
         {
-          offset: 1,
           profile: "m63-b",
           action: "mutate",
           detail: "profile_scope",
@@ -167,7 +166,6 @@ it("filters by Profile or by none, keeps one label per credential across filters
           actor: "credential-2",
         },
         {
-          offset: 2,
           profile: null,
           action: "authenticate",
           detail: "profile_scope",
@@ -176,7 +174,6 @@ it("filters by Profile or by none, keeps one label per credential across filters
           actor: "credential-2",
         },
         {
-          offset: 3,
           profile: "m63-b",
           action: "read",
           detail: "profile_scope",
@@ -188,9 +185,6 @@ it("filters by Profile or by none, keeps one label per credential across filters
       expect(() =>
         authRejections(path, { profile: "m63-a", unnamed: true }),
       ).toThrow("a Profile or none");
-      expect(() => authRejections(path, { relative: true })).toThrow(
-        "needs `since`",
-      );
       const answer = await auditStep(
         { database: path },
         { kind: "auth-rejections", profile: "m63-a" },
