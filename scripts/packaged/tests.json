@@ -101,6 +101,11 @@
       "source": "apps/server/test/fixtures/authority-lockout-rules.ts",
       "output": "authority-lockout-rules"
     },
+    "reset-socket": {
+      "kind": "compile",
+      "source": "apps/server/test/fixtures/reset-socket.ts",
+      "output": "reset-socket"
+    },
     "feed-reader": {
       "kind": "compile",
       "source": "apps/server/test/fixtures/feed-reader-runtime.ts",
@@ -425,6 +430,11 @@
       "binDir": true,
       "requires": ["libtodo-sqlite3.dylib"]
     },
+    "TODO_RESET_SOCKET_FIXTURE": {
+      "build": "reset-socket",
+      "binDir": true,
+      "requires": ["libtodo-sqlite3.dylib"]
+    },
     "TODO_RESTORE_FENCE_FIXTURE": {
       "build": "restore-fence",
       "binDir": true,
@@ -639,6 +649,10 @@
     },
     "apps/server/test/recording-startup.test.ts": {
       "id": "server-recording-startup",
+      "mode": "outer"
+    },
+    "apps/server/test/reset-socket.test.ts": {
+      "id": "server-reset-socket",
       "mode": "outer"
     },
     "apps/server/test/task-fields-runtime.test.ts": {
