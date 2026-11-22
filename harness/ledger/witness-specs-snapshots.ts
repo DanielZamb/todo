@@ -97,7 +97,7 @@ export const snapshotPurgeJournal: WitnessSpec = {
 /** The Ledger rows of the M6-3 CLI Scenarios that carry a witness spec of their own. */
 export const m63CliSpecs: readonly (readonly [string, WitnessSpec])[] = [
   ["cli.json.empty-attachments-key", attachmentsKey],
-  ["cli.error.rm-force.snapshot-checksum", snapshotFault],
+  ["cli.rm-force.snapshot-checksum", snapshotFault],
   ["http.snapshots.daily-after-init", snapshotDailySeq],
   ["http.snapshots.purged-journal-at-purge", snapshotPurgeJournal],
 ];
