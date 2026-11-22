@@ -6,7 +6,9 @@
   "scripts": {
     "typecheck": "bun --bun ../../node_modules/typescript/bin/tsc --noEmit -p .",
     "test": "bun --bun ./node_modules/vitest/vitest.mjs run --passWithNoTests",
-    "build": "bun ../../scripts/build-sqlite.ts ../../.scratch/bin/libtodo-sqlite3.dylib && bun ../../scripts/compile.ts src/main.ts ../../.scratch/bin/todo-server"
+    "build": "pnpm run build:engine && pnpm run build:server",
+    "build:engine": "bun ../../scripts/build-sqlite.ts ../../.scratch/bin/libtodo-sqlite3.dylib",
+    "build:server": "bun ../../scripts/compile.ts src/main.ts ../../.scratch/bin/todo-server"
   },
   "dependencies": {
     "effect": "4.1.4",

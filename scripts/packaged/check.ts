@@ -1,9 +1,15 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, normalize } from "node:path";
+import { ENGINE_SIDECAR, ENGINE_SOURCE, engineReach } from "./engine-reach.ts";
 import { scanEnvReads } from "./env-scan.ts";
 import { verifyFixture } from "./fixture.ts";
-import { isIsolation, MANIFEST_PATH, type Manifest } from "./manifest.ts";
+import {
+  type Build,
+  isIsolation,
+  MANIFEST_PATH,
+  type Manifest,
+} from "./manifest.ts";
 
 const codeFile = /\.(ts|tsx|mts|cts|js|jsx|mjs|cjs)$/;
 const relativeImport = /(?:from|import)\s*\(?\s*["'](\.{1,2}\/[^"']+)["']/g;
@@ -60,6 +66,25 @@ export function importClosure(root: string, file: string) {
     }
   }
   return [...seen].sort();
+}
+
+/**
+ * The source file a build compiles: a compile build's own source, or the entry
+ * its package script passes to `scripts/compile.ts`. Other builds compile nothing.
+ */
+function compiledEntry(root: string, build: Build) {
+  if (build.kind === "compile") return build.source;
+  if (build.kind !== "package-script") return undefined;
+  const file = join(root, build.package, "package.json");
+  if (!existsSync(file)) return undefined;
+  const scripts = (JSON.parse(readFileSync(file, "utf8")).scripts ??
+    {}) as Record<string, string>;
+  const compile = /scripts\/compile\.ts\s+(\S+)/.exec(
+    scripts[build.script] ?? "",
+  );
+  return compile
+    ? normalize(join(build.package, compile[1] as string))
+    : undefined;
 }
 
 export type FileReads = {
@@ -155,6 +180,36 @@ export function checkManifest(root: string, manifest: Manifest) {
         `companion ${name} needs a compile build, not ${companion.build}`,
       );
   }
+
+  // A binary whose imports reach engine.ts opens the Engine sidecar from beside
+  // itself, so every variable that names it must require the sidecar. This is
+  // what lets a subset run, and the build order, find it.
+  const engineFile = join(root, ENGINE_SOURCE);
+  if (
+    !existsSync(engineFile) ||
+    !readFileSync(engineFile, "utf8").includes(ENGINE_SIDECAR)
+  )
+    fail(
+      "sidecar",
+      `${ENGINE_SOURCE} no longer names ${ENGINE_SIDECAR}; update scripts/packaged/engine-reach.ts`,
+    );
+  const reach = engineReach(root);
+  const unfollowed = new Set<string>();
+  for (const [name, source] of Object.entries(manifest.env)) {
+    if (!("build" in source)) continue;
+    const build = manifest.builds[source.build];
+    const entry = build && compiledEntry(root, build);
+    if (!entry) continue;
+    const reached = reach(entry);
+    for (const problem of reached.problems) unfollowed.add(problem);
+    const required = "binDir" in source ? (source.requires ?? []) : [];
+    if (reached.chain && !required.includes(ENGINE_SIDECAR))
+      fail(
+        "sidecar",
+        `${name} runs build ${source.build}, which loads ${ENGINE_SIDECAR} from beside its binary (${reached.chain.join(" -> ")}), and ${MANIFEST_PATH} does not require it; add "binDir": true, "requires": ["${ENGINE_SIDECAR}"]`,
+      );
+  }
+  for (const problem of [...unfollowed].sort()) fail("engine-reach", problem);
 
   const read = new Set<string>();
   for (const file of derived) {
