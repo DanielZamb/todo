@@ -412,7 +412,9 @@ it("moves a start to another date and keeps its time of day in its own zone", ()
     kind: "date",
     date: "2026-12-01",
   });
-  expect(calendarDateOf(startOnDate(start as never, "2027-02-28"))).toBe("2027-02-28");
+  expect(calendarDateOf(startOnDate(start as never, "2027-02-28"))).toBe(
+    "2027-02-28",
+  );
 });
 
 it("keeps the local time of a start across a daylight-saving change", () => {
