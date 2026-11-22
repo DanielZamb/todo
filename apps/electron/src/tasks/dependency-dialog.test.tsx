@@ -179,6 +179,20 @@ it("renders the notices region with no child at all when there is nothing to say
   expect(body()).toContain('<div class="dependency-notices"></div>');
 });
 
+// Batch… is not built. An unavailable control looks unavailable and says so in words, not only in a tooltip.
+it("says visibly that Batch… is not available yet, ties the words to the button, and marks it for the dimmed style", () => {
+  const html = body();
+  const note = html.match(
+    /<small class="dependency-unavailable-note" id="([^"]+)">Not available yet<\/small>/,
+  );
+  expect(note).not.toBeNull();
+  const batch = html.match(/<button[^>]*>Batch…<\/button>/)?.[0] ?? "";
+  expect(batch).toContain('aria-disabled="true"');
+  expect(batch).toContain("dependency-unavailable");
+  expect(batch).toContain(`aria-describedby="${note?.[1]}"`);
+  expect(html).toContain('data-testid="dependency-picker-close"');
+});
+
 it("keeps Batch off with its reason and offers Close", () => {
   const html = body();
   expect(html).toContain("Batch…");

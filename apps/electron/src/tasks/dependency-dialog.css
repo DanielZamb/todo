@@ -227,25 +227,44 @@
 
 .dependency-dialog footer {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
   gap: 8px;
   padding-block: 8px;
 }
 
+/* The three controls stay on one line; when the hint cannot share it, the whole group drops below the hint. */
+.dependency-footer-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  margin-inline-start: auto;
+}
+
 .dependency-dialog footer button {
   font-size: 14px;
 }
 
-/* Batch… is a text button in c16; Close keeps its outline. */
-.dependency-dialog footer button[aria-disabled="true"] {
+/* Batch… is a text button in c16; Close keeps its outline. It is not available yet, so it is dimmed as the Dependencies tab behind
+   it dims its own (opacity .55) and says so in words beside it, not only in its title. */
+.dependency-dialog footer .dependency-unavailable {
   border-color: transparent;
   background: transparent;
   box-shadow: none;
+  opacity: 0.55;
+}
+
+.dependency-unavailable-note {
+  color: var(--muted-foreground);
+  font-size: 12px;
+  white-space: nowrap;
 }
 
 .dependency-save-hint {
-  margin: 0 auto 0 0;
+  flex: 1 1 auto;
+  margin: 0;
   color: var(--muted-foreground);
   font-size: 12px;
   white-space: nowrap;
@@ -262,5 +281,9 @@
 
   .dependency-dialog footer {
     padding-block: 0;
+  }
+
+  .dependency-save-hint {
+    flex-basis: 100%;
   }
 }

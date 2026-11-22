@@ -363,15 +363,27 @@ export function DependencyDialogBody({
         </div>
         <footer>
           <p className="dependency-save-hint">Changes save immediately.</p>
-          <Button
-            type="button"
-            aria-disabled="true"
-            title="Not available yet"
-            onClick={(event) => event.preventDefault()}
-          >
-            Batch…
-          </Button>
-          <DialogClose data-testid="dependency-picker-close">Close</DialogClose>
+          <span className="dependency-footer-actions">
+            <small
+              className="dependency-unavailable-note"
+              id={`${names}-batch`}
+            >
+              Not available yet
+            </small>
+            <Button
+              type="button"
+              className="dependency-unavailable"
+              aria-disabled="true"
+              aria-describedby={`${names}-batch`}
+              title="Not available yet"
+              onClick={(event) => event.preventDefault()}
+            >
+              Batch…
+            </Button>
+            <DialogClose data-testid="dependency-picker-close">
+              Close
+            </DialogClose>
+          </span>
         </footer>
       </DialogContent>
     </>
