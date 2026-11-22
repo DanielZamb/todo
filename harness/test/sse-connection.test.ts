@@ -9,6 +9,7 @@ import {
   sseDriver,
 } from "../src/index.ts";
 import type { SseSession } from "../src/sse/driver.ts";
+import { resultDetail } from "./result-detail.ts";
 import { type Fixture, withFixture } from "./sse-owned-fixture.ts";
 
 const ready = {
@@ -173,7 +174,7 @@ it("keeps the wire failure and both closure errors in the public Scenario result
         },
       },
     );
-    expect(result).toMatchObject({
+    expect(result, resultDetail(result)).toMatchObject({
       kind: "failed",
       failure: {
         kind: "teardown",
