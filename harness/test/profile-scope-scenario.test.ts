@@ -132,7 +132,7 @@ it("witnesses exactly the rows the Ledger names, each location once", () => {
     "cli.audit.destination-label": 5,
     "cli.audit.preparatory-read": 11,
     "cli.audit.refused-read-label": 12,
-    "cli.audit.row-profile-by-name": 5,
+    "cli.audit.row-profile-by-name": 4,
     "cli.audit.unscoped-absent-destination": 2,
     "cli.task-version.add.task": 51,
     "http.header.contract-major": 5,

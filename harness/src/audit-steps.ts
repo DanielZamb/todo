@@ -23,7 +23,8 @@ import { Schema } from "effect";
  *   name them over the whole log (so a label means the same credential in every step): a
  *   build's own credential id is random, so a Scenario can only say which rows one credential
  *   wrote, and which another. `since` keeps the rows after that position; `profile` keeps the rows
- *   filed under one Profile and `unnamed` those filed under none; `bare` leaves out `seq`, so
+ *   filed under one Profile (and leaves the column out of them, since the filter names it) and `unnamed`
+ *   those filed under none; `bare` leaves out `seq`, so
  *   rows an earlier arm added do not move the position of this arm's rows; a Scenario then
  *   reads the arm's positions from the writes around it.
  * - `audit-span`: the number of operations between two positions a Scenario read from two writes
@@ -117,7 +118,8 @@ export type AuditFilter = {
  * step of a Scenario, whatever the filter.
  */
 type Rejection = {
-  readonly profile: string | null;
+  /** Absent when the read named a Profile: the filter says it. */
+  readonly profile?: string | null;
   readonly action: string;
   readonly detail: string;
   readonly outcome: string | null;
@@ -163,8 +165,11 @@ export function authRejections(
           (profile === undefined || row.profile === profile) &&
           (!unnamed || row.profile === null),
       )
-      .map(({ actor, seq, ...rest }) => ({
+      .map(({ actor, seq, profile: column, ...rest }) => ({
         ...(bare ? {} : { seq }),
+        // A `profile` filter already names the column, and an id the build allocated (a Profile made
+        // again) would make the row differ between two sessions for no reason of the product's.
+        ...(profile === undefined ? { profile: column } : {}),
         ...rest,
         actor: labels.get(actor) ?? "anonymous",
       }));

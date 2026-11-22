@@ -190,11 +190,11 @@ it("filters by Profile or by none, keeps one label per credential across filters
         { kind: "auth-rejections", profile: "m63-a" },
         new AbortController().signal,
       );
+      // A Profile filter names the column, so the rows do not carry it.
       expect(answer).toEqual({
         rows: [
           {
             seq: 1,
-            profile: "m63-a",
             action: "read",
             detail: "profile_scope",
             outcome: "rejected",
@@ -203,6 +203,14 @@ it("filters by Profile or by none, keeps one label per credential across filters
           },
         ],
       });
+      // Without a filter the rows are what they were, byte for byte: the column is there, in its place.
+      expect(JSON.stringify(authRejections(path).at(0))).toBe(
+        '{"seq":1,"profile":"m63-a","action":"read","detail":"profile_scope","outcome":"rejected","reason":"auth","actor":"credential-1"}',
+      );
+      // `unnamed` names no Profile, so its rows keep the column (null).
+      expect(
+        authRejections(path, { unnamed: true }).map((row) => row.profile),
+      ).toEqual([null]);
       await expect(
         auditStep(
           { database: path },
@@ -256,6 +264,7 @@ it("answers through the step kind, with the session's own database and nothing e
         signal,
         (raw) => evidence.push(raw),
       );
+      // No filter: the column is there.
       expect(answer).toEqual({
         rows: [
           {

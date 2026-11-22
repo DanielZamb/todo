@@ -133,7 +133,6 @@ export const profileScopeSpecs: readonly (readonly [string, WitnessSpec])[] = [
           rewrite: {
             kind: "value",
             value: {
-              profile: "m63-b",
               action: "mutate",
               detail: "profile_scope",
               outcome: "rejected",
@@ -167,7 +166,6 @@ export const profileScopeSpecs: readonly (readonly [string, WitnessSpec])[] = [
           rewrite: {
             kind: "value",
             value: {
-              profile: "ps-d10",
               action: "mutate",
               detail: "profile_scope",
               outcome: "rejected",
@@ -232,7 +230,6 @@ export const profileScopeSpecs: readonly (readonly [string, WitnessSpec])[] = [
           candidate: {
             kind: "value",
             value: {
-              profile: "m63-b",
               action: "authenticate",
               detail: "profile_scope",
               outcome: "rejected",
@@ -299,7 +296,6 @@ export const profileScopeSpecs: readonly (readonly [string, WitnessSpec])[] = [
           rewrite: {
             kind: "value",
             value: {
-              profile: "ps-gone",
               action: "authenticate",
               detail: "profile_scope",
               outcome: "rejected",
@@ -321,24 +317,11 @@ export const profileScopeSpecs: readonly (readonly [string, WitnessSpec])[] = [
           rewrite: { kind: "value", value: "credential-3" },
         },
         {
-          path: "/rows/0/profile",
-          appliesTo: inStep("ps-f-new-id-rows"),
-          candidate: {
-            kind: "value",
-            value: "67772289-2bdb-464a-921b-4ac1cfc1c27d",
-          },
-          rewrite: {
-            kind: "value",
-            value: "f31eba9d-c23c-4773-af03-77289a95cbb4",
-          },
-        },
-        {
           path: "/rows/1",
           appliesTo: inStep("ps-f-new-id-rows"),
           candidate: {
             kind: "value",
             value: {
-              profile: "67772289-2bdb-464a-921b-4ac1cfc1c27d",
               action: "read",
               detail: "profile_scope",
               outcome: "rejected",

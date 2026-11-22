@@ -428,16 +428,8 @@
           "value": "rejected"
         },
         {
-          "path": "/rows/0/profile",
-          "value": "m63-a"
-        },
-        {
           "path": "/rows/0/reason",
           "value": "auth"
-        },
-        {
-          "path": "/rows/1/profile",
-          "value": "m63-a"
         },
         {
           "path": "/rows/1/action",
@@ -793,10 +785,6 @@
           "value": "rejected"
         },
         {
-          "path": "/rows/0/profile",
-          "value": "m63-b"
-        },
-        {
           "path": "/rows/0/reason",
           "value": "auth"
         }
@@ -1078,10 +1066,6 @@
         {
           "path": "/rows/0/outcome",
           "value": "rejected"
-        },
-        {
-          "path": "/rows/0/profile",
-          "value": "m63-b"
         },
         {
           "path": "/rows/0/reason",
@@ -1369,10 +1353,6 @@
           "value": "rejected"
         },
         {
-          "path": "/rows/0/profile",
-          "value": "ps-d01"
-        },
-        {
           "path": "/rows/0/reason",
           "value": "auth"
         }
@@ -1499,10 +1479,6 @@
         {
           "path": "/rows/0/outcome",
           "value": "rejected"
-        },
-        {
-          "path": "/rows/0/profile",
-          "value": "ps-d02"
         },
         {
           "path": "/rows/0/reason",
@@ -1633,10 +1609,6 @@
           "value": "rejected"
         },
         {
-          "path": "/rows/0/profile",
-          "value": "ps-d03"
-        },
-        {
           "path": "/rows/0/reason",
           "value": "auth"
         }
@@ -1762,10 +1734,6 @@
         {
           "path": "/rows/0/outcome",
           "value": "rejected"
-        },
-        {
-          "path": "/rows/0/profile",
-          "value": "ps-d04"
         },
         {
           "path": "/rows/0/reason",
@@ -1896,10 +1864,6 @@
         {
           "path": "/rows/0/outcome",
           "value": "rejected"
-        },
-        {
-          "path": "/rows/0/profile",
-          "value": "ps-d05"
         },
         {
           "path": "/rows/0/reason",
@@ -2037,10 +2001,6 @@
           "value": "rejected"
         },
         {
-          "path": "/rows/0/profile",
-          "value": "ps-d06"
-        },
-        {
           "path": "/rows/0/reason",
           "value": "auth"
         }
@@ -2162,10 +2122,6 @@
         {
           "path": "/rows",
           "arrayLength": 1
-        },
-        {
-          "path": "/rows/0/profile",
-          "value": "ps-d07"
         },
         {
           "path": "/rows/0/action",
@@ -2298,10 +2254,6 @@
         {
           "path": "/rows",
           "arrayLength": 1
-        },
-        {
-          "path": "/rows/0/profile",
-          "value": "ps-d08"
         },
         {
           "path": "/rows/0/action",
@@ -2449,10 +2401,6 @@
           "value": "rejected"
         },
         {
-          "path": "/rows/0/profile",
-          "value": "ps-d09"
-        },
-        {
           "path": "/rows/0/reason",
           "value": "auth"
         }
@@ -2588,10 +2536,6 @@
           "value": "rejected"
         },
         {
-          "path": "/rows/0/profile",
-          "value": "ps-d10"
-        },
-        {
           "path": "/rows/0/reason",
           "value": "auth"
         }
@@ -2717,10 +2661,6 @@
         {
           "path": "/rows",
           "arrayLength": 1
-        },
-        {
-          "path": "/rows/0/profile",
-          "value": "ps-d11"
         },
         {
           "path": "/rows/0/action",
@@ -2864,10 +2804,6 @@
           "arrayLength": 1
         },
         {
-          "path": "/rows/0/profile",
-          "value": "ps-d12"
-        },
-        {
           "path": "/rows/0/action",
           "value": "mutate"
         },
@@ -3007,10 +2943,6 @@
         {
           "path": "/rows",
           "arrayLength": 1
-        },
-        {
-          "path": "/rows/0/profile",
-          "value": "ps-d13"
         },
         {
           "path": "/rows/0/action",
@@ -3154,10 +3086,6 @@
           "arrayLength": 1
         },
         {
-          "path": "/rows/0/profile",
-          "value": "ps-d14"
-        },
-        {
           "path": "/rows/0/action",
           "value": "mutate"
         },
@@ -3297,10 +3225,6 @@
         {
           "path": "/rows",
           "arrayLength": 1
-        },
-        {
-          "path": "/rows/0/profile",
-          "value": "ps-d15"
         },
         {
           "path": "/rows/0/action",
@@ -3443,10 +3367,6 @@
         {
           "path": "/rows",
           "arrayLength": 1
-        },
-        {
-          "path": "/rows/0/profile",
-          "value": "ps-d16"
         },
         {
           "path": "/rows/0/action",
@@ -3592,10 +3512,6 @@
           "arrayLength": 1
         },
         {
-          "path": "/rows/0/profile",
-          "value": "ps-d17"
-        },
-        {
           "path": "/rows/0/action",
           "value": "authenticate"
         },
@@ -3737,10 +3653,6 @@
         {
           "path": "/rows",
           "arrayLength": 1
-        },
-        {
-          "path": "/rows/0/profile",
-          "value": "ps-d18"
         },
         {
           "path": "/rows/0/action",
@@ -3889,10 +3801,6 @@
           "value": "rejected"
         },
         {
-          "path": "/rows/0/profile",
-          "value": "ps-d19"
-        },
-        {
           "path": "/rows/0/reason",
           "value": "auth"
         }
@@ -4026,10 +3934,6 @@
         {
           "path": "/rows/0/outcome",
           "value": "rejected"
-        },
-        {
-          "path": "/rows/0/profile",
-          "value": "ps-d20"
         },
         {
           "path": "/rows/0/reason",
@@ -4168,10 +4072,6 @@
           "value": "rejected"
         },
         {
-          "path": "/rows/0/profile",
-          "value": "ps-d21"
-        },
-        {
           "path": "/rows/0/reason",
           "value": "auth"
         }
@@ -4307,10 +4207,6 @@
         {
           "path": "/rows/0/outcome",
           "value": "rejected"
-        },
-        {
-          "path": "/rows/0/profile",
-          "value": "ps-d22"
         },
         {
           "path": "/rows/0/reason",
@@ -4699,10 +4595,6 @@
           "value": "rejected"
         },
         {
-          "path": "/rows/0/profile",
-          "value": "ps-h1"
-        },
-        {
           "path": "/rows/0/reason",
           "value": "auth"
         }
@@ -4740,10 +4632,6 @@
         {
           "path": "/rows/0/outcome",
           "value": "rejected"
-        },
-        {
-          "path": "/rows/0/profile",
-          "value": "ps-h2"
         },
         {
           "path": "/rows/0/reason",
@@ -5365,10 +5253,6 @@
           "value": "rejected"
         },
         {
-          "path": "/rows/0/profile",
-          "value": "m63-b"
-        },
-        {
           "path": "/rows/0/reason",
           "value": "auth"
         }
@@ -5458,10 +5342,6 @@
         {
           "path": "/rows",
           "arrayLength": 1
-        },
-        {
-          "path": "/rows/0/profile",
-          "value": "m63-a"
         },
         {
           "path": "/rows/0/action",
@@ -6038,10 +5918,6 @@
         {
           "path": "/rows/0/outcome",
           "value": "rejected"
-        },
-        {
-          "path": "/rows/0/profile",
-          "value": "ps-hid"
         },
         {
           "path": "/rows/0/reason",
@@ -8382,7 +8258,6 @@
       "rewrite": {
         "kind": "value",
         "value": {
-          "profile": "m63-b",
           "action": "mutate",
           "detail": "profile_scope",
           "outcome": "rejected",
@@ -8606,7 +8481,6 @@
       "rewrite": {
         "kind": "value",
         "value": {
-          "profile": "ps-d10",
           "action": "mutate",
           "detail": "profile_scope",
           "outcome": "rejected",
@@ -8919,7 +8793,6 @@
       "candidate": {
         "kind": "value",
         "value": {
-          "profile": "m63-b",
           "action": "authenticate",
           "detail": "profile_scope",
           "outcome": "rejected",
@@ -9233,7 +9106,6 @@
       "rewrite": {
         "kind": "value",
         "value": {
-          "profile": "ps-gone",
           "action": "authenticate",
           "detail": "profile_scope",
           "outcome": "rejected",
@@ -9274,25 +9146,10 @@
       "row": "cli.audit.row-profile-by-name",
       "ruling": "decisions.md#886e3d5a audit rows (asked by SURFACES, from W1's probe)",
       "step": "ps-f-new-id-rows",
-      "path": "/rows/0/profile",
-      "candidate": {
-        "kind": "value",
-        "value": "67772289-2bdb-464a-921b-4ac1cfc1c27d"
-      },
-      "rewrite": {
-        "kind": "value",
-        "value": "f31eba9d-c23c-4773-af03-77289a95cbb4"
-      }
-    },
-    {
-      "row": "cli.audit.row-profile-by-name",
-      "ruling": "decisions.md#886e3d5a audit rows (asked by SURFACES, from W1's probe)",
-      "step": "ps-f-new-id-rows",
       "path": "/rows/1",
       "candidate": {
         "kind": "value",
         "value": {
-          "profile": "67772289-2bdb-464a-921b-4ac1cfc1c27d",
           "action": "read",
           "detail": "profile_scope",
           "outcome": "rejected",
