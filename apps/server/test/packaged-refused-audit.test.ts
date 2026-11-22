@@ -333,11 +333,12 @@ describe.skipIf(!binary)(
             },
           ]);
 
-          // A Profile that never existed, asked by the Owner Session, writes nothing.
+          // A Profile that never existed, asked by the Owner Session, is an empty list (candidate
+          // 15's absent read) and writes nothing.
           before = maxSeq(database);
           expect(
-            (await http.call("GET", "/profiles/nowhere/tasks", 404)).body,
-          ).toEqual(profileNotFound(missingRead));
+            (await http.call("GET", "/profiles/nowhere/tasks", 200)).body,
+          ).toEqual([]);
           expect(refusals(database, before)).toEqual([]);
         },
       );
