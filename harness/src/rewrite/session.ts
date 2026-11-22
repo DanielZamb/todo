@@ -26,6 +26,7 @@ import {
   untilAborted,
 } from "../process-group.ts";
 import { isCleanupFailure, protectScratch, withScratch } from "../scratch.ts";
+import type { SseOpen, SseOptions } from "../sse/connection.ts";
 import { type RewriteBuild, verifyDigest } from "./build.ts";
 import { readRewriteHealth } from "./health.ts";
 import { decodeControls, stageLauncher } from "./launcher.ts";
@@ -34,6 +35,7 @@ import {
   requireEmptyGroup,
   requireReleasedListener,
 } from "./process-evidence.ts";
+import { openRewriteSse } from "./sse.ts";
 
 const readyLine = Schema.decodeUnknownSync(
   Schema.Struct({
@@ -65,6 +67,7 @@ export type RewriteSession = CliSession &
     readonly version: string;
     readonly profile: string;
     readonly groupEvidence: GroupEvidence;
+    openSse(path: string, options?: SseOptions): Promise<SseOpen>;
   };
 
 const controlsPassed = (output: string) => {
@@ -119,6 +122,7 @@ async function runColdStart<A>(
     const end = new AbortController();
     const active = AbortSignal.any([signal, end.signal]);
     const pending = new PendingOperations();
+    const sseCleanup = new PendingOperations();
     const launches: ReturnType<typeof launchIdentity>[] = [];
     const lease = await openControlLease(
       root,
@@ -245,7 +249,7 @@ async function runColdStart<A>(
           report({ kind: "outside-control", ...(await lease.close()) });
           return { serverPid: barrier, port: ready.port };
         };
-        const { request, health, port, serverPid } = await withCleanup(
+        const { request, openSse, health, port, serverPid } = await withCleanup(
           async () => {
             const listener = await startupEvidence();
             function assertOwned() {
@@ -270,6 +274,24 @@ async function runColdStart<A>(
                   evidence: groupEvidence,
                 }),
                 isCleanupFailure,
+              );
+            };
+            const openSse: RewriteSession["openSse"] = (path, options) => {
+              assertOwned();
+              return openRewriteSse(
+                {
+                  root,
+                  env,
+                  profile,
+                  port: listener.port,
+                  signal: active,
+                  evidence: groupEvidence,
+                  trackCleanup(closed) {
+                    sseCleanup.track(closed, () => true);
+                  },
+                },
+                path,
+                options,
               );
             };
             const response = await request("/health");
@@ -318,7 +340,7 @@ async function runColdStart<A>(
               );
               init(JSON.parse(child.stdout));
             } else assertOwned();
-            return { ...listener, request, health };
+            return { ...listener, request, openSse, health };
           },
           () =>
             protectScratch(root, () =>
@@ -374,10 +396,12 @@ async function runColdStart<A>(
           groupEvidence,
           cliBytes,
           request,
+          openSse,
         });
       },
       () => end.abort(),
       () => pending.finish(),
+      () => sseCleanup.finish(),
       () => lease.close().then(() => undefined),
       () => stopDetachedGroups(cleanup, launches, groupEvidence),
       () =>

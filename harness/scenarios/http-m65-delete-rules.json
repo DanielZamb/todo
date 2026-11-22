@@ -1,0 +1,3296 @@
+{
+  "id": "http-m65-delete-rules",
+  "boundary": "Both builds run the same step list, each against its own server and scratch HOME, with the six credentials of the lookup Scenario. Four Tasks and one deletion are written as setup, and a CLI `init` makes a third, empty Profile, m63-d. After that nothing is deleted: every request is refused or is a dry run, so the Scenario shows the rules of DELETE /profiles/{profile} without changing a Profile. It shows who may ask (nine callers, each with a dry run, and the AuthAttemptRejected rows they write), what body it needs (twelve shapes, the media type and an unknown query parameter), which paths and methods reach it, and the order of the rules (a Profile that is not there, a Profile with Tasks, an empty one). A listing of the Snapshot folder at the end shows that no refusal and no dry run took a Snapshot. Not shown here: a deletion that applies, the ProfileDeletionRejected rows, the Snapshot fault and the race (the next Scenario and the skip list of the report).",
+  "steps": [
+    {
+      "id": "dr-create-a0",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "POST",
+        "segments": ["profiles", "m63-a", "tasks"],
+        "bearer": "owner",
+        "json": {
+          "title": "m65-a0"
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/operation_position/generation",
+          "value": "initial"
+        },
+        {
+          "path": "/body/operation_position/seq",
+          "value": 8
+        },
+        {
+          "path": "/body/title",
+          "value": "m65-a0"
+        },
+        {
+          "path": "/body/description",
+          "value": null
+        },
+        {
+          "path": "/body/project_id",
+          "value": null
+        },
+        {
+          "path": "/body/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/body/scheduled_at",
+          "value": null
+        },
+        {
+          "path": "/body/due_at",
+          "value": null
+        },
+        {
+          "path": "/body/energy",
+          "value": null
+        },
+        {
+          "path": "/body/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/body/source",
+          "value": "manual"
+        },
+        {
+          "path": "/body/profile_id",
+          "value": "m63-a"
+        },
+        {
+          "path": "/body/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/occurrence",
+          "value": null
+        },
+        {
+          "path": "/body/completed_at",
+          "value": null
+        },
+        {
+          "path": "/body/deleted_at",
+          "value": null
+        },
+        {
+          "path": "/body/tags",
+          "arrayLength": 0
+        }
+      ],
+      "capture": ["/body/id", "/body/created_at"],
+      "equalsCapture": [
+        {
+          "path": "/body/updated_at",
+          "from": "/body/created_at"
+        }
+      ]
+    },
+    {
+      "id": "dr-create-b0",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "POST",
+        "segments": ["profiles", "m63-b", "tasks"],
+        "bearer": "owner",
+        "json": {
+          "title": "m65-b0"
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/operation_position/generation",
+          "value": "initial"
+        },
+        {
+          "path": "/body/operation_position/seq",
+          "value": 9
+        },
+        {
+          "path": "/body/title",
+          "value": "m65-b0"
+        },
+        {
+          "path": "/body/description",
+          "value": null
+        },
+        {
+          "path": "/body/project_id",
+          "value": null
+        },
+        {
+          "path": "/body/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/body/scheduled_at",
+          "value": null
+        },
+        {
+          "path": "/body/due_at",
+          "value": null
+        },
+        {
+          "path": "/body/energy",
+          "value": null
+        },
+        {
+          "path": "/body/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/body/source",
+          "value": "manual"
+        },
+        {
+          "path": "/body/profile_id",
+          "value": "m63-b"
+        },
+        {
+          "path": "/body/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/occurrence",
+          "value": null
+        },
+        {
+          "path": "/body/completed_at",
+          "value": null
+        },
+        {
+          "path": "/body/deleted_at",
+          "value": null
+        },
+        {
+          "path": "/body/tags",
+          "arrayLength": 0
+        }
+      ],
+      "capture": ["/body/created_at"],
+      "equalsCapture": [
+        {
+          "path": "/body/updated_at",
+          "from": "/body/created_at"
+        }
+      ]
+    },
+    {
+      "id": "dr-create-b1",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "POST",
+        "segments": ["profiles", "m63-b", "tasks"],
+        "bearer": "owner",
+        "json": {
+          "title": "m65-b1"
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/operation_position/generation",
+          "value": "initial"
+        },
+        {
+          "path": "/body/operation_position/seq",
+          "value": 10
+        },
+        {
+          "path": "/body/title",
+          "value": "m65-b1"
+        },
+        {
+          "path": "/body/description",
+          "value": null
+        },
+        {
+          "path": "/body/project_id",
+          "value": null
+        },
+        {
+          "path": "/body/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/body/scheduled_at",
+          "value": null
+        },
+        {
+          "path": "/body/due_at",
+          "value": null
+        },
+        {
+          "path": "/body/energy",
+          "value": null
+        },
+        {
+          "path": "/body/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/body/source",
+          "value": "manual"
+        },
+        {
+          "path": "/body/profile_id",
+          "value": "m63-b"
+        },
+        {
+          "path": "/body/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/occurrence",
+          "value": null
+        },
+        {
+          "path": "/body/completed_at",
+          "value": null
+        },
+        {
+          "path": "/body/deleted_at",
+          "value": null
+        },
+        {
+          "path": "/body/tags",
+          "arrayLength": 0
+        }
+      ],
+      "capture": ["/body/created_at"],
+      "equalsCapture": [
+        {
+          "path": "/body/updated_at",
+          "from": "/body/created_at"
+        }
+      ]
+    },
+    {
+      "id": "dr-create-b2",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "POST",
+        "segments": ["profiles", "m63-b", "tasks"],
+        "bearer": "owner",
+        "json": {
+          "title": "m65-b2"
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/operation_position/generation",
+          "value": "initial"
+        },
+        {
+          "path": "/body/operation_position/seq",
+          "value": 11
+        },
+        {
+          "path": "/body/title",
+          "value": "m65-b2"
+        },
+        {
+          "path": "/body/description",
+          "value": null
+        },
+        {
+          "path": "/body/project_id",
+          "value": null
+        },
+        {
+          "path": "/body/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/body/scheduled_at",
+          "value": null
+        },
+        {
+          "path": "/body/due_at",
+          "value": null
+        },
+        {
+          "path": "/body/energy",
+          "value": null
+        },
+        {
+          "path": "/body/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/body/source",
+          "value": "manual"
+        },
+        {
+          "path": "/body/profile_id",
+          "value": "m63-b"
+        },
+        {
+          "path": "/body/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/occurrence",
+          "value": null
+        },
+        {
+          "path": "/body/completed_at",
+          "value": null
+        },
+        {
+          "path": "/body/deleted_at",
+          "value": null
+        },
+        {
+          "path": "/body/tags",
+          "arrayLength": 0
+        }
+      ],
+      "capture": ["/body/id", "/body/created_at"],
+      "equalsCapture": [
+        {
+          "path": "/body/updated_at",
+          "from": "/body/created_at"
+        }
+      ]
+    },
+    {
+      "id": "dr-delete-b2",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "DELETE",
+        "segments": ["profiles", "m63-b", "tasks", null],
+        "bearer": "owner",
+        "query": {
+          "from_version": "1"
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/operation_position/generation",
+          "value": "initial"
+        },
+        {
+          "path": "/body/operation_position/seq",
+          "value": 12
+        },
+        {
+          "path": "/body/title",
+          "value": "m65-b2"
+        },
+        {
+          "path": "/body/description",
+          "value": null
+        },
+        {
+          "path": "/body/project_id",
+          "value": null
+        },
+        {
+          "path": "/body/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/body/scheduled_at",
+          "value": null
+        },
+        {
+          "path": "/body/due_at",
+          "value": null
+        },
+        {
+          "path": "/body/energy",
+          "value": null
+        },
+        {
+          "path": "/body/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/body/source",
+          "value": "manual"
+        },
+        {
+          "path": "/body/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dr-create-b2",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/profile_id",
+          "value": "m63-b"
+        },
+        {
+          "path": "/body/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/occurrence",
+          "value": null
+        },
+        {
+          "path": "/body/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dr-create-b2",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/completed_at",
+          "value": null
+        },
+        {
+          "path": "/body/dependency_fingerprint",
+          "value": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        {
+          "path": "/body/dry_run",
+          "value": false
+        },
+        {
+          "path": "/body/tags",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/removed_dependencies",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/affected_versions",
+          "arrayLength": 0
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/segments/3",
+          "step": "dr-create-b2",
+          "path": "/body/id"
+        }
+      ],
+      "capture": ["/body/updated_at"],
+      "equalsCapture": [
+        {
+          "path": "/body/deleted_at",
+          "from": "/body/updated_at"
+        }
+      ]
+    },
+    {
+      "id": "dr-init-d",
+      "surface": "cli",
+      "input": {
+        "argv": ["init", "--profile", "m63-d", "--format", "json"],
+        "output": "json"
+      },
+      "expect": [
+        {
+          "path": "/exitCode",
+          "value": 0
+        },
+        {
+          "path": "/signal",
+          "value": null
+        },
+        {
+          "path": "/output/kind",
+          "value": "json"
+        },
+        {
+          "path": "/output/value/status",
+          "value": "initialized"
+        },
+        {
+          "path": "/output/stderr/encoding",
+          "value": "utf8"
+        },
+        {
+          "path": "/output/stderr/data",
+          "value": ""
+        }
+      ]
+    },
+    {
+      "id": "dr-window",
+      "surface": "http",
+      "input": {
+        "kind": "auth-window"
+      },
+      "expect": [
+        {
+          "path": "/ready",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": "dr-auth-none",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "DELETE",
+        "segments": ["profiles", "m63-b"],
+        "json": {
+          "with_tasks": true,
+          "dry_run": true
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 401
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/_tag",
+          "value": "Unauthorized"
+        },
+        {
+          "path": "/body/message",
+          "value": "invalid_credential"
+        },
+        {
+          "path": "/body/exit_code",
+          "value": 3
+        },
+        {
+          "path": "/body/exit_meaning",
+          "value": "not found or auth missing"
+        }
+      ]
+    },
+    {
+      "id": "dr-auth-malformed",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "DELETE",
+        "segments": ["profiles", "m63-b"],
+        "headers": {
+          "authorization": "Bearer not-a-credential"
+        },
+        "json": {
+          "with_tasks": true,
+          "dry_run": true
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 401
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/_tag",
+          "value": "Unauthorized"
+        },
+        {
+          "path": "/body/message",
+          "value": "invalid_credential"
+        },
+        {
+          "path": "/body/exit_code",
+          "value": 3
+        },
+        {
+          "path": "/body/exit_meaning",
+          "value": "not found or auth missing"
+        }
+      ]
+    },
+    {
+      "id": "dr-auth-session-shaped",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "DELETE",
+        "segments": ["profiles", "m63-b"],
+        "headers": {
+          "authorization": "Bearer ses_0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "json": {
+          "with_tasks": true,
+          "dry_run": true
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 401
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/_tag",
+          "value": "Unauthorized"
+        },
+        {
+          "path": "/body/message",
+          "value": "invalid_credential"
+        },
+        {
+          "path": "/body/exit_code",
+          "value": 3
+        },
+        {
+          "path": "/body/exit_meaning",
+          "value": "not found or auth missing"
+        }
+      ]
+    },
+    {
+      "id": "dr-auth-owner",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "DELETE",
+        "segments": ["profiles", "m63-b"],
+        "bearer": "owner",
+        "json": {
+          "with_tasks": true,
+          "dry_run": true
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/profile/id",
+          "value": "m63-b"
+        },
+        {
+          "path": "/body/profile/name",
+          "value": "m63-b"
+        },
+        {
+          "path": "/body/dry_run",
+          "value": true
+        },
+        {
+          "path": "/body/tasks_affected",
+          "value": 2
+        },
+        {
+          "path": "/body/sessions_revoked",
+          "value": 0
+        },
+        {
+          "path": "/body/access_tokens_revoked",
+          "value": 1
+        }
+      ],
+      "capture": ["/body/profile/created_at"],
+      "equalsCapture": [
+        {
+          "path": "/body/profile/updated_at",
+          "from": "/body/profile/created_at"
+        }
+      ]
+    },
+    {
+      "id": "dr-auth-writer",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "DELETE",
+        "segments": ["profiles", "m63-b"],
+        "bearer": "writer",
+        "json": {
+          "with_tasks": true,
+          "dry_run": true
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 403
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/_tag",
+          "value": "Forbidden"
+        },
+        {
+          "path": "/body/message",
+          "value": "owner_required"
+        },
+        {
+          "path": "/body/exit_code",
+          "value": 3
+        },
+        {
+          "path": "/body/exit_meaning",
+          "value": "not found or auth missing"
+        }
+      ]
+    },
+    {
+      "id": "dr-auth-reader",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "DELETE",
+        "segments": ["profiles", "m63-b"],
+        "bearer": "reader",
+        "json": {
+          "with_tasks": true,
+          "dry_run": true
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 403
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/_tag",
+          "value": "Forbidden"
+        },
+        {
+          "path": "/body/message",
+          "value": "owner_required"
+        },
+        {
+          "path": "/body/exit_code",
+          "value": 3
+        },
+        {
+          "path": "/body/exit_meaning",
+          "value": "not found or auth missing"
+        }
+      ]
+    },
+    {
+      "id": "dr-auth-other",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "DELETE",
+        "segments": ["profiles", "m63-b"],
+        "bearer": "other",
+        "json": {
+          "with_tasks": true,
+          "dry_run": true
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 403
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/_tag",
+          "value": "Forbidden"
+        },
+        {
+          "path": "/body/message",
+          "value": "owner_required"
+        },
+        {
+          "path": "/body/exit_code",
+          "value": 3
+        },
+        {
+          "path": "/body/exit_meaning",
+          "value": "not found or auth missing"
+        }
+      ]
+    },
+    {
+      "id": "dr-auth-unscoped",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "DELETE",
+        "segments": ["profiles", "m63-b"],
+        "bearer": "unscoped",
+        "json": {
+          "with_tasks": true,
+          "dry_run": true
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 403
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/_tag",
+          "value": "Forbidden"
+        },
+        {
+          "path": "/body/message",
+          "value": "owner_required"
+        },
+        {
+          "path": "/body/exit_code",
+          "value": 3
+        },
+        {
+          "path": "/body/exit_meaning",
+          "value": "not found or auth missing"
+        }
+      ]
+    },
+    {
+      "id": "dr-auth-unscoped-read",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "DELETE",
+        "segments": ["profiles", "m63-b"],
+        "bearer": "unscoped-read",
+        "json": {
+          "with_tasks": true,
+          "dry_run": true
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 403
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/_tag",
+          "value": "Forbidden"
+        },
+        {
+          "path": "/body/message",
+          "value": "owner_required"
+        },
+        {
+          "path": "/body/exit_code",
+          "value": 3
+        },
+        {
+          "path": "/body/exit_meaning",
+          "value": "not found or auth missing"
+        }
+      ]
+    },
+    {
+      "id": "dr-revoke-reader",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "DELETE",
+        "segments": ["auth", "tokens", "m63-reader"],
+        "bearer": "owner"
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 204
+        },
+        {
+          "path": "/contentType",
+          "value": null
+        },
+        {
+          "path": "/body",
+          "value": null
+        }
+      ]
+    },
+    {
+      "id": "dr-auth-revoked",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "DELETE",
+        "segments": ["profiles", "m63-b"],
+        "bearer": "reader",
+        "json": {
+          "with_tasks": true,
+          "dry_run": true
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 401
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/_tag",
+          "value": "Unauthorized"
+        },
+        {
+          "path": "/body/message",
+          "value": "revoked"
+        },
+        {
+          "path": "/body/exit_code",
+          "value": 3
+        },
+        {
+          "path": "/body/exit_meaning",
+          "value": "not found or auth missing"
+        }
+      ]
+    },
+    {
+      "id": "dr-rows-auth",
+      "surface": "http",
+      "input": {
+        "kind": "auth-rejections"
+      },
+      "expect": [
+        {
+          "path": "/rows/0/seq",
+          "value": 13
+        },
+        {
+          "path": "/rows/0/profile",
+          "value": "m63-b"
+        },
+        {
+          "path": "/rows/0/action",
+          "value": "deleteProfile"
+        },
+        {
+          "path": "/rows/0/detail",
+          "value": "invalid_credential"
+        },
+        {
+          "path": "/rows/0/outcome",
+          "value": "rejected"
+        },
+        {
+          "path": "/rows/0/reason",
+          "value": "auth"
+        },
+        {
+          "path": "/rows/0/actor",
+          "value": "anonymous"
+        },
+        {
+          "path": "/rows/1/seq",
+          "value": 14
+        },
+        {
+          "path": "/rows/1/profile",
+          "value": "m63-b"
+        },
+        {
+          "path": "/rows/1/action",
+          "value": "deleteProfile"
+        },
+        {
+          "path": "/rows/1/detail",
+          "value": "owner_required"
+        },
+        {
+          "path": "/rows/1/outcome",
+          "value": "rejected"
+        },
+        {
+          "path": "/rows/1/reason",
+          "value": "auth"
+        },
+        {
+          "path": "/rows/1/actor",
+          "value": "credential-1"
+        },
+        {
+          "path": "/rows/2/seq",
+          "value": 15
+        },
+        {
+          "path": "/rows/2/profile",
+          "value": "m63-b"
+        },
+        {
+          "path": "/rows/2/action",
+          "value": "deleteProfile"
+        },
+        {
+          "path": "/rows/2/detail",
+          "value": "owner_required"
+        },
+        {
+          "path": "/rows/2/outcome",
+          "value": "rejected"
+        },
+        {
+          "path": "/rows/2/reason",
+          "value": "auth"
+        },
+        {
+          "path": "/rows/2/actor",
+          "value": "credential-2"
+        },
+        {
+          "path": "/rows/3/seq",
+          "value": 16
+        },
+        {
+          "path": "/rows/3/profile",
+          "value": "m63-b"
+        },
+        {
+          "path": "/rows/3/action",
+          "value": "deleteProfile"
+        },
+        {
+          "path": "/rows/3/detail",
+          "value": "owner_required"
+        },
+        {
+          "path": "/rows/3/outcome",
+          "value": "rejected"
+        },
+        {
+          "path": "/rows/3/reason",
+          "value": "auth"
+        },
+        {
+          "path": "/rows/3/actor",
+          "value": "credential-3"
+        },
+        {
+          "path": "/rows/4/seq",
+          "value": 17
+        },
+        {
+          "path": "/rows/4/profile",
+          "value": "m63-b"
+        },
+        {
+          "path": "/rows/4/action",
+          "value": "deleteProfile"
+        },
+        {
+          "path": "/rows/4/detail",
+          "value": "owner_required"
+        },
+        {
+          "path": "/rows/4/outcome",
+          "value": "rejected"
+        },
+        {
+          "path": "/rows/4/reason",
+          "value": "auth"
+        },
+        {
+          "path": "/rows/4/actor",
+          "value": "credential-4"
+        },
+        {
+          "path": "/rows/5/seq",
+          "value": 18
+        },
+        {
+          "path": "/rows/5/profile",
+          "value": "m63-b"
+        },
+        {
+          "path": "/rows/5/action",
+          "value": "deleteProfile"
+        },
+        {
+          "path": "/rows/5/detail",
+          "value": "owner_required"
+        },
+        {
+          "path": "/rows/5/outcome",
+          "value": "rejected"
+        },
+        {
+          "path": "/rows/5/reason",
+          "value": "auth"
+        },
+        {
+          "path": "/rows/5/actor",
+          "value": "credential-5"
+        },
+        {
+          "path": "/rows/6/seq",
+          "value": 20
+        },
+        {
+          "path": "/rows/6/profile",
+          "value": "m63-b"
+        },
+        {
+          "path": "/rows/6/action",
+          "value": "deleteProfile"
+        },
+        {
+          "path": "/rows/6/detail",
+          "value": "revoked"
+        },
+        {
+          "path": "/rows/6/outcome",
+          "value": "rejected"
+        },
+        {
+          "path": "/rows/6/reason",
+          "value": "auth"
+        },
+        {
+          "path": "/rows/6/actor",
+          "value": "credential-2"
+        },
+        {
+          "path": "/rows",
+          "arrayLength": 7
+        }
+      ]
+    },
+    {
+      "id": "dr-body-missing",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "DELETE",
+        "segments": ["profiles", "m63-b"],
+        "bearer": "owner"
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 400
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/_tag",
+          "value": "BadRequest"
+        },
+        {
+          "path": "/body/message",
+          "value": "Invalid request payload; check the endpoint schema and retry."
+        },
+        {
+          "path": "/body/exit_code",
+          "value": 2
+        },
+        {
+          "path": "/body/exit_meaning",
+          "value": "validation or usage"
+        }
+      ]
+    },
+    {
+      "id": "dr-body-empty-object",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "DELETE",
+        "segments": ["profiles", "m63-b"],
+        "bearer": "owner",
+        "json": {}
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 400
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/_tag",
+          "value": "BadRequest"
+        },
+        {
+          "path": "/body/message",
+          "value": "Invalid request payload; check the endpoint schema and retry."
+        },
+        {
+          "path": "/body/exit_code",
+          "value": 2
+        },
+        {
+          "path": "/body/exit_meaning",
+          "value": "validation or usage"
+        }
+      ]
+    },
+    {
+      "id": "dr-body-only-with-tasks",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "DELETE",
+        "segments": ["profiles", "m63-b"],
+        "bearer": "owner",
+        "json": {
+          "with_tasks": true
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 400
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/_tag",
+          "value": "BadRequest"
+        },
+        {
+          "path": "/body/message",
+          "value": "Invalid request payload; check the endpoint schema and retry."
+        },
+        {
+          "path": "/body/exit_code",
+          "value": 2
+        },
+        {
+          "path": "/body/exit_meaning",
+          "value": "validation or usage"
+        }
+      ]
+    },
+    {
+      "id": "dr-body-only-dry-run",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "DELETE",
+        "segments": ["profiles", "m63-b"],
+        "bearer": "owner",
+        "json": {
+          "dry_run": true
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 400
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/_tag",
+          "value": "BadRequest"
+        },
+        {
+          "path": "/body/message",
+          "value": "Invalid request payload; check the endpoint schema and retry."
+        },
+        {
+          "path": "/body/exit_code",
+          "value": 2
+        },
+        {
+          "path": "/body/exit_meaning",
+          "value": "validation or usage"
+        }
+      ]
+    },
+    {
+      "id": "dr-body-string-booleans",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "DELETE",
+        "segments": ["profiles", "m63-b"],
+        "bearer": "owner",
+        "json": {
+          "with_tasks": "true",
+          "dry_run": "false"
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 400
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/_tag",
+          "value": "BadRequest"
+        },
+        {
+          "path": "/body/message",
+          "value": "Invalid request payload; check the endpoint schema and retry."
+        },
+        {
+          "path": "/body/exit_code",
+          "value": 2
+        },
+        {
+          "path": "/body/exit_meaning",
+          "value": "validation or usage"
+        }
+      ]
+    },
+    {
+      "id": "dr-body-numbers",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "DELETE",
+        "segments": ["profiles", "m63-b"],
+        "bearer": "owner",
+        "json": {
+          "with_tasks": 1,
+          "dry_run": 0
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 400
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/_tag",
+          "value": "BadRequest"
+        },
+        {
+          "path": "/body/message",
+          "value": "Invalid request payload; check the endpoint schema and retry."
+        },
+        {
+          "path": "/body/exit_code",
+          "value": 2
+        },
+        {
+          "path": "/body/exit_meaning",
+          "value": "validation or usage"
+        }
+      ]
+    },
+    {
+      "id": "dr-body-null-fields",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "DELETE",
+        "segments": ["profiles", "m63-b"],
+        "bearer": "owner",
+        "json": {
+          "with_tasks": null,
+          "dry_run": null
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 400
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/_tag",
+          "value": "BadRequest"
+        },
+        {
+          "path": "/body/message",
+          "value": "Invalid request payload; check the endpoint schema and retry."
+        },
+        {
+          "path": "/body/exit_code",
+          "value": 2
+        },
+        {
+          "path": "/body/exit_meaning",
+          "value": "validation or usage"
+        }
+      ]
+    },
+    {
+      "id": "dr-body-null-body",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "DELETE",
+        "segments": ["profiles", "m63-b"],
+        "bearer": "owner",
+        "json": null
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 400
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/_tag",
+          "value": "BadRequest"
+        },
+        {
+          "path": "/body/message",
+          "value": "Invalid request payload; check the endpoint schema and retry."
+        },
+        {
+          "path": "/body/exit_code",
+          "value": 2
+        },
+        {
+          "path": "/body/exit_meaning",
+          "value": "validation or usage"
+        }
+      ]
+    },
+    {
+      "id": "dr-body-array-body",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "DELETE",
+        "segments": ["profiles", "m63-b"],
+        "bearer": "owner",
+        "json": []
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 400
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/_tag",
+          "value": "BadRequest"
+        },
+        {
+          "path": "/body/message",
+          "value": "Invalid request payload; check the endpoint schema and retry."
+        },
+        {
+          "path": "/body/exit_code",
+          "value": 2
+        },
+        {
+          "path": "/body/exit_meaning",
+          "value": "validation or usage"
+        }
+      ]
+    },
+    {
+      "id": "dr-body-extra-field",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "DELETE",
+        "segments": ["profiles", "m63-b"],
+        "bearer": "owner",
+        "json": {
+          "with_tasks": true,
+          "dry_run": true,
+          "extra": 1
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/profile/id",
+          "value": "m63-b"
+        },
+        {
+          "path": "/body/profile/name",
+          "value": "m63-b"
+        },
+        {
+          "path": "/body/profile/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dr-auth-owner",
+              "path": "/body/profile/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/profile/updated_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dr-auth-owner",
+              "path": "/body/profile/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/dry_run",
+          "value": true
+        },
+        {
+          "path": "/body/tasks_affected",
+          "value": 2
+        },
+        {
+          "path": "/body/sessions_revoked",
+          "value": 0
+        },
+        {
+          "path": "/body/access_tokens_revoked",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "dr-body-invalid-json",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "DELETE",
+        "segments": ["profiles", "m63-b"],
+        "bearer": "owner",
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": "{not json"
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 400
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/_tag",
+          "value": "BadRequest"
+        },
+        {
+          "path": "/body/message",
+          "value": "Invalid request payload; check the endpoint schema and retry."
+        },
+        {
+          "path": "/body/exit_code",
+          "value": 2
+        },
+        {
+          "path": "/body/exit_meaning",
+          "value": "validation or usage"
+        }
+      ]
+    },
+    {
+      "id": "dr-body-bad-no-bearer",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "DELETE",
+        "segments": ["profiles", "m63-b"],
+        "json": {}
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 400
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/_tag",
+          "value": "BadRequest"
+        },
+        {
+          "path": "/body/message",
+          "value": "Invalid request payload; check the endpoint schema and retry."
+        },
+        {
+          "path": "/body/exit_code",
+          "value": 2
+        },
+        {
+          "path": "/body/exit_meaning",
+          "value": "validation or usage"
+        }
+      ]
+    },
+    {
+      "id": "dr-body-text-plain",
+      "surface": "http",
+      "input": {
+        "kind": "probe",
+        "method": "DELETE",
+        "segments": ["profiles", "m63-b"],
+        "bearer": "owner",
+        "headers": {
+          "content-type": "text/plain"
+        },
+        "body": "{\"with_tasks\":true,\"dry_run\":true}",
+        "statuses": [415]
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 415
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/code",
+          "value": "unsupported_media_type"
+        },
+        {
+          "path": "/body/message",
+          "value": "Request bodies must be application/json"
+        },
+        {
+          "path": "/body/exit_code",
+          "value": 2
+        },
+        {
+          "path": "/body/exit_meaning",
+          "value": "validation or usage"
+        }
+      ]
+    },
+    {
+      "id": "dr-query-unknown",
+      "surface": "http",
+      "input": {
+        "kind": "probe",
+        "method": "DELETE",
+        "segments": ["profiles", "m63-b"],
+        "bearer": "owner",
+        "query": {
+          "force": "1"
+        },
+        "json": {
+          "with_tasks": true,
+          "dry_run": true
+        },
+        "statuses": [400]
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 400
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/exit_code",
+          "value": 2
+        },
+        {
+          "path": "/body/exit_meaning",
+          "value": "validation or usage"
+        },
+        {
+          "path": "/body/code",
+          "value": "invalid_query"
+        },
+        {
+          "path": "/body/message",
+          "value": "Unknown query parameter: force"
+        }
+      ]
+    },
+    {
+      "id": "dr-path-none",
+      "surface": "http",
+      "input": {
+        "kind": "probe",
+        "method": "DELETE",
+        "path": "/profiles/",
+        "bearer": "owner",
+        "json": {
+          "with_tasks": true,
+          "dry_run": true
+        },
+        "statuses": [404]
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 404
+        },
+        {
+          "path": "/contentType",
+          "value": null
+        },
+        {
+          "path": "/body",
+          "value": null
+        }
+      ]
+    },
+    {
+      "id": "dr-path-space",
+      "surface": "http",
+      "input": {
+        "kind": "probe",
+        "method": "DELETE",
+        "path": "/profiles/m63%20b",
+        "bearer": "owner",
+        "json": {
+          "with_tasks": true,
+          "dry_run": true
+        },
+        "statuses": [404]
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 404
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/exit_code",
+          "value": 3
+        },
+        {
+          "path": "/body/exit_meaning",
+          "value": "not found or auth missing"
+        },
+        {
+          "path": "/body/code",
+          "value": "not_found"
+        },
+        {
+          "path": "/body/message",
+          "value": "Profile not found; run todo profile list"
+        }
+      ]
+    },
+    {
+      "id": "dr-path-encoded-slash",
+      "surface": "http",
+      "input": {
+        "kind": "probe",
+        "method": "DELETE",
+        "path": "/profiles/a%2Fb",
+        "bearer": "owner",
+        "json": {
+          "with_tasks": true,
+          "dry_run": true
+        },
+        "statuses": [404]
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 404
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/exit_code",
+          "value": 3
+        },
+        {
+          "path": "/body/exit_meaning",
+          "value": "not found or auth missing"
+        },
+        {
+          "path": "/body/code",
+          "value": "not_found"
+        },
+        {
+          "path": "/body/message",
+          "value": "Profile not found; run todo profile list"
+        }
+      ]
+    },
+    {
+      "id": "dr-path-long",
+      "surface": "http",
+      "input": {
+        "kind": "probe",
+        "method": "DELETE",
+        "path": "/profiles/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "bearer": "owner",
+        "json": {
+          "with_tasks": true,
+          "dry_run": true
+        },
+        "statuses": [404]
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 404
+        },
+        {
+          "path": "/contentType",
+          "value": null
+        },
+        {
+          "path": "/body",
+          "value": null
+        }
+      ]
+    },
+    {
+      "id": "dr-method-get",
+      "surface": "http",
+      "input": {
+        "kind": "probe",
+        "method": "GET",
+        "segments": ["profiles", "m63-b"],
+        "bearer": "owner"
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 404
+        },
+        {
+          "path": "/contentType",
+          "value": null
+        },
+        {
+          "path": "/body",
+          "value": null
+        }
+      ]
+    },
+    {
+      "id": "dr-method-post",
+      "surface": "http",
+      "input": {
+        "kind": "probe",
+        "method": "POST",
+        "segments": ["profiles", "m63-b"],
+        "bearer": "owner",
+        "json": {
+          "with_tasks": true,
+          "dry_run": true
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 404
+        },
+        {
+          "path": "/contentType",
+          "value": null
+        },
+        {
+          "path": "/body",
+          "value": null
+        }
+      ]
+    },
+    {
+      "id": "dr-method-put",
+      "surface": "http",
+      "input": {
+        "kind": "probe",
+        "method": "PUT",
+        "segments": ["profiles", "m63-b"],
+        "bearer": "owner",
+        "json": {
+          "with_tasks": true,
+          "dry_run": true
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 404
+        },
+        {
+          "path": "/contentType",
+          "value": null
+        },
+        {
+          "path": "/body",
+          "value": null
+        }
+      ]
+    },
+    {
+      "id": "dr-method-patch",
+      "surface": "http",
+      "input": {
+        "kind": "probe",
+        "method": "PATCH",
+        "segments": ["profiles", "m63-b"],
+        "bearer": "owner",
+        "json": {
+          "with_tasks": true,
+          "dry_run": true
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 404
+        },
+        {
+          "path": "/contentType",
+          "value": null
+        },
+        {
+          "path": "/body",
+          "value": null
+        }
+      ]
+    },
+    {
+      "id": "dr-missing-dry",
+      "surface": "http",
+      "input": {
+        "kind": "probe",
+        "method": "DELETE",
+        "segments": ["profiles", "never-present"],
+        "bearer": "owner",
+        "json": {
+          "with_tasks": true,
+          "dry_run": true
+        },
+        "statuses": [404]
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 404
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/exit_code",
+          "value": 3
+        },
+        {
+          "path": "/body/exit_meaning",
+          "value": "not found or auth missing"
+        },
+        {
+          "path": "/body/code",
+          "value": "not_found"
+        },
+        {
+          "path": "/body/message",
+          "value": "Profile not found; run todo profile list"
+        }
+      ]
+    },
+    {
+      "id": "dr-missing-apply",
+      "surface": "http",
+      "input": {
+        "kind": "probe",
+        "method": "DELETE",
+        "segments": ["profiles", "never-present"],
+        "bearer": "owner",
+        "json": {
+          "with_tasks": true,
+          "dry_run": false
+        },
+        "statuses": [404]
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 404
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/exit_code",
+          "value": 3
+        },
+        {
+          "path": "/body/exit_meaning",
+          "value": "not found or auth missing"
+        },
+        {
+          "path": "/body/code",
+          "value": "not_found"
+        },
+        {
+          "path": "/body/message",
+          "value": "Profile not found; run todo profile list"
+        }
+      ]
+    },
+    {
+      "id": "dr-notempty-b-dry",
+      "surface": "http",
+      "input": {
+        "kind": "probe",
+        "method": "DELETE",
+        "segments": ["profiles", "m63-b"],
+        "bearer": "owner",
+        "json": {
+          "with_tasks": false,
+          "dry_run": true
+        },
+        "statuses": [422]
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 422
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/exit_code",
+          "value": 2
+        },
+        {
+          "path": "/body/exit_meaning",
+          "value": "validation or usage"
+        },
+        {
+          "path": "/body/code",
+          "value": "profile_not_empty"
+        },
+        {
+          "path": "/body/message",
+          "value": "Profile has 2 visible Tasks; use --with-tasks to delete them recoverably first"
+        },
+        {
+          "path": "/body/details/visible_task_count",
+          "value": 2
+        }
+      ]
+    },
+    {
+      "id": "dr-notempty-b-apply",
+      "surface": "http",
+      "input": {
+        "kind": "probe",
+        "method": "DELETE",
+        "segments": ["profiles", "m63-b"],
+        "bearer": "owner",
+        "json": {
+          "with_tasks": false,
+          "dry_run": false
+        },
+        "statuses": [422]
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 422
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/exit_code",
+          "value": 2
+        },
+        {
+          "path": "/body/exit_meaning",
+          "value": "validation or usage"
+        },
+        {
+          "path": "/body/code",
+          "value": "profile_not_empty"
+        },
+        {
+          "path": "/body/message",
+          "value": "Profile has 2 visible Tasks; use --with-tasks to delete them recoverably first"
+        },
+        {
+          "path": "/body/details/visible_task_count",
+          "value": 2
+        }
+      ]
+    },
+    {
+      "id": "dr-notempty-a-dry",
+      "surface": "http",
+      "input": {
+        "kind": "probe",
+        "method": "DELETE",
+        "segments": ["profiles", "m63-a"],
+        "bearer": "owner",
+        "json": {
+          "with_tasks": false,
+          "dry_run": true
+        },
+        "statuses": [422]
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 422
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/exit_code",
+          "value": 2
+        },
+        {
+          "path": "/body/exit_meaning",
+          "value": "validation or usage"
+        },
+        {
+          "path": "/body/code",
+          "value": "profile_not_empty"
+        },
+        {
+          "path": "/body/message",
+          "value": "Profile has 1 visible Task; use --with-tasks to delete it recoverably first"
+        },
+        {
+          "path": "/body/details/visible_task_count",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "dr-notempty-a-apply",
+      "surface": "http",
+      "input": {
+        "kind": "probe",
+        "method": "DELETE",
+        "segments": ["profiles", "m63-a"],
+        "bearer": "owner",
+        "json": {
+          "with_tasks": false,
+          "dry_run": false
+        },
+        "statuses": [422]
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 422
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/exit_code",
+          "value": 2
+        },
+        {
+          "path": "/body/exit_meaning",
+          "value": "validation or usage"
+        },
+        {
+          "path": "/body/code",
+          "value": "profile_not_empty"
+        },
+        {
+          "path": "/body/message",
+          "value": "Profile has 1 visible Task; use --with-tasks to delete it recoverably first"
+        },
+        {
+          "path": "/body/details/visible_task_count",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "dr-empty-d-dry",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "DELETE",
+        "segments": ["profiles", "m63-d"],
+        "bearer": "owner",
+        "json": {
+          "with_tasks": false,
+          "dry_run": true
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/profile/id",
+          "value": "m63-d"
+        },
+        {
+          "path": "/body/profile/name",
+          "value": "m63-d"
+        },
+        {
+          "path": "/body/dry_run",
+          "value": true
+        },
+        {
+          "path": "/body/tasks_affected",
+          "value": 0
+        },
+        {
+          "path": "/body/sessions_revoked",
+          "value": 0
+        },
+        {
+          "path": "/body/access_tokens_revoked",
+          "value": 0
+        }
+      ],
+      "capture": ["/body/profile/created_at"],
+      "equalsCapture": [
+        {
+          "path": "/body/profile/updated_at",
+          "from": "/body/profile/created_at"
+        }
+      ]
+    },
+    {
+      "id": "dr-files",
+      "surface": "http",
+      "input": {
+        "kind": "snapshot-files",
+        "task": null
+      },
+      "expect": [
+        {
+          "path": "/files",
+          "value": 2
+        },
+        {
+          "path": "/snapshots/0/reason",
+          "value": "daily"
+        },
+        {
+          "path": "/snapshots/0/rows",
+          "value": 0
+        },
+        {
+          "path": "/snapshots/0/checksumMatches",
+          "value": true
+        },
+        {
+          "path": "/snapshots/0/sizeMatches",
+          "value": true
+        },
+        {
+          "path": "/snapshots/0/pathMatches",
+          "value": true
+        },
+        {
+          "path": "/snapshots",
+          "arrayLength": 1
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/task",
+          "step": "dr-create-a0",
+          "path": "/body/id"
+        }
+      ]
+    }
+  ],
+  "normalize": [
+    {
+      "step": "dr-create-b0",
+      "path": "/body/id"
+    },
+    {
+      "step": "dr-create-b1",
+      "path": "/body/id"
+    },
+    {
+      "step": "dr-init-d",
+      "path": "/output/value/generated_at"
+    },
+    {
+      "step": "dr-auth-owner",
+      "path": "/body/generated_at"
+    },
+    {
+      "step": "dr-body-extra-field",
+      "path": "/body/generated_at"
+    },
+    {
+      "step": "dr-body-text-plain",
+      "path": "/body/generated_at"
+    },
+    {
+      "step": "dr-query-unknown",
+      "path": "/body/generated_at"
+    },
+    {
+      "step": "dr-path-space",
+      "path": "/body/generated_at"
+    },
+    {
+      "step": "dr-path-encoded-slash",
+      "path": "/body/generated_at"
+    },
+    {
+      "step": "dr-missing-dry",
+      "path": "/body/generated_at"
+    },
+    {
+      "step": "dr-missing-apply",
+      "path": "/body/generated_at"
+    },
+    {
+      "step": "dr-notempty-b-dry",
+      "path": "/body/generated_at"
+    },
+    {
+      "step": "dr-notempty-b-apply",
+      "path": "/body/generated_at"
+    },
+    {
+      "step": "dr-notempty-a-dry",
+      "path": "/body/generated_at"
+    },
+    {
+      "step": "dr-notempty-a-apply",
+      "path": "/body/generated_at"
+    },
+    {
+      "step": "dr-empty-d-dry",
+      "path": "/body/generated_at"
+    },
+    {
+      "step": "dr-files",
+      "path": "/snapshots/0/id"
+    },
+    {
+      "step": "dr-files",
+      "path": "/snapshots/0/created_at"
+    },
+    {
+      "step": "dr-files",
+      "path": "/snapshots/0/schema_version"
+    }
+  ],
+  "differences": [
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "dr-create-a0",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-create.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "dr-create-a0",
+      "path": "/body/entity_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-create.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "dr-create-a0",
+      "path": "/body/row_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-create.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "dr-create-a0",
+      "path": "/body/version",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 1
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "dr-create-b0",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-create.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "dr-create-b0",
+      "path": "/body/entity_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-create.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "dr-create-b0",
+      "path": "/body/row_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-create.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "dr-create-b0",
+      "path": "/body/version",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 1
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "dr-create-b1",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-create.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "dr-create-b1",
+      "path": "/body/entity_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-create.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "dr-create-b1",
+      "path": "/body/row_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-create.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "dr-create-b1",
+      "path": "/body/version",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 1
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "dr-create-b2",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-create.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "dr-create-b2",
+      "path": "/body/entity_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-create.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "dr-create-b2",
+      "path": "/body/row_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-create.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "dr-create-b2",
+      "path": "/body/version",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 1
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "dr-delete-b2",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-delete.200.body",
+      "ruling": "decisions.md#one Task Version on the wire; decisions.md#M3-1 Patch wire review",
+      "step": "dr-delete-b2",
+      "path": "/body/entity_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-delete.200.body",
+      "ruling": "decisions.md#one Task Version on the wire; decisions.md#M3-1 Patch wire review",
+      "step": "dr-delete-b2",
+      "path": "/body/row_version",
+      "candidate": {
+        "kind": "value",
+        "value": 2
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-delete.200.body",
+      "ruling": "decisions.md#one Task Version on the wire; decisions.md#M3-1 Patch wire review",
+      "step": "dr-delete-b2",
+      "path": "/body/version",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 2
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "dr-auth-none",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "dr-auth-malformed",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "dr-auth-session-shaped",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "dr-auth-owner",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "dr-auth-writer",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "dr-auth-reader",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "dr-auth-other",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "dr-auth-unscoped",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "dr-auth-unscoped-read",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "dr-revoke-reader",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "dr-auth-revoked",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "dr-body-missing",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "dr-body-empty-object",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "dr-body-only-with-tasks",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "dr-body-only-dry-run",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "dr-body-string-booleans",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "dr-body-numbers",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "dr-body-null-fields",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "dr-body-null-body",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "dr-body-array-body",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "dr-body-extra-field",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "dr-body-invalid-json",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "dr-body-bad-no-bearer",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "dr-body-text-plain",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "dr-query-unknown",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "dr-path-none",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "dr-path-space",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "dr-path-encoded-slash",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "dr-path-long",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "dr-method-get",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "dr-method-post",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "dr-method-put",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "dr-method-patch",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "dr-missing-dry",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "dr-missing-apply",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "dr-notempty-b-dry",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "dr-notempty-b-apply",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "dr-notempty-a-dry",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "dr-notempty-a-apply",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "dr-empty-d-dry",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.snapshots.daily-after-init",
+      "ruling": "M6-4.md#Differences from candidate 15: the first daily Snapshot follows the first init (L2 and L3, 2026-11-22)",
+      "step": "dr-files",
+      "path": "/snapshots/0/seq",
+      "candidate": {
+        "kind": "value",
+        "value": 0
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 1
+      }
+    }
+  ]
+}

@@ -16,6 +16,12 @@ export type M63Provision = {
   readonly passphrase: string;
   readonly signal: AbortSignal;
   readonly report?: (event: object) => void;
+  /**
+   * Further Tokens, after the four, for a Scenario whose matrix needs a caller the
+   * M6-3 Scenarios do not. Each is one more operation, so a Scenario that names none
+   * keeps every position it had.
+   */
+  readonly extraTokens?: readonly (typeof extraAliases)[number][];
 };
 /** The scratch root, and for candidate 15 the HOME its CLI reads credentials from. */
 type Where = {
@@ -31,6 +37,16 @@ type Where = {
 };
 
 const aliases = ["writer", "reader", "other", "unscoped"] as const;
+/** Opt-in Tokens: an unscoped Token that may only read. */
+export const extraAliases = ["unscoped-read"] as const;
+/** The Scenarios that opt in, and to what. Every other Scenario gets the four. */
+export const scenarioExtraTokens: ReadonlyMap<
+  string,
+  readonly (typeof extraAliases)[number][]
+> = new Map([
+  ["http-m65-lookup", ["unscoped-read"]],
+  ["http-m65-delete-rules", ["unscoped-read"]],
+]);
 const credentialField = Schema.decodeUnknownSync(
   Schema.Struct({ credential: Schema.NonEmptyString }),
 );
@@ -59,7 +75,7 @@ async function postJson(
 }
 
 function scopeFor(
-  alias: (typeof aliases)[number],
+  alias: (typeof aliases)[number] | (typeof extraAliases)[number],
   profile: string,
   other: string,
 ) {
@@ -72,6 +88,8 @@ function scopeFor(
       return { profile: other, scope: "read-write" };
     case "unscoped":
       return { profile: null, scope: "read-write" };
+    case "unscoped-read":
+      return { profile: null, scope: "read-only" };
   }
 }
 
@@ -84,7 +102,7 @@ function scopeFor(
  */
 export async function provisionM63(
   session: HttpSession & CliSession,
-  { role, profile, destination, passphrase, signal }: M63Provision,
+  { role, profile, destination, passphrase, signal, extraTokens }: M63Provision,
   { root, home, database }: Where,
 ): Promise<M63Session> {
   const init = await session.cliBytes(
@@ -105,7 +123,8 @@ export async function provisionM63(
         (made) => credentialField(made).credential,
       ));
   const credentials = new Map<string, string>([["owner", owner]]);
-  for (const alias of aliases) {
+  const issuing = [...aliases, ...(extraTokens ?? [])];
+  for (const alias of issuing) {
     const issued = await postJson(
       session,
       "/auth/tokens",
@@ -116,7 +135,7 @@ export async function provisionM63(
     credentials.set(alias, credentialField(issued).credential);
   }
   if (role === "candidate" && directory)
-    for (const alias of aliases)
+    for (const alias of issuing)
       writeFileSync(
         join(directory, `session_m63-${alias}.json`),
         JSON.stringify({ token: credentials.get(alias) }),
