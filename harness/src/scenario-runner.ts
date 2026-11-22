@@ -38,7 +38,7 @@ import {
   readPointer,
 } from "./scenario-pointer.ts";
 import { type BuildRole, taskBindings } from "./scenario-task-bindings.ts";
-import { withinTieTolerance } from "./scenario-tie.ts";
+import { instantGapMs, isClockSplit } from "./scenario-tie.ts";
 import { ScratchCleanupRefused } from "./scratch.ts";
 
 type Json = Schema.Json;
@@ -139,6 +139,8 @@ export type ScenarioResult = {
   readonly auditReads?: readonly AuditRead[];
   /** Under `parity: "outcome"`: refusals no audit read of the run could judge. A note, never a failure. */
   readonly unjudgedRefusals?: readonly Refusal[];
+  /** Ties this build accepted with a gap above 0 (`scenario-tie.ts`), carried to the Oracle as `clock-tie` records. */
+  readonly clockTies?: readonly ClockTie[];
 } & ({ kind: "passed" } | { kind: "failed"; failure: ScenarioFailure });
 
 export type ScenarioDriver<Session> = (context: {
@@ -262,37 +264,37 @@ function resolveExpectation(
     : { kind: "binding", step, fromStep: bytes.fromStep, path: bytes.path };
 }
 
+/** A tie a build accepted with the tied instant `gapMs` (above 0) after its source: one clock read for one build, two for the other. */
+export type ClockTie = {
+  readonly step: string;
+  readonly path: string;
+  readonly from: string;
+  readonly gapMs: number;
+};
+
 /**
- * What a step's `equalsCapture` ties find in what it observed: each tied path must equal its source,
- * except that a tie named in `scenario-tie.ts` takes the bound that build's clock leaves it.
+ * What a step's `equalsCapture` ties find in what it observed: each tied path must equal its source, except that two instants may differ by the clock
+ * split `scenario-tie.ts` bounds. A gap above 0 that is accepted is returned in `splits`; any other difference is exact, as before.
  */
 export function tieDifferences(
-  scenarioId: string,
   step: ScenarioStep,
   observed: Json,
-  role: BuildRole | undefined,
-): Difference[] | ExecutionFailure {
+): { failed: Difference[]; splits: ClockTie[] } | ExecutionFailure {
   const failed: Difference[] = [];
+  const splits: ClockTie[] = [];
   for (const { path, from } of step.equalsCapture ?? []) {
     const expected = readPointer(observed, from);
     if (expected === undefined || !isJsonScalar(expected))
       return { kind: "binding", step: step.id, fromStep: step.id, path: from };
     const actual = readPointer(observed, path);
-    if (
-      withinTieTolerance(
-        scenarioId,
-        step.id,
-        path,
-        from,
-        role,
-        actual,
-        expected,
-      )
-    )
+    const gap = instantGapMs(actual, expected);
+    if (isClockSplit(gap)) {
+      if (gap > 0) splits.push({ step: step.id, path, from, gapMs: gap });
       continue;
+    }
     failed.push(...differences([{ path, value: expected }], observed));
   }
-  return failed;
+  return { failed, splits };
 }
 
 function differences(
@@ -348,6 +350,7 @@ export async function runScenario<Session>(
     actual: Json;
   }[] = [];
   const refusals = refusalTracker();
+  const clockTies: ClockTie[] = [];
   const report = () => ({
     scenarioId: scenario.id,
     ...(scenario.boundary !== undefined && { boundary: scenario.boundary }),
@@ -361,6 +364,7 @@ export async function runScenario<Session>(
     ...(refusals.unjudged().length > 0 && {
       unjudgedRefusals: refusals.unjudged(),
     }),
+    ...(clockTies.length > 0 && { clockTies: [...clockTies] }),
   });
   let activeStep: string | null = null;
   let entered = false;
@@ -539,9 +543,10 @@ export async function runScenario<Session>(
         if (!held) deferredPositions.push({ ...each, actual: actual as Json });
       }
       const failed = differences(expectations, observed);
-      const ties = tieDifferences(scenario.id, step, observed, buildRole);
-      if (!Array.isArray(ties)) return ties;
-      failed.push(...ties);
+      const ties = tieDifferences(step, observed);
+      if (!("failed" in ties)) return ties;
+      failed.push(...ties.failed);
+      clockTies.push(...ties.splits);
       if (failed.length > 0)
         return { kind: "assertion", step: step.id, differences: failed };
       for (const { step: stepId, path } of scenario.normalize) {

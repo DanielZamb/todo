@@ -40,8 +40,9 @@ type Witness = NonNullable<Scenario["differences"]>[number];
 /**
  * The classes of a `method` difference (owner, 2026-11-22 12:30): the two builds differ in how they did something, not in what a client sees.
  * `position-order`: absolute Operation-log positions differ and their equality and order hold. `refusal-row`: the rows an audit read returned differ
- * (their number, labels, order), or the candidate recorded no row for a refusal the server answered; the rewrite must still have recorded one. `clock-tie`
- * is reserved for the unit that gives instant ties the same treatment; nothing produces it yet.
+ * (their number, labels, order), or the candidate recorded no row for a refusal the server answered; the rewrite must still have recorded one. `clock-tie`:
+ * two instants of one response that a Scenario ties differ by 1 to 5 ms on one build or both, one clock read against two, never the later one earlier
+ * (`scenario-tie.ts`); the record carries each build's gap.
  */
 export const methodClasses = [
   "position-order",
@@ -274,6 +275,44 @@ function compare(
           : { kind: "method" as const, class: "refusal-row" as const }),
       });
     }
+  }
+  // Two instants of one response that a build stamped from two clock reads: the gap of each build, side by side. Never `unexpected` (`scenario-tie.ts`).
+  if (completed) {
+    const gaps = new Map<
+      string,
+      {
+        step: string;
+        path: string;
+        from: string;
+        candidate: number;
+        rewrite: number;
+      }
+    >();
+    for (const side of ["candidate", "rewrite"] as const)
+      for (const { step, path, from, gapMs } of (side === "candidate"
+        ? candidateRun
+        : rewriteRun
+      ).clockTies ?? []) {
+        const key = address(step, path);
+        const seen = gaps.get(key) ?? {
+          step,
+          path,
+          from,
+          candidate: 0,
+          rewrite: 0,
+        };
+        seen[side] = gapMs;
+        gaps.set(key, seen);
+      }
+    for (const { step, path, from, candidate, rewrite } of gaps.values())
+      differences.push({
+        step,
+        path,
+        candidate: { kind: "value", value: { from, gapMs: candidate } },
+        rewrite: { kind: "value", value: { from, gapMs: rewrite } },
+        kind: "method",
+        class: "clock-tie",
+      });
   }
   const unwitnessed = rules.witnesses.filter(
     (witness) => !witnessed.has(witness),
