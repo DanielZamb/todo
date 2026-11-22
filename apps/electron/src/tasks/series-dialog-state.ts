@@ -184,3 +184,8 @@ export function seriesSides({
     latest: valuesOf(conflict.latest, stored.recurrence),
   };
 }
+
+// Inside the Series dialog Escape goes Back from the Conflict resolution view to the controls; with
+// the controls showing it closes the dialog, as it does for any dialog.
+export const escapeGoesBack = (resolving: boolean, reason: string) =>
+  resolving && reason === "escape-key";

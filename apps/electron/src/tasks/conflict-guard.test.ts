@@ -2,6 +2,7 @@ import { expect, it } from "@effect/vitest";
 import type { Transition } from "./commands.ts";
 import {
   conflictNotice,
+  escapeIsBack,
   resolutionCall,
   saveGate,
   savePlan,
@@ -100,4 +101,11 @@ it("retries a refused transition at the latest Version, with no draft", () => {
       action,
     });
   }
+});
+
+it("takes Escape as Back only while the view is open and focus is inside it", () => {
+  expect(escapeIsBack(true, true)).toBe(true);
+  expect(escapeIsBack(true, false)).toBe(false);
+  expect(escapeIsBack(false, true)).toBe(false);
+  expect(escapeIsBack(false, false)).toBe(false);
 });

@@ -11,7 +11,7 @@ import type {
 import type { MergeValues, TextContext } from "./conflict-merge.ts";
 import { useTaskReceipt } from "./receipt.ts";
 import { SeriesDialogBody } from "./series-dialog.tsx";
-import type { SeriesStart } from "./series-dialog-state.ts";
+import { escapeGoesBack, type SeriesStart } from "./series-dialog-state.ts";
 import { seriesInteraction } from "./task-editor-interactions.ts";
 import { taskInteraction } from "./task-write.ts";
 import "./series-recurrence.css";
@@ -114,7 +114,7 @@ export function SeriesRecurrence({
       container={dialogContainer()}
       open={open === key}
       onOpenChange={(next, details) => {
-        if (!next && resolving && details.reason === "escape-key") {
+        if (!next && escapeGoesBack(resolving, details.reason)) {
           details.cancel();
           setResolving(false);
           return;

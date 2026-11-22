@@ -64,3 +64,8 @@ export function resolutionCall(
     latest.version,
   );
 }
+
+// Escape goes Back from the view when it is open and focus is inside it (the view is a region of the
+// window, so Escape elsewhere is not its to take); Back keeps the draft and sends nothing.
+export const escapeIsBack = (viewOpen: boolean, focusInside: boolean) =>
+  viewOpen && focusInside;

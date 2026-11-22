@@ -1,6 +1,7 @@
 import { expect, it } from "@effect/vitest";
 import type { SeriesRule } from "@todo/contract";
 import {
+  escapeGoesBack,
   initialSeriesDraft,
   isCustomRule,
   type SeriesDraft,
@@ -232,4 +233,12 @@ it("keeps Save Series and Skip Occurrence on while the editor is not locked: a s
   expect(
     seriesControls({ stored: true, custom: false, valid: true, locked: true }),
   ).toMatchObject({ skip: "disabled", save: false });
+});
+
+it("takes Escape as Back from the view inside the Series dialog, and closes the dialog otherwise", () => {
+  expect(escapeGoesBack(true, "escape-key")).toBe(true);
+  expect(escapeGoesBack(false, "escape-key")).toBe(false);
+  // A press on Close or outside the dialog is not Back, view or not.
+  expect(escapeGoesBack(true, "close-press")).toBe(false);
+  expect(escapeGoesBack(true, "outside-press")).toBe(false);
 });

@@ -31,7 +31,12 @@ import {
   type Transition,
   transitionTask,
 } from "./commands.ts";
-import { resolutionCall, saveGate, savePlan } from "./conflict-guard.ts";
+import {
+  escapeIsBack,
+  resolutionCall,
+  saveGate,
+  savePlan,
+} from "./conflict-guard.ts";
 import { type MergeValues, valuesOf } from "./conflict-merge.ts";
 import { ConflictResolution } from "./conflict-resolution.tsx";
 import { seriesController } from "./series-controller.ts";
@@ -272,7 +277,11 @@ export function TaskEditor({
     },
     {
       allowInInput: true,
-      when: () => viewOpen && focusWithin(conflictHost, document.activeElement),
+      when: () =>
+        escapeIsBack(
+          viewOpen,
+          focusWithin(conflictHost, document.activeElement),
+        ),
     },
   );
 
