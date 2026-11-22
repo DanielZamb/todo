@@ -27,6 +27,8 @@ export const positionRules = [
   "audit-span",
   /** `auth-rejections` or `rejections` rows, which carry `seq` unless the step leaves it out and names no `since`. */
   "rejection-rows",
+  /** An expected literal that holds a position key at any depth: a whole reply written out, whose position leaves no pointer names. */
+  "literal-position",
 ] as const;
 export type PositionRule = (typeof positionRules)[number];
 
@@ -70,6 +72,26 @@ const segments = (pointer: string) =>
     .map((part) => part.replaceAll("~1", "/").replaceAll("~0", "~"));
 const seqSegment = /(?:^|_)seq(?:_|$)/u;
 
+/** A key that names a position, by the same segments `pointerRules` reads: so a literal and a pointer agree on what a position is. */
+export const isPositionKey = (key: string) =>
+  key === "operation_position" ||
+  seqSegment.test(key) ||
+  key === "position" ||
+  key === "known_generation" ||
+  key === "lastEventId";
+
+/** Whether an expected literal holds a position key, at any depth, in an object or in an array. */
+function holdsPosition(value: Json): boolean {
+  if (Array.isArray(value)) return value.some(holdsPosition);
+  const object = record(value);
+  return (
+    object !== undefined &&
+    Object.entries(object).some(
+      ([key, each]) => isPositionKey(key) || holdsPosition(each),
+    )
+  );
+}
+
 /** The rules that one JSON pointer, into a reply or into an input, brings. */
 export function pointerRules(pointer: string): PositionRule[] {
   const parts = segments(pointer);
@@ -94,6 +116,12 @@ export function stepRules(step: Json): PositionRule[] {
   for (const expectation of list(body.expect)) {
     const entry = record(expectation) ?? {};
     add(entry.path);
+    // An expectation whose pointer already names a position is covered by that rule; the literal rule is for the whole reply written out.
+    if (
+      pointerRules(text(entry.path) ?? "").length === 0 &&
+      holdsPosition(entry.value)
+    )
+      found.add("literal-position");
     for (const bound of list(entry.bindings)) {
       const binding = record(bound) ?? {};
       add(binding.valuePath);
