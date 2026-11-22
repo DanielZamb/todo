@@ -145,7 +145,7 @@ daily Snapshot's `seq`. The refused Purge (`snap-files-fault`) still counts 8, s
 | `http.task-version.tasks-delete.200.body` | `http-m65-lookup`: 6; `http-m65-delete-rules`: 3; `http-m65-delete`: 3; `http-m65-delete-cut`: 3; `cli-rm-force-snapshots`: 3 | decisions.md#one Task Version on the wire; decisions.md#M3-1 Patch wire review |
 | `http.snapshots.daily-after-init` | `http-m65-delete-rules`: 1; `http-m65-delete`: 7; `cli-rm-force-snapshots`: 4 | M6-4.md#Differences from candidate 15: the first daily Snapshot follows the first init (L2 and L3, 2026-11-22) |
 | `http.task-version.tasks-show.200.body` | `http-m65-delete`: 3 | decisions.md#one Task Version on the wire |
-| `cli.error.rm-force.snapshot-checksum` | `cli-rm-force-snapshots`: 5 | decisions.md#Purge refused by an older Snapshot's bad checksum (asked by SURFACES, from bbc3bbd9) |
+| `cli.rm-force.snapshot-checksum` | `cli-rm-force-snapshots`: 5 | decisions.md#Purge refused by an older Snapshot's bad checksum (asked by SURFACES, from bbc3bbd9) |
 | `http.snapshots.purged-journal-at-purge` | `cli-rm-force-snapshots`: 1 | decisions.md#2026-11-22 01:26 -05: purged-id journal also written at Purge (asked by PLATFORM) |
 
 Everything else is literal: statuses, error codes and texts, the refusal rows with their `action` and `detail`, the rule order,
