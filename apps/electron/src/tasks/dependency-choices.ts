@@ -78,24 +78,3 @@ export function dependencyWrite(
     version,
   );
 }
-
-/**
- * The Versions of the rows the dialog last drew. The dialog calls `draw` when it commits what the person sees (after its own
- * settled write, after Reload, after a snapshot change that redraws a row), and a press reads `write`, so a Task that moved on
- * after the last draw is written at the Version the person saw and refused, not accepted over the change they did not.
- */
-export function dependencyDrawing() {
-  let drawn: Drawn = new Map();
-  return {
-    draw(root: Pick<Task, "id" | "version">, choices: readonly Choice[]) {
-      drawn = drawnVersions(root, choices);
-    },
-    write: (
-      direction: DependencyDirection,
-      root: Task["id"],
-      candidate: Task["id"],
-      checked: boolean,
-    ) => dependencyWrite(drawn, direction, root, candidate, checked),
-    version: (id: Task["id"]) => drawn.get(id),
-  };
-}

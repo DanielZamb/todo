@@ -4,7 +4,6 @@ import {
   type Choice,
   type DependencyDirection,
   dependencyChoices,
-  dependencyDrawing,
   dependencyWrite,
   drawnVersions,
 } from "./dependency-choices.ts";
@@ -151,31 +150,26 @@ it("writes nothing for a dependent it did not draw, never at a Version it guesse
   ).toBeUndefined();
 });
 
-// The rule (STANDING-ORDERS section 3, P1 6886134b "Write Intents carry the Version the person saw"): a Task that moved on after
-// the dialog drew it is written at the Version the person saw, so the server refuses it.
-it("writes at the Version drawn last, not at the Version the Task has since moved to", () => {
-  const drawing = dependencyDrawing();
-  const request = (direction: DependencyDirection) => {
-    const call = drawing.write(direction, id("root"), id("beta"), true);
+// The rule (STANDING-ORDERS section 3, P1 6886134b "Write Intents carry the Version the person saw"): the dialog draws rows at
+// the Versions they have, and a press writes at those, so a Task that moved on after the draw is written at the Version the
+// person saw and the server refuses it. The Versions are a value of the draw, never read again from the Task.
+it("writes at the Version drawn, not at the Version the Task has since moved to", () => {
+  const request = (
+    map: ReturnType<typeof drawnVersions>,
+    direction: DependencyDirection,
+  ) => {
+    const call = dependencyWrite(map, direction, id("root"), id("beta"), true);
     return call ? route(call) : undefined;
   };
-  drawing.draw(root, [{ task: beta, checked: false }]);
+  const drawnThen = drawnVersions(root, [{ task: beta, checked: false }]);
   // Another client moves beta on to Version 7 and the root to 5; the dialog has not drawn them.
   const moved = { ...beta, version: 7 as never };
   const movedRoot = { ...root, version: 5 as never };
-  expect(request("blocks")).toEqual(body("beta", "root", 6));
-  expect(request("dependsOn")).toEqual(body("root", "beta", 3));
-  drawing.draw(movedRoot, [{ task: moved, checked: false }]);
-  expect(request("blocks")).toEqual(body("beta", "root", 7));
-  expect(request("dependsOn")).toEqual(body("root", "beta", 5));
-});
-
-it("has drawn nothing before the first draw, and says so", () => {
-  const drawing = dependencyDrawing();
-  expect(
-    drawing.write("dependsOn", id("root"), id("beta"), true),
-  ).toBeUndefined();
-  expect(drawing.version(id("root"))).toBeUndefined();
-  drawing.draw(root, []);
-  expect(drawing.version(id("root"))).toBe(3);
+  expect([moved.version, movedRoot.version]).toEqual([7, 5]);
+  expect(request(drawnThen, "blocks")).toEqual(body("beta", "root", 6));
+  expect(request(drawnThen, "dependsOn")).toEqual(body("root", "beta", 3));
+  // A new draw carries the new Versions.
+  const drawnNow = drawnVersions(movedRoot, [{ task: moved, checked: false }]);
+  expect(request(drawnNow, "blocks")).toEqual(body("beta", "root", 7));
+  expect(request(drawnNow, "dependsOn")).toEqual(body("root", "beta", 5));
 });

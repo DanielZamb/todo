@@ -1,6 +1,7 @@
 import { expect, it } from "@effect/vitest";
 import { HttpRefusal, type IntentOutcome } from "@todo/client-core";
 import type { Task } from "./commands.ts";
+import { drawnVersions } from "./dependency-choices.ts";
 import {
   changeDirection,
   changeQuery,
@@ -8,10 +9,12 @@ import {
   type Finished,
   finishWrite,
   openDependencyDialog,
+  pressWrite,
   reload,
   rowDisabled,
   startWrite,
 } from "./dependency-dialog-state.ts";
+import { route } from "./task-call-route.ts";
 import { fixtureTask } from "./task-fixture.ts";
 
 // The Dependency dialog's steps (P1 8ee817a3), each from the state it leaves: candidate 16's controller without its requests.
@@ -211,4 +214,65 @@ it("dismisses a refusal that is not a Conflict", () => {
     failure: undefined,
     attempted: undefined,
   });
+});
+
+// What a press does (P1 8ee817a3): the write at the Version drawn, on the right dependent, or nothing.
+const drawn = drawnVersions(root_(), [{ task: post, checked: false }]);
+function root_() {
+  return fixtureTask({
+    id: root,
+    title: "Prepare launch notes",
+    version: 3 as never,
+  });
+}
+const press = (
+  state = openDependencyDialog(),
+  over: Partial<Parameters<typeof pressWrite>[1]> = {},
+) =>
+  pressWrite(state, {
+    canWrite: true,
+    drawn,
+    root,
+    candidate: id("post"),
+    checked: true,
+    ...over,
+  });
+
+it("writes a press at the Version drawn, on the root in dependsOn and on the row in blocks", () => {
+  const depends = press();
+  expect(depends?.dependent).toBe(root);
+  expect(depends && route(depends.call)).toEqual([
+    [
+      "depend",
+      {
+        params: { profile: "profile-1", task: "root" },
+        payload: { blocker_id: "post", from_version: 3 },
+      },
+    ],
+  ]);
+  const blocks = press(openDependencyDialog("blocks"), { checked: false });
+  expect(blocks?.dependent).toBe(id("post"));
+  expect(blocks && route(blocks.call)).toEqual([
+    [
+      "undepend",
+      {
+        params: { profile: "profile-1", task: "post" },
+        payload: { blocker_id: "root", from_version: post.version },
+      },
+    ],
+  ]);
+});
+
+it("writes nothing when the Task cannot be written to, the row is held, or the dependent was not drawn", () => {
+  expect(press(undefined, { canWrite: false })).toBeUndefined();
+  expect(
+    press(startWrite(openDependencyDialog(), id("checklist"), true)),
+  ).toBeUndefined();
+  expect(press(undefined, { drawn: new Map() })).toBeUndefined();
+  expect(press(undefined, { candidate: id("ghost"), drawn })).toMatchObject({
+    dependent: root,
+  });
+  expect(
+    press(openDependencyDialog("blocks"), { candidate: id("ghost") }),
+  ).toBeUndefined();
 });

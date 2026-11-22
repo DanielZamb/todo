@@ -1,6 +1,10 @@
 import type { IntentOutcome } from "@todo/client-core";
-import type { Task } from "./commands.ts";
-import type { DependencyDirection } from "./dependency-choices.ts";
+import type { Task, TaskCall } from "./commands.ts";
+import {
+  type DependencyDirection,
+  type Drawn,
+  dependencyWrite,
+} from "./dependency-choices.ts";
 import {
   type DependencyAction,
   type FailureView,
@@ -152,3 +156,39 @@ export const dismissFailure = (
   state.failure?.kind === "conflict"
     ? state
     : { ...state, failure: undefined, attempted: undefined };
+
+/**
+ * What a press on a row does: the write, and the dependent it is about, or nothing. Nothing when the Task cannot be written to,
+ * when the row is held (a write in flight, or a Conflict on its dependent), or when the dependent was not drawn: the Version is
+ * the one the dialog drew, never one it looks up when the press arrives.
+ */
+export function pressWrite(
+  state: DependencyDialogState,
+  {
+    canWrite,
+    drawn,
+    root,
+    candidate,
+    checked,
+  }: {
+    readonly canWrite: boolean;
+    readonly drawn: Drawn;
+    readonly root: Task["id"];
+    readonly candidate: Task["id"];
+    readonly checked: boolean;
+  },
+): { readonly call: TaskCall; readonly dependent: Task["id"] } | undefined {
+  if (!canWrite || rowDisabled(state, root, candidate)) return undefined;
+  const call = dependencyWrite(
+    drawn,
+    state.direction,
+    root,
+    candidate,
+    checked,
+  );
+  if (!call) return undefined;
+  return {
+    call,
+    dependent: state.direction === "dependsOn" ? root : candidate,
+  };
+}

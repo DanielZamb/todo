@@ -3,6 +3,10 @@ import type { DesktopBridge } from "../../desktop/bridge.ts";
 import { Icon } from "../shell/icons.tsx";
 import type { ShellProfiler } from "../shell/interaction.ts";
 import {
+  DependencyDialog,
+  type DependencyEditing,
+} from "./dependency-dialog.tsx";
+import {
   type DependencyLists,
   type RelationRow,
   stateLine,
@@ -13,17 +17,21 @@ import "./dependency-summary.css";
 // The direct Dependencies of one Task (candidate 16's Dependencies tab, and its Compact drill-in): a line that says
 // whether the Task can start, what it depends on and what waits on it. A row opens that Task; its id and Copy are the
 // main list row's, shown on hover and keyboard focus and in the row's menu, through the same in-memory copy path.
-// Add dependency and the graph are not built yet: they are drawn disabled, with the reason.
+// Add dependency opens the Dependency dialog when the editor can write; without it, and the graph, it is drawn disabled,
+// with the reason.
 export function DependencySummary({
   lists,
   open,
   copyText,
   profiler,
+  editing,
 }: {
   lists: DependencyLists;
   open: (row: RelationRow, trigger: HTMLElement, event: Event) => void;
   copyText: DesktopBridge["copyText"];
   profiler?: ShellProfiler;
+  // What the Dependency dialog needs; without it the button stays disabled.
+  editing?: DependencyEditing;
 }) {
   const list = (title: string, rows: readonly RelationRow[], empty: string) => (
     <section className="dependency-list" aria-label={title}>
@@ -78,16 +86,20 @@ export function DependencySummary({
       {list("Depends on", lists.dependsOn, "Nothing. It can start any time.")}
       {list("Blocks", lists.blocks, "Nothing waits on it.")}
       <div className="dependency-actions">
-        <Button
-          type="button"
-          data-testid="dependency-add"
-          aria-disabled="true"
-          title="Not available yet"
-          onClick={(event) => event.preventDefault()}
-        >
-          <Icon name="add" />
-          Add dependency
-        </Button>
+        {editing ? (
+          <DependencyDialog {...editing} />
+        ) : (
+          <Button
+            type="button"
+            data-testid="dependency-add"
+            aria-disabled="true"
+            title="Not available yet"
+            onClick={(event) => event.preventDefault()}
+          >
+            <Icon name="add" />
+            Add dependency
+          </Button>
+        )}
         <Button
           type="button"
           aria-disabled="true"
