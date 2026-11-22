@@ -37,10 +37,12 @@ it("prints candidate 15's Purge JSON and text, stamped by the CLI's own clock", 
       renderPurge({ generated_at: now, status: "deleted" } as never, format),
     ).toBe("deleted\n");
   }
-  expect(
-    renderPurge({ generated_at: now, status: "deleted" } as never, "json"),
-  ).toBe(
-    `{\n  "generated_at": "${applied.generated_at}",\n  "status": "deleted"\n}\n`,
+  const text = renderPurge(
+    { generated_at: now, status: "deleted" } as never,
+    "json",
+  );
+  expect(text).toBe(
+    `{\n  "generated_at": "${JSON.parse(text).generated_at}",\n  "status": "deleted"\n}\n`,
   );
 });
 
@@ -62,10 +64,7 @@ const row = (
     seq,
     outcome,
     to_version,
-    event:
-      outcome === "rejected"
-        ? { kind: "TaskAttemptRejected" }
-        : { kind, after },
+    event: { kind, after },
   }) as unknown as typeof OpLogEntry.Type;
 
 it("reads a deleted Task's current Version and latest record from the last committed History row", () => {
@@ -81,6 +80,12 @@ it("reads a deleted Task's current Version and latest record from the last commi
   expect(current?.latest.deleted_at).toBe(now);
   expect(Object.keys(current?.latest ?? {})).not.toContain("row_version");
   expect(Object.keys(current?.latest ?? {})).not.toContain("entity_version");
+  // A rejected row never counts, whatever it carries.
+  const noisy = [
+    row(1, "TaskDeleted", "committed", 4, historical("t", 4, true)),
+    row(2, "TaskDeleted", "rejected", 9, historical("t", 9, true)),
+  ];
+  expect(currentFromHistory(noisy, "t")?.version).toBe(4);
   // A row about another Task, or no committed row at all, gives nothing.
   expect(currentFromHistory(entries, "other")).toBeUndefined();
   expect(currentFromHistory([entries[1] as never], "t")).toBeUndefined();

@@ -166,6 +166,42 @@ export function refusedResult(
 
 const decodeStatus = Schema.is(Task.fields.status);
 
+/**
+ * Candidate 15's checks of a move or copy's own arguments, in its order, made
+ * before any request: the Version, the destination, the selection, the status
+ * and, until the server previews, the dry run.
+ */
+export function transferProblem(
+  kind: Kind,
+  input: {
+    readonly expected: number | undefined;
+    readonly to: string;
+    readonly ids: readonly string[];
+    /** `--status`, `--project`, `--tag` and `--priority`, empty when absent. */
+    readonly selectors: readonly [string, string, string, string];
+    /** Any of `--today`, `--overdue` and `--inbox`. */
+    readonly flags: boolean;
+    readonly dryRun: boolean;
+  },
+) {
+  const { expected, to, ids, selectors, flags, dryRun } = input;
+  if (
+    expected !== undefined &&
+    !(Number.isSafeInteger(expected) && expected > 0)
+  )
+    return invalidArgs("--expected-version must be a positive Version");
+  if (!to) return invalidArgs("--to <profile> is required");
+  if (ids.length === 0 && !selectors.some(Boolean) && !flags)
+    return invalidArgs(
+      "provide Task ids or a filter such as --project, --tag or --status",
+    );
+  const [status] = selectors;
+  if (status && !decodeStatus(status))
+    return invalidArgs("--status must be open, done, cancelled or snoozed");
+  if (dryRun) return unavailable(kind === "move" ? "moveDryRun" : "copyDryRun");
+  return undefined;
+}
+
 function transfer(host: CommandHost, kind: Kind) {
   return Command.make(
     kind,
@@ -186,41 +222,27 @@ function transfer(host: CommandHost, kind: Kind) {
       Effect.gen(function* () {
         const cfg = yield* cliRoot;
         const expected = Option.getOrUndefined(input.expected);
-        if (
-          expected !== undefined &&
-          !(Number.isSafeInteger(expected) && expected > 0)
-        )
-          return yield* Effect.fail(
-            invalidArgs("--expected-version must be a positive Version"),
-          );
         const to = Option.getOrUndefined(input.to) ?? "";
-        if (!to)
-          return yield* Effect.fail(invalidArgs("--to <profile> is required"));
         const selectors = [
           input.status,
           input.project,
           input.tag,
           input.priority,
         ].map((value) => Option.getOrUndefined(value) ?? "");
-        if (
-          input.ids.length === 0 &&
-          !selectors.some(Boolean) &&
-          !(input.today || input.overdue || input.inbox)
-        )
-          return yield* Effect.fail(
-            invalidArgs(
-              "provide Task ids or a filter such as --project, --tag or --status",
-            ),
-          );
-        const [status] = selectors;
-        if (status && !decodeStatus(status))
-          return yield* Effect.fail(
-            invalidArgs("--status must be open, done, cancelled or snoozed"),
-          );
-        if (input.dryRun)
-          return yield* Effect.fail(
-            unavailable(kind === "move" ? "moveDryRun" : "copyDryRun"),
-          );
+        const problem = transferProblem(kind, {
+          expected,
+          to,
+          ids: input.ids,
+          selectors: [
+            selectors[0] ?? "",
+            selectors[1] ?? "",
+            selectors[2] ?? "",
+            selectors[3] ?? "",
+          ],
+          flags: input.today || input.overdue || input.inbox,
+          dryRun: input.dryRun,
+        });
+        if (problem) return yield* Effect.fail(problem);
         const query = yield* Effect.try({
           try: () =>
             listInput({
@@ -274,13 +296,11 @@ async function run(
   expected: number | undefined,
 ) {
   return scopedTask(host, cfg, async (bound) => {
-    const { client, credential, scope, profile } = bound;
-    const profiles = await client
-      .setScope({ credential, profile: null })
-      .request(
-        (api) => api.reads.profiles({ query: {} }),
-        host.trace.request(),
-      );
+    const { client, credential, scope: reads, profile } = bound;
+    const profiles = await reads.request(
+      (api) => api.reads.profiles({ query: {} }),
+      host.trace.request(),
+    );
     const destination =
       profiles.find(({ id }) => id === to) ??
       profiles.find(({ name }) => name === to);
@@ -293,6 +313,9 @@ async function run(
     if (kind === "move" && destination.id === profile.id)
       throw invalidArgs("--to must name another Profile");
     const { tasks } = await queryTasksIn(host, bound, query);
+    // The Task query opened its own Profile sync, which ends the scope that was
+    // bound before it. The writes go through a fresh scope, as taskScope makes one.
+    const scope = client.setScope({ credential, profile: profile.id });
     const chosen =
       ids.length > 0 ? [...new Set(ids)] : tasks.map(({ id }) => id);
     const results: TransferResult[] = [];

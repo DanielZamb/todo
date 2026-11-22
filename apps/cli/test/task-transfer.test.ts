@@ -7,6 +7,7 @@ import { CliFailure } from "../src/output.ts";
 import {
   refusedResult,
   type TransferResult,
+  transferProblem,
   transferReport,
   transferText,
 } from "../src/task-transfer.ts";
@@ -242,4 +243,81 @@ it("turns each refusal of one Task into candidate 15's outcome", () => {
   // Anything else is not a per-Task refusal: the batch stops.
   expect(refusedResult(refusal(500, {}), "t", false, lookup)).toBeUndefined();
   expect(refusedResult(refusal(403, {}), "t", false, lookup)).toBeUndefined();
+});
+
+const fine = {
+  expected: undefined as number | undefined,
+  to: "work",
+  ids: ["t"],
+  selectors: ["", "", "", ""] as [string, string, string, string],
+  flags: false,
+  dryRun: false,
+};
+
+it("checks a move or copy's own arguments in candidate 15's order, before any request", () => {
+  const problem = (kind: "move" | "copy", change: Partial<typeof fine>) =>
+    transferProblem(kind, { ...fine, ...change });
+  expect(problem("move", {})).toBeUndefined();
+  expect(
+    problem("copy", { ids: [], selectors: ["done", "", "", ""] }),
+  ).toBeUndefined();
+  expect(problem("move", { ids: [], flags: true })).toBeUndefined();
+  for (const expected of [0, -1, 1.5, Number.NaN, 2 ** 60])
+    expect(problem("move", { expected })).toMatchObject({
+      exitCode: 2,
+      code: "invalid_args",
+      message: "--expected-version must be a positive Version",
+    });
+  expect(problem("move", { expected: 2 })).toBeUndefined();
+  expect(problem("move", { to: "" })).toMatchObject({
+    exitCode: 2,
+    code: "invalid_args",
+    message: "--to <profile> is required",
+  });
+  expect(problem("copy", { ids: [] })).toMatchObject({
+    exitCode: 2,
+    code: "invalid_args",
+    message:
+      "provide Task ids or a filter such as --project, --tag or --status",
+  });
+  expect(
+    problem("copy", { ids: [], selectors: ["later", "", "", ""] }),
+  ).toMatchObject({
+    exitCode: 2,
+    message: "--status must be open, done, cancelled or snoozed",
+  });
+  // The Version is checked before the destination, the destination before the selection.
+  expect(problem("move", { expected: 0, to: "", ids: [] })?.message).toBe(
+    "--expected-version must be a positive Version",
+  );
+  expect(problem("move", { to: "", ids: [] })?.message).toBe(
+    "--to <profile> is required",
+  );
+  // A dry run is refused last, and only when the rest is valid, by name of the command.
+  expect(problem("move", { dryRun: true })).toMatchObject({
+    exitCode: 2,
+    code: "not_yet_available",
+    message:
+      "Move dry run is not available in this build (preview on POST move, a PLATFORM follow-up to M6-3)",
+  });
+  expect(problem("copy", { dryRun: true })).toMatchObject({
+    code: "not_yet_available",
+    message:
+      "Copy dry run is not available in this build (preview on POST copy, a PLATFORM follow-up to M6-3)",
+  });
+  expect(problem("move", { dryRun: true, to: "" })?.code).toBe("invalid_args");
+});
+
+it("counts only moved, copied and previewed Tasks as done", () => {
+  const preview: TransferResult = {
+    ...moved,
+    target_id: null,
+    outcome: "dry-run",
+  };
+  expect(transferReport([preview], true, undefined).failed).toBe(false);
+  expect(
+    transferReport([moved, { ...moved, outcome: "copied" }], false, undefined)
+      .failed,
+  ).toBe(false);
+  expect(transferReport([moved, rejected], false, undefined).failed).toBe(true);
 });

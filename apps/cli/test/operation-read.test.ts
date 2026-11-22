@@ -200,3 +200,18 @@ it("refuses a response that is not an event stream or whose status is not 200", 
     await forbidden.close();
   }
 });
+
+it("waits one second by default, no longer, for a frame", async () => {
+  const p = await peer(() => ({ chunks: [ready], hold: true }));
+  try {
+    const started = performance.now();
+    expect(
+      await p.scope.operation(99, { generation: "initial" }),
+    ).toBeUndefined();
+    const elapsed = performance.now() - started;
+    expect(elapsed).toBeGreaterThanOrEqual(950);
+    expect(elapsed).toBeLessThan(2500);
+  } finally {
+    await p.close();
+  }
+});
