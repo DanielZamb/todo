@@ -1,0 +1,2893 @@
+{
+  "id": "http-m65-delete-cut",
+  "boundary": "Both builds run the same step list, each against its own server and scratch HOME, with the credentials of the M6-3 session: the Owner and a Token of m63-b. Profile m63-b gets two Tasks, m65-0 and m65-1, and m65-1 is deleted before any stream opens, so one Task is alive when the Profile is deleted (candidate 15 deletes a Profile's Tasks in ascending id order, which would make the order of two TaskDeleted frames follow random ids). The Token and the Owner each open the event stream of m63-b and read it to the end of its backlog: the ready frame, the issue of the Token, the two creations and the deletion of m65-1. The Owner then deletes m63-b with its Task. The stream of the Token ends with an Unauthorized failure (\"revoked\") and shows no frame of the deletion; the stream of the Owner shows the deletion of m65-0, the ProfileDeleted event with the id of the Token, a not_found failure and its end. The Operation log then shows the two cuts, the Token's (authenticate, revoked) and the Owner's (authenticate, profile_deleted), and the read as the revoked Token. Not shown here: the rows and the stream open on the deleted Profile (P1 dc37e014 part 4) and the ProfileDeletionRejected rows (the skip list of the report).",
+  "steps": [
+    {
+      "id": "dc-create-b0",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "POST",
+        "segments": ["profiles", "m63-b", "tasks"],
+        "bearer": "owner",
+        "json": {
+          "title": "m65-0"
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/operation_position/generation",
+          "value": "initial"
+        },
+        {
+          "path": "/body/operation_position/seq",
+          "value": 7
+        },
+        {
+          "path": "/body/title",
+          "value": "m65-0"
+        },
+        {
+          "path": "/body/description",
+          "value": null
+        },
+        {
+          "path": "/body/project_id",
+          "value": null
+        },
+        {
+          "path": "/body/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/body/scheduled_at",
+          "value": null
+        },
+        {
+          "path": "/body/due_at",
+          "value": null
+        },
+        {
+          "path": "/body/energy",
+          "value": null
+        },
+        {
+          "path": "/body/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/body/source",
+          "value": "manual"
+        },
+        {
+          "path": "/body/profile_id",
+          "value": "m63-b"
+        },
+        {
+          "path": "/body/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/occurrence",
+          "value": null
+        },
+        {
+          "path": "/body/completed_at",
+          "value": null
+        },
+        {
+          "path": "/body/deleted_at",
+          "value": null
+        },
+        {
+          "path": "/body/tags",
+          "arrayLength": 0
+        }
+      ],
+      "capture": ["/body/id", "/body/created_at"],
+      "equalsCapture": [
+        {
+          "path": "/body/updated_at",
+          "from": "/body/created_at"
+        }
+      ]
+    },
+    {
+      "id": "dc-create-b1",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "POST",
+        "segments": ["profiles", "m63-b", "tasks"],
+        "bearer": "owner",
+        "json": {
+          "title": "m65-1"
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/operation_position/generation",
+          "value": "initial"
+        },
+        {
+          "path": "/body/operation_position/seq",
+          "value": 8
+        },
+        {
+          "path": "/body/title",
+          "value": "m65-1"
+        },
+        {
+          "path": "/body/description",
+          "value": null
+        },
+        {
+          "path": "/body/project_id",
+          "value": null
+        },
+        {
+          "path": "/body/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/body/scheduled_at",
+          "value": null
+        },
+        {
+          "path": "/body/due_at",
+          "value": null
+        },
+        {
+          "path": "/body/energy",
+          "value": null
+        },
+        {
+          "path": "/body/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/body/source",
+          "value": "manual"
+        },
+        {
+          "path": "/body/profile_id",
+          "value": "m63-b"
+        },
+        {
+          "path": "/body/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/occurrence",
+          "value": null
+        },
+        {
+          "path": "/body/completed_at",
+          "value": null
+        },
+        {
+          "path": "/body/deleted_at",
+          "value": null
+        },
+        {
+          "path": "/body/tags",
+          "arrayLength": 0
+        }
+      ],
+      "capture": ["/body/id", "/body/created_at"],
+      "equalsCapture": [
+        {
+          "path": "/body/updated_at",
+          "from": "/body/created_at"
+        }
+      ]
+    },
+    {
+      "id": "dc-delete-b1",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "DELETE",
+        "segments": ["profiles", "m63-b", "tasks", null],
+        "bearer": "owner",
+        "query": {
+          "from_version": "1"
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/operation_position/generation",
+          "value": "initial"
+        },
+        {
+          "path": "/body/operation_position/seq",
+          "value": 9
+        },
+        {
+          "path": "/body/title",
+          "value": "m65-1"
+        },
+        {
+          "path": "/body/description",
+          "value": null
+        },
+        {
+          "path": "/body/project_id",
+          "value": null
+        },
+        {
+          "path": "/body/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/body/scheduled_at",
+          "value": null
+        },
+        {
+          "path": "/body/due_at",
+          "value": null
+        },
+        {
+          "path": "/body/energy",
+          "value": null
+        },
+        {
+          "path": "/body/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/body/source",
+          "value": "manual"
+        },
+        {
+          "path": "/body/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dc-create-b1",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/profile_id",
+          "value": "m63-b"
+        },
+        {
+          "path": "/body/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/occurrence",
+          "value": null
+        },
+        {
+          "path": "/body/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dc-create-b1",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/completed_at",
+          "value": null
+        },
+        {
+          "path": "/body/dependency_fingerprint",
+          "value": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        {
+          "path": "/body/dry_run",
+          "value": false
+        },
+        {
+          "path": "/body/tags",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/removed_dependencies",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/affected_versions",
+          "arrayLength": 0
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/segments/3",
+          "step": "dc-create-b1",
+          "path": "/body/id"
+        }
+      ],
+      "capture": ["/body/updated_at"],
+      "equalsCapture": [
+        {
+          "path": "/body/deleted_at",
+          "from": "/body/updated_at"
+        }
+      ]
+    },
+    {
+      "id": "dc-window",
+      "surface": "http",
+      "input": {
+        "kind": "auth-window"
+      },
+      "expect": [
+        {
+          "path": "/ready",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": "dc-open-other",
+      "surface": "sse",
+      "input": {
+        "kind": "open",
+        "stream": "other",
+        "segments": ["profiles", "m63-b", "events"],
+        "bearer": "other",
+        "timeoutMs": 12000
+      },
+      "expect": [
+        {
+          "path": "/kind",
+          "value": "stream"
+        },
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/headers/content-type",
+          "value": "text/event-stream"
+        },
+        {
+          "path": "/headers/cache-control",
+          "value": "no-store"
+        }
+      ]
+    },
+    {
+      "id": "dc-ready-other",
+      "surface": "sse",
+      "input": {
+        "kind": "read",
+        "stream": "other"
+      },
+      "expect": [
+        {
+          "path": "/kind",
+          "value": "frame"
+        },
+        {
+          "path": "/frame/event",
+          "value": "ready"
+        },
+        {
+          "path": "/frame/data",
+          "value": null
+        },
+        {
+          "path": "/lastEventId",
+          "value": ""
+        }
+      ]
+    },
+    {
+      "id": "dc-open-owner",
+      "surface": "sse",
+      "input": {
+        "kind": "open",
+        "stream": "owner",
+        "segments": ["profiles", "m63-b", "events"],
+        "bearer": "owner",
+        "timeoutMs": 12000
+      },
+      "expect": [
+        {
+          "path": "/kind",
+          "value": "stream"
+        },
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/headers/content-type",
+          "value": "text/event-stream"
+        },
+        {
+          "path": "/headers/cache-control",
+          "value": "no-store"
+        }
+      ]
+    },
+    {
+      "id": "dc-ready-owner",
+      "surface": "sse",
+      "input": {
+        "kind": "read",
+        "stream": "owner"
+      },
+      "expect": [
+        {
+          "path": "/kind",
+          "value": "frame"
+        },
+        {
+          "path": "/frame/event",
+          "value": "ready"
+        },
+        {
+          "path": "/frame/data",
+          "value": null
+        },
+        {
+          "path": "/lastEventId",
+          "value": ""
+        }
+      ]
+    },
+    {
+      "id": "dc-back-other-1",
+      "surface": "sse",
+      "input": {
+        "kind": "read",
+        "stream": "other"
+      },
+      "expect": [
+        {
+          "path": "/kind",
+          "value": "frame"
+        },
+        {
+          "path": "/frame/event",
+          "value": "operation"
+        },
+        {
+          "path": "/frame/id",
+          "value": "5"
+        },
+        {
+          "path": "/frame/data/seq",
+          "value": 5
+        },
+        {
+          "path": "/frame/data/profile",
+          "value": "m63-b"
+        },
+        {
+          "path": "/frame/data/from_version",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/frame/data/event/kind",
+          "value": "AuthChanged"
+        },
+        {
+          "path": "/frame/data/event/action",
+          "value": "issueToken"
+        },
+        {
+          "path": "/frame/data/to_version",
+          "value": null
+        },
+        {
+          "path": "/frame/data/outcome",
+          "value": "committed"
+        },
+        {
+          "path": "/frame/data/reason",
+          "value": null
+        },
+        {
+          "path": "/lastEventId",
+          "value": "5"
+        }
+      ],
+      "capture": [
+        "/frame/data/actor",
+        "/frame/data/event/occurred_at",
+        "/frame/data/event/credential_id"
+      ]
+    },
+    {
+      "id": "dc-back-other-2",
+      "surface": "sse",
+      "input": {
+        "kind": "read",
+        "stream": "other"
+      },
+      "expect": [
+        {
+          "path": "/kind",
+          "value": "frame"
+        },
+        {
+          "path": "/frame/event",
+          "value": "operation"
+        },
+        {
+          "path": "/frame/id",
+          "value": "7"
+        },
+        {
+          "path": "/frame/data/seq",
+          "value": 7
+        },
+        {
+          "path": "/frame/data/actor",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dc-back-other-1",
+              "path": "/frame/data/actor"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/profile",
+          "value": "m63-b"
+        },
+        {
+          "path": "/frame/data/from_version",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/frame/data/event/occurred_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dc-create-b0",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/event/kind",
+          "value": "TaskCreated"
+        },
+        {
+          "path": "/frame/data/event/task/title",
+          "value": "m65-0"
+        },
+        {
+          "path": "/frame/data/event/task/description",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/task/project_id",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/task/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/frame/data/event/task/scheduled_at",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/task/due_at",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/task/energy",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/task/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/task/source",
+          "value": "manual"
+        },
+        {
+          "path": "/frame/data/event/task/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dc-create-b0",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/event/task/profile_id",
+          "value": "m63-b"
+        },
+        {
+          "path": "/frame/data/event/task/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/frame/data/event/task/row_version",
+          "value": 1
+        },
+        {
+          "path": "/frame/data/event/task/status",
+          "value": "open"
+        },
+        {
+          "path": "/frame/data/event/task/occurrence",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/task/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dc-create-b0",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/event/task/updated_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dc-create-b0",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/event/task/completed_at",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/task/deleted_at",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/series",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/project",
+          "value": null
+        },
+        {
+          "path": "/frame/data/to_version",
+          "value": 1
+        },
+        {
+          "path": "/frame/data/outcome",
+          "value": "committed"
+        },
+        {
+          "path": "/frame/data/reason",
+          "value": null
+        },
+        {
+          "path": "/lastEventId",
+          "value": "7"
+        },
+        {
+          "path": "/frame/data/event/task/tags",
+          "arrayLength": 0
+        },
+        {
+          "path": "/frame/data/event/tags",
+          "arrayLength": 0
+        }
+      ]
+    },
+    {
+      "id": "dc-back-other-3",
+      "surface": "sse",
+      "input": {
+        "kind": "read",
+        "stream": "other"
+      },
+      "expect": [
+        {
+          "path": "/kind",
+          "value": "frame"
+        },
+        {
+          "path": "/frame/event",
+          "value": "operation"
+        },
+        {
+          "path": "/frame/id",
+          "value": "8"
+        },
+        {
+          "path": "/frame/data/seq",
+          "value": 8
+        },
+        {
+          "path": "/frame/data/actor",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dc-back-other-1",
+              "path": "/frame/data/actor"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/profile",
+          "value": "m63-b"
+        },
+        {
+          "path": "/frame/data/from_version",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/frame/data/event/occurred_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dc-create-b1",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/event/kind",
+          "value": "TaskCreated"
+        },
+        {
+          "path": "/frame/data/event/task/title",
+          "value": "m65-1"
+        },
+        {
+          "path": "/frame/data/event/task/description",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/task/project_id",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/task/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/frame/data/event/task/scheduled_at",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/task/due_at",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/task/energy",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/task/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/task/source",
+          "value": "manual"
+        },
+        {
+          "path": "/frame/data/event/task/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dc-create-b1",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/event/task/profile_id",
+          "value": "m63-b"
+        },
+        {
+          "path": "/frame/data/event/task/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/frame/data/event/task/row_version",
+          "value": 1
+        },
+        {
+          "path": "/frame/data/event/task/status",
+          "value": "open"
+        },
+        {
+          "path": "/frame/data/event/task/occurrence",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/task/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dc-create-b1",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/event/task/updated_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dc-create-b1",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/event/task/completed_at",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/task/deleted_at",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/series",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/project",
+          "value": null
+        },
+        {
+          "path": "/frame/data/to_version",
+          "value": 1
+        },
+        {
+          "path": "/frame/data/outcome",
+          "value": "committed"
+        },
+        {
+          "path": "/frame/data/reason",
+          "value": null
+        },
+        {
+          "path": "/lastEventId",
+          "value": "8"
+        },
+        {
+          "path": "/frame/data/event/task/tags",
+          "arrayLength": 0
+        },
+        {
+          "path": "/frame/data/event/tags",
+          "arrayLength": 0
+        }
+      ]
+    },
+    {
+      "id": "dc-back-other-4",
+      "surface": "sse",
+      "input": {
+        "kind": "read",
+        "stream": "other"
+      },
+      "expect": [
+        {
+          "path": "/kind",
+          "value": "frame"
+        },
+        {
+          "path": "/frame/event",
+          "value": "operation"
+        },
+        {
+          "path": "/frame/id",
+          "value": "9"
+        },
+        {
+          "path": "/frame/data/seq",
+          "value": 9
+        },
+        {
+          "path": "/frame/data/actor",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dc-back-other-1",
+              "path": "/frame/data/actor"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/profile",
+          "value": "m63-b"
+        },
+        {
+          "path": "/frame/data/from_version",
+          "value": 1
+        },
+        {
+          "path": "/frame/data/event/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/frame/data/event/occurred_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dc-delete-b1",
+              "path": "/body/updated_at"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/event/kind",
+          "value": "TaskDeleted"
+        },
+        {
+          "path": "/frame/data/event/before/title",
+          "value": "m65-1"
+        },
+        {
+          "path": "/frame/data/event/before/description",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/before/project_id",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/before/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/frame/data/event/before/scheduled_at",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/before/due_at",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/before/energy",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/before/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/before/source",
+          "value": "manual"
+        },
+        {
+          "path": "/frame/data/event/before/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dc-create-b1",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/event/before/profile_id",
+          "value": "m63-b"
+        },
+        {
+          "path": "/frame/data/event/before/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/frame/data/event/before/row_version",
+          "value": 1
+        },
+        {
+          "path": "/frame/data/event/before/status",
+          "value": "open"
+        },
+        {
+          "path": "/frame/data/event/before/occurrence",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/before/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dc-create-b1",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/event/before/updated_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dc-create-b1",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/event/before/completed_at",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/before/deleted_at",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/after/title",
+          "value": "m65-1"
+        },
+        {
+          "path": "/frame/data/event/after/description",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/after/project_id",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/after/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/frame/data/event/after/scheduled_at",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/after/due_at",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/after/energy",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/after/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/after/source",
+          "value": "manual"
+        },
+        {
+          "path": "/frame/data/event/after/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dc-create-b1",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/event/after/profile_id",
+          "value": "m63-b"
+        },
+        {
+          "path": "/frame/data/event/after/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/frame/data/event/after/row_version",
+          "value": 2
+        },
+        {
+          "path": "/frame/data/event/after/status",
+          "value": "open"
+        },
+        {
+          "path": "/frame/data/event/after/occurrence",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/after/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dc-create-b1",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/event/after/updated_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dc-delete-b1",
+              "path": "/body/updated_at"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/event/after/completed_at",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/after/deleted_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dc-delete-b1",
+              "path": "/body/updated_at"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/to_version",
+          "value": 2
+        },
+        {
+          "path": "/frame/data/outcome",
+          "value": "committed"
+        },
+        {
+          "path": "/frame/data/reason",
+          "value": null
+        },
+        {
+          "path": "/lastEventId",
+          "value": "9"
+        },
+        {
+          "path": "/frame/data/event/before/tags",
+          "arrayLength": 0
+        },
+        {
+          "path": "/frame/data/event/after/tags",
+          "arrayLength": 0
+        }
+      ]
+    },
+    {
+      "id": "dc-back-owner-1",
+      "surface": "sse",
+      "input": {
+        "kind": "read",
+        "stream": "owner"
+      },
+      "expect": [
+        {
+          "path": "/kind",
+          "value": "frame"
+        },
+        {
+          "path": "/frame/event",
+          "value": "operation"
+        },
+        {
+          "path": "/frame/id",
+          "value": "5"
+        },
+        {
+          "path": "/frame/data/seq",
+          "value": 5
+        },
+        {
+          "path": "/frame/data/actor",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dc-back-other-1",
+              "path": "/frame/data/actor"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/profile",
+          "value": "m63-b"
+        },
+        {
+          "path": "/frame/data/from_version",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/frame/data/event/occurred_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dc-back-other-1",
+              "path": "/frame/data/event/occurred_at"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/event/kind",
+          "value": "AuthChanged"
+        },
+        {
+          "path": "/frame/data/event/action",
+          "value": "issueToken"
+        },
+        {
+          "path": "/frame/data/event/credential_id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dc-back-other-1",
+              "path": "/frame/data/event/credential_id"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/to_version",
+          "value": null
+        },
+        {
+          "path": "/frame/data/outcome",
+          "value": "committed"
+        },
+        {
+          "path": "/frame/data/reason",
+          "value": null
+        },
+        {
+          "path": "/lastEventId",
+          "value": "5"
+        }
+      ]
+    },
+    {
+      "id": "dc-back-owner-2",
+      "surface": "sse",
+      "input": {
+        "kind": "read",
+        "stream": "owner"
+      },
+      "expect": [
+        {
+          "path": "/kind",
+          "value": "frame"
+        },
+        {
+          "path": "/frame/event",
+          "value": "operation"
+        },
+        {
+          "path": "/frame/id",
+          "value": "7"
+        },
+        {
+          "path": "/frame/data/seq",
+          "value": 7
+        },
+        {
+          "path": "/frame/data/actor",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dc-back-other-1",
+              "path": "/frame/data/actor"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/profile",
+          "value": "m63-b"
+        },
+        {
+          "path": "/frame/data/from_version",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/frame/data/event/occurred_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dc-create-b0",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/event/kind",
+          "value": "TaskCreated"
+        },
+        {
+          "path": "/frame/data/event/task/title",
+          "value": "m65-0"
+        },
+        {
+          "path": "/frame/data/event/task/description",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/task/project_id",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/task/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/frame/data/event/task/scheduled_at",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/task/due_at",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/task/energy",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/task/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/task/source",
+          "value": "manual"
+        },
+        {
+          "path": "/frame/data/event/task/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dc-create-b0",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/event/task/profile_id",
+          "value": "m63-b"
+        },
+        {
+          "path": "/frame/data/event/task/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/frame/data/event/task/row_version",
+          "value": 1
+        },
+        {
+          "path": "/frame/data/event/task/status",
+          "value": "open"
+        },
+        {
+          "path": "/frame/data/event/task/occurrence",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/task/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dc-create-b0",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/event/task/updated_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dc-create-b0",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/event/task/completed_at",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/task/deleted_at",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/series",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/project",
+          "value": null
+        },
+        {
+          "path": "/frame/data/to_version",
+          "value": 1
+        },
+        {
+          "path": "/frame/data/outcome",
+          "value": "committed"
+        },
+        {
+          "path": "/frame/data/reason",
+          "value": null
+        },
+        {
+          "path": "/lastEventId",
+          "value": "7"
+        },
+        {
+          "path": "/frame/data/event/task/tags",
+          "arrayLength": 0
+        },
+        {
+          "path": "/frame/data/event/tags",
+          "arrayLength": 0
+        }
+      ]
+    },
+    {
+      "id": "dc-back-owner-3",
+      "surface": "sse",
+      "input": {
+        "kind": "read",
+        "stream": "owner"
+      },
+      "expect": [
+        {
+          "path": "/kind",
+          "value": "frame"
+        },
+        {
+          "path": "/frame/event",
+          "value": "operation"
+        },
+        {
+          "path": "/frame/id",
+          "value": "8"
+        },
+        {
+          "path": "/frame/data/seq",
+          "value": 8
+        },
+        {
+          "path": "/frame/data/actor",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dc-back-other-1",
+              "path": "/frame/data/actor"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/profile",
+          "value": "m63-b"
+        },
+        {
+          "path": "/frame/data/from_version",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/frame/data/event/occurred_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dc-create-b1",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/event/kind",
+          "value": "TaskCreated"
+        },
+        {
+          "path": "/frame/data/event/task/title",
+          "value": "m65-1"
+        },
+        {
+          "path": "/frame/data/event/task/description",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/task/project_id",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/task/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/frame/data/event/task/scheduled_at",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/task/due_at",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/task/energy",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/task/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/task/source",
+          "value": "manual"
+        },
+        {
+          "path": "/frame/data/event/task/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dc-create-b1",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/event/task/profile_id",
+          "value": "m63-b"
+        },
+        {
+          "path": "/frame/data/event/task/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/frame/data/event/task/row_version",
+          "value": 1
+        },
+        {
+          "path": "/frame/data/event/task/status",
+          "value": "open"
+        },
+        {
+          "path": "/frame/data/event/task/occurrence",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/task/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dc-create-b1",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/event/task/updated_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dc-create-b1",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/event/task/completed_at",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/task/deleted_at",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/series",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/project",
+          "value": null
+        },
+        {
+          "path": "/frame/data/to_version",
+          "value": 1
+        },
+        {
+          "path": "/frame/data/outcome",
+          "value": "committed"
+        },
+        {
+          "path": "/frame/data/reason",
+          "value": null
+        },
+        {
+          "path": "/lastEventId",
+          "value": "8"
+        },
+        {
+          "path": "/frame/data/event/task/tags",
+          "arrayLength": 0
+        },
+        {
+          "path": "/frame/data/event/tags",
+          "arrayLength": 0
+        }
+      ]
+    },
+    {
+      "id": "dc-back-owner-4",
+      "surface": "sse",
+      "input": {
+        "kind": "read",
+        "stream": "owner"
+      },
+      "expect": [
+        {
+          "path": "/kind",
+          "value": "frame"
+        },
+        {
+          "path": "/frame/event",
+          "value": "operation"
+        },
+        {
+          "path": "/frame/id",
+          "value": "9"
+        },
+        {
+          "path": "/frame/data/seq",
+          "value": 9
+        },
+        {
+          "path": "/frame/data/actor",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dc-back-other-1",
+              "path": "/frame/data/actor"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/profile",
+          "value": "m63-b"
+        },
+        {
+          "path": "/frame/data/from_version",
+          "value": 1
+        },
+        {
+          "path": "/frame/data/event/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/frame/data/event/occurred_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dc-delete-b1",
+              "path": "/body/updated_at"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/event/kind",
+          "value": "TaskDeleted"
+        },
+        {
+          "path": "/frame/data/event/before/title",
+          "value": "m65-1"
+        },
+        {
+          "path": "/frame/data/event/before/description",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/before/project_id",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/before/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/frame/data/event/before/scheduled_at",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/before/due_at",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/before/energy",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/before/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/before/source",
+          "value": "manual"
+        },
+        {
+          "path": "/frame/data/event/before/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dc-create-b1",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/event/before/profile_id",
+          "value": "m63-b"
+        },
+        {
+          "path": "/frame/data/event/before/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/frame/data/event/before/row_version",
+          "value": 1
+        },
+        {
+          "path": "/frame/data/event/before/status",
+          "value": "open"
+        },
+        {
+          "path": "/frame/data/event/before/occurrence",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/before/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dc-create-b1",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/event/before/updated_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dc-create-b1",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/event/before/completed_at",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/before/deleted_at",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/after/title",
+          "value": "m65-1"
+        },
+        {
+          "path": "/frame/data/event/after/description",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/after/project_id",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/after/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/frame/data/event/after/scheduled_at",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/after/due_at",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/after/energy",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/after/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/after/source",
+          "value": "manual"
+        },
+        {
+          "path": "/frame/data/event/after/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dc-create-b1",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/event/after/profile_id",
+          "value": "m63-b"
+        },
+        {
+          "path": "/frame/data/event/after/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/frame/data/event/after/row_version",
+          "value": 2
+        },
+        {
+          "path": "/frame/data/event/after/status",
+          "value": "open"
+        },
+        {
+          "path": "/frame/data/event/after/occurrence",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/after/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dc-create-b1",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/event/after/updated_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dc-delete-b1",
+              "path": "/body/updated_at"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/event/after/completed_at",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/after/deleted_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dc-delete-b1",
+              "path": "/body/updated_at"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/to_version",
+          "value": 2
+        },
+        {
+          "path": "/frame/data/outcome",
+          "value": "committed"
+        },
+        {
+          "path": "/frame/data/reason",
+          "value": null
+        },
+        {
+          "path": "/lastEventId",
+          "value": "9"
+        },
+        {
+          "path": "/frame/data/event/before/tags",
+          "arrayLength": 0
+        },
+        {
+          "path": "/frame/data/event/after/tags",
+          "arrayLength": 0
+        }
+      ]
+    },
+    {
+      "id": "dc-apply",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "DELETE",
+        "segments": ["profiles", "m63-b"],
+        "bearer": "owner",
+        "json": {
+          "with_tasks": true,
+          "dry_run": false
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/operation_position/generation",
+          "value": "initial"
+        },
+        {
+          "path": "/body/operation_position/seq",
+          "value": 11
+        },
+        {
+          "path": "/body/profile/id",
+          "value": "m63-b"
+        },
+        {
+          "path": "/body/profile/name",
+          "value": "m63-b"
+        },
+        {
+          "path": "/body/dry_run",
+          "value": false
+        },
+        {
+          "path": "/body/tasks_affected",
+          "value": 1
+        },
+        {
+          "path": "/body/sessions_revoked",
+          "value": 0
+        },
+        {
+          "path": "/body/access_tokens_revoked",
+          "value": 1
+        }
+      ],
+      "capture": ["/body/profile/created_at"],
+      "equalsCapture": [
+        {
+          "path": "/body/profile/updated_at",
+          "from": "/body/profile/created_at"
+        }
+      ]
+    },
+    {
+      "id": "dc-after-other-1",
+      "surface": "sse",
+      "input": {
+        "kind": "read",
+        "stream": "other"
+      },
+      "expect": [
+        {
+          "path": "/kind",
+          "value": "frame"
+        },
+        {
+          "path": "/frame/event",
+          "value": "effect/http-api/stream/failure"
+        },
+        {
+          "path": "/frame/data/0/_tag",
+          "value": "Fail"
+        },
+        {
+          "path": "/frame/data/0/error/_tag",
+          "value": "Unauthorized"
+        },
+        {
+          "path": "/frame/data/0/error/message",
+          "value": "revoked"
+        },
+        {
+          "path": "/frame/data/0/error/exit_code",
+          "value": 3
+        },
+        {
+          "path": "/frame/data/0/error/exit_meaning",
+          "value": "not found or auth missing"
+        },
+        {
+          "path": "/lastEventId",
+          "value": "9"
+        },
+        {
+          "path": "/frame/data",
+          "arrayLength": 1
+        }
+      ]
+    },
+    {
+      "id": "dc-after-other-2",
+      "surface": "sse",
+      "input": {
+        "kind": "read",
+        "stream": "other"
+      },
+      "expect": [
+        {
+          "path": "/kind",
+          "value": "end"
+        }
+      ]
+    },
+    {
+      "id": "dc-after-owner-1",
+      "surface": "sse",
+      "input": {
+        "kind": "read",
+        "stream": "owner"
+      },
+      "expect": [
+        {
+          "path": "/kind",
+          "value": "frame"
+        },
+        {
+          "path": "/frame/event",
+          "value": "operation"
+        },
+        {
+          "path": "/frame/id",
+          "value": "10"
+        },
+        {
+          "path": "/frame/data/seq",
+          "value": 10
+        },
+        {
+          "path": "/frame/data/actor",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dc-back-other-1",
+              "path": "/frame/data/actor"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/profile",
+          "value": "m63-b"
+        },
+        {
+          "path": "/frame/data/from_version",
+          "value": 1
+        },
+        {
+          "path": "/frame/data/event/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/frame/data/event/kind",
+          "value": "TaskDeleted"
+        },
+        {
+          "path": "/frame/data/event/before/title",
+          "value": "m65-0"
+        },
+        {
+          "path": "/frame/data/event/before/description",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/before/project_id",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/before/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/frame/data/event/before/scheduled_at",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/before/due_at",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/before/energy",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/before/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/before/source",
+          "value": "manual"
+        },
+        {
+          "path": "/frame/data/event/before/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dc-create-b0",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/event/before/profile_id",
+          "value": "m63-b"
+        },
+        {
+          "path": "/frame/data/event/before/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/frame/data/event/before/row_version",
+          "value": 1
+        },
+        {
+          "path": "/frame/data/event/before/status",
+          "value": "open"
+        },
+        {
+          "path": "/frame/data/event/before/occurrence",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/before/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dc-create-b0",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/event/before/updated_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dc-create-b0",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/event/before/completed_at",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/before/deleted_at",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/after/title",
+          "value": "m65-0"
+        },
+        {
+          "path": "/frame/data/event/after/description",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/after/project_id",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/after/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/frame/data/event/after/scheduled_at",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/after/due_at",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/after/energy",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/after/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/after/source",
+          "value": "manual"
+        },
+        {
+          "path": "/frame/data/event/after/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dc-create-b0",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/event/after/profile_id",
+          "value": "m63-b"
+        },
+        {
+          "path": "/frame/data/event/after/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/frame/data/event/after/row_version",
+          "value": 2
+        },
+        {
+          "path": "/frame/data/event/after/status",
+          "value": "open"
+        },
+        {
+          "path": "/frame/data/event/after/occurrence",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/after/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dc-create-b0",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/event/after/completed_at",
+          "value": null
+        },
+        {
+          "path": "/frame/data/to_version",
+          "value": 2
+        },
+        {
+          "path": "/frame/data/outcome",
+          "value": "committed"
+        },
+        {
+          "path": "/frame/data/reason",
+          "value": null
+        },
+        {
+          "path": "/lastEventId",
+          "value": "10"
+        },
+        {
+          "path": "/frame/data/event/before/tags",
+          "arrayLength": 0
+        },
+        {
+          "path": "/frame/data/event/after/tags",
+          "arrayLength": 0
+        }
+      ],
+      "capture": ["/frame/data/event/occurred_at"],
+      "equalsCapture": [
+        {
+          "path": "/frame/data/event/after/updated_at",
+          "from": "/frame/data/event/occurred_at"
+        },
+        {
+          "path": "/frame/data/event/after/deleted_at",
+          "from": "/frame/data/event/occurred_at"
+        }
+      ]
+    },
+    {
+      "id": "dc-after-owner-2",
+      "surface": "sse",
+      "input": {
+        "kind": "read",
+        "stream": "owner"
+      },
+      "expect": [
+        {
+          "path": "/kind",
+          "value": "frame"
+        },
+        {
+          "path": "/frame/event",
+          "value": "operation"
+        },
+        {
+          "path": "/frame/id",
+          "value": "11"
+        },
+        {
+          "path": "/frame/data/seq",
+          "value": 11
+        },
+        {
+          "path": "/frame/data/actor",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dc-back-other-1",
+              "path": "/frame/data/actor"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/profile",
+          "value": "m63-b"
+        },
+        {
+          "path": "/frame/data/from_version",
+          "value": null
+        },
+        {
+          "path": "/frame/data/event/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/frame/data/event/occurred_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dc-after-owner-1",
+              "path": "/frame/data/event/occurred_at"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/event/kind",
+          "value": "ProfileDeleted"
+        },
+        {
+          "path": "/frame/data/event/profile/id",
+          "value": "m63-b"
+        },
+        {
+          "path": "/frame/data/event/profile/name",
+          "value": "m63-b"
+        },
+        {
+          "path": "/frame/data/event/profile/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dc-apply",
+              "path": "/body/profile/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/event/profile/updated_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dc-apply",
+              "path": "/body/profile/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/event/access_token_ids/0",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "dc-back-other-1",
+              "path": "/frame/data/event/credential_id"
+            }
+          ]
+        },
+        {
+          "path": "/frame/data/to_version",
+          "value": null
+        },
+        {
+          "path": "/frame/data/outcome",
+          "value": "committed"
+        },
+        {
+          "path": "/frame/data/reason",
+          "value": null
+        },
+        {
+          "path": "/lastEventId",
+          "value": "11"
+        },
+        {
+          "path": "/frame/data/event/access_token_ids",
+          "arrayLength": 1
+        }
+      ]
+    },
+    {
+      "id": "dc-after-owner-3",
+      "surface": "sse",
+      "input": {
+        "kind": "read",
+        "stream": "owner"
+      },
+      "expect": [
+        {
+          "path": "/kind",
+          "value": "frame"
+        },
+        {
+          "path": "/frame/event",
+          "value": "effect/http-api/stream/failure"
+        },
+        {
+          "path": "/frame/data/0/_tag",
+          "value": "Fail"
+        },
+        {
+          "path": "/frame/data/0/error/exit_code",
+          "value": 3
+        },
+        {
+          "path": "/frame/data/0/error/exit_meaning",
+          "value": "not found or auth missing"
+        },
+        {
+          "path": "/frame/data/0/error/code",
+          "value": "not_found"
+        },
+        {
+          "path": "/frame/data/0/error/message",
+          "value": "Profile not found; choose a Profile from GET /profiles"
+        },
+        {
+          "path": "/lastEventId",
+          "value": "11"
+        },
+        {
+          "path": "/frame/data",
+          "arrayLength": 1
+        }
+      ]
+    },
+    {
+      "id": "dc-after-owner-4",
+      "surface": "sse",
+      "input": {
+        "kind": "read",
+        "stream": "owner"
+      },
+      "expect": [
+        {
+          "path": "/kind",
+          "value": "end"
+        }
+      ]
+    },
+    {
+      "id": "dc-read-revoked",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "GET",
+        "segments": ["profiles", "m63-b", "tasks"],
+        "bearer": "other"
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 401
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/_tag",
+          "value": "Unauthorized"
+        },
+        {
+          "path": "/body/message",
+          "value": "revoked"
+        },
+        {
+          "path": "/body/exit_code",
+          "value": 3
+        },
+        {
+          "path": "/body/exit_meaning",
+          "value": "not found or auth missing"
+        }
+      ]
+    },
+    {
+      "id": "dc-rows",
+      "surface": "http",
+      "input": {
+        "kind": "auth-rejections",
+        "profile": "m63-b"
+      },
+      "expect": [
+        {
+          "path": "/rows/0/seq",
+          "value": 12
+        },
+        {
+          "path": "/rows/0/action",
+          "value": "authenticate"
+        },
+        {
+          "path": "/rows/0/detail",
+          "value": "revoked"
+        },
+        {
+          "path": "/rows/0/outcome",
+          "value": "rejected"
+        },
+        {
+          "path": "/rows/0/reason",
+          "value": "auth"
+        },
+        {
+          "path": "/rows/0/actor",
+          "value": "credential-1"
+        },
+        {
+          "path": "/rows/1/seq",
+          "value": 13
+        },
+        {
+          "path": "/rows/1/action",
+          "value": "authenticate"
+        },
+        {
+          "path": "/rows/1/detail",
+          "value": "profile_deleted"
+        },
+        {
+          "path": "/rows/1/outcome",
+          "value": "rejected"
+        },
+        {
+          "path": "/rows/1/reason",
+          "value": "auth"
+        },
+        {
+          "path": "/rows/1/actor",
+          "value": "credential-2"
+        },
+        {
+          "path": "/rows/2/seq",
+          "value": 14
+        },
+        {
+          "path": "/rows/2/action",
+          "value": "read"
+        },
+        {
+          "path": "/rows/2/detail",
+          "value": "revoked"
+        },
+        {
+          "path": "/rows/2/outcome",
+          "value": "rejected"
+        },
+        {
+          "path": "/rows/2/reason",
+          "value": "auth"
+        },
+        {
+          "path": "/rows/2/actor",
+          "value": "credential-1"
+        },
+        {
+          "path": "/rows",
+          "arrayLength": 3
+        }
+      ]
+    }
+  ],
+  "normalize": [
+    {
+      "step": "dc-apply",
+      "path": "/body/generated_at"
+    },
+    {
+      "step": "dc-after-owner-3",
+      "path": "/frame/data/0/error/generated_at"
+    }
+  ],
+  "differences": [
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "dc-create-b0",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-create.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "dc-create-b0",
+      "path": "/body/entity_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-create.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "dc-create-b0",
+      "path": "/body/row_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-create.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "dc-create-b0",
+      "path": "/body/version",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 1
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "dc-create-b1",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-create.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "dc-create-b1",
+      "path": "/body/entity_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-create.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "dc-create-b1",
+      "path": "/body/row_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-create.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "dc-create-b1",
+      "path": "/body/version",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 1
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "dc-delete-b1",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-delete.200.body",
+      "ruling": "decisions.md#one Task Version on the wire; decisions.md#M3-1 Patch wire review",
+      "step": "dc-delete-b1",
+      "path": "/body/entity_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-delete.200.body",
+      "ruling": "decisions.md#one Task Version on the wire; decisions.md#M3-1 Patch wire review",
+      "step": "dc-delete-b1",
+      "path": "/body/row_version",
+      "candidate": {
+        "kind": "value",
+        "value": 2
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-delete.200.body",
+      "ruling": "decisions.md#one Task Version on the wire; decisions.md#M3-1 Patch wire review",
+      "step": "dc-delete-b1",
+      "path": "/body/version",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 2
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "dc-open-other",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "dc-open-owner",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "dc-apply",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "dc-read-revoked",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    }
+  ]
+}
