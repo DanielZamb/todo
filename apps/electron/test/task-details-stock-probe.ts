@@ -425,8 +425,8 @@ export async function probeTaskDetailsStock({
   await win.key("Escape");
   assert.deepEqual(
     await focus(),
-    [null, "Description", true],
-    "Back returns focus to the field that opened the drill",
+    [null, "Title", true],
+    "Back returns focus to the last field visited",
   );
   assert.equal(
     await fieldValue("description"),
