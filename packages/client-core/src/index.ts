@@ -23,6 +23,7 @@ export type {
   ScopeIdentity,
   TodoHttpApi,
 } from "./http.ts";
+export { isWriteMethod } from "./http.ts";
 export type {
   IntentOptions,
   IntentOutcome,

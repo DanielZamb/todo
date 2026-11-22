@@ -1,3 +1,4 @@
+import { createServer } from "node:http";
 import { describe, expect, it } from "@effect/vitest";
 import { createClient, type SpanObserver } from "@todo/client-core";
 import {
@@ -55,6 +56,131 @@ function setup(send: NonNullable<Parameters<typeof desktopHttpPipe>[1]>) {
 }
 
 describe("Todo Desktop HTTP pipe", () => {
+  it("copies only the response bytes in a Node buffer slice across IPC", async () => {
+    const backing = Buffer.alloc(64);
+    const slice = backing.subarray(12, 17);
+    slice.fill(7);
+    const { pipe } = setup(
+      async () =>
+        new Response(
+          new ReadableStream<Uint8Array>({
+            start(controller) {
+              controller.enqueue(slice);
+              controller.close();
+            },
+          }),
+        ),
+    );
+    try {
+      await pipe.open(input);
+      const chunk = await pipe.read(input);
+      expect(chunk && Array.from(chunk)).toEqual([7, 7, 7, 7, 7]);
+      expect(chunk?.buffer.byteLength).toBe(slice.byteLength);
+      expect(chunk?.buffer).not.toBe(backing.buffer);
+      expect(await pipe.read(input)).toBeNull();
+    } finally {
+      pipe.close();
+    }
+  });
+
+  it("uses a fresh socket per write and delivers the peer's status, headers and body", async () => {
+    const seen: Array<[string | undefined, number | undefined, string]> = [];
+    const streamClosed = Promise.withResolvers<void>();
+    const peer = createServer(async (request, response) => {
+      const socket = request.socket.remotePort;
+      let body = "";
+      request.setEncoding("utf8");
+      for await (const chunk of request) body += chunk;
+      expect(request.complete).toBe(true);
+      seen.push([request.method, socket, body]);
+      if (request.url === "/redirect") {
+        response.writeHead(307, { Location: "/again" }).end();
+      } else if (request.url === "/mismatch") {
+        response.writeHead(421, { "X-Todo-Contract-Major": "1" }).end("421");
+      } else if (request.url === "/patches") {
+        response.once("close", streamClosed.resolve);
+        response.writeHead(200, { "Content-Type": "text/event-stream" });
+        response.write("data: fixture\n\n");
+      } else {
+        response.writeHead(204, { "X-Todo-Contract-Major": "1" }).end();
+      }
+    });
+    await new Promise<void>((resolve, reject) => {
+      peer.once("error", reject);
+      peer.listen(0, "127.0.0.1", resolve);
+    });
+    try {
+      const address = peer.address();
+      if (!address || typeof address === "string")
+        throw new Error("Expected an owned TCP listener.");
+      expect([4310, 14310]).not.toContain(address.port);
+      const pipe = desktopHttpPipe(() => ({
+        ...endpoint,
+        origin: `http://127.0.0.1:${address.port}`,
+      }));
+      try {
+        expect(await pipe.open(input)).toMatchObject({
+          kind: "response",
+          status: 204,
+          streaming: false,
+        });
+        const write = {
+          ...input,
+          method: "POST",
+          body: new TextEncoder().encode("inert"),
+        };
+        expect(await pipe.open({ ...write, path: "/mismatch" })).toMatchObject({
+          kind: "response",
+          status: 421,
+          headers: expect.arrayContaining([["x-todo-contract-major", "1"]]),
+          streaming: true,
+        });
+        expect(
+          new TextDecoder().decode((await pipe.read(input)) ?? undefined),
+        ).toBe("421");
+        expect(await pipe.read(input)).toBeNull();
+        expect(await pipe.open(write)).toMatchObject({
+          kind: "response",
+          status: 204,
+          streaming: false,
+        });
+        expect(await pipe.open({ ...write, path: "/redirect" })).toEqual({
+          kind: "failed",
+        });
+        expect(seen.map(([method, , body]) => [method, body])).toEqual([
+          ["GET", ""],
+          ["POST", "inert"],
+          ["POST", "inert"],
+          ["POST", "inert"],
+        ]);
+        expect(new Set(seen.map(([, socket]) => socket)).size).toBe(4);
+        expect(await pipe.open({ ...input, path: "/mismatch" })).toMatchObject({
+          kind: "response",
+          status: 421,
+        });
+        expect(await pipe.read(input)).toBeInstanceOf(Uint8Array);
+        expect(await pipe.read(input)).toBeNull();
+        expect(seen).toHaveLength(5);
+        expect(seen[4]).toEqual(seen[0]);
+        expect(await pipe.open({ ...input, path: "/patches" })).toMatchObject({
+          kind: "response",
+          status: 200,
+          streaming: true,
+        });
+        expect(
+          new TextDecoder().decode((await pipe.read(input)) ?? undefined),
+        ).toBe("data: fixture\n\n");
+        pipe.cancel(input);
+        await streamClosed.promise;
+      } finally {
+        pipe.close();
+      }
+    } finally {
+      peer.closeAllConnections();
+      await new Promise<void>((resolve) => peer.close(() => resolve()));
+    }
+  });
+
   it("refuses obsolete pins before a request, read, or cancel reaches the exchange", async () => {
     const target: string[] = [];
     const { pipe } = setup(async (url) => {
