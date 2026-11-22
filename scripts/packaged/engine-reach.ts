@@ -78,8 +78,10 @@ function workspacePackages(root: string) {
  * `node:*`, `bun:*`, `@effect/vitest`) is skipped by name: it is outside the
  * repository. A relative or `@todo/*` import that resolves to nothing, and an
  * import or require whose argument is not a string literal, are problems the
- * caller must report, never skipped. Each file is read once, and every walk
- * visits its files in sorted order, so the chain is the same on every run.
+ * caller must report, never skipped; each names its file and line, and
+ * `check.ts` turns each into a manifest check error (rc 10). Each file is read
+ * once, and every walk visits its files in sorted order, so the chain is the
+ * same on every run.
  *
  * The scan is textual, like `env-scan.ts`: it over-approximates reach (an import
  * the fixture never calls still counts) and cannot see a computed specifier,
@@ -121,16 +123,30 @@ export function engineReach(root: string) {
       problems.push(`${file}: the file does not exist`);
     else if (codeFile.test(file)) {
       const text = readFileSync(join(root, file), "utf8");
-      const specs = new Set<string>();
+      const lineAt = (index: number) => text.slice(0, index).split("\n").length;
+      /** Each specifier with the line of its first mention. */
+      const specs = new Map<string, number>();
+      const mention = (spec: string, index: number) => {
+        if (!specs.has(spec)) specs.set(spec, lineAt(index));
+      };
       for (const match of text.matchAll(statement))
-        if (!match[1]) specs.add(match[3] as string);
+        if (!match[1])
+          mention(
+            match[3] as string,
+            (match.index as number) + match[0].lastIndexOf(match[3] as string),
+          );
       for (const match of text.matchAll(literalCall))
-        specs.add((match[1] ?? match[2] ?? match[3]) as string);
+        mention(
+          (match[1] ?? match[2] ?? match[3]) as string,
+          match.index as number,
+        );
       for (const match of text.matchAll(computedCall))
         problems.push(
-          `${file}: a computed import or require, ${JSON.stringify(match[0].replace(/\s+/g, " "))}, cannot be followed`,
+          `${file}:${lineAt(match.index as number)}: a computed import or require, ${JSON.stringify(match[0].replace(/\s+/g, " "))}, cannot be followed; name the file with a string literal`,
         );
-      for (const spec of [...specs].sort()) {
+      for (const [spec, line] of [...specs].sort(([a], [b]) =>
+        a < b ? -1 : a > b ? 1 : 0,
+      )) {
         const relative = spec.startsWith(".");
         if (!relative && !spec.startsWith("@todo/")) continue;
         const target = relative
@@ -139,7 +155,7 @@ export function engineReach(root: string) {
         if (target) edges.add(target);
         else
           problems.push(
-            `${file}: ${relative ? "relative" : "workspace"} import "${spec}" resolves to no file`,
+            `${file}:${line}: ${relative ? "relative" : "workspace"} import "${spec}" resolves to no file`,
           );
       }
     }
