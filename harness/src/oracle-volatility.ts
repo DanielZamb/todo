@@ -1,5 +1,12 @@
 import { isDeepStrictEqual } from "node:util";
 import { Schema } from "effect";
+import {
+  type AttachmentCaptureContext,
+  attachmentBatchClock,
+  attachmentCapture,
+  attachmentScenario,
+  matchesAttachmentSetup,
+} from "./oracle-attachments.ts";
 import { bindsSelector, matchesHttpOperation } from "./oracle-operation.ts";
 import { quickAddReceiptExit } from "./oracle-quick-add.ts";
 import {
@@ -371,6 +378,15 @@ export function registeredNormalization(
   path: string,
   scenarioId?: string,
 ) {
+  if (scenarioId === attachmentScenario)
+    return attachmentBatchClock(step, path)
+      ? {
+          valueType: "RFC 3339 UTC instant",
+          accepts: instant,
+          reason:
+            "The Attachment batch samples this UTC clock for its receipt. Later observations expose the individual writes.",
+        }
+      : undefined;
   if (scenarioId === setRecurrenceScenario) {
     if (
       path !== "/output/value/generated_at" ||
@@ -478,7 +494,16 @@ export function registeredCapture(
   step: ScenarioStep,
   path: string,
   role?: BuildRole,
+  context?: AttachmentCaptureContext,
 ) {
+  if (scenarioId === attachmentScenario) {
+    const kind = attachmentCapture(step, path)?.kind;
+    if (kind === "instant") return instant;
+    if (kind === "uuid") return uuid;
+    if (kind === "managed" || kind === "writer")
+      return (value: unknown) => matchesAttachmentSetup(kind, value, context);
+    return undefined;
+  }
   if (scenarioId === setRecurrenceScenario) {
     if (!matchesSetRecurrenceStep(step)) return undefined;
     switch (setRecurrenceCaptureType(step.id, path)) {
@@ -587,6 +612,11 @@ export function isCaptureEquality(
   path: string,
   from: string,
 ) {
+  if (scenarioId === attachmentScenario)
+    return (
+      step.capture?.some((capture) => capture === from) === true &&
+      attachmentCapture(step, from)?.equal?.includes(path) === true
+    );
   if (scenarioId === setRecurrenceScenario)
     return (
       matchesSetRecurrenceStep(step) &&
