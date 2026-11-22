@@ -127,6 +127,93 @@ async function stableHit(selector) {
   throw new Error("Named Task button has no stable unobstructed hit point");
 }
 
+// Round 4, RW-4 (L3 12:25, option A), rewrite only, Wide Light: a Dependencies neighbour row draws its Task id with Copy on
+// hover, on keyboard focus and in the row's menu, and never at rest. The Blocks list of the History Task, scrolled into view:
+// at rest, the pointer over its first row, keyboard focus on that row's menu button with the menu open.
+async function captureNeighbourRows() {
+  const row = '.dependency-list[aria-label="Blocks"] .dependency-row';
+  await scrollIntoView(row, "Blocks neighbour row");
+  await shot("dependencies", "rows-rest");
+  const centre = await evaluate(`(() => {
+    const { left, top, width, height } = document.querySelector(${JSON.stringify(row)}).getBoundingClientRect();
+    return { x: left + width / 2, y: top + height / 2 };
+  })()`);
+  await page.command("Input.dispatchMouseEvent", { type: "mouseMoved", ...centre }, signal);
+  await pause(150);
+  await shot("dependencies", "rows-hover");
+  await page.command("Input.dispatchMouseEvent", { type: "mouseMoved", x: 2, y: 2 }, signal);
+  await key("Shift", "ShiftLeft", 16);
+  const trigger = `${row} .task-row-actions button[aria-label^="Task actions for"]`;
+  await evaluate(`document.querySelector(${JSON.stringify(trigger)}).focus()`);
+  await key("ArrowDown", "ArrowDown", 40);
+  if (!(await find("menuitem", /^Copy Task id/, false))) await selectorClick(trigger, "neighbour row menu");
+  await find("menuitem", /^Copy Task id/);
+  await shot("dependencies", "rows-focus-menu");
+  await key("Escape", "Escape", 27);
+}
+
+// Round 4, RW-4, rewrite only, Compact Dark, in the Dependencies drill-in: a neighbour row's menu, open, with Copy Task id.
+async function captureNeighbourMenu() {
+  const row = '.dependency-list[aria-label="Blocks"] .dependency-row';
+  await scrollIntoView(row, "Blocks neighbour row");
+  await selectorClick(`${row} .task-row-actions button[aria-label^="Task actions for"]`, "neighbour row menu");
+  await find("menuitem", /^Copy Task id/);
+  await shot("dependencies", "rows-menu");
+  await key("Escape", "Escape", 27);
+}
+
+// Fix round 1, native assertions in the states the captures already reach (the renderer has no DOM test environment).
+// R3, Compact: the History view's header is "<- Task title", History, then the menu; no Back/HISTORY/title/id stack.
+async function assertCompactHistoryHeader() {
+  assert.deepEqual(await evaluate(`(() => {
+    const bar = document.querySelector(".history-view-bar");
+    return [
+      bar?.querySelector("button")?.getAttribute("aria-label"),
+      bar?.querySelector(".history-view-back-title")?.textContent,
+      bar?.querySelector(".history-view-name")?.textContent,
+      document.querySelector(".history-view-head") === null,
+    ];
+  })()`), ["Back to Task", fixture.history.task, "History", true], "Compact History header");
+}
+
+// R3, Compact: the Dependencies drill-in has the section header and no field chips. A section's Back leaves the section, not the editor.
+async function assertDependenciesSection() {
+  assert.deepEqual(await evaluate(`(() => {
+    const heading = document.querySelector(".task-editor-heading");
+    return {
+      section: heading?.getAttribute("data-section"),
+      back: heading?.querySelector("button")?.getAttribute("aria-label"),
+      backTitle: heading?.querySelector(".task-editor-back-title")?.textContent,
+      name: heading?.querySelector(".task-editor-section-name")?.textContent,
+      chips: document.querySelector(".task-editor-nav") !== null,
+    };
+  })()`), {
+    section: "dependencies", back: "Back to Task", backTitle: fixture.history.task, name: "Dependencies", chips: false,
+  }, "Compact Dependencies header and no field chips");
+}
+
+// R2, Wide: history/full keeps the Task's details beside the record with the History tab on show, and the list is hidden.
+async function assertRecordBesideDetails() {
+  assert.deepEqual(await evaluate(`(() => {
+    const box = (selector) => document.querySelector(selector)?.getBoundingClientRect();
+    const record = box(".shell-record .history-view");
+    const detail = box(".shell-detail");
+    return [
+      document.querySelector('.task-detail-tabs [role="tab"][aria-selected="true"]')?.textContent,
+      Boolean(record && detail && detail.width > 0 && record.right <= detail.left + 1),
+      document.querySelector(".shell-pane")?.hidden === true,
+    ];
+  })()`), ["History", true, true], "Wide history/full: History tab, record left of the details, list hidden");
+}
+
+// Round 4, R3 and RW-4, rewrite only, Compact Dark: the History header's menu holds Copy Task id.
+async function captureHistoryMenu() {
+  await click("button", "Task actions");
+  await find("menuitem", /^Copy Task id/);
+  await shot("history", "menu-open");
+  await key("Escape", "Escape", 27);
+}
+
 async function open(title) {
   if (candidate) {
     const waitForRow = `(() => {
@@ -660,6 +747,9 @@ await withCleanup(async () => {
   }
   await pause(300);
   await shot("history", compact ? "drill-in" : "full");
+  if (!candidate && compact) await assertCompactHistoryHeader();
+  if (!candidate && !compact) await assertRecordBesideDetails();
+  if (!candidate && compact && theme === "dark") await captureHistoryMenu();
   if (candidate) {
     if (compact) {
       await click("button", fixture.history.task);
@@ -678,11 +768,19 @@ await withCleanup(async () => {
       report({ kind: "target-navigation", from: "dependencies-drill-in", screen: "list", role: nav.role, name: nav.name });
     }
   } else {
-    await click("button", [/Back to Task/i, /Back to Tasks/i]);
+    await click("button", ["Back to Task", "Back to Tasks"]);
     if (!(await find("region", "Edit task", false))) await open(fixture.history.task);
     if (compact) await click("button", /^Dependencies\b/);
     else await click("tab", /^Dependencies\b/);
     await shot("dependencies", compact ? "drill-in" : "tab");
+    if (compact) await assertDependenciesSection();
+    if (compact && theme === "dark") await captureNeighbourMenu();
+    if (!compact && theme === "light") await captureNeighbourRows();
+    if (compact) {
+      await click("button", "Back to Task");
+      await find("region", "Edit task");
+      assert.ok(await evaluate(`document.querySelector('[data-option="dependencies"]') !== null`), "A section's Back returns to the editor's overview");
+    }
     await click("button", /Back to tasks/i);
     await open("Review the release metrics");
     await shot("recurrence", "entry-gap");
