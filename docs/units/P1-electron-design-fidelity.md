@@ -163,12 +163,15 @@ freeze receipts and was re-hashed before each launch.
 
 ### Proof levels
 
-- **Looks right in a capture.** 30 After and 28 Before frames. I viewed the
-  Wide and Compact rest, dirty, picker, saved, back and both Copy states of the
-  After set, in Light and Dark, and the Before rest, Copy and dirty frames, at
-  full or reduced size. I did not individually view every one of the 58; the
-  rest are the same state in another appearance and are covered by the
-  assertions below. The L2 and the UI reviewer score the boards.
+- **Looks right in a capture.** 30 After and 28 Before frames. I viewed 21 of
+  the 58 individually at full or reduced size: 17 After (Wide rest Dark, dirty
+  Light, picker Dark, saved Light, focused Dark, Copy open Light and Dark, Copy
+  closed Dark; Compact rest Dark, dirty Light, picker Light and Dark, saved
+  Light, Back Light, focused Dark, Copy open Light, Copy closed Dark) and 4
+  Before (Wide rest Light, Compact rest Light, Copy open Light, Compact dirty
+  Dark). The other 37 are the same state in another appearance and were not
+  individually viewed; they are covered by the assertions below and by the
+  recorded geometry. The L2 and the UI reviewer score the boards.
 - **Logic passes.** `pnpm check` rc 0 three times, apps/electron 107 tests,
   50 mutants, and the Round 2 caller's assertions in the real app.
 - **Used for real.** Not shown. Only the owner or a hands-on pass shows it.
