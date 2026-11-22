@@ -26,7 +26,6 @@ const status = {
   exit_meaning: "validation or usage",
   generated_at: "2030-01-01T00:00:00.000Z",
 };
-const detail = "error 2 - validation or usage";
 const advice =
   "This Task depends on 14 Tasks. That's a lot for one Task. It might be a whole Project, or it might be clearer to add a few intermediate Tasks that each depend on part of this work.";
 const refusal = (body: object) => body as AdditionRefusal;
@@ -49,7 +48,6 @@ it("says a loop, with the Tasks that make it in order", () => {
   ).toEqual({
     kind: "refused",
     message: "This Dependency would create a loop. Choose another Task.",
-    detail,
     witnesses: [
       { id: "launch", title: "Prepare launch notes" },
       { id: "post", title: "Publish the launch post" },
@@ -97,7 +95,6 @@ it("says the limit and carries the server's advice for too many Dependencies", (
     kind: "refused",
     message:
       "A Task can have at most 13 direct Dependencies. Choose another Task.",
-    detail,
     advice,
     witnesses: [],
     loop: false,
@@ -147,7 +144,6 @@ it("asks for a Task in this Profile when the Profiles differ", () => {
     kind: "refused",
     message:
       "A Task and its Dependency must be in the same Profile. Choose a Task in this Profile.",
-    detail,
     witnesses: [],
     loop: false,
   });
@@ -213,6 +209,66 @@ it.each([
     );
   },
 );
+
+// The product's own line only: the server's exit code and its meaning belong in logs and diagnostics, not on a card.
+const rawError = /error\s*\d|validation or usage/iu;
+it("puts no raw error code or exit meaning in any failure the dialog draws", () => {
+  const bodies = [
+    {
+      code: "dependency_cycle",
+      message: "x",
+      details: {
+        dependent_id: "launch",
+        blocker_id: "post",
+        path: ["launch", "post", "launch"],
+      },
+    },
+    {
+      code: "too_many_dependencies",
+      message: advice,
+      details: { dependent_id: "launch", count: 14, limit: 13 },
+    },
+    {
+      code: "blocked",
+      message: "x",
+      details: {
+        task_id: "launch",
+        blockers: [
+          { id: "post", title: "Publish the launch post", status: "open" },
+        ],
+      },
+    },
+    {
+      code: "dependency_profile_mismatch",
+      message: "x",
+      details: {
+        dependent_id: "launch",
+        blocker_id: "post",
+        profile_id: "work",
+      },
+    },
+  ];
+  const views = [
+    ...bodies.map((body) =>
+      refusalView(refusal({ ...status, ...body }), tasks),
+    ),
+    failureView(refused(409, {})),
+    failureView(refused(500, { message: "nothing" })),
+    failureView({ kind: "failed", error: new Error("x") as never }),
+    failureView({ kind: "stale_scope" }),
+  ];
+  expect(views.map(({ kind }) => kind)).toEqual([
+    "refused",
+    "refused",
+    "refused",
+    "refused",
+    "conflict",
+    "message",
+    "message",
+    "message",
+  ]);
+  for (const view of views) expect(JSON.stringify(view)).not.toMatch(rawError);
+});
 
 it("says a failed or unknown write in its own words", () => {
   expect(

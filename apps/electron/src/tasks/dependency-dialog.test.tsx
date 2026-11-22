@@ -333,7 +333,6 @@ it("draws no matching Tasks as c16's centred block", () => {
 const failure = (over: Partial<FailureView> = {}): FailureView => ({
   kind: "refused",
   message: "This Dependency would create a loop. Choose another Task.",
-  detail: "error 2 - validation or usage",
   witnesses: [],
   loop: false,
   ...over,
@@ -354,11 +353,41 @@ it("says which Task a refusal is about, why, and the code line, with a Dismiss",
   expect(html).toContain(
     "This Dependency would create a loop. Choose another Task.",
   );
-  expect(html).toContain("error 2 - validation or usage");
+  expect(html).not.toMatch(/error\s*\d/iu);
+  expect(html).not.toContain("validation or usage");
   expect(html).toContain('aria-label="Dismiss"');
   expect(html).toContain("dependency-failure-dismiss");
   expect(html).toContain('data-role="danger"');
   expect(html).not.toContain("Reload");
+});
+
+// The product's own line only: no raw error code and no exit meaning on any card, whatever its kind.
+it("draws no raw error code or exit meaning on any card", () => {
+  const cards: FailureView[] = [
+    failure(),
+    failure({
+      loop: true,
+      witnesses: [
+        { id: id("a"), title: "Alpha" },
+        { id: id("a"), title: "Alpha" },
+      ],
+    }),
+    failure({
+      kind: "conflict",
+      message:
+        "This Task changed. Reload its Dependencies before trying again.",
+    }),
+    failure({
+      kind: "message",
+      message: "Couldn't update Dependencies. Try again.",
+    }),
+  ];
+  for (const card of cards) {
+    const html = render(card, post);
+    expect(html).not.toMatch(/error\s*\d/iu);
+    expect(html).not.toContain("validation or usage");
+    expect(html).not.toContain("dependency-failure-detail");
+  }
 });
 
 it("answers a Conflict with Reload and no Dismiss", () => {
@@ -367,7 +396,6 @@ it("answers a Conflict with Reload and no Dismiss", () => {
       kind: "conflict",
       message:
         "This Task changed. Reload its Dependencies before trying again.",
-      detail: undefined,
     }),
     post,
   );

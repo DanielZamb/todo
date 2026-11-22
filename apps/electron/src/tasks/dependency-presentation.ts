@@ -16,7 +16,6 @@ export type FailureView = {
   // A Conflict has its own button (Reload); the others are dismissed.
   readonly kind: "conflict" | "refused" | "message";
   readonly message: string;
-  readonly detail?: string;
   readonly advice?: string;
   readonly witnesses: readonly Witness[];
   // The witnesses are a loop: drawn with arrows, the last one blocking the first.
@@ -49,14 +48,12 @@ export function refusalView(
   error: AdditionRefusal,
   tasks: readonly Task[] = [],
 ): FailureView {
-  const detail = `error ${error.exit_code} - ${error.exit_meaning}`;
   switch (error.code) {
     case "dependency_cycle": {
       const itself = error.details.dependent_id === error.details.blocker_id;
       return {
         kind: "refused",
         message: `${itself ? "A Task can't depend on itself." : "This Dependency would create a loop."} Choose another Task.`,
-        detail,
         witnesses: error.details.path.map((id) => titleOf(tasks, id)),
         loop: true,
       };
@@ -66,7 +63,6 @@ export function refusalView(
         kind: "refused",
         message:
           "A Task can have at most 13 direct Dependencies. Choose another Task.",
-        detail,
         // The server's own sentence: the advice names the count and what to do.
         advice: error.message,
         witnesses: [],
@@ -77,7 +73,6 @@ export function refusalView(
         kind: "refused",
         message:
           "A done Task can only depend on done or cancelled Tasks. Choose another Task.",
-        detail,
         witnesses: error.details.blockers.map(captured),
         loop: false,
       };
@@ -86,7 +81,6 @@ export function refusalView(
         kind: "refused",
         message:
           "A Task and its Dependency must be in the same Profile. Choose a Task in this Profile.",
-        detail,
         witnesses: [],
         loop: false,
       };

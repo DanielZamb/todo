@@ -145,11 +145,6 @@
   font-weight: 600;
 }
 
-.dependency-failure-detail {
-  color: var(--muted-foreground);
-  font-size: 12px;
-}
-
 .dependency-witness {
   display: flex;
   flex-direction: column;

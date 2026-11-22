@@ -456,9 +456,6 @@ export function Failure({
           ))}
         </ol>
       )}
-      {view.detail && (
-        <p className="dependency-failure-detail">{view.detail}</p>
-      )}
       {view.kind === "conflict" ? (
         <Button
           type="button"
