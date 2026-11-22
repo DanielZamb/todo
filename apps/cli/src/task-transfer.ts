@@ -10,7 +10,6 @@ import { Effect, Option, Schema } from "effect";
 import { Argument, Command, Flag } from "effect/cli";
 import { booleanFlag } from "./argv.ts";
 import { type CommandHost, cliRoot } from "./command-context.ts";
-import { unavailable } from "./deferred.ts";
 import { listInput } from "./list-input.ts";
 import {
   asCliFailure,
@@ -49,6 +48,8 @@ export type TransferResult = {
   target_id: string | null;
   outcome: string;
   occurrence_as_plain_task: boolean;
+  managed_image_count?: number;
+  managed_image_bytes?: number;
   current_version?: number;
   message?: string;
   details?: Record<string, unknown>;
@@ -62,6 +63,12 @@ const inSchemaOrder = (row: TransferResult): TransferResult => ({
   target_id: row.target_id,
   outcome: row.outcome,
   occurrence_as_plain_task: row.occurrence_as_plain_task,
+  ...(row.managed_image_count !== undefined && {
+    managed_image_count: row.managed_image_count,
+  }),
+  ...(row.managed_image_bytes !== undefined && {
+    managed_image_bytes: row.managed_image_bytes,
+  }),
   ...(row.current_version !== undefined && {
     current_version: row.current_version,
   }),
@@ -112,7 +119,7 @@ export function transferText(
 ) {
   const lines = results.map(
     (r) =>
-      `${r.source_id}: ${r.outcome}${r.message ? `: ${r.message}` : ""}${r.target_id ? ` -> ${r.target_id}` : ""}${r.occurrence_as_plain_task ? " (Occurrence becomes a plain Task)" : ""}${r.current_version ? ` (current Version ${r.current_version})` : ""}${r.removed_dependencies?.map((edge) => `\n${edge.dependent_id} depended on ${edge.blocker_id}`).join("") ?? ""}`,
+      `${r.source_id}: ${r.outcome}${r.message ? `: ${r.message}` : ""}${r.target_id ? ` -> ${r.target_id}` : ""}${r.occurrence_as_plain_task ? " (Occurrence becomes a plain Task)" : ""}${r.current_version ? ` (current Version ${r.current_version})` : ""}${r.managed_image_count === undefined ? "" : ` (${r.managed_image_count} managed images, ${r.managed_image_bytes} bytes)`}${r.removed_dependencies?.map((edge) => `\n${edge.dependent_id} depended on ${edge.blocker_id}`).join("") ?? ""}`,
   );
   const exit = exitFor(results);
   return `${lines.join("\n")}\n${failed ? `error ${exit} - ${exitStatus(exit).exit_meaning}\n` : ""}`;
@@ -219,27 +226,57 @@ export function refusedResult(
   return undefined;
 }
 
+/** One Task the server accepted: moved or copied, or, for a dry run, what it would do. */
+export function transferredRow(
+  kind: Kind,
+  dryRun: boolean,
+  source: string,
+  occurrence: boolean,
+  result: Pick<
+    TaskWrite,
+    | "id"
+    | "managed_image_count"
+    | "managed_image_bytes"
+    | "removed_dependencies"
+    | "affected_versions"
+  >,
+): TransferResult {
+  return {
+    source_id: source,
+    // A previewed Copy makes no Task, so it has no id to report, as in candidate 15.
+    target_id: dryRun && kind === "copy" ? null : result.id,
+    outcome: dryRun ? "dry-run" : kind === "move" ? "moved" : "copied",
+    occurrence_as_plain_task: occurrence,
+    ...(dryRun &&
+      kind === "copy" && {
+        managed_image_count: result.managed_image_count,
+        managed_image_bytes: result.managed_image_bytes,
+      }),
+    ...(result.removed_dependencies && {
+      removed_dependencies: result.removed_dependencies,
+    }),
+    ...(result.affected_versions && {
+      affected_versions: result.affected_versions,
+    }),
+  };
+}
+
 const decodeStatus = Schema.is(Task.fields.status);
 
 /**
  * Candidate 15's checks of a move or copy's own arguments, in its order, made
- * before any request: the Version, the destination, the selection, the status
- * and, until the server previews, the dry run.
+ * before any request: the Version, the destination, the selection and the status.
  */
-export function transferProblem(
-  kind: Kind,
-  input: {
-    readonly expected: number | undefined;
-    readonly to: string;
-    readonly ids: readonly string[];
-    /** `--status`, `--project`, `--tag` and `--priority`, empty when absent. */
-    readonly selectors: readonly [string, string, string, string];
-    /** Any of `--today`, `--overdue` and `--inbox`. */
-    readonly flags: boolean;
-    readonly dryRun: boolean;
-  },
-) {
-  const { expected, to, ids, selectors, flags, dryRun } = input;
+export function transferProblem(input: {
+  readonly expected: number | undefined;
+  readonly to: string;
+  readonly ids: readonly string[];
+  /** `--status`, `--project`, `--tag` and `--priority`, empty when absent. */
+  readonly selectors: readonly [string, string, string, string];
+  /** Any of `--today`, `--overdue` and `--inbox`. */
+  readonly flags: boolean;
+}) {
+  const { expected, to, ids, selectors, flags } = input;
   if (
     expected !== undefined &&
     !(Number.isSafeInteger(expected) && expected > 0)
@@ -253,7 +290,6 @@ export function transferProblem(
   const [status] = selectors;
   if (status && !decodeStatus(status))
     return invalidArgs("--status must be open, done, cancelled or snoozed");
-  if (dryRun) return unavailable(kind === "move" ? "moveDryRun" : "copyDryRun");
   return undefined;
 }
 
@@ -284,7 +320,7 @@ function transfer(host: CommandHost, kind: Kind) {
           input.tag,
           input.priority,
         ].map((value) => Option.getOrUndefined(value) ?? "");
-        const problem = transferProblem(kind, {
+        const problem = transferProblem({
           expected,
           to,
           ids: input.ids,
@@ -295,7 +331,6 @@ function transfer(host: CommandHost, kind: Kind) {
             selectors[3] ?? "",
           ],
           flags: input.today || input.overdue || input.inbox,
-          dryRun: input.dryRun,
         });
         if (problem) return yield* Effect.fail(problem);
         const query = yield* Effect.try({
@@ -323,7 +358,8 @@ function transfer(host: CommandHost, kind: Kind) {
           catch: asCliFailure,
         });
         const { report, failed, exit } = yield* Effect.tryPromise({
-          try: () => run(host, cfg, kind, to, input.ids, query, expected),
+          try: () =>
+            run(host, cfg, kind, to, input.ids, query, expected, input.dryRun),
           catch: asCliFailure,
         });
         yield* host.write(
@@ -349,6 +385,7 @@ async function run(
   ids: readonly string[],
   query: Parameters<typeof queryTasksIn>[2],
   expected: number | undefined,
+  dryRun: boolean,
 ) {
   return scopedTask(host, cfg, async (bound) => {
     const { client, credential, profile } = bound;
@@ -413,24 +450,14 @@ async function run(
           const payload = {
             from_version,
             destination_profile: Task.fields.profile_id.make(destination.id),
+            ...(dryRun && { dry_run: true }),
           };
           return kind === "move"
             ? api.tasks.move({ params, payload })
             : api.tasks.copy({ params, payload });
         }, host.trace.request());
         position = higherPosition(position, result.operation_position);
-        results.push({
-          source_id: id,
-          target_id: result.id,
-          outcome: kind === "move" ? "moved" : "copied",
-          occurrence_as_plain_task: occurrence,
-          ...(result.removed_dependencies && {
-            removed_dependencies: result.removed_dependencies,
-          }),
-          ...(result.affected_versions && {
-            affected_versions: result.affected_versions,
-          }),
-        });
+        results.push(transferredRow(kind, dryRun, id, occurrence, result));
       } catch (error) {
         // The server's answer for a destination the Token cannot reach, or that is not there, ends the
         // command. Any 403 counts: candidate 15 looks at the destination before the write scope, so a
@@ -457,7 +484,7 @@ async function run(
           conflict = conflictDetails(latest, await taskCut(host, scope));
       }
     }
-    return transferReport(results, false, conflict, position);
+    return transferReport(results, dryRun, conflict, position);
   });
 }
 

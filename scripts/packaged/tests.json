@@ -493,6 +493,10 @@
       "id": "server-packaged-transfer-fence",
       "mode": "outer"
     },
+    "apps/server/test/packaged-transfer-preview.test.ts": {
+      "id": "server-packaged-transfer-preview",
+      "mode": "outer"
+    },
     "apps/server/test/packaged-transfer-rules.test.ts": {
       "id": "server-packaged-transfer-rules",
       "mode": "outer"
