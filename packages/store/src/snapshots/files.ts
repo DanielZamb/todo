@@ -27,6 +27,25 @@ const manifestName = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\.json$/u;
 const databaseName = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\.sqlite$/u;
 const stageName =
   /^(?:[a-f0-9-]{36}\.sqlite\.tmp|\.restore-[a-f0-9-]{36}\.sqlite)(?:-(?:wal|shm|journal))?$/u;
+// The shape of a randomUUID(), as in manifestName and databaseName.
+const uuidShape = "[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}";
+/**
+ * The staged JSON files that a process killed before the rename leaves in the
+ * snapshots folder: one entry per kind, each the name of what its writer
+ * stages. Adding or dropping a kind is a one-line change here.
+ */
+const jsonTemporaryKinds = [
+  // writeJson, for the Purged-id journal (writeJournal)
+  `purged\\.json\\.${uuidShape}`,
+  // writeJson, for a manifest (replaceManifest)
+  `${uuidShape}\\.json\\.${uuidShape}`,
+  // publishOwnerSnapshot's staged manifest, `<manifest>.tmp`
+  `${uuidShape}\\.json`,
+];
+const jsonTemporaryName = new RegExp(
+  `^(?:${jsonTemporaryKinds.join("|")})\\.tmp$`,
+  "u",
+);
 const decodeManifest = Schema.decodeUnknownSync(SnapshotManifest);
 const decodeId = Schema.is(SnapshotId);
 const decodeInstant = Schema.decodeUnknownSync(Instant);
@@ -73,6 +92,32 @@ export function writeJson(path: string, value: unknown) {
 
 export const replaceManifest = (path: string, value: SnapshotManifest) =>
   writeJson(path, value);
+
+/**
+ * Removes the staged JSON files that a killed process left in `directory`
+ * (`jsonTemporaryKinds`), and nothing else: no other `.tmp` name, nothing in a
+ * subfolder, nothing outside the folder, nothing that is not a regular file. A
+ * folder that is a symlink is not followed, and one that is missing is not
+ * created. Returns the removed names, sorted.
+ *
+ * It must run after the database claim and before the Store serves, as
+ * `openStore` does: only the owner of the claim stages these files, so one
+ * found then belongs to a dead process. Run without the claim, it could delete
+ * the temporary of a live `writeJson` in another process.
+ */
+export function sweepJsonTemporaries(directory: string) {
+  if (!lstatSync(directory, { throwIfNoEntry: false })?.isDirectory())
+    return [];
+  const removed: string[] = [];
+  for (const name of readdirSync(directory).sort()) {
+    if (!jsonTemporaryName.test(name)) continue;
+    const path = join(directory, name);
+    if (!lstatSync(path, { throwIfNoEntry: false })?.isFile()) continue;
+    rmSync(path, { force: true });
+    removed.push(name);
+  }
+  return removed;
+}
 
 /**
  * Every manifest in the directory, newest first. Staging leftovers are
