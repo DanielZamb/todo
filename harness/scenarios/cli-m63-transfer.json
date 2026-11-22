@@ -743,7 +743,11 @@
           "path": "/body/id"
         }
       ],
-      "capture": ["/body/attachments/1/added_at", "/body/attachments/1/path"],
+      "capture": [
+        "/body/attachments/1/id",
+        "/body/attachments/1/added_at",
+        "/body/attachments/1/path"
+      ],
       "equalsCapture": [
         {
           "path": "/body/updated_at",
@@ -2905,6 +2909,225 @@
       ]
     },
     {
+      "id": "show-moved-transfer",
+      "surface": "cli",
+      "input": {
+        "argv": [
+          "show",
+          null,
+          "--profile",
+          "m63-b",
+          "--credential-profile",
+          "m63-owner",
+          "--format",
+          "json"
+        ],
+        "output": "json"
+      },
+      "expect": [
+        {
+          "path": "/exitCode",
+          "value": 0
+        },
+        {
+          "path": "/signal",
+          "value": null
+        },
+        {
+          "path": "/output/kind",
+          "value": "json"
+        },
+        {
+          "path": "/output/value/task/attachments/0/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "attach-reference",
+              "path": "/body/attachments/0/id"
+            }
+          ]
+        },
+        {
+          "path": "/output/value/task/attachments/0/label",
+          "value": "m63-ordinary-label"
+        },
+        {
+          "path": "/output/value/task/attachments/0/added_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "attach-reference",
+              "path": "/body/attachments/0/added_at"
+            }
+          ]
+        },
+        {
+          "path": "/output/value/task/attachments/0/kind",
+          "value": "file"
+        },
+        {
+          "path": "/output/value/task/attachments/0/path",
+          "bytes": [
+            {
+              "step": "fixture",
+              "path": "/fixture/referencePath"
+            }
+          ]
+        },
+        {
+          "path": "/output/value/task/attachments/0/exists",
+          "value": true
+        },
+        {
+          "path": "/output/value/task/attachments/1/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "upload-image",
+              "path": "/body/attachments/1/id"
+            }
+          ]
+        },
+        {
+          "path": "/output/value/task/attachments/1/label",
+          "value": "m63-image-label"
+        },
+        {
+          "path": "/output/value/task/attachments/1/added_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "upload-image",
+              "path": "/body/attachments/1/added_at"
+            }
+          ]
+        },
+        {
+          "path": "/output/value/task/attachments/1/kind",
+          "value": "image"
+        },
+        {
+          "path": "/output/value/task/attachments/1/path",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "upload-image",
+              "path": "/body/attachments/1/path"
+            }
+          ]
+        },
+        {
+          "path": "/output/value/task/attachments/1/byte_size",
+          "value": 68
+        },
+        {
+          "path": "/output/value/task/attachments/1/exists",
+          "value": true
+        },
+        {
+          "path": "/output/value/task/external_id",
+          "value": "m63-ext"
+        },
+        {
+          "path": "/output/value/task/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create-transfer",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/output/value/task/user_id",
+          "value": "m63-b"
+        },
+        {
+          "path": "/output/value/task/title",
+          "value": "m63-transfer"
+        },
+        {
+          "path": "/output/value/task/description",
+          "value": "m63-target-content"
+        },
+        {
+          "path": "/output/value/task/status",
+          "value": "open"
+        },
+        {
+          "path": "/output/value/task/project",
+          "value": "m63-shared"
+        },
+        {
+          "path": "/output/value/task/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/output/value/task/source",
+          "value": "manual"
+        },
+        {
+          "path": "/output/value/task/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create-transfer",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/output/value/task/updated_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "move-by-filter",
+              "path": "/output/value/results/0/affected_versions/0/updated_at"
+            }
+          ]
+        },
+        {
+          "path": "/output/value/task/tags/0",
+          "value": "m63-shared"
+        },
+        {
+          "path": "/output/value/task/tags/1",
+          "value": "m63-unique"
+        },
+        {
+          "path": "/output/stderr/encoding",
+          "value": "utf8"
+        },
+        {
+          "path": "/output/stderr/data",
+          "value": ""
+        },
+        {
+          "path": "/output/value/task/attachments",
+          "arrayLength": 2
+        },
+        {
+          "path": "/output/value/task/tags",
+          "arrayLength": 2
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/argv/1",
+          "step": "create-transfer",
+          "path": "/body/id"
+        }
+      ]
+    },
+    {
       "id": "files-after-move",
       "surface": "http",
       "input": {
@@ -3349,6 +3572,103 @@
       ]
     },
     {
+      "id": "create-sel-p5",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "POST",
+        "segments": ["profiles", "m63-a", "tasks"],
+        "bearer": "owner",
+        "json": {
+          "title": "m63-sel-p5",
+          "project_name": "m63-proj-c",
+          "tag_names": ["m63-tag-c"],
+          "priority": "P4"
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/operation_position/generation",
+          "value": "initial"
+        },
+        {
+          "path": "/body/operation_position/seq",
+          "value": 32
+        },
+        {
+          "path": "/body/title",
+          "value": "m63-sel-p5"
+        },
+        {
+          "path": "/body/description",
+          "value": null
+        },
+        {
+          "path": "/body/priority",
+          "value": "P4"
+        },
+        {
+          "path": "/body/scheduled_at",
+          "value": null
+        },
+        {
+          "path": "/body/due_at",
+          "value": null
+        },
+        {
+          "path": "/body/energy",
+          "value": null
+        },
+        {
+          "path": "/body/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/body/source",
+          "value": "manual"
+        },
+        {
+          "path": "/body/profile_id",
+          "value": "m63-a"
+        },
+        {
+          "path": "/body/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/occurrence",
+          "value": null
+        },
+        {
+          "path": "/body/completed_at",
+          "value": null
+        },
+        {
+          "path": "/body/deleted_at",
+          "value": null
+        },
+        {
+          "path": "/body/tags",
+          "arrayLength": 1
+        }
+      ],
+      "capture": ["/body/id", "/body/created_at"],
+      "equalsCapture": [
+        {
+          "path": "/body/updated_at",
+          "from": "/body/created_at"
+        }
+      ]
+    },
+    {
       "id": "copy-by-project",
       "surface": "cli",
       "input": {
@@ -3428,7 +3748,7 @@
         },
         {
           "path": "/output/value/operation_position/seq",
-          "value": 33
+          "value": 34
         },
         {
           "path": "/output/stderr/encoding",
@@ -3441,6 +3761,111 @@
         {
           "path": "/output/value/results",
           "arrayLength": 2
+        }
+      ],
+      "capture": ["/output/value/results/0/target_id"]
+    },
+    {
+      "id": "show-copy-project",
+      "surface": "cli",
+      "input": {
+        "argv": [
+          "show",
+          null,
+          "--profile",
+          "m63-b",
+          "--credential-profile",
+          "m63-owner",
+          "--format",
+          "json"
+        ],
+        "output": "json"
+      },
+      "expect": [
+        {
+          "path": "/exitCode",
+          "value": 0
+        },
+        {
+          "path": "/signal",
+          "value": null
+        },
+        {
+          "path": "/output/kind",
+          "value": "json"
+        },
+        {
+          "path": "/output/value/task/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "copy-by-project",
+              "path": "/output/value/results/0/target_id"
+            }
+          ]
+        },
+        {
+          "path": "/output/value/task/user_id",
+          "value": "m63-b"
+        },
+        {
+          "path": "/output/value/task/title",
+          "value": "m63-sel-p1"
+        },
+        {
+          "path": "/output/value/task/status",
+          "value": "open"
+        },
+        {
+          "path": "/output/value/task/project",
+          "value": "m63-proj-a"
+        },
+        {
+          "path": "/output/value/task/priority",
+          "value": "P1"
+        },
+        {
+          "path": "/output/value/task/source",
+          "value": "manual"
+        },
+        {
+          "path": "/output/value/task/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create-sel-p1",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/output/value/task/tags/0",
+          "value": "m63-tag-a"
+        },
+        {
+          "path": "/output/stderr/encoding",
+          "value": "utf8"
+        },
+        {
+          "path": "/output/stderr/data",
+          "value": ""
+        },
+        {
+          "path": "/output/value/task/attachments",
+          "arrayLength": 0
+        },
+        {
+          "path": "/output/value/task/tags",
+          "arrayLength": 1
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/argv/1",
+          "step": "copy-by-project",
+          "path": "/output/value/results/0/target_id"
         }
       ]
     },
@@ -3524,7 +3949,103 @@
         },
         {
           "path": "/output/value/operation_position/seq",
-          "value": 35
+          "value": 36
+        },
+        {
+          "path": "/output/stderr/encoding",
+          "value": "utf8"
+        },
+        {
+          "path": "/output/stderr/data",
+          "value": ""
+        },
+        {
+          "path": "/output/value/results",
+          "arrayLength": 2
+        }
+      ]
+    },
+    {
+      "id": "copy-by-tag-case",
+      "surface": "cli",
+      "input": {
+        "argv": [
+          "copy",
+          "--tag",
+          " M63-Tag-A ",
+          "--to",
+          "m63-b",
+          "--profile",
+          "m63-a",
+          "--credential-profile",
+          "m63-owner",
+          "--format",
+          "json"
+        ],
+        "output": "json"
+      },
+      "expect": [
+        {
+          "path": "/exitCode",
+          "value": 0
+        },
+        {
+          "path": "/signal",
+          "value": null
+        },
+        {
+          "path": "/output/kind",
+          "value": "json"
+        },
+        {
+          "path": "/output/value/dry_run",
+          "value": false
+        },
+        {
+          "path": "/output/value/results/0/source_id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create-sel-p1",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/output/value/results/0/outcome",
+          "value": "copied"
+        },
+        {
+          "path": "/output/value/results/0/occurrence_as_plain_task",
+          "value": false
+        },
+        {
+          "path": "/output/value/results/1/source_id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create-sel-p3",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/output/value/results/1/outcome",
+          "value": "copied"
+        },
+        {
+          "path": "/output/value/results/1/occurrence_as_plain_task",
+          "value": false
+        },
+        {
+          "path": "/output/value/operation_position/generation",
+          "value": "initial"
+        },
+        {
+          "path": "/output/value/operation_position/seq",
+          "value": 38
         },
         {
           "path": "/output/stderr/encoding",
@@ -3620,7 +4141,7 @@
         },
         {
           "path": "/output/value/operation_position/seq",
-          "value": 37
+          "value": 40
         },
         {
           "path": "/output/stderr/encoding",
@@ -3708,7 +4229,7 @@
         },
         {
           "path": "/output/value/operation_position/seq",
-          "value": 39
+          "value": 42
         },
         {
           "path": "/output/stderr/encoding",
@@ -3725,13 +4246,13 @@
       ]
     },
     {
-      "id": "move-by-tag",
+      "id": "move-by-tag-case",
       "surface": "cli",
       "input": {
         "argv": [
           "move",
           "--tag",
-          "m63-tag-b",
+          " M63-TAG-B ",
           "--to",
           "m63-b",
           "--profile",
@@ -3796,7 +4317,7 @@
         },
         {
           "path": "/output/value/operation_position/seq",
-          "value": 41
+          "value": 44
         },
         {
           "path": "/output/stderr/encoding",
@@ -3819,7 +4340,95 @@
         "argv": [
           "move",
           "--priority",
-          "P1",
+          "P4",
+          "--to",
+          "m63-b",
+          "--profile",
+          "m63-a",
+          "--credential-profile",
+          "m63-owner",
+          "--format",
+          "json"
+        ],
+        "output": "json"
+      },
+      "expect": [
+        {
+          "path": "/exitCode",
+          "value": 0
+        },
+        {
+          "path": "/signal",
+          "value": null
+        },
+        {
+          "path": "/output/kind",
+          "value": "json"
+        },
+        {
+          "path": "/output/value/dry_run",
+          "value": false
+        },
+        {
+          "path": "/output/value/results/0/source_id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create-sel-p5",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/output/value/results/0/target_id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create-sel-p5",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/output/value/results/0/outcome",
+          "value": "moved"
+        },
+        {
+          "path": "/output/value/results/0/occurrence_as_plain_task",
+          "value": false
+        },
+        {
+          "path": "/output/value/operation_position/generation",
+          "value": "initial"
+        },
+        {
+          "path": "/output/value/operation_position/seq",
+          "value": 46
+        },
+        {
+          "path": "/output/stderr/encoding",
+          "value": "utf8"
+        },
+        {
+          "path": "/output/stderr/data",
+          "value": ""
+        },
+        {
+          "path": "/output/value/results",
+          "arrayLength": 1
+        }
+      ]
+    },
+    {
+      "id": "move-by-tag",
+      "surface": "cli",
+      "input": {
+        "argv": [
+          "move",
+          "--tag",
+          "m63-tag-a",
           "--to",
           "m63-b",
           "--profile",
@@ -3914,7 +4523,7 @@
         },
         {
           "path": "/output/value/operation_position/seq",
-          "value": 45
+          "value": 50
         },
         {
           "path": "/output/stderr/encoding",
@@ -3957,7 +4566,7 @@
         },
         {
           "path": "/body/operation_position/seq",
-          "value": 46
+          "value": 51
         },
         {
           "path": "/body/title",
@@ -4090,7 +4699,7 @@
         },
         {
           "path": "/output/value/operation_position/seq",
-          "value": 47
+          "value": 52
         },
         {
           "path": "/output/stderr/encoding",
@@ -4186,7 +4795,7 @@
         },
         {
           "path": "/output/value/operation_position/seq",
-          "value": 49
+          "value": 54
         },
         {
           "path": "/output/stderr/encoding",
@@ -4206,6 +4815,1404 @@
           "inputPath": "/argv/1",
           "step": "create-expl",
           "path": "/body/id"
+        }
+      ]
+    },
+    {
+      "id": "create-v2m",
+      "surface": "cli",
+      "input": {
+        "argv": [
+          "add",
+          "m63-v2-move",
+          "--profile",
+          "m63-a",
+          "--credential-profile",
+          "m63-owner",
+          "--format",
+          "json"
+        ],
+        "output": "json"
+      },
+      "expect": [
+        {
+          "path": "/exitCode",
+          "value": 0
+        },
+        {
+          "path": "/signal",
+          "value": null
+        },
+        {
+          "path": "/output/kind",
+          "value": "json"
+        },
+        {
+          "path": "/output/value/task/user_id",
+          "value": "m63-a"
+        },
+        {
+          "path": "/output/value/task/title",
+          "value": "m63-v2-move"
+        },
+        {
+          "path": "/output/value/task/status",
+          "value": "open"
+        },
+        {
+          "path": "/output/value/task/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/output/value/task/source",
+          "value": "manual"
+        },
+        {
+          "path": "/output/value/operation_position/generation",
+          "value": "initial"
+        },
+        {
+          "path": "/output/value/operation_position/seq",
+          "value": 55
+        },
+        {
+          "path": "/output/stderr/encoding",
+          "value": "utf8"
+        },
+        {
+          "path": "/output/stderr/data",
+          "value": ""
+        },
+        {
+          "path": "/output/value/task/attachments",
+          "arrayLength": 0
+        }
+      ],
+      "capture": ["/output/value/task/id", "/output/value/task/created_at"],
+      "equalsCapture": [
+        {
+          "path": "/output/value/task/updated_at",
+          "from": "/output/value/task/created_at"
+        }
+      ]
+    },
+    {
+      "id": "edit-v2m",
+      "surface": "cli",
+      "input": {
+        "argv": [
+          "edit",
+          null,
+          "--title",
+          "m63-v2-move-edited",
+          "--expected-version",
+          "1",
+          "--profile",
+          "m63-a",
+          "--credential-profile",
+          "m63-owner",
+          "--format",
+          "json"
+        ],
+        "output": "json"
+      },
+      "expect": [
+        {
+          "path": "/exitCode",
+          "value": 0
+        },
+        {
+          "path": "/signal",
+          "value": null
+        },
+        {
+          "path": "/output/kind",
+          "value": "json"
+        },
+        {
+          "path": "/output/value/task/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create-v2m",
+              "path": "/output/value/task/id"
+            }
+          ]
+        },
+        {
+          "path": "/output/value/task/user_id",
+          "value": "m63-a"
+        },
+        {
+          "path": "/output/value/task/title",
+          "value": "m63-v2-move-edited"
+        },
+        {
+          "path": "/output/value/task/status",
+          "value": "open"
+        },
+        {
+          "path": "/output/value/task/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/output/value/task/source",
+          "value": "manual"
+        },
+        {
+          "path": "/output/value/task/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create-v2m",
+              "path": "/output/value/task/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/output/value/operation_position/generation",
+          "value": "initial"
+        },
+        {
+          "path": "/output/value/operation_position/seq",
+          "value": 56
+        },
+        {
+          "path": "/output/stderr/encoding",
+          "value": "utf8"
+        },
+        {
+          "path": "/output/stderr/data",
+          "value": ""
+        },
+        {
+          "path": "/output/value/task/attachments",
+          "arrayLength": 0
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/argv/1",
+          "step": "create-v2m",
+          "path": "/output/value/task/id"
+        }
+      ]
+    },
+    {
+      "id": "move-v2",
+      "surface": "cli",
+      "input": {
+        "argv": [
+          "move",
+          null,
+          "--to",
+          "m63-b",
+          "--expected-version",
+          "2",
+          "--profile",
+          "m63-a",
+          "--credential-profile",
+          "m63-owner",
+          "--format",
+          "json"
+        ],
+        "output": "json"
+      },
+      "expect": [
+        {
+          "path": "/exitCode",
+          "value": 0
+        },
+        {
+          "path": "/signal",
+          "value": null
+        },
+        {
+          "path": "/output/kind",
+          "value": "json"
+        },
+        {
+          "path": "/output/value/dry_run",
+          "value": false
+        },
+        {
+          "path": "/output/value/results/0/source_id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create-v2m",
+              "path": "/output/value/task/id"
+            }
+          ]
+        },
+        {
+          "path": "/output/value/results/0/target_id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create-v2m",
+              "path": "/output/value/task/id"
+            }
+          ]
+        },
+        {
+          "path": "/output/value/results/0/outcome",
+          "value": "moved"
+        },
+        {
+          "path": "/output/value/results/0/occurrence_as_plain_task",
+          "value": false
+        },
+        {
+          "path": "/output/value/operation_position/generation",
+          "value": "initial"
+        },
+        {
+          "path": "/output/value/operation_position/seq",
+          "value": 58
+        },
+        {
+          "path": "/output/stderr/encoding",
+          "value": "utf8"
+        },
+        {
+          "path": "/output/stderr/data",
+          "value": ""
+        },
+        {
+          "path": "/output/value/results",
+          "arrayLength": 1
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/argv/1",
+          "step": "create-v2m",
+          "path": "/output/value/task/id"
+        }
+      ]
+    },
+    {
+      "id": "create-v2c",
+      "surface": "cli",
+      "input": {
+        "argv": [
+          "add",
+          "m63-v2-copy",
+          "--profile",
+          "m63-a",
+          "--credential-profile",
+          "m63-owner",
+          "--format",
+          "json"
+        ],
+        "output": "json"
+      },
+      "expect": [
+        {
+          "path": "/exitCode",
+          "value": 0
+        },
+        {
+          "path": "/signal",
+          "value": null
+        },
+        {
+          "path": "/output/kind",
+          "value": "json"
+        },
+        {
+          "path": "/output/value/task/user_id",
+          "value": "m63-a"
+        },
+        {
+          "path": "/output/value/task/title",
+          "value": "m63-v2-copy"
+        },
+        {
+          "path": "/output/value/task/status",
+          "value": "open"
+        },
+        {
+          "path": "/output/value/task/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/output/value/task/source",
+          "value": "manual"
+        },
+        {
+          "path": "/output/value/operation_position/generation",
+          "value": "initial"
+        },
+        {
+          "path": "/output/value/operation_position/seq",
+          "value": 59
+        },
+        {
+          "path": "/output/stderr/encoding",
+          "value": "utf8"
+        },
+        {
+          "path": "/output/stderr/data",
+          "value": ""
+        },
+        {
+          "path": "/output/value/task/attachments",
+          "arrayLength": 0
+        }
+      ],
+      "capture": ["/output/value/task/id", "/output/value/task/created_at"],
+      "equalsCapture": [
+        {
+          "path": "/output/value/task/updated_at",
+          "from": "/output/value/task/created_at"
+        }
+      ]
+    },
+    {
+      "id": "edit-v2c",
+      "surface": "cli",
+      "input": {
+        "argv": [
+          "edit",
+          null,
+          "--title",
+          "m63-v2-copy-edited",
+          "--expected-version",
+          "1",
+          "--profile",
+          "m63-a",
+          "--credential-profile",
+          "m63-owner",
+          "--format",
+          "json"
+        ],
+        "output": "json"
+      },
+      "expect": [
+        {
+          "path": "/exitCode",
+          "value": 0
+        },
+        {
+          "path": "/signal",
+          "value": null
+        },
+        {
+          "path": "/output/kind",
+          "value": "json"
+        },
+        {
+          "path": "/output/value/task/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create-v2c",
+              "path": "/output/value/task/id"
+            }
+          ]
+        },
+        {
+          "path": "/output/value/task/user_id",
+          "value": "m63-a"
+        },
+        {
+          "path": "/output/value/task/title",
+          "value": "m63-v2-copy-edited"
+        },
+        {
+          "path": "/output/value/task/status",
+          "value": "open"
+        },
+        {
+          "path": "/output/value/task/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/output/value/task/source",
+          "value": "manual"
+        },
+        {
+          "path": "/output/value/task/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create-v2c",
+              "path": "/output/value/task/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/output/value/operation_position/generation",
+          "value": "initial"
+        },
+        {
+          "path": "/output/value/operation_position/seq",
+          "value": 60
+        },
+        {
+          "path": "/output/stderr/encoding",
+          "value": "utf8"
+        },
+        {
+          "path": "/output/stderr/data",
+          "value": ""
+        },
+        {
+          "path": "/output/value/task/attachments",
+          "arrayLength": 0
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/argv/1",
+          "step": "create-v2c",
+          "path": "/output/value/task/id"
+        }
+      ]
+    },
+    {
+      "id": "copy-v2",
+      "surface": "cli",
+      "input": {
+        "argv": [
+          "copy",
+          null,
+          "--to",
+          "m63-b",
+          "--expected-version",
+          "2",
+          "--profile",
+          "m63-a",
+          "--credential-profile",
+          "m63-owner",
+          "--format",
+          "json"
+        ],
+        "output": "json"
+      },
+      "expect": [
+        {
+          "path": "/exitCode",
+          "value": 0
+        },
+        {
+          "path": "/signal",
+          "value": null
+        },
+        {
+          "path": "/output/kind",
+          "value": "json"
+        },
+        {
+          "path": "/output/value/dry_run",
+          "value": false
+        },
+        {
+          "path": "/output/value/results/0/source_id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create-v2c",
+              "path": "/output/value/task/id"
+            }
+          ]
+        },
+        {
+          "path": "/output/value/results/0/outcome",
+          "value": "copied"
+        },
+        {
+          "path": "/output/value/results/0/occurrence_as_plain_task",
+          "value": false
+        },
+        {
+          "path": "/output/value/operation_position/generation",
+          "value": "initial"
+        },
+        {
+          "path": "/output/value/operation_position/seq",
+          "value": 61
+        },
+        {
+          "path": "/output/stderr/encoding",
+          "value": "utf8"
+        },
+        {
+          "path": "/output/stderr/data",
+          "value": ""
+        },
+        {
+          "path": "/output/value/results",
+          "arrayLength": 1
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/argv/1",
+          "step": "create-v2c",
+          "path": "/output/value/task/id"
+        }
+      ]
+    },
+    {
+      "id": "create-v2r",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "POST",
+        "segments": ["profiles", "m63-a", "tasks"],
+        "bearer": "owner",
+        "json": {
+          "title": "m63-v2-revert"
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/operation_position/generation",
+          "value": "initial"
+        },
+        {
+          "path": "/body/operation_position/seq",
+          "value": 62
+        },
+        {
+          "path": "/body/title",
+          "value": "m63-v2-revert"
+        },
+        {
+          "path": "/body/description",
+          "value": null
+        },
+        {
+          "path": "/body/project_id",
+          "value": null
+        },
+        {
+          "path": "/body/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/body/scheduled_at",
+          "value": null
+        },
+        {
+          "path": "/body/due_at",
+          "value": null
+        },
+        {
+          "path": "/body/energy",
+          "value": null
+        },
+        {
+          "path": "/body/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/body/source",
+          "value": "manual"
+        },
+        {
+          "path": "/body/profile_id",
+          "value": "m63-a"
+        },
+        {
+          "path": "/body/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/occurrence",
+          "value": null
+        },
+        {
+          "path": "/body/completed_at",
+          "value": null
+        },
+        {
+          "path": "/body/deleted_at",
+          "value": null
+        },
+        {
+          "path": "/body/tags",
+          "arrayLength": 0
+        }
+      ],
+      "capture": ["/body/id", "/body/created_at"],
+      "equalsCapture": [
+        {
+          "path": "/body/updated_at",
+          "from": "/body/created_at"
+        }
+      ]
+    },
+    {
+      "id": "edit-v2r",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "PATCH",
+        "segments": ["profiles", "m63-a", "tasks", null],
+        "bearer": "owner",
+        "json": {
+          "from_version": 1,
+          "changes": {
+            "title": "m63-v2-revert-edited"
+          }
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/operation_position/generation",
+          "value": "initial"
+        },
+        {
+          "path": "/body/operation_position/seq",
+          "value": 63
+        },
+        {
+          "path": "/body/title",
+          "value": "m63-v2-revert-edited"
+        },
+        {
+          "path": "/body/description",
+          "value": null
+        },
+        {
+          "path": "/body/project_id",
+          "value": null
+        },
+        {
+          "path": "/body/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/body/scheduled_at",
+          "value": null
+        },
+        {
+          "path": "/body/due_at",
+          "value": null
+        },
+        {
+          "path": "/body/energy",
+          "value": null
+        },
+        {
+          "path": "/body/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/body/source",
+          "value": "manual"
+        },
+        {
+          "path": "/body/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create-v2r",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/profile_id",
+          "value": "m63-a"
+        },
+        {
+          "path": "/body/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/occurrence",
+          "value": null
+        },
+        {
+          "path": "/body/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create-v2r",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/completed_at",
+          "value": null
+        },
+        {
+          "path": "/body/deleted_at",
+          "value": null
+        },
+        {
+          "path": "/body/tags",
+          "arrayLength": 0
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/segments/3",
+          "step": "create-v2r",
+          "path": "/body/id"
+        }
+      ],
+      "capture": ["/body/updated_at"]
+    },
+    {
+      "id": "history-v2r",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "GET",
+        "segments": ["profiles", "m63-a", "tasks", null, "history"],
+        "bearer": "owner"
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/0/seq",
+          "value": 62
+        },
+        {
+          "path": "/body/0/actor",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "history-mover-source",
+              "path": "/body/0/actor"
+            }
+          ]
+        },
+        {
+          "path": "/body/0/profile",
+          "value": "m63-a"
+        },
+        {
+          "path": "/body/0/from_version",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/body/0/event/occurred_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create-v2r",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/0/event/kind",
+          "value": "TaskCreated"
+        },
+        {
+          "path": "/body/0/event/task/title",
+          "value": "m63-v2-revert"
+        },
+        {
+          "path": "/body/0/event/task/description",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/task/project_id",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/task/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/body/0/event/task/scheduled_at",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/task/due_at",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/task/energy",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/task/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/task/source",
+          "value": "manual"
+        },
+        {
+          "path": "/body/0/event/task/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create-v2r",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/0/event/task/profile_id",
+          "value": "m63-a"
+        },
+        {
+          "path": "/body/0/event/task/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/body/0/event/task/row_version",
+          "value": 1
+        },
+        {
+          "path": "/body/0/event/task/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/0/event/task/occurrence",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/task/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create-v2r",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/0/event/task/updated_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create-v2r",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/0/event/task/completed_at",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/task/deleted_at",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/series",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/project",
+          "value": null
+        },
+        {
+          "path": "/body/0/to_version",
+          "value": 1
+        },
+        {
+          "path": "/body/0/outcome",
+          "value": "committed"
+        },
+        {
+          "path": "/body/0/reason",
+          "value": null
+        },
+        {
+          "path": "/body/1/seq",
+          "value": 63
+        },
+        {
+          "path": "/body/1/actor",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "history-mover-source",
+              "path": "/body/0/actor"
+            }
+          ]
+        },
+        {
+          "path": "/body/1/profile",
+          "value": "m63-a"
+        },
+        {
+          "path": "/body/1/from_version",
+          "value": 1
+        },
+        {
+          "path": "/body/1/event/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/body/1/event/occurred_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "edit-v2r",
+              "path": "/body/updated_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/1/event/kind",
+          "value": "TaskEdited"
+        },
+        {
+          "path": "/body/1/event/before/title",
+          "value": "m63-v2-revert"
+        },
+        {
+          "path": "/body/1/event/before/description",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/before/project_id",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/before/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/body/1/event/before/scheduled_at",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/before/due_at",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/before/energy",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/before/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/before/source",
+          "value": "manual"
+        },
+        {
+          "path": "/body/1/event/before/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create-v2r",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/1/event/before/profile_id",
+          "value": "m63-a"
+        },
+        {
+          "path": "/body/1/event/before/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/body/1/event/before/row_version",
+          "value": 1
+        },
+        {
+          "path": "/body/1/event/before/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/1/event/before/occurrence",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/before/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create-v2r",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/1/event/before/updated_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create-v2r",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/1/event/before/completed_at",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/before/deleted_at",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/after/title",
+          "value": "m63-v2-revert-edited"
+        },
+        {
+          "path": "/body/1/event/after/description",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/after/project_id",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/after/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/body/1/event/after/scheduled_at",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/after/due_at",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/after/energy",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/after/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/after/source",
+          "value": "manual"
+        },
+        {
+          "path": "/body/1/event/after/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create-v2r",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/1/event/after/profile_id",
+          "value": "m63-a"
+        },
+        {
+          "path": "/body/1/event/after/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/body/1/event/after/row_version",
+          "value": 2
+        },
+        {
+          "path": "/body/1/event/after/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/1/event/after/occurrence",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/after/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create-v2r",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/1/event/after/updated_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "edit-v2r",
+              "path": "/body/updated_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/1/event/after/completed_at",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/after/deleted_at",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/series_before",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/series_after",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/project_before",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/project_after",
+          "value": null
+        },
+        {
+          "path": "/body/1/to_version",
+          "value": 2
+        },
+        {
+          "path": "/body/1/outcome",
+          "value": "committed"
+        },
+        {
+          "path": "/body/1/reason",
+          "value": null
+        },
+        {
+          "path": "/body",
+          "arrayLength": 2
+        },
+        {
+          "path": "/body/0/event/task/tags",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/0/event/tags",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/1/event/before/tags",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/1/event/after/tags",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/1/event/tags_before",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/1/event/tags_after",
+          "arrayLength": 0
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/segments/3",
+          "step": "create-v2r",
+          "path": "/body/id"
+        }
+      ]
+    },
+    {
+      "id": "revert-v2",
+      "surface": "cli",
+      "input": {
+        "argv": [
+          "revert",
+          null,
+          "--expected-version",
+          "2",
+          "--profile",
+          "m63-a",
+          "--credential-profile",
+          "m63-owner",
+          "--format",
+          "json"
+        ],
+        "output": "json"
+      },
+      "expect": [
+        {
+          "path": "/exitCode",
+          "value": 0
+        },
+        {
+          "path": "/signal",
+          "value": null
+        },
+        {
+          "path": "/output/kind",
+          "value": "json"
+        },
+        {
+          "path": "/output/value/task/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create-v2r",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/output/value/task/user_id",
+          "value": "m63-a"
+        },
+        {
+          "path": "/output/value/task/title",
+          "value": "m63-v2-revert"
+        },
+        {
+          "path": "/output/value/task/status",
+          "value": "open"
+        },
+        {
+          "path": "/output/value/task/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/output/value/task/source",
+          "value": "manual"
+        },
+        {
+          "path": "/output/value/task/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create-v2r",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/output/value/operation_position/generation",
+          "value": "initial"
+        },
+        {
+          "path": "/output/value/operation_position/seq",
+          "value": 64
+        },
+        {
+          "path": "/output/stderr/encoding",
+          "value": "utf8"
+        },
+        {
+          "path": "/output/stderr/data",
+          "value": ""
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/argv/1",
+          "step": "history-v2r",
+          "path": "/body/1/seq"
+        }
+      ]
+    },
+    {
+      "id": "revert-no-version",
+      "surface": "cli",
+      "input": {
+        "argv": [
+          "revert",
+          "1",
+          "--profile",
+          "m63-a",
+          "--credential-profile",
+          "m63-owner",
+          "--format",
+          "json"
+        ],
+        "output": "json"
+      },
+      "expect": [
+        {
+          "path": "/exitCode",
+          "value": 2
+        },
+        {
+          "path": "/signal",
+          "value": null
+        },
+        {
+          "path": "/output/kind",
+          "value": "json"
+        },
+        {
+          "path": "/output/value/code",
+          "value": "invalid_args"
+        },
+        {
+          "path": "/output/value/message",
+          "value": "revert requires seq and --expected-version to be positive integers. Read todo history <task-id>, then retry with its operation seq and the Task's current Version."
+        },
+        {
+          "path": "/output/value/exit_code",
+          "value": 2
+        },
+        {
+          "path": "/output/value/exit_meaning",
+          "value": "validation or usage"
+        },
+        {
+          "path": "/output/stderr/encoding",
+          "value": "utf8"
+        },
+        {
+          "path": "/output/stderr/data",
+          "value": ""
         }
       ]
     },
@@ -4236,7 +6243,7 @@
         },
         {
           "path": "/body/operation_position/seq",
-          "value": 50
+          "value": 65
         },
         {
           "path": "/body/title",
@@ -4334,7 +6341,7 @@
         },
         {
           "path": "/body/operation_position/seq",
-          "value": 51
+          "value": 66
         },
         {
           "path": "/body/title",
@@ -4466,7 +6473,7 @@
         },
         {
           "path": "/body/0/seq",
-          "value": 50
+          "value": 65
         },
         {
           "path": "/body/0/actor",
@@ -4625,7 +6632,7 @@
         },
         {
           "path": "/body/1/seq",
-          "value": 51
+          "value": 66
         },
         {
           "path": "/body/1/actor",
@@ -5095,7 +7102,7 @@
         },
         {
           "path": "/output/value/operation_position/seq",
-          "value": 52
+          "value": 67
         },
         {
           "path": "/output/stderr/encoding",
@@ -5215,6 +7222,773 @@
           "inputPath": "/argv/1",
           "step": "create-x",
           "path": "/body/id"
+        }
+      ]
+    },
+    {
+      "id": "create-xm",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "POST",
+        "segments": ["profiles", "m63-a", "tasks"],
+        "bearer": "owner",
+        "json": {
+          "title": "m63-restore-md"
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/operation_position/generation",
+          "value": "initial"
+        },
+        {
+          "path": "/body/operation_position/seq",
+          "value": 68
+        },
+        {
+          "path": "/body/title",
+          "value": "m63-restore-md"
+        },
+        {
+          "path": "/body/description",
+          "value": null
+        },
+        {
+          "path": "/body/project_id",
+          "value": null
+        },
+        {
+          "path": "/body/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/body/scheduled_at",
+          "value": null
+        },
+        {
+          "path": "/body/due_at",
+          "value": null
+        },
+        {
+          "path": "/body/energy",
+          "value": null
+        },
+        {
+          "path": "/body/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/body/source",
+          "value": "manual"
+        },
+        {
+          "path": "/body/profile_id",
+          "value": "m63-a"
+        },
+        {
+          "path": "/body/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/occurrence",
+          "value": null
+        },
+        {
+          "path": "/body/completed_at",
+          "value": null
+        },
+        {
+          "path": "/body/deleted_at",
+          "value": null
+        },
+        {
+          "path": "/body/tags",
+          "arrayLength": 0
+        }
+      ],
+      "capture": ["/body/id", "/body/created_at"],
+      "equalsCapture": [
+        {
+          "path": "/body/updated_at",
+          "from": "/body/created_at"
+        }
+      ]
+    },
+    {
+      "id": "delete-xm",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "DELETE",
+        "segments": ["profiles", "m63-a", "tasks", null],
+        "bearer": "owner",
+        "query": {
+          "from_version": "1"
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/operation_position/generation",
+          "value": "initial"
+        },
+        {
+          "path": "/body/operation_position/seq",
+          "value": 69
+        },
+        {
+          "path": "/body/title",
+          "value": "m63-restore-md"
+        },
+        {
+          "path": "/body/description",
+          "value": null
+        },
+        {
+          "path": "/body/project_id",
+          "value": null
+        },
+        {
+          "path": "/body/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/body/scheduled_at",
+          "value": null
+        },
+        {
+          "path": "/body/due_at",
+          "value": null
+        },
+        {
+          "path": "/body/energy",
+          "value": null
+        },
+        {
+          "path": "/body/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/body/source",
+          "value": "manual"
+        },
+        {
+          "path": "/body/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create-xm",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/profile_id",
+          "value": "m63-a"
+        },
+        {
+          "path": "/body/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/occurrence",
+          "value": null
+        },
+        {
+          "path": "/body/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create-xm",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/completed_at",
+          "value": null
+        },
+        {
+          "path": "/body/dependency_fingerprint",
+          "value": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        {
+          "path": "/body/dry_run",
+          "value": false
+        },
+        {
+          "path": "/body/tags",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/removed_dependencies",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/affected_versions",
+          "arrayLength": 0
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/segments/3",
+          "step": "create-xm",
+          "path": "/body/id"
+        }
+      ],
+      "capture": ["/body/updated_at"],
+      "equalsCapture": [
+        {
+          "path": "/body/deleted_at",
+          "from": "/body/updated_at"
+        }
+      ]
+    },
+    {
+      "id": "history-xm",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "GET",
+        "segments": ["profiles", "m63-a", "tasks", null, "history"],
+        "bearer": "owner"
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/0/seq",
+          "value": 68
+        },
+        {
+          "path": "/body/0/actor",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "history-mover-source",
+              "path": "/body/0/actor"
+            }
+          ]
+        },
+        {
+          "path": "/body/0/profile",
+          "value": "m63-a"
+        },
+        {
+          "path": "/body/0/from_version",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/body/0/event/occurred_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create-xm",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/0/event/kind",
+          "value": "TaskCreated"
+        },
+        {
+          "path": "/body/0/event/task/title",
+          "value": "m63-restore-md"
+        },
+        {
+          "path": "/body/0/event/task/description",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/task/project_id",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/task/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/body/0/event/task/scheduled_at",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/task/due_at",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/task/energy",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/task/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/task/source",
+          "value": "manual"
+        },
+        {
+          "path": "/body/0/event/task/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create-xm",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/0/event/task/profile_id",
+          "value": "m63-a"
+        },
+        {
+          "path": "/body/0/event/task/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/body/0/event/task/row_version",
+          "value": 1
+        },
+        {
+          "path": "/body/0/event/task/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/0/event/task/occurrence",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/task/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create-xm",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/0/event/task/updated_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create-xm",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/0/event/task/completed_at",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/task/deleted_at",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/series",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/project",
+          "value": null
+        },
+        {
+          "path": "/body/0/to_version",
+          "value": 1
+        },
+        {
+          "path": "/body/0/outcome",
+          "value": "committed"
+        },
+        {
+          "path": "/body/0/reason",
+          "value": null
+        },
+        {
+          "path": "/body/1/seq",
+          "value": 69
+        },
+        {
+          "path": "/body/1/actor",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "history-mover-source",
+              "path": "/body/0/actor"
+            }
+          ]
+        },
+        {
+          "path": "/body/1/profile",
+          "value": "m63-a"
+        },
+        {
+          "path": "/body/1/from_version",
+          "value": 1
+        },
+        {
+          "path": "/body/1/event/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/body/1/event/occurred_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "delete-xm",
+              "path": "/body/updated_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/1/event/kind",
+          "value": "TaskDeleted"
+        },
+        {
+          "path": "/body/1/event/before/title",
+          "value": "m63-restore-md"
+        },
+        {
+          "path": "/body/1/event/before/description",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/before/project_id",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/before/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/body/1/event/before/scheduled_at",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/before/due_at",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/before/energy",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/before/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/before/source",
+          "value": "manual"
+        },
+        {
+          "path": "/body/1/event/before/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create-xm",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/1/event/before/profile_id",
+          "value": "m63-a"
+        },
+        {
+          "path": "/body/1/event/before/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/body/1/event/before/row_version",
+          "value": 1
+        },
+        {
+          "path": "/body/1/event/before/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/1/event/before/occurrence",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/before/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create-xm",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/1/event/before/updated_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create-xm",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/1/event/before/completed_at",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/before/deleted_at",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/after/title",
+          "value": "m63-restore-md"
+        },
+        {
+          "path": "/body/1/event/after/description",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/after/project_id",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/after/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/body/1/event/after/scheduled_at",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/after/due_at",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/after/energy",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/after/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/after/source",
+          "value": "manual"
+        },
+        {
+          "path": "/body/1/event/after/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create-xm",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/1/event/after/profile_id",
+          "value": "m63-a"
+        },
+        {
+          "path": "/body/1/event/after/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/body/1/event/after/row_version",
+          "value": 2
+        },
+        {
+          "path": "/body/1/event/after/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/1/event/after/occurrence",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/after/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create-xm",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/1/event/after/updated_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "delete-xm",
+              "path": "/body/updated_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/1/event/after/completed_at",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/after/deleted_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "delete-xm",
+              "path": "/body/updated_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/1/to_version",
+          "value": 2
+        },
+        {
+          "path": "/body/1/outcome",
+          "value": "committed"
+        },
+        {
+          "path": "/body/1/reason",
+          "value": null
+        },
+        {
+          "path": "/body",
+          "arrayLength": 2
+        },
+        {
+          "path": "/body/0/event/task/tags",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/0/event/tags",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/1/event/before/tags",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/1/event/after/tags",
+          "arrayLength": 0
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/segments/3",
+          "step": "create-xm",
+          "path": "/body/id"
+        }
+      ]
+    },
+    {
+      "id": "revert-restore-md",
+      "surface": "cli",
+      "input": {
+        "argv": [
+          "revert",
+          null,
+          "--expected-version",
+          "2",
+          "--profile",
+          "m63-a",
+          "--credential-profile",
+          "m63-owner"
+        ],
+        "output": "bytes",
+        "m63": {
+          "stamp": "updated_at"
+        }
+      },
+      "expect": [
+        {
+          "path": "/exitCode",
+          "value": 0
+        },
+        {
+          "path": "/signal",
+          "value": null
+        },
+        {
+          "path": "/output/kind",
+          "value": "bytes"
+        },
+        {
+          "path": "/output/stdout/encoding",
+          "value": "utf8"
+        },
+        {
+          "path": "/output/stdout/data",
+          "bytes": [
+            "# Task\n\n- [ ] [P3] m63-restore-md (id: ",
+            {
+              "step": "create-xm",
+              "path": "/body/id"
+            },
+            ", v:3)\n\n- status: open\n- entity_version: 1\n- created_at: ",
+            {
+              "step": "create-xm",
+              "path": "/body/created_at"
+            },
+            "\n- updated_at: <updated_at>\n"
+          ]
+        },
+        {
+          "path": "/output/stderr/encoding",
+          "value": "utf8"
+        },
+        {
+          "path": "/output/stderr/data",
+          "value": ""
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/argv/1",
+          "step": "history-xm",
+          "path": "/body/1/seq"
         }
       ]
     },
@@ -5537,7 +8311,7 @@
         },
         {
           "path": "/body/operation_position/seq",
-          "value": 54
+          "value": 72
         },
         {
           "path": "/body/title",
@@ -5748,7 +8522,7 @@
         },
         {
           "path": "/output/value/operation_position/seq",
-          "value": 56
+          "value": 74
         },
         {
           "path": "/output/stderr/encoding",
@@ -5799,7 +8573,7 @@
         },
         {
           "path": "/body/operation_position/seq",
-          "value": 57
+          "value": 75
         },
         {
           "path": "/body/title",
@@ -5934,7 +8708,7 @@
         },
         {
           "path": "/output/value/operation_position/seq",
-          "value": 58
+          "value": 76
         },
         {
           "path": "/output/stderr/encoding",
@@ -5954,6 +8728,325 @@
           "inputPath": "/argv/1",
           "step": "create-ext",
           "path": "/body/id"
+        }
+      ],
+      "capture": ["/output/value/results/0/target_id"]
+    },
+    {
+      "id": "show-copy-ext",
+      "surface": "cli",
+      "input": {
+        "argv": [
+          "show",
+          null,
+          "--profile",
+          "m63-b",
+          "--credential-profile",
+          "m63-owner",
+          "--format",
+          "json"
+        ],
+        "output": "json"
+      },
+      "expect": [
+        {
+          "path": "/exitCode",
+          "value": 0
+        },
+        {
+          "path": "/signal",
+          "value": null
+        },
+        {
+          "path": "/output/kind",
+          "value": "json"
+        },
+        {
+          "path": "/output/value/task/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "copy-ext-first",
+              "path": "/output/value/results/0/target_id"
+            }
+          ]
+        },
+        {
+          "path": "/output/value/task/user_id",
+          "value": "m63-b"
+        },
+        {
+          "path": "/output/value/task/title",
+          "value": "m63-ext-copy"
+        },
+        {
+          "path": "/output/value/task/status",
+          "value": "open"
+        },
+        {
+          "path": "/output/value/task/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/output/value/task/source",
+          "value": "manual"
+        },
+        {
+          "path": "/output/value/task/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create-ext",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/output/stderr/encoding",
+          "value": "utf8"
+        },
+        {
+          "path": "/output/stderr/data",
+          "value": ""
+        },
+        {
+          "path": "/output/value/task/attachments",
+          "arrayLength": 0
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/argv/1",
+          "step": "copy-ext-first",
+          "path": "/output/value/results/0/target_id"
+        }
+      ],
+      "capture": ["/output/value/task/updated_at"]
+    },
+    {
+      "id": "history-copy-ext",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "GET",
+        "segments": ["profiles", "m63-b", "tasks", null, "history"],
+        "bearer": "owner"
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/0/seq",
+          "value": 76
+        },
+        {
+          "path": "/body/0/actor",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "history-mover-source",
+              "path": "/body/0/actor"
+            }
+          ]
+        },
+        {
+          "path": "/body/0/profile",
+          "value": "m63-b"
+        },
+        {
+          "path": "/body/0/from_version",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/body/0/event/occurred_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "show-copy-ext",
+              "path": "/output/value/task/updated_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/0/event/kind",
+          "value": "TaskCreated"
+        },
+        {
+          "path": "/body/0/event/copied_from/profile_id",
+          "value": "m63-a"
+        },
+        {
+          "path": "/body/0/event/copied_from/profile_name",
+          "value": "m63-a"
+        },
+        {
+          "path": "/body/0/event/copied_from/source_task_id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create-ext",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/0/event/task/title",
+          "value": "m63-ext-copy"
+        },
+        {
+          "path": "/body/0/event/task/description",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/task/project_id",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/task/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/body/0/event/task/scheduled_at",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/task/due_at",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/task/energy",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/task/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/task/source",
+          "value": "manual"
+        },
+        {
+          "path": "/body/0/event/task/external_id",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/task/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "copy-ext-first",
+              "path": "/output/value/results/0/target_id"
+            }
+          ]
+        },
+        {
+          "path": "/body/0/event/task/profile_id",
+          "value": "m63-b"
+        },
+        {
+          "path": "/body/0/event/task/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/body/0/event/task/row_version",
+          "value": 1
+        },
+        {
+          "path": "/body/0/event/task/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/0/event/task/occurrence",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/task/legacy_series_detached",
+          "value": true
+        },
+        {
+          "path": "/body/0/event/task/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create-ext",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/0/event/task/updated_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "show-copy-ext",
+              "path": "/output/value/task/updated_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/0/event/task/completed_at",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/task/deleted_at",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/series",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/project",
+          "value": null
+        },
+        {
+          "path": "/body/0/to_version",
+          "value": 1
+        },
+        {
+          "path": "/body/0/outcome",
+          "value": "committed"
+        },
+        {
+          "path": "/body/0/reason",
+          "value": null
+        },
+        {
+          "path": "/body",
+          "arrayLength": 1
+        },
+        {
+          "path": "/body/0/event/task/tags",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/0/event/tags",
+          "arrayLength": 0
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/segments/3",
+          "step": "copy-ext-first",
+          "path": "/output/value/results/0/target_id"
         }
       ]
     },
@@ -6017,7 +9110,7 @@
         },
         {
           "path": "/output/value/operation_position/seq",
-          "value": 59
+          "value": 77
         },
         {
           "path": "/output/stderr/encoding",
@@ -6068,7 +9161,7 @@
         },
         {
           "path": "/body/operation_position/seq",
-          "value": 60
+          "value": 78
         },
         {
           "path": "/body/title",
@@ -6171,7 +9264,7 @@
         },
         {
           "path": "/body/operation_position/seq",
-          "value": 61
+          "value": 79
         },
         {
           "path": "/body/title",
@@ -6485,7 +9578,7 @@
         },
         {
           "path": "/output/value/operation_position/seq",
-          "value": 64
+          "value": 82
         },
         {
           "path": "/output/stderr/encoding",
@@ -6535,7 +9628,7 @@
         },
         {
           "path": "/body/operation_position/seq",
-          "value": 65
+          "value": 83
         },
         {
           "path": "/body/title",
@@ -6638,7 +9731,7 @@
         },
         {
           "path": "/body/operation_position/seq",
-          "value": 66
+          "value": 84
         },
         {
           "path": "/body/title",
@@ -6888,7 +9981,7 @@
         },
         {
           "path": "/output/value/operation_position/seq",
-          "value": 67
+          "value": 85
         },
         {
           "path": "/output/stderr/encoding",
@@ -6932,7 +10025,7 @@
         },
         {
           "path": "/body/0/seq",
-          "value": 65
+          "value": 83
         },
         {
           "path": "/body/0/actor",
@@ -7091,7 +10184,7 @@
         },
         {
           "path": "/body/1/seq",
-          "value": 66
+          "value": 84
         },
         {
           "path": "/body/1/actor",
@@ -7378,7 +10471,7 @@
         },
         {
           "path": "/body/2/seq",
-          "value": 67
+          "value": 85
         },
         {
           "path": "/body/2/actor",
@@ -8065,7 +11158,7 @@
         },
         {
           "path": "/output/value/operation_position/seq",
-          "value": 69
+          "value": 87
         },
         {
           "path": "/output/stderr/encoding",
@@ -8402,7 +11495,7 @@
         },
         {
           "path": "/body/operation_position/seq",
-          "value": 72
+          "value": 90
         },
         {
           "path": "/body/title",
@@ -8544,7 +11637,7 @@
         },
         {
           "path": "/output/value/operation_position/seq",
-          "value": 74
+          "value": 92
         },
         {
           "path": "/output/stderr/encoding",
@@ -8605,7 +11698,7 @@
         },
         {
           "path": "/body/operation_position/seq",
-          "value": 75
+          "value": 93
         },
         {
           "path": "/body/title",
@@ -8748,7 +11841,7 @@
         },
         {
           "path": "/output/value/operation_position/seq",
-          "value": 76
+          "value": 94
         },
         {
           "path": "/output/stderr/encoding",
@@ -8809,7 +11902,7 @@
         },
         {
           "path": "/body/operation_position/seq",
-          "value": 77
+          "value": 95
         },
         {
           "path": "/body/title",
@@ -8963,7 +12056,7 @@
         },
         {
           "path": "/output/value/operation_position/seq",
-          "value": 79
+          "value": 97
         },
         {
           "path": "/output/stderr/encoding",
@@ -8983,6 +12076,1873 @@
           "inputPath": "/argv/1",
           "step": "create-series-2",
           "path": "/body/id"
+        }
+      ]
+    },
+    {
+      "id": "create-http-made",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "POST",
+        "segments": ["profiles", "m63-a", "tasks"],
+        "bearer": "owner",
+        "json": {
+          "title": "m63-http-made"
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/operation_position/generation",
+          "value": "initial"
+        },
+        {
+          "path": "/body/operation_position/seq",
+          "value": 98
+        },
+        {
+          "path": "/body/title",
+          "value": "m63-http-made"
+        },
+        {
+          "path": "/body/description",
+          "value": null
+        },
+        {
+          "path": "/body/project_id",
+          "value": null
+        },
+        {
+          "path": "/body/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/body/scheduled_at",
+          "value": null
+        },
+        {
+          "path": "/body/due_at",
+          "value": null
+        },
+        {
+          "path": "/body/energy",
+          "value": null
+        },
+        {
+          "path": "/body/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/body/source",
+          "value": "manual"
+        },
+        {
+          "path": "/body/profile_id",
+          "value": "m63-a"
+        },
+        {
+          "path": "/body/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/occurrence",
+          "value": null
+        },
+        {
+          "path": "/body/completed_at",
+          "value": null
+        },
+        {
+          "path": "/body/deleted_at",
+          "value": null
+        },
+        {
+          "path": "/body/tags",
+          "arrayLength": 0
+        }
+      ],
+      "capture": ["/body/id", "/body/created_at"],
+      "equalsCapture": [
+        {
+          "path": "/body/updated_at",
+          "from": "/body/created_at"
+        }
+      ]
+    },
+    {
+      "id": "edit-http-made",
+      "surface": "cli",
+      "input": {
+        "argv": [
+          "edit",
+          null,
+          "--title",
+          "m63-http-made-edited",
+          "--expected-version",
+          "1",
+          "--profile",
+          "m63-a",
+          "--credential-profile",
+          "m63-owner",
+          "--format",
+          "json"
+        ],
+        "output": "json"
+      },
+      "expect": [
+        {
+          "path": "/exitCode",
+          "value": 0
+        },
+        {
+          "path": "/signal",
+          "value": null
+        },
+        {
+          "path": "/output/kind",
+          "value": "json"
+        },
+        {
+          "path": "/output/value/task/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create-http-made",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/output/value/task/user_id",
+          "value": "m63-a"
+        },
+        {
+          "path": "/output/value/task/title",
+          "value": "m63-http-made-edited"
+        },
+        {
+          "path": "/output/value/task/status",
+          "value": "open"
+        },
+        {
+          "path": "/output/value/task/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/output/value/task/source",
+          "value": "manual"
+        },
+        {
+          "path": "/output/value/task/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "create-http-made",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/output/value/operation_position/generation",
+          "value": "initial"
+        },
+        {
+          "path": "/output/value/operation_position/seq",
+          "value": 99
+        },
+        {
+          "path": "/output/stderr/encoding",
+          "value": "utf8"
+        },
+        {
+          "path": "/output/stderr/data",
+          "value": ""
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/argv/1",
+          "step": "create-http-made",
+          "path": "/body/id"
+        }
+      ]
+    },
+    {
+      "id": "add-cli",
+      "surface": "cli",
+      "input": {
+        "argv": [
+          "add",
+          "m63-cli-made",
+          "--profile",
+          "m63-a",
+          "--credential-profile",
+          "m63-owner",
+          "--format",
+          "json"
+        ],
+        "output": "json"
+      },
+      "expect": [
+        {
+          "path": "/exitCode",
+          "value": 0
+        },
+        {
+          "path": "/signal",
+          "value": null
+        },
+        {
+          "path": "/output/kind",
+          "value": "json"
+        },
+        {
+          "path": "/output/value/task/user_id",
+          "value": "m63-a"
+        },
+        {
+          "path": "/output/value/task/title",
+          "value": "m63-cli-made"
+        },
+        {
+          "path": "/output/value/task/status",
+          "value": "open"
+        },
+        {
+          "path": "/output/value/task/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/output/value/task/source",
+          "value": "manual"
+        },
+        {
+          "path": "/output/value/operation_position/generation",
+          "value": "initial"
+        },
+        {
+          "path": "/output/value/operation_position/seq",
+          "value": 100
+        },
+        {
+          "path": "/output/stderr/encoding",
+          "value": "utf8"
+        },
+        {
+          "path": "/output/stderr/data",
+          "value": ""
+        },
+        {
+          "path": "/output/value/task/attachments",
+          "arrayLength": 0
+        }
+      ],
+      "capture": ["/output/value/task/id", "/output/value/task/created_at"],
+      "equalsCapture": [
+        {
+          "path": "/output/value/task/updated_at",
+          "from": "/output/value/task/created_at"
+        }
+      ]
+    },
+    {
+      "id": "move-stale-cli",
+      "surface": "cli",
+      "input": {
+        "argv": [
+          "move",
+          null,
+          "--to",
+          "m63-b",
+          "--expected-version",
+          "99",
+          "--profile",
+          "m63-a",
+          "--credential-profile",
+          "m63-owner",
+          "--format",
+          "json"
+        ],
+        "output": "json"
+      },
+      "expect": [
+        {
+          "path": "/exitCode",
+          "value": 4
+        },
+        {
+          "path": "/signal",
+          "value": null
+        },
+        {
+          "path": "/output/kind",
+          "value": "json"
+        },
+        {
+          "path": "/output/value/dry_run",
+          "value": false
+        },
+        {
+          "path": "/output/value/results/0/source_id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-cli",
+              "path": "/output/value/task/id"
+            }
+          ]
+        },
+        {
+          "path": "/output/value/results/0/target_id",
+          "value": null
+        },
+        {
+          "path": "/output/value/results/0/outcome",
+          "value": "conflict"
+        },
+        {
+          "path": "/output/value/results/0/occurrence_as_plain_task",
+          "value": false
+        },
+        {
+          "path": "/output/value/results/0/current_version",
+          "value": 1
+        },
+        {
+          "path": "/output/value/exit_code",
+          "value": 4
+        },
+        {
+          "path": "/output/value/exit_meaning",
+          "value": "Conflict"
+        },
+        {
+          "path": "/output/value/code",
+          "value": "occ_conflict"
+        },
+        {
+          "path": "/output/value/message",
+          "value": "A Task changed. Retry with its current Version."
+        },
+        {
+          "path": "/output/value/details/current_version",
+          "value": 1
+        },
+        {
+          "path": "/output/value/details/latest/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-cli",
+              "path": "/output/value/task/id"
+            }
+          ]
+        },
+        {
+          "path": "/output/value/details/latest/user_id",
+          "value": "m63-a"
+        },
+        {
+          "path": "/output/value/details/latest/title",
+          "value": "m63-cli-made"
+        },
+        {
+          "path": "/output/value/details/latest/status",
+          "value": "open"
+        },
+        {
+          "path": "/output/value/details/latest/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/output/value/details/latest/source",
+          "value": "manual"
+        },
+        {
+          "path": "/output/value/details/latest/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-cli",
+              "path": "/output/value/task/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/output/value/details/latest/updated_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-cli",
+              "path": "/output/value/task/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/output/stderr/encoding",
+          "value": "utf8"
+        },
+        {
+          "path": "/output/stderr/data",
+          "value": ""
+        },
+        {
+          "path": "/output/value/results",
+          "arrayLength": 1
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/argv/1",
+          "step": "add-cli",
+          "path": "/output/value/task/id"
+        }
+      ]
+    },
+    {
+      "id": "copy-stale-cli",
+      "surface": "cli",
+      "input": {
+        "argv": [
+          "copy",
+          null,
+          "--to",
+          "m63-b",
+          "--expected-version",
+          "99",
+          "--profile",
+          "m63-a",
+          "--credential-profile",
+          "m63-owner",
+          "--format",
+          "json"
+        ],
+        "output": "json"
+      },
+      "expect": [
+        {
+          "path": "/exitCode",
+          "value": 4
+        },
+        {
+          "path": "/signal",
+          "value": null
+        },
+        {
+          "path": "/output/kind",
+          "value": "json"
+        },
+        {
+          "path": "/output/value/dry_run",
+          "value": false
+        },
+        {
+          "path": "/output/value/results/0/source_id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-cli",
+              "path": "/output/value/task/id"
+            }
+          ]
+        },
+        {
+          "path": "/output/value/results/0/target_id",
+          "value": null
+        },
+        {
+          "path": "/output/value/results/0/outcome",
+          "value": "conflict"
+        },
+        {
+          "path": "/output/value/results/0/occurrence_as_plain_task",
+          "value": false
+        },
+        {
+          "path": "/output/value/results/0/current_version",
+          "value": 1
+        },
+        {
+          "path": "/output/value/exit_code",
+          "value": 4
+        },
+        {
+          "path": "/output/value/exit_meaning",
+          "value": "Conflict"
+        },
+        {
+          "path": "/output/value/code",
+          "value": "occ_conflict"
+        },
+        {
+          "path": "/output/value/message",
+          "value": "A Task changed. Retry with its current Version."
+        },
+        {
+          "path": "/output/value/details/current_version",
+          "value": 1
+        },
+        {
+          "path": "/output/value/details/latest/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-cli",
+              "path": "/output/value/task/id"
+            }
+          ]
+        },
+        {
+          "path": "/output/value/details/latest/user_id",
+          "value": "m63-a"
+        },
+        {
+          "path": "/output/value/details/latest/title",
+          "value": "m63-cli-made"
+        },
+        {
+          "path": "/output/value/details/latest/status",
+          "value": "open"
+        },
+        {
+          "path": "/output/value/details/latest/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/output/value/details/latest/source",
+          "value": "manual"
+        },
+        {
+          "path": "/output/value/details/latest/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-cli",
+              "path": "/output/value/task/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/output/value/details/latest/updated_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-cli",
+              "path": "/output/value/task/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/output/stderr/encoding",
+          "value": "utf8"
+        },
+        {
+          "path": "/output/stderr/data",
+          "value": ""
+        },
+        {
+          "path": "/output/value/results",
+          "arrayLength": 1
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/argv/1",
+          "step": "add-cli",
+          "path": "/output/value/task/id"
+        }
+      ]
+    },
+    {
+      "id": "history-cli",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "GET",
+        "segments": ["profiles", "m63-a", "tasks", null, "history"],
+        "bearer": "owner"
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/0/seq",
+          "value": 100
+        },
+        {
+          "path": "/body/0/actor",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "history-mover-source",
+              "path": "/body/0/actor"
+            }
+          ]
+        },
+        {
+          "path": "/body/0/profile",
+          "value": "m63-a"
+        },
+        {
+          "path": "/body/0/from_version",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/body/0/event/occurred_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-cli",
+              "path": "/output/value/task/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/0/event/kind",
+          "value": "TaskCreated"
+        },
+        {
+          "path": "/body/0/event/task/title",
+          "value": "m63-cli-made"
+        },
+        {
+          "path": "/body/0/event/task/description",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/task/project_id",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/task/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/body/0/event/task/scheduled_at",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/task/due_at",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/task/energy",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/task/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/task/source",
+          "value": "manual"
+        },
+        {
+          "path": "/body/0/event/task/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-cli",
+              "path": "/output/value/task/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/0/event/task/profile_id",
+          "value": "m63-a"
+        },
+        {
+          "path": "/body/0/event/task/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/body/0/event/task/row_version",
+          "value": 1
+        },
+        {
+          "path": "/body/0/event/task/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/0/event/task/occurrence",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/task/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-cli",
+              "path": "/output/value/task/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/0/event/task/updated_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-cli",
+              "path": "/output/value/task/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/0/event/task/completed_at",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/task/deleted_at",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/series",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/project",
+          "value": null
+        },
+        {
+          "path": "/body/0/to_version",
+          "value": 1
+        },
+        {
+          "path": "/body/0/outcome",
+          "value": "committed"
+        },
+        {
+          "path": "/body/0/reason",
+          "value": null
+        },
+        {
+          "path": "/body/1/seq",
+          "value": 101
+        },
+        {
+          "path": "/body/1/actor",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "history-mover-source",
+              "path": "/body/0/actor"
+            }
+          ]
+        },
+        {
+          "path": "/body/1/profile",
+          "value": "m63-a"
+        },
+        {
+          "path": "/body/1/from_version",
+          "value": 99
+        },
+        {
+          "path": "/body/1/event/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/body/1/event/kind",
+          "value": "TaskAttemptRejected"
+        },
+        {
+          "path": "/body/1/event/attempted_kind",
+          "value": "TaskMovedOut"
+        },
+        {
+          "path": "/body/1/event/task_id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-cli",
+              "path": "/output/value/task/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/1/event/violations/0/field",
+          "value": "event"
+        },
+        {
+          "path": "/body/1/event/violations/0/received/kind",
+          "value": "TaskMovedOut"
+        },
+        {
+          "path": "/body/1/event/violations/0/received/task_id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-cli",
+              "path": "/output/value/task/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/1/event/violations/0/code",
+          "value": "conflict"
+        },
+        {
+          "path": "/body/1/to_version",
+          "value": null
+        },
+        {
+          "path": "/body/1/outcome",
+          "value": "rejected"
+        },
+        {
+          "path": "/body/1/reason",
+          "value": "conflict"
+        },
+        {
+          "path": "/body/2/seq",
+          "value": 102
+        },
+        {
+          "path": "/body/2/actor",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "history-mover-source",
+              "path": "/body/0/actor"
+            }
+          ]
+        },
+        {
+          "path": "/body/2/profile",
+          "value": "m63-a"
+        },
+        {
+          "path": "/body/2/from_version",
+          "value": 99
+        },
+        {
+          "path": "/body/2/event/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/body/2/event/kind",
+          "value": "TaskAttemptRejected"
+        },
+        {
+          "path": "/body/2/event/attempted_kind",
+          "value": "TaskCreated"
+        },
+        {
+          "path": "/body/2/event/task_id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-cli",
+              "path": "/output/value/task/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/2/event/violations/0/field",
+          "value": "event"
+        },
+        {
+          "path": "/body/2/event/violations/0/received/kind",
+          "value": "TaskCreated"
+        },
+        {
+          "path": "/body/2/event/violations/0/received/task_id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-cli",
+              "path": "/output/value/task/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/2/event/violations/0/code",
+          "value": "conflict"
+        },
+        {
+          "path": "/body/2/to_version",
+          "value": null
+        },
+        {
+          "path": "/body/2/outcome",
+          "value": "rejected"
+        },
+        {
+          "path": "/body/2/reason",
+          "value": "conflict"
+        },
+        {
+          "path": "/body",
+          "arrayLength": 3
+        },
+        {
+          "path": "/body/0/event/task/tags",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/0/event/task/attachments",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/0/event/tags",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/1/event/violations",
+          "arrayLength": 1
+        },
+        {
+          "path": "/body/2/event/violations",
+          "arrayLength": 1
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/segments/3",
+          "step": "add-cli",
+          "path": "/output/value/task/id"
+        }
+      ],
+      "capture": ["/body/1/event/occurred_at", "/body/2/event/occurred_at"],
+      "equalsCapture": [
+        {
+          "path": "/body/1/event/violations/0/received/occurred_at",
+          "from": "/body/1/event/occurred_at"
+        },
+        {
+          "path": "/body/2/event/violations/0/received/occurred_at",
+          "from": "/body/2/event/occurred_at"
+        }
+      ]
+    },
+    {
+      "id": "revert-stale-cli",
+      "surface": "cli",
+      "input": {
+        "argv": [
+          "revert",
+          null,
+          "--expected-version",
+          "99",
+          "--profile",
+          "m63-a",
+          "--credential-profile",
+          "m63-owner",
+          "--format",
+          "json"
+        ],
+        "output": "json"
+      },
+      "expect": [
+        {
+          "path": "/exitCode",
+          "value": 4
+        },
+        {
+          "path": "/signal",
+          "value": null
+        },
+        {
+          "path": "/output/kind",
+          "value": "json"
+        },
+        {
+          "path": "/output/value/code",
+          "value": "occ_conflict"
+        },
+        {
+          "path": "/output/value/message",
+          "value": "Revert refused. Read the current Task and its History before retrying."
+        },
+        {
+          "path": "/output/value/details/current_version",
+          "value": 1
+        },
+        {
+          "path": "/output/value/details/latest/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-cli",
+              "path": "/output/value/task/id"
+            }
+          ]
+        },
+        {
+          "path": "/output/value/details/latest/user_id",
+          "value": "m63-a"
+        },
+        {
+          "path": "/output/value/details/latest/title",
+          "value": "m63-cli-made"
+        },
+        {
+          "path": "/output/value/details/latest/status",
+          "value": "open"
+        },
+        {
+          "path": "/output/value/details/latest/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/output/value/details/latest/source",
+          "value": "manual"
+        },
+        {
+          "path": "/output/value/details/latest/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-cli",
+              "path": "/output/value/task/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/output/value/details/latest/updated_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-cli",
+              "path": "/output/value/task/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/output/value/exit_code",
+          "value": 4
+        },
+        {
+          "path": "/output/value/exit_meaning",
+          "value": "Conflict"
+        },
+        {
+          "path": "/output/stderr/encoding",
+          "value": "utf8"
+        },
+        {
+          "path": "/output/stderr/data",
+          "value": ""
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/argv/1",
+          "step": "history-cli",
+          "path": "/body/0/seq"
+        }
+      ]
+    },
+    {
+      "id": "add-v2rc",
+      "surface": "cli",
+      "input": {
+        "argv": [
+          "add",
+          "m63-v2-cli-revert",
+          "--profile",
+          "m63-a",
+          "--credential-profile",
+          "m63-owner",
+          "--format",
+          "json"
+        ],
+        "output": "json"
+      },
+      "expect": [
+        {
+          "path": "/exitCode",
+          "value": 0
+        },
+        {
+          "path": "/signal",
+          "value": null
+        },
+        {
+          "path": "/output/kind",
+          "value": "json"
+        },
+        {
+          "path": "/output/value/task/user_id",
+          "value": "m63-a"
+        },
+        {
+          "path": "/output/value/task/title",
+          "value": "m63-v2-cli-revert"
+        },
+        {
+          "path": "/output/value/task/status",
+          "value": "open"
+        },
+        {
+          "path": "/output/value/task/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/output/value/task/source",
+          "value": "manual"
+        },
+        {
+          "path": "/output/value/operation_position/generation",
+          "value": "initial"
+        },
+        {
+          "path": "/output/value/operation_position/seq",
+          "value": 104
+        },
+        {
+          "path": "/output/stderr/encoding",
+          "value": "utf8"
+        },
+        {
+          "path": "/output/stderr/data",
+          "value": ""
+        },
+        {
+          "path": "/output/value/task/attachments",
+          "arrayLength": 0
+        }
+      ],
+      "capture": ["/output/value/task/id", "/output/value/task/created_at"],
+      "equalsCapture": [
+        {
+          "path": "/output/value/task/updated_at",
+          "from": "/output/value/task/created_at"
+        }
+      ]
+    },
+    {
+      "id": "edit-v2rc",
+      "surface": "cli",
+      "input": {
+        "argv": [
+          "edit",
+          null,
+          "--title",
+          "m63-v2-cli-revert-edited",
+          "--expected-version",
+          "1",
+          "--profile",
+          "m63-a",
+          "--credential-profile",
+          "m63-owner",
+          "--format",
+          "json"
+        ],
+        "output": "json"
+      },
+      "expect": [
+        {
+          "path": "/exitCode",
+          "value": 0
+        },
+        {
+          "path": "/signal",
+          "value": null
+        },
+        {
+          "path": "/output/kind",
+          "value": "json"
+        },
+        {
+          "path": "/output/value/task/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-v2rc",
+              "path": "/output/value/task/id"
+            }
+          ]
+        },
+        {
+          "path": "/output/value/task/user_id",
+          "value": "m63-a"
+        },
+        {
+          "path": "/output/value/task/title",
+          "value": "m63-v2-cli-revert-edited"
+        },
+        {
+          "path": "/output/value/task/status",
+          "value": "open"
+        },
+        {
+          "path": "/output/value/task/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/output/value/task/source",
+          "value": "manual"
+        },
+        {
+          "path": "/output/value/task/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-v2rc",
+              "path": "/output/value/task/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/output/value/operation_position/generation",
+          "value": "initial"
+        },
+        {
+          "path": "/output/value/operation_position/seq",
+          "value": 105
+        },
+        {
+          "path": "/output/stderr/encoding",
+          "value": "utf8"
+        },
+        {
+          "path": "/output/stderr/data",
+          "value": ""
+        },
+        {
+          "path": "/output/value/task/attachments",
+          "arrayLength": 0
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/argv/1",
+          "step": "add-v2rc",
+          "path": "/output/value/task/id"
+        }
+      ],
+      "capture": ["/output/value/task/updated_at"]
+    },
+    {
+      "id": "history-v2rc",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "GET",
+        "segments": ["profiles", "m63-a", "tasks", null, "history"],
+        "bearer": "owner"
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/0/seq",
+          "value": 104
+        },
+        {
+          "path": "/body/0/actor",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "history-mover-source",
+              "path": "/body/0/actor"
+            }
+          ]
+        },
+        {
+          "path": "/body/0/profile",
+          "value": "m63-a"
+        },
+        {
+          "path": "/body/0/from_version",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/body/0/event/occurred_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-v2rc",
+              "path": "/output/value/task/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/0/event/kind",
+          "value": "TaskCreated"
+        },
+        {
+          "path": "/body/0/event/task/title",
+          "value": "m63-v2-cli-revert"
+        },
+        {
+          "path": "/body/0/event/task/description",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/task/project_id",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/task/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/body/0/event/task/scheduled_at",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/task/due_at",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/task/energy",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/task/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/task/source",
+          "value": "manual"
+        },
+        {
+          "path": "/body/0/event/task/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-v2rc",
+              "path": "/output/value/task/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/0/event/task/profile_id",
+          "value": "m63-a"
+        },
+        {
+          "path": "/body/0/event/task/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/body/0/event/task/row_version",
+          "value": 1
+        },
+        {
+          "path": "/body/0/event/task/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/0/event/task/occurrence",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/task/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-v2rc",
+              "path": "/output/value/task/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/0/event/task/updated_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-v2rc",
+              "path": "/output/value/task/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/0/event/task/completed_at",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/task/deleted_at",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/series",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/project",
+          "value": null
+        },
+        {
+          "path": "/body/0/to_version",
+          "value": 1
+        },
+        {
+          "path": "/body/0/outcome",
+          "value": "committed"
+        },
+        {
+          "path": "/body/0/reason",
+          "value": null
+        },
+        {
+          "path": "/body/1/seq",
+          "value": 105
+        },
+        {
+          "path": "/body/1/actor",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "history-mover-source",
+              "path": "/body/0/actor"
+            }
+          ]
+        },
+        {
+          "path": "/body/1/profile",
+          "value": "m63-a"
+        },
+        {
+          "path": "/body/1/from_version",
+          "value": 1
+        },
+        {
+          "path": "/body/1/event/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/body/1/event/occurred_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "edit-v2rc",
+              "path": "/output/value/task/updated_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/1/event/kind",
+          "value": "TaskEdited"
+        },
+        {
+          "path": "/body/1/event/before/title",
+          "value": "m63-v2-cli-revert"
+        },
+        {
+          "path": "/body/1/event/before/description",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/before/project_id",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/before/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/body/1/event/before/scheduled_at",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/before/due_at",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/before/energy",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/before/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/before/source",
+          "value": "manual"
+        },
+        {
+          "path": "/body/1/event/before/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-v2rc",
+              "path": "/output/value/task/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/1/event/before/profile_id",
+          "value": "m63-a"
+        },
+        {
+          "path": "/body/1/event/before/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/body/1/event/before/row_version",
+          "value": 1
+        },
+        {
+          "path": "/body/1/event/before/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/1/event/before/occurrence",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/before/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-v2rc",
+              "path": "/output/value/task/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/1/event/before/updated_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-v2rc",
+              "path": "/output/value/task/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/1/event/before/completed_at",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/before/deleted_at",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/after/title",
+          "value": "m63-v2-cli-revert-edited"
+        },
+        {
+          "path": "/body/1/event/after/description",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/after/project_id",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/after/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/body/1/event/after/scheduled_at",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/after/due_at",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/after/energy",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/after/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/after/source",
+          "value": "manual"
+        },
+        {
+          "path": "/body/1/event/after/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-v2rc",
+              "path": "/output/value/task/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/1/event/after/profile_id",
+          "value": "m63-a"
+        },
+        {
+          "path": "/body/1/event/after/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/body/1/event/after/row_version",
+          "value": 2
+        },
+        {
+          "path": "/body/1/event/after/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/1/event/after/occurrence",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/after/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-v2rc",
+              "path": "/output/value/task/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/1/event/after/updated_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "edit-v2rc",
+              "path": "/output/value/task/updated_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/1/event/after/completed_at",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/after/deleted_at",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/series_before",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/series_after",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/project_before",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/project_after",
+          "value": null
+        },
+        {
+          "path": "/body/1/to_version",
+          "value": 2
+        },
+        {
+          "path": "/body/1/outcome",
+          "value": "committed"
+        },
+        {
+          "path": "/body/1/reason",
+          "value": null
+        },
+        {
+          "path": "/body",
+          "arrayLength": 2
+        },
+        {
+          "path": "/body/0/event/task/tags",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/0/event/task/attachments",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/0/event/tags",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/1/event/before/tags",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/1/event/before/attachments",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/1/event/after/tags",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/1/event/after/attachments",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/1/event/tags_before",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/1/event/tags_after",
+          "arrayLength": 0
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/segments/3",
+          "step": "add-v2rc",
+          "path": "/output/value/task/id"
+        }
+      ]
+    },
+    {
+      "id": "revert-v2c",
+      "surface": "cli",
+      "input": {
+        "argv": [
+          "revert",
+          null,
+          "--expected-version",
+          "2",
+          "--profile",
+          "m63-a",
+          "--credential-profile",
+          "m63-owner",
+          "--format",
+          "json"
+        ],
+        "output": "json"
+      },
+      "expect": [
+        {
+          "path": "/exitCode",
+          "value": 0
+        },
+        {
+          "path": "/signal",
+          "value": null
+        },
+        {
+          "path": "/output/kind",
+          "value": "json"
+        },
+        {
+          "path": "/output/value/task/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-v2rc",
+              "path": "/output/value/task/id"
+            }
+          ]
+        },
+        {
+          "path": "/output/value/task/user_id",
+          "value": "m63-a"
+        },
+        {
+          "path": "/output/value/task/title",
+          "value": "m63-v2-cli-revert"
+        },
+        {
+          "path": "/output/value/task/status",
+          "value": "open"
+        },
+        {
+          "path": "/output/value/task/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/output/value/task/source",
+          "value": "manual"
+        },
+        {
+          "path": "/output/value/task/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-v2rc",
+              "path": "/output/value/task/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/output/value/operation_position/generation",
+          "value": "initial"
+        },
+        {
+          "path": "/output/value/operation_position/seq",
+          "value": 106
+        },
+        {
+          "path": "/output/stderr/encoding",
+          "value": "utf8"
+        },
+        {
+          "path": "/output/stderr/data",
+          "value": ""
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/argv/1",
+          "step": "history-v2rc",
+          "path": "/body/1/seq"
         }
       ]
     },
@@ -9013,7 +13973,7 @@
         },
         {
           "path": "/body/operation_position/seq",
-          "value": 80
+          "value": 107
         },
         {
           "path": "/body/title",
@@ -9343,10 +14303,6 @@
   ],
   "normalize": [
     {
-      "step": "upload-image",
-      "path": "/body/attachments/1/id"
-    },
-    {
       "step": "move-mover",
       "path": "/output/value/generated_at"
     },
@@ -9415,6 +14371,10 @@
       "path": "/output/value/generated_at"
     },
     {
+      "step": "show-moved-transfer",
+      "path": "/output/value/generated_at"
+    },
+    {
       "step": "create-sel-p2",
       "path": "/body/tags/0"
     },
@@ -9431,18 +14391,30 @@
       "path": "/body/tags/0"
     },
     {
-      "step": "copy-by-project",
-      "path": "/output/value/generated_at"
+      "step": "create-sel-p5",
+      "path": "/body/project_id"
+    },
+    {
+      "step": "create-sel-p5",
+      "path": "/body/tags/0"
     },
     {
       "step": "copy-by-project",
-      "path": "/output/value/results/0/target_id"
+      "path": "/output/value/generated_at"
     },
     {
       "step": "copy-by-project",
       "path": "/output/value/results/1/target_id"
     },
     {
+      "step": "show-copy-project",
+      "path": "/output/value/generated_at"
+    },
+    {
+      "step": "show-copy-project",
+      "path": "/output/value/task/updated_at"
+    },
+    {
       "step": "copy-by-tag",
       "path": "/output/value/generated_at"
     },
@@ -9452,6 +14424,18 @@
     },
     {
       "step": "copy-by-tag",
+      "path": "/output/value/results/1/target_id"
+    },
+    {
+      "step": "copy-by-tag-case",
+      "path": "/output/value/generated_at"
+    },
+    {
+      "step": "copy-by-tag-case",
+      "path": "/output/value/results/0/target_id"
+    },
+    {
+      "step": "copy-by-tag-case",
       "path": "/output/value/results/1/target_id"
     },
     {
@@ -9471,11 +14455,15 @@
       "path": "/output/value/generated_at"
     },
     {
-      "step": "move-by-tag",
+      "step": "move-by-tag-case",
       "path": "/output/value/generated_at"
     },
     {
       "step": "move-by-priority",
+      "path": "/output/value/generated_at"
+    },
+    {
+      "step": "move-by-tag",
       "path": "/output/value/generated_at"
     },
     {
@@ -9491,6 +14479,54 @@
       "path": "/output/value/generated_at"
     },
     {
+      "step": "create-v2m",
+      "path": "/output/value/generated_at"
+    },
+    {
+      "step": "edit-v2m",
+      "path": "/output/value/generated_at"
+    },
+    {
+      "step": "edit-v2m",
+      "path": "/output/value/task/updated_at"
+    },
+    {
+      "step": "move-v2",
+      "path": "/output/value/generated_at"
+    },
+    {
+      "step": "create-v2c",
+      "path": "/output/value/generated_at"
+    },
+    {
+      "step": "edit-v2c",
+      "path": "/output/value/generated_at"
+    },
+    {
+      "step": "edit-v2c",
+      "path": "/output/value/task/updated_at"
+    },
+    {
+      "step": "copy-v2",
+      "path": "/output/value/generated_at"
+    },
+    {
+      "step": "copy-v2",
+      "path": "/output/value/results/0/target_id"
+    },
+    {
+      "step": "revert-v2",
+      "path": "/output/value/generated_at"
+    },
+    {
+      "step": "revert-v2",
+      "path": "/output/value/task/updated_at"
+    },
+    {
+      "step": "revert-no-version",
+      "path": "/output/value/generated_at"
+    },
+    {
       "step": "show-deleted",
       "path": "/output/value/generated_at"
     },
@@ -9501,6 +14537,10 @@
     {
       "step": "show-restored",
       "path": "/output/value/generated_at"
+    },
+    {
+      "step": "revert-restore-md",
+      "path": "/m63/stamp"
     },
     {
       "step": "revert-stale",
@@ -9527,8 +14567,8 @@
       "path": "/output/value/generated_at"
     },
     {
-      "step": "copy-ext-first",
-      "path": "/output/value/results/0/target_id"
+      "step": "show-copy-ext",
+      "path": "/output/value/generated_at"
     },
     {
       "step": "copy-ext-second",
@@ -9601,6 +14641,46 @@
     {
       "step": "move-series",
       "path": "/output/value/generated_at"
+    },
+    {
+      "step": "edit-http-made",
+      "path": "/output/value/generated_at"
+    },
+    {
+      "step": "edit-http-made",
+      "path": "/output/value/task/updated_at"
+    },
+    {
+      "step": "add-cli",
+      "path": "/output/value/generated_at"
+    },
+    {
+      "step": "move-stale-cli",
+      "path": "/output/value/generated_at"
+    },
+    {
+      "step": "copy-stale-cli",
+      "path": "/output/value/generated_at"
+    },
+    {
+      "step": "revert-stale-cli",
+      "path": "/output/value/generated_at"
+    },
+    {
+      "step": "add-v2rc",
+      "path": "/output/value/generated_at"
+    },
+    {
+      "step": "edit-v2rc",
+      "path": "/output/value/generated_at"
+    },
+    {
+      "step": "revert-v2c",
+      "path": "/output/value/generated_at"
+    },
+    {
+      "step": "revert-v2c",
+      "path": "/output/value/task/updated_at"
     },
     {
       "step": "move-read-only",
@@ -10115,6 +15195,45 @@
       }
     },
     {
+      "row": "cli.task-version.show.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "show-moved-transfer",
+      "path": "/output/value/task/entity_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "cli.task-version.show.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "show-moved-transfer",
+      "path": "/output/value/task/row_version",
+      "candidate": {
+        "kind": "value",
+        "value": 4
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "cli.task-version.show.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "show-moved-transfer",
+      "path": "/output/value/task/version",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 4
+      }
+    },
+    {
       "row": "http.header.contract-major",
       "ruling": "decisions.md#contract major-version names",
       "step": "create-sel-p1",
@@ -10325,6 +15444,97 @@
     {
       "row": "http.header.contract-major",
       "ruling": "decisions.md#contract major-version names",
+      "step": "create-sel-p5",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-create.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "create-sel-p5",
+      "path": "/body/entity_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-create.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "create-sel-p5",
+      "path": "/body/row_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-create.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "create-sel-p5",
+      "path": "/body/version",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 1
+      }
+    },
+    {
+      "row": "cli.task-version.show.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "show-copy-project",
+      "path": "/output/value/task/entity_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "cli.task-version.show.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "show-copy-project",
+      "path": "/output/value/task/row_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "cli.task-version.show.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "show-copy-project",
+      "path": "/output/value/task/version",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 1
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
       "step": "create-expl",
       "path": "/headers/x-todo-contract-major",
       "candidate": {
@@ -10372,6 +15582,318 @@
       "rewrite": {
         "kind": "value",
         "value": 1
+      }
+    },
+    {
+      "row": "cli.task-version.add.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "create-v2m",
+      "path": "/output/value/task/entity_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "cli.task-version.add.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "create-v2m",
+      "path": "/output/value/task/row_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "cli.task-version.add.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "create-v2m",
+      "path": "/output/value/task/version",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 1
+      }
+    },
+    {
+      "row": "cli.task-version.edit.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "edit-v2m",
+      "path": "/output/value/task/entity_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "cli.task-version.edit.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "edit-v2m",
+      "path": "/output/value/task/row_version",
+      "candidate": {
+        "kind": "value",
+        "value": 2
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "cli.task-version.edit.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "edit-v2m",
+      "path": "/output/value/task/version",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 2
+      }
+    },
+    {
+      "row": "cli.task-version.add.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "create-v2c",
+      "path": "/output/value/task/entity_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "cli.task-version.add.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "create-v2c",
+      "path": "/output/value/task/row_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "cli.task-version.add.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "create-v2c",
+      "path": "/output/value/task/version",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 1
+      }
+    },
+    {
+      "row": "cli.task-version.edit.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "edit-v2c",
+      "path": "/output/value/task/entity_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "cli.task-version.edit.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "edit-v2c",
+      "path": "/output/value/task/row_version",
+      "candidate": {
+        "kind": "value",
+        "value": 2
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "cli.task-version.edit.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "edit-v2c",
+      "path": "/output/value/task/version",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 2
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "create-v2r",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-create.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "create-v2r",
+      "path": "/body/entity_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-create.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "create-v2r",
+      "path": "/body/row_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-create.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "create-v2r",
+      "path": "/body/version",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 1
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "edit-v2r",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-edit.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "edit-v2r",
+      "path": "/body/entity_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-edit.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "edit-v2r",
+      "path": "/body/row_version",
+      "candidate": {
+        "kind": "value",
+        "value": 2
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-edit.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "edit-v2r",
+      "path": "/body/version",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 2
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "history-v2r",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "cli.task-version.revert.task",
+      "ruling": "decisions.md#one Task Version on the wire; decisions.md#M3-1 Patch wire review",
+      "step": "revert-v2",
+      "path": "/output/value/task/entity_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "cli.task-version.revert.task",
+      "ruling": "decisions.md#one Task Version on the wire; decisions.md#M3-1 Patch wire review",
+      "step": "revert-v2",
+      "path": "/output/value/task/row_version",
+      "candidate": {
+        "kind": "value",
+        "value": 3
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "cli.task-version.revert.task",
+      "ruling": "decisions.md#one Task Version on the wire; decisions.md#M3-1 Patch wire review",
+      "step": "revert-v2",
+      "path": "/output/value/task/version",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 3
       }
     },
     {
@@ -10570,6 +16092,123 @@
       }
     },
     {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "create-xm",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-create.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "create-xm",
+      "path": "/body/entity_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-create.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "create-xm",
+      "path": "/body/row_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-create.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "create-xm",
+      "path": "/body/version",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 1
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "delete-xm",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-delete.200.body",
+      "ruling": "decisions.md#one Task Version on the wire; decisions.md#M3-1 Patch wire review",
+      "step": "delete-xm",
+      "path": "/body/entity_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-delete.200.body",
+      "ruling": "decisions.md#one Task Version on the wire; decisions.md#M3-1 Patch wire review",
+      "step": "delete-xm",
+      "path": "/body/row_version",
+      "candidate": {
+        "kind": "value",
+        "value": 2
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-delete.200.body",
+      "ruling": "decisions.md#one Task Version on the wire; decisions.md#M3-1 Patch wire review",
+      "step": "delete-xm",
+      "path": "/body/version",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 2
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "history-xm",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
       "row": "cli.task-error-version.revert.latest",
       "ruling": "decisions.md#one Task Version on the wire; decisions.md#M3-1 Patch wire review",
       "step": "revert-stale",
@@ -10710,6 +16349,58 @@
       "rewrite": {
         "kind": "value",
         "value": 1
+      }
+    },
+    {
+      "row": "cli.task-version.show.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "show-copy-ext",
+      "path": "/output/value/task/entity_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "cli.task-version.show.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "show-copy-ext",
+      "path": "/output/value/task/row_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "cli.task-version.show.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "show-copy-ext",
+      "path": "/output/value/task/version",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 1
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "history-copy-ext",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
       }
     },
     {
@@ -11243,6 +16934,461 @@
       "rewrite": {
         "kind": "value",
         "value": 1
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "create-http-made",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-create.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "create-http-made",
+      "path": "/body/entity_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-create.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "create-http-made",
+      "path": "/body/row_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-create.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "create-http-made",
+      "path": "/body/version",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 1
+      }
+    },
+    {
+      "row": "cli.json.empty-attachments-key",
+      "ruling": "decisions.md#CLI JSON, empty attachments key (asked by SURFACES, from bbc3bbd9)",
+      "step": "edit-http-made",
+      "path": "/output/value/task/attachments",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": []
+      }
+    },
+    {
+      "row": "cli.task-version.edit.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "edit-http-made",
+      "path": "/output/value/task/entity_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "cli.task-version.edit.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "edit-http-made",
+      "path": "/output/value/task/row_version",
+      "candidate": {
+        "kind": "value",
+        "value": 2
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "cli.task-version.edit.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "edit-http-made",
+      "path": "/output/value/task/version",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 2
+      }
+    },
+    {
+      "row": "cli.task-version.add.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "add-cli",
+      "path": "/output/value/task/entity_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "cli.task-version.add.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "add-cli",
+      "path": "/output/value/task/row_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "cli.task-version.add.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "add-cli",
+      "path": "/output/value/task/version",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 1
+      }
+    },
+    {
+      "row": "cli.json.empty-attachments-key",
+      "ruling": "decisions.md#CLI JSON, empty attachments key (asked by SURFACES, from bbc3bbd9)",
+      "step": "move-stale-cli",
+      "path": "/output/value/details/latest/attachments",
+      "candidate": {
+        "kind": "value",
+        "value": []
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "cli.task-version.move.details.latest",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "move-stale-cli",
+      "path": "/output/value/details/latest/entity_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "cli.task-version.move.details.latest",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "move-stale-cli",
+      "path": "/output/value/details/latest/row_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "cli.task-version.move.details.latest",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "move-stale-cli",
+      "path": "/output/value/details/latest/version",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 1
+      }
+    },
+    {
+      "row": "cli.json.empty-attachments-key",
+      "ruling": "decisions.md#CLI JSON, empty attachments key (asked by SURFACES, from bbc3bbd9)",
+      "step": "copy-stale-cli",
+      "path": "/output/value/details/latest/attachments",
+      "candidate": {
+        "kind": "value",
+        "value": []
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "cli.task-version.copy.details.latest",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "copy-stale-cli",
+      "path": "/output/value/details/latest/entity_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "cli.task-version.copy.details.latest",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "copy-stale-cli",
+      "path": "/output/value/details/latest/row_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "cli.task-version.copy.details.latest",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "copy-stale-cli",
+      "path": "/output/value/details/latest/version",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 1
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "history-cli",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "cli.json.empty-attachments-key",
+      "ruling": "decisions.md#CLI JSON, empty attachments key (asked by SURFACES, from bbc3bbd9)",
+      "step": "revert-stale-cli",
+      "path": "/output/value/details/latest/attachments",
+      "candidate": {
+        "kind": "value",
+        "value": []
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "cli.task-error-version.revert.latest",
+      "ruling": "decisions.md#one Task Version on the wire; decisions.md#M3-1 Patch wire review",
+      "step": "revert-stale-cli",
+      "path": "/output/value/details/latest/entity_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "cli.task-error-version.revert.latest",
+      "ruling": "decisions.md#one Task Version on the wire; decisions.md#M3-1 Patch wire review",
+      "step": "revert-stale-cli",
+      "path": "/output/value/details/latest/row_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "cli.task-error-version.revert.latest",
+      "ruling": "decisions.md#one Task Version on the wire; decisions.md#M3-1 Patch wire review",
+      "step": "revert-stale-cli",
+      "path": "/output/value/details/latest/version",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 1
+      }
+    },
+    {
+      "row": "cli.task-version.add.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "add-v2rc",
+      "path": "/output/value/task/entity_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "cli.task-version.add.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "add-v2rc",
+      "path": "/output/value/task/row_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "cli.task-version.add.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "add-v2rc",
+      "path": "/output/value/task/version",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 1
+      }
+    },
+    {
+      "row": "cli.task-version.edit.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "edit-v2rc",
+      "path": "/output/value/task/entity_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "cli.task-version.edit.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "edit-v2rc",
+      "path": "/output/value/task/row_version",
+      "candidate": {
+        "kind": "value",
+        "value": 2
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "cli.task-version.edit.task",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "edit-v2rc",
+      "path": "/output/value/task/version",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 2
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "history-v2rc",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "cli.json.empty-attachments-key",
+      "ruling": "decisions.md#CLI JSON, empty attachments key (asked by SURFACES, from bbc3bbd9)",
+      "step": "revert-v2c",
+      "path": "/output/value/task/attachments",
+      "candidate": {
+        "kind": "value",
+        "value": []
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "cli.task-version.revert.task",
+      "ruling": "decisions.md#one Task Version on the wire; decisions.md#M3-1 Patch wire review",
+      "step": "revert-v2c",
+      "path": "/output/value/task/entity_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "cli.task-version.revert.task",
+      "ruling": "decisions.md#one Task Version on the wire; decisions.md#M3-1 Patch wire review",
+      "step": "revert-v2c",
+      "path": "/output/value/task/row_version",
+      "candidate": {
+        "kind": "value",
+        "value": 3
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "cli.task-version.revert.task",
+      "ruling": "decisions.md#one Task Version on the wire; decisions.md#M3-1 Patch wire review",
+      "step": "revert-v2c",
+      "path": "/output/value/task/version",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 3
       }
     },
     {

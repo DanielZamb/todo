@@ -36,8 +36,8 @@ const sum = (
 ) => steps.reduce((n, each) => n + count(each), 0);
 
 it.each([
-  [rm, 36],
-  [transfer, 77],
+  [rm, 45],
+  [transfer, 110],
 ] as const)(
   "%# plans every step exactly, and every rule it uses is registered",
   (scenario, steps) => {
@@ -60,7 +60,7 @@ it.each([
         registeredNormalization(find(scenario.steps, name), path, scenario.id),
       ).toBeDefined();
     expect(oracleRules(scenario).witnesses).toHaveLength(
-      scenario === rm ? 53 : 129,
+      scenario === rm ? 76 : 211,
     );
   },
 );
@@ -73,16 +73,16 @@ it("states what each rule covers", () => {
     expectations: sum(scenario.steps, (s) => s.expect.length),
   });
   expect(counts(rm)).toEqual({
-    captures: 31,
-    ties: 19,
-    normalizations: 20,
-    expectations: 1542,
+    captures: 35,
+    ties: 21,
+    normalizations: 25,
+    expectations: 1756,
   });
   expect(counts(transfer)).toEqual({
-    captures: 56,
-    ties: 25,
-    normalizations: 69,
-    expectations: 1529,
+    captures: 81,
+    ties: 36,
+    normalizations: 99,
+    expectations: 2370,
   });
   const texts = (scenario: typeof rm) =>
     scenario.steps.flatMap((each) =>
@@ -105,8 +105,10 @@ it("states what each rule covers", () => {
   expect(texts(transfer)).toEqual([
     "move-md/output/stdout/data",
     "copy-stale-md/output/stdout/data",
+    "show-moved-transfer/output/value/task/attachments/0/path",
     "show-deleted/output/value/message",
     "show-deleted/output/value/details/recovery",
+    "revert-restore-md/output/stdout/data",
     "move-collision-md/output/stdout/data",
     "edit-att/output/value/task/attachments/0/path",
     "revert-att-stale/output/value/details/latest/attachments/0/path",
@@ -167,11 +169,16 @@ it("pins each Version witness to the operation it covers", () => {
       "show-source-purged-cli",
       "show-copy-after-purge",
       "delete-purged",
+      "create-small",
+      "delete-small",
+      "history-small",
+      "show-small-purged",
     ],
     "http.task-version.tasks-create.200.body": [
       "create-anchor",
       "create-transfer",
       "create-related",
+      "create-small",
     ],
     "http.task-version.tasks-attach.200.body": ["attach-reference"],
     "http.task-version.tasks-uploadattachment.200.body": ["upload-image"],
@@ -185,32 +192,105 @@ it("pins each Version witness to the operation it covers", () => {
       "force-live-dry-run",
       "force-no-version",
       "force-deleted-stale",
+      "force-small-stale",
+      "force-small-no-version",
+      "force-cli-live",
     ],
-    "http.task-version.tasks-delete.200.body": ["delete-source"],
+    "http.task-version.tasks-delete.200.body": [
+      "delete-source",
+      "delete-small",
+    ],
+    "cli.task-version.add.task": ["add-cli-rm"],
+    "cli.json.empty-attachments-key": ["force-cli-live"],
   });
   const cli = rows(transfer);
+  expect(cli["http.task-version.tasks-create.200.body"]).toEqual([
+    "create-anchor",
+    "create-transfer",
+    "create-related",
+    "create-mover",
+    "create-sel-p1",
+    "create-sel-p2",
+    "create-sel-p3",
+    "create-sel-p4",
+    "create-sel-p5",
+    "create-expl",
+    "create-v2r",
+    "create-x",
+    "create-xm",
+    "create-mixed",
+    "create-ext",
+    "create-dest-ext",
+    "create-src-ext",
+    "create-att",
+    "create-utask",
+    "create-http-made",
+    "create-wtask",
+  ]);
+  expect(cli["http.task-version.tasks-attach.200.body"]).toEqual([
+    "attach-reference",
+    "attach-att",
+  ]);
+  expect(cli["http.task-version.tasks-uploadattachment.200.body"]).toEqual([
+    "upload-image",
+  ]);
   expect(cli["cli.task-version.revert.task"]).toEqual([
     "revert-move",
+    "revert-v2",
     "revert-restore",
     "revert-att",
+    "revert-v2c",
   ]);
   expect(cli["cli.task-version.move.details.latest"]).toEqual([
     "move-stale",
     "move-by-filter",
     "move-stale-att",
+    "move-stale-cli",
   ]);
-  expect(cli["cli.task-version.copy.details.latest"]).toEqual(["copy-stale"]);
+  expect(cli["cli.task-version.copy.details.latest"]).toEqual([
+    "copy-stale",
+    "copy-stale-cli",
+  ]);
+  expect(cli["cli.task-version.show.task"]).toEqual([
+    "show-moved-transfer",
+    "show-copy-project",
+    "show-restored",
+    "show-copy-ext",
+  ]);
+  expect(cli["cli.task-version.add.task"]).toEqual([
+    "create-v2m",
+    "create-v2c",
+    "add-cli",
+    "add-v2rc",
+  ]);
+  expect(cli["cli.task-version.edit.task"]).toEqual([
+    "edit-v2m",
+    "edit-v2c",
+    "edit-att",
+    "edit-http-made",
+    "edit-v2rc",
+  ]);
+  expect(cli["http.task-version.tasks-edit.200.body"]).toEqual(["edit-v2r"]);
+  expect(cli["http.task-version.tasks-delete.200.body"]).toEqual([
+    "delete-x",
+    "delete-xm",
+  ]);
   expect(cli["cli.task-error-version.revert.latest"]).toEqual([
     "revert-stale",
     "revert-att-stale",
+    "revert-stale-cli",
   ]);
-  expect(cli["cli.task-version.show.task"]).toEqual(["show-restored"]);
-  expect(cli["cli.task-version.edit.task"]).toEqual(["edit-att"]);
   expect(cli["http.task-version.tasks-createseries.200.body"]).toEqual([
     "create-series",
     "create-series-2",
   ]);
-  expect(cli["http.task-version.tasks-delete.200.body"]).toEqual(["delete-x"]);
+  expect(cli["cli.json.empty-attachments-key"]).toEqual([
+    "edit-http-made",
+    "move-stale-cli",
+    "copy-stale-cli",
+    "revert-stale-cli",
+    "revert-v2c",
+  ]);
 });
 
 it("pins what candidate 15 printed for each Purge arm", () => {
@@ -357,4 +437,77 @@ it("pins what candidate 15 printed for each Move, Copy and Revert arm", () => {
     ["not_found", "Profile not found; run todo init --profile <name>"],
     ["auth_required", "invalid or expired session"],
   ]);
+});
+
+it("pins what candidate 15 printed for the arms that close the Ledger sentences", () => {
+  const rmOut = (name: string, path: string) =>
+    value(rm.steps, name, `/output/value${path}`);
+  expect(rmOut("force-small-stale", "/message")).toBe(
+    "stale Version; retry with --expected-version 2",
+  );
+  expect(rmOut("force-small-no-version", "/message")).toBe(
+    "--expected-version is required; pass --expected-version 2",
+  );
+  expect(value(rm.steps, "force-small-apply", "/exitCode")).toBe(0);
+  expect(rmOut("force-small-apply", "/status")).toBe("deleted");
+  expect(value(rm.steps, "show-small-purged", "/status")).toBe(404);
+  expect(rmOut("force-cli-live", "/code")).toBe("update_failed");
+  const out = (name: string, path: string) =>
+    value(transfer.steps, name, `/output/value${path}`);
+  // A moved Task keeps its external id and shows its Project and Tags by name.
+  expect(out("show-moved-transfer", "/task/external_id")).toBe("m63-ext");
+  expect(out("show-moved-transfer", "/task/project")).toBe("m63-shared");
+  expect(
+    [0, 1].map((i) => out("show-moved-transfer", `/task/tags/${i}`)),
+  ).toEqual(["m63-shared", "m63-unique"]);
+  // A copy clears it, records where it came from, and resolves Project and Tags by name.
+  expect(out("show-copy-ext", "/task/external_id")).toBeUndefined();
+  expect(
+    value(
+      transfer.steps,
+      "history-copy-ext",
+      "/body/0/event/copied_from/profile_id",
+    ),
+  ).toBe("m63-a");
+  expect(out("show-copy-project", "/task/project")).toBe("m63-proj-a");
+  expect(out("show-copy-project", "/task/tags/0")).toBe("m63-tag-a");
+  // Tags match without regard to case or padding, and one Task of each fixture moves once.
+  for (const name of ["copy-by-tag", "copy-by-tag-case"])
+    expect([0, 1].map((i) => out(name, `/results/${i}/outcome`))).toEqual([
+      "copied",
+      "copied",
+    ]);
+  expect(out("move-by-tag-case", "/results/0/outcome")).toBe("moved");
+  expect(out("move-by-tag-case", "/results/1/outcome")).toBeUndefined();
+  expect(out("move-by-priority", "/results/0/outcome")).toBe("moved");
+  expect(out("move-by-priority", "/results/1/outcome")).toBeUndefined();
+  // A Task edited to Version 2 writes with --expected-version 2.
+  for (const [name, outcome] of [
+    ["move-v2", "moved"],
+    ["copy-v2", "copied"],
+  ] as const)
+    expect(out(name, "/results/0/outcome")).toBe(outcome);
+  expect(value(transfer.steps, "revert-v2", "/exitCode")).toBe(0);
+  expect(value(transfer.steps, "revert-restore-md", "/exitCode")).toBe(0);
+  expect(out("revert-no-version", "/message")).toBe(
+    "revert requires seq and --expected-version to be positive integers. Read todo history <task-id>, then retry with its operation seq and the Task's current Version.",
+  );
+  // The stamped Markdown Revert reports its own updated_at beside the text.
+  expect(find(transfer.steps, "revert-restore-md").input).toMatchObject({
+    m63: { stamp: "updated_at" },
+  });
+  expect(
+    find(transfer.steps, "revert-restore-md").expect.some(
+      (entry) =>
+        "bytes" in entry &&
+        entry.path === "/output/stdout/data" &&
+        entry.bytes.some(
+          (part) => typeof part === "string" && part.includes("<updated_at>"),
+        ),
+    ),
+  ).toBe(true);
+  expect(transfer.normalize).toContainEqual({
+    step: "revert-restore-md",
+    path: "/m63/stamp",
+  });
 });
