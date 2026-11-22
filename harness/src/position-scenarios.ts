@@ -28,8 +28,6 @@ export const positionRules = [
   "seq-offset",
   /** A binding into `since`: the rows after a position. */
   "position-input",
-  /** `audit-span`: the number of operations between two positions. */
-  "audit-span",
   /** `auth-rejections` or `rejections` rows, which carry `seq` unless the step leaves it out and names no `since`. */
   "rejection-rows",
   /** An expected literal that holds a position key at any depth: a whole reply written out, whose position leaves no pointer names. */
@@ -147,7 +145,6 @@ export function stepRules(step: Json): PositionRule[] {
     for (const rule of pointerRules(pointer)) found.add(rule);
   const input = record(body.input) ?? {};
   const kind = text(input.kind);
-  if (kind === "audit-span") found.add("audit-span");
   if (
     (kind === "auth-rejections" || kind === "rejections") &&
     (input.bare !== true || input.since !== undefined || bindsSince)

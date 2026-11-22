@@ -657,7 +657,6 @@ it("runner: a position that must equal another observed position, and any non-po
  * Scenario that gains the header leaves its group; a new Scenario file is in neither list until someone says where it belongs on purpose.
  */
 const withoutHeader = {
-  "pending D1": ["cli-profile-scope"],
   "pending D2": [
     "http-m61-attachments",
     "http-m62-import",
@@ -709,7 +708,7 @@ it("names every Scenario file that carries no header, by group; every other one 
   );
   const named = Object.values(withoutHeader).flat();
   expect(new Set(named).size).toBe(named.length);
-  expect(named).toHaveLength(23);
+  expect(named).toHaveLength(22);
   for (const id of named) expect(documents.has(id), id).toBe(true);
   for (const [id, document] of documents) {
     if (named.includes(id as never))
@@ -718,7 +717,7 @@ it("names every Scenario file that carries no header, by group; every other one 
   }
   expect(
     [...documents.keys()].filter((id) => !named.includes(id as never)).length,
-  ).toBe(8);
+  ).toBe(9);
   // The groups say something checkable: the one-sided ones are named so in the position list, the ones waiting for a runner have none, and the ones with no
   // position leaf hold no step that compares a position.
   for (const id of withoutHeader["one-sided"])

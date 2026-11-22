@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, it } from "@effect/vitest";
 import { m63Accepts, m63Normalization } from "../src/oracle-m63.ts";
@@ -43,36 +43,24 @@ it("runs the plan: the same steps, in the same order, with the same inputs and b
   }
 });
 
-it("brackets every arm: rows and span read the position of the arm's own two writes", () => {
+it("brackets every arm: each rows step counts from the position of the arm's own opening write", () => {
   const arms = new Set(
     scenario.steps
       .map(({ id }) => /^ps-([a-z]+)-open$/u.exec(id)?.[1])
       .filter((arm): arm is string => arm !== undefined),
   );
   expect([...arms]).toEqual(["a", "b", "c", "d", "h", "e", "g", "f", "i"]);
+  const ids = scenario.steps.map(({ id }) => id);
   for (const arm of arms) {
     const open = `ps-${arm}-open`;
     const close = `ps-${arm}-close`;
-    const ids = scenario.steps.map(({ id }) => id);
     expect(ids.indexOf(open)).toBeLessThan(ids.indexOf(close));
-    const span = scenario.steps.find(({ id }) => id === `ps-${arm}-span`);
-    expect(span?.bindings).toEqual([
-      {
-        inputPath: "/from",
-        step: open,
-        path: "/output/value/operation_position/seq",
-      },
-      {
-        inputPath: "/to",
-        step: close,
-        path: "/output/value/operation_position/seq",
-      },
-    ]);
     // Every rows step of the arm counts from its own opening write and sits before its closing write.
     for (const step of scenario.steps) {
       const input = step.input as { kind?: string };
       if (input.kind !== "auth-rejections" || !step.id.startsWith(`ps-${arm}`))
         continue;
+      expect(ids.indexOf(step.id)).toBeLessThan(ids.indexOf(close));
       expect(step.bindings?.[0]).toEqual({
         inputPath: "/since",
         step: open,
@@ -80,6 +68,15 @@ it("brackets every arm: rows and span read the position of the arm's own two wri
       });
     }
   }
+  // The span steps (the operations between two positions) are gone: the Scenario opts in to outcome
+  // parity, and no step counts operations any more.
+  expect(ids.filter((id) => id.endsWith("-span"))).toEqual([]);
+  for (const step of scenario.steps) {
+    const { kind } = step.input as { kind?: string };
+    expect(kind).not.toBe("audit-span");
+    expect(kind).not.toBe("auth-window");
+  }
+  expect(document.parity).toBe("outcome");
 });
 
 it("plans every CLI step and every HTTP request as exactly one planned operation, so the classifier knows its leaves", () => {
@@ -102,7 +99,7 @@ it("plans every CLI step and every HTTP request as exactly one planned operation
       expect(matchesM63Step(step), step.id).toBe(false);
 });
 
-it("normalizes the position of its own writes and nobody else's, as a positive integer", () => {
+it("registers the position of its own writes and nobody else's, as a positive integer", () => {
   const open = scenario.steps.find(({ id }) => id === "ps-a-open");
   if (!open) throw new Error("ps-a-open is missing");
   expect(
@@ -131,11 +128,6 @@ it("witnesses exactly the rows the Ledger names, each location once", () => {
   const byRow = new Map<string, number>();
   for (const { row } of witnesses) byRow.set(row, (byRow.get(row) ?? 0) + 1);
   expect(Object.fromEntries(byRow)).toEqual({
-    "cli.audit.destination-label": 3,
-    "cli.audit.preparatory-read": 11,
-    "cli.audit.refused-read-label": 10,
-    "cli.audit.row-profile-by-name": 3,
-    "cli.audit.unscoped-absent-destination": 1,
     "cli.task-version.add.task": 57,
     "http.header.contract-major": 14,
   });
@@ -145,15 +137,15 @@ it("witnesses exactly the rows the Ledger names, each location once", () => {
 });
 
 it("refuses a witness that moves a literal, a step or a pointer the Ledger fixed", () => {
-  // Arm B's first row: a list is `read` in candidate 15 and `authenticate` in the rewrite.
+  // The contract-major header of a response: absent on candidate 15, "1" on the rewrite.
   const first = (witnesses: Record<string, unknown>[]) => {
     const found = witnesses.find(
       ({ row, step, path }) =>
-        row === "cli.audit.refused-read-label" &&
-        step === "ps-b-rows" &&
-        path === "/rows/0/action",
+        row === "http.header.contract-major" &&
+        step === "ps-g-http-owner-absent" &&
+        path === "/headers/x-todo-contract-major",
     );
-    if (!found) throw new Error("no read-label witness");
+    if (!found) throw new Error("no contract-major witness");
     return found;
   };
   // A literal that is not the Ledger's.
@@ -161,7 +153,7 @@ it("refuses a witness that moves a literal, a step or a pointer the Ledger fixed
     oracleRules(
       decodeScenario(
         withWitness((witnesses) => {
-          first(witnesses).rewrite = { kind: "value", value: "mutate" };
+          first(witnesses).rewrite = { kind: "value", value: "2" };
         }),
       ),
     ),
@@ -171,17 +163,17 @@ it("refuses a witness that moves a literal, a step or a pointer the Ledger fixed
     oracleRules(
       decodeScenario(
         withWitness((witnesses) => {
-          first(witnesses).path = "/rows/0/detail";
+          first(witnesses).path = "/headers/x-todo-contract-minor";
         }),
       ),
     ),
   ).toThrow("outside the Ledger operation or pointer");
-  // A step the row does not apply to.
+  // A step the row does not apply to (a CLI step has no response headers).
   expect(() =>
     oracleRules(
       decodeScenario(
         withWitness((witnesses) => {
-          first(witnesses).step = "ps-d07-rows";
+          first(witnesses).step = "ps-seed";
         }),
       ),
     ),
@@ -317,31 +309,145 @@ it("puts the reads and stream open on a deleted Profile in arm I, and files no w
   ).toBe(9);
 });
 
-it("calls none of the four audit rows or the witness specs temporary any more", () => {
+// P1 79f92716, unit D1. Unit D's rule ("parity is the outcome, not the method", the owner, 2026-11-22 12:30)
+// makes the five `cli.audit.*` Ledger rows redundant: the Scenario opts in with `"parity": "outcome"`, so a
+// refusal row the rewrite files and candidate 15 does not is a `refusal-row` record, and the label of a row
+// is the build's own. The 28 witnesses of the five rows are retired with their rows. The table below is those
+// witnesses, as the Scenario held them before this unit (steps, pointers and the candidate's literal): it is
+// how the tests below keep the literals the Scenario states now equal to what the Ledger fixed for
+// candidate 15, so a retirement can never move what candidate 15 is held to.
+const heldByTheCandidate: readonly (readonly [
+  string,
+  string,
+  string,
+  unknown,
+])[] = [
+  ["cli.audit.refused-read-label", "ps-b-rows", "/rows/0/action", "read"],
+  ["cli.audit.preparatory-read", "ps-c-rows", "/rows/0/action", "mutate"],
+  ["cli.audit.refused-read-label", "ps-d01-rows", "/rows/0/action", "read"],
+  ["cli.audit.refused-read-label", "ps-d02-rows", "/rows/0/action", "read"],
+  ["cli.audit.refused-read-label", "ps-d03-rows", "/rows/0/action", "read"],
+  ["cli.audit.refused-read-label", "ps-d04-rows", "/rows/0/action", "read"],
+  ["cli.audit.refused-read-label", "ps-d05-rows", "/rows/0/action", "read"],
+  ["cli.audit.preparatory-read", "ps-d09-rows", "/rows/0/action", "mutate"],
+  ["cli.audit.preparatory-read", "ps-d10-rows", "/rows/0/action", "mutate"],
+  ["cli.audit.preparatory-read", "ps-d19-rows", "/rows/0/action", "mutate"],
+  ["cli.audit.preparatory-read", "ps-d20-rows", "/rows/0/action", "mutate"],
+  ["cli.audit.preparatory-read", "ps-d21-rows", "/rows/0/action", "mutate"],
+  ["cli.audit.preparatory-read", "ps-d22-rows", "/rows/0/action", "mutate"],
+  [
+    "cli.audit.destination-label",
+    "ps-e-destination-rows",
+    "/rows/1",
+    {
+      action: "authenticate",
+      detail: "profile_scope",
+      outcome: "rejected",
+      reason: "auth",
+      actor: "credential-3",
+    },
+  ],
+  [
+    "cli.audit.destination-label",
+    "ps-e-revert-rows",
+    "/rows/0/action",
+    "mutate",
+  ],
+  [
+    "cli.audit.row-profile-by-name",
+    "ps-f-new-id-rows",
+    "/rows/0/actor",
+    "credential-2",
+  ],
+  [
+    "cli.audit.row-profile-by-name",
+    "ps-f-new-id-rows",
+    "/rows/1",
+    {
+      action: "read",
+      detail: "profile_scope",
+      outcome: "rejected",
+      reason: "auth",
+      actor: "credential-3",
+    },
+  ],
+];
+const absentOnTheCandidate: readonly (readonly [string, string, string])[] = [
+  ["cli.audit.refused-read-label", "ps-a-rows", "/rows/2"],
+  ["cli.audit.refused-read-label", "ps-b-rows", "/rows/1"],
+  ["cli.audit.preparatory-read", "ps-c-rows", "/rows/1"],
+  ["cli.audit.preparatory-read", "ps-d10-rows", "/rows/1"],
+  ["cli.audit.destination-label", "ps-e-revert-rows", "/rows/1"],
+  ["cli.audit.row-profile-by-name", "ps-f-old-id-rows", "/rows/0"],
+];
+const spanSteps = [
+  "ps-a-span",
+  "ps-b-span",
+  "ps-c-span",
+  "ps-d-span",
+  "ps-g-span",
+];
+
+it("holds candidate 15 to the literal each retired witness named as its `candidate`", () => {
+  expect(heldByTheCandidate.length).toBe(17);
+  const entries = (step: string) => {
+    const found = scenario.steps.find(({ id }) => id === step);
+    if (!found) throw new Error(`step ${step} is missing`);
+    return found.expect;
+  };
+  for (const [row, step, path, value] of heldByTheCandidate) {
+    const entry = entries(step).find((expected) => expected.path === path);
+    expect(entry, `${row} ${step} ${path}`).toBeDefined();
+    expect(entry && "value" in entry ? entry.value : undefined).toEqual(value);
+  }
+});
+
+it("adds nothing where the retired witnesses said candidate 15 filed no row", () => {
+  expect(absentOnTheCandidate.length).toBe(6);
+  for (const [row, step, path] of absentOnTheCandidate) {
+    const found = scenario.steps.find(({ id }) => id === step);
+    expect(found, `${row} ${step}`).toBeDefined();
+    // Neither the row nor anything under it is stated: the rewrite's extra row is judged by the Oracle's
+    // `refusal-row` rule, not by a literal.
+    expect(
+      found?.expect.filter(
+        (expected) =>
+          expected.path === path || expected.path.startsWith(`${path}/`),
+      ),
+      `${row} ${step} ${path}`,
+    ).toEqual([]);
+  }
+  // The five operation counts that the span steps stated are retired with the steps.
+  const ids = scenario.steps.map(({ id }) => id);
+  for (const id of spanSteps) expect(ids).not.toContain(id);
+});
+
+it("retires the five audit rows: no Ledger row, spec, evidence key or witness is left", () => {
   const root = new URL("../../", import.meta.url).pathname;
   const sheet = readFileSync(
     join(root, "harness/ledger/data/contract-rulings.tsv"),
     "utf8",
   );
-  const audit = sheet
-    .split("\n")
-    .filter((line) => line.startsWith("cli.audit."));
-  expect(audit.map((line) => line.split("\t")[0])).toEqual([
-    "cli.audit.refused-read-label",
-    "cli.audit.destination-label",
-    "cli.audit.row-profile-by-name",
-    "cli.audit.preparatory-read",
-    "cli.audit.unscoped-absent-destination",
-  ]);
-  for (const line of audit) {
-    expect(line).not.toContain("TEMPORARY");
-    expect(line).not.toContain("Retires if");
-    expect(line).not.toContain("retired by");
-  }
-  const specs = readFileSync(
-    join(root, "harness/ledger/witness-specs-profile-scope.ts"),
+  expect(
+    sheet.split("\n").filter((line) => line.startsWith("cli.audit.")),
+  ).toEqual([]);
+  const evidence = readFileSync(
+    join(root, "harness/ledger/evidence.json"),
     "utf8",
   );
-  expect(specs).not.toContain("TEMPORARY");
-  expect(specs).not.toContain("retired by");
+  expect(evidence).not.toContain("cli.audit.");
+  expect(
+    existsSync(join(root, "harness/ledger/witness-specs-profile-scope.ts")),
+  ).toBe(false);
+  const specs = readFileSync(
+    join(root, "harness/ledger/witness-specs.ts"),
+    "utf8",
+  );
+  expect(specs).not.toContain("witness-specs-profile-scope");
+  expect(specs).not.toContain("profileScopeSpecs");
+  expect(
+    (scenario.differences ?? []).filter(({ row }) =>
+      row.startsWith("cli.audit."),
+    ),
+  ).toEqual([]);
 });
