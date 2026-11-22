@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { realpathSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { mkdirSync, realpathSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
 import type { BunPlugin } from "bun";
 import { bypassMarker } from "../../../scripts/bypass-rule.ts";
 
@@ -76,14 +76,20 @@ if (import.meta.main) {
     id = buildId(),
   } = parseProbeArguments(process.argv.slice(2));
   const { plugin, changes } = bypassPlugin(tree);
+  const entry = join(resolve(tree), "apps/cli/src/main.ts");
+  const outfile = resolve(output);
+  // Bun leaves a temporary copy of its runtime in the working directory while it compiles: candidate 15's compile.ts runs in the
+  // output's directory for the same reason, so the source tree stays clean.
+  mkdirSync(dirname(outfile), { recursive: true });
+  process.chdir(dirname(outfile));
   const result = await Bun.build({
-    entrypoints: [join(tree, "apps/cli/src/main.ts")],
+    entrypoints: [entry],
     target: "bun",
-    compile: { outfile: resolve(output) },
+    compile: { outfile },
     define: { TODO_BUILD_ID: JSON.stringify(id) },
     plugins: [plugin],
   });
   assert.equal(result.success, true, result.logs.map(String).join("\n"));
   assert.equal(changes(), 1, "the probe must swap exactly one module");
-  console.log(JSON.stringify({ output: resolve(output), swapped }));
+  console.log(JSON.stringify({ output: outfile, swapped }));
 }
