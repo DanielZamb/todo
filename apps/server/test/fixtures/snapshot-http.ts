@@ -49,7 +49,7 @@ export async function snapshotFixture(
     passphrase: string;
     owner: string;
     port: number;
-    restart: () => Promise<{ http: Http; port: number }>;
+    restart: (between?: () => void) => Promise<{ http: Http; port: number }>;
   }) => Promise<void>,
 ) {
   const home = createScratchDirectory("m64-http-");
@@ -79,8 +79,9 @@ export async function snapshotFixture(
       get port() {
         return ready.port;
       },
-      async restart() {
+      async restart(between) {
         await server.stop();
+        between?.();
         server = launchServer(binary, home.path, { TODO_DB: database });
         ready = await server.ready;
         http = caller(ready.port);
