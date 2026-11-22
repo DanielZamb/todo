@@ -6,13 +6,16 @@
  * of the batch, not a silent skip. Nothing in here runs anything.
  */
 
-export type RunnerKind =
-  | "m63-oracle"
-  | "m53-cli-activation"
-  | "rewrite-oracle"
-  | "search-oracle"
-  | "m54-pair"
-  | "m56-pair";
+export const runnerKinds = [
+  "m63-oracle",
+  "m53-cli-activation",
+  "rewrite-oracle",
+  "search-oracle",
+  "m54-pair",
+  "m56-pair",
+  "recipe-oracle",
+] as const;
+export type RunnerKind = (typeof runnerKinds)[number];
 
 /** `none` is a Scenario with no live pair runner, and why. */
 export type Runner =
@@ -105,6 +108,23 @@ export function commandFor(
         argv: [
           "bun",
           `${repo}/harness/scripts/m63-oracle.ts`,
+          candidate,
+          rewrite,
+          receipt,
+          scenarioFile(context, scenario),
+          evidence,
+        ],
+        evidence,
+        resultFiles: [`${scenario}.json`],
+      };
+    case "recipe-oracle":
+      return {
+        unit: scenario,
+        scenarios: [scenario],
+        kind,
+        argv: [
+          "bun",
+          `${repo}/harness/scripts/recipe-oracle.ts`,
           candidate,
           rewrite,
           receipt,

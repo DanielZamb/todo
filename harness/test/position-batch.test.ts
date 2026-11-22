@@ -23,6 +23,7 @@ import {
   type RunContext,
   type Runner,
   type RunnerKind,
+  runnerKinds,
   runners,
 } from "../src/position-runners.ts";
 import { listPositionScenarios } from "../src/position-scenarios.ts";
@@ -154,6 +155,22 @@ it("builds each runner's command line as that runner takes it", () => {
     "/builds/c15",
     "/repo/harness/scenarios/cli-m54-set-recurrence.json",
   ]);
+  expect(commandFor("recipe-oracle", "http-m62-import", context, out)).toEqual({
+    unit: "http-m62-import",
+    scenarios: ["http-m62-import"],
+    kind: "recipe-oracle",
+    argv: [
+      "bun",
+      "/repo/harness/scripts/recipe-oracle.ts",
+      "/builds/c15",
+      "/builds/rw",
+      "/builds/rw/receipt.json",
+      "/repo/harness/scenarios/http-m62-import.json",
+      out,
+    ],
+    evidence: out,
+    resultFiles: ["http-m62-import.json"],
+  });
   const m56 = commandFor(
     "m56-pair",
     "cli-m56-review-export-obsidian",
@@ -176,18 +193,16 @@ it("names only runner scripts that exist in this checkout", () => {
     "",
   );
   const real: RunContext = { ...context, repo };
-  const kinds = new Set([...runners.values()].map(({ kind }) => kind));
-  kinds.delete("none");
-  expect([...kinds].sort()).toEqual([
+  expect([...runnerKinds].sort()).toEqual([
     "m53-cli-activation",
     "m54-pair",
     "m56-pair",
     "m63-oracle",
+    "recipe-oracle",
     "rewrite-oracle",
     "search-oracle",
   ]);
-  for (const kind of kinds) {
-    if (kind === "none") continue;
+  for (const kind of runnerKinds) {
     const script = commandFor(kind, "x", real, "/batch/x").argv.find((part) =>
       part.endsWith(".ts"),
     );
