@@ -52,9 +52,11 @@ const options = {
 >;
 
 // The fields the renderer can write today. Every other option opens read only.
+// Recurrence writes through the Series dialog (Create, Save and Skip).
 export const writableFields: ReadonlySet<CompactField> = new Set([
   "title",
   "description",
+  "recurrence",
   "priority",
   "energy",
 ]);

@@ -1,0 +1,33 @@
+.series-recurrence-value {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--near);
+}
+
+.series-recurrence-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--bound) var(--near);
+}
+
+.series-recurrence-summary span {
+  color: var(--muted-foreground);
+}
+
+.series-recurrence-action {
+  flex: none;
+  block-size: 28px;
+  padding-inline: var(--near);
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--foreground);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.series-recurrence-action:hover {
+  background: var(--muted);
+}

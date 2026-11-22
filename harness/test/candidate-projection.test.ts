@@ -1,0 +1,140 @@
+import { expect, it } from "@effect/vitest";
+import {
+  compareArms,
+  expectedProjection,
+} from "../scripts/electron/candidate/compare.ts";
+import {
+  compareProjections,
+  ownSteps,
+  projectTask,
+  rejectedSteps,
+} from "../scripts/electron/candidate/projection.ts";
+
+const entry = (
+  kind: string,
+  id: string,
+  from: number | null,
+  to: number | null,
+  outcome = "committed",
+  shape = "after",
+) => ({
+  outcome,
+  from_version: from,
+  to_version: to,
+  event:
+    kind === "TaskCreated"
+      ? { kind, task: { id } }
+      : kind === "TaskAttemptRejected"
+        ? { kind, task_id: id }
+        : { kind, [shape]: { id }, before: { id } },
+});
+
+it("projects a Task by its own version field: row_version on candidate 15, version on the rewrite", () => {
+  const task = {
+    title: "T",
+    status: "open",
+    row_version: 2,
+    version: 9,
+    occurrence: { date: "2026-12-07" },
+  };
+  expect(projectTask(task, "row_version", "FREQ=DAILY")).toEqual({
+    title: "T",
+    status: "open",
+    version: 2,
+    occurrence: "2026-12-07",
+    rrule: "FREQ=DAILY",
+  });
+  expect(projectTask(task, "version").version).toBe(9);
+  expect(() => projectTask({ title: "T", status: "open" }, "version")).toThrow(
+    /version/,
+  );
+});
+
+it("keeps only the committed History steps about the Task, in order, and lists refusals apart", () => {
+  const history = [
+    entry("TaskCreated", "a", null, 1),
+    entry("TaskCreated", "other", null, 1),
+    entry("TaskEdited", "a", 1, 2),
+    entry("TaskAttemptRejected", "a", 1, null, "rejected"),
+    entry("TaskCancelled", "other", 2, 3),
+  ];
+  expect(ownSteps(history, "a")).toEqual([
+    "TaskCreated none>1 committed",
+    "TaskEdited 1>2 committed",
+  ]);
+  expect(rejectedSteps(history, "a")).toEqual([
+    "TaskAttemptRejected 1>none rejected",
+  ]);
+});
+
+it("names the difference between two arms by role, never by id", () => {
+  const a = {
+    tasks: {
+      t: {
+        title: "T",
+        status: "open",
+        version: 1,
+        occurrence: null,
+        rrule: null,
+      },
+    },
+    history: { t: ["TaskCreated none>1 committed"] },
+  } as never;
+  const b = {
+    tasks: {
+      t: {
+        title: "T",
+        status: "done",
+        version: 1,
+        occurrence: null,
+        rrule: null,
+      },
+    },
+    history: { t: ["TaskCreated none>1 committed"] },
+  } as never;
+  expect(compareProjections(a, a)).toEqual([]);
+  expect(compareProjections(a, b)).toEqual([
+    expect.stringMatching(/^task t: /),
+  ]);
+});
+
+it("holds both arms to the Skip literals: cancelled Task v3 and one open successor on Wed Dec 9", () => {
+  const skip = expectedProjection("series-skip");
+  expect(skip?.tasks.skipped).toMatchObject({
+    status: "cancelled",
+    version: 3,
+    occurrence: "2026-12-07",
+  });
+  expect(skip?.tasks.successor).toMatchObject({
+    status: "open",
+    version: 1,
+    occurrence: "2026-12-09",
+  });
+  expect(compareArms("series-skip", skip as never, skip as never)).toEqual([]);
+  const wrong = {
+    ...skip,
+    tasks: {
+      ...skip?.tasks,
+      successor: { ...skip?.tasks.successor, occurrence: "2026-12-08" },
+    },
+  } as never;
+  expect(compareArms("series-skip", skip as never, wrong)).toEqual(
+    expect.arrayContaining([
+      expect.stringContaining("rewrite against the literal"),
+    ]),
+  );
+});
+
+it("has literals for Create, Save and Complete, and none for search", () => {
+  expect(expectedProjection("series-create")?.tasks.created).toMatchObject({
+    rrule: "FREQ=DAILY",
+    version: 1,
+  });
+  expect(expectedProjection("series-save")?.history.saved).toHaveLength(3);
+  expect(expectedProjection("complete")?.history.fixture).toEqual([
+    "TaskCreated none>1 committed",
+    "TaskCompleted 1>2 committed",
+    "TaskReopened 2>3 committed",
+  ]);
+  expect(expectedProjection("search")).toBeUndefined();
+});

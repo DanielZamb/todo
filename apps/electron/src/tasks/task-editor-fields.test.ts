@@ -64,10 +64,11 @@ it("labels the options from the descriptors, with Dates for the pair", () => {
   ]);
 });
 
-it("makes only Title, Description, Priority and Energy writable", () => {
+it("makes only Title, Description, Recurrence, Priority and Energy writable", () => {
   expect([...writableFields]).toEqual([
     "title",
     "description",
+    "recurrence",
     "priority",
     "energy",
   ]);

@@ -1,0 +1,1760 @@
+{
+  "weekly": {
+    "dialogHeight": {
+      "original": 762,
+      "after": 763,
+      "delta": 1
+    },
+    "left": [
+      {
+        "original": [
+          35.5,
+          52
+        ],
+        "after": [
+          35.5,
+          52.5
+        ],
+        "delta": 0,
+        "heightDelta": 0.5
+      },
+      {
+        "original": [
+          68.5,
+          78.5
+        ],
+        "after": [
+          68,
+          78.5
+        ],
+        "delta": -0.5,
+        "heightDelta": 0.5
+      },
+      {
+        "original": [
+          119.5,
+          131.5
+        ],
+        "after": [
+          119.5,
+          131.5
+        ],
+        "delta": 0,
+        "heightDelta": 0
+      },
+      {
+        "original": [
+          158.5,
+          174.5
+        ],
+        "after": [
+          158.5,
+          174.5
+        ],
+        "delta": 0,
+        "heightDelta": 0
+      },
+      {
+        "original": [
+          207,
+          218.5
+        ],
+        "after": [
+          207.5,
+          219
+        ],
+        "delta": 0.5,
+        "heightDelta": 0
+      },
+      {
+        "original": [
+          238.5,
+          322.5
+        ],
+        "after": [
+          238.5,
+          322.5
+        ],
+        "delta": 0,
+        "heightDelta": 0
+      },
+      {
+        "original": [
+          342.5,
+          347.5
+        ],
+        "after": [
+          342.5,
+          347.5
+        ],
+        "delta": 0,
+        "heightDelta": 0
+      },
+      {
+        "original": [
+          391.5,
+          400.5
+        ],
+        "after": [
+          391.5,
+          401
+        ],
+        "delta": 0,
+        "heightDelta": 0.5
+      },
+      {
+        "original": [
+          446,
+          457.5
+        ],
+        "after": [
+          446.5,
+          458
+        ],
+        "delta": 0.5,
+        "heightDelta": 0
+      },
+      {
+        "original": [
+          468.5,
+          508.5
+        ],
+        "after": [
+          469,
+          509
+        ],
+        "delta": 0.5,
+        "heightDelta": 0
+      },
+      {
+        "original": [
+          540.5,
+          551
+        ],
+        "after": [
+          541,
+          551.5
+        ],
+        "delta": 0.5,
+        "heightDelta": 0
+      },
+      {
+        "original": [
+          639.5,
+          651.5
+        ],
+        "after": [
+          639.5,
+          651.5
+        ],
+        "delta": 0,
+        "heightDelta": 0
+      }
+    ],
+    "leftWorstDelta": 0.5,
+    "button": {
+      "original": [
+        349.5,
+        378.5
+      ],
+      "after": [
+        349.5,
+        378
+      ],
+      "topDelta": 0,
+      "heightDelta": -0.5
+    },
+    "panel": {
+      "original": [
+        117.5,
+        540.5
+      ],
+      "after": [
+        117,
+        540
+      ],
+      "topDelta": -0.5,
+      "heightDelta": 0
+    },
+    "fills": {
+      "original": 5,
+      "after": 5,
+      "missing": [],
+      "extra": [],
+      "equal": true
+    },
+    "columns": {
+      "original": {
+        "cards": [
+          206,
+          571
+        ],
+        "panelX": [
+          627,
+          1074
+        ]
+      },
+      "after": {
+        "cards": [
+          207,
+          572
+        ],
+        "panelX": [
+          627,
+          1073
+        ]
+      }
+    },
+    "divider": {
+      "original": 687.5,
+      "after": 687.5,
+      "delta": 0
+    }
+  },
+  "daily": {
+    "dialogHeight": {
+      "original": 699.5,
+      "after": 700,
+      "delta": 0.5
+    },
+    "left": [
+      {
+        "original": [
+          35.5,
+          52
+        ],
+        "after": [
+          35.5,
+          52.5
+        ],
+        "delta": 0,
+        "heightDelta": 0.5
+      },
+      {
+        "original": [
+          68.5,
+          78.5
+        ],
+        "after": [
+          68,
+          78.5
+        ],
+        "delta": -0.5,
+        "heightDelta": 0.5
+      },
+      {
+        "original": [
+          119.5,
+          131.5
+        ],
+        "after": [
+          119.5,
+          131.5
+        ],
+        "delta": 0,
+        "heightDelta": 0
+      },
+      {
+        "original": [
+          146.5,
+          230.5
+        ],
+        "after": [
+          146.5,
+          230.5
+        ],
+        "delta": 0,
+        "heightDelta": 0
+      },
+      {
+        "original": [
+          250.5,
+          266
+        ],
+        "after": [
+          250.5,
+          266.5
+        ],
+        "delta": 0,
+        "heightDelta": 0.5
+      },
+      {
+        "original": [
+          299.5,
+          310.5
+        ],
+        "after": [
+          299.5,
+          311
+        ],
+        "delta": 0,
+        "heightDelta": 0.5
+      },
+      {
+        "original": [
+          342.5,
+          347
+        ],
+        "after": [
+          342.5,
+          347.5
+        ],
+        "delta": 0,
+        "heightDelta": 0.5
+      },
+      {
+        "original": [
+          391.5,
+          400.5
+        ],
+        "after": [
+          391.5,
+          401
+        ],
+        "delta": 0,
+        "heightDelta": 0.5
+      },
+      {
+        "original": [
+          446.5,
+          457
+        ],
+        "after": [
+          446.5,
+          457
+        ],
+        "delta": 0,
+        "heightDelta": 0
+      },
+      {
+        "original": [
+          544.5,
+          556.5
+        ],
+        "after": [
+          544.5,
+          556.5
+        ],
+        "delta": 0,
+        "heightDelta": 0
+      }
+    ],
+    "leftWorstDelta": 0.5,
+    "button": {
+      "original": [
+        414.5,
+        442
+      ],
+      "after": [
+        414,
+        442
+      ],
+      "topDelta": -0.5,
+      "heightDelta": 0.5
+    },
+    "panel": {
+      "original": [
+        117.5,
+        540
+      ],
+      "after": [
+        117,
+        540
+      ],
+      "topDelta": -0.5,
+      "heightDelta": 0.5
+    },
+    "fills": {
+      "original": 4,
+      "after": 4,
+      "missing": [],
+      "extra": [],
+      "equal": true
+    },
+    "columns": {
+      "original": {
+        "cards": [
+          206,
+          571
+        ],
+        "panelX": [
+          627,
+          1074
+        ]
+      },
+      "after": {
+        "cards": [
+          207,
+          572
+        ],
+        "panelX": [
+          627,
+          1073
+        ]
+      }
+    },
+    "divider": {
+      "original": 625.5,
+      "after": 624.5,
+      "delta": -1
+    }
+  },
+  "monthly-date": {
+    "dialogHeight": {
+      "original": 758,
+      "after": 759,
+      "delta": 1
+    },
+    "left": [
+      {
+        "original": [
+          35.5,
+          52
+        ],
+        "after": [
+          35.5,
+          52.5
+        ],
+        "delta": 0,
+        "heightDelta": 0.5
+      },
+      {
+        "original": [
+          68.5,
+          78.5
+        ],
+        "after": [
+          68,
+          78.5
+        ],
+        "delta": -0.5,
+        "heightDelta": 0.5
+      },
+      {
+        "original": [
+          119.5,
+          131.5
+        ],
+        "after": [
+          119.5,
+          131.5
+        ],
+        "delta": 0,
+        "heightDelta": 0
+      },
+      {
+        "original": [
+          159,
+          174.5
+        ],
+        "after": [
+          158,
+          174
+        ],
+        "delta": -1,
+        "heightDelta": 0.5
+      },
+      {
+        "original": [
+          207,
+          218.5
+        ],
+        "after": [
+          207,
+          218.5
+        ],
+        "delta": 0,
+        "heightDelta": 0
+      },
+      {
+        "original": [
+          251,
+          266.5
+        ],
+        "after": [
+          250,
+          266
+        ],
+        "delta": -1,
+        "heightDelta": 0.5
+      },
+      {
+        "original": [
+          299.5,
+          310.5
+        ],
+        "after": [
+          299,
+          310.5
+        ],
+        "delta": -0.5,
+        "heightDelta": 0.5
+      },
+      {
+        "original": [
+          343,
+          347.5
+        ],
+        "after": [
+          342,
+          347
+        ],
+        "delta": -1,
+        "heightDelta": 0.5
+      },
+      {
+        "original": [
+          391.5,
+          400.5
+        ],
+        "after": [
+          391,
+          400.5
+        ],
+        "delta": -0.5,
+        "heightDelta": 0.5
+      },
+      {
+        "original": [
+          446.5,
+          458.5
+        ],
+        "after": [
+          446.5,
+          458.5
+        ],
+        "delta": 0,
+        "heightDelta": 0
+      },
+      {
+        "original": [
+          484.5,
+          495
+        ],
+        "after": [
+          480.5,
+          498.5
+        ],
+        "delta": -4,
+        "heightDelta": 7.5
+      },
+      {
+        "original": [
+          537.5,
+          548
+        ],
+        "after": [
+          537.5,
+          548
+        ],
+        "delta": 0,
+        "heightDelta": 0
+      },
+      {
+        "original": [
+          635.5,
+          647.5
+        ],
+        "after": [
+          635.5,
+          647.5
+        ],
+        "delta": 0,
+        "heightDelta": 0
+      }
+    ],
+    "leftWorstDelta": 7.5,
+    "button": {
+      "original": null,
+      "after": null,
+      "topDelta": null,
+      "heightDelta": null
+    },
+    "panel": {
+      "original": [
+        117.5,
+        566.5
+      ],
+      "after": [
+        117,
+        566
+      ],
+      "topDelta": -0.5,
+      "heightDelta": 0
+    },
+    "fills": {
+      "original": 5,
+      "after": 4,
+      "missing": [],
+      "extra": [],
+      "equal": true
+    },
+    "columns": {
+      "original": {
+        "cards": [
+          206,
+          571
+        ],
+        "panelX": [
+          627,
+          1074
+        ]
+      },
+      "after": {
+        "cards": [
+          207,
+          572
+        ],
+        "panelX": [
+          627,
+          1073
+        ]
+      }
+    },
+    "divider": {
+      "original": 683.5,
+      "after": 683.5,
+      "delta": 0
+    },
+    "ring": {
+      "column": 400,
+      "original": {
+        "ring": [
+          168,
+          158,
+          169
+        ],
+        "bands": [
+          {
+            "kind": "W",
+            "width": 14,
+            "from": 540
+          },
+          {
+            "kind": "R",
+            "width": 1.5,
+            "from": 554.5
+          },
+          {
+            "kind": "W",
+            "width": 1.5,
+            "from": 556.5
+          },
+          {
+            "kind": "R",
+            "width": 0.5,
+            "from": 558.5
+          },
+          {
+            "kind": "F",
+            "width": 30.5,
+            "from": 559
+          },
+          {
+            "kind": "R",
+            "width": 0.5,
+            "from": 589.5
+          },
+          {
+            "kind": "W",
+            "width": 1.5,
+            "from": 590.5
+          },
+          {
+            "kind": "R",
+            "width": 1.5,
+            "from": 592.5
+          },
+          {
+            "kind": "W",
+            "width": 15.5,
+            "from": 594.5
+          }
+        ]
+      },
+      "after": {
+        "ring": [
+          168,
+          158,
+          169
+        ],
+        "bands": [
+          {
+            "kind": "W",
+            "width": 13.5,
+            "from": 540
+          },
+          {
+            "kind": "R",
+            "width": 2,
+            "from": 553.5
+          },
+          {
+            "kind": "W",
+            "width": 2,
+            "from": 555.5
+          },
+          {
+            "kind": "R",
+            "width": 1,
+            "from": 557.5
+          },
+          {
+            "kind": "F",
+            "width": 30,
+            "from": 558.5
+          },
+          {
+            "kind": "R",
+            "width": 1,
+            "from": 588.5
+          },
+          {
+            "kind": "W",
+            "width": 2,
+            "from": 589.5
+          },
+          {
+            "kind": "R",
+            "width": 2,
+            "from": 591.5
+          },
+          {
+            "kind": "W",
+            "width": 16.5,
+            "from": 593.5
+          }
+        ]
+      },
+      "matches": true
+    }
+  },
+  "monthly-position": {
+    "dialogHeight": {
+      "original": 726.5,
+      "after": 728,
+      "delta": 1.5
+    },
+    "left": [
+      {
+        "original": [
+          35.5,
+          52
+        ],
+        "after": [
+          35.5,
+          52.5
+        ],
+        "delta": 0,
+        "heightDelta": 0.5
+      },
+      {
+        "original": [
+          68.5,
+          78.5
+        ],
+        "after": [
+          68,
+          78.5
+        ],
+        "delta": -0.5,
+        "heightDelta": 0.5
+      },
+      {
+        "original": [
+          119.5,
+          131.5
+        ],
+        "after": [
+          119.5,
+          131.5
+        ],
+        "delta": 0,
+        "heightDelta": 0
+      },
+      {
+        "original": [
+          158.5,
+          174
+        ],
+        "after": [
+          158.5,
+          174.5
+        ],
+        "delta": 0,
+        "heightDelta": 0.5
+      },
+      {
+        "original": [
+          207,
+          218.5
+        ],
+        "after": [
+          207.5,
+          219
+        ],
+        "delta": 0.5,
+        "heightDelta": 0
+      },
+      {
+        "original": [
+          250.5,
+          266
+        ],
+        "after": [
+          250.5,
+          266.5
+        ],
+        "delta": 0,
+        "heightDelta": 0.5
+      },
+      {
+        "original": [
+          299.5,
+          310.5
+        ],
+        "after": [
+          299.5,
+          311
+        ],
+        "delta": 0,
+        "heightDelta": 0.5
+      },
+      {
+        "original": [
+          330.5,
+          414
+        ],
+        "after": [
+          330.5,
+          414.5
+        ],
+        "delta": 0,
+        "heightDelta": 0.5
+      },
+      {
+        "original": [
+          452,
+          461.5
+        ],
+        "after": [
+          453,
+          462.5
+        ],
+        "delta": 1,
+        "heightDelta": 0
+      },
+      {
+        "original": [
+          506.5,
+          517
+        ],
+        "after": [
+          506.5,
+          517
+        ],
+        "delta": 0,
+        "heightDelta": 0
+      },
+      {
+        "original": [
+          604.5,
+          616.5
+        ],
+        "after": [
+          604.5,
+          616.5
+        ],
+        "delta": 0,
+        "heightDelta": 0
+      }
+    ],
+    "leftWorstDelta": 1,
+    "button": {
+      "original": null,
+      "after": null,
+      "topDelta": null,
+      "heightDelta": null
+    },
+    "panel": {
+      "original": [
+        117.5,
+        566
+      ],
+      "after": [
+        117,
+        566
+      ],
+      "topDelta": -0.5,
+      "heightDelta": 0.5
+    },
+    "fills": {
+      "original": 5,
+      "after": 4,
+      "missing": [],
+      "extra": [],
+      "equal": true
+    },
+    "columns": {
+      "original": {
+        "cards": [
+          206,
+          571
+        ],
+        "panelX": [
+          627,
+          1074
+        ]
+      },
+      "after": {
+        "cards": [
+          207,
+          572
+        ],
+        "panelX": [
+          627,
+          1073
+        ]
+      }
+    },
+    "divider": {
+      "original": 652.5,
+      "after": 652.5,
+      "delta": 0
+    }
+  },
+  "weekdays-dark": {
+    "dialogHeight": {
+      "original": 719.5,
+      "after": 720,
+      "delta": 0.5
+    },
+    "left": [
+      {
+        "original": [
+          35,
+          51.5
+        ],
+        "after": [
+          35.5,
+          52.5
+        ],
+        "delta": 0.5,
+        "heightDelta": 0.5
+      },
+      {
+        "original": [
+          68,
+          78
+        ],
+        "after": [
+          68,
+          78.5
+        ],
+        "delta": 0,
+        "heightDelta": 0.5
+      },
+      {
+        "original": [
+          119,
+          131
+        ],
+        "after": [
+          119.5,
+          131.5
+        ],
+        "delta": 0.5,
+        "heightDelta": 0
+      },
+      {
+        "original": [
+          206.5,
+          218
+        ],
+        "after": [
+          207.5,
+          219
+        ],
+        "delta": 1,
+        "heightDelta": 0
+      },
+      {
+        "original": [
+          299,
+          310
+        ],
+        "after": [
+          299.5,
+          311
+        ],
+        "delta": 0.5,
+        "heightDelta": 0.5
+      },
+      {
+        "original": [
+          391,
+          400
+        ],
+        "after": [
+          391.5,
+          401
+        ],
+        "delta": 0.5,
+        "heightDelta": 0.5
+      },
+      {
+        "original": [
+          446,
+          456
+        ],
+        "after": [
+          446.5,
+          457.5
+        ],
+        "delta": 0.5,
+        "heightDelta": 1
+      },
+      {
+        "original": [
+          544,
+          556
+        ],
+        "after": [
+          544.5,
+          556.5
+        ],
+        "delta": 0.5,
+        "heightDelta": 0
+      }
+    ],
+    "leftWorstDelta": 1,
+    "button": {
+      "original": [
+        370.5,
+        398
+      ],
+      "after": [
+        369.5,
+        398
+      ],
+      "topDelta": -1,
+      "heightDelta": 1
+    },
+    "panel": {
+      "original": [
+        117.5,
+        560
+      ],
+      "after": [
+        117,
+        560
+      ],
+      "topDelta": -0.5,
+      "heightDelta": 0.5
+    },
+    "fills": {
+      "original": 3,
+      "after": 3,
+      "missing": [],
+      "extra": [],
+      "equal": true
+    },
+    "columns": {
+      "original": {
+        "cards": [
+          200,
+          627
+        ],
+        "panelX": [
+          627,
+          1074
+        ]
+      },
+      "after": {
+        "cards": [
+          200,
+          627
+        ],
+        "panelX": [
+          627,
+          1073
+        ]
+      }
+    },
+    "divider": {
+      "original": 645,
+      "after": 644.5,
+      "delta": -0.5
+    }
+  },
+  "c16-daily-dark": {
+    "dialogHeight": {
+      "original": 700,
+      "after": 700,
+      "delta": 0
+    },
+    "left": {
+      "mismatch": [
+        7,
+        8
+      ]
+    },
+    "leftWorstDelta": null,
+    "button": {
+      "original": [
+        415.5,
+        443
+      ],
+      "after": [
+        414,
+        442
+      ],
+      "topDelta": -1.5,
+      "heightDelta": 0.5
+    },
+    "panel": {
+      "original": [
+        117.5,
+        541
+      ],
+      "after": [
+        117,
+        540
+      ],
+      "topDelta": -0.5,
+      "heightDelta": -0.5
+    },
+    "fills": {
+      "original": 3,
+      "after": 4,
+      "missing": [],
+      "extra": [
+        {
+          "color": [
+            68,
+            60,
+            68
+          ],
+          "area": 1160
+        }
+      ],
+      "equal": false
+    },
+    "columns": {
+      "original": {
+        "cards": [
+          200,
+          626.5
+        ],
+        "panelX": [
+          626.5,
+          1074
+        ]
+      },
+      "after": {
+        "cards": [
+          200,
+          627
+        ],
+        "panelX": [
+          627,
+          1073
+        ]
+      }
+    },
+    "divider": {
+      "original": 625.5,
+      "after": 624.5,
+      "delta": -1
+    }
+  },
+  "c16-weekdays-dark": {
+    "dialogHeight": {
+      "original": 720,
+      "after": 720,
+      "delta": 0
+    },
+    "left": {
+      "mismatch": [
+        7,
+        8
+      ]
+    },
+    "leftWorstDelta": null,
+    "button": {
+      "original": [
+        370.5,
+        399
+      ],
+      "after": [
+        369.5,
+        398
+      ],
+      "topDelta": -1,
+      "heightDelta": 0
+    },
+    "panel": {
+      "original": [
+        117.5,
+        561.5
+      ],
+      "after": [
+        117,
+        560
+      ],
+      "topDelta": -0.5,
+      "heightDelta": -1
+    },
+    "fills": {
+      "original": 4,
+      "after": 3,
+      "missing": [
+        {
+          "color": [
+            24,
+            64,
+            44
+          ],
+          "area": 1017
+        }
+      ],
+      "extra": [],
+      "equal": false
+    },
+    "columns": {
+      "original": {
+        "cards": [
+          200,
+          626.5
+        ],
+        "panelX": [
+          626.5,
+          1074
+        ]
+      },
+      "after": {
+        "cards": [
+          200,
+          627
+        ],
+        "panelX": [
+          627,
+          1073
+        ]
+      }
+    },
+    "divider": {
+      "original": 645.5,
+      "after": 644.5,
+      "delta": -1
+    }
+  },
+  "c16-monthly-date-dark": {
+    "dialogHeight": {
+      "original": 725.5,
+      "after": 759,
+      "delta": 33.5
+    },
+    "left": {
+      "mismatch": [
+        9,
+        10
+      ]
+    },
+    "leftWorstDelta": null,
+    "button": {
+      "original": null,
+      "after": null,
+      "topDelta": null,
+      "heightDelta": null
+    },
+    "panel": {
+      "original": [
+        117.5,
+        567
+      ],
+      "after": [
+        117,
+        566
+      ],
+      "topDelta": -0.5,
+      "heightDelta": -0.5
+    },
+    "fills": {
+      "original": 4,
+      "after": 4,
+      "missing": [],
+      "extra": [],
+      "equal": true
+    },
+    "columns": {
+      "original": {
+        "cards": [
+          200,
+          626.5
+        ],
+        "panelX": [
+          626.5,
+          1074
+        ]
+      },
+      "after": {
+        "cards": [
+          200,
+          627
+        ],
+        "panelX": [
+          627,
+          1073
+        ]
+      }
+    },
+    "divider": {
+      "original": 651,
+      "after": 683.5,
+      "delta": 32.5
+    }
+  },
+  "c16-monthly-position-dark": {
+    "dialogHeight": {
+      "original": 725.5,
+      "after": 728,
+      "delta": 2.5
+    },
+    "left": {
+      "mismatch": [
+        8,
+        9
+      ]
+    },
+    "leftWorstDelta": null,
+    "button": {
+      "original": null,
+      "after": null,
+      "topDelta": null,
+      "heightDelta": null
+    },
+    "panel": {
+      "original": [
+        117.5,
+        567
+      ],
+      "after": [
+        117,
+        566
+      ],
+      "topDelta": -0.5,
+      "heightDelta": -0.5
+    },
+    "fills": {
+      "original": 4,
+      "after": 4,
+      "missing": [],
+      "extra": [],
+      "equal": true
+    },
+    "columns": {
+      "original": {
+        "cards": [
+          200,
+          626.5
+        ],
+        "panelX": [
+          626.5,
+          1074
+        ]
+      },
+      "after": {
+        "cards": [
+          200,
+          627
+        ],
+        "panelX": [
+          627,
+          1073
+        ]
+      }
+    },
+    "divider": {
+      "original": 651,
+      "after": 652.5,
+      "delta": 1.5
+    }
+  },
+  "c16-open-dark": {
+    "dialogHeight": {
+      "original": 702,
+      "after": 703,
+      "delta": 1
+    },
+    "left": [
+      {
+        "original": [
+          35,
+          51.5
+        ],
+        "after": [
+          35.5,
+          52.5
+        ],
+        "delta": 0.5,
+        "heightDelta": 0.5
+      },
+      {
+        "original": [
+          68.5,
+          80.5
+        ],
+        "after": [
+          68,
+          80.5
+        ],
+        "delta": -0.5,
+        "heightDelta": 0.5
+      },
+      {
+        "original": [
+          120,
+          132
+        ],
+        "after": [
+          119.5,
+          131.5
+        ],
+        "delta": -0.5,
+        "heightDelta": 0
+      },
+      {
+        "original": [
+          208,
+          219.5
+        ],
+        "after": [
+          207.5,
+          219
+        ],
+        "delta": -0.5,
+        "heightDelta": 0
+      },
+      {
+        "original": [
+          300,
+          311.5
+        ],
+        "after": [
+          299.5,
+          311
+        ],
+        "delta": -0.5,
+        "heightDelta": 0
+      },
+      {
+        "original": [
+          392.5,
+          401.5
+        ],
+        "after": [
+          391.5,
+          401
+        ],
+        "delta": -1,
+        "heightDelta": 0.5
+      },
+      {
+        "original": [
+          447,
+          458.5
+        ],
+        "after": [
+          446.5,
+          458
+        ],
+        "delta": -0.5,
+        "heightDelta": 0
+      },
+      {
+        "original": [
+          485,
+          494
+        ],
+        "after": [
+          484,
+          493.5
+        ],
+        "delta": -1,
+        "heightDelta": 0.5
+      },
+      {
+        "original": [
+          542,
+          552
+        ],
+        "after": [
+          541,
+          552
+        ],
+        "delta": -1,
+        "heightDelta": 1
+      }
+    ],
+    "leftWorstDelta": 1,
+    "button": {
+      "original": [
+        415,
+        443
+      ],
+      "after": [
+        414,
+        442
+      ],
+      "topDelta": -1,
+      "heightDelta": 0
+    },
+    "panel": {
+      "original": [
+        117.5,
+        541
+      ],
+      "after": [
+        117,
+        540
+      ],
+      "topDelta": -0.5,
+      "heightDelta": -0.5
+    },
+    "fills": {
+      "original": 5,
+      "after": 5,
+      "missing": [],
+      "extra": [],
+      "equal": true
+    },
+    "columns": {
+      "original": {
+        "cards": [
+          200,
+          626.5
+        ],
+        "panelX": [
+          626.5,
+          1074
+        ]
+      },
+      "after": {
+        "cards": [
+          200,
+          627
+        ],
+        "panelX": [
+          627,
+          1073
+        ]
+      }
+    },
+    "divider": {
+      "original": 627.5,
+      "after": 627.5,
+      "delta": 0
+    }
+  },
+  "c16-open-light": {
+    "dialogHeight": {
+      "original": 702,
+      "after": 703,
+      "delta": 1
+    },
+    "left": [
+      {
+        "original": [
+          35,
+          51.5
+        ],
+        "after": [
+          35.5,
+          52.5
+        ],
+        "delta": 0.5,
+        "heightDelta": 0.5
+      },
+      {
+        "original": [
+          68.5,
+          80.5
+        ],
+        "after": [
+          68,
+          80.5
+        ],
+        "delta": -0.5,
+        "heightDelta": 0.5
+      },
+      {
+        "original": [
+          120,
+          132
+        ],
+        "after": [
+          119.5,
+          131.5
+        ],
+        "delta": -0.5,
+        "heightDelta": 0
+      },
+      {
+        "original": [
+          159,
+          175
+        ],
+        "after": [
+          158.5,
+          174.5
+        ],
+        "delta": -0.5,
+        "heightDelta": 0
+      },
+      {
+        "original": [
+          208,
+          219.5
+        ],
+        "after": [
+          207.5,
+          219
+        ],
+        "delta": -0.5,
+        "heightDelta": 0
+      },
+      {
+        "original": [
+          239,
+          323
+        ],
+        "after": [
+          238.5,
+          322.5
+        ],
+        "delta": -0.5,
+        "heightDelta": 0
+      },
+      {
+        "original": [
+          343,
+          348
+        ],
+        "after": [
+          342.5,
+          347.5
+        ],
+        "delta": -0.5,
+        "heightDelta": 0
+      },
+      {
+        "original": [
+          392.5,
+          401.5
+        ],
+        "after": [
+          391.5,
+          401
+        ],
+        "delta": -1,
+        "heightDelta": 0.5
+      },
+      {
+        "original": [
+          447,
+          458.5
+        ],
+        "after": [
+          446.5,
+          458
+        ],
+        "delta": -0.5,
+        "heightDelta": 0
+      },
+      {
+        "original": [
+          469.5,
+          509.5
+        ],
+        "after": [
+          469,
+          509
+        ],
+        "delta": -0.5,
+        "heightDelta": 0
+      },
+      {
+        "original": [
+          542,
+          552.5
+        ],
+        "after": [
+          541,
+          551.5
+        ],
+        "delta": -1,
+        "heightDelta": 0
+      }
+    ],
+    "leftWorstDelta": 1,
+    "button": {
+      "original": [
+        415,
+        443
+      ],
+      "after": [
+        414,
+        442
+      ],
+      "topDelta": -1,
+      "heightDelta": 0
+    },
+    "panel": {
+      "original": [
+        117,
+        541.5
+      ],
+      "after": [
+        117,
+        540
+      ],
+      "topDelta": 0,
+      "heightDelta": -1.5
+    },
+    "fills": {
+      "original": 5,
+      "after": 5,
+      "missing": [],
+      "extra": [],
+      "equal": true
+    },
+    "columns": {
+      "original": {
+        "cards": [
+          206,
+          570.5
+        ],
+        "panelX": [
+          626.5,
+          1074
+        ]
+      },
+      "after": {
+        "cards": [
+          207,
+          572
+        ],
+        "panelX": [
+          627,
+          1073
+        ]
+      }
+    },
+    "divider": {
+      "original": 627.5,
+      "after": 627.5,
+      "delta": 0
+    }
+  }
+}

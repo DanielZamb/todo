@@ -33,6 +33,7 @@ function render({
       pending={false}
       canWrite={canWrite}
       dismiss={() => {}}
+      openCreated={() => {}}
       catalog={catalog}
       connection={null}
       initialDraft={
