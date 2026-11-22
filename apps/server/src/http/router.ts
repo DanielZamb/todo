@@ -21,6 +21,7 @@ import {
 } from "../auth/handlers.ts";
 import { type FeedRoutes, feedRoutes } from "../feed/routes.ts";
 import { admitRequest } from "./admission.ts";
+import { attachmentHandlers } from "./attachments.ts";
 import { catalogHandler } from "./catalog-read.ts";
 import { dependencyWriteHandlers } from "./dependency-writes.ts";
 import { planningReadHandlers } from "./planning-reads.ts";
@@ -65,6 +66,12 @@ export function todoRoutes({
         wake: feeds.wake.signal,
       }),
       ...dependencyWriteHandlers({
+        authority,
+        store,
+        spans,
+        wake: feeds.wake.signal,
+      }),
+      ...attachmentHandlers({
         authority,
         store,
         spans,

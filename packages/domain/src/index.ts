@@ -114,7 +114,20 @@ export {
   occurrenceFields,
   rebaseTaskDetails,
 } from "./rules/recurrence.ts";
-export { AttachmentInput } from "./task-input/attachment.ts";
+export {
+  AttachManyItem,
+  AttachManyRequest,
+  AttachmentInput,
+  AttachTask,
+  attachmentImageLimit,
+  DetachTask,
+  ImageMime,
+  LabelAttachment,
+  sameAttachment,
+  UploadAttachment,
+  validAttachmentLocation,
+  withAttachmentLabel,
+} from "./task-input/attachment.ts";
 export {
   DescriptionInput,
   ExternalIdInput,

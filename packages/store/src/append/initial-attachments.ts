@@ -1,46 +1,35 @@
 import { statSync } from "node:fs";
-import { AttachmentId, type CreateTaskInput, type Instant } from "@todo/domain";
+import {
+  AttachmentId,
+  type AttachmentInput,
+  type Instant,
+  validAttachmentLocation,
+} from "@todo/domain";
 import { Schema } from "effect";
 
 const attachmentId = Schema.decodeUnknownSync(AttachmentId);
+export const newAttachmentId = () => attachmentId(crypto.randomUUID());
 
-type Input = NonNullable<CreateTaskInput["attachments"]>[number];
-
-function validReference(input: Input) {
-  if (input.kind !== "link") {
-    try {
-      return statSync(input.path).isFile();
-    } catch {
-      return false;
-    }
-  }
-
-  if (
-    Array.from(input.url).some(
-      (character) =>
-        character.charCodeAt(0) < 32 || character.charCodeAt(0) === 127,
-    )
-  )
-    return false;
+export function validAttachmentReference(input: AttachmentInput) {
+  if (input.kind === "link") return validAttachmentLocation(input);
   try {
-    const url = new URL(input.url);
-    return (
-      (url.protocol !== "http:" && url.protocol !== "https:") ||
-      url.hostname !== ""
-    );
+    return statSync(input.path).isFile();
   } catch {
     return false;
   }
 }
 
-export function resolveInitialAttachments(
-  inputs: readonly Input[],
+export function newAttachment<T extends AttachmentInput>(
+  input: T,
   added_at: Instant,
 ) {
-  if (!inputs.every(validReference)) return null;
-  return inputs.map((input) => ({
-    ...input,
-    id: attachmentId(crypto.randomUUID()),
-    added_at,
-  }));
+  return { ...input, id: newAttachmentId(), added_at };
+}
+
+export function resolveInitialAttachments(
+  inputs: readonly AttachmentInput[],
+  added_at: Instant,
+) {
+  if (!inputs.every(validAttachmentReference)) return null;
+  return inputs.map((input) => newAttachment(input, added_at));
 }

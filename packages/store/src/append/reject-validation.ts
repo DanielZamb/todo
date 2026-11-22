@@ -21,6 +21,8 @@ export type ValidationAttempt = {
     | "TaskCancelled"
     | "TaskReopened"
     | "TaskDeleted"
+    | "AttachmentAdded"
+    | "AttachmentRemoved"
     | "DependencyAdded"
     | "DependencyRemoved";
   readonly task?: TaskId;

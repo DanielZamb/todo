@@ -22,12 +22,24 @@ export type RecurrenceOperation =
   | "tasks.setRecurrence"
   | "tasks.skipOccurrence";
 
+export type AttachmentOperation =
+  | "tasks.attach"
+  | "tasks.detach"
+  | "tasks.labelAttachment"
+  | "tasks.uploadAttachment"
+  | "tasks.attachmentImage"
+  | "tasks.attachMany";
+type TaskOperation =
+  | DependencyOperation
+  | RecurrenceOperation
+  | AttachmentOperation;
+
 type RequestTrace = {
   readonly joins: ReturnType<typeof readTraceJoins>;
   readonly durations: { -readonly [K in keyof ObservedServerTimings]: number };
   ownerBearer: boolean;
   authentication: "unknown" | "verified" | "refused";
-  taskOperation?: DependencyOperation | RecurrenceOperation;
+  taskOperation?: TaskOperation;
   taskOutcome?: "refused" | "failed";
 };
 const traces = new AsyncLocalStorage<RequestTrace>();
@@ -48,9 +60,7 @@ export function noteBearer(credential: string) {
   if (trace) trace.ownerBearer = credential.startsWith("ses_");
 }
 
-export function noteTaskOperation(
-  operation: DependencyOperation | RecurrenceOperation,
-) {
+export function noteTaskOperation(operation: TaskOperation) {
   const trace = traces.getStore();
   if (trace) trace.taskOperation = operation;
 }

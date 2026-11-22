@@ -1,16 +1,23 @@
 import {
+  AttachManyRequest,
+  AttachmentId,
+  AttachTask,
   CreateSeries,
+  DetachTask,
   EditSeries,
+  LabelAttachment,
   ProfileId,
   QuickAddDraft,
   QuickAddInput,
   SetRecurrence,
   SkipOccurrence,
   TaskId,
+  UploadAttachment,
 } from "@todo/domain";
 import { OpLogEntry } from "@todo/domain/history";
 import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup, OpenApi } from "effect/http-api";
+import { AttachManyReport, AttachmentImage } from "../task/attachments.ts";
 import { taskDependencyErrors } from "../task/dependencies.ts";
 import {
   AddedDependency,
@@ -60,6 +67,13 @@ const profile = { profile: ProfileId };
 const target = { ...profile, task: TaskId };
 const scopedErrors = [QueryRejected, Forbidden, ProfileNotFound, InternalError];
 const writeErrors = [...scopedErrors, InvalidTaskInput];
+const attachmentReadErrors = [
+  Forbidden,
+  ProfileNotFound,
+  NotFound,
+  InternalError,
+];
+const attachmentWriteErrors = [...attachmentReadErrors, TaskConflict];
 const createDependencyError = Schema.Union([
   taskDependencyErrors.cycle,
   taskDependencyErrors.profileMismatch,
@@ -203,6 +217,61 @@ export const Tasks = HttpApiGroup.make("tasks")
       params: target,
       success: GraphReport,
       error: [...scopedErrors, NotFound],
+    }).middleware(RequestDecoding),
+    HttpApiEndpoint.post(
+      "attach",
+      "/profiles/:profile/tasks/:task/attachments",
+      {
+        params: target,
+        payload: AttachTask,
+        success: TaskWrite,
+        error: [...attachmentWriteErrors, InvalidTaskInput],
+      },
+    ).middleware(ValidationHistory),
+    HttpApiEndpoint.post(
+      "detach",
+      "/profiles/:profile/tasks/:task/attachments/detach",
+      {
+        params: target,
+        payload: DetachTask,
+        success: TaskWrite,
+        error: attachmentWriteErrors,
+      },
+    ).middleware(ValidationHistory),
+    HttpApiEndpoint.post(
+      "labelAttachment",
+      "/profiles/:profile/tasks/:task/attachments/label",
+      {
+        params: target,
+        payload: LabelAttachment,
+        success: TaskWrite,
+        error: attachmentWriteErrors,
+      },
+    ).middleware(ValidationHistory),
+    HttpApiEndpoint.post(
+      "uploadAttachment",
+      "/profiles/:profile/tasks/:task/attachments/upload",
+      {
+        params: target,
+        payload: UploadAttachment,
+        success: TaskWrite,
+        error: [...attachmentWriteErrors, InvalidTaskInput],
+      },
+    ).middleware(ValidationHistory),
+    HttpApiEndpoint.get(
+      "attachmentImage",
+      "/profiles/:profile/tasks/:task/attachments/:attachment/image",
+      {
+        params: { ...target, attachment: AttachmentId },
+        success: AttachmentImage,
+        error: attachmentReadErrors,
+      },
+    ).middleware(RequestDecoding),
+    HttpApiEndpoint.post("attachMany", "/profiles/:profile/attachments/batch", {
+      params: profile,
+      payload: AttachManyRequest,
+      success: AttachManyReport,
+      error: [Forbidden, ProfileNotFound, InternalError],
     }).middleware(RequestDecoding),
   )
   .middleware(Authorization);

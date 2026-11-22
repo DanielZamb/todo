@@ -1,7 +1,7 @@
-import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { expect, it } from "@effect/vitest";
 import type { Cursor, Patch } from "@todo/contract";
+import document from "@todo/contract/openapi.json";
 import { CalendarDate } from "@todo/domain";
 import { createScratchDirectory } from "../../../scripts/scratch-directory.ts";
 import { provision } from "./fixtures/discover-http.ts";
@@ -57,9 +57,7 @@ it.skipIf(!binary)(
       const owner = await http.login(passphrase);
       const token = await http.token("series-reader", "work", "read-only");
       const published = await http.call("GET", "/openapi.json", 200);
-      expect(createHash("sha256").update(published.content).digest("hex")).toBe(
-        "47c9ac662d657dfc201fb610bb8ecc7bdbcafbccbb98d83141a15fbe2d354259",
-      );
+      expect(published.content).toBe(`${JSON.stringify(document, null, 2)}\n`);
 
       async function open(credential: string, cursor?: Cursor) {
         const reader = streamReader(

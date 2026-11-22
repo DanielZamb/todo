@@ -5,7 +5,7 @@ import { claimDatabase } from "./ownership.ts";
 import { checkSidecars, ensurePrivateFile, privatePath } from "./paths.ts";
 import { configure, requireWal } from "./pragmas.ts";
 
-export function connectDependencyPreview(
+export function connectStorePreview(
   image: Uint8Array,
   domainWriteAllowed: () => boolean,
 ) {

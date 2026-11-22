@@ -1,0 +1,184 @@
+import {
+  closeSync,
+  constants,
+  fstatSync,
+  lstatSync,
+  mkdirSync,
+  openSync,
+  readSync,
+  realpathSync,
+  type Stats,
+  unlinkSync,
+  writeFileSync,
+} from "node:fs";
+import { dirname, join, relative, resolve, sep } from "node:path";
+import {
+  type Attachment,
+  type AttachmentId,
+  attachmentImageLimit,
+  type ImageMime,
+  type ProfileId,
+  type TaskId,
+} from "@todo/domain";
+import { imageExtension, imageMime } from "./image-format.ts";
+
+const hex = (value: string) => Buffer.from(value, "utf8").toString("hex");
+const uid = process.geteuid?.();
+
+function privateEntry(stats: Stats) {
+  return (uid === undefined || stats.uid === uid) && !(stats.mode & 0o077);
+}
+
+function privateDirectory(path: string) {
+  const entry = lstatSync(path);
+  if (!entry.isDirectory() || !privateEntry(entry))
+    throw new Error("Attachment directory is not private");
+}
+
+function createDirectory(path: string, recursive = false) {
+  if (!lstatSync(path, { throwIfNoEntry: false }))
+    mkdirSync(path, { mode: 0o700, recursive });
+  privateDirectory(path);
+}
+
+function sameFile(a: Stats, b: Stats) {
+  return a.dev === b.dev && a.ino === b.ino && a.birthtimeMs === b.birthtimeMs;
+}
+
+type WriteImage = {
+  readonly profile: ProfileId;
+  readonly task: TaskId;
+  readonly id: AttachmentId;
+  readonly bytes: Buffer;
+  readonly mime: ImageMime;
+};
+
+export function managedAttachments(database: string, override?: string) {
+  const root = resolve(
+    override ?? join(dirname(resolve(database)), "attachments"),
+  );
+
+  function directory(profile: string, task: string, create: boolean) {
+    if (create) createDirectory(root, true);
+    else privateDirectory(root);
+    const base = realpathSync(root);
+    const profilePath = join(base, profile);
+    const taskPath = join(profilePath, task);
+    if (create) {
+      createDirectory(profilePath);
+      createDirectory(taskPath);
+    } else {
+      privateDirectory(profilePath);
+      privateDirectory(taskPath);
+    }
+    return taskPath;
+  }
+
+  return {
+    write({ profile, task, id, bytes, mime }: WriteImage) {
+      const filename = `${hex(id)}.${imageExtension[mime]}`;
+      const profileSegment = hex(profile);
+      const taskSegment = hex(task);
+      const parent = directory(profileSegment, taskSegment, true);
+      const file = join(parent, filename);
+      const fd = openSync(
+        file,
+        constants.O_WRONLY |
+          constants.O_CREAT |
+          constants.O_EXCL |
+          constants.O_NOFOLLOW,
+        0o600,
+      );
+      const entry = fstatSync(fd);
+      const remove = () => {
+        const currentParent = directory(profileSegment, taskSegment, false);
+        const current = join(currentParent, filename);
+        const stats = lstatSync(current, { throwIfNoEntry: false });
+        if (!stats) return;
+        if (!stats.isFile() || !sameFile(entry, stats))
+          throw new Error("Attachment file changed before cleanup");
+        unlinkSync(current);
+      };
+      try {
+        try {
+          writeFileSync(fd, bytes);
+        } finally {
+          closeSync(fd);
+        }
+      } catch (cause) {
+        remove();
+        throw cause;
+      }
+      return {
+        path: join(root, profileSegment, taskSegment, filename),
+        remove,
+      };
+    },
+
+    read(attachment: Attachment, task: TaskId) {
+      if (attachment.kind !== "image") return null;
+      const pieces = relative(root, attachment.path).split(sep);
+      const [profile, taskSegment, filename] = pieces;
+      if (
+        pieces.length !== 3 ||
+        !profile ||
+        !/^(?:[a-f0-9]{2})+$/u.test(profile) ||
+        taskSegment !== hex(task) ||
+        !filename ||
+        !Object.values(imageExtension).some(
+          (ext) => filename === `${hex(attachment.id)}.${ext}`,
+        ) ||
+        attachment.path !== join(root, profile, taskSegment, filename)
+      )
+        return null;
+      try {
+        const parent = directory(profile, taskSegment, false);
+        const file = join(parent, filename);
+        const before = lstatSync(file);
+        if (!before.isFile() || !privateEntry(before) || before.nlink !== 1)
+          return null;
+        const fd = openSync(
+          file,
+          constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK,
+        );
+        try {
+          const stats = fstatSync(fd);
+          if (
+            !stats.isFile() ||
+            !sameFile(before, stats) ||
+            !privateEntry(stats) ||
+            stats.nlink !== 1 ||
+            stats.size > attachmentImageLimit
+          )
+            return null;
+          const bytes = Buffer.allocUnsafe(stats.size + 1);
+          let count = 0;
+          while (count < bytes.length) {
+            const read = readSync(
+              fd,
+              bytes,
+              count,
+              bytes.length - count,
+              count,
+            );
+            if (read === 0) break;
+            count += read;
+          }
+          if (count !== stats.size) return null;
+          const image = bytes.subarray(0, count);
+          const mime_type = imageMime(image);
+          return mime_type === null ||
+            filename !== `${hex(attachment.id)}.${imageExtension[mime_type]}`
+            ? null
+            : { mime_type, data: image.toString("base64") };
+        } finally {
+          closeSync(fd);
+        }
+      } catch {
+        return null;
+      }
+    },
+  };
+}
+
+export type ManagedAttachments = ReturnType<typeof managedAttachments>;
