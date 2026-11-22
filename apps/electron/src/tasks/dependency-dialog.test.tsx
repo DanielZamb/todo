@@ -29,13 +29,26 @@ const done = fixtureTask({
   title: "Ship the hotfix",
   status: "done",
 });
+const dropped = fixtureTask({
+  id: id("dropped"),
+  title: "Dropped idea",
+  status: "cancelled",
+});
 const snapshot = {
   profile_id: "profile-1",
-  tasks: new Map([root, post, done].map((task) => [task.id, task])),
+  tasks: new Map([root, post, done, dropped].map((task) => [task.id, task])),
   dependencies: new Map([
     [
       "root>post",
       { profile_id: "profile-1", dependent_id: root.id, blocker_id: post.id },
+    ],
+    [
+      "root>dropped",
+      {
+        profile_id: "profile-1",
+        dependent_id: root.id,
+        blocker_id: dropped.id,
+      },
     ],
     [
       "done>root",
@@ -134,7 +147,10 @@ it("lists the Tasks the root depends on, checked, with their Project, and nothin
   const html = body();
   expect(html).toContain('data-testid="dependency-choice-post"');
   expect(html).toContain("Publish the launch post");
-  expect(html).toContain("Launch");
+  // Candidate 16's label: the Status, always, then the Project.
+  expect(html).toContain("open · Launch");
+  // A cancelled Task says Cancelled, as candidate 16's label does.
+  expect(html).toContain("Cancelled");
   // The Task that depends on the root is the other direction's, and the root is never a choice.
   expect(html).not.toContain('data-testid="dependency-choice-done"');
   expect(html).not.toContain('data-testid="dependency-choice-root"');

@@ -1,4 +1,8 @@
-import type { IntentOutcome, ProfileSnapshot } from "@todo/client-core";
+import type {
+  IntentOutcome,
+  ProfileSnapshot,
+  TaskQueryRow,
+} from "@todo/client-core";
 import { Button } from "@ui-sdk/react/button";
 import { Checkbox, CheckboxIndicator } from "@ui-sdk/react/checkbox";
 import {
@@ -20,6 +24,7 @@ import {
 } from "@ui-sdk/react/segmented-control";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import type { DesktopSession } from "../App.tsx";
+import { MatchText } from "../search/match-text.tsx";
 import { Icon } from "../shell/icons.tsx";
 import type { ShellProfiler } from "../shell/interaction.ts";
 import type { Task } from "./commands.ts";
@@ -101,9 +106,10 @@ export function DependencyDialog(props: DependencyEditing): ReactNode {
   );
 }
 
+// candidate 16's label (dependency-task-label.tsx): the Status, always, then the Project.
 const statusLine = (task: Task, projects: ReadonlyMap<string, string>) =>
   [
-    task.status === "open" ? undefined : task.status,
+    task.status === "cancelled" ? "Cancelled" : task.status,
     task.project_id === null ? undefined : projects.get(task.project_id),
   ]
     .filter(Boolean)
@@ -120,6 +126,10 @@ export function DependencyDialogBody({
     openDependencyDialog(),
   );
   const [candidates, setCandidates] = useState<readonly Task[]>([]);
+  // Where the search words fall in each title, to mark them (candidate 16 marks them too).
+  const [matches, setMatches] = useState<
+    ReadonlyMap<Task["id"], TaskQueryRow["search_matches"]>
+  >(new Map());
   const [searchFailure, setSearchFailure] = useState<string>();
   const write = useTaskWrite(session, root.profile_id, profiler);
   const search = useRef<HTMLInputElement>(null);
@@ -149,6 +159,9 @@ export function DependencyDialogBody({
           if (!current) return;
           if (answer.kind === "list") {
             setCandidates(answer.tasks);
+            setMatches(
+              new Map(answer.tasks.map((row) => [row.id, row.search_matches])),
+            );
             setSearchFailure(undefined);
           } else if (answer.kind === "too_broad")
             setSearchFailure(answer.error.message);
@@ -322,7 +335,11 @@ export function DependencyDialogBody({
                     </Checkbox>
                     <span className="dependency-choice-text">
                       <span className="dependency-choice-title">
-                        {task.title}
+                        <MatchText
+                          text={task.title}
+                          field="title"
+                          matches={matches.get(task.id)}
+                        />
                       </span>
                       <span className="dependency-choice-meta">
                         {statusLine(task, projects)}
