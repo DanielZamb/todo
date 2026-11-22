@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import { readdirSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
-import { BatchEditReport, ImportReport } from "@todo/contract";
+import { BatchEditReport, GraphReport, ImportReport } from "@todo/contract";
 import { Schema } from "effect";
 import { withCleanup } from "../../../harness/src/cleanup-error.mjs";
 import { createScratchDirectory } from "../../../scripts/scratch-directory.ts";
@@ -27,6 +27,7 @@ const link = { kind: "link", url: "https://example.invalid/import" };
 const strict = { onExcessProperty: "error" } as const;
 const editReport = Schema.decodeUnknownSync(BatchEditReport, strict);
 const importReport = Schema.decodeUnknownSync(ImportReport, strict);
+const graphReport = Schema.decodeUnknownSync(GraphReport, strict);
 
 async function stock(
   run: (input: {
@@ -322,6 +323,191 @@ describe.skipIf(!binary)("packaged batch-edit and Import HTTP", () => {
         },
       ]);
       expect(readdirSync(join(root, "snapshots"))).toHaveLength(4);
+    });
+  });
+
+  it.each(["shared", "distinct"] as const)(
+    "reports the ordered planned blockers for %s adoption targets",
+    async (targets) => {
+      await stock(async ({ http }) => {
+        const first = await http.write("POST", `${profile}/tasks`, {
+          title: "Ordinary blocker",
+        });
+        const second =
+          targets === "shared"
+            ? first
+            : await http.write("POST", `${profile}/tasks`, {
+                title: "Ordinary blocker",
+              });
+        const [alpha, beta] = [first, second].sort((a, b) =>
+          a.id.localeCompare(b.id),
+        );
+        if (!alpha || !beta) throw new Error("Missing adoption targets");
+        const items = [
+          { external_id: "alpha", task_id: alpha.id, from_version: 1 },
+          { external_id: "beta", task_id: beta.id, from_version: 1 },
+          {
+            external_id: "gamma",
+            title: "Done",
+            status: "done",
+            depends_on: ["alpha", "beta"],
+          },
+        ];
+        for (const dry_run of [true, false]) {
+          const report = importReport(
+            (
+              await http.call("POST", ingest, 200, {
+                payload: { items, dry_run },
+              })
+            ).body,
+          );
+          expect(
+            report.items.map((row) => [row.external_id, row.outcome]),
+          ).toEqual([
+            ["alpha", "updated"],
+            ["beta", targets === "shared" ? "rejected" : "updated"],
+            ["gamma", "rejected"],
+          ]);
+          if (targets === "shared") {
+            expect(report.items[1]).toMatchObject({
+              error: { code: "occ_conflict", details: { current_version: 2 } },
+            });
+          }
+          const gamma = report.items[2];
+          const witness =
+            gamma?.outcome === "rejected"
+              ? gamma.error.details?.dependency_error
+              : undefined;
+          expect(witness?.code).toBe("blocked");
+          if (witness?.code !== "blocked") throw new Error("Missing blockers");
+          expect(witness.details.blockers).toMatchObject(
+            [alpha, beta].map(({ id, created_at, updated_at }) => ({
+              id,
+              created_at,
+              updated_at,
+              version: 1,
+            })),
+          );
+          if (targets === "shared") {
+            expect(witness.details.blockers[0]).toEqual(
+              witness.details.blockers[1],
+            );
+          }
+          await http.call(
+            "GET",
+            `${profile}/tasks/${witness.details.task_id}`,
+            404,
+          );
+          const alphaShow = (
+            await http.call("GET", `${profile}/tasks/${alpha.id}`, 200)
+          ).body;
+          expect(alphaShow).toMatchObject({ version: dry_run ? 1 : 2 });
+          if (dry_run) expect(alphaShow).not.toHaveProperty("external_id");
+          else expect(alphaShow).toHaveProperty("external_id", "alpha");
+          if (targets === "distinct") {
+            const betaShow = (
+              await http.call("GET", `${profile}/tasks/${beta.id}`, 200)
+            ).body;
+            expect(betaShow).toMatchObject({ version: dry_run ? 1 : 2 });
+            if (dry_run) expect(betaShow).not.toHaveProperty("external_id");
+            else expect(betaShow).toHaveProperty("external_id", "beta");
+          }
+          expect(report.operation_position).toEqual(
+            dry_run
+              ? undefined
+              : { generation: "initial", seq: targets === "shared" ? 4 : 6 },
+          );
+        }
+      });
+    },
+  );
+
+  it("checks each adoption row against the final proposed incidence before committing", async () => {
+    await stock(async ({ http }) => {
+      const target = await http.write("POST", `${profile}/tasks`, {
+        title: "Ordinary D",
+      });
+      const targetPath = `${profile}/tasks/${target.id}`;
+      const blockers = [];
+      for (let index = 1; index <= 14; index++) {
+        blockers.push(
+          await http.write("POST", `${profile}/tasks`, {
+            title: `B${index}`,
+            external_id: `b${index}`,
+          }),
+        );
+      }
+      const beta = blockers.slice(0, 13);
+      const b14 = blockers[13];
+      if (!b14) throw new Error("Missing final blocker");
+      const items = [
+        {
+          external_id: "alpha",
+          task_id: target.id,
+          from_version: 1,
+          depends_on: [b14.external_id],
+        },
+        {
+          external_id: "beta",
+          task_id: target.id,
+          from_version: 1,
+          depends_on: beta.map((task) => task.external_id),
+        },
+      ];
+      const betaIds = beta.map((task) => task.id).sort();
+      for (const dry_run of [true, false]) {
+        const report = importReport(
+          (
+            await http.call("POST", ingest, 200, {
+              payload: { items, dry_run },
+            })
+          ).body,
+        );
+        expect(report.items).toMatchObject([
+          {
+            external_id: "alpha",
+            task_id: target.id,
+            from_version: 1,
+            outcome: "rejected",
+            changed_fields: [],
+            error: {
+              code: "too_many_dependencies",
+              details: {
+                current_version: 1,
+                dependency_error: {
+                  code: "too_many_dependencies",
+                  details: { dependent_id: target.id, count: 14, limit: 13 },
+                },
+              },
+            },
+          },
+          {
+            external_id: "beta",
+            task_id: target.id,
+            from_version: 1,
+            outcome: "updated",
+            changed_fields: ["external_id", "depends_on"],
+          },
+        ]);
+        const show = (await http.call("GET", targetPath, 200)).body;
+        expect(show).toMatchObject({ version: dry_run ? 1 : 15 });
+        if (dry_run) {
+          expect(show).not.toHaveProperty("external_id");
+          expect(show).not.toHaveProperty("depends_on");
+        } else {
+          expect(show).toMatchObject({
+            external_id: "beta",
+            depends_on: betaIds,
+          });
+        }
+        const graph = graphReport(
+          (await http.call("GET", `${targetPath}/graph`, 200)).body,
+        );
+        expect([...graph.ancestors].sort()).toEqual(dry_run ? [] : betaIds);
+        expect(report.operation_position).toEqual(
+          dry_run ? undefined : { generation: "initial", seq: 32 },
+        );
+      }
     });
   });
 

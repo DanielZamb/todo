@@ -9,7 +9,10 @@ import type {
   TaskStatusRefusal,
 } from "../graph/dependency.ts";
 import { dependencyOrder } from "../graph/dependency-order.ts";
-import { dependencyCycleRefusal } from "../graph/dependency-policy.ts";
+import {
+  dependencyCycleRefusal,
+  dependencyLimitRefusal,
+} from "../graph/dependency-policy.ts";
 import { checkDoneBlockers, checkReopenedDependents } from "../graph/status.ts";
 import { TaskGraph } from "../graph/task-graph.ts";
 import { ImportItem, type ImportRequest } from "../task-input/import.ts";
@@ -148,9 +151,17 @@ export function planImport(
     tasks: [...tasks.values()],
     edges,
   });
+  // Different external ids can resolve to the same Task. Keep those incidences
+  // for the Import count and witness alongside the deduplicated graph.
+  const proposedBlockers = (id: TaskId) =>
+    latestDependencies
+      .get(id)
+      ?.filter((blocker) => graph.task(blocker))
+      .sort() ?? graph.blockers(id);
   for (const [index, blockers] of dependencies) {
     const dependent_id = ids.get(index);
     if (dependent_id === undefined || failures.has(index)) continue;
+    const finalBlockers = proposedBlockers(dependent_id);
     for (const blocker_id of blockers) {
       const cycle = dependencyCycleRefusal(
         { profile_id: profile, dependent_id, blocker_id },
@@ -159,13 +170,26 @@ export function planImport(
             ? graph.blockers(id).filter((candidate) => candidate !== blocker_id)
             : graph.blockers(id),
       );
-      if (!cycle) continue;
-      for (const [other, id] of ids) {
-        if (cycle.details.path.includes(id) && dependencies.has(other))
-          failures.set(other, {
-            code: cycle.code,
-            message: cycle.message,
-            witness: { ...cycle, generated_at },
+      if (cycle) {
+        for (const [other, id] of ids) {
+          if (cycle.details.path.includes(id) && dependencies.has(other))
+            failures.set(other, {
+              code: cycle.code,
+              message: cycle.message,
+              witness: { ...cycle, generated_at },
+            });
+        }
+      } else {
+        const limit = dependencyLimitRefusal(
+          dependent_id,
+          finalBlockers.filter((candidate) => candidate !== blocker_id).length +
+            1,
+        );
+        if (limit)
+          failures.set(index, {
+            code: limit.code,
+            message: limit.message,
+            witness: { ...limit, generated_at },
           });
       }
     }
@@ -180,7 +204,7 @@ export function planImport(
       return failure ? [failure] : [];
     })[0] ??
     proposed.flatMap((task) => {
-      const failure = checkDoneBlockers(graph, task, graph.blockers(task.id));
+      const failure = checkDoneBlockers(graph, task, proposedBlockers(task.id));
       return failure ? [failure] : [];
     })[0];
   if (status) {

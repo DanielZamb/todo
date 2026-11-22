@@ -26,6 +26,21 @@ export function dependencyCycleRefusal(
     : null;
 }
 
+export function dependencyLimitRefusal(
+  dependent_id: DependencyEdge["dependent_id"],
+  count: number,
+) {
+  const limit = 13;
+  return count > limit
+    ? ({
+        ...validationExit,
+        code: "too_many_dependencies",
+        message: dependencyAdvice(count),
+        details: { dependent_id, count, limit },
+      } as const)
+    : null;
+}
+
 export function checkDependencyChange(
   graph: TaskGraph,
   { action, dependent_id, blocker_id }: DependencyIntent,
@@ -57,17 +72,8 @@ export function checkDependencyChange(
   const cycle = dependencyCycleRefusal(edge, (id) => graph.blockers(id));
   if (cycle) return { kind: "refused", error: cycle };
   const count = direct.length + 1;
-  if (count > 13) {
-    return {
-      kind: "refused",
-      error: {
-        ...validationExit,
-        code: "too_many_dependencies",
-        message: dependencyAdvice(count),
-        details: { dependent_id, count, limit: 13 },
-      },
-    };
-  }
+  const limit = dependencyLimitRefusal(dependent_id, count);
+  if (limit) return { kind: "refused", error: limit };
   const blocked = checkDoneBlockers(
     graph,
     dependent,
