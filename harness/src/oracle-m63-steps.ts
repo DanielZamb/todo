@@ -11,6 +11,11 @@ import {
 } from "./oracle-m63-snapshot-plans.ts";
 import { m63Plans } from "./oracle-m63-transfer-plans.ts";
 import { bindsSelector } from "./oracle-operation.ts";
+import {
+  profileScopeCliPlans,
+  profileScopeHttpPlans,
+  profileScopeScenario,
+} from "./oracle-profile-scope.ts";
 import type { ScenarioStep } from "./scenario.ts";
 
 export type { M63CliPlan, M63Plan };
@@ -30,6 +35,7 @@ export const m63CliScenarios: readonly string[] = [
   "cli-rm-force",
   "cli-m63-transfer",
   "cli-rm-force-snapshots",
+  profileScopeScenario,
 ];
 export const isM63Scenario = (id: string | undefined) =>
   id === m63Scenario ||
@@ -42,11 +48,14 @@ const byId = new Map(
     ...m63ContractPlans,
     ...m63CliHttpPlans,
     ...m63SnapshotHttpPlans,
+    ...profileScopeHttpPlans,
   ].map((entry) => [entry.id, entry]),
 );
 export const m63Plan = (id: string) => byId.get(id);
 const cliById = new Map(
-  [...m63CliPlans, ...m63SnapshotCliPlans].map((entry) => [entry.id, entry]),
+  [...m63CliPlans, ...m63SnapshotCliPlans, ...profileScopeCliPlans].map(
+    (entry) => [entry.id, entry],
+  ),
 );
 export const m63CliPlan = (id: string) => cliById.get(id);
 
