@@ -161,6 +161,14 @@
       "citation": "docs/units/M1-1.md#compiled-candidate-15, cli-incompatible-routing-flags, separated flags"
     }
   },
+  "cli.series.enrichment-unavailable": {
+    "rewrite": {
+      "scenario": "cli-m54-confirmed-write-enrichment",
+      "citation": "docs/units/M5-4-scenarios.md#final-cli-and-enrichment-witnesses, packaged 200 and 409 followed by 503 retained exits 0 and 4. Pre-header interruption used two wire reads, omitted unverified fields and reported server unavailable after one write.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
   "cli.task-error-version.edit.latest": {
     "candidate": {
       "scenario": "m1-9-cli-task-core",
@@ -494,6 +502,18 @@
       "scenario": "http-m51-catalog-views-ordinary",
       "citation": "docs/units/M5-1-scenarios.md#ordinary-stock-evidence, today-view, both Overdue and Scheduled today contain only the bound Task, and Due today is empty",
       "kind": "differential",
+      "result": "green"
+    }
+  },
+  "http.series.set-recurrence": {
+    "candidate": {
+      "scenario": "cli-m54-set-recurrence",
+      "citation": "docs/units/M5-4-scenarios.md#final-cli-and-enrichment-witnesses, candidate 15 ordinary Edit attached COUNT=2, detached twice and committed five exact History rows through Completion."
+    },
+    "rewrite": {
+      "scenario": "cli-m54-set-recurrence",
+      "citation": "docs/units/M5-4-scenarios.md#final-cli-and-enrichment-witnesses, two stock pairs verified Versions 2/3/4, complete History and Completion with no successor. The opposed packaged Edit observed a 409 and authorized latest Version 2.",
+      "kind": "approved-difference",
       "result": "green"
     }
   },
