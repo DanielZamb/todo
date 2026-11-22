@@ -67,6 +67,47 @@ Probes 1 to 4 exit 1 because they have no expectations: their verdict is
 Two PLATFORM pairs on compiled main are still to come; their results, not
 these, unlock the credit.
 
+## PLATFORM's two pairs
+
+PLATFORM ran two independent pairs on compiled main `e24dda37` (the merge of this
+unit's harness) against candidate 15 `d9a9ef9a`, from a clean clone, under §5,
+after its non-author gate on that SHA exited 0. The result files are in
+PLATFORM's line worktree, `.scratch/l2/m63-pairs/pair1` and `pair2` (local).
+
+| Pair | Scenario | Time (-05, 2026-11-22) | Verdict | Result sha256 |
+| --- | --- | --- | --- | --- |
+| 1 | `http-m63-transfer` | 01:21:59 to 01:22:11 | `matched`, 53 of 53 | `199e1ea039ddfc046c0518ae5940ac150c3b9f87ec616b666940b83a15fb7e15` |
+| 1 | `http-m63-purge-contract` | 01:22:11 to 01:22:16 | `passed`, 30 of 30 | `28c2c65107ca7a812c13a9e6f3a2997754e5e60603f752cb7b3cb654bcc1533e` |
+| 2 | `http-m63-transfer` | 01:22:27 to 01:22:37 | `matched`, 53 of 53 | `720d86464ee42fa90c6e98455e32c9537d3afbe1e5600ede36a46e9f3dbba523` |
+| 2 | `http-m63-purge-contract` | 01:22:38 to 01:22:43 | `passed`, 30 of 30 | `a1e530d7d2208e4a141ba320866355dc7cbc80f40f26c20e5233b98f9b31128a` |
+
+(The log times are UTC minus five hours; the logs print `06:21:59` to `06:22:43`
+UTC.)
+
+**Credited** (the credit commit sets each row's Scenario id cell to
+`http-m63-transfer` and adds an `evidence.json` entry citing this report and the
+two transfer hashes):
+
+| Row | Policy | Proof sentence shown by |
+| --- | --- | --- |
+| `http.operation.tasks.move` | parity | `move-mover`, `history-source-after-move`, `history-destination-after-move`: the Move with its expected Version, the source's departure, the destination's arrival and the removed Dependency |
+| `http.task-version.tasks-move.200.body`, `.409.latest` | approved difference | `move-mover`; `move-wrong-version` |
+| `http.task-version.tasks-copy.200.body`, `.409.latest` | approved difference | `copy-source`; `copy-deleted-stale` |
+| `http.task-version.tasks-revert.200.body`, `.409.latest` | approved difference | `revert-move` and `revert-delete` (the Restore branch, after the History read); `revert-delete-stale` |
+
+**Not credited, with the reason.** The proof sentences of two operation rows go
+beyond what the Scenario shows:
+
+- `http.operation.tasks.copy` also requires "plain Task result for an
+  Occurrence". No step copies an Occurrence.
+- `http.operation.tasks.revert` also requires sending the Revert "through
+  client-core/server" and asserting that the restored Task "reenters the synced
+  view". The Scenario sends it over HTTP and reads History, not the Patch feed.
+
+Both stay open. A Series Occurrence copy step would close the first; the CLI
+activation unit, which runs through client-core, is the natural place for the
+second.
+
 ## What the probes found about the builds
 
 1. **Owner Session.** An Owner Session made over HTTP is an operation on
