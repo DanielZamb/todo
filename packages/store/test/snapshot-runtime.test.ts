@@ -82,6 +82,8 @@ describe.skipIf(!binary || !isolation)("packaged Snapshot Store", () => {
 
 const notDurable =
   "The Purged-id journal is not durable; writes are refused until it is";
+// A failure then names the fixture's actual output, which the report keeps.
+const observed = (result: unknown) => expect(result, JSON.stringify(result));
 
 // P1 7fd79a4f: the Purged-id journal is written at Purge as well as at Restore.
 describe.skipIf(!binary || !isolation)("packaged Purged-id journal", () => {
@@ -96,7 +98,7 @@ describe.skipIf(!binary || !isolation)("packaged Purged-id journal", () => {
 
   it("writes the journal after each Purge: sorted, private and atomic", () => {
     inScratch((directory) => {
-      expect(run(directory, "purge-journal")).toMatchObject({
+      observed(run(directory, "purge-journal")).toMatchObject({
         results: { "gone-b": "purged", "gone-a": "purged" },
         journals: { "gone-b": ["gone-b"], "gone-a": ["gone-a", "gone-b"] },
         mode: 0o600,
@@ -109,7 +111,7 @@ describe.skipIf(!binary || !isolation)("packaged Purged-id journal", () => {
 
   it("redacts a Purged Task's History when an older database and WAL are swapped in, with no Restore", () => {
     inScratch((directory) => {
-      expect(run(directory, "swap-in")).toMatchObject({
+      observed(run(directory, "swap-in")).toMatchObject({
         olderHoldsMarker: true,
         journal: ["gone"],
         leaks: [],
@@ -126,10 +128,10 @@ describe.skipIf(!binary || !isolation)("packaged Purged-id journal", () => {
   it("answers a Purge whose journal write failed with success, and heals the journal before the next write's body", () => {
     inScratch((directory) => {
       const result = run(directory, "purge-fault");
-      expect(result).toMatchObject({
+      observed(result).toMatchObject({
         kind: "purged",
         attachmentFolder: false,
-        blocked: notDurable,
+        blocked: { kind: "Failed", cause: notDurable },
         rawBlocked: notDurable,
         readsStillWork: "read",
         stillFaulted: true,
@@ -151,7 +153,7 @@ describe.skipIf(!binary || !isolation)("packaged Purged-id journal", () => {
 
   it("heals the journal at open when a Purge committed and its journal write never happened", () => {
     inScratch((directory) => {
-      expect(run(directory, "crash-reopen")).toMatchObject({
+      observed(run(directory, "crash-reopen")).toMatchObject({
         kind: "purged",
         log: 1,
         faulted: true,
@@ -162,7 +164,7 @@ describe.skipIf(!binary || !isolation)("packaged Purged-id journal", () => {
 
   it("leaves the journal byte for byte as it was when a Purge refuses after its pre-purge Snapshot", () => {
     inScratch((directory) => {
-      expect(run(directory, "rollback")).toMatchObject({
+      observed(run(directory, "rollback")).toMatchObject({
         refusal: "Snapshot checksum or identity mismatch; Purge stopped",
         unchanged: true,
         journal: ["gone-a"],
@@ -182,7 +184,7 @@ describe.skipIf(!binary || !isolation)("packaged Purged-id journal", () => {
     "rewrites a %s-damaged journal from the Purged Tasks at open, and never reads it as an empty list",
     (variant, purges) => {
       inScratch((directory) => {
-        expect(run(directory, "damaged", variant, purges)).toMatchObject({
+        observed(run(directory, "damaged", variant, purges)).toMatchObject({
           reopened: {
             journal: ["gone"],
             bytes: true,
@@ -195,7 +197,7 @@ describe.skipIf(!binary || !isolation)("packaged Purged-id journal", () => {
 
   it("rewrites a damaged journal as an empty list when nothing is Purged", () => {
     inScratch((directory) => {
-      expect(run(directory, "damaged", "zero", "no")).toMatchObject({
+      observed(run(directory, "damaged", "zero", "no")).toMatchObject({
         reopened: { journal: [], bytes: true, purged: [] },
       });
     });
@@ -203,7 +205,7 @@ describe.skipIf(!binary || !isolation)("packaged Purged-id journal", () => {
 
   it("makes the one read at open that it made before, when there is no journal, no migration and nothing Purged", () => {
     inScratch((directory) => {
-      expect(run(directory, "open-reads")).toMatchObject({
+      observed(run(directory, "open-reads")).toMatchObject({
         reads: ["wal.queue", "wal.begin", "wal.body", "wal.commit"],
         writes: [],
         snapshotsFolder: false,

@@ -609,6 +609,7 @@ describe.skipIf(!binary)("packaged transfer and erasure HTTP", () => {
       const newName = readdirSync(root).find(
         (name) =>
           name.endsWith(".json") &&
+          name !== "purged.json" &&
           name !== oldManifest &&
           name !== newerName &&
           !daily.includes(name),

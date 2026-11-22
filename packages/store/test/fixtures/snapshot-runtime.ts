@@ -86,6 +86,19 @@ async function setup(store: Store, existing = false) {
         throw new Error(`Expected a Task: ${JSON.stringify(result)}`);
       return result;
     },
+    /** An ordinary write: its kind, or for a Failed one the message of its cause. */
+    async attempt(id: string, title: string) {
+      const result = await authority.append({
+        credential,
+        profile,
+        generation: generation(),
+        occurredAt,
+        command: { kind: "CreateTask", id: TaskId.make(id), title },
+      });
+      return result.kind === "Failed"
+        ? { kind: result.kind, cause: message(result.cause) }
+        : { kind: result.kind };
+    },
     async remove(id: string) {
       const result = await authority.append({
         credential,
@@ -465,9 +478,7 @@ async function purgeFault() {
   try {
     return await using(4 * 1024 * 1024, async (store) => {
       const { fixture, kind } = await faultedPurge(store, true);
-      const blocked = await fixture
-        .create("blocked", "blocked")
-        .then(() => null, message);
+      const blocked = await fixture.attempt("blocked", "blocked");
       const rawBlocked = refused(() => withWriter(store, () => 1));
       const readsStillWork = store.readCut(() => "read").value;
       const stillFaulted = statSync(journalFile).isDirectory();
@@ -559,7 +570,7 @@ async function rollback() {
       journal: journalValue(),
       purged: read("SELECT id FROM purged_tasks ORDER BY id"),
       second: read(
-        "SELECT id, deleted_at IS NOT NULL AS deleted FROM tasks WHERE id = 'gone-b'",
+        "SELECT id, json_extract(payload, '$.deleted_at') IS NOT NULL AS deleted FROM tasks WHERE id = 'gone-b'",
       ),
       folderUnchanged:
         readdirSync(snapshotsFolder).sort().join() === listing.join(),
