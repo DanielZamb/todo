@@ -73,3 +73,34 @@ it("draws the timeline rail in the full view, in Compact and in the tab", () => 
     /\.history-panel \.history-records li\[data-rejected\]::before \{[^}]*var\(--destructive\)/,
   );
 });
+
+const compact = readFileSync(
+  new URL("../src/tasks/task-editor-compact.css", import.meta.url),
+  "utf8",
+);
+
+// Fix round 1, R3: a drill-in's header is the Task's title on the left, the section's name on the right, then the menu.
+it("puts the section's name at the right of the History header, after a way back that can shrink", () => {
+  expect(view).toMatch(/\.history-view-bar \{[^}]*display: flex;/);
+  expect(view).toMatch(
+    /\.history-view-bar \.history-view-back \{[^}]*max-width: 60%/,
+  );
+  expect(view).toMatch(
+    /\.history-view-back-title \{[^}]*text-overflow: ellipsis;[^}]*white-space: nowrap/,
+  );
+  expect(view).toMatch(
+    /\.history-view-name \{[^}]*margin-inline-start: auto;[^}]*white-space: nowrap/,
+  );
+});
+
+it("puts the section's name at the right of the Dependencies header, as in History", () => {
+  expect(compact).toMatch(
+    /\.task-editor-heading\[data-section\] > \.shell-control:first-child \{[^}]*max-width: 60%/,
+  );
+  expect(compact).toMatch(
+    /\.task-editor-back-title \{[^}]*text-overflow: ellipsis;[^}]*white-space: nowrap/,
+  );
+  expect(compact).toMatch(
+    /\.task-editor-section-name \{[^}]*margin-inline-start: auto;[^}]*white-space: nowrap/,
+  );
+});

@@ -64,6 +64,7 @@ import { CompactNav, CompactOverview } from "./task-editor-compact.tsx";
 import {
   opensHistoryView,
   sectionFields,
+  sectionHeading,
   writableFields,
 } from "./task-editor-fields.ts";
 import { EditorFooter } from "./task-editor-footer.tsx";
@@ -212,6 +213,10 @@ export function TaskEditor({
   );
   const view = editorView(state, compact);
   const activeField = view.kind === "field" ? view.field : null;
+  // A drilled section (Dependencies) has candidate 16's own header: the Task's title as the way back, the section's name on
+  // the right, then the menu; the field chips are for fields.
+  const heading = sectionHeading(compact, activeField, task.title);
+  const sectionView = heading?.section ?? null;
 
   useLayoutEffect(() => {
     write.surface.current?.focus();
@@ -541,18 +546,33 @@ export function TaskEditor({
         data-view={view.kind}
         tabIndex={-1}
       >
-        <header className="task-editor-heading">
+        <header
+          className="task-editor-heading"
+          data-section={sectionView ?? undefined}
+        >
           <Button
             className="shell-control"
-            aria-label="Back to tasks"
+            aria-label={heading?.backLabel ?? "Back to tasks"}
             disabled={busy || unknown}
-            onClick={(event) => close("back", event.nativeEvent)}
+            onClick={(event) =>
+              sectionView
+                ? leaveField(event.nativeEvent)
+                : close("back", event.nativeEvent)
+            }
           >
             <Icon name={compact ? "back" : "close"} />
+            {heading && (
+              <span className="task-editor-back-title">
+                {heading.backTitle}
+              </span>
+            )}
           </Button>
           <h2 id="task-editor-title" className="sr-only">
             Edit task
           </h2>
+          {heading && (
+            <p className="task-editor-section-name">{heading.name}</p>
+          )}
           <p className="task-version">
             <span className="sr-only">{task.status} · </span>Version{" "}
             {task.version}
@@ -636,7 +656,7 @@ export function TaskEditor({
                   onOpen={openField}
                 />
               )}
-              {view.kind === "field" && (
+              {view.kind === "field" && !sectionView && (
                 <CompactNav
                   task={task}
                   field={view.field}

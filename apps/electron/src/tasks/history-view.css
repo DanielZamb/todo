@@ -99,6 +99,44 @@
   margin-block-end: var(--group);
 }
 
+/* Compact's header (candidate 16): the Task's title as the way back on the left, the section's name on the right, then
+   the menu that holds Copy Task id. */
+.history-view-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--near);
+  margin-block-end: var(--group);
+}
+
+.history-view-bar .history-view-back {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 60%;
+  margin: 0 0 0 calc(-1 * var(--near));
+  padding-inline: var(--near);
+  font-weight: 650;
+}
+
+.history-view-back-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.history-view-name {
+  margin-inline-start: auto;
+  color: var(--foreground);
+  font-size: 17px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.history-menu-status {
+  margin-inline-start: var(--near);
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+
 .history-view[data-layout="compact"] h1 {
   font-size: 20px;
   line-height: 26px;

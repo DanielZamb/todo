@@ -1,6 +1,6 @@
 import { expect, it } from "@effect/vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import { HistoryView } from "./history-view.tsx";
+import { HistoryMenu, HistoryView } from "./history-view.tsx";
 import { fixtureTask } from "./task-fixture.ts";
 import type { History } from "./use-task-history.ts";
 
@@ -114,4 +114,31 @@ it("gives every entry the titles of the context and the set of entries a later o
   expect(html.indexOf('data-seq="2"')).toBeLessThan(
     html.indexOf("history-revert"),
   );
+});
+
+it("draws Compact's header as c16 does: the Task's title as the way back, History on the right, then the menu that holds Copy", () => {
+  const html = render(true);
+  expect(html).toContain('<header class="history-view-bar">');
+  expect(html).toMatch(
+    /<button[^>]*aria-label="Back to Task"[^>]*>[\s\S]*?<span class="history-view-back-title">Prepare launch notes<\/span><\/button><p class="history-view-name">History<\/p>/,
+  );
+  expect(html).toMatch(/aria-label="Task actions"/);
+  // The id is not drawn in the header stack: it is in the menu (closed here), and the title stays a heading for readers.
+  expect(html).not.toContain("history-view-head");
+  expect(html).not.toContain(`<code>${task.id}</code>`);
+  expect(html).toContain('<h1 class="sr-only">Prepare launch notes</h1>');
+});
+
+it("keeps the full header, with the id and its Copy, in Wide", () => {
+  const html = render(false);
+  expect(html).toContain('<header class="history-view-head">');
+  expect(html).toContain(`<code>${task.id}</code>`);
+  expect(html).not.toContain("history-view-bar");
+});
+
+it("holds Copy Task id, with the id, in the Compact header's menu", () => {
+  const html = renderToStaticMarkup(
+    <HistoryMenu id="task-1" copyText={async () => {}} defaultOpen />,
+  );
+  expect(html).toContain("Copy Task id <code>task-1</code>");
 });

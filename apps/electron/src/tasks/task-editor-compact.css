@@ -192,3 +192,37 @@
 .task-editor-section {
   margin-block-start: var(--bound);
 }
+
+/* A drilled section's header (candidate 16): the Task's title as the way back, the section's name on the right, then the
+   menu. */
+.task-editor-heading[data-section] {
+  gap: var(--near);
+}
+
+.task-editor-heading[data-section] > .shell-control:first-child {
+  flex: 0 1 auto;
+  width: auto;
+  min-width: 0;
+  max-width: 60%;
+  padding-inline: var(--near);
+  font-weight: 650;
+}
+
+.task-editor-back-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.task-editor-section-name {
+  margin-inline-start: auto;
+  font-size: 17px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+[data-layout="compact"]
+  .task-editor-heading[data-section]
+  [data-slot="menu-trigger"] {
+  margin-inline-start: 0;
+}

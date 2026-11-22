@@ -105,8 +105,16 @@ function EntryBody({ lines }: { lines: readonly EntryLine[] }) {
     if (Array.isArray(group))
       return (
         <dl className="history-changes" key={key}>
-          {group.map((line, row) => (
-            <div key={`${key}-${row}`}>
+          {group.map((line) => (
+            <div
+              key={
+                line.kind === "status"
+                  ? "status"
+                  : line.kind === "note" || line.kind === "subject"
+                    ? line.kind
+                    : `${line.kind}-${"field" in line ? line.field : ""}`
+              }
+            >
               {line.kind === "value" && (
                 <>
                   <dt>{line.field}</dt>

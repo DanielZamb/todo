@@ -5,8 +5,10 @@ import {
   compactOptions,
   compactOptionsFor,
   compactSummary,
+  drilledSection,
   opensHistoryView,
   sectionFields,
+  sectionHeading,
   writableFields,
 } from "./task-editor-fields.ts";
 import { compactFieldKeys } from "./task-editor-state.ts";
@@ -149,4 +151,26 @@ it("reads real dates, Project, Tags and counts without revealing hidden values",
 
 it("sends only History to its own view; every other row is a view of the editor", () => {
   expect(compactFieldKeys.filter(opensHistoryView)).toEqual(["history"]);
+});
+
+it("gives a drilled section, and only Compact's, the section header instead of the field chips", () => {
+  expect(drilledSection(true, "dependencies")).toBe("dependencies");
+  expect(drilledSection(true, "history")).toBe("history");
+  expect(drilledSection(true, "attachments")).toBeNull();
+  expect(drilledSection(true, "title")).toBeNull();
+  expect(drilledSection(true, null)).toBeNull();
+  expect(drilledSection(false, "dependencies")).toBeNull();
+});
+
+it("names a drilled section's header: the Task as the way back, the section on the right", () => {
+  expect(sectionHeading(true, "dependencies", "Prepare launch notes")).toEqual({
+    section: "dependencies",
+    backLabel: "Back to Task",
+    backTitle: "Prepare launch notes",
+    name: "Dependencies",
+  });
+  expect(sectionHeading(true, "history", "A")?.name).toBe("History");
+  expect(sectionHeading(true, "priority", "A")).toBeNull();
+  expect(sectionHeading(false, "dependencies", "A")).toBeNull();
+  expect(sectionHeading(true, null, "A")).toBeNull();
 });
