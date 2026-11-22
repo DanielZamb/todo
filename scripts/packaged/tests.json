@@ -2,11 +2,17 @@
   "roots": ["apps", "packages", "harness"],
   "ambient": ["PATH"],
   "builds": {
+    "sqlite-engine": {
+      "kind": "package-script",
+      "package": "apps/server",
+      "script": "build:engine",
+      "outputs": ["libtodo-sqlite3.dylib"]
+    },
     "server": {
       "kind": "package-script",
       "package": "apps/server",
-      "script": "build",
-      "outputs": ["todo-server", "libtodo-sqlite3.dylib"]
+      "script": "build:server",
+      "outputs": ["todo-server"]
     },
     "cli": {
       "kind": "package-script",
@@ -192,7 +198,9 @@
   },
   "env": {
     "TODO_APPEND_TEST_BINARY": {
-      "build": "store-append"
+      "build": "store-append",
+      "binDir": true,
+      "requires": ["libtodo-sqlite3.dylib"]
     },
     "TODO_APPEND_TEST_ISOLATION": {
       "isolation": true
@@ -201,28 +209,38 @@
       "unset": true
     },
     "TODO_ATTACHMENT_TEST_BINARY": {
-      "build": "store-attachment"
+      "build": "store-attachment",
+      "binDir": true,
+      "requires": ["libtodo-sqlite3.dylib"]
     },
     "TODO_ATTACHMENT_TEST_ISOLATION": {
       "isolation": true
     },
     "TODO_AUTH_LISTENER_FIXTURE": {
-      "build": "authority-listener"
+      "build": "authority-listener",
+      "binDir": true,
+      "requires": ["libtodo-sqlite3.dylib"]
     },
     "TODO_AUTH_PROOF_NODE": {
       "node": true
     },
     "TODO_AUTH_RUNTIME_FIXTURE": {
-      "build": "authority-runtime"
+      "build": "authority-runtime",
+      "binDir": true,
+      "requires": ["libtodo-sqlite3.dylib"]
     },
     "TODO_BULK_TEST_BINARY": {
-      "build": "store-bulk"
+      "build": "store-bulk",
+      "binDir": true,
+      "requires": ["libtodo-sqlite3.dylib"]
     },
     "TODO_CLI_TEST_BINARY": {
       "build": "cli"
     },
     "TODO_COMMAND_TEST_BINARY": {
-      "build": "store-command"
+      "build": "store-command",
+      "binDir": true,
+      "requires": ["libtodo-sqlite3.dylib"]
     },
     "TODO_CONTRACT_FIXTURE_PORT": {
       "companion": "contract",
@@ -233,13 +251,19 @@
       "field": "streamPort"
     },
     "TODO_DAILY_SNAPSHOT_FIXTURE": {
-      "build": "daily-snapshots"
+      "build": "daily-snapshots",
+      "binDir": true,
+      "requires": ["libtodo-sqlite3.dylib"]
     },
     "TODO_DELETE_REFUSAL_TEST_BINARY": {
-      "build": "store-delete-refusal"
+      "build": "store-delete-refusal",
+      "binDir": true,
+      "requires": ["libtodo-sqlite3.dylib"]
     },
     "TODO_DEPENDENCY_TEST_BINARY": {
-      "build": "store-dependency"
+      "build": "store-dependency",
+      "binDir": true,
+      "requires": ["libtodo-sqlite3.dylib"]
     },
     "TODO_DEPENDENCY_TEST_VERBOSE": {
       "unset": true
@@ -255,13 +279,19 @@
       "build": "engine-stale"
     },
     "TODO_FEED_READER_FIXTURE": {
-      "build": "feed-reader"
+      "build": "feed-reader",
+      "binDir": true,
+      "requires": ["libtodo-sqlite3.dylib"]
     },
     "TODO_FEED_ROUTE_FIXTURE": {
-      "build": "feed-route"
+      "build": "feed-route",
+      "binDir": true,
+      "requires": ["libtodo-sqlite3.dylib"]
     },
     "TODO_HTTP_TEST_DEPENDENCY_FAULT": {
-      "build": "dependency-fault"
+      "build": "dependency-fault",
+      "binDir": true,
+      "requires": ["libtodo-sqlite3.dylib"]
     },
     "TODO_HTTP_TEST_EVIDENCE": {
       "evidence": "http-evidence.jsonl"
@@ -270,56 +300,80 @@
       "node": true
     },
     "TODO_HTTP_TEST_QUICK_ADD_STORE": {
-      "build": "quick-add-store"
+      "build": "quick-add-store",
+      "binDir": true,
+      "requires": ["libtodo-sqlite3.dylib"]
     },
     "TODO_HTTP_TEST_RECORDER": {
-      "build": "recording"
+      "build": "recording",
+      "binDir": true,
+      "requires": ["libtodo-sqlite3.dylib"]
     },
     "TODO_HTTP_TEST_SERVER": {
       "build": "server",
-      "output": "todo-server"
+      "output": "todo-server",
+      "binDir": true,
+      "requires": ["libtodo-sqlite3.dylib"]
     },
     "TODO_HTTP_TEST_WITNESS": {
-      "build": "http-store-witness"
+      "build": "http-store-witness",
+      "binDir": true,
+      "requires": ["libtodo-sqlite3.dylib"]
     },
     "TODO_LIST_TEST_BINARY": {
-      "build": "task-list"
+      "build": "task-list",
+      "binDir": true,
+      "requires": ["libtodo-sqlite3.dylib"]
     },
     "TODO_LIST_TEST_ISOLATION": {
       "isolation": true
     },
     "TODO_PATCH_PROPERTY_FIXTURE": {
-      "build": "patch-property"
+      "build": "patch-property",
+      "binDir": true,
+      "requires": ["libtodo-sqlite3.dylib"]
     },
     "TODO_POINT_READ_TEST_BINARY": {
-      "build": "store-point-read"
+      "build": "store-point-read",
+      "binDir": true,
+      "requires": ["libtodo-sqlite3.dylib"]
     },
     "TODO_POINT_READ_TEST_ISOLATION": {
       "isolation": true
     },
     "TODO_PROFILE_CLASSIFICATION_FIXTURE": {
-      "build": "profile-classification"
+      "build": "profile-classification",
+      "binDir": true,
+      "requires": ["libtodo-sqlite3.dylib"]
     },
     "TODO_PROFILE_DELETION_BINARY": {
-      "build": "store-profile-deletion"
+      "build": "store-profile-deletion",
+      "binDir": true,
+      "requires": ["libtodo-sqlite3.dylib"]
     },
     "TODO_PROFILE_FENCE_FIXTURE": {
-      "build": "profile-delete-fence"
+      "build": "profile-delete-fence",
+      "binDir": true,
+      "requires": ["libtodo-sqlite3.dylib"]
     },
     "TODO_PROFILE_LIST_EVIDENCE": {
       "evidence": "profile-list-evidence.jsonl"
     },
     "TODO_PROFILE_LIST_RECORDER": {
-      "build": "recording"
+      "build": "recording",
+      "binDir": true,
+      "requires": ["libtodo-sqlite3.dylib"]
     },
     "TODO_PROFILE_LIST_SEED": {
-      "build": "profile-list-seed"
+      "build": "profile-list-seed",
+      "binDir": true,
+      "requires": ["libtodo-sqlite3.dylib"]
     },
     "TODO_PURGE_ERASURE_EVIDENCE": {
       "evidence": "purge-erasure-evidence.jsonl"
     },
     "TODO_RECORDER_TEST_DYLIB": {
-      "build": "server",
+      "build": "sqlite-engine",
       "output": "libtodo-sqlite3.dylib"
     },
     "TODO_RECORDER_TEST_PACKAGE": {
@@ -327,13 +381,19 @@
       "requires": ["todo-server", "libtodo-sqlite3.dylib", "recording-runtime"]
     },
     "TODO_RECURRENCE_STORE_BINARY": {
-      "build": "store-recurrence"
+      "build": "store-recurrence",
+      "binDir": true,
+      "requires": ["libtodo-sqlite3.dylib"]
     },
     "TODO_RESTORE_FENCE_FIXTURE": {
-      "build": "restore-fence"
+      "build": "restore-fence",
+      "binDir": true,
+      "requires": ["libtodo-sqlite3.dylib"]
     },
     "TODO_SNAPSHOT_TEST_BINARY": {
-      "build": "store-snapshot"
+      "build": "store-snapshot",
+      "binDir": true,
+      "requires": ["libtodo-sqlite3.dylib"]
     },
     "TODO_SNAPSHOT_TEST_ISOLATION": {
       "isolation": true
@@ -346,22 +406,30 @@
       "build": "v8-store"
     },
     "TODO_STORAGE_TEST_BINARY": {
-      "build": "store-storage"
+      "build": "store-storage",
+      "binDir": true,
+      "requires": ["libtodo-sqlite3.dylib"]
     },
     "TODO_STORAGE_TEST_VERBOSE": {
       "unset": true
     },
     "TODO_STREAM_CUT_FIXTURE": {
-      "build": "stream-cut"
+      "build": "stream-cut",
+      "binDir": true,
+      "requires": ["libtodo-sqlite3.dylib"]
     },
     "TODO_TASK_FIELDS_TEST_BINARY": {
-      "build": "task-fields"
+      "build": "task-fields",
+      "binDir": true,
+      "requires": ["libtodo-sqlite3.dylib"]
     },
     "TODO_TRACE_TEST_EVIDENCE": {
       "evidence": "trace-evidence.jsonl"
     },
     "TODO_TRANSFER_FENCE_FIXTURE": {
-      "build": "transfer-fence"
+      "build": "transfer-fence",
+      "binDir": true,
+      "requires": ["libtodo-sqlite3.dylib"]
     }
   },
   "files": {
