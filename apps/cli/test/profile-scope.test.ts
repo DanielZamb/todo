@@ -35,9 +35,12 @@ const profileScope = () => forbidden("profile_scope");
 function standIn({
   reachable,
   refuse,
+  tasks,
 }: {
   readonly reachable: readonly { id: string; name: string }[];
   readonly refuse: () => unknown;
+  /** When given, the Profile's Task query works and returns these Tasks; only the routes refuse. */
+  readonly tasks?: readonly string[];
 }) {
   const calls: Call[] = [];
   const api = new Proxy(
@@ -81,6 +84,21 @@ function standIn({
     // The Profile Patch feed: a refusal ends the sync before its first cut, as client-core does.
     syncProfile: ({ profile }: { profile: string | null }) => {
       calls.push({ route: "patches.stream", profile });
+      if (tasks !== undefined) {
+        const cut = {};
+        const stopped = Promise.withResolvers<void>();
+        return {
+          subscribe: () => () => undefined,
+          getSnapshot: () => cut,
+          done: stopped.promise,
+          stop: () => stopped.resolve(),
+          queryTasks: () =>
+            Promise.resolve({
+              kind: "list",
+              tasks: tasks.map((id) => ({ id, version: 1, occurrence: null })),
+            }),
+        };
+      }
       const done = Promise.reject(refuse());
       done.catch(() => undefined);
       return {
@@ -270,11 +288,12 @@ const foreignToken = () =>
 
 async function withCredential<A>(
   use: (database: string) => Promise<A>,
+  secret = "tok_foreign",
 ): Promise<A> {
   return withScratch("p1-scope", async (root) => {
     const database = `${root}/todo.db`;
     sessionFile(database, { profile: "work", credentialProfile: "tok" }).save(
-      "tok_foreign",
+      secret,
     );
     return use(database);
   });
@@ -342,6 +361,122 @@ for (const kind of ["move", "copy"] as const)
         ]);
       });
     });
+
+// The destination of a Move or Copy. The source Profile is reachable and its Task query works; the
+// destination is not in the credential's list. A Token sends the real operation and the server answers;
+// a session's list is the whole answer.
+const destinationText = {
+  json: {
+    code: "not_found",
+    message: "target Profile not found; run todo init --profile <name>",
+    exit_code: 3,
+    exit_meaning: "not found or auth missing",
+  },
+  md: "# Error\n\nerror 3 - not found or auth missing\n\n- code: not_found\n- message: target Profile not found; run todo init --profile <name>\n",
+  table:
+    "error 3 - not found or auth missing\nERROR\tnot_found\ttarget Profile not found; run todo init --profile <name>\n",
+} as const;
+const transferArgv = (kind: string, format: string, ids = ["task-1"]) => [
+  kind,
+  ...ids,
+  "--to",
+  "elsewhere",
+  "--expected-version",
+  "1",
+  "--profile",
+  "work",
+  "--credential-profile",
+  "tok",
+  "--format",
+  format,
+];
+const invalidTask = () =>
+  new HttpRefusal(422, {
+    _tag: "InvalidTask",
+    message: "validation",
+    exit_code: 2,
+    exit_meaning: "validation or usage",
+  });
+const sentCalls = (route: string) => [
+  { route: "reads.profiles", profile: null },
+  { route: "patches.stream", profile: "work" },
+  { route: "reads.profiles", profile: null },
+  { route, profile: "work" },
+];
+
+for (const kind of ["move", "copy"] as const)
+  for (const format of formats)
+    for (const [name, refuse] of [
+      ["403 profile_scope", profileScope],
+      ["422 validation", invalidTask],
+    ] as const)
+      it(`${kind} to a Profile the Token does not list is sent, and the server's ${name} prints the destination text (${format})`, async () => {
+        await withCredential(async (database) => {
+          const world = standIn({
+            reachable: [{ id: "work", name: "work" }],
+            refuse,
+            tasks: ["task-1"],
+          });
+          const result = await run(transferArgv(kind, format), world, database);
+          expect(result.exitCode).toBe(3);
+          expect(text(format, result.text)).toEqual(destinationText[format]);
+          expect(world.calls).toEqual(sentCalls(`tasks.${kind}`));
+        });
+      });
+
+it("answers a session from its list alone: an unlisted destination is not sent", async () => {
+  await withCredential(async (database) => {
+    const world = standIn({
+      reachable: [{ id: "work", name: "work" }],
+      refuse: profileScope,
+      tasks: ["task-1"],
+    });
+    const result = await run(transferArgv("move", "json"), world, database);
+    expect(result.exitCode).toBe(3);
+    expect(text("json", result.text)).toEqual(destinationText.json);
+    expect(world.calls).toEqual(sentCalls("tasks.move").slice(0, 3));
+  }, "ses_owner");
+});
+
+it("sends nothing when no Task is there to send, and the list answers", async () => {
+  await withCredential(async (database) => {
+    const world = standIn({
+      reachable: [{ id: "work", name: "work" }],
+      refuse: profileScope,
+      tasks: [],
+    });
+    const result = await run(transferArgv("copy", "json"), world, database);
+    expect(result.exitCode).toBe(3);
+    expect(text("json", result.text)).toEqual(destinationText.json);
+    expect(world.calls).toEqual(sentCalls("tasks.copy").slice(0, 3));
+  });
+});
+
+it("keeps a destination the Token lists as it was: found, sent to its id", async () => {
+  await withCredential(async (database) => {
+    const world = standIn({
+      reachable: [
+        { id: "work", name: "work" },
+        { id: "p-9", name: "Elsewhere" },
+      ],
+      refuse: () => invalidTask(),
+      tasks: ["task-1"],
+    });
+    const result = await run(
+      [...transferArgv("move", "json")].map((word) =>
+        word === "elsewhere" ? "Elsewhere" : word,
+      ),
+      world,
+      database,
+    );
+    // A listed destination's 422 is the Task's own outcome, not the destination's.
+    expect(result.text).not.toContain("target Profile not found");
+    expect(world.calls.at(-1)).toEqual({
+      route: "tasks.move",
+      profile: "work",
+    });
+  });
+});
 
 it("sends the Profile as the user typed it when the credential cannot list it, and the id when it can", async () => {
   await withCredential(async (database) => {

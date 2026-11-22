@@ -19,6 +19,7 @@ import {
   invalidArgs,
   json,
   PrintedFailure,
+  profileScopeRefusal,
 } from "./output.ts";
 import { withGuide } from "./reference.ts";
 import { optionalString } from "./task-input.ts";
@@ -32,6 +33,16 @@ import {
 } from "./task-scope.ts";
 
 type Kind = "move" | "copy";
+
+/** The server tells a session by this prefix (packages/store/src/authority/resolve.ts). */
+const isSession = (credential: string) => credential.startsWith("ses_");
+
+const targetNotFound = () =>
+  new CliFailure(
+    3,
+    "not_found",
+    "target Profile not found; run todo init --profile <name>",
+  );
 
 /** One Task's outcome, in candidate 15's field order. */
 export type TransferResult = {
@@ -352,19 +363,28 @@ async function run(
       (api) => api.reads.profiles({ query: {} }),
       host.trace.request(),
     );
-    const destination =
+    const listed =
       profiles.find(({ id }) => id === to) ??
       profiles.find(({ name }) => name === to);
-    if (!destination)
-      throw new CliFailure(
-        3,
-        "not_found",
-        "target Profile not found; run todo init --profile <name>",
-      );
-    if (kind === "move" && destination.id === profile.id)
-      throw invalidArgs("--to must name another Profile");
     const chosen =
       ids.length > 0 ? [...new Set(ids)] : tasks.map(({ id }) => id);
+    // A session sees every Profile there is, so for one the list is the whole answer about a
+    // destination: nothing is refused that the server would allow, and nothing is written, as in
+    // candidate 15. A Token may be scoped, so its list proves nothing about a Profile it does not
+    // list: the real move or copy is sent and the server decides. With no Task to send, there is no
+    // operation to refuse, and the list answers.
+    if (
+      !listed &&
+      (isSession(credential) ||
+        !chosen.some((id) => tasks.some((row) => row.id === id)))
+    )
+      throw targetNotFound();
+    const destination = listed ?? {
+      id: Task.fields.profile_id.make(to),
+      name: to,
+    };
+    if (kind === "move" && destination.id === profile.id)
+      throw invalidArgs("--to must name another Profile");
     const results: TransferResult[] = [];
     let conflict: { current_version: number; latest: unknown } | undefined;
     let position: Position | undefined;
@@ -413,6 +433,13 @@ async function run(
           }),
         });
       } catch (error) {
+        // The server's answer for a destination the Token cannot reach, or that is not there, ends the command.
+        if (
+          !listed &&
+          error instanceof HttpRefusal &&
+          (profileScopeRefusal(error) !== undefined || error.status === 422)
+        )
+          throw targetNotFound();
         const refused =
           error instanceof HttpRefusal
             ? refusedResult(error, id, occurrence, lookup, from_version)
