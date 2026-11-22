@@ -489,13 +489,21 @@ async function migrate() {
     );
     return { rows: rowsOf(store, new Map()), reads: readsOf(store) };
   });
+  // The one row these attempts can add is a valid event, so it reads back.
+  const attempted = JSON.stringify({
+    entity_version: 1,
+    occurred_at: at,
+    kind: "AuthChanged",
+    action: "issueToken",
+    credential_id: null,
+  });
   const refused = (actor_kind: string, actor_label: string | null) =>
     raw((db) => {
       try {
         db.run(
           `INSERT INTO op_log(actor, actor_kind, actor_label, entity_version, event, outcome)
-           VALUES ('x', ?, ?, 1, '{}', 'committed')`,
-          [actor_kind, actor_label],
+           VALUES ('x', ?, ?, 1, ?, 'committed')`,
+          [actor_kind, actor_label, attempted],
         );
         return "accepted";
       } catch (error) {
@@ -517,7 +525,7 @@ async function migrate() {
     columns: columns(db),
     integrity: db.query("PRAGMA integrity_check").get(),
   }));
-  // Opening it again migrates nothing and reads the same rows.
-  const reopened = await using(async (store) => readsOf(store).slice(0, 4));
+  // Opening it again migrates nothing and reads every row, the accepted one too.
+  const reopened = await using(async (store) => readsOf(store));
   return { before, first, checks, after, reopened };
 }

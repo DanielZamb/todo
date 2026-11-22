@@ -251,6 +251,9 @@ it.skipIf(!fixture)(
       ],
       integrity: { integrity_check: "ok" },
     });
-    expect(result.reopened).toEqual(result.first.reads);
+    expect(result.reopened).toEqual([
+      ...result.first.reads,
+      [5, "token", "ci"],
+    ]);
   },
 );
