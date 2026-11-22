@@ -102,10 +102,10 @@ export function expectedProjection(
         },
       };
     case "conflict-series":
-      // Rewrite only: the dialog's Tuesday, another client's Sunday, both changed the rule, the person kept theirs.
+      // Rewrite only (the projection keys the Task by the journey's role, `conflict`, as the other conflict journey does): the dialog's Tuesday, another client's Sunday, both changed the rule, the person kept theirs.
       return {
         tasks: {
-          series: {
+          conflict: {
             title: "Review the release metrics",
             status: "open",
             version: 4,
@@ -114,7 +114,7 @@ export function expectedProjection(
           },
         },
         history: {
-          series: [
+          conflict: [
             "TaskCreated none>1 committed",
             "TaskEdited 1>2 committed",
             "TaskEdited 2>3 committed",

@@ -170,14 +170,14 @@ it("expects the conflict journey to leave the person's title at Version 3 with t
 
 it("expects the Series conflict journey to leave the person's rule at Version 4 with the other client's edit and the rejected stale Save in History (rewrite only)", () => {
   const expected = expectedProjection("conflict-series");
-  expect(expected?.tasks.series).toEqual({
+  expect(expected?.tasks.conflict).toEqual({
     title: "Review the release metrics",
     status: "open",
     version: 4,
     occurrence: "2026-12-07",
     rrule: "FREQ=WEEKLY;BYDAY=MO,TU,WE,FR",
   });
-  expect(expected?.history.series).toEqual([
+  expect(expected?.history.conflict).toEqual([
     "TaskCreated none>1 committed",
     "TaskEdited 1>2 committed",
     "TaskEdited 2>3 committed",
@@ -186,8 +186,8 @@ it("expects the Series conflict journey to leave the person's rule at Version 4 
   ]);
   // An arm that kept the other client's rule differs from the literal.
   const theirs = JSON.parse(JSON.stringify(expected));
-  theirs.tasks.series.rrule = "FREQ=WEEKLY;BYDAY=MO,WE,FR,SU";
+  theirs.tasks.conflict.rrule = "FREQ=WEEKLY;BYDAY=MO,WE,FR,SU";
   expect(compareProjections(expected as never, theirs)).toEqual([
-    expect.stringContaining("task series"),
+    expect.stringContaining("task conflict"),
   ]);
 });
