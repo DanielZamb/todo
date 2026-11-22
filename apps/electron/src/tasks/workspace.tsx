@@ -23,7 +23,11 @@ import { Shell } from "../shell/shell.tsx";
 import { AddTask } from "./add-task.tsx";
 import type { Task } from "./commands.ts";
 import { dependencyLists, type RelationRow } from "./dependency-lists.ts";
-import { HistoryEntry, HistoryView } from "./history-view.tsx";
+import {
+  HistoryEntry,
+  HistoryView,
+  historyPlacement,
+} from "./history-view.tsx";
 import { viewDate } from "./list-signals.ts";
 import { useTaskReceipt } from "./receipt.ts";
 import { type EditorDraft, TaskEditor } from "./task-editor.tsx";
@@ -362,6 +366,7 @@ export function TaskWorkspace({
         context: historyContext,
         result: history.tabResult,
         open: history.open,
+        viewOpen: Boolean(history.history),
         watch: history.watch,
         release: history.release,
       }}
@@ -373,9 +378,28 @@ export function TaskWorkspace({
     />
   );
 
+  // The full History view: Wide puts it in the Shell's main pane beside the details, Compact gives it the window.
+  const place = historyPlacement(compact, Boolean(history.history));
+  const historyView = history.history && (
+    <HistoryView
+      history={history.history}
+      task={task || snapshot.tasks.get(history.history.task)}
+      context={{ ...historyContext, task: history.history.task }}
+      compact={compact}
+      intoEditor={Boolean(task)}
+      result={history.result}
+      recovery={
+        historyTask === recoveryTask ? state.recovery?.reason : undefined
+      }
+      back={history.back}
+      copyText={bridge.copyText}
+      profiler={profiler}
+    />
+  );
+
   return (
     <div ref={surface}>
-      <div hidden={Boolean(history.history)}>
+      <div hidden={place.overWindow}>
         <Shell
           focusOnMount
           setCompact={bridge.setCompact}
@@ -406,6 +430,7 @@ export function TaskWorkspace({
             },
           }}
           detail={panel}
+          record={place.inShell ? historyView : undefined}
           takeover={
             conflictOpen ? (
               <div className="conflict-host" ref={setConflictHost} />
@@ -486,22 +511,7 @@ export function TaskWorkspace({
           {...host}
         />
       </div>
-      {history.history && (
-        <HistoryView
-          history={history.history}
-          task={task || snapshot.tasks.get(history.history.task)}
-          context={{ ...historyContext, task: history.history.task }}
-          compact={compact}
-          intoEditor={Boolean(task)}
-          result={history.result}
-          recovery={
-            historyTask === recoveryTask ? state.recovery?.reason : undefined
-          }
-          back={history.back}
-          copyText={bridge.copyText}
-          profiler={profiler}
-        />
-      )}
+      {place.overWindow && historyView}
     </div>
   );
 }

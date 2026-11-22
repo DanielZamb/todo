@@ -131,6 +131,11 @@
   flex: 1;
 }
 
+.shell-record {
+  min-width: 0;
+  flex: 1;
+}
+
 [data-layout="compact"] .shell-pane {
   padding: 10px 12px 0;
 }

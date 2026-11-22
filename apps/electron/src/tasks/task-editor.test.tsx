@@ -43,6 +43,7 @@ function render({
         context: { task: "task-1", title: (id) => id },
         result: { current: null },
         open: () => {},
+        viewOpen: false,
         watch: () => {},
         release: () => {},
       }}

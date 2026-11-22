@@ -57,6 +57,7 @@ import {
   type DetailTab,
   type HistoryTab,
   TaskDetailTabs,
+  tabForView,
   tabSwitch,
 } from "./task-detail-tabs.tsx";
 import { TaskDetails } from "./task-details.tsx";
@@ -349,6 +350,11 @@ export function TaskEditor({
   useLayoutEffect(() => {
     if (viewOpen && conflictHost) viewHeading.current?.focus();
   }, [viewOpen, conflictHost]);
+  const shownTab = tabForView(history.viewOpen, compact, detailTab);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: selectTab reads the tab it is leaving, which is shownTab's input
+  useLayoutEffect(() => {
+    if (shownTab) selectTab(shownTab, undefined);
+  }, [shownTab]);
   const wasOpen = useRef(false);
   useEffect(() => {
     // Back returns focus to the control that opened the view; when that control is gone (the resolution

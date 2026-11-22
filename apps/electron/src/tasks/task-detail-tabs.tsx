@@ -34,6 +34,15 @@ export function tabSwitch(from: DetailTab, to: DetailTab) {
   };
 }
 
+// The full History view open beside the details (Wide) puts the History tab on show, whichever tab was chosen before; the
+// tab to select, or none when it is already the one.
+export const tabForView = (
+  viewOpen: boolean,
+  compact: boolean,
+  tab: DetailTab,
+): DetailTab | undefined =>
+  viewOpen && !compact && tab !== "history" ? "history" : undefined;
+
 const attachmentsField = taskDisplayFields.find(
   ({ kind }) => kind === "attachments",
 );
@@ -46,6 +55,8 @@ export type HistoryTab = {
   context: HistoryContext;
   result: Ref<HTMLDivElement>;
   open: (event: Event, trigger: HTMLElement) => void;
+  // The full view is open beside the details: the History tab is the one selected while it is.
+  viewOpen: boolean;
 };
 
 // Candidate 16's tab strip, below Effort (DESIGN.md: "History and Dependencies are tabs in the detail panel"):

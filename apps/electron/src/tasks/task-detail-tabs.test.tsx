@@ -5,6 +5,7 @@ import { HistoryPanel } from "./history-panel.tsx";
 import {
   type DetailTab,
   TaskDetailTabs,
+  tabForView,
   tabSwitch,
 } from "./task-detail-tabs.tsx";
 import { fixtureTask } from "./task-fixture.ts";
@@ -60,6 +61,7 @@ function render(
         context: { task: "task-1", title: (id) => id },
         result: { current: null },
         open: () => {},
+        viewOpen: false,
       }}
       openNeighbour={() => {}}
       copyText={async () => {}}
@@ -226,4 +228,12 @@ it("asks the History hook to read when History is chosen and to release when it 
     release: false,
     watch: false,
   });
+});
+
+it("puts the History tab on show when the full view opens beside the details, in Wide only", () => {
+  expect(tabForView(true, false, "attachments")).toBe("history");
+  expect(tabForView(true, false, "dependencies")).toBe("history");
+  expect(tabForView(true, false, "history")).toBeUndefined();
+  expect(tabForView(false, false, "attachments")).toBeUndefined();
+  expect(tabForView(true, true, "attachments")).toBeUndefined();
 });

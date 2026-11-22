@@ -104,3 +104,13 @@ it("puts the section's name at the right of the Dependencies header, as in Histo
     /\.task-editor-section-name \{[^}]*margin-inline-start: auto;[^}]*white-space: nowrap/,
   );
 });
+
+const shell = readFileSync(
+  new URL("../src/shell/shell.css", import.meta.url),
+  "utf8",
+);
+
+// Fix round 1, R2: the full History view takes the main pane's room beside the details.
+it("lets the record in the Shell's main pane take the room the list had", () => {
+  expect(shell).toMatch(/\.shell-record \{\s*min-width: 0;\s*flex: 1;\s*\}/);
+});

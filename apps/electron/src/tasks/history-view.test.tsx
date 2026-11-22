@@ -1,6 +1,6 @@
 import { expect, it } from "@effect/vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import { HistoryMenu, HistoryView } from "./history-view.tsx";
+import { HistoryMenu, HistoryView, historyPlacement } from "./history-view.tsx";
 import { fixtureTask } from "./task-fixture.ts";
 import type { History } from "./use-task-history.ts";
 
@@ -141,4 +141,23 @@ it("holds Copy Task id, with the id, in the Compact header's menu", () => {
     <HistoryMenu id="task-1" copyText={async () => {}} defaultOpen />,
   );
   expect(html).toContain("Copy Task id <code>task-1</code>");
+});
+
+it("places the open view in the Shell in Wide and over the window in Compact, and nowhere when it is closed", () => {
+  expect(historyPlacement(false, true)).toEqual({
+    inShell: true,
+    overWindow: false,
+  });
+  expect(historyPlacement(true, true)).toEqual({
+    inShell: false,
+    overWindow: true,
+  });
+  expect(historyPlacement(false, false)).toEqual({
+    inShell: false,
+    overWindow: false,
+  });
+  expect(historyPlacement(true, false)).toEqual({
+    inShell: false,
+    overWindow: false,
+  });
 });

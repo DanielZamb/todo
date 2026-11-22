@@ -62,6 +62,13 @@ export function HistoryEntries({
   );
 }
 
+// Where the full view is drawn while it is open: Wide keeps the Shell and puts the view in its main pane beside the details
+// (candidate 16's history/full); Compact has no room for both, so the view takes the window and the Shell stays under it.
+export const historyPlacement = (compact: boolean, open: boolean) => ({
+  inShell: open && !compact,
+  overWindow: open && compact,
+});
+
 // Compact's menu in the header: the Task's id with Copy lives here (the id is always one press away, and never drawn
 // all the time in a drill-in), through the app's in-memory copy.
 export function HistoryMenu({
