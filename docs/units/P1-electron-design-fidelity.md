@@ -1080,7 +1080,13 @@ reported no notification each time (one macOS system process, `Keychain Circle N
 | 6 | 13:58 | capture runs rc 0 twice with every new native assertion; **mutant R2 P14 rc 1, killed by the Wide history/full assertion**; `task-details-stock` stopped on its own stats check (Wide's stats now end with Created): `ab08f28` |
 | 7 | 14:02 | capture runs rc 0 twice on the final driver (the RW-4 frames assert the id hidden at rest and drawn on hover and focus); this window's captures are the board (14 pairs and 6 rewrite-only frames, 34 images); `task-details-stock` stopped at the Copy click in a drilled Title field: `912b3af` |
 | 8 | 14:07, probes only | the whole History section passed (Wide and Compact), then stopped at `Wide, at rest`, Priority P2 against P1 (the parked draft): `27b301c` |
-| 9, 10 | after the read-ahead | window 9 was superseded by window 10 (`6cd2444`, the stock probe's Compact steps) before it ran; the result of window 10 is recorded below |
+| 9 | | superseded by window 10 before it ran (`6cd2444`, the stock probe's Compact steps) |
+| 10 | 14:18, probes only | `task-details-stock` passed to its end (`renderer-proof-passed`, Electron exit 0), then the runner stopped copying a capture into `.scratch/evidence`, a folder the build script did not make (it made only `.scratch/bin`; windows before this never got that far). **Rerun** (14:19:52 to 14:20:07, the folder made in the build clone, nothing pinned changed): **all four probes rc 0**: `task-details-stock` 14:19:58, `task-stock` 14:20:01, `task-stock-tokens` 14:20:04, `auth-controlled` 14:20:06 |
+
+**Window 10 on the head.** Build: a clean clone at `6cd2444` (the product source is that of `3f519a2`; the later commits are tests, probes, the audit driver and this
+report). Closing census at 14:20: 14310 free, no scratch root, binaries unchanged (todo `6f64bf3a…`, todo-server `a583c084…`, Electron `113960c9…`); the Keychain watch
+reported no notification. The first start's stop was the runner's missing evidence folder, not a verdict on the probes; it is the reason this report names the folder, so the next
+window's build script makes it.
 
 **Board:** `.scratch/r4-evidence/round4-board-f1.html` (untracked scratch), from window 7: 14 candidate and rewrite pairs (28 images) and 6 rewrite-only frames
 (`dependencies/rows-rest`, `rows-hover`, `rows-focus`, `rows-focus-menu` in Wide Light; `dependencies/rows-menu` and `history/menu-open` in Compact Dark), 34
