@@ -128,6 +128,7 @@ it(
             expect(members(pgid)).toEqual({
               remaining: 0,
               unreaped: 0,
+              exiting: 0,
               states: [],
             });
             log({ fixture: "reaped", pgid, remaining: 0, unreaped: 0 });
