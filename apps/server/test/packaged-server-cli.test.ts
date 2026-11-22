@@ -3,7 +3,12 @@ import { describe, expect, it } from "@effect/vitest";
 import { CONTRACT_ID } from "@todo/contract";
 import { parseServerVersion } from "@todo/contract/lifecycle";
 import { createScratchDirectory } from "../../../scripts/scratch-directory.ts";
-import { calls, fakeLaunchd, runServer } from "./fixtures/fake-launchctl.ts";
+import {
+  calls,
+  fakeLaunchd,
+  flushCalls,
+  runServer,
+} from "./fixtures/fake-launchctl.ts";
 import { copyServer } from "./fixtures/packaged-lifecycle.ts";
 
 const binary = process.env.TODO_HTTP_TEST_SERVER ?? "";
@@ -32,6 +37,7 @@ describe.skipIf(!binary)("the compiled todo-server's command line", () => {
       expect(readdirSync(fake.home)).toEqual(before);
       expect(calls(fake)).toEqual([]);
     } finally {
+      flushCalls();
       scratch.remove();
     }
   });
@@ -64,6 +70,7 @@ describe.skipIf(!binary)("the compiled todo-server's command line", () => {
       expect(readdirSync(fake.home)).toEqual(before);
       expect(calls(fake)).toEqual([]);
     } finally {
+      flushCalls();
       scratch.remove();
     }
   });

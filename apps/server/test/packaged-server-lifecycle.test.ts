@@ -19,6 +19,7 @@ import {
   arrange,
   calls,
   type FakeLaunchd,
+  flushCalls,
   runServer,
 } from "./fixtures/fake-launchctl.ts";
 import {
@@ -30,6 +31,12 @@ import {
 
 const binary = process.env.TODO_HTTP_TEST_SERVER ?? "";
 const decode = Schema.decodeUnknownSync(ManagedServerStatus);
+// "One line of JSON" on stdout: the JSON and its newline, nothing else.
+const oneLine = (stdout: string) => {
+  const lines = stdout.split("\n");
+  expect(lines, stdout).toHaveLength(2);
+  expect(lines[1]).toBe("");
+};
 const digest = (path: string) =>
   createHash("sha256").update(readFileSync(path)).digest("hex");
 
@@ -79,7 +86,7 @@ describe.skipIf(!binary)("the compiled todo-server's lifecycle", () => {
       const installed = runServer(server, ["install"], fake, env);
       expect(installed.status, installed.stderr).toBe(0);
       expect(installed.stderr).toBe("");
-      expect(installed.stdout.endsWith("}\n")).toBe(true);
+      oneLine(installed.stdout);
       expect(decode(JSON.parse(installed.stdout))).toMatchObject(
         expected(4400),
       );
@@ -107,6 +114,7 @@ describe.skipIf(!binary)("the compiled todo-server's lifecycle", () => {
       const reported = runServer(server, ["status"], fake, {
         TODO_SERVICE_LABEL: fake.label,
       });
+      oneLine(reported.stdout);
       expect(reported.stdout).toBe(installed.stdout);
       expect(calls(fake)).toEqual([["print", target(fake)]]);
 
@@ -118,6 +126,7 @@ describe.skipIf(!binary)("the compiled todo-server's lifecycle", () => {
         TODO_PORT: "4401",
       });
       expect(replaced.status, replaced.stderr).toBe(0);
+      oneLine(replaced.stdout);
       expect(decode(JSON.parse(replaced.stdout))).toMatchObject(expected(4401));
       expect(calls(fake)).toEqual([
         ["print", target(fake)],
@@ -140,6 +149,7 @@ describe.skipIf(!binary)("the compiled todo-server's lifecycle", () => {
         TODO_SERVICE_LABEL: fake.label,
       });
       expect(removed.status, removed.stderr).toBe(0);
+      oneLine(removed.stdout);
       expect(decode(JSON.parse(removed.stdout))).toMatchObject({
         label: fake.label,
         path: plistPath(fake),
@@ -162,6 +172,7 @@ describe.skipIf(!binary)("the compiled todo-server's lifecycle", () => {
         ),
       ).toBe("log");
     } finally {
+      flushCalls();
       scratch.remove();
     }
   });
@@ -190,6 +201,7 @@ describe.skipIf(!binary)("the compiled todo-server's lifecycle", () => {
         `${c15Label}.plist`,
       ]);
     } finally {
+      flushCalls();
       scratch.remove();
     }
   });
@@ -215,6 +227,7 @@ describe.skipIf(!binary)("the compiled todo-server's lifecycle", () => {
       expect(digest(path)).toBe(before);
       expect(calls(fake)).toEqual([]);
     } finally {
+      flushCalls();
       scratch.remove();
     }
   });
@@ -231,12 +244,14 @@ describe.skipIf(!binary)("the compiled todo-server's lifecycle", () => {
         TODO_DB: join(fake.home, "data", "todo.db"),
       });
       expect(run.status, run.stderr).toBe(0);
+      oneLine(run.stdout);
       expect(decode(JSON.parse(run.stdout)).configuration?.port).toBe(4311);
       expect(digest(c15)).toBe(before);
       expect(
         readdirSync(join(fake.home, "Library", "LaunchAgents")).sort(),
       ).toEqual([`${c15Label}.plist`, `${fake.label}.plist`]);
     } finally {
+      flushCalls();
       scratch.remove();
     }
   });
@@ -284,6 +299,7 @@ describe.skipIf(!binary)("the compiled todo-server's lifecycle", () => {
       expect(existsSync(join(fake.home, "Library"))).toBe(false);
       expect(managedServiceLabel).toBe("com.todo.server");
     } finally {
+      flushCalls();
       scratch.remove();
     }
   });

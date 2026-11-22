@@ -1,6 +1,5 @@
 import { spawnSync } from "node:child_process";
 import {
-  appendFileSync,
   chmodSync,
   copyFileSync,
   existsSync,
@@ -49,14 +48,19 @@ export function fakeLaunchd(scratch: string, name: string): FakeLaunchd {
   copyFileSync(script, join(bin, "launchctl"));
   chmodSync(join(bin, "launchctl"), 0o755);
   writeFileSync(join(dir, "calls.log"), "");
-  return {
+  const fake = {
     bin,
     dir,
     home,
     label: `com.todo.server.t${name.replaceAll(/[^a-z0-9]/gu, "")}`,
     uid: process.getuid?.() ?? -1,
   };
+  created.push(fake);
+  return fake;
 }
+
+// The fakes made since the last flush, for `flushCalls`.
+const created: FakeLaunchd[] = [];
 
 const allowed = /^(PATH|HOME|TMPDIR|FAKE_LAUNCHCTL_[A-Z]+|TODO_[A-Z_]+)$/u;
 
@@ -132,10 +136,13 @@ export function runServer(
   };
 }
 
-// A test removes its scratch folder when it ends; what the fake saw is copied,
-// on every read, to the run's evidence folder (the git-ignored .scratch of the
-// checkout) when that exists, so a reviewer can read every call afterwards.
-function keep(fake: FakeLaunchd, text: string) {
+/**
+ * A test removes its scratch folder when it ends, even when it failed halfway.
+ * Called from each test's `finally`, this copies what every fake saw (its whole
+ * calls.log) to the run's evidence folder (the git-ignored .scratch of the
+ * checkout), when that exists, so a reviewer can read every call afterwards.
+ */
+export function flushCalls() {
   const evidence = join(
     import.meta.dirname,
     "..",
@@ -146,19 +153,21 @@ function keep(fake: FakeLaunchd, text: string) {
     "m67",
     "evidence",
   );
-  if (!existsSync(evidence)) return;
-  const folder = join(evidence, "calls");
-  mkdirSync(folder, { recursive: true });
-  appendFileSync(
-    join(folder, `${basename(fake.dir)}.log`),
-    `--- label ${fake.label}\n${text}`,
-  );
+  for (const fake of created.splice(0)) {
+    if (!existsSync(evidence) || !existsSync(join(fake.dir, "calls.log")))
+      continue;
+    const folder = join(evidence, "calls");
+    mkdirSync(folder, { recursive: true });
+    writeFileSync(
+      join(folder, `${basename(fake.dir)}.log`),
+      `--- label ${fake.label}\n${readFileSync(join(fake.dir, "calls.log"), "utf8")}`,
+    );
+  }
 }
 
 /** The calls the fake has seen, in order, each as its arguments. */
 export function calls(fake: FakeLaunchd) {
   const text = readFileSync(join(fake.dir, "calls.log"), "utf8");
-  keep(fake, text);
   return text
     .split("\n")
     .filter(Boolean)
