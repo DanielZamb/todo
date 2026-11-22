@@ -76,11 +76,18 @@ export function startGroup(
   };
 }
 
+/**
+ * What `ps` says of a group's members. `remaining` is every member that is not a zombie, so it
+ * keeps the meaning every caller relies on. `exiting` counts, among them, the members Darwin is
+ * tearing down: its state carries the flag `E`, and `ps` prints the part it cannot read as `?`
+ * (`?E`, `?Es`). Such a member cannot be signalled (EPERM) and is gone a moment later.
+ */
 export function countGroupMembers(stdout: string, pgid: number) {
   const rows = stdout.trim().split("\n");
   const states: string[] = [];
   let remaining = 0;
   let unreaped = 0;
+  let exiting = 0;
   for (const row of rows) {
     const fields = row.match(/^\s*(\d+)\s+([A-Z?][A-Za-z0-9?+<-]*)\s*$/u);
     const group = fields?.[1];
@@ -90,10 +97,15 @@ export function countGroupMembers(stdout: string, pgid: number) {
     if (Number(group) !== pgid) continue;
     states.push(state);
     if (state.startsWith("Z")) unreaped++;
-    else remaining++;
+    else {
+      remaining++;
+      if (state.includes("E")) exiting++;
+    }
   }
-  return { remaining, unreaped, states };
+  return { remaining, unreaped, exiting, states };
 }
+
+export type GroupMembers = ReturnType<typeof countGroupMembers>;
 
 const censusCommand = ["/bin/ps", "-ax", "-o", "pgid=,state="] as const;
 
@@ -118,78 +130,155 @@ function census(pgid: number) {
   return countGroupMembers(ps.stdout, pgid);
 }
 
-function signalGroup(pgid: number, signal: NodeJS.Signals | 0) {
+/**
+ * How long an EPERM on a group of exiting members waits for the group to leave the process table,
+ * and how often it looks. The members of a group Darwin is tearing down are gone within a few
+ * milliseconds; a group still present after the bound is not draining, and that is a failure.
+ */
+export const drainBoundMs = 1_000;
+export const drainStepMs = 25;
+
+/** The four things a group stop touches, so a test can stand in for the operating system. */
+export type GroupControl = {
+  kill(pid: number, signal: NodeJS.Signals | 0): unknown;
+  census(pgid: number): GroupMembers;
+  sleep(ms: number): Promise<unknown>;
+  now(): number;
+};
+
+const systemControl: GroupControl = {
+  // Read at each call, so a spy on process.kill sees it.
+  kill: (pid, signal) => process.kill(pid, signal),
+  census: (pgid) => census(pgid),
+  sleep: (ms) => delay(ms),
+  now: () => performance.now(),
+};
+
+function refusal(
+  pgid: number,
+  signal: NodeJS.Signals | 0,
+  members: GroupMembers,
+  cause: Error,
+  reason: string,
+) {
+  return Object.assign(
+    new Error(
+      `EPERM signaling group ${pgid} with ${signal}; census states: ${members.states.join(", ")}; ${members.remaining} remaining (${members.exiting} exiting), ${members.unreaped} unreaped${reason}`,
+      { cause },
+    ),
+    { code: "EPERM", pgid, signal, members },
+  );
+}
+
+/**
+ * A group that cannot be signalled. Members that are all zombies or exiting are on their way out:
+ * the census is read again until the group has none left, within `drainBoundMs`. Any other EPERM
+ * (a member that is alive, a census that fails, a group that does not drain) refuses, with the
+ * native error as its cause.
+ */
+async function denied(
+  control: GroupControl,
+  pgid: number,
+  signal: NodeJS.Signals | 0,
+  error: Error,
+) {
+  const look = () => {
+    try {
+      return control.census(pgid);
+    } catch (cause) {
+      throw new AggregateError(
+        [error, cause],
+        `EPERM signaling group ${pgid} with ${signal} and fresh process census failed: ${cause}`,
+        { cause: error },
+      );
+    }
+  };
+  const deadline = control.now() + drainBoundMs;
+  let members = look();
+  for (;;) {
+    if (members.remaining === 0) return false;
+    if (members.exiting < members.remaining)
+      throw refusal(pgid, signal, members, error, "");
+    if (control.now() >= deadline)
+      throw refusal(
+        pgid,
+        signal,
+        members,
+        error,
+        `; the exiting members did not leave within ${drainBoundMs} ms`,
+      );
+    await control.sleep(drainStepMs);
+    members = look();
+  }
+}
+
+async function signalGroup(
+  control: GroupControl,
+  pgid: number,
+  signal: NodeJS.Signals | 0,
+) {
   try {
-    process.kill(-pgid, signal);
+    control.kill(-pgid, signal);
     return true;
   } catch (error) {
     if (error instanceof Error && "code" in error) {
       if (error.code === "ESRCH") return false;
-      if (error.code === "EPERM") {
-        let members: ReturnType<typeof census>;
-        try {
-          members = census(pgid);
-        } catch (cause) {
-          throw new AggregateError(
-            [error, cause],
-            `EPERM signaling group ${pgid} with ${signal} and fresh process census failed: ${cause}`,
-            { cause: error },
-          );
-        }
-        if (members.remaining === 0) return false;
-        throw Object.assign(
-          new Error(
-            `EPERM signaling group ${pgid} with ${signal}; census states: ${members.states.join(", ")}`,
-            { cause: error },
-          ),
-          { code: "EPERM", pgid, signal, members },
-        );
-      }
+      if (error.code === "EPERM") return denied(control, pgid, signal, error);
     }
     throw error;
   }
 }
 
-export async function stopGroup(
-  pgid: number | undefined,
-  evidence?: GroupEvidence,
-  owns?: GroupOwnership,
-) {
-  if (pgid === undefined) return;
-  if (!Number.isSafeInteger(pgid) || pgid < 2)
-    throw new Error(`Invalid owned process group ${pgid}`);
-  const owned = owns?.(pgid) ?? true;
-  if (
-    (typeof owned === "boolean" ? owned : await owned) &&
-    signalGroup(pgid, "SIGTERM")
+/** A group stop over the given control; `stopGroup` is this over the operating system. */
+export function groupControl(overrides: Partial<GroupControl> = {}) {
+  const control: GroupControl = { ...systemControl, ...overrides };
+  async function stop(
+    pgid: number | undefined,
+    evidence?: GroupEvidence,
+    owns?: GroupOwnership,
   ) {
-    const deadline = performance.now() + 500;
-    while (signalGroup(pgid, 0)) {
-      if (performance.now() >= deadline) {
-        const stillOwned = owns?.(pgid) ?? true;
-        if (typeof stillOwned === "boolean" ? stillOwned : await stillOwned)
-          signalGroup(pgid, "SIGKILL");
-        break;
+    if (pgid === undefined) return;
+    if (!Number.isSafeInteger(pgid) || pgid < 2)
+      throw new Error(`Invalid owned process group ${pgid}`);
+    const owned = owns?.(pgid) ?? true;
+    if (
+      (typeof owned === "boolean" ? owned : await owned) &&
+      (await signalGroup(control, pgid, "SIGTERM"))
+    ) {
+      const deadline = control.now() + 500;
+      while (await signalGroup(control, pgid, 0)) {
+        if (control.now() >= deadline) {
+          const stillOwned = owns?.(pgid) ?? true;
+          if (typeof stillOwned === "boolean" ? stillOwned : await stillOwned)
+            await signalGroup(control, pgid, "SIGKILL");
+          break;
+        }
+        await control.sleep(25);
       }
-      await delay(25);
     }
+    const deadline = control.now() + 1500;
+    let members = control.census(pgid);
+    while (
+      members.remaining + members.unreaped > 0 &&
+      control.now() < deadline
+    ) {
+      await control.sleep(25);
+      members = control.census(pgid);
+    }
+    evidence?.(pgid, members.remaining, members.unreaped);
+    if (members.remaining !== 0)
+      throw Object.assign(
+        new Error(
+          `Process group ${pgid} still has ${members.remaining} live members and ${members.unreaped} unreaped`,
+        ),
+        { pgid, members },
+      );
+    return { remaining: members.remaining, unreaped: members.unreaped };
   }
-  const deadline = performance.now() + 1500;
-  let members = census(pgid);
-  while (
-    members.remaining + members.unreaped > 0 &&
-    performance.now() < deadline
-  ) {
-    await delay(25);
-    members = census(pgid);
-  }
-  evidence?.(pgid, members.remaining, members.unreaped);
-  if (members.remaining !== 0)
-    throw new Error(
-      `Process group ${pgid} still has ${members.remaining} live members`,
-    );
-  return { remaining: members.remaining, unreaped: members.unreaped };
+  return { stopGroup: stop };
 }
+
+export const { stopGroup } = groupControl();
 
 export async function untilAborted<A>(
   signal: AbortSignal,
@@ -214,6 +303,8 @@ export async function runGroupBytes(
     evidence?: GroupEvidence;
     owns?: GroupOwnership;
     onStopFailure?: (pgid: number) => void;
+    /** The group stop; the operating system's unless a test stands in for it. */
+    stop?: typeof stopGroup;
   },
 ) {
   const signal = AbortSignal.any([
@@ -230,7 +321,11 @@ export async function runGroupBytes(
     () =>
       protectScratch(options.cwd, async () => {
         try {
-          await stopGroup(child.pgid, options.evidence, options.owns);
+          await (options.stop ?? stopGroup)(
+            child.pgid,
+            options.evidence,
+            options.owns,
+          );
         } catch (error) {
           const pgid = child.pgid;
           if (pgid === undefined) throw error;
