@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, resolve, sep } from "node:path";
+import { bypassRule, bypassViolations } from "./bypass-rule.ts";
 
 const root = resolve(process.argv[2] ?? join(import.meta.dirname, ".."));
 
@@ -155,6 +156,7 @@ const tracked = Bun.spawnSync(["git", "ls-files", "-z"], { cwd: root })
   .split("\0")
   .filter(Boolean);
 const machinePath = /\/Users\/[A-Za-z0-9._-]+\/|\/home\/[A-Za-z0-9._-]+\//;
+const trackedText: Array<{ path: string; text: string }> = [];
 for (const path of tracked) {
   if (/\.(png|jpg|jpeg|gif|ico|woff2?|lock|svg)$/.test(path)) continue;
   if (path === "pnpm-lock.yaml" || path === "scripts/check-structure.ts")
@@ -166,7 +168,11 @@ for (const path of tracked) {
     continue;
   }
   if (machinePath.test(text)) fail(noMachinePaths, path);
+  trackedText.push({ path, text });
 }
+
+// M6-6: the macOS-password bypass exists only in the test-only probe build; its marker never appears in shipped source.
+for (const path of bypassViolations(trackedText)) fail(bypassRule, path);
 
 // P2 fe5ccfa7: the audit of the Ledger against candidate 15's source facts is a harness test over a committed
 // snapshot, so every `pnpm check` and gate runs it. Deleting the test or its call must not pass silently.
