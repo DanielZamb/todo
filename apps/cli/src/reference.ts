@@ -21,6 +21,7 @@ import {
   TaskResponse,
   TaskView,
 } from "./task-output.ts";
+import { TransferResponse } from "./transfer-schema.ts";
 
 export const StatusResponse = Schema.Struct({
   dry_run: Schema.optionalKey(Schema.Boolean),
@@ -284,6 +285,13 @@ const guides = {
       "todo copy task-id --to work --format json",
     ],
   ),
+  revert: reference(
+    "Revert an accepted operation against the current Task Version. The operation identifies the Task, or the dependent for DependencyAdded and DependencyRemoved. Purged content cannot be recovered.",
+    "todo revert <seq> --expected-version N",
+    [versionFlag],
+    "JSON returns the Task as todo show does, after the inverse commits.",
+    ["todo revert 42 --expected-version 3 --format json"],
+  ),
   history: reference(
     "Read accepted and rejected Task History.",
     "todo history <task-id>",
@@ -398,6 +406,9 @@ const schemas = new Map<string, Schema.Constraint>([
   ["cancel", TaskCommandResponse],
   ["reopen", TaskCommandResponse],
   ["rm", RemoveResponse],
+  ["move", TransferResponse],
+  ["copy", TransferResponse],
+  ["revert", TaskCommandResponse],
   ["history", HistoryResponse],
   ["review", TextResponse],
   ["review daily", ReviewResponse],

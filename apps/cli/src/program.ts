@@ -31,6 +31,7 @@ import {
 } from "./reference.ts";
 import { sessionCommands } from "./session-commands.ts";
 import { taskReads } from "./task-reads.ts";
+import { taskRevert } from "./task-revert.ts";
 import { taskTransfers } from "./task-transfer.ts";
 import { taskWrites } from "./task-writes.ts";
 import { cliTrace } from "./trace.ts";
@@ -236,6 +237,7 @@ export async function runCli(input: readonly string[], build: string) {
       ...sessionCommands(host),
       ...taskWrites(host),
       ...taskTransfers(host),
+      taskRevert(host),
       ...taskReads(host),
       ...planningCommands(host),
       config,
