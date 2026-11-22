@@ -1,4 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
+import { isPositionKey, seqSegment } from "./position-key.ts";
+
+export { isPositionKey };
 
 /**
  * Which Scenarios compare an Operation-log position, and in which steps.
@@ -70,15 +73,6 @@ const segments = (pointer: string) =>
     .split("/")
     .slice(1)
     .map((part) => part.replaceAll("~1", "/").replaceAll("~0", "~"));
-const seqSegment = /(?:^|_)seq(?:_|$)/u;
-
-/** A key that names a position, by the same segments `pointerRules` reads: so a literal and a pointer agree on what a position is. */
-export const isPositionKey = (key: string) =>
-  key === "operation_position" ||
-  seqSegment.test(key) ||
-  key === "position" ||
-  key === "known_generation" ||
-  key === "lastEventId";
 
 /** Whether an expected literal holds a position key, at any depth, in an object or in an array. */
 function holdsPosition(value: Json): boolean {
