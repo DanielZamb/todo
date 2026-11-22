@@ -92,6 +92,7 @@ export const m63CliPlans: readonly M63CliPlan[] = [
     cred: "m63-writer",
     after: ["--expected-version", "4"],
   }),
+  cli("revert-purged", ["revert", null, "--expected-version", "4"]),
   cli("force-already-purged", ["rm", null, "--force"], {
     after: ["--expected-version", "4"],
   }),
@@ -143,7 +144,9 @@ export const m63CliPlans: readonly M63CliPlan[] = [
     "--expected-version",
     "1",
   ]),
+  cli("show-deleted", ["show", null]),
   cli("revert-restore", ["revert", null, "--expected-version", "2"]),
+  cli("show-restored", ["show", null]),
   cli("revert-stale", ["revert", null, "--expected-version", "1"]),
   cli("revert-unknown-seq", ["revert", "99999", "--expected-version", "1"]),
   cli("revert-bad-version", ["revert", "1", "--expected-version", "0"]),
@@ -229,6 +232,7 @@ export const m63CliHttpPlans: readonly M63Plan[] = [
     ["profiles", "m63-a", "tasks", null, "history"],
     "owner",
   ),
+  plan("files-after-move", "m63-files"),
   plan(
     "create-sel-p1",
     "request",

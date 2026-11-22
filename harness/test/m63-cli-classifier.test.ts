@@ -42,8 +42,8 @@ function step(name: string, change: Partial<ScenarioStep> = {}): ScenarioStep {
 }
 
 it("plans every CLI step once, as a command with its id or number left to a binding", () => {
-  expect(m63CliPlans).toHaveLength(64);
-  expect(new Set(m63CliPlans.map(({ id }) => id)).size).toBe(64);
+  expect(m63CliPlans).toHaveLength(67);
+  expect(new Set(m63CliPlans.map(({ id }) => id)).size).toBe(67);
   for (const plan of m63CliPlans) {
     expect(matchesM63Step(step(plan.id))).toBe(true);
     expect(plan.argv.slice(-2)).toEqual(
@@ -113,7 +113,7 @@ it("refuses a CLI step that is not exactly its plan", () => {
     } as never),
   ).toBe(false);
   // A binding on a fixed word, on the output, or on the whole input changes the command.
-  for (const inputPath of ["/argv/2", "/argv/0", "/output", "/argv", ""])
+  for (const inputPath of ["/argv/2", "/argv/0", "/output", "/argv/0/x", ""])
     expect(
       matchesM63Step({
         ...base,
@@ -152,6 +152,9 @@ it("lets a planned CLI step normalize or capture only its own ids, instants and 
   expect(
     kinds("move-stale", "/output/value/details/latest/created_at"),
   ).toEqual({ capture: "instant", normalize: "instant" });
+  expect(
+    kinds("copy-series", "/output/value/details/latest/occurrence/series_id"),
+  ).toEqual({ capture: "uuid", normalize: "uuid" });
   expect(kinds("revert-att", "/output/value/task/id")).toEqual({
     capture: "uuid",
     normalize: "uuid",
@@ -190,6 +193,44 @@ it("lets a planned CLI step normalize or capture only its own ids, instants and 
       capture: undefined,
       normalize: undefined,
     });
+  // An HTTP step that shares an id with a CLI plan (move-mover is both) takes the HTTP rules.
+  const http = m63Capture(
+    {
+      id: "move-mover",
+      surface: "http",
+      input: {
+        kind: "request",
+        method: "POST",
+        segments: ["profiles", "m63-a", "tasks", null, "move"],
+        bearer: "owner",
+      },
+      expect: [],
+      bindings: [
+        { inputPath: "/segments/3", step: "create-mover", path: "/body/id" },
+      ],
+    } as never,
+    "/body/id",
+  );
+  expect(http?.kind).toBe("uuid");
+  expect(
+    m63Capture(
+      {
+        id: "move-mover",
+        surface: "http",
+        input: {
+          kind: "request",
+          method: "POST",
+          segments: ["profiles", "m63-a", "tasks", null, "move"],
+          bearer: "owner",
+        },
+        expect: [],
+        bindings: [
+          { inputPath: "/segments/3", step: "create-mover", path: "/body/id" },
+        ],
+      } as never,
+      "/output/value/generated_at",
+    ),
+  ).toBeUndefined();
   // A step that is not exactly its plan gets no rule.
   expect(
     m63Capture(

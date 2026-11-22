@@ -37,6 +37,7 @@ const ids = new Set([
   "id",
   "source_id",
   "target_id",
+  "series_id",
   "task_id",
   "project_id",
   "blocker_id",
@@ -75,7 +76,8 @@ function cliLeafKind(
 }
 
 function leafKind(step: ScenarioStep, path: string): M63Kind | undefined {
-  const cliPlan = m63CliPlan(step.id);
+  // A CLI step and an HTTP step may share an id (move-mover is both): the surface says which plan.
+  const cliPlan = step.surface === "cli" ? m63CliPlan(step.id) : undefined;
   if (cliPlan) return cliLeafKind(cliPlan, path);
   const planned = m63Plan(step.id);
   if (!planned) return undefined;
