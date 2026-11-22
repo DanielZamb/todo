@@ -215,6 +215,77 @@ describe.skipIf(!binary || !isolation)("packaged Purged-id journal", () => {
   });
 });
 
+// P2 8b18243a: a killed process leaves staged JSON files in the snapshots folder.
+// The volume is case insensitive: UP is only ever planted in capitals.
+const [U5, U6, U7, UP] = [
+  "abcdef01-2345-4678-89ab-cdef01234567",
+  "fedcba98-7654-4321-8abc-def012345678",
+  "0123abcd-ef01-4234-9567-89abcdef0123",
+  "deadbeef-dead-4bee-8fed-deadbeefdead",
+] as const;
+const staged = {
+  journal: `purged.json.${U5}.tmp`,
+  manifest: `${U6}.json.${U5}.tmp`,
+  staged: `${U7}.json.tmp`,
+} as const;
+
+describe.skipIf(!binary || !isolation)("packaged staged JSON files", () => {
+  function inScratch<A>(body: (directory: string) => A) {
+    const scratch = createScratchDirectory("p2-sweep-");
+    try {
+      return body(scratch.path);
+    } finally {
+      scratch.remove();
+    }
+  }
+
+  it("sweeps the three kinds at open and keeps every look-alike, the Operation log and the real files", () => {
+    inScratch((directory) => {
+      const result = run(directory, "sweep-temporaries");
+      observed(result).toMatchObject({
+        removed: Object.values(staged).sort(),
+        added: [],
+        kept: [
+          "notes.json.tmp",
+          `notes.json.${U5}.tmp`,
+          "purged.json.tmp",
+          `purged.json.${U5}.tmp.bak`,
+          `purged.json.${UP.toUpperCase()}.tmp`,
+          `${UP.toUpperCase()}.json.tmp`,
+          `${U6}.sqlite.json.tmp`,
+          `${U7}.json.tmp.${U5}`,
+          `${U7}.json.tmp.bak`,
+          `${U7}.sqlite.json.tmp`,
+        ].sort(),
+        real: { manifest: true, copy: true, journal: "[]" },
+        nested: Object.values(staged).sort(),
+        beside: true,
+      });
+      // Opening writes no row: max(seq) is the one of the first close.
+      expect(result.seq.before).toEqual(result.seq.after);
+      expect(result.seq.before).toEqual([{ seq: expect.any(Number) }]);
+    });
+  });
+
+  it("does not follow a snapshots folder that is a symlink", () => {
+    inScratch((directory) => {
+      observed(run(directory, "sweep-symlink")).toMatchObject({
+        link: true,
+        listing: Object.values(staged).sort(),
+      });
+    });
+  });
+
+  it("leaves a running owner's files alone: a second Store is refused at the claim, before any sweep", () => {
+    inScratch((directory) => {
+      observed(run(directory, "sweep-owned")).toMatchObject({
+        second: "Another Todo server owns this database",
+        kept: [staged.journal, staged.staged].sort(),
+      });
+    });
+  });
+});
+
 describe.skipIf(!binary || !isolation || !v8 || !v8Task)(
   "packaged Snapshot Store on a schema-8 database",
   () => {

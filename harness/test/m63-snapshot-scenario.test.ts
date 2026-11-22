@@ -215,7 +215,7 @@ it("witnesses the temporary Snapshot refusal on one step, the daily position on 
   for (const { row, step, path, candidate, rewrite } of scenario.differences ??
     []) {
     rows.set(row, (rows.get(row) ?? 0) + 1);
-    if (row === "cli.error.rm-force.snapshot-checksum") {
+    if (row === "cli.rm-force.snapshot-checksum") {
       expect(step).toBe("snap-force-fault");
       const spec = snapshotFaultPaths.find(([at]) => at === path);
       expect(spec).toBeDefined();
@@ -237,7 +237,7 @@ it("witnesses the temporary Snapshot refusal on one step, the daily position on 
     }
   }
   expect(Object.fromEntries(rows)).toEqual({
-    "cli.error.rm-force.snapshot-checksum": 5,
+    "cli.rm-force.snapshot-checksum": 5,
     "http.snapshots.daily-after-init": 4,
     "http.snapshots.purged-journal-at-purge": 1,
     "http.header.contract-major": 9,
