@@ -12,6 +12,11 @@ export type IntentOutcome =
   | {
       readonly kind: "settled";
       readonly operation_position: OperationPosition;
+      // The Task the write created: the reply's Task when it is not the Task
+      // the Intent targeted (Create Series, Copy, a new Task). It is set only
+      // once the local snapshot covers the write's position, so a caller can
+      // select it at once.
+      readonly created?: TaskId;
       readonly trace?: RequestTrace;
     }
   | {
@@ -34,7 +39,10 @@ export type IntentSubmission = {
   readonly result: Promise<IntentOutcome>;
 };
 
-type WriteReply = { readonly operation_position?: OperationPosition };
+type WriteReply = {
+  readonly operation_position?: OperationPosition;
+  readonly id?: TaskId;
+};
 type WriteCall = (
   api: TodoHttpApi,
   profile: ProfileScope["profile"],
@@ -48,6 +56,7 @@ type Intent = PendingIntent & {
   readonly trace: RequestTrace | undefined;
   readonly finish: (outcome: IntentOutcome) => void;
   position: OperationPosition | undefined;
+  created?: TaskId;
   readonly transmission?: AbortController;
   sent?: Promise<void>;
 };
@@ -183,6 +192,9 @@ export function createIntents({
           carried.push({
             id,
             ...(task === undefined ? {} : { task }),
+            ...(intent.created === undefined
+              ? {}
+              : { created: intent.created }),
             trace,
             finish: resolve,
             position,
@@ -216,6 +228,8 @@ export function createIntents({
     complete(() => {
       const position = reply.operation_position;
       if (!position) return unknown(intent);
+      if (reply.id !== undefined && reply.id !== intent.task)
+        intent.created = reply.id;
       const through = getThrough();
       if (through && covers(through, position))
         return settled(intent, position);
@@ -246,6 +260,7 @@ function settled(intent: Intent, position: OperationPosition): IntentOutcome {
   return {
     kind: "settled",
     operation_position: position,
+    ...(intent.created === undefined ? {} : { created: intent.created }),
     ...(intent.trace === undefined ? {} : { trace: intent.trace }),
   };
 }
