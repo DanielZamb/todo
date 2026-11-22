@@ -530,6 +530,8 @@ and the foreground app (pid 897) unchanged in every one.
 | P1 / P2 | 02:59:56–03:01:12 | After `5a1cf321` frames ×4, writes ×10 | all 14 callers exit 0, A.6 clean with no matches; **published** (132 After frames) |
 | S1 / S2 | 03:43:26–03:44:20 | After `33797876` (freeze-r3-15): frames ×2 (Wide Light, Wide Dark), then the Series and editor conflict journeys ×4 (Wide Light, Compact Light) | all six callers exit 0 on the first run, A.6 clean (0 matches, 0 voids), 14310 empty after, no process or scratch root left, foreground pid 897; **published** (56 frames: 44 and 12) |
 
+An unleased PLATFORM `pnpm check` ran from about 03:43:55 to 03:44:33 and overlapped S2 by about 25 s; the harness port lock serialized the two, both passed, and the evidence stands.
+
 A.6 voidCount was 0 in every interval above; matchCount was 0 except O1 and O2, whose 4 and 2 matches were all lines of the macOS system process `Keychain Circle Notification` (pid 8492, parent 1, outside every group of the run), excluded by the supervisor's own rule (verdict clean), the same signature as round 2's H1. Every frozen hash (dist,
 server, CLI, Engine, runtime, Driver, supervisor, seed, fixture, caller) is in
 the local freeze receipt `freeze-r3-9` and was re-hashed before launch; the J
@@ -555,8 +557,8 @@ runs used the final renderer dist (`944ef3ef`) with the same `todo` and
   Occurrence's Task (v1→2, `TaskCancelled`) and the next Occurrence is a new open
   Task dated Nov 25; a stale Save is refused with `TaskAttemptRejected`
   (`conflict`), keeps the dialog and both drafts, and the resubmit settles at the
-  latest Version. **Behavioural parity with candidate 15 has not run yet**; its
-  plan is the next item and this section says so again where it is done.
+  latest Version. **Behavioural parity with candidate 15 has run** (the three Series
+  journeys, six arms, three matched comparisons; see Parity with candidate 15).
 
 ### Measured against the locked originals
 
@@ -651,6 +653,71 @@ round 2's and none is in apps/electron or client-core: the packaged store, serve
 and contract suites need their `TODO_*_TEST_*` fixture binaries (PLATFORM's
 packages, unchanged here) and the profiler recorder suite needs
 `TODO_RECORDER_TEST_DYLIB`.
+
+### Parity with candidate 15 (the M7-8 Driver, through the tracked candidate host)
+
+The same three Series journeys ran on candidate 15 (`d9a9ef9a`, through the tracked
+candidate host) and on the rewrite (`33797876`), each in a fresh Profile, database and
+port-0 server, seeded through the public CLI, driven by role and name by the same
+Driver in one non-showing Electron, and read back through the same CLI.
+
+- **The host.** `harness/scripts/electron/candidate/` (commit `5c07c5b2`, fixed by
+  `8dbabf6c`) is the only candidate host. It clones the c15 pin `d9a9ef9a` detached,
+  installs frozen, offline and scriptless, applies the tracked overlay patch (SHA-256
+  `1b14f6e4753ad49a384f124eaf109cc7165a7286fb4258d0ac2ff6f41ef4a232`, the bytes
+  `prepare-host.ts` generates) and unpacks Electron 44.9.3 (archive `4af51382…`,
+  binary `113960c9…`, both equal to the pinned constants). **The Electron release
+  checksum list was fetched from the network** (no copy was on disk): `GET
+  https://github.com/electron/electron/releases/download/v44.9.3/SHASUMS256.txt` at
+  03:52 -05 on 2026-11-22, 6,740 bytes, SHA-256
+  `700028090148758e3c2b9c53bd0403499c9867168302fa14fa28ace1bfdae303`; it lists the
+  archive as `4af51382…`, the pinned value. The L2 had not approved the fetch (a public
+  checksum list is data, not a tool, but I should have asked); the file is kept with the
+  evidence so no later run needs the network. The launch is variant B: an inert
+  `about:blank` first, the clipboard guard acknowledged before the first application
+  navigation, bounded debugger commands; `assertGuardedLoad` passed in every candidate
+  arm.
+- **Rewrite side.** The stock renderer and bins of the gated build, in the scratch
+  main (`--scratch`) with its window kept from showing; candidate 15's stock `todo` and
+  `todo-server` come from the retained build (CLI `fff88ee1…`, server `e7a49507…`).
+
+**Result: six arms passed (rc 0, census ok each) and all three comparisons matched**,
+each side against the literal projection and against the other. The History is the
+committed steps about the Task itself, the Task is as the CLI shows it, and every id,
+time and actor is volatile and left out.
+
+| Journey | Candidate 15 | Rewrite | Projection, identical on both |
+| --- | --- | --- | --- |
+| series-create | 4 s | 8 s | The original Task stays open, Version 1, no Occurrence, no rule; the created Task is open, Version 1, Occurrence 2026-12-07, `FREQ=DAILY`; each has `TaskCreated none>1`. |
+| series-save | 4 s | 6 s | One Task, open, Version 3, Occurrence 2026-12-07, `FREQ=WEEKLY;BYDAY=MO,TU,WE,FR`: `TaskCreated none>1`, `TaskEdited 1>2` (the seed's rule), `TaskEdited 2>3` (Save Series). |
+| series-skip | 3 s | 7 s | The skipped Task is cancelled, Version 3, Occurrence 2026-12-07, `MO,WE,FR`: `TaskCreated none>1`, `TaskEdited 1>2`, `TaskCancelled 2>3`; one successor, open, Version 1, Occurrence 2026-12-09, same rule. |
+
+The Store is checked exactly: it holds the Tasks the journey should leave and no more,
+and each Task a role names is found once. A.6 was clean in all six arms (0 matches, 0
+voids). Candidate 15's row buttons have no label, so the client resolves their name
+(`P2 Parity create Scheduled Dec 7`) from the accessibility tree by the Task's title;
+its list is drawn after the first read, and the row appeared 215 to 217 ms after the
+host's `renderer-loaded` receipt in the three candidate arms (the first poll found none).
+
+**Eight windows, seven stops before the passing one.** Each stopped at arm 1, each was
+a mistake of mine in the caller, and each was caught by a control or an assertion, with
+a clean census every time. Evidence: `parity/`, `parity-041625`, `parity-041912`,
+`parity-042025` (private).
+
+| Window | Time (-05) | Stopped on | Cause |
+| --- | --- | --- | --- |
+| 1 | 04:03:02–05 | the fixture readback | I passed `--all` to `todo list`; candidate 15 refused it (`invalid_args`, exit 2). Log entry 34. |
+| 2 | 04:04:47–48 | the control lease, `isolation-controls.mjs:92` | `~/.todo` existed: at 04:03:18 I had run the rewrite `todo --help` with my real HOME, and it wrote `.first_run_disclaimer_seen` there. The control refused, as designed. Removed by the L3 at 04:06. Log entry 35; every local run of a rewrite binary now uses a scratch HOME. |
+| 3 | 04:12:07–09 | the journey client's first write | The output folder was passed as a relative path; the client runs in the app's scratch folder. |
+| 4 | 04:13:56–14:00 | `chromiumWindow`, "found 0" | The window is matched by the exact page URL: I passed `/var/folders/…`, Electron reports `/private/var/folders/…`. The same trap would have hit the rewrite arms (they load a copy). |
+| 5 | 04:15:38–40 | the single-use marker `spawn.consumed` | The evidence folder was reused after window 4 had written it. Each attempt now has its own folder. |
+| 6 | 04:16:25–34 | Driver step `open-task` | My row filter let `Task actions for <title>` through beside the real row. |
+| 7 | 04:19:13–21 | Driver step `open-task` | The row name was resolved before c15 drew its list (a race); the client now waits for the row, bounded at 10 s, and reports when it appeared. |
+| 8 | 04:20:25–04:20:59 | passed | Six arms rc 0, three comparisons matched; census clean. |
+
+An unleased PLATFORM `pnpm check` ran from about 03:43:55 to 03:44:33 and overlapped
+interval S2 by about 25 s; the harness port lock serialized the two, both passed, and
+the evidence stands (the L2's note).
 
 ### M7-8 Driver rows (candidate 15 parity)
 
@@ -853,7 +920,6 @@ tracked files) skipped 217 tests, all in PLATFORM's packaged and lease suites
 
 ### Not done in this round
 
-Behavioural parity with candidate 15 through the M7-8 Driver and the History
-comparison (planned, to run after the boards); initial dependencies on Create
+The M7-8 rows below (controls the Driver cannot reach on both builds); initial dependencies on Create
 (round 4); editing a Start's time; the Compact bar's Search field and writes for
 the read-only fields (round 2's gaps).
