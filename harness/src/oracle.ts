@@ -3,6 +3,7 @@ import type { Schema } from "effect";
 import { witnessHasEvidence } from "../ledger/witness-specs.ts";
 import type { Candidate15Runner } from "./candidate15.ts";
 import { positionRanks } from "./oracle-method.ts";
+import { isRefusalRowPath } from "./oracle-refusal.ts";
 import { address, type BindingSource, oracleRules } from "./oracle-rules.ts";
 import { decodeScenario, type Scenario } from "./scenario.ts";
 import {
@@ -38,8 +39,9 @@ type Witness = NonNullable<Scenario["differences"]>[number];
 
 /**
  * The classes of a `method` difference (owner, 2026-11-22 12:30): the two builds differ in how they did something, not in what a client sees.
- * `position-order`: absolute Operation-log positions differ and their equality and order hold. `refusal-row` and `clock-tie` are reserved for
- * the units that give refusal rows and instant ties the same treatment; nothing produces them yet.
+ * `position-order`: absolute Operation-log positions differ and their equality and order hold. `refusal-row`: the rows an audit read returned differ
+ * (their number, labels, order), or the candidate recorded no row for a refusal the server answered; the rewrite must still have recorded one. `clock-tie`
+ * is reserved for the unit that gives instant ties the same treatment; nothing produces it yet.
  */
 export const methodClasses = [
   "position-order",
@@ -107,6 +109,11 @@ function compare(
     parity === "outcome" && completed
       ? positionRanks(candidateRun.steps, rewriteRun.steps)
       : undefined;
+  // Under the header, the rows an audit read returned are each build's own (`oracle-refusal.ts`); what binds is that every server-reached refusal has one.
+  // The runner records `auditReads` only under the header, and both builds ran the same Scenario, so either run names the same audit steps.
+  const auditSteps = new Set(
+    completed ? (rewriteRun.auditReads ?? []).map(({ step }) => step) : [],
+  );
   function seeSource({ step, path }: BindingSource) {
     const left = candidateSteps.get(step);
     const right = rewriteSteps.get(step);
@@ -156,6 +163,10 @@ function compare(
     const candidate = observedValue(left);
     const rewrite = observedValue(right);
     const difference = { step, path, candidate, rewrite };
+    if (auditSteps.has(step) && isRefusalRowPath(path)) {
+      differences.push({ ...difference, kind: "method", class: "refusal-row" });
+      return;
+    }
     const rule = rules.at(step, path);
     if (
       rule?.kind === "ledger" &&
@@ -241,6 +252,29 @@ function compare(
       rewrite: { kind: "value", value: leaf.rewrite },
       kind: "unexpected",
     });
+  // A refusal the server answered with no row on the rewrite is `unexpected`; the same on the candidate is a note (its own CLI refuses some cases itself).
+  if (auditSteps.size > 0) {
+    const missing = (run: ScenarioResult) =>
+      new Map(
+        (run.auditReads ?? []).map(({ step, missing }) => [step, missing]),
+      );
+    const theirs = missing(candidateRun);
+    const ours = missing(rewriteRun);
+    for (const step of new Set([...theirs.keys(), ...ours.keys()])) {
+      const candidate = theirs.get(step) ?? [];
+      const rewrite = ours.get(step) ?? [];
+      if (candidate.length === 0 && rewrite.length === 0) continue;
+      differences.push({
+        step,
+        path: "/rows",
+        candidate: { kind: "value", value: { refusalsWithoutRow: candidate } },
+        rewrite: { kind: "value", value: { refusalsWithoutRow: rewrite } },
+        ...(rewrite.length > 0
+          ? { kind: "unexpected" as const }
+          : { kind: "method" as const, class: "refusal-row" as const }),
+      });
+    }
+  }
   const unwitnessed = rules.witnesses.filter(
     (witness) => !witnessed.has(witness),
   );
