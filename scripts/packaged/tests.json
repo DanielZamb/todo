@@ -201,6 +201,11 @@
       "source": "apps/server/test/fixtures/daily-snapshots-runtime.ts",
       "output": "daily-snapshots"
     },
+    "reminders-job": {
+      "kind": "compile",
+      "source": "apps/server/test/fixtures/reminders-job.ts",
+      "output": "reminders-job"
+    },
     "contract-fixture": {
       "kind": "compile",
       "source": "packages/contract/test/fixture/serve.ts",
@@ -440,6 +445,11 @@
       "binDir": true,
       "requires": ["libtodo-sqlite3.dylib"]
     },
+    "TODO_REMINDERS_JOB_FIXTURE": {
+      "build": "reminders-job",
+      "binDir": true,
+      "requires": ["libtodo-sqlite3.dylib"]
+    },
     "TODO_RESET_FIXTURE": {
       "build": "store-reset",
       "binDir": true,
@@ -607,6 +617,10 @@
       "id": "server-packaged-refused-audit",
       "mode": "outer"
     },
+    "apps/server/test/packaged-reminders.test.ts": {
+      "id": "server-packaged-reminders",
+      "mode": "outer"
+    },
     "apps/server/test/packaged-restore-fence.test.ts": {
       "id": "server-packaged-restore-fence",
       "mode": "outer"
@@ -677,6 +691,10 @@
     },
     "apps/server/test/recording-startup.test.ts": {
       "id": "server-recording-startup",
+      "mode": "outer"
+    },
+    "apps/server/test/reminders-job.test.ts": {
+      "id": "server-reminders-job",
       "mode": "outer"
     },
     "apps/server/test/reset-socket.test.ts": {

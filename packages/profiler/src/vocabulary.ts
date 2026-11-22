@@ -150,6 +150,7 @@ export const DiagnosticRouteOperation = Schema.Literals([
   "stream",
   "snapshots",
   "credentials",
+  "reminders",
   "attachments",
   "discovery",
   "other",

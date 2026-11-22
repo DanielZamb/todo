@@ -14,6 +14,7 @@ import { httpSpans, traceRequest } from "./http/tracing.ts";
 import type { initializeEngine } from "./initialize-engine.ts";
 import { openProvisioning } from "./provisioning/runtime.ts";
 import { initializeRecording } from "./recording.ts";
+import { reminders } from "./reminders.ts";
 
 const walByteLimit = 64 * 1024 * 1024;
 const nativeBodyBackstop = 29 * 1024 * 1024;
@@ -77,6 +78,11 @@ export function serveTodo(
       yield* Effect.forkScoped(daily.follow(daily.tick()));
       const cleanup = credentialCleanup(store, spans.observe);
       yield* Effect.forkScoped(cleanup.follow(cleanup.tick()));
+      // The streams and the reminder job share one wake, so a pass that wrote
+      // reaches an open stream at once.
+      const wake = new FeedWake();
+      const due = reminders(store, spans.observe, undefined, wake.signal);
+      yield* Effect.forkScoped(due.follow(due.tick()));
       const feeds = new AbortController();
       const handle = yield* webHandler({
         authority: createAuthority(store, { observe: spans.observe }),
@@ -86,7 +92,7 @@ export function serveTodo(
         allowedHosts: config.allowedHosts,
         feeds: {
           signal: feeds.signal,
-          wake: new FeedWake(),
+          wake,
           patch: {
             codec,
             coverage: replayCoverage(spans.observe),
