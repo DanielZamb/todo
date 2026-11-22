@@ -619,11 +619,14 @@ describe.skipIf(!binary || !profile)("packaged Task Append", () => {
     expect(run("fresh")).toEqual({
       marker: { generation: 1, seq: 0 },
       value: [
+        "attachment_cleanup",
         "credentials",
         "op_log",
         "owner",
         "profiles",
         "projects",
+        "purged_tasks",
+        "series",
         "sqlite_sequence",
         "store_state",
         "tags",

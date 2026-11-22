@@ -242,6 +242,31 @@ describe.skipIf(!binary)("packaged SQLite storage", () => {
     ]);
   });
 
+  it("checks pending Purge cleanup with one read and no write when it opens an empty Store", () => {
+    expect(
+      (
+        result("open-phases") as {
+          operation: string;
+          stage: string;
+          outcome: string;
+          metadata: unknown;
+        }[]
+      ).map(({ operation, stage, outcome, metadata }) => ({
+        operation,
+        stage,
+        outcome,
+        metadata,
+      })),
+    ).toEqual(
+      ["wal.queue", "wal.begin", "wal.body", "wal.commit"].map((stage) => ({
+        operation: "read",
+        stage,
+        outcome: "completed",
+        metadata: { busy_count: 0 },
+      })),
+    );
+  });
+
   it("reports a busy Writer BEGIN without starting a body", () => {
     expect(result("busy")).toMatchObject({
       denied: "database is locked",

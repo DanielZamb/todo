@@ -279,6 +279,27 @@ describe.skipIf(!binary || !isolation)("packaged Store point reads", () => {
     });
   });
 
+  it("admits only redaction-shaped History updates when the Purge guard is enabled", () => {
+    expect(run("purge-guard")).toEqual({
+      accepted: {
+        changes: 1,
+        kind: "TaskHistoryRedacted",
+        original_kind: "TaskCreated",
+      },
+      refused: {
+        seq: "SQLiteError: op_log is append-only",
+        actor: "SQLiteError: op_log is append-only",
+        profile: "SQLiteError: op_log is append-only",
+        outcome: "SQLiteError: op_log is append-only",
+        reason: "SQLiteError: op_log is append-only",
+        from_version: "SQLiteError: op_log is append-only",
+        to_version: "SQLiteError: op_log is append-only",
+        occurred_at: "SQLiteError: op_log is append-only",
+        original_kind: "SQLiteError: op_log is append-only",
+      },
+    });
+  });
+
   it("indexes mixed imported events with literal relevance and no duplicate or foreign keys", () => {
     const result = Schema.decodeUnknownSync(
       Schema.Struct({
