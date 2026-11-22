@@ -177,6 +177,120 @@ describe.skipIf(!binary)(
       });
     });
 
+    it("audits a refused stream open once per actor and reason, as candidate 15 does", async () => {
+      await snapshotFixture(async ({ http, database, port }) => {
+        await http.write("POST", at("work"), { title: "one" });
+        const scoped = await http.token("m65-work-rw", "work", "read-write");
+        await http.call("DELETE", "/auth/tokens/m65-work-rw", 204);
+        const unknown = `tok_${"0".repeat(64)}`;
+        // The dedupe window is the clock minute: a pass that crosses one is run again.
+        for (let pass = 0; pass < 3; pass++) {
+          const cut = maxSeq(database);
+          const minute = Math.floor(Date.now() / 60_000);
+          for (const kind of ["events", "patches"]) {
+            const revoked = await readStream(
+              port,
+              `/profiles/work/${kind}`,
+              scoped.credential,
+              { ms: 500 },
+            );
+            expect(revoked.status).toBe(401);
+            expect(revoked.json).toEqual(unauthorized("revoked"));
+            const anonymous = await readStream(
+              port,
+              `/profiles/work/${kind}`,
+              unknown,
+              { ms: 500 },
+            );
+            expect(anonymous.status).toBe(401);
+            expect(anonymous.json).toEqual(unauthorized("invalid_credential"));
+          }
+          if (Math.floor(Date.now() / 60_000) !== minute) continue;
+          // Four refused opens on two routes: one row per actor and reason, written at the door.
+          expect(
+            rowsAfter(database, cut).map(
+              ({ kind, actor, profile, action, detail }) => ({
+                kind,
+                actor,
+                profile,
+                action,
+                detail,
+              }),
+            ),
+          ).toEqual([
+            {
+              kind: "AuthAttemptRejected",
+              actor: scoped.id,
+              profile: "work",
+              action: "authenticate",
+              detail: "revoked",
+            },
+            {
+              kind: "AuthAttemptRejected",
+              actor: "anonymous",
+              profile: "work",
+              action: "authenticate",
+              detail: "invalid_credential",
+            },
+          ]);
+          return;
+        }
+        throw new Error("Three passes crossed a minute boundary");
+      });
+    });
+
+    it("keeps a refused deletion out of both feeds and out of Task History", async () => {
+      await snapshotFixture(async ({ http, database, port, owner }) => {
+        const w1 = await http.write("POST", at("work"), { title: "one" });
+        const streams = {
+          legacy: openStream(port, "/profiles/work/events", owner, {
+            ms: 2500,
+          }),
+          patches: openStream(port, "/profiles/work/patches", owner, {
+            ms: 2500,
+          }),
+        };
+        await settle(700);
+        const cut = maxSeq(database);
+        // Refused (a visible Task and no "Delete Tasks too"): one rejected row, then a write.
+        await http.call("DELETE", "/profiles/work", 422, {
+          payload: { with_tasks: false, dry_run: false },
+        });
+        const w2 = await http.write("POST", at("work"), { title: "two" });
+        const rows = rowsAfter(database, cut);
+        expect(rows.map(({ kind, outcome }) => [kind, outcome])).toEqual([
+          ["ProfileDeletionRejected", "rejected"],
+          ["TaskCreated", "committed"],
+        ]);
+        const [rejected, created] = rows;
+        const legacy = await streams.legacy;
+        // The legacy stream skips the rejected sequence: no operation frame for it.
+        expect(
+          legacy.frames
+            .filter(({ event }) => event === "operation")
+            .slice(-2)
+            .map(({ id }) => id),
+        ).toEqual([String((rejected?.seq ?? 0) - 1), String(created?.seq)]);
+        expect(
+          legacy.frames.some(({ raw }) =>
+            raw.includes("ProfileDeletionRejected"),
+          ),
+        ).toBe(false);
+        // The Patch feed advances past it without a Patch: one Patch, for the write.
+        const patches = await streams.patches;
+        expect(patches.frames.map(({ event }) => event)).toEqual([
+          "bootstrap",
+          "patch",
+        ]);
+        expect(JSON.stringify(patches.frames[1]?.data)).toContain(w2.id);
+        // Task History decodes and holds only the Task's own rows.
+        const history = (
+          await http.call("GET", `${at("work", w1.id)}/history`, 200)
+        ).body as { event: { kind: string } }[];
+        expect(history.map(({ event }) => event.kind)).toEqual(["TaskCreated"]);
+      });
+    });
+
     it("sends the Patch feed a Reset to a surviving credential and nothing to a revoked one", async () => {
       await snapshotFixture(async ({ http, port, owner }) => {
         await http.write("POST", at("work"), { title: "one" });
