@@ -207,18 +207,21 @@ export async function probeTaskDetailsStock({
       `Expected ${name} absent`,
     );
   }
-  const detailText = JSON.stringify([
-    ["Due", "November 25"],
-    ["Scheduled", "November 24 at 9:00 AM"],
-    ["Recurrence", "OnceCreate Series…"],
-    ["Priority", "P1"],
-    ["Project", "Launch"],
-    ["Tags", "ops"],
-    ["External id", ""],
-    ["Energy", "2"],
-    ["Estimate", "45 min"],
-  ]);
-  async function details(stage: string) {
+  // The Details rows of the Task. Closing the editor parks its draft (it never drops one), so once the probe has set the
+  // Priority to P2 in the Compact draft the Task opens with that value on show, the saved Version still 1.
+  const detailText = (priority: "P1" | "P2") =>
+    JSON.stringify([
+      ["Due", "November 25"],
+      ["Scheduled", "November 24 at 9:00 AM"],
+      ["Recurrence", "OnceCreate Series…"],
+      ["Priority", priority],
+      ["Project", "Launch"],
+      ["Tags", "ops"],
+      ["External id", ""],
+      ["Energy", "2"],
+      ["Estimate", "45 min"],
+    ]);
+  async function details(stage: string, priority: "P1" | "P2" = "P1") {
     const rows =
       await win.evaluate(`Array.from(document.querySelectorAll(".task-details section > dl > div")).map(row => [
       row.querySelector("dt")?.textContent,
@@ -230,8 +233,11 @@ export async function probeTaskDetailsStock({
     assert.deepEqual(
       rows,
       compact
-        ? [...JSON.parse(detailText), ["Attachments", "Release notes"]]
-        : JSON.parse(detailText),
+        ? [
+            ...JSON.parse(detailText(priority)),
+            ["Attachments", "Release notes"],
+          ]
+        : JSON.parse(detailText(priority)),
       stage,
     );
     assert.equal(
@@ -598,7 +604,7 @@ export async function probeTaskDetailsStock({
   await win.capture(home, "m47-r2-wide-edit");
 
   async function captures(offset: 0 | 2, stage: string) {
-    await details(`${stage}, at rest`);
+    await details(`${stage}, at rest`, "P2");
     const before = object(await win.evaluate(`(${panelGeometry})()`));
     await win.evaluate(
       'document.querySelector(".task-details").scrollIntoView({block:"start"}); true',
@@ -646,16 +652,21 @@ export async function probeTaskDetailsStock({
     await expectControlRadius(
       win,
       `${stage}, revealed`,
-      ["Reveal External id", "Reveal Release notes"],
+      // Compact drills into Attachments alone, where the External id's switch is not drawn.
+      stage === "Compact"
+        ? ["Reveal Release notes"]
+        : ["Reveal External id", "Reveal Release notes"],
       report,
       "Reveal Release notes",
     );
     const revealed = object(await win.evaluate(`(${revealColumns})()`));
-    assert.deepEqual(
-      [revealed.externalValue, revealed.attachmentValue],
-      [columns.priority, columns.priority],
-      "Revealed values share the value column",
-    );
+    // Compact drills into one field at a time (the other rows are not drawn), so a shared value column is a Wide check.
+    if (offset === 0)
+      assert.deepEqual(
+        [revealed.externalValue, revealed.attachmentValue],
+        [columns.priority, columns.priority],
+        "Revealed values share the value column",
+      );
     report({ kind: "m47-round2-revealed", stage, revealed });
     await win.capture(home, taskDetailsCaptures[offset === 0 ? 1 : 3]);
   }
