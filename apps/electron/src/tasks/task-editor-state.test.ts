@@ -1,6 +1,7 @@
 import { expect, it } from "@effect/vitest";
 import type { TaskDraft } from "./commands.ts";
 import {
+  closeRequest,
   draftValues,
   drillReturnField,
   type EditorAction,
@@ -211,4 +212,28 @@ it("drops a parked draft when closed without one, and parks it when closed with 
   expect(parkedAfterClose(parked, task.id, draft).get(task.id)).toBe(draft);
   const empty = new Map();
   expect(parkedAfterClose(empty, task.id, undefined)).toBe(empty);
+});
+
+it("parks a dirty draft on Back and on Escape through the host's back", () => {
+  const draft = { base: task, values: draftValues(task) };
+  expect(closeRequest("back", draft, true)).toEqual({ via: "back", draft });
+  expect(closeRequest("escape", draft, true)).toEqual({ via: "back", draft });
+});
+
+it("drops the draft only on Discard, through dismiss", () => {
+  const draft = { base: task, values: draftValues(task) };
+  expect(closeRequest("discard", draft, true)).toEqual({ via: "dismiss" });
+});
+
+it("has nothing to park when the editor is clean", () => {
+  const draft = { base: task, values: draftValues(task) };
+  for (const trigger of ["back", "escape"] as const)
+    expect(closeRequest(trigger, draft, false)).toEqual({
+      via: "back",
+      draft: undefined,
+    });
+  expect(closeRequest("escape", undefined, true)).toEqual({
+    via: "back",
+    draft: undefined,
+  });
 });

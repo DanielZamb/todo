@@ -52,8 +52,7 @@ export function TaskDetails({
                   </dt>
                   <dd
                     className={
-                      field.kind === "attachments" &&
-                      props.task[field.key]?.length
+                      field.kind === "attachments"
                         ? "task-detail-attachments"
                         : undefined
                     }

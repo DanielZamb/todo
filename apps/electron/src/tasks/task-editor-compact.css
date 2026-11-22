@@ -22,6 +22,11 @@
   background: var(--surface-sunk);
 }
 
+/* A drilled field is shown alone: no Task id record (shell.css:4701-4705). */
+.task-editor[data-view="field"] .task-editor-record {
+  display: none;
+}
+
 .task-editor[data-view="field"] .task-details dl > div {
   grid-template-columns: 84px minmax(0, 1fr);
   min-height: 44px;

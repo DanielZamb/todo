@@ -47,7 +47,7 @@ function TimeValue({ value }: { value: Task["due_at"] }) {
 }
 
 function OccurrenceValue({ value }: { value: Task["occurrence"] }) {
-  if (!value) return missing;
+  if (!value) return "Once";
   return <TimeValue value={value.time ?? { kind: "date", date: value.date }} />;
 }
 
@@ -183,7 +183,7 @@ function AttachmentsValue({
   reveal: boolean;
   profiler?: ShellProfiler;
 }) {
-  if (!value?.length) return missing;
+  if (!value?.length) return "None";
 
   return (
     <dl>

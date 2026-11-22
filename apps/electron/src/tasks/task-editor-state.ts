@@ -204,3 +204,21 @@ export function parkedAfterClose(
   else next.delete(task);
   return next;
 }
+
+export type CloseTrigger = "back" | "escape" | "discard";
+export type CloseRequest =
+  | { via: "back"; draft: EditorDraft | undefined }
+  | { via: "dismiss" };
+
+// Closing never drops a draft silently: Back and Escape park it, as candidate 16's
+// close does (renderer.tsx:318-326, STATES.md:14). Discard changes is the one
+// explicit drop, and it goes through dismiss, which also forgets a parked draft.
+export function closeRequest(
+  trigger: CloseTrigger,
+  draft: EditorDraft | undefined,
+  dirty: boolean,
+): CloseRequest {
+  return trigger === "discard"
+    ? { via: "dismiss" }
+    : { via: "back", draft: dirty ? draft : undefined };
+}

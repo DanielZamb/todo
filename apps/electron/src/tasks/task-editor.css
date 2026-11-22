@@ -14,6 +14,23 @@
   color: var(--card-foreground);
 }
 
+/* Compact: the ... menu sits at the right edge of the bar, as candidate 16's
+   editor-heading-actions do (shell.css:991-995). */
+[data-layout="compact"] .task-editor-heading [data-slot="menu-trigger"] {
+  margin-inline-start: auto;
+}
+
+.task-editor-menu-status {
+  display: block;
+  margin-block-start: 2px;
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.task-editor-menu-status:empty {
+  display: none;
+}
+
 .task-editor:focus {
   outline: none;
 }
@@ -170,11 +187,11 @@
 }
 
 .task-editor-record {
-  margin-block-start: var(--region);
+  margin-block-start: 40px;
 }
 
 [data-layout="compact"] .task-editor-record {
-  margin-block-start: var(--apart);
+  margin-block-start: 24px;
 }
 
 .task-editor-foot {

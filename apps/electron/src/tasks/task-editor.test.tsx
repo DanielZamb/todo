@@ -82,7 +82,7 @@ it("keeps the hooks the harness reads and the Title name the Driver finds", () =
   );
   expect(html).toContain('<form id="task-editor-form" aria-busy="false">');
   expect(html).toContain(
-    `<div class="task-editor-record"><span class="task-identity"><code>${task.id}</code>`,
+    `<div class="task-editor-record"><span class="task-identity task-id-record"><code>${task.id}</code>`,
   );
   expect(html).toContain(`aria-label="Copy Task id ${task.id}"`);
   expect(html).toMatch(
@@ -177,7 +177,7 @@ it("asks what to change in Compact, with every field's value and the id still sh
     /aria-label="Energy" aria-describedby="([^"]+)"[^>]*>.*?<small id="\1">4<\/small>/s,
   );
   expect(html).toContain(
-    `<div class="task-editor-record"><span class="task-identity"><code>${task.id}</code>`,
+    `<div class="task-editor-record"><span class="task-identity task-id-record"><code>${task.id}</code>`,
   );
   expect(html).toContain("Saved · Version 2");
   expect(at(html, "What do you want to change?")).toBeLessThan(
@@ -239,4 +239,22 @@ it("shows no draft after Discard drops the parked one", () => {
     '<span class="task-editor-state" data-state="saved" role="status">Saved · Version 2</span>',
   );
   expect(html).toContain(">Prepare launch notes</textarea>");
+});
+
+it("draws the Task id as candidate 16's record: muted code and an icon-only Copy with its name", () => {
+  const html = render();
+  const copy =
+    html.match(/<button class="task-id-copy"[^>]*>(.*?)<\/button>/s) ?? [];
+  expect(copy[0]).toContain(`aria-label="Copy Task id ${task.id}"`);
+  expect(copy[0]).toContain('title="Copy Task id"');
+  expect(copy[1]?.replace(/<svg.*?<\/svg>/s, "")).toBe("");
+});
+
+it("draws the Compact record once, at the end of the overview after every option", () => {
+  const html = render({ compact: true });
+  expect(html.match(/class="task-editor-record"/g)).toHaveLength(1);
+  const record = at(html, 'class="task-editor-record"');
+  for (const option of ["title", "energy", "estimate", "attachments"])
+    expect(at(html, `data-option="${option}"`)).toBeLessThan(record);
+  expect(record).toBeLessThan(at(html, '<footer class="task-editor-foot"'));
 });

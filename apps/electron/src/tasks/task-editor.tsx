@@ -22,7 +22,7 @@ import type { DesktopSession } from "../App.tsx";
 import { HiddenValue } from "../shell/hidden-value.tsx";
 import { Icon } from "../shell/icons.tsx";
 import type { ShellProfiler } from "../shell/interaction.ts";
-import { TaskIdentity } from "../shell/task-id.tsx";
+import { TaskIdRecord, useCopyTaskId } from "../shell/task-id.tsx";
 import {
   editTask,
   type Task,
@@ -40,7 +40,9 @@ import {
 } from "./task-editor-interactions.ts";
 import { EditorContext, LeadFields } from "./task-editor-lead.tsx";
 import {
+  type CloseTrigger,
   type CompactField,
+  closeRequest,
   drillReturnField,
   type EditorAction,
   type EditorDraft,
@@ -52,6 +54,7 @@ import {
   initialEditorState,
   taskActionsState,
 } from "./task-editor-state.ts";
+import { copyFeedbackPlacement } from "./task-row-actions.tsx";
 import { taskInteraction, useTaskWrite } from "./task-write.ts";
 import "./task-editor.css";
 
@@ -110,6 +113,12 @@ export function TaskEditor({
   const [attemptedTransition, setAttemptedTransition] = useState<Transition>();
   const write = useTaskWrite(session, task.profile_id, profiler);
   const form = useRef<HTMLFormElement>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const copyId = useCopyTaskId({
+    id: task.id,
+    copyText: bridge.copyText,
+    profiler,
+  });
   const entering = useRef<CompactField | null>(null);
   const compact = useSyncExternalStore(
     subscribeToLayout,
@@ -147,7 +156,8 @@ export function TaskEditor({
   );
   useShortcut(
     "escape",
-    (event) => (view.kind === "field" ? leaveField(event) : dismiss(event)),
+    (event) =>
+      view.kind === "field" ? leaveField(event) : close("escape", event),
     {
       allowInInput: true,
       when: () =>
@@ -178,6 +188,7 @@ export function TaskEditor({
     canWrite,
     dirty,
   });
+  const feedback = copyFeedbackPlacement(copyId.message, menuOpen);
   const footer = footerState({
     busy,
     canWrite,
@@ -203,6 +214,12 @@ export function TaskEditor({
     setAttemptedTransition(undefined);
     commit(taskInteraction(profiler, editInteraction[key], event));
     dispatch({ type: "change", task, key, value } as EditorAction);
+  }
+
+  function close(trigger: CloseTrigger, event: Event) {
+    const request = closeRequest(trigger, draft, dirty);
+    if (request.via === "back") back(event, request.draft);
+    else dismiss(event);
   }
 
   function openField(field: CompactField, event: Event) {
@@ -273,9 +290,7 @@ export function TaskEditor({
           className="shell-control"
           aria-label="Back to tasks"
           disabled={busy || unknown}
-          onClick={(event) =>
-            back(event.nativeEvent, dirty ? draft : undefined)
-          }
+          onClick={(event) => close("back", event.nativeEvent)}
         >
           <Icon name={compact ? "back" : "close"} />
         </Button>
@@ -286,7 +301,7 @@ export function TaskEditor({
           <span className="sr-only">{task.status} · </span>Version{" "}
           {task.version}
         </p>
-        <Menu>
+        <Menu open={menuOpen} onOpenChange={setMenuOpen}>
           <MenuTrigger
             className="shell-control"
             aria-label="Task actions"
@@ -309,8 +324,24 @@ export function TaskEditor({
                   {transitionLabels[action]}
                 </MenuItem>
               ))}
+              <MenuItem
+                value="copy-id"
+                closeOnSelect={false}
+                onSelect={(event) => {
+                  void copyId.copy(event);
+                }}
+              >
+                Copy Task id
+                <span className="task-editor-menu-status" aria-hidden="true">
+                  {feedback.menu}
+                </span>
+              </MenuItem>
               {menu.canDiscard && (
-                <MenuItem value="discard" onSelect={(event) => dismiss(event)}>
+                <MenuItem
+                  value="discard"
+                  data-destructive=""
+                  onSelect={(event) => close("discard", event)}
+                >
                   Discard changes
                 </MenuItem>
               )}
@@ -402,10 +433,12 @@ export function TaskEditor({
         </form>
         {connection}
         <div className="task-editor-record">
-          <TaskIdentity
+          <TaskIdRecord
             id={task.id}
-            copyText={bridge.copyText}
-            profiler={profiler}
+            copy={copyId.copy}
+            message={feedback.announce}
+            status={copyId.status}
+            covered={feedback.menu !== undefined}
           />
         </div>
       </div>

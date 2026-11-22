@@ -39,15 +39,17 @@ it("renders the supported missing values alongside the Task's Priority", () => {
   expect(html.match(/<dt[^>]*>[^<]+<\/dt><dd>—<\/dd>/g)).toEqual([
     "<dt>Due</dt><dd>—</dd>",
     "<dt>Scheduled</dt><dd>—</dd>",
-    "<dt>Recurrence</dt><dd>—</dd>",
     "<dt>Project</dt><dd>—</dd>",
     "<dt>Tags</dt><dd>—</dd>",
     "<dt>Energy</dt><dd>—</dd>",
     "<dt>Estimate</dt><dd>—</dd>",
-    '<dt class="sr-only">Attachments</dt><dd>—</dd>',
   ]);
   expect(html).toContain(
     '<dt>Priority</dt><dd><span class="task-detail-priority" data-priority="P3">P3</span></dd>',
+  );
+  expect(html).toContain("<dt>Recurrence</dt><dd>Once</dd>");
+  expect(html).toContain(
+    '<dt class="sr-only">Attachments</dt><dd class="task-detail-attachments">None</dd>',
   );
 });
 

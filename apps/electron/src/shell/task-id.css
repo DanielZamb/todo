@@ -33,3 +33,45 @@
 .task-id-copy svg {
   flex: none;
 }
+
+/* The editor record: candidate 16's muted id with a 28px icon-only Copy
+   (shell.css:1538-1557). */
+.task-id-record {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--bound);
+  color: var(--muted-foreground);
+}
+
+.task-id-record code {
+  font-size: 11px;
+}
+
+.task-id-record .task-id-copy[data-slot] {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  justify-content: center;
+  background: transparent;
+  color: inherit;
+}
+
+.task-id-record .task-id-copy[data-slot]:hover {
+  background: var(--muted);
+  color: var(--foreground);
+}
+
+.task-id-record [role="status"] {
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.task-id-record [role="status"][data-covered]:not(:empty) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
