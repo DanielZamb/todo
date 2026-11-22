@@ -1,4 +1,4 @@
-import { mkdirSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { Schema } from "effect";
 import type { CliSession } from "./cli/driver.ts";
@@ -84,9 +84,15 @@ export async function provisionM63(
     throw new Error(
       `Second Profile init exited ${init.exitCode}: ${init.stderrBytes.toString()}`,
     );
-  const owner = credentialField(
-    await postJson(session, "/auth/sessions", { passphrase }, signal),
-  ).credential;
+  // Candidate 15 logs in through its CLI, as its Owner does. That Session holds
+  // the credential and creates no operation. A Session made over HTTP would
+  // move every later operation position by one on that build.
+  const directory = home && join(home, ".todo-cli");
+  const owner = await (role === "candidate"
+    ? candidateOwner(session, { profile, passphrase, signal }, directory)
+    : postJson(session, "/auth/sessions", { passphrase }, signal).then(
+        (made) => credentialField(made).credential,
+      ));
   const credentials = new Map<string, string>([["owner", owner]]);
   for (const alias of aliases) {
     const issued = await postJson(
@@ -98,37 +104,52 @@ export async function provisionM63(
     );
     credentials.set(alias, credentialField(issued).credential);
   }
-  if (role === "candidate") {
-    if (!home) throw new Error("Candidate setup needs its scratch HOME");
-    const directory = join(home, ".todo-cli");
-    mkdirSync(directory, { recursive: true, mode: 0o700 });
+  if (role === "candidate" && directory)
     for (const alias of aliases)
       writeFileSync(
         join(directory, `session_m63-${alias}.json`),
         JSON.stringify({ token: credentials.get(alias) }),
         { flag: "wx", mode: 0o600 },
       );
-    const login = await session.cliBytes(
-      [
-        "login",
-        "--profile",
-        profile,
-        "--credential-profile",
-        "m63-owner",
-        "--password-stdin",
-        "--format",
-        "json",
-      ],
-      { stdin: `${passphrase}\n`, signal },
-    );
-    if (login.exitCode !== 0)
-      throw new Error(`Candidate login exited ${login.exitCode}`);
-  }
   const purge = (request: M63PurgeRequest) =>
     role === "candidate"
       ? candidatePurge(session, request)
       : rewritePurge(session, credentials, request);
   return { ...session, m63: { root, credentials, purge } };
+}
+
+const storedSession = Schema.decodeUnknownSync(
+  Schema.Struct({ token: Schema.NonEmptyString }),
+);
+
+async function candidateOwner(
+  session: CliSession,
+  {
+    profile,
+    passphrase,
+    signal,
+  }: { profile: string; passphrase: string; signal: AbortSignal },
+  directory: string | undefined,
+) {
+  if (!directory) throw new Error("Candidate setup needs its scratch HOME");
+  const login = await session.cliBytes(
+    [
+      "login",
+      "--profile",
+      profile,
+      "--credential-profile",
+      "m63-owner",
+      "--password-stdin",
+      "--format",
+      "json",
+    ],
+    { stdin: `${passphrase}\n`, signal },
+  );
+  if (login.exitCode !== 0)
+    throw new Error(`Candidate login exited ${login.exitCode}`);
+  return storedSession(
+    JSON.parse(readFileSync(join(directory, "session_m63-owner.json"), "utf8")),
+  ).token;
 }
 
 const stripPosition = ({

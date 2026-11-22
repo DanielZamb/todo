@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, it } from "@effect/vitest";
 import type { Schema } from "effect";
@@ -8,7 +8,7 @@ import { withScratch } from "../src/scratch.ts";
 const signal = new AbortController().signal;
 type Call = { path: string; method?: string; headers: Headers; body?: string };
 
-function fake(exit = 0) {
+function fake(exit = 0, home?: string) {
   const calls: Call[] = [];
   const argv: { argv: readonly string[]; stdin: string | undefined }[] = [];
   const session = {
@@ -39,6 +39,13 @@ function fake(exit = 0) {
       options: { stdin?: string; signal: AbortSignal },
     ) {
       argv.push({ argv: args, stdin: options.stdin });
+      if (args[0] === "login" && home) {
+        mkdirSync(join(home, ".todo-cli"));
+        writeFileSync(
+          join(home, ".todo-cli", "session_m63-owner.json"),
+          JSON.stringify({ token: "OWNER-FILE" }),
+        );
+      }
       return {
         exitCode: exit,
         signal: null,
@@ -168,16 +175,25 @@ it("purges through the additive POST with the Version the caller read, and drops
 it("writes the candidate's CLI credentials under its own HOME and purges with rm --force", () =>
   withScratch("m63-setup", async (root) => {
     const home = join(root, "home");
-    const { argv, session } = fake();
+    const { calls, argv, session } = fake(0, home);
     const evidence: Schema.Json[] = [];
     const { m63 } = await provisionM63(
       session,
       { ...options, role: "candidate" },
       { root, home },
     );
+    // The Owner is the CLI's own login; no Session is made over HTTP on this build.
+    expect(calls.map(({ path }) => path)).toEqual(
+      Array(4).fill("/auth/tokens"),
+    );
+    expect(calls.map(({ headers }) => headers.get("authorization"))).toEqual(
+      Array(4).fill("Bearer OWNER-FILE"),
+    );
+    expect(m63.credentials.get("owner")).toBe("OWNER-FILE");
     const files = readdirSync(join(home, ".todo-cli")).sort();
     expect(files).toEqual([
       "session_m63-other.json",
+      "session_m63-owner.json",
       "session_m63-reader.json",
       "session_m63-unscoped.json",
       "session_m63-writer.json",
@@ -191,6 +207,7 @@ it("writes the candidate's CLI credentials under its own HOME and purges with rm
       ),
     ).toEqual({ token: "TOKEN-m63-writer" });
     expect(argv.map(({ argv: a }) => a[0])).toEqual(["init", "login"]);
+    expect(argv[0]?.stdin).toBeUndefined();
     expect(argv[1]).toEqual({
       argv: [
         "login",
@@ -260,5 +277,12 @@ it("stops when the second Profile cannot be created, and a candidate without a H
     ).rejects.toThrow("Second Profile init exited 2: refused");
     await expect(
       provisionM63(fake().session, { ...options, role: "candidate" }, { root }),
+    ).rejects.toThrow("scratch HOME");
+    await expect(
+      provisionM63(
+        fake(0, join(root, "home")).session,
+        { ...options, role: "candidate" },
+        { root },
+      ),
     ).rejects.toThrow("scratch HOME");
   }));
