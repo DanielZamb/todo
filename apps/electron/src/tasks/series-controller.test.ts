@@ -3,6 +3,7 @@ import type { TaskCall, TaskDraft } from "./commands.ts";
 import { seriesController } from "./series-controller.ts";
 import { draftValues, type EditorDraft } from "./task-editor-state.ts";
 import { fixtureTask } from "./task-fixture.ts";
+import type { Settled } from "./task-write.ts";
 
 const task = fixtureTask({ version: 5 as never });
 const values: TaskDraft = {
@@ -17,6 +18,11 @@ const recurrence = {
   exdate: [],
 } as never;
 const event = new Event("click");
+const settled = (created?: string): Settled => ({
+  kind: "settled",
+  operation_position: { generation: "G", seq: 12 } as never,
+  ...(created === undefined ? {} : { created: created as never }),
+});
 
 function route(call: TaskCall) {
   const sent: [string, unknown][] = [];
@@ -50,7 +56,7 @@ function harness(
     call: TaskCall;
     task: string;
     category: unknown;
-    complete?: () => void;
+    complete?: (outcome: Settled) => void;
   }[] = [];
   const log: string[] = [];
   const controller = seriesController({
@@ -64,6 +70,7 @@ function harness(
     submit: (call, id, category, _event, complete) =>
       writes.push({ call, task: id, category, complete }),
     saved: () => log.push("saved"),
+    openCreated: (id) => log.push(`open ${id}`),
     ...overrides,
   });
   return { controller, writes, log };
@@ -86,8 +93,25 @@ it("creates a Series as I17 createSeries, from the editor's values, and closes o
     (input as { payload: { task: { title: string } } }).payload.task.title,
   ).toBe("Weekly review");
   expect(log).toEqual([]);
-  writes[0]?.complete?.();
+  writes[0]?.complete?.(settled());
   expect(log).toEqual(["done"]);
+});
+
+it("opens the Task Create Series made, after closing the dialog, and only when the outcome names one", () => {
+  const { controller, writes, log } = harness();
+  controller.create(recurrence, event, () => log.push("done"));
+  expect(log).toEqual([]);
+  writes[0]?.complete?.(settled("created-by-series"));
+  expect(log).toEqual(["done", "open created-by-series"]);
+});
+
+it("opens nothing after Save Series or Skip Occurrence", () => {
+  const { controller, writes, log } = harness();
+  controller.save(recurrence, event, () => log.push("done"));
+  controller.skip(event, () => log.push("done"));
+  writes[0]?.complete?.(settled());
+  writes[1]?.complete?.(settled());
+  expect(log).toEqual(["saved", "done", "done"]);
 });
 
 it("saves a Series as I17 saveSeries at the Task's Version, then clears the field draft and closes", () => {
@@ -103,7 +127,7 @@ it("saves a Series as I17 saveSeries at the Task's Version, then clears the fiel
     (input as { payload: { from_version: number; changes: object } }).payload,
   ).toMatchObject({ from_version: 5, changes: {} });
   expect(log).toEqual([]);
-  writes[0]?.complete?.();
+  writes[0]?.complete?.(settled());
   expect(log).toEqual(["saved", "done"]);
 });
 

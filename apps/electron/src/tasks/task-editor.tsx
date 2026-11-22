@@ -68,6 +68,13 @@ export type TaskEditorHost = {
   canWrite: boolean;
   pending: boolean;
   dismiss: (event: Event | undefined) => void;
+  // Create Series makes a new Task and the editor opens it, as candidates 15
+  // and 16 do; the Task being left keeps its draft parked.
+  openCreated: (
+    created: Task["id"],
+    draft: EditorDraft | undefined,
+    announcement: string,
+  ) => void;
 };
 export type { EditorDraft };
 
@@ -95,6 +102,7 @@ export function TaskEditor({
   pending,
   canWrite,
   dismiss,
+  openCreated,
   catalog,
   seriesRule,
   connection,
@@ -418,6 +426,8 @@ export function TaskEditor({
                 write.submit(call, id, category, event, complete);
               },
               saved: () => dispatch({ type: "saved" }),
+              openCreated: (created) =>
+                openCreated(created, draft, "Series created"),
             })}
             catalog={catalog}
             profiler={profiler}

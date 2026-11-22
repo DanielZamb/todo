@@ -103,6 +103,7 @@ export function TaskWorkspace({
     () => new Map(),
   );
   const [deleted, setDeleted] = useState(false);
+  const [announcement, setAnnouncement] = useState("");
   const addButton = useRef<HTMLButtonElement>(null);
   const returnTo = useRef<TaskOpener | null>(null);
   const focusBack = useRef(false);
@@ -161,6 +162,20 @@ export function TaskWorkspace({
       setParked((previous) => parkedAfterClose(previous, selected, draft));
     focusBack.current = true;
     setSelected(undefined);
+  }
+
+  // The editor opens the Task that Create Series made. The snapshot holds it
+  // already (the write settled), and the Task being left keeps its draft.
+  function openCreated(
+    created: Task["id"],
+    draft: EditorDraft | undefined,
+    message: string,
+  ) {
+    if (selected)
+      setParked((previous) => parkedAfterClose(previous, selected, draft));
+    setAnnouncement(message);
+    setDeleted(false);
+    setSelected(created);
   }
 
   function back(event: Event, draft: EditorDraft | undefined) {
@@ -239,6 +254,11 @@ export function TaskWorkspace({
         <p role="status">The selected Task is no longer available.</p>
       )}
       {state.recovery && <p role="status">{state.recovery.reason}</p>}
+      {announcement && (
+        <p className="sr-only" role="status">
+          {announcement}
+        </p>
+      )}
       {historyTask && (
         <HistoryEntry
           disabled={!history.allowed}
@@ -248,7 +268,7 @@ export function TaskWorkspace({
       )}
     </div>
   );
-  const host = { bridge, session, profiler, canWrite, dismiss };
+  const host = { bridge, session, profiler, canWrite, dismiss, openCreated };
   const quickAddButton = (compact: boolean) => (
     <Button
       ref={addButton}

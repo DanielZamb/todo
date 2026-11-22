@@ -11,13 +11,14 @@ import { seriesStartFor } from "./series-dialog-state.ts";
 import type { SeriesController } from "./series-recurrence.tsx";
 import { seriesInteraction } from "./task-editor-interactions.ts";
 import type { EditorDraft } from "./task-editor-state.ts";
+import type { Settled } from "./task-write.ts";
 
 type Submit = (
   call: TaskCall,
   task: Task["id"],
   category: InteractionCategory,
   event: Event,
-  complete?: () => void,
+  complete?: (outcome: Settled) => void,
 ) => void;
 
 // The Series dialog writes through the editor's own write, so a refusal, an
@@ -34,6 +35,7 @@ export function seriesController({
   alert,
   submit,
   saved,
+  openCreated,
 }: {
   task: Task;
   draft: EditorDraft | undefined;
@@ -45,6 +47,8 @@ export function seriesController({
   alert?: string;
   submit: Submit;
   saved: () => void;
+  // Open the Task Create Series made, once the snapshot holds it.
+  openCreated: (created: Task["id"]) => void;
 }): SeriesController {
   const base = draft?.base ?? task;
   const version = conflict?.version ?? draft?.base.version ?? task.version;
@@ -60,7 +64,10 @@ export function seriesController({
         task.id,
         seriesInteraction.create,
         event,
-        done,
+        ({ created }) => {
+          done();
+          if (created !== undefined) openCreated(created);
+        },
       ),
     save: (recurrence, event, done) =>
       submit(
