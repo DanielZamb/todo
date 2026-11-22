@@ -2,6 +2,7 @@ import {
   legacySeriesPrefix,
   type ProfileId,
   Series,
+  type SeriesId,
   seriesIdForTask,
   type Task,
   TaskId,
@@ -20,10 +21,18 @@ const taskId = Schema.decodeUnknownSync(TaskId);
 export function seriesForTask(reader: ReadLease, task: Task): Series | null {
   const id = seriesIdForTask(task);
   if (id === null) return null;
+  return readSeries(reader, task.profile_id, id);
+}
+
+export function readSeries(
+  reader: ReadLease,
+  profile: ProfileId,
+  id: SeriesId,
+): Series | null {
   const [row] = reader.all(
     "SELECT payload FROM series WHERE id = ? AND profile_id = ?",
     id,
-    task.profile_id,
+    profile,
   );
   return row === undefined ? null : decodeRow(row).payload;
 }

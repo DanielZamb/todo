@@ -62,6 +62,7 @@ export function feedHttp(
       );
     }
     return {
+      handle,
       wake,
       clock,
       codec,

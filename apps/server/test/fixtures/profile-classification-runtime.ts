@@ -160,7 +160,10 @@ const tombstone = await useStore(async (store) => {
     "auth_refused",
   );
   assert.deepEqual(await write(absent), { kind: "profile_absent" });
-  assert.deepEqual(await write(work, ""), { kind: "profile_deleted" });
+  assert.deepEqual(await write(work, ""), {
+    kind: "profile_deleted",
+    actor: session.issued.id,
+  });
   const deletedToken = authority.issueToken(secret, {
     name: "after-deletion",
     profile: work,
@@ -205,7 +208,14 @@ const withIndex = raw((db) => {
   return plan;
 });
 raw((db) =>
-  db.exec("DROP INDEX op_log_profile_deletions; PRAGMA user_version = 6"),
+  db.exec(`
+    DROP INDEX op_log_profile_deletions;
+    DROP INDEX tasks_visible_series;
+    DROP TABLE series;
+    DROP TABLE purged_tasks;
+    DROP TABLE attachment_cleanup;
+    PRAGMA user_version = 6;
+  `),
 );
 const withoutIndex = raw((db) => {
   const plan = db.query(`EXPLAIN QUERY PLAN ${lookup}`).all(work);
@@ -224,7 +234,7 @@ await useStore(async (store) => {
 });
 const rebuilt = raw((db) => {
   const plan = db.query(`EXPLAIN QUERY PLAN ${lookup}`).all(work);
-  assert.deepEqual(db.query("PRAGMA user_version").get(), { user_version: 7 });
+  assert.deepEqual(db.query("PRAGMA user_version").get(), { user_version: 9 });
   assert.deepEqual(db.query(lookup).get(work), { seq: tombstone });
   assert.deepEqual(plan, withIndex);
   return plan;

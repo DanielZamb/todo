@@ -3,6 +3,10 @@ import {
   type ManagedAttachments,
   managedAttachments,
 } from "../attachments/managed-files.ts";
+import {
+  eraseQueuedAttachments,
+  pendingCleanup,
+} from "../attachments/purge-cleanup.ts";
 import { connect, connectStorePreview } from "./connections.ts";
 import { type StorageObserver, storageMeasurements } from "./measurements.ts";
 import { copyStagedSnapshot } from "./snapshot.ts";
@@ -41,6 +45,15 @@ export interface Store {
 
 type WithWriter = <A>(write: SyncBody<WriteLease, A>) => A;
 const writers = new WeakMap<Store, WithWriter>();
+type PurgeLease = {
+  readonly writer: WriteLease;
+  readonly copySnapshot: (destination: string) => void;
+  readonly redact: <A>(run: () => A) => A;
+};
+const purgeWriters = new WeakMap<
+  Store,
+  <A>(run: SyncBody<PurgeLease, A>) => A
+>();
 const attachments = new WeakMap<Store, ManagedAttachments>();
 type PreviewCut = <A>(
   check: (reader: ReadLease) => A,
@@ -83,16 +96,35 @@ export function withWriter<A>(store: Store, write: SyncBody<WriteLease, A>): A {
   return grant(write);
 }
 
+export function withPurgeWriter<A>(
+  store: Store,
+  run: SyncBody<PurgeLease, A>,
+): A {
+  const grant = purgeWriters.get(store);
+  if (!grant) throw new Error("Purge needs an open live Store");
+  return grant(run);
+}
+
+export function completePurgeCleanup(store: Store) {
+  if (!store.readCut(pendingCleanup).value) return;
+  const checkpoint = store.checkpoint("TRUNCATE");
+  if (checkpoint.result !== "ok" || checkpoint.wal_bytes !== 0)
+    throw new Error("Purge checkpoint could not truncate WAL");
+  const files = attachmentFilesOf(store);
+  withWriter(store, (writer) => eraseQueuedAttachments(writer, files));
+}
+
 function acquire(options: StoreOptions, preview?: Uint8Array) {
   const { path, walByteLimit, observe } = options;
   if (!Number.isSafeInteger(walByteLimit) || walByteLimit <= 0) {
     throw new Error("Expected a positive SQLite WAL byte limit");
   }
   let domainWriteAllowed = false;
+  let purgeHistoryAllowed = false;
   const allowed = () => domainWriteAllowed;
   const connection = preview
     ? connectStorePreview(preview, allowed)
-    : connect(path, allowed);
+    : connect(path, allowed, () => purgeHistoryAllowed);
   const { engine, writer, reader } = connection;
   try {
     const measurements = storageMeasurements(engine, observe);
@@ -214,12 +246,38 @@ function acquire(options: StoreOptions, preview?: Uint8Array) {
         }
       }),
     );
+    if (wal) {
+      purgeWriters.set(store, (run) =>
+        withWriter(store, (lease) =>
+          run({
+            writer: lease,
+            copySnapshot(destination) {
+              lease.all("SELECT 1");
+              measurements.phase("snapshot", "wal.body", () =>
+                copyStagedSnapshot(connection.path, destination),
+              );
+            },
+            redact<A>(redact: () => A): A {
+              lease.all("SELECT 1");
+              purgeHistoryAllowed = true;
+              try {
+                return requireSynchronous(redact());
+              } finally {
+                purgeHistoryAllowed = false;
+              }
+            },
+          }),
+        ),
+      );
+      completePurgeCleanup(store);
+    }
 
     return {
       store,
       close() {
         closed = true;
         writers.delete(store);
+        purgeWriters.delete(store);
         attachments.delete(store);
         previewImages.delete(store);
         connection.close();

@@ -32,13 +32,18 @@ export const path = process.argv[3] ?? "";
 const version = Version.make(1);
 export const eventTime = { entity_version: 1, occurred_at: instant } as const;
 
-export function raw<A>(run: (db: Database) => A, guard = true) {
+export function raw<A>(
+  run: (db: Database) => A,
+  guard = true,
+  purgeGuard = false,
+) {
   const db = new Database(path, { strict: true });
   try {
     chmodSync(path, 0o600);
     if (!("function" in db) || typeof db.function !== "function")
       throw new Error("SQLite domain write guard is unavailable");
     db.function("domain_write_allowed", () => Number(guard));
+    db.function("purge_history_allowed", () => Number(purgeGuard));
     db.exec("PRAGMA foreign_keys = ON");
     return run(db);
   } finally {

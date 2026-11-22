@@ -20,6 +20,7 @@ export type { FeedCut } from "./feed/cut.ts";
 export type { FeedPosition } from "./feed/position.ts";
 export type { FeedDelivery } from "./feed/reads.ts";
 export { FeedWake } from "./feed/wake.ts";
+export { readPurgedTaskIds } from "./projection/purged-tasks.ts";
 export { readProjects, readTags } from "./projection/task-definitions.ts";
 export { materializeTasks } from "./projection/tasks.ts";
 export {

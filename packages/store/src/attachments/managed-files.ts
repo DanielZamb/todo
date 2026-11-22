@@ -2,11 +2,14 @@ import {
   closeSync,
   constants,
   fstatSync,
+  fsyncSync,
   lstatSync,
   mkdirSync,
   openSync,
+  readdirSync,
   readSync,
   realpathSync,
+  rmdirSync,
   type Stats,
   unlinkSync,
   writeFileSync,
@@ -58,6 +61,25 @@ export function managedAttachments(database: string, override?: string) {
     override ?? join(dirname(resolve(database)), "attachments"),
   );
 
+  function managedLocation(attachment: Attachment, task: TaskId) {
+    if (attachment.kind !== "image") return null;
+    const pieces = relative(root, attachment.path).split(sep);
+    const [profile, taskSegment, filename] = pieces;
+    if (
+      pieces.length !== 3 ||
+      !profile ||
+      !/^(?:[a-f0-9]{2})+$/u.test(profile) ||
+      taskSegment !== hex(task) ||
+      !filename ||
+      !Object.values(imageExtension).some(
+        (ext) => filename === `${hex(attachment.id)}.${ext}`,
+      ) ||
+      attachment.path !== join(root, profile, taskSegment, filename)
+    )
+      return null;
+    return { profile, taskSegment, filename };
+  }
+
   function directory(profile: string, task: string, create: boolean) {
     if (create) createDirectory(root, true);
     else privateDirectory(root);
@@ -75,6 +97,33 @@ export function managedAttachments(database: string, override?: string) {
   }
 
   return {
+    managedLocation,
+
+    eraseTaskDirectory(profile: string, task: string) {
+      const encoded = /^(?:[a-f0-9]{2})+$/u;
+      if (!encoded.test(profile) || !encoded.test(task))
+        throw new Error("Invalid managed Attachment directory key");
+      if (!lstatSync(root, { throwIfNoEntry: false })) return;
+      privateDirectory(root);
+      const profilePath = join(root, profile);
+      if (!lstatSync(profilePath, { throwIfNoEntry: false })) return;
+      privateDirectory(profilePath);
+      const target = join(profilePath, task);
+      if (!lstatSync(target, { throwIfNoEntry: false })) return;
+      privateDirectory(target);
+      for (const name of readdirSync(target)) unlinkSync(join(target, name));
+      rmdirSync(target);
+      const fd = openSync(
+        profilePath,
+        constants.O_RDONLY | constants.O_DIRECTORY | constants.O_NOFOLLOW,
+      );
+      try {
+        fsyncSync(fd);
+      } finally {
+        closeSync(fd);
+      }
+    },
+
     write({ profile, task, id, bytes, mime }: WriteImage) {
       const filename = `${hex(id)}.${imageExtension[mime]}`;
       const profileSegment = hex(profile);
@@ -116,21 +165,9 @@ export function managedAttachments(database: string, override?: string) {
     },
 
     read(attachment: Attachment, task: TaskId) {
-      if (attachment.kind !== "image") return null;
-      const pieces = relative(root, attachment.path).split(sep);
-      const [profile, taskSegment, filename] = pieces;
-      if (
-        pieces.length !== 3 ||
-        !profile ||
-        !/^(?:[a-f0-9]{2})+$/u.test(profile) ||
-        taskSegment !== hex(task) ||
-        !filename ||
-        !Object.values(imageExtension).some(
-          (ext) => filename === `${hex(attachment.id)}.${ext}`,
-        ) ||
-        attachment.path !== join(root, profile, taskSegment, filename)
-      )
-        return null;
+      const location = managedLocation(attachment, task);
+      if (!location) return null;
+      const { profile, taskSegment, filename } = location;
       try {
         const parent = directory(profile, taskSegment, false);
         const file = join(parent, filename);

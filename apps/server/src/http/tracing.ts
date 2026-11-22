@@ -33,6 +33,10 @@ type TaskOperation =
   | DependencyOperation
   | RecurrenceOperation
   | AttachmentOperation
+  | "tasks.move"
+  | "tasks.copy"
+  | "tasks.purge"
+  | "tasks.revert"
   | "tasks.batchEdit"
   | "tasks.importTasks";
 

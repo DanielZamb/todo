@@ -19,6 +19,7 @@ import {
   type StaleDeleteAttempt,
   taskDeleted,
 } from "./facts.ts";
+import { incidentRemoval } from "./incident-removal.ts";
 import type { AppendObservations } from "./observations.ts";
 import type { TaskResolution } from "./resolve.ts";
 import { advanceTask } from "./task-version.ts";
@@ -140,25 +141,10 @@ export function resolveDelete(
       received: { ...attemptedDelete(), changes: {} },
     };
 
-  const dependents = new Set(
-    review.edges
-      .filter((edge) => edge.blocker_id === id)
-      .map((edge) => edge.dependent_id),
-  );
-  const byId = new Map(review.tasks.map((task) => [task.id, task]));
-  const neighbors = [...dependents].sort().map((id) => {
-    const neighbor = byId.get(id);
-    if (!neighbor) throw new Error("Dependency endpoint missing");
-    return { before: neighbor, after: advanceTask(neighbor, occurredAt) };
-  });
+  const { neighbors, versions } = incidentRemoval(review, before, occurredAt);
   const report = {
     removed_dependencies: review.edges,
-    affected_versions: neighbors.map(({ before, after }) => ({
-      id: before.id,
-      from_version: before.version,
-      to_version: after.version,
-      updated_at: occurredAt,
-    })),
+    affected_versions: versions,
     dependency_fingerprint: review.fingerprint,
   };
   const task = { ...advanceTask(before, occurredAt), deleted_at: occurredAt };
