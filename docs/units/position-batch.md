@@ -17,7 +17,7 @@ saw it until e4215ea6's cross-line pairs, because `http-m63-transfer` was not on
 
 `harness/scripts/position-scenarios.ts [--why] [--count]` reads `harness/scenarios/*.json` as plain JSON (no build, no port, no HOME)
 and prints each two-sided Scenario that compares a position with the steps that do it. Today that is **24 Scenarios and 432 steps**:
-23 on main and `http-m65-sse-revoke`. Eight rules decide it, and the steps that bring each:
+23 on main and `http-m65-sse-revoke`. Eight rules decided it when this was written (a ninth, `literal-position`, and a tenth, `frame-id`, came later, and the eighth, `audit-span`, is retired: see the later changes), and the steps that brought each:
 
 | Rule | What it matches | Steps | Scenarios |
 | --- | --- | --- | --- |
@@ -28,7 +28,6 @@ and prints each two-sided Scenario that compares a position with the steps that 
 | `last-event-id` | a `lastEventId` in an answer, or sent as an input or a Last-Event-ID header | 30 | 2 |
 | `position-field` | the catalog's `position` and `known_generation` | 15 | 3 |
 | `seq-offset` | an expected value bound to another step's position plus an offset | 15 | 5 |
-| `audit-span` | the operations between two positions | 9 | 1 |
 
 A step can match several. Two cases the brief did not name turned up: `seqOffset` bindings (`m7-9-refused-delete`) and the catalog
 `position`. Three sets are pinned by name in `position-scenarios.test.ts`, and a Scenario file in none of them fails it:
@@ -58,6 +57,10 @@ position-free, and those three expect each reply's whole `/body` as a literal wi
 Four mutants, one change each, restored by `git checkout --` with an empty `git status --short` after each, every one red on a named assertion in `position-scenarios.test.ts`:
 the key list loses `seq` (`:77` the pinned list, `:302` the nested key), the walk stops at depth 1 (`:302`), the rule is left out of `positionRules` (`:77` and `:299`), the pointer skip is
 removed (`:78` the pinned why-listing and `:332` the pointer-named expectation reports one rule, not two).
+
+### Later change: `audit-span` is retired (P1 79f92716, unit D1)
+
+The `audit-span` step kind counted the operations between two positions, a count that is each build's own (the owner, 2026-11-22 12:30). Unit D1 removed the nine span steps of `cli-profile-scope` with the kind's decoder and this rule, so **the list is still 24 Scenarios and is now 426 steps** (435 before). The rerun set does not change. A Scenario that still named the kind would be refused as an unknown step. Current steps per rule (`why.txt`): `seq-field` 387 in 21 Scenarios, `operation-position` 299 in 24, `rejection-rows` 41 in 5, `position-input` 37 in 1, `last-event-id` 30 in 2, `frame-id` 19 in 2, `position-field` 15 in 3, `seq-offset` 15 in 5, `literal-position` 8 in 6.
 
 ## The runner map
 
