@@ -1252,6 +1252,38 @@
       "fixture": "0ad7d05199b8619505d9fc071adc6b9fd807765fa83560bc75934b6764403161",
       "runtimeHash": "113960c9bbaeb4c45e9d7080b2f94135a4b3c2cc285de312fb337fb834e3c34c",
       "renderer": "Pinned candidate 16 renderer, protected non-showing verification host"
+    },
+    "55e0a785ca6860ef862e1b10a5ceed9b1470e1534b44d63375b13ad814a87d49": {
+      "build": "94699b22379be57fe59c8ad6b9c6e148e87985d6",
+      "browserVersion": "44.9.3",
+      "cli": "5eac14628c97c2436ba26b63f96f91e09dcf9c04c2c417c27e448776bd54821e",
+      "server": "03335fc51e3e324bac3acdc223f8b95f01041aa9b3572987de2353a51ccde37f",
+      "driver": "2601ac557422493c843ab131a11f76a4963d9bcda87f4ea71003cf243da6977e",
+      "supervisor": "deb6d9f0d32d90f45bcdcc436ac5f0f1f921d495d8c11124f163851dbdbfc6aa",
+      "dist": {
+        "desktop/main.cjs": "cc0c8240728373e4b977ee1f355b06ae2d0fd8da1af400915d565e5702b942a8",
+        "desktop/preload.cjs": "4e9f243aa76a2ac0ae0ce6b7ac142664957334e430c6df87f21c16a4be1f6fe9",
+        "renderer/assets/geist-cyrillic-ext-wght-normal-DjL33-gN.woff2": "2317fa4bb293c9c0b110e18315d529235c47a0ddd3338cea3d8c7955e927899e",
+        "renderer/assets/geist-cyrillic-wght-normal-BEAKL7Jp.woff2": "6894439694946a589d157ece003086960a6a4013d74a813dab7602efdb3d8c09",
+        "renderer/assets/geist-latin-ext-wght-normal-DC-KSUi6.woff2": "824f485b5d26e2f2da3c2b236132ece1bc8e4e43373452950bb0e40548b4313f",
+        "renderer/assets/geist-latin-wght-normal-BgDaEnEv.woff2": "19f9c92546aa300c312235e3125af1b81394d8db9a4bc4a425cd5b641d2d54e1",
+        "renderer/assets/geist-mono-cyrillic-ext-wght-normal-X_5orZeX.woff2": "cd8800999070b729e1cc0bf7a48da6c3ac096a044251171b9a7574b56d96d4b4",
+        "renderer/assets/geist-mono-cyrillic-wght-normal-DiZS0aHC.woff2": "4866787fc952dbdbd591d6923d67bc21c2d894b93f34ab69d0cdf25d47bfb2df",
+        "renderer/assets/geist-mono-latin-ext-wght-normal-Bwz-egvJ.woff2": "1a189eb997c3e2ece68373e387afaec9e8617424186c4b1ab3cff7c54ba6223b",
+        "renderer/assets/geist-mono-latin-wght-normal-XN7g48iV.woff2": "684ad5b531f81d43c1e8c7038262d5db7cdc1f68006e04d6c7769efa8d33c8cc",
+        "renderer/assets/geist-mono-symbols2-wght-normal-CO5SzqOn.woff2": "5bb66d8319ba1602bb2eb67dce8d79c2b4687be8ce183a0574433e949b3c60ad",
+        "renderer/assets/geist-mono-vietnamese-wght-normal-DadHysG0.woff2": "d39b60889a94a527a7f73c7988a2d6efb6c081614aef683b0b386c02d74c2175",
+        "renderer/assets/geist-vietnamese-wght-normal-6IgcOCM7.woff2": "8fa40e5d248247735eb97a0bd593b8852440430600d6ba01364c31fe0abc1fe1",
+        "renderer/assets/index-B9uk-tRe.css": "eec948010662f05822e644eeac392db6cf3d56d865b4bda3a2f8f85edf6b3e1c",
+        "renderer/assets/index-BhE2FrGD.js": "3702ccaddbd3b55fe5f8e347f4ab37222ecbf77183204dd27c72e80cc095bb67",
+        "renderer/assets/sheet-presentation-BBmpplkv.js": "ea5fc36404046a7b293ce640855aaeaf527f8153d2c388cef95b2c532c696836",
+        "renderer/index.html": "290d6393540354677ed12e77b124e5625b957df9efc743ceb7731745e2b39c1f"
+      },
+      "engine": "30f339f1b3d751830fb5dc9c56bbf0961e32ae0e3770d32c28ad9367f5bde4ff",
+      "side": "rewrite",
+      "fixture": "0ad7d05199b8619505d9fc071adc6b9fd807765fa83560bc75934b6764403161",
+      "runtimeHash": "113960c9bbaeb4c45e9d7080b2f94135a4b3c2cc285de312fb337fb834e3c34c",
+      "renderer": "Stock rewrite scratch main, preload and renderer, non-showing host entry"
     }
   },
   "captures": [
@@ -3177,12 +3209,12 @@
     },
     {
       "side": "rewrite",
-      "build": "e0691d81d91b99c6615e2f92dbd167fd90349405",
+      "build": "94699b22379be57fe59c8ad6b9c6e148e87985d6",
       "screen": "dependencies",
       "state": "dialog-loop",
       "layout": "compact",
       "requestedTheme": "dark",
-      "sha256": "4870063536de1445cbf3f1253375db0803c9abbb3dfba5360ce7a6cdf19950c3",
+      "sha256": "1db009ef421a7bf1077df19c347862eb04dc80ea24be52e194dfae47b1bfdfb6",
       "ax": [
         {
           "role": "dialog",
@@ -3197,7 +3229,7 @@
       "regions": null,
       "status": [
         "Saved · Version 2",
-        "Can't add Publish the launch post. This Dependency would create a loop. Choose another Task.\n\nPrepare launch notes\n→ Publish the launch post\n→ Prepare launch notes\n\nerror 2 - validation or usage"
+        "Can't add Publish the launch post. This Dependency would create a loop. Choose another Task.\n\nPrepare launch notes\n→ Publish the launch post\n→ Prepare launch notes"
       ],
       "view": {
         "width": 393,
@@ -3208,7 +3240,7 @@
         "profile": "open · Version 2",
         "calendarDay": "2026-11-22"
       },
-      "buildId": "05394d0548feb52ba5d95ebd26f62c8d6378413f47f882bbfb00473d14361d76",
+      "buildId": "55e0a785ca6860ef862e1b10a5ceed9b1470e1534b44d63375b13ad814a87d49",
       "fixtureId": "94d22d19f0c727541bef97020cbaa5849ec398db89903a6e961e9ec75b030643",
       "path": "design/audits/c16/rewrite/dependencies/dialog-loop--compact-dark.png",
       "profileNames": [
@@ -3216,8 +3248,8 @@
         "Personal"
       ],
       "nativeInterval": {
-        "start": "2026-11-22T17:44:08-05:00",
-        "end": "2026-11-22T17:44:31-05:00",
+        "start": "2026-11-22T17:54:49-05:00",
+        "end": "2026-11-22T17:55:11-05:00",
         "watch": {
           "matches": 0,
           "exclusions": 0,
@@ -3227,12 +3259,12 @@
     },
     {
       "side": "rewrite",
-      "build": "e0691d81d91b99c6615e2f92dbd167fd90349405",
+      "build": "94699b22379be57fe59c8ad6b9c6e148e87985d6",
       "screen": "dependencies",
       "state": "dialog-loop",
       "layout": "wide",
       "requestedTheme": "light",
-      "sha256": "9d6f6e9270fa14acef6c4fe7a206ec4c629d60bd3be96a12d123545347c5d344",
+      "sha256": "850c9c22bfb093688563f291464270240af8659de2b2a941e2366dca1ddf5b07",
       "ax": [
         {
           "role": "dialog",
@@ -3247,7 +3279,7 @@
       "regions": null,
       "status": [
         "Saved · Version 2",
-        "Can't add Publish the launch post. This Dependency would create a loop. Choose another Task.\n\nPublish the launch post\n→ Prepare launch notes\n→ Publish the launch post\n\nerror 2 - validation or usage"
+        "Can't add Publish the launch post. This Dependency would create a loop. Choose another Task.\n\nPrepare launch notes\n→ Publish the launch post\n→ Prepare launch notes"
       ],
       "view": {
         "width": 1280,
@@ -3258,7 +3290,7 @@
         "profile": "open · Version 2",
         "calendarDay": "2026-11-22"
       },
-      "buildId": "05394d0548feb52ba5d95ebd26f62c8d6378413f47f882bbfb00473d14361d76",
+      "buildId": "55e0a785ca6860ef862e1b10a5ceed9b1470e1534b44d63375b13ad814a87d49",
       "fixtureId": "94d22d19f0c727541bef97020cbaa5849ec398db89903a6e961e9ec75b030643",
       "path": "design/audits/c16/rewrite/dependencies/dialog-loop--wide-light.png",
       "profileNames": [
@@ -3266,8 +3298,8 @@
         "Personal"
       ],
       "nativeInterval": {
-        "start": "2026-11-22T17:44:08-05:00",
-        "end": "2026-11-22T17:44:31-05:00",
+        "start": "2026-11-22T17:54:49-05:00",
+        "end": "2026-11-22T17:55:11-05:00",
         "watch": {
           "matches": 0,
           "exclusions": 0,
