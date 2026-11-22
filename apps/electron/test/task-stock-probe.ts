@@ -155,12 +155,7 @@ export async function probeTaskStock({
     "Opening the editor focuses its region",
   );
   await win.find("textbox", "Description");
-  await tokens("Wide editor", [
-    "Task actions",
-    copy,
-    "Save changes",
-    "Open History",
-  ]);
+  await tokens("Wide editor", ["Task actions", copy, "Save changes"]);
   await win.capture(home, captures[0]);
   await win.fill("Title", "Edited by desktop");
   await win.click("button", "Save changes");

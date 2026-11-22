@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { createContrast } from "./auth-visual-metrics.ts";
 import { type authWindow, object } from "./auth-window.ts";
 import { expectControlRadius } from "./control-token-probe.ts";
+import { openHistoryView } from "./history-open.ts";
 
 export const historyCaptures = [
   "history-wide",
@@ -32,19 +33,34 @@ export async function probeHistoryNavigation({
   stats: readonly (readonly [label: string, count: string])[];
   report: (fields: object) => void;
 }) {
-  const opener = mode === "compact" ? "History" : "Open History";
+  // Wide reaches History by its tab and the arrow at the end of the tab strip, Compact by the History row of More about
+  // this Task (DESIGN.md). The opener is the arrow's name in Wide and the row's in Compact.
+  const opener = mode === "compact" ? "History" : "Open History view";
+  const openerSelector =
+    mode === "compact"
+      ? '[data-option="history"]'
+      : '[aria-label="Open History view"]';
   const back = mode === "compact" ? "Back to Task" : "Back to Tasks";
   const focus = () =>
     win.evaluate(`[
-      document.activeElement?.textContent.trim(),
+      document.activeElement?.getAttribute("aria-label") ?? document.activeElement?.textContent.trim(),
       document.activeElement?.matches(":focus-visible"),
       getComputedStyle(document.activeElement).outlineWidth
     ]`);
 
   if (draft !== undefined) {
-    await win.evaluate(
-      `document.querySelector('.task-editor button[type="submit"]').focus(); true`,
-    );
+    if (mode === "compact") {
+      // The row before History, then Tab: the keyboard lands on History with a visible focus ring.
+      await win.evaluate(
+        `document.querySelector('[data-option="dependencies"]').focus(); true`,
+      );
+    } else {
+      // Choosing the History tab reads the entries; Tab moves from the tab to the arrow beside it.
+      await win.click("tab", "History");
+      await win.evaluate(
+        `document.querySelector('[role="tab"][aria-selected="true"]').focus(); true`,
+      );
+    }
     await win.key("Tab");
     assert.deepEqual(
       await focus(),
@@ -60,7 +76,7 @@ export async function probeHistoryNavigation({
     }
     await win.key(mode === "compact" ? "Space" : "Enter");
   } else {
-    await win.click("button", opener);
+    await openHistoryView(win, mode);
   }
   await win.find("heading", task.title);
   await win.find("button", back);
@@ -79,7 +95,7 @@ export async function probeHistoryNavigation({
   );
   assert.equal(
     await win.evaluate(`(() => {
-      const trigger = document.querySelector(".task-history-trigger");
+      const trigger = document.querySelector(${JSON.stringify(openerSelector)});
       trigger?.focus();
       return trigger?.isConnected === true && document.activeElement.classList.contains("history-view-back");
     })()`),
@@ -87,7 +103,7 @@ export async function probeHistoryNavigation({
     "Mounted History opener is unfocusable while viewing History",
   );
   const actualRows = () =>
-    win.evaluate(`Array.from(document.querySelectorAll(".history-records li"), row => [
+    win.evaluate(`Array.from(document.querySelectorAll(".history-view .history-records li"), row => [
     row.dataset.seq, row.querySelector("strong")?.textContent, row.querySelector("p")?.textContent ?? null
   ])`);
   await win.find("list", "History entries");
@@ -97,7 +113,7 @@ export async function probeHistoryNavigation({
     `${mode} ${task.title} History rows`,
   );
   assert.deepEqual(
-    await win.evaluate(`Array.from(document.querySelectorAll(".history-records time"), time => [
+    await win.evaluate(`Array.from(document.querySelectorAll(".history-view .history-records time"), time => [
       time.textContent,
       time.title === new Intl.DateTimeFormat(undefined, {dateStyle: "full", timeStyle: "long"}).format(new Date(time.dateTime)),
     ])`),
@@ -106,7 +122,7 @@ export async function probeHistoryNavigation({
   );
   assert.equal(
     await win.evaluate(
-      '(/\\d+ · (committed|rejected)/u).test(document.querySelector(".history-records").textContent)',
+      '(/\\d+ · (committed|rejected)/u).test(document.querySelector(".history-view .history-records").textContent)',
     ),
     false,
     "History cards omit raw sequence and outcome text",

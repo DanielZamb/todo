@@ -17,11 +17,24 @@
   box-shadow: inset 0 -1px 0 var(--border);
 }
 
+/* The control radius is the token's, so the underline is drawn by a pseudo-element: a border would curve at its ends. */
 .task-detail-tabs [data-slot="tabs-tab"] {
+  position: relative;
   flex: 0 0 auto;
   height: 34px;
   padding: 0;
+  border: 0;
+  border-radius: var(--radius);
   font-weight: 600;
+}
+
+.task-detail-tabs [data-slot="tabs-tab"][data-selected]::after {
+  content: "";
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline: 0;
+  height: 2px;
+  background: var(--foreground);
 }
 
 .task-detail-tabs [data-slot="tabs-panel"]:not([hidden]) {

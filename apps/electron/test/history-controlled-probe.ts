@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import type { authWindow } from "./auth-window.ts";
+import { leaveHistoryTab, openHistoryView } from "./history-open.ts";
 
 export async function probeControlledHistory({
   win,
@@ -15,21 +16,26 @@ export async function probeControlledHistory({
   const first = "Authorized Home on new port";
   const second = "Controlled other Task";
   const row = () =>
-    win.evaluate('document.querySelector(".history-records li")?.dataset.seq');
+    win.evaluate(
+      'document.querySelector(".history-view .history-records li")?.dataset.seq',
+    );
   await win.click("button", `Open ${first}`);
   await peer("hold-history");
-  await win.click("button", "Open History");
+  await openHistoryView(win, "full");
   await census("heldHistory", 1);
   await win.find("StaticText", "Loading History…");
   assert.equal(await row(), undefined, "Loading History has no entries");
   await win.click("button", "Back to Tasks");
+  // Back leaves the read to the History tab, which still watches the Task: leaving the tab cancels it.
+  await leaveHistoryTab(win);
   await census("heldHistoryClosed", 1);
   await win.click("button", "Back to tasks");
   await win.click("button", `Open ${second}`);
-  await win.click("button", "Open History");
+  await openHistoryView(win, "full");
   await win.find("StaticText", "Could not load History.");
   assert.equal(await row(), undefined, "Failed History has no entries");
   await win.click("button", "Back to Tasks");
+  await leaveHistoryTab(win);
   await win.evaluate(`(() => {
     const now = Date.now;
     const interval = window.setInterval;
@@ -49,7 +55,7 @@ export async function probeControlledHistory({
       delete window.restoreHistoryClock;
     };
   })()`);
-  await win.click("button", "Open History");
+  await openHistoryView(win, "full");
   await win.waitFor(
     async () => (await row()) === "24",
     "Second History displays its record at sequence 24",
@@ -69,7 +75,7 @@ export async function probeControlledHistory({
     await win.evaluate(`[
       document.querySelector(".history-view h1")?.textContent,
       document.querySelector(".history-view .task-identity code")?.textContent,
-      Array.from(document.querySelectorAll(".history-records li"), node => [
+      Array.from(document.querySelectorAll(".history-view .history-records li"), node => [
         node.dataset.seq, node.querySelector("strong")?.textContent, node.querySelector("p")?.textContent,
       ]),
       Array.from(document.querySelectorAll(".history-stats dd"), node => node.textContent),

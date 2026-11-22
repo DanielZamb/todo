@@ -31,9 +31,7 @@ function controlMetrics(contrast: ReturnType<typeof createContrast>) {
       button.getAttribute("aria-label") ?? button.textContent?.trim();
     if (
       !name ||
-      !["Quick add", "Task actions", "Open History", "History"].includes(
-        name,
-      ) ||
+      !["Quick add", "Task actions", "History"].includes(name) ||
       !button.getClientRects().length ||
       button.closest("[hidden], [inert]")
     )
@@ -46,9 +44,6 @@ function controlMetrics(contrast: ReturnType<typeof createContrast>) {
       if (parent) fill = getComputedStyle(parent).backgroundColor;
     }
     const disabled = button.matches(":disabled,[aria-disabled=true]");
-    const range = document.createRange();
-    range.selectNodeContents(button);
-    const form = document.querySelector(".task-editor form");
     return [
       {
         name,
@@ -56,11 +51,6 @@ function controlMetrics(contrast: ReturnType<typeof createContrast>) {
         opacity: css.opacity,
         textContrast: contrast(css.color, fill),
         height: button.getBoundingClientRect().height,
-        textOffset:
-          name === "Open History" && form
-            ? range.getBoundingClientRect().left -
-              form.getBoundingClientRect().left
-            : null,
         focusVisible: button.matches(":focus-visible"),
         outline: css.outlineWidth,
       },
@@ -182,12 +172,6 @@ export async function probeTaskDetailsStock({
         );
       }
       assert.ok(Number(control.height) >= 32, `${stage} ${name} target height`);
-      if (name === "Open History")
-        assert.equal(
-          control.textOffset,
-          0,
-          "Open History text aligns with the form",
-        );
     }
     report({ kind: "m47-control-state", stage, actual });
   }
@@ -257,7 +241,6 @@ export async function probeTaskDetailsStock({
       [
         "Back to tasks",
         "Task actions",
-        stage.startsWith("Compact") ? "History" : "Open History",
         ...(stage.startsWith("Compact")
           ? []
           : ["Reveal External id", "Reveal Release notes"]),
@@ -269,7 +252,6 @@ export async function probeTaskDetailsStock({
   await controls("Wide selected", {
     "Quick add": false,
     "Task actions": false,
-    "Open History": false,
   });
   await details("Wide, at rest");
   const wideDraft = "Keep my wide draft";
@@ -302,7 +284,6 @@ export async function probeTaskDetailsStock({
   await controls("Wide dirty", {
     "Quick add": false,
     "Task actions": false,
-    "Open History": false,
   });
   await win.click("button", "Quick add");
   await win.find("dialog", "Add task");
