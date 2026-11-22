@@ -107,6 +107,56 @@ describe("Electron Scenario Driver over a controlled Chromium pipe", () => {
     ]);
   });
 
+  it("reads the unique control's nonempty form value when AX omits it", async () => {
+    const scenario = await loadScenario(
+      new URL("../fixtures/m1-7/search.json", import.meta.url),
+    );
+    const result = await controlledScenario(
+      { ...scenario, steps: scenario.steps.slice(0, 2) },
+      { omitTextValue: true },
+    );
+    expect(result.kind).toBe("passed");
+    expect(result.steps[1]?.observed).toEqual({
+      kind: "read",
+      role: "textbox",
+      name: "Search tasks",
+      value: "fixture-no-match-74",
+    });
+  });
+
+  it("keeps unsupported and missing text nodes distinct from empty values", async () => {
+    const scenario = lookupScenario("read", "textbox", "Search tasks");
+    for (const options of [
+      { unsupportedTextNode: true },
+      { missingTextNode: true },
+    ]) {
+      const result = await controlledScenario(scenario, options);
+      expect(result.kind).toBe("passed");
+      expect(result.steps[0]?.observed).toEqual({
+        kind: "read",
+        role: "textbox",
+        name: "Search tasks",
+        value: null,
+      });
+    }
+  });
+
+  it("refuses ambiguous text reads before resolving a form value", async () => {
+    const calls: string[] = [];
+    const result = await controlledScenario(
+      lookupScenario("read", "textbox", "Search tasks"),
+      { duplicate: true, onCommand: (method) => calls.push(method) },
+    );
+    expect(result).toMatchObject({
+      kind: "failed",
+      failure: {
+        kind: "driver",
+        message: 'Ambiguous role "textbox" and name "Search tasks" (2 matches)',
+      },
+    });
+    expect(calls).not.toContain("DOM.resolveNode");
+  });
+
   it("fills an empty textbox value without pasting", async () => {
     const scenario = await loadScenario(
       new URL("../fixtures/m1-7/search.json", import.meta.url),

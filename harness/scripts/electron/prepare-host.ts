@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { copyFileSync, realpathSync, writeFileSync } from "node:fs";
+import {
+  copyFileSync,
+  readFileSync,
+  realpathSync,
+  writeFileSync,
+} from "node:fs";
 import { basename, dirname, isAbsolute, join } from "node:path";
 
 const [checkout] = process.argv.slice(2);
@@ -47,9 +52,26 @@ function patch(
 }
 
 copyFileSync(
-  new URL("./host-io.mjs", import.meta.url),
-  join(electron, "scripts/host-io.mjs"),
+  new URL("../../src/cleanup-error.mjs", import.meta.url),
+  join(electron, "scripts/cleanup-error.mjs"),
 );
+writeFileSync(
+  join(electron, "scripts/host-io.mjs"),
+  readFileSync(new URL("./host-io.mjs", import.meta.url), "utf8").replace(
+    '"../../src/cleanup-error.mjs"',
+    '"./cleanup-error.mjs"',
+  ),
+);
+patch("src/preload.ts", [
+  [
+    "const desktop: Desktop = {",
+    'if (globalThis.location?.protocol === "file:") {\nconst desktop: Desktop = {',
+  ],
+  [
+    'contextBridge.exposeInMainWorld("desktop", desktop);',
+    'contextBridge.exposeInMainWorld("desktop", desktop);\n}',
+  ],
+]);
 patch("src/server-compatibility.ts", [
   [
     "checkServer = (origin: string)",
@@ -68,6 +90,10 @@ patch("src/attachment-native.ts", [
   ],
 ]);
 patch("scripts/write-host.ts", [
+  [
+    'show: process.env.TODO_ELECTRON_VERIFY_BACKGROUND !== "1",',
+    "show: false,",
+  ],
   [
     'import { app, BrowserWindow, ipcMain, Menu, shell } from "electron";',
     'import { app, BrowserWindow, ipcMain, Menu, shell } from "electron";\nimport { checkElectronIsolation, loadProtectedWindow, observeProcessExits, protectApp } from "./host-io.mjs";',

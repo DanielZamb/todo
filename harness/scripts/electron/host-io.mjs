@@ -96,12 +96,24 @@ export function protectApp(origin, page, graph) {
     throw new Error("Expected an owned ephemeral Todo server origin");
   }
   const files = new Set([...appFiles(page), ...appFiles(graph)]);
+  let applicationAllowed = false;
+  let blankContents;
+  const inertBlank = (url, mainFrame, id) =>
+    blankContents !== undefined &&
+    blankContents.id === id &&
+    mainFrame &&
+    url === "about:blank";
   function allowed(raw, local = true) {
     try {
       const url = new URL(raw);
       if (url.username || url.password) return false;
-      if (url.origin === origin) return true;
-      return local && url.protocol === "file:" && files.has(fileURLToPath(url));
+      if (url.origin === origin) return !local || applicationAllowed;
+      return (
+        applicationAllowed &&
+        local &&
+        url.protocol === "file:" &&
+        files.has(fileURLToPath(url))
+      );
     } catch {
       return false;
     }
@@ -120,11 +132,15 @@ export function protectApp(origin, page, graph) {
     app.exit(78);
   }
   const ses = session.defaultSession;
-  ses.webRequest.onBeforeRequest(({ url }, reply) => {
-    const cancel = !allowed(url);
-    reply({ cancel });
-    if (cancel) deny("request", url);
-  });
+  ses.webRequest.onBeforeRequest(
+    ({ url, resourceType, webContentsId }, reply) => {
+      const cancel =
+        !inertBlank(url, resourceType === "mainFrame", webContentsId) &&
+        !allowed(url);
+      reply({ cancel });
+      if (cancel) deny("request", url);
+    },
+  );
   function redirect(raw, from) {
     try {
       return new URL(raw, from).href;
@@ -150,6 +166,19 @@ export function protectApp(origin, page, graph) {
     deny("download", item.getURL());
   });
   return {
+    async loadInertBlank(contents, load) {
+      if (applicationAllowed || blankContents)
+        throw new Error("Unexpected inert blank navigation");
+      blankContents = contents;
+      try {
+        return await load();
+      } finally {
+        blankContents = undefined;
+      }
+    },
+    permitApplication() {
+      applicationAllowed = true;
+    },
     fetch: async (url, options) => {
       const address = url instanceof Request ? url.url : String(url);
       if (!allowed(address, false)) {
@@ -166,7 +195,11 @@ export function protectApp(origin, page, graph) {
     },
     navigation(contents) {
       const check = (event) => {
-        if (allowed(event.url)) return;
+        if (
+          inertBlank(event.url, event.isMainFrame, contents.id) ||
+          allowed(event.url)
+        )
+          return;
         event.preventDefault();
         deny("navigation", event.url);
       };
@@ -194,7 +227,28 @@ export const clipboard = {
   },
 };
 
-export async function loadProtectedWindow(window, page, policy) {
+async function bounded(step, timeoutMs, use) {
+  const deadline = performance.now() + timeoutMs;
+  const failure = new Error(`${step} exceeded ${timeoutMs} ms`);
+  let timer;
+  try {
+    const timeout = new Promise((_, reject) => {
+      timer = setTimeout(() => reject(failure), timeoutMs);
+    });
+    const value = await Promise.race([timeout, use()]);
+    if (performance.now() >= deadline) throw failure;
+    return value;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export async function loadProtectedWindow(
+  window,
+  page,
+  policy,
+  timeoutMs = 5000,
+) {
   const contents = window.webContents;
   session.defaultSession.setPermissionCheckHandler(() => false);
   session.defaultSession.setPermissionRequestHandler(
@@ -209,13 +263,25 @@ export async function loadProtectedWindow(window, page, policy) {
       event.preventDefault();
     }
   });
+  window.showInactive();
+  await policy.loadInertBlank(contents, () =>
+    bounded("inert blank navigation", timeoutMs, () =>
+      window.loadURL("about:blank"),
+    ),
+  );
+  if (contents.getURL() !== "about:blank")
+    throw new Error(
+      "The candidate host did not commit an inert blank document",
+    );
   // A trusted click can enable legacy execCommand("copy") despite a denied permission.
   contents.debugger.attach();
   await withCleanup(
     async () => {
-      await contents.debugger.sendCommand(
-        "Page.addScriptToEvaluateOnNewDocument",
-        {
+      await bounded("Page.enable", timeoutMs, () =>
+        contents.debugger.sendCommand("Page.enable"),
+      );
+      const guard = await bounded("clipboard guard", timeoutMs, () =>
+        contents.debugger.sendCommand("Page.addScriptToEvaluateOnNewDocument", {
           source: `(() => {
         Object.defineProperty(Navigator.prototype, "clipboard", {
           value: undefined, writable: false, configurable: false
@@ -229,8 +295,15 @@ export async function loadProtectedWindow(window, page, policy) {
           writable: false, configurable: false
         });
       })()`,
-        },
+        }),
       );
+      if (
+        typeof guard?.identifier !== "string" ||
+        guard.identifier.length === 0
+      )
+        throw new Error("Missing clipboard guard acknowledgement");
+      receipt({ kind: "clipboard-guard-acknowledged" });
+      policy.permitApplication();
       await window.loadFile(page);
       receipt({ kind: "renderer-loaded", pid: contents.getOSProcessId() });
     },

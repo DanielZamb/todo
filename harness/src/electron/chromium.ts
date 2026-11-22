@@ -1,4 +1,5 @@
 import { Schema } from "effect";
+import { withCleanup } from "../cleanup-error.mjs";
 import type { AccessibleElement, ElectronWindow } from "./driver.ts";
 
 export type ChromiumCommands = (
@@ -48,6 +49,16 @@ const quad = Schema.Tuple([
 ]);
 const quads = Schema.decodeUnknownSync(
   Schema.Struct({ quads: Schema.Array(quad) }),
+);
+const resolvedNode = Schema.decodeUnknownSync(
+  Schema.Struct({
+    object: Schema.Struct({ objectId: Schema.optionalKey(Schema.String) }),
+  }),
+);
+const textValue = Schema.decodeUnknownSync(
+  Schema.Struct({
+    result: Schema.Struct({ value: Schema.optionalKey(Schema.String) }),
+  }),
 );
 
 export async function chromiumWindow(
@@ -99,6 +110,37 @@ export async function chromiumWindow(
         });
       }
       return elements;
+    },
+    async readText(backendNodeId, active) {
+      const signal = AbortSignal.any([active, AbortSignal.timeout(5000)]);
+      const { object } = resolvedNode(
+        await send("DOM.resolveNode", { backendNodeId }, signal),
+      );
+      const { objectId } = object;
+      if (objectId === undefined) return undefined;
+      return withCleanup(
+        async () => {
+          const { result } = textValue(
+            await send(
+              "Runtime.callFunctionOn",
+              {
+                objectId,
+                returnByValue: true,
+                functionDeclaration: `function () {
+                  if (this instanceof HTMLInputElement && this.type !== "password")
+                    return this.value;
+                  if (this instanceof HTMLTextAreaElement) return this.value;
+                  if (this instanceof HTMLElement && this.isContentEditable)
+                    return this.textContent;
+                }`,
+              },
+              signal,
+            ),
+          );
+          return result.value;
+        },
+        () => send("Runtime.releaseObject", { objectId }, signal),
+      );
     },
     async click(backendNodeId, active) {
       await send("DOM.scrollIntoViewIfNeeded", { backendNodeId }, active);
