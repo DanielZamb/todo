@@ -6,8 +6,10 @@ import {
   readPublicPosition,
 } from "../sqlite/generation.ts";
 import { type Store, withWriter } from "../sqlite/store.ts";
+import { anonymousActor, ownerActor } from "./actor.ts";
 import { authChanged, authRejected } from "./audit.ts";
 import { instant } from "./model.ts";
+import { hashOwnerPassphrase, isOwnerPassphrase } from "./owner-passphrase.ts";
 import { hasLiveProfile, hasProfileId } from "./profiles.ts";
 import { ownerHash } from "./sign-in.ts";
 
@@ -43,11 +45,11 @@ export async function initializeOwnerAndProfile(
     const attempt = () =>
       ({
         action: "setupOwner",
-        actor: "anonymous",
+        actor: anonymousActor,
         profile: null,
         time: now(),
       }) as const;
-    if (passphrase.length < 12 || passphrase.length > inputLimits.passphrase) {
+    if (!isOwnerPassphrase(passphrase)) {
       withWriter(store, (writer) =>
         authRejected(writer, attempt(), "invalid_request"),
       );
@@ -59,11 +61,7 @@ export async function initializeOwnerAndProfile(
       );
       return { kind: "refused", code: "owner_exists" };
     }
-    const hash = await Bun.password.hash(passphrase, {
-      algorithm: "argon2id",
-      memoryCost: 65536,
-      timeCost: 3,
-    });
+    const hash = await hashOwnerPassphrase(passphrase);
     const position = withWriter(store, (writer) => {
       const record = attempt();
       if (ownerHash(writer) !== null) {
@@ -71,7 +69,7 @@ export async function initializeOwnerAndProfile(
         return null;
       }
       writer.run("INSERT INTO owner VALUES (1, ?)", hash);
-      const seq = authChanged(writer, { ...record, actor: "owner" });
+      const seq = authChanged(writer, { ...record, actor: ownerActor });
       return readPublicPosition(writer, seq);
     });
     if (position === null) return { kind: "refused", code: "owner_exists" };

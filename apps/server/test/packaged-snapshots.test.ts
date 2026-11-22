@@ -301,7 +301,7 @@ describe.skipIf(!binary)(
           "task_counts",
         ]);
         expect(created).toMatchObject({
-          schema_version: 9,
+          schema_version: 10,
           reason: "m64 first",
           path: join(snapshots, `${created.id}.sqlite`),
           task_counts: [

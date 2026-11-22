@@ -1,5 +1,6 @@
 import { it } from "@effect/vitest";
 import {
+  ActedOpLogEntry,
   ChangeEvent,
   Event,
   HistoricalTask,
@@ -16,7 +17,14 @@ import {
 } from "@todo/domain/history";
 import { Schema } from "effect";
 import { expect } from "vitest";
-import { before, instant, rejected } from "./fixture/data.ts";
+import {
+  actedCommitted,
+  actedRejected,
+  before,
+  committed,
+  instant,
+  rejected,
+} from "./fixture/data.ts";
 
 it("round-trips a c15 TaskCreated snapshot and distinguishes committed from rejected frames", () => {
   const created = {
@@ -112,4 +120,57 @@ it("shares the persisted schemas and decodes legacy validation witnesses through
       },
     }),
   ).toMatchObject({ exit_code: 2, exit_meaning: "validation or usage" });
+});
+
+it("adds who acted to a History entry and leaves candidate 15's entry as it was", () => {
+  const c15Keys = [
+    "seq",
+    "actor",
+    "profile",
+    "from_version",
+    "event",
+    "to_version",
+    "outcome",
+    "reason",
+  ];
+  const acted = Schema.decodeUnknownSync(ActedOpLogEntry)(actedRejected);
+  expect(acted).toMatchObject({ actor_kind: "token", actor_label: "ci" });
+  expect(Schema.encodeSync(ActedOpLogEntry)(acted)).toEqual(actedRejected);
+  // Candidate 15's schema, which the old History route and the CLI encode with,
+  // drops both fields and keeps its own keys in its own order.
+  const plain = Schema.encodeSync(OpLogEntry)(acted);
+  expect(Object.keys(plain)).toEqual(c15Keys);
+  expect(plain).toEqual({ ...rejected, actor: actedRejected.actor });
+  // The twin names the kind of every entry: a row with none is refused, and a
+  // row from before the kind was recorded says unknown and carries no label.
+  expect(() => Schema.decodeUnknownSync(ActedOpLogEntry)(committed)).toThrow();
+  const unknown = Schema.decodeUnknownSync(ActedOpLogEntry)({
+    ...committed,
+    actor_kind: "unknown",
+  });
+  expect(Object.keys(Schema.encodeSync(ActedOpLogEntry)(unknown))).toEqual([
+    "seq",
+    "actor",
+    "actor_kind",
+    "profile",
+    "from_version",
+    "event",
+    "to_version",
+    "outcome",
+    "reason",
+  ]);
+  expect(actedCommitted).toMatchObject({ actor: "owner", actor_kind: "owner" });
+  // A kind outside the six is refused, and so is an empty label.
+  expect(() =>
+    Schema.decodeUnknownSync(ActedOpLogEntry)({
+      ...committed,
+      actor_kind: "superuser",
+    }),
+  ).toThrow();
+  expect(() =>
+    Schema.decodeUnknownSync(ActedOpLogEntry)({
+      ...actedRejected,
+      actor_label: "",
+    }),
+  ).toThrow();
 });

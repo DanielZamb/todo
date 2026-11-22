@@ -2,6 +2,7 @@ import type { Database } from "bun:sqlite";
 import type { Instant } from "@todo/domain";
 import { DatabaseRestored } from "@todo/domain/history";
 import { Schema } from "effect";
+import { restoreActor } from "../authority/actor.ts";
 import { SnapshotRefusal } from "../snapshots/refusal.ts";
 import type { StorageMeasurements } from "./measurements.ts";
 import { inTransaction } from "./transactions.ts";
@@ -108,10 +109,12 @@ function replace(writer: Database, input: ContentReplacement) {
   const seq = Number(
     writer
       .prepare(
-        `INSERT INTO op_log(actor, profile, entity_version, event, outcome)
-         VALUES ('snapshot-restore', NULL, 1, ?, 'committed')`,
+        `INSERT INTO op_log(actor, actor_kind, actor_label, profile, entity_version, event, outcome)
+         VALUES (?, ?, NULL, NULL, 1, ?, 'committed')`,
       )
       .run(
+        restoreActor.id,
+        restoreActor.kind,
         JSON.stringify(
           encodeRestored({
             kind: "DatabaseRestored",

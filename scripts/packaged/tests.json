@@ -41,6 +41,11 @@
       "source": "packages/store/test/fixtures/command-runtime.ts",
       "output": "store-command"
     },
+    "store-credential-cleanup": {
+      "kind": "compile",
+      "source": "packages/store/test/fixtures/credential-cleanup-runtime.ts",
+      "output": "store-credential-cleanup"
+    },
     "store-delete-refusal": {
       "kind": "compile",
       "source": "packages/store/test/fixtures/delete-refusal-runtime.ts",
@@ -51,6 +56,11 @@
       "source": "packages/store/test/fixtures/dependency-runtime.ts",
       "output": "store-dependency"
     },
+    "store-history-actor": {
+      "kind": "compile",
+      "source": "packages/store/test/fixtures/history-actor-runtime.ts",
+      "output": "store-history-actor"
+    },
     "store-point-read": {
       "kind": "compile",
       "source": "packages/store/test/fixtures/point-read-runtime.ts",
@@ -60,6 +70,11 @@
       "kind": "compile",
       "source": "packages/store/test/fixtures/recurrence-runtime.ts",
       "output": "store-recurrence"
+    },
+    "store-reset": {
+      "kind": "compile",
+      "source": "packages/store/test/fixtures/reset-runtime.ts",
+      "output": "store-reset"
     },
     "store-storage": {
       "kind": "compile",
@@ -85,6 +100,16 @@
       "kind": "compile",
       "source": "apps/server/test/fixtures/authority-listener-process.ts",
       "output": "authority-listener"
+    },
+    "authority-lockout-rules": {
+      "kind": "compile",
+      "source": "apps/server/test/fixtures/authority-lockout-rules.ts",
+      "output": "authority-lockout-rules"
+    },
+    "reset-socket": {
+      "kind": "compile",
+      "source": "apps/server/test/fixtures/reset-socket.ts",
+      "output": "reset-socket"
     },
     "feed-reader": {
       "kind": "compile",
@@ -161,6 +186,11 @@
       "source": "apps/server/test/fixtures/stream-cut-runtime.ts",
       "output": "stream-cut"
     },
+    "credential-cleanup-job": {
+      "kind": "compile",
+      "source": "apps/server/test/fixtures/credential-cleanup-job.ts",
+      "output": "credential-cleanup-job"
+    },
     "daily-snapshots": {
       "kind": "compile",
       "source": "apps/server/test/fixtures/daily-snapshots-runtime.ts",
@@ -224,6 +254,11 @@
     "TODO_AUTH_PROOF_NODE": {
       "node": true
     },
+    "TODO_AUTH_RULES_FIXTURE": {
+      "build": "authority-lockout-rules",
+      "binDir": true,
+      "requires": ["libtodo-sqlite3.dylib"]
+    },
     "TODO_AUTH_RUNTIME_FIXTURE": {
       "build": "authority-runtime",
       "binDir": true,
@@ -249,6 +284,16 @@
     "TODO_CONTRACT_FIXTURE_STREAM_PORT": {
       "companion": "contract",
       "field": "streamPort"
+    },
+    "TODO_CREDENTIAL_CLEANUP_FIXTURE": {
+      "build": "store-credential-cleanup",
+      "binDir": true,
+      "requires": ["libtodo-sqlite3.dylib"]
+    },
+    "TODO_CREDENTIAL_JOB_FIXTURE": {
+      "build": "credential-cleanup-job",
+      "binDir": true,
+      "requires": ["libtodo-sqlite3.dylib"]
     },
     "TODO_DAILY_SNAPSHOT_FIXTURE": {
       "build": "daily-snapshots",
@@ -285,6 +330,11 @@
     },
     "TODO_FEED_ROUTE_FIXTURE": {
       "build": "feed-route",
+      "binDir": true,
+      "requires": ["libtodo-sqlite3.dylib"]
+    },
+    "TODO_HISTORY_ACTOR_FIXTURE": {
+      "build": "store-history-actor",
       "binDir": true,
       "requires": ["libtodo-sqlite3.dylib"]
     },
@@ -385,6 +435,16 @@
       "binDir": true,
       "requires": ["libtodo-sqlite3.dylib"]
     },
+    "TODO_RESET_FIXTURE": {
+      "build": "store-reset",
+      "binDir": true,
+      "requires": ["libtodo-sqlite3.dylib"]
+    },
+    "TODO_RESET_SOCKET_FIXTURE": {
+      "build": "reset-socket",
+      "binDir": true,
+      "requires": ["libtodo-sqlite3.dylib"]
+    },
     "TODO_RESTORE_FENCE_FIXTURE": {
       "build": "restore-fence",
       "binDir": true,
@@ -437,12 +497,20 @@
       "id": "cli-read-only-home",
       "mode": "outer"
     },
+    "apps/server/test/authority-lockout-rules.test.ts": {
+      "id": "server-authority-lockout-rules",
+      "mode": "outer"
+    },
     "apps/server/test/authority-runtime.test.ts": {
       "id": "server-authority-runtime",
       "mode": "outer"
     },
     "apps/server/test/catalog-runtime.test.ts": {
       "id": "server-catalog-runtime",
+      "mode": "outer"
+    },
+    "apps/server/test/credential-cleanup.test.ts": {
+      "id": "server-credential-cleanup",
       "mode": "outer"
     },
     "apps/server/test/daily-snapshots.test.ts": {
@@ -483,6 +551,10 @@
     },
     "apps/server/test/packaged-feed.test.ts": {
       "id": "server-packaged-feed",
+      "mode": "outer"
+    },
+    "apps/server/test/packaged-history-actors.test.ts": {
+      "id": "server-packaged-history-actors",
       "mode": "outer"
     },
     "apps/server/test/packaged-http.test.ts": {
@@ -597,6 +669,10 @@
       "id": "server-recording-startup",
       "mode": "outer"
     },
+    "apps/server/test/reset-socket.test.ts": {
+      "id": "server-reset-socket",
+      "mode": "outer"
+    },
     "apps/server/test/task-fields-runtime.test.ts": {
       "id": "server-task-fields-runtime",
       "mode": "inner"
@@ -630,6 +706,10 @@
       "id": "store-command-runtime",
       "mode": "inner"
     },
+    "packages/store/test/credential-cleanup-runtime.test.ts": {
+      "id": "store-credential-cleanup-runtime",
+      "mode": "outer"
+    },
     "packages/store/test/delete-refusal-runtime.test.ts": {
       "id": "store-delete-refusal-runtime",
       "mode": "inner"
@@ -637,6 +717,10 @@
     "packages/store/test/dependency-runtime.test.ts": {
       "id": "store-dependency-runtime",
       "mode": "inner"
+    },
+    "packages/store/test/history-actor-runtime.test.ts": {
+      "id": "store-history-actor-runtime",
+      "mode": "outer"
     },
     "packages/store/test/point-read-runtime.test.ts": {
       "id": "store-point-read-runtime",
@@ -649,6 +733,10 @@
     "packages/store/test/recurrence-runtime.test.ts": {
       "id": "store-recurrence-runtime",
       "mode": "inner"
+    },
+    "packages/store/test/reset-runtime.test.ts": {
+      "id": "store-reset-runtime",
+      "mode": "outer"
     },
     "packages/store/test/snapshot-runtime.test.ts": {
       "id": "store-snapshot-runtime",

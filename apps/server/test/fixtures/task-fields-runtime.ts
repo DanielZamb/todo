@@ -652,6 +652,11 @@ async function migration() {
       DROP TABLE series;
       DROP TABLE purged_tasks;
       DROP TABLE attachment_cleanup;
+      DROP TRIGGER op_log_no_update;
+      CREATE TRIGGER op_log_no_update BEFORE UPDATE ON op_log
+        BEGIN SELECT RAISE(ABORT, 'op_log is append-only'); END;
+      ALTER TABLE op_log DROP COLUMN actor_label;
+      ALTER TABLE op_log DROP COLUMN actor_kind;
       PRAGMA user_version = 3;
     `),
   );

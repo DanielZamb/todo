@@ -1,4 +1,5 @@
 import type { ProfileId } from "@todo/domain";
+import { type Actor, credentialActor } from "../authority/actor.ts";
 import {
   type AuthorityOptions,
   type AuthRefusal,
@@ -69,7 +70,7 @@ export function feedReads(
     measured: boolean,
   ) {
     const spans = authorizationSpans(measured ? observe : undefined);
-    const denial: { actor: string; profile: ProfileId }[] = [];
+    const denial: { actor: Actor; profile: ProfileId }[] = [];
     try {
       const time = now();
       const cut = store.readCut(
@@ -169,7 +170,7 @@ export function feedReads(
             store,
             {
               action: "authenticate",
-              actor: value.credential.id,
+              actor: credentialActor(value.credential),
               profile: access.profile,
               time,
             },
@@ -226,7 +227,7 @@ export function feedReads(
           return null;
         const { credential, profile: scope } = resolved.authority;
         return scope?.kind === "deleted" && credential.profile === null
-          ? { actor: credential.id, profile: resolved.profile }
+          ? { actor: credentialActor(credential), profile: resolved.profile }
           : null;
       }, quiet);
       if (value !== null)

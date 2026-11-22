@@ -358,6 +358,7 @@ export const errorBodies: Readonly<
   "tasks.batchEdit": attachmentBatch,
   "tasks.importTasks": attachmentBatch,
   "reads.history": scoped,
+  "reads.historyWithActors": scoped,
   "reads.projects": scoped,
   "reads.tags": scoped,
   "reads.catalog": {

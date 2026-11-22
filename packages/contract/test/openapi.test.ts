@@ -145,6 +145,10 @@ const operationInventory = {
     "reads.history",
     "200,400,401,403,404,500",
   ],
+  "GET /profiles/{profile}/tasks/{task}/history/with-actors": [
+    "reads.historyWithActors",
+    "200,400,401,403,404,500",
+  ],
   "GET /profiles": ["reads.profiles", "200,400,401,500"],
   "GET /tasks/lookup": ["reads.lookup", "200,400,401,500"],
   "DELETE /profiles/{profile}": [
@@ -197,12 +201,43 @@ const operations = Object.entries(document.paths).flatMap(([path, methods]) =>
 
 it("pins the published OpenAPI bytes and contract ID", () => {
   const generated = `${JSON.stringify(OpenApi.fromApi(TodoApi), null, 2)}\n`;
-  expect(Buffer.byteLength(generated)).toBe(1_948_050);
+  expect(Buffer.byteLength(generated)).toBe(2_317_208);
   expect(createHash("sha256").update(generated).digest("hex")).toBe(
-    "d7a9c76b850c425cd02cff71e42d0fc19356fc7a6d374b028aff4055e31328ea",
+    "75347f6c3297837e14bbea6bbbd00ee89a92c62ccb2cf9e8b20fd1871d7869e6",
   );
   expect(CONTRACT_ID).toBe(
-    "4a8ff0fb094d04c75941a91565eb531e9d73a43643545527f56f725784252a16",
+    "7bb20faa2090e08a91d6c6005ec7bc9afa8adfe07392e0b66c52c1099d8e5de9",
+  );
+});
+
+// The History route with who acted added one path and one schema, and moved
+// nothing else but OpLogEntry's place in components.schemas, which now follows
+// StoredDependencyError. OpLogEntry itself, and the History route that returns
+// it, are the same bytes.
+function beforeActedHistory() {
+  const previous = structuredClone(document);
+  Reflect.deleteProperty(
+    previous.paths,
+    "/profiles/{profile}/tasks/{task}/history/with-actors",
+  );
+  const { ActedOpLogEntry: acted, ...schemas } = previous.components.schemas;
+  expect(acted).toBeDefined();
+  const order = Object.keys(schemas).filter((name) => name !== "OpLogEntry");
+  order.splice(order.indexOf("StoredDependencyError"), 0, "OpLogEntry");
+  const published: Record<string, unknown> = schemas;
+  Reflect.set(
+    previous.components,
+    "schemas",
+    Object.fromEntries(order.map((name) => [name, published[name]])),
+  );
+  return previous;
+}
+
+it("preserves every previous OpenAPI byte after removing the History route with actors", () => {
+  const previous = `${JSON.stringify(beforeActedHistory(), null, 2)}\n`;
+  expect(Buffer.byteLength(previous)).toBe(1_948_050);
+  expect(createHash("sha256").update(previous).digest("hex")).toBe(
+    "d7a9c76b850c425cd02cff71e42d0fc19356fc7a6d374b028aff4055e31328ea",
   );
 });
 
@@ -210,7 +245,7 @@ it("pins the published OpenAPI bytes and contract ID", () => {
 // and one more 422 alternative (with its description) on POST .../purge, and
 // moved nothing else.
 function beforePurgeSnapshotRefusal() {
-  const previous = structuredClone(document);
+  const previous = beforeActedHistory();
   const refusal =
     previous.paths["/profiles/{profile}/tasks/{task}/purge"].post.responses[
       "422"

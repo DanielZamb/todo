@@ -27,6 +27,7 @@ import {
   HttpApiSchema,
 } from "effect/http-api";
 import {
+  actedHistory,
   history,
   instant,
   newTask,
@@ -377,6 +378,12 @@ export const fixtureHandlers = (fingerprint: string = CONTRACT_ID) =>
           withProfile(
             params.profile,
             Effect.succeed(params.task === "task-1" ? history : []),
+          ),
+        )
+        .handle("historyWithActors", ({ params }) =>
+          withProfile(
+            params.profile,
+            Effect.succeed(params.task === "task-1" ? actedHistory : []),
           ),
         ),
     ),
