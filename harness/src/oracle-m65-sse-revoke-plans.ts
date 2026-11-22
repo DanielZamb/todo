@@ -71,7 +71,20 @@ export const m65SseRevokePlans: readonly M63Plan[] = [
   ),
   pinned(plan("sr-after-reader-1", "read"), { stream: "reader" }),
   pinned(plan("sr-after-reader-2", "read"), { stream: "reader" }),
-  pinned(plan("sr-after-owner-a-1", "read"), { stream: "owner-a" }),
+  without(
+    pinned(
+      plan(
+        "sr-fence-2",
+        "request",
+        "POST",
+        ["profiles", "m63-a", "tasks"],
+        "owner",
+      ),
+      { json: { title: "m65-sr-2" } },
+    ),
+    ["body"],
+  ),
+  pinned(plan("sr-live-owner-a-2", "read"), { stream: "owner-a" }),
   pinned(
     plan(
       "sr-open-revoked",
