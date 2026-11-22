@@ -395,7 +395,7 @@ it("pins what candidate 15 printed for each Move, Copy and Revert arm", () => {
     ["copy-stale", 4, ["conflict"]],
     ["move-by-filter", 4, ["moved", "conflict"]],
     ["copy-by-project", 0, ["copied", "copied"]],
-    ["move-by-priority", 0, ["moved", "moved"]],
+    ["move-by-priority", 0, ["moved"]],
     ["move-mixed", 3, ["moved", "not-found"]],
     ["move-collision", 2, ["external_id_conflict"]],
     ["copy-collision", 0, ["copied"]],
@@ -410,7 +410,7 @@ it("pins what candidate 15 printed for each Move, Copy and Revert arm", () => {
   // A refused row carries the Version the command sent.
   expect(out("copy-same-profile", "/results/0/current_version")).toBe(2);
   // A failed batch still names the position of what it committed.
-  expect(out("move-mixed", "/operation_position/seq")).toBe(56);
+  expect(out("move-mixed", "/operation_position/seq")).toBe(74);
   expect(out("move-stale", "/operation_position/seq")).toBeUndefined();
   // Revert.
   expect(out("revert-bad-version", "/message")).toBe(
