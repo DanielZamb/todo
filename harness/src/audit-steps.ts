@@ -26,13 +26,20 @@ import { Schema } from "effect";
  *   filed under one Profile and `unnamed` those filed under none; `bare` leaves out `seq`, so
  *   rows an earlier arm added do not move the position of this arm's rows; a Scenario then
  *   reads the arm's positions from the writes around it.
+ * - `audit-span`: the number of operations between two positions a Scenario read from two writes
+ *   (`{ from, to }`, both bound), as `{ operations }`. It reads nothing: a Scenario compares an
+ *   arm's positions by this count, so rows an earlier arm added do not move it.
  * - `auth-window`: waits, bounded, until the UTC second is below 45, then answers `{ ready: true }`
  *   and records how long it waited. Both builds suppress a repeated refusal of one actor, Profile,
  *   action and detail inside one UTC minute (candidate 15 `rejection-history.ts`, the rewrite
  *   `audit.ts`), so an arm of several refusals that straddled a minute would write one more row on
  *   the build that crossed it. Starting an arm early in a minute leaves it no boundary to cross.
  */
-export const auditKinds = ["auth-rejections", "auth-window"] as const;
+export const auditKinds = [
+  "auth-rejections",
+  "auth-window",
+  "audit-span",
+] as const;
 export type AuditKind = (typeof auditKinds)[number];
 
 export const isAuditKind = (kind: unknown): kind is AuditKind =>
@@ -47,6 +54,14 @@ const decodeRows = Schema.decodeUnknownSync(
     profile: Schema.optionalKey(Schema.NonEmptyString),
     unnamed: Schema.optionalKey(Schema.Literal(true)),
     bare: Schema.optionalKey(Schema.Literal(true)),
+  }),
+  { onExcessProperty: "error" },
+);
+const decodeSpan = Schema.decodeUnknownSync(
+  Schema.Struct({
+    kind: Schema.Literal("audit-span"),
+    from: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
+    to: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
   }),
   { onExcessProperty: "error" },
 );
@@ -212,6 +227,12 @@ export async function auditStep(
       waited_ms: wait,
     });
     return { ready: true };
+  }
+  if (kind === "audit-span") {
+    const { from, to } = decodeSpan(input);
+    if (to <= from)
+      throw new Error("The later position must come after the earlier one");
+    return { operations: to - from - 1 };
   }
   const { kind: _, ...filter } = decodeRows(input);
   const { database } = decodeSession(session);

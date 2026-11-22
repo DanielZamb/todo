@@ -223,6 +223,26 @@ it("filters by Profile or by none, keeps one label per credential across filters
   });
 });
 
+it("counts the operations between two positions, and refuses positions out of order", async () => {
+  const signal = new AbortController().signal;
+  expect(
+    await auditStep({}, { kind: "audit-span", from: 14, to: 17 }, signal),
+  ).toEqual({ operations: 2 });
+  expect(
+    await auditStep({}, { kind: "audit-span", from: 7, to: 8 }, signal),
+  ).toEqual({ operations: 0 });
+  for (const bad of [
+    { kind: "audit-span", from: 5, to: 5 },
+    { kind: "audit-span", from: 9, to: 4 },
+    { kind: "audit-span", from: -1, to: 4 },
+    { kind: "audit-span", from: 1.5, to: 4 },
+    { kind: "audit-span", from: 1 },
+    { kind: "audit-span", from: 1, to: 4, extra: true },
+  ])
+    await expect(auditStep({}, bad, signal)).rejects.toThrow();
+  expect(isAuditKind("audit-span")).toBe(true);
+});
+
 it("answers through the step kind, with the session's own database and nothing else", async () => {
   await withScratch("audit-step", async (root) => {
     const { path, writer, refuse } = liveDatabase(root);
