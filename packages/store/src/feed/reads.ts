@@ -198,5 +198,30 @@ export function feedReads(
         readFeedBatch(lease, profile, scope, readFeedPosition(lease), range),
       );
     },
+    /**
+     * A legacy stream of an unscoped credential ends because its Profile was
+     * deleted. Candidate 15 audits that cut as the credential's own refusal:
+     * action authenticate, detail profile_deleted, the deleted Profile, once per
+     * actor and minute. A scoped credential is revoked by the deletion and is
+     * cut (and audited) as revoked instead, so it writes nothing here.
+     */
+    auditProfileDeletedCut(grant: ProfileGrant) {
+      const time = now();
+      const { value } = store.readCut((lease) => {
+        const resolved = grants.resolve(lease, grant, time);
+        if (resolved === null || resolved.authority.kind !== "allowed")
+          return null;
+        const { credential, profile: scope } = resolved.authority;
+        return scope?.kind === "deleted" && credential.profile === null
+          ? { actor: credential.id, profile: resolved.profile }
+          : null;
+      }, quiet);
+      if (value !== null)
+        auditReadRefusal(
+          store,
+          { action: "authenticate", ...value, time },
+          refused("profile_deleted"),
+        );
+    },
   };
 }

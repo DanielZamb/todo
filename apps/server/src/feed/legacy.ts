@@ -75,6 +75,8 @@ export async function* legacyPublications(
     }
     const tail = page.kind === "scope_gone" ? page.legacy : page;
     if (tail.kind === "end") {
+      // Candidate 15 audits this cut as the credential's own authenticate refusal.
+      feed.auditProfileDeletedCut(grant);
       if (yield { fence, bytes: failureFrame(missingProfile()) }) return;
       continue;
     }
