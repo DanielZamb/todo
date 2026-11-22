@@ -45,7 +45,7 @@ it("runs the planned steps in order, each exactly as planned, and every rule it 
   expect(rules.witnesses).toHaveLength(102);
 });
 
-it("states what each rule covers: 49 captures, 21 ties, 7 normalizations, 4 id-bearing texts and 4,660 expectations", () => {
+it("states what each rule covers: 49 captures, 21 ties, 7 normalizations, 4 id-bearing texts and 4,659 expectations", () => {
   expect(
     scenario.steps.reduce((n, each) => n + (each.capture ?? []).length, 0),
   ).toBe(49);
@@ -65,7 +65,7 @@ it("states what each rule covers: 49 captures, 21 ties, 7 normalizations, 4 id-b
     { step: "history-purged", path: "/body/15/event/occurred_at" },
   ]);
   expect(scenario.steps.reduce((n, each) => n + each.expect.length, 0)).toBe(
-    4660,
+    4659,
   );
   const texts = scenario.steps.flatMap((each) =>
     each.expect.flatMap((entry) =>
