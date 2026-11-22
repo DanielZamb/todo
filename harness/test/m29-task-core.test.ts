@@ -17,6 +17,7 @@ type Fault =
   | "actor"
   | "instant"
   | "sequence"
+  | "order"
   | "non-UTC"
   | "version"
   | "history-field";
@@ -83,7 +84,11 @@ function fixture(rewrite: boolean, fault?: Fault) {
       violations: [{ field: "event", code: "conflict", received }],
     },
   ].map((event, i) => ({
-    seq: seq + i + (fault === "sequence" && i === 2 ? 1 : 0),
+    seq:
+      seq +
+      i +
+      (fault === "sequence" && i === 2 ? 1 : 0) +
+      (fault === "order" && i === 2 ? -3 : 0),
     actor: fault === "actor" && i === 1 ? "unrelated" : actor,
     profile: "task-core",
     from_version: i === 0 ? null : 1,
@@ -327,4 +332,34 @@ it("refuses a sequence offset on a title and same-response equality on an unrela
       field === "offset" ? "sequence destination" : "unregistered equality",
     );
   }
+});
+
+// Under `parity: "outcome"` (P1 79f92716, D0b): a Task's History is output a client reads, its refused attempts included, so the order of its rows binds. The rewrite is not
+// held to the candidate's numbering (4 against 6 here), but a History refusal row placed BEFORE its predecessors is an order break: it was `matched` before D0b, because the
+// row was outside the rank domain and a binding rule absorbed its raw difference.
+const outcomeScenario = { ...scenario, parity: "outcome" as const };
+
+it("under the header, a History refusal row at another number is a position-order record and a gap before it is allowed", async () => {
+  for (const fault of [undefined, "sequence"] as const) {
+    const result = await runOracle(outcomeScenario, {
+      candidate: fixture(false).build,
+      rewrite: fixture(true, fault).build,
+    });
+    expect(result.kind, String(fault)).toBe("matched");
+    expect(
+      result.methodCounts["position-order"],
+      String(fault),
+    ).toBeGreaterThan(0);
+  }
+});
+
+it("under the header, a History refusal row placed before its predecessors is `unexpected`, not `matched`", async () => {
+  const result = await runOracle(outcomeScenario, {
+    candidate: fixture(false).build,
+    rewrite: fixture(true, "order").build,
+  });
+  expect(result.kind).toBe("different");
+  expect(result.differences).toContainEqual(
+    expect.objectContaining({ kind: "unexpected", step: "history" }),
+  );
 });

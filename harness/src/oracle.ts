@@ -105,16 +105,17 @@ function compare(
   );
   const completed =
     candidateRun.kind === "passed" && rewriteRun.kind === "passed";
-  // Parity of outcome (owner, 2026-11-22 12:30): Operation-log positions are compared by order, over the leaves both builds show.
-  const ranks =
-    parity === "outcome" && completed
-      ? positionRanks(candidateRun.steps, rewriteRun.steps)
-      : undefined;
   // Under the header, the rows an audit read returned are each build's own (`oracle-refusal.ts`); what binds is that every server-reached refusal has one.
   // The runner records `auditReads` only under the header, and both builds ran the same Scenario, so either run names the same audit steps.
   const auditSteps = new Set(
     completed ? (rewriteRun.auditReads ?? []).map(({ step }) => step) : [],
   );
+  // Parity of outcome (owner, 2026-11-22 12:30): Operation-log positions are compared by order, over the leaves both builds show. The audit reads' leaves are not
+  // among them (a count of refusal rows is free); a Task's History is, refused attempts included (`oracle-method.ts`).
+  const ranks =
+    parity === "outcome" && completed
+      ? positionRanks(candidateRun.steps, rewriteRun.steps, auditSteps)
+      : undefined;
   function seeSource({ step, path }: BindingSource) {
     const left = candidateSteps.get(step);
     const right = rewriteSteps.get(step);
@@ -158,7 +159,9 @@ function compare(
         }
         return;
       }
-      // Different ranks and different raw values: no rule may absorb it, and the branches below decide (a ledger witness, else `unexpected`).
+      // Different ranks and different raw values: only a Ledger witness may absorb it. A `binding`, a `capture` or a `normalization` rule at the leaf says the
+      // builds may differ in the VALUE, never in the order: a position that breaks the order is `unexpected` whatever tied it to another leaf (found by the
+      // `m2-9-task-core` probe, P1 79f92716 D0b: a History refusal row placed before its predecessors was absorbed by a binding rule).
     }
     if (isDeepStrictEqual(left, right)) return;
     const candidate = observedValue(left);
@@ -182,6 +185,7 @@ function compare(
       return;
     }
     if (
+      ranked === undefined &&
       completed &&
       rule &&
       rule.kind !== "ledger" &&
