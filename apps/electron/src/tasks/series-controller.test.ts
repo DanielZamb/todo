@@ -64,7 +64,8 @@ function harness(
     draft: undefined,
     values,
     conflict: undefined,
-    dirty: false,
+    compact: false,
+    names: { projects: [], tags: [] },
     today: "2026-11-22",
     locked: false,
     busy: false,
@@ -132,13 +133,25 @@ it("saves a Series as I17 saveSeries at the Task's Version, then clears the fiel
   expect(log).toEqual(["saved", "done"]);
 });
 
-const standing = (version: number) => ({
-  version,
-  reviewed: false,
-  review: () => {},
-  startFrom: () => {},
-  fields: [],
-});
+// A refusal named Version 8: the draft started from Version 3 and changed the title.
+const standing = (action: "save" | "skip" = "save") => {
+  const base = fixtureTask({ version: 3 as never });
+  return {
+    latest: fixtureTask({
+      version: 8 as never,
+      title: "Changed elsewhere",
+      priority: "P1",
+    }),
+    base,
+    values: { ...draftValues(base), title: "Renamed" },
+    action,
+  };
+};
+// The merge kept the other writer's priority and the person's title; the rest is the latest's.
+const merged = () => {
+  const { description, energy } = standing().latest;
+  return { title: "Renamed", description, priority: "P1" as const, energy };
+};
 
 it("saves a Series at the draft's base Version with the draft's changes", () => {
   const base = fixtureTask({ version: 3 as never });
@@ -155,28 +168,54 @@ it("saves a Series at the draft's base Version with the draft's changes", () => 
   });
 });
 
-it("sends no Save and no Skip while a newer accepted Version stands: the stale draft is never resent", () => {
-  const base = fixtureTask({ version: 3 as never });
-  const draft: EditorDraft = {
-    base,
-    values: { ...draftValues(base), title: "Renamed" },
-  };
-  const conflicted = harness({
-    draft,
-    values: draft.values,
-    conflict: standing(8),
-  });
-  conflicted.controller.save(recurrence, event, () =>
-    conflicted.log.push("done"),
+it("writes the resolution at the latest accepted Version, and only what differs from it", () => {
+  const { controller, writes, log } = harness({ conflict: standing() });
+  controller.resolve(recurrence, merged() as never, event, () =>
+    log.push("done"),
   );
-  conflicted.controller.skip(event, () => conflicted.log.push("done"));
-  expect(conflicted.writes).toEqual([]);
-  expect(conflicted.log).toEqual([]);
-  expect(conflicted.controller.conflict).toMatchObject({ version: 8 });
+  expect(writes).toHaveLength(1);
+  expect(writes[0]?.category).toEqual({
+    inventory_id: "I17",
+    subtype: "saveSeries",
+  });
+  const [[name, input]] = route(writes[0]?.call as TaskCall);
+  expect(name).toBe("editSeries");
+  expect((input as { payload: unknown }).payload).toEqual({
+    from_version: 8,
+    changes: { title: "Renamed" },
+    recurrence,
+  });
+  expect(log).toEqual([]);
+  writes[0]?.complete?.(settled());
+  expect(log).toEqual(["saved", "done"]);
 });
 
-it("still creates a Series while a conflict stands: it writes a new Task, not over the other change", () => {
-  const conflicted = harness({ conflict: standing(8) });
+it("retries a refused Skip at the latest accepted Version and sends no draft", () => {
+  const { controller, writes, log } = harness({ conflict: standing("skip") });
+  controller.resolve(recurrence, merged() as never, event, () =>
+    log.push("done"),
+  );
+  expect(writes[0]?.category).toEqual({
+    inventory_id: "I17",
+    subtype: "skipOccurrence",
+  });
+  const [[name, input]] = route(writes[0]?.call as TaskCall);
+  expect(name).toBe("skipOccurrence");
+  expect((input as { payload: unknown }).payload).toEqual({ from_version: 8 });
+  writes[0]?.complete?.(settled());
+  expect(log).toEqual(["done"]);
+});
+
+it("sends nothing from resolve when no conflict stands", () => {
+  const { controller, writes } = harness();
+  controller.resolve(recurrence, merged() as never, event, () => {});
+  expect(writes).toEqual([]);
+});
+
+it("hands the standing conflict to the dialog as it is, and still creates a Series beside it", () => {
+  const conflict = standing();
+  const conflicted = harness({ conflict });
+  expect(conflicted.controller.conflict).toBe(conflict);
   conflicted.controller.create(recurrence, event, () => {});
   expect(conflicted.writes).toHaveLength(1);
 });

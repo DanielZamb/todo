@@ -7,7 +7,7 @@ import {
   type TaskCall,
   type TaskDraft,
 } from "./commands.ts";
-import type { ConflictReference } from "./conflict-guard.ts";
+import type { TextContext } from "./conflict-merge.ts";
 import { seriesStartFor } from "./series-dialog-state.ts";
 import type { SeriesConflict, SeriesController } from "./series-recurrence.tsx";
 import { seriesInteraction } from "./task-editor-interactions.ts";
@@ -30,8 +30,8 @@ export function seriesController({
   draft,
   values,
   conflict,
-  reference,
-  dirty,
+  compact,
+  names,
   today,
   locked,
   busy,
@@ -43,12 +43,11 @@ export function seriesController({
   task: Task;
   draft: EditorDraft | undefined;
   values: TaskDraft;
-  // The latest accepted Version when a refusal named one. While it stands no write of
-  // this Series is sent (conflict-guard.ts).
+  // The latest accepted Version when a refusal named one. While it stands the dialog sends
+  // nothing but the resolution, at that Version.
   conflict: SeriesConflict | undefined;
-  // After Start from Version N: the earlier draft, kept read only (conflict-guard.ts).
-  reference?: ConflictReference | undefined;
-  dirty: boolean;
+  compact: boolean;
+  names: Pick<TextContext, "projects" | "tags">;
   today: string;
   locked: boolean;
   busy: boolean;
@@ -60,13 +59,10 @@ export function seriesController({
 }): SeriesController {
   const base = draft?.base ?? task;
   const version = draft?.base.version ?? task.version;
-  // Skip carries no draft: it goes against the newest Version known, which after Start from
-  // Version N is the base the form was restarted on.
-  const latest = base.version > task.version ? base : task;
   return {
     conflict,
-    reference,
-    dirty,
+    compact,
+    names,
     start: seriesStartFor(task, today),
     today,
     locked,
@@ -83,8 +79,7 @@ export function seriesController({
           if (created !== undefined) openCreated(created);
         },
       ),
-    save: (recurrence, event, done) => {
-      if (conflict) return;
+    save: (recurrence, event, done) =>
       submit(
         editSeries(base, values, version, recurrence),
         task.id,
@@ -94,17 +89,39 @@ export function seriesController({
           saved();
           done();
         },
-      );
-    },
-    skip: (event, done) => {
-      if (conflict) return;
+      ),
+    // Skip carries no draft: it goes against the newest Version known.
+    skip: (event, done) =>
       submit(
-        skipOccurrence(latest, latest.version),
+        skipOccurrence(task, task.version),
         task.id,
         seriesInteraction.skip,
         event,
         done,
-      );
+      ),
+    // The merged values against the latest accepted Version, so only what differs from it is sent.
+    resolve: (recurrence, merged, event, done) => {
+      if (!conflict) return;
+      const { latest } = conflict;
+      if (conflict.action === "skip")
+        submit(
+          skipOccurrence(latest, latest.version),
+          task.id,
+          seriesInteraction.skip,
+          event,
+          done,
+        );
+      else
+        submit(
+          editSeries(latest, merged, latest.version, recurrence),
+          task.id,
+          seriesInteraction.save,
+          event,
+          () => {
+            saved();
+            done();
+          },
+        );
     },
   };
 }

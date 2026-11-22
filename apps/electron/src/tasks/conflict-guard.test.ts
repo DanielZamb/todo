@@ -1,12 +1,13 @@
 import { expect, it } from "@effect/vitest";
+import type { Transition } from "./commands.ts";
 import {
-  conflictFields,
   conflictNotice,
+  resolutionCall,
   saveGate,
   savePlan,
-  startLabel,
 } from "./conflict-guard.ts";
-import { draftValues } from "./task-editor-state.ts";
+import { valuesOf } from "./conflict-merge.ts";
+import { route } from "./task-call-route.ts";
 import { fixtureTask } from "./task-fixture.ts";
 
 const open = {
@@ -23,21 +24,22 @@ it("writes a dirty draft only when no conflict stands", () => {
   expect(savePlan({ ...open, dirty: false })).toBe("none");
 });
 
-it("never resends a draft against a Task that moved on, however dirty", () => {
-  expect(savePlan({ ...open, conflict: true })).toBe("none");
-  expect(saveGate({ ...open, conflict: true })).toEqual({
-    canSave: false,
-    blockedByConflict: true,
-  });
+it("opens the Conflict resolution view instead of resending a draft against a Task that moved on", () => {
+  expect(savePlan({ ...open, conflict: true })).toBe("review");
+  expect(saveGate({ ...open, conflict: true })).toEqual({ canSave: true });
+  // Nothing to review when there is no draft and no refused action.
+  expect(savePlan({ ...open, conflict: true, dirty: false })).toBe("none");
 });
 
-it("still retries a transition after a conflict, which carries no draft", () => {
-  expect(savePlan({ ...open, conflict: true, attemptedTransition: true })).toBe(
-    "transition",
-  );
+it("reviews a refused transition too, which carries no draft", () => {
   expect(
-    saveGate({ ...open, conflict: true, attemptedTransition: true }),
-  ).toEqual({ canSave: true, blockedByConflict: false });
+    savePlan({
+      ...open,
+      dirty: false,
+      conflict: true,
+      attemptedTransition: true,
+    }),
+  ).toBe("review");
 });
 
 it("waits while the Task is busy, offline or its outcome unknown", () => {
@@ -46,89 +48,56 @@ it("waits while the Task is busy, offline or its outcome unknown", () => {
     expect(
       savePlan({ ...open, ...wait, conflict: true, attemptedTransition: true }),
     ).toBe("none");
+    expect(saveGate({ ...open, ...wait, conflict: true })).toEqual({
+      canSave: false,
+    });
   }
 });
 
 it("names the Version that was accepted and says nothing was sent", () => {
   expect(conflictNotice({ version: 9 })).toBe(
-    "Version 9 was accepted since you opened this Task. Your changes are kept and not sent. Review the conflict first.",
+    "Version 9 was accepted since you opened this Task. Your changes are kept and not sent. Review the conflict to choose what to keep.",
   );
   // N comes from the data, never a literal.
   expect(conflictNotice({ version: 41 })).toContain("Version 41 was accepted");
 });
 
-it("once reviewed, replaces the last sentence with the next step, Start from Version N", () => {
-  expect(conflictNotice({ version: 9 }, true)).toBe(
-    "Version 9 was accepted since you opened this Task. Your changes are kept and not sent. Start from Version 9 to apply your changes again.",
-  );
-  expect(conflictNotice({ version: 9 }, true)).not.toContain(
-    "Review the conflict",
-  );
-  expect(startLabel({ version: 12 })).toBe("Start from Version 12");
-});
-
-const base = fixtureTask({
-  version: 3 as never,
-  description: "Notes",
-  energy: 4,
-});
+const started = fixtureTask({ version: 3 as never });
 const latest = fixtureTask({
-  version: 5 as never,
+  version: 8 as never,
   title: "Review the release metrics",
-  description: "Changed elsewhere.",
-  energy: 4,
+  priority: "P3",
 });
 
-it("lists a row for each field the draft would write that the latest accepted Task holds differently", () => {
-  const values = {
-    ...draftValues(base),
+it("sends the resolution at the latest Version, never at the one the draft started from", () => {
+  const merged = valuesOf({ ...latest, title: "Reviewed metrics" });
+  const [[name, input]] = route(resolutionCall(latest, merged));
+  expect(name).toBe("edit");
+  expect(input).toMatchObject({
+    params: { task: latest.id },
+    payload: { from_version: 8, changes: { title: "Reviewed metrics" } },
+  });
+  expect((input as { payload: { changes: object } }).payload.changes).toEqual({
     title: "Reviewed metrics",
-    priority: "P3" as const,
-  };
-  expect(conflictFields(base, values, latest)).toEqual([
-    {
-      key: "title",
-      label: "Title",
-      yours: "Reviewed metrics",
-      latest: "Review the release metrics",
-      hidden: false,
-    },
-    {
-      key: "priority",
-      label: "Priority",
-      yours: "P3",
-      latest: "P1",
-      hidden: false,
-    },
-  ]);
+  });
 });
 
-it("leaves out a field the draft did not change, even if the other writer did, and one both sides set alike", () => {
-  // The description differs from the latest only because the other writer changed it.
-  expect(conflictFields(base, draftValues(base), latest)).toEqual([]);
-  const same = { ...draftValues(base), title: latest.title };
-  expect(conflictFields(base, same, latest)).toEqual([]);
+it("sends only what the merge changed from the latest: taking theirs for every field sends no change", () => {
+  const [[, input]] = route(resolutionCall(latest, valuesOf(latest)));
+  expect((input as { payload: { changes: object } }).payload.changes).toEqual(
+    {},
+  );
 });
 
-it("keeps the description a hidden value and writes an empty or unset field as words", () => {
-  const values = {
-    ...draftValues(base),
-    description: "My notes",
-    energy: null,
-  };
-  const rows = conflictFields(base, values, latest);
-  expect(rows.find(({ key }) => key === "description")).toMatchObject({
-    hidden: true,
-    yours: "My notes",
-    latest: "Changed elsewhere.",
-  });
-  expect(rows.find(({ key }) => key === "energy")).toMatchObject({
-    yours: "None",
-    latest: "4",
-    hidden: false,
-  });
-  const emptied = { ...draftValues(base), description: "" };
-  expect(conflictFields(base, emptied, latest)[0]).toMatchObject({
-    yours: "Empty",
-  });
+it("retries a refused transition at the latest Version, with no draft", () => {
+  for (const action of ["complete", "cancel", "reopen"] as Transition[]) {
+    const [[name, input]] = route(
+      resolutionCall(latest, valuesOf(started), action),
+    );
+    expect(name).toBe("transition");
+    expect((input as { payload: unknown }).payload).toEqual({
+      from_version: 8,
+      action,
+    });
+  }
 });

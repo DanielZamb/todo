@@ -5,7 +5,6 @@ import {
   isCustomRule,
   type SeriesDraft,
   seriesAlert,
-  seriesChanged,
   seriesControls,
   seriesRecurrence,
   seriesReducer,
@@ -226,53 +225,11 @@ it("shows a refusal, a failure, an unknown outcome or a stale scope inline, and 
     expect(seriesAlert(quiet)).toBeUndefined();
 });
 
-it("with a newer accepted Version standing: Save and Skip are off, the draft stays editable", () => {
+it("keeps Save Series and Skip Occurrence on while the editor is not locked: a standing conflict turns a press into a review, which the dialog decides", () => {
   expect(
-    seriesControls({
-      stored: true,
-      custom: false,
-      valid: true,
-      locked: false,
-      conflict: true,
-    }),
-  ).toMatchObject({
-    patterns: true,
-    details: true,
-    start: true,
-    skip: "disabled",
-    save: false,
-    saveLabel: "Save Series",
-  });
+    seriesControls({ stored: true, custom: false, valid: true, locked: false }),
+  ).toMatchObject({ skip: "enabled", save: true, saveLabel: "Save Series" });
   expect(
-    seriesControls({
-      stored: false,
-      custom: false,
-      valid: true,
-      locked: false,
-      conflict: true,
-    }).save,
-  ).toBe(false);
-});
-
-it("Start from Version N: the dialog's draft becomes the latest accepted rule again, with no value of the stale one", () => {
-  const stale = seriesReducer(initialSeriesDraft(weekly, start), {
-    type: "preset",
-    preset: "daily",
-  });
-  const latest = initialSeriesDraft(weekly, start);
-  expect(stale.rule.preset).toBe("daily");
-  expect(seriesReducer(stale, { type: "restart", draft: latest })).toEqual(
-    latest,
-  );
-  expect(seriesChanged(stale, latest)).toBe(true);
-  expect(seriesChanged(latest, initialSeriesDraft(weekly, start))).toBe(false);
-});
-
-it("waits for a change after Start from Version N, and never waits before a conflict", () => {
-  const open = { stored: true, custom: false, valid: true, locked: false };
-  expect(seriesControls({ ...open, pristine: true }).save).toBe(false);
-  expect(seriesControls({ ...open, pristine: false }).save).toBe(true);
-  expect(seriesControls(open).save).toBe(true);
-  // Skip does not wait: it carries no draft.
-  expect(seriesControls({ ...open, pristine: true }).skip).toBe("enabled");
+    seriesControls({ stored: true, custom: false, valid: true, locked: true }),
+  ).toMatchObject({ skip: "disabled", save: false });
 });

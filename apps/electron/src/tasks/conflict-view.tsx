@@ -1,7 +1,7 @@
 import { Button } from "@ui-sdk/react/button";
 import { Radio, RadioGroup } from "@ui-sdk/react/radio";
 import { type ReactNode, type Ref, useId } from "react";
-import { HiddenValue } from "../shell/hidden-value.tsx";
+import { RevealSwitch, useReveal } from "../shell/hidden-value.tsx";
 import { Icon } from "../shell/icons.tsx";
 import type { ShellProfiler } from "../shell/interaction.ts";
 import {
@@ -36,6 +36,10 @@ function Marked({ value, other }: { value: string; other: string }) {
   );
 }
 
+// What stands in for a description until its switch is on: the text is a hidden value here as it is
+// everywhere else, in the cards, in "Was" and in the result alike.
+const hidden = "Hidden";
+
 const marks = (key: MergeKey) =>
   key === "title" || key === "description" || key === "rule";
 
@@ -44,25 +48,37 @@ const sides: readonly { choice: Choice; name: string }[] = [
   { choice: "latest", name: "Latest accepted" },
 ];
 
+type Reveal = ReturnType<typeof useReveal>;
+
 function Cards({
   row,
   choice,
   locked,
   onChoose,
-  profiler,
+  reveal,
 }: {
   row: ConflictRow;
   choice: Choice | undefined;
   locked: boolean;
   onChoose: (choice: Choice) => void;
-  profiler?: ShellProfiler | undefined;
+  reveal: Reveal;
 }) {
   const group = useId();
+  const masked = row.key === "description" && !reveal.revealed;
   return (
     <fieldset className="resolution-field" data-field={row.key}>
       <legend id={`${group}-legend`}>{row.label}</legend>
+      {row.key === "description" && (
+        <div className="resolution-reveal">
+          <RevealSwitch
+            label="description"
+            revealed={reveal.revealed}
+            onToggle={reveal.toggle}
+          />
+        </div>
+      )}
       <p className="resolution-before">
-        Was <span>{row.before}</span>
+        Was <span>{masked ? hidden : row.before}</span>
       </p>
       <RadioGroup
         className="resolution-options"
@@ -76,7 +92,9 @@ function Cards({
         {sides.map(({ choice: side, name }) => {
           const value = side === "mine" ? row.mine : row.latest;
           const other = side === "mine" ? row.latest : row.mine;
-          const words = marks(row.key) ? (
+          const words = masked ? (
+            hidden
+          ) : marks(row.key) ? (
             <Marked value={value} other={other} />
           ) : (
             value
@@ -98,17 +116,7 @@ function Cards({
                 </span>
               </span>
               <span className="resolution-value" id={`${group}-${side}`}>
-                {row.key === "description" ? (
-                  <HiddenValue
-                    label={`${name} description`}
-                    value={value}
-                    showLabel={false}
-                    profiler={profiler}
-                    render={() => words}
-                  />
-                ) : (
-                  words
-                )}
+                {words}
               </span>
             </Radio>
           );
@@ -160,6 +168,7 @@ export function ConflictView({
   profiler?: ShellProfiler | undefined;
 }) {
   const title = useId();
+  const reveal = useReveal(profiler);
   const choosing = mode === "retry" ? [] : overlapping(rows);
   const chosen = choosing.filter((key) => choices[key] !== undefined).length;
   const ready = allChosen(choosing, choices);
@@ -175,7 +184,7 @@ export function ConflictView({
       data-host={host}
       aria-labelledby={title}
     >
-      <div className="conflict-scroll">
+      <div className="conflict-scroll" ref={reveal.surface}>
         <header className="conflict-head">
           <Button
             className="shell-control conflict-back"
@@ -198,19 +207,19 @@ export function ConflictView({
           </p>
           <ol className="conflict-fork" aria-label="What happened">
             <li data-node="base">
-              <span>Version {baseVersion}</span>
-              <small>You started here</small>
+              <span className="fork-name">Version {baseVersion}</span>
+              <small className="fork-note">You started here</small>
             </li>
             <li data-node="theirs">
               <Icon name="users" />
-              <span>Version {latestVersion}</span>
-              <small>Saved elsewhere</small>
+              <span className="fork-name">Version {latestVersion}</span>
+              <small className="fork-note">Saved elsewhere</small>
             </li>
             {!retry && (
               <li data-node="mine">
                 <Icon name="user" />
-                <span>Your edits</span>
-                <small>Not saved yet</small>
+                <span className="fork-name">Your edits</span>
+                <small className="fork-note">Not saved yet</small>
               </li>
             )}
           </ol>
@@ -279,7 +288,7 @@ export function ConflictView({
                   choice={choices[key]}
                   locked={locked}
                   onChoose={(choice) => onChoose({ ...choices, [key]: choice })}
-                  profiler={profiler}
+                  reveal={reveal}
                 />
               ) : null;
             })}
@@ -301,7 +310,23 @@ export function ConflictView({
                 {result.map((row) => (
                   <div key={row.key} data-status={row.status}>
                     <dt>{row.label}</dt>
-                    <dd>{row.text ?? "Waiting for your choice"}</dd>
+                    <dd>
+                      {row.text === null ? (
+                        "Waiting for your choice"
+                      ) : row.key === "description" ? (
+                        <>
+                          {reveal.revealed ? row.text : hidden}
+                          <RevealSwitch
+                            label="description in the result"
+                            showLabel={false}
+                            revealed={reveal.revealed}
+                            onToggle={reveal.toggle}
+                          />
+                        </>
+                      ) : (
+                        row.text
+                      )}
+                    </dd>
                     <span className="result-source">
                       {sourceText[row.source]}
                     </span>

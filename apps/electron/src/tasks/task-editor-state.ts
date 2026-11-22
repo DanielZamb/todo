@@ -1,9 +1,4 @@
 import type { Task, TaskDraft } from "./commands.ts";
-import {
-  type ConflictReference,
-  type ConflictRule,
-  conflictFields,
-} from "./conflict-guard.ts";
 
 export type EditorDraft = { base: Task; values: TaskDraft };
 
@@ -26,8 +21,6 @@ export type EditorState = {
   draft: EditorDraft | undefined;
   field: CompactField | null;
   opener: CompactField | null;
-  // After "Start from Version N": the earlier draft, kept read only until the next Save.
-  reference?: ConflictReference | undefined;
 };
 
 type ChangeAction = {
@@ -45,7 +38,6 @@ export type EditorAction =
   | { type: "next"; field: CompactField }
   | { type: "back" }
   | { type: "focusReturned" }
-  | { type: "restart"; latest: Task; reference: ConflictReference }
   | { type: "saved" };
 
 export type EditorView =
@@ -59,32 +51,6 @@ export function initialEditorState(
   draft: EditorDraft | undefined,
 ): EditorState {
   return { draft, field: null, opener: null };
-}
-
-// Start from Version N: the latest accepted Task becomes the form's base and values, and the
-// draft it replaces (its fields against the Task it was made on) becomes the read-only
-// reference. It only builds the action; nothing here, and nothing the action does, sends.
-export function restartAction({
-  latest,
-  earlier,
-  values,
-  rule,
-}: {
-  latest: Task;
-  // The Task the replaced draft was made on.
-  earlier: Task;
-  values: TaskDraft;
-  rule?: ConflictRule | undefined;
-}): EditorAction {
-  return {
-    type: "restart",
-    latest,
-    reference: {
-      version: latest.version,
-      fields: conflictFields(earlier, values, latest),
-      rule,
-    },
-  };
 }
 
 export function draftValues(task: Task): TaskDraft {
@@ -145,14 +111,8 @@ export function editorReducer(
       return { ...state, field: null };
     case "focusReturned":
       return { ...state, opener: null };
-    case "restart":
-      return {
-        ...state,
-        draft: { base: action.latest, values: draftValues(action.latest) },
-        reference: action.reference,
-      };
     case "saved":
-      return { ...state, draft: undefined, reference: undefined };
+      return { ...state, draft: undefined };
   }
 }
 

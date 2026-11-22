@@ -5,7 +5,6 @@ import {
   type Position,
   presetNames,
   rhythmOf,
-  ruleDraft,
   ruleText,
   startOnDate,
   type Weekday,
@@ -35,22 +34,29 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from "@ui-sdk/react/popover";
 import { Radio, RadioGroup } from "@ui-sdk/react/radio";
 import { Toggle, ToggleGroup } from "@ui-sdk/react/toggle";
-import { type ReactNode, useReducer, useState } from "react";
+import {
+  type ReactNode,
+  useEffect,
+  useLayoutEffect,
+  useReducer,
+  useRef,
+  useState,
+} from "react";
 import { Icon } from "../shell/icons.tsx";
 import type { ShellProfiler } from "../shell/interaction.ts";
 import type { SeriesRecurrence } from "./commands.ts";
-import type { ConflictReference, ConflictRule } from "./conflict-guard.ts";
+import type { MergeValues, TextContext } from "./conflict-merge.ts";
+import { ConflictResolution } from "./conflict-resolution.tsx";
 import { useTaskReceipt } from "./receipt.ts";
-import { press, SeriesConflictBlock } from "./series-conflict.tsx";
+import { press, SeriesConflictNotice } from "./series-conflict.tsx";
 import {
   initialSeriesDraft,
   isCustomRule,
-  restartSeries,
   type SeriesStart,
-  seriesChanged,
   seriesControls,
   seriesRecurrence,
   seriesReducer,
+  seriesSides,
 } from "./series-dialog-state.ts";
 import type { SeriesConflict } from "./series-recurrence.tsx";
 import { RhythmPanel } from "./series-rhythm-view.tsx";
@@ -79,16 +85,24 @@ export type SeriesDialogProps = {
   // check first.
   locked: boolean;
   busy: boolean;
+  compact: boolean;
   alert?: string;
   conflict?: SeriesConflict | undefined;
-  // After Start from Version N: the earlier draft, kept read only until the next Save.
-  reference?: ConflictReference | undefined;
-  // The editor's field draft differs from its base.
-  dirty?: boolean;
+  // The names a Project or Tag card shows.
+  names: Pick<TextContext, "projects" | "tags">;
+  // The Conflict resolution view stands in place of the controls.
+  resolving: boolean;
+  onResolving: (resolving: boolean) => void;
   profiler?: ShellProfiler;
   onCreate: (recurrence: SeriesRecurrence, event: Event) => void;
   onSave: (recurrence: SeriesRecurrence, event: Event) => void;
   onSkip: (event: Event) => void;
+  // Save resolution, or Retry action for a Skip: the rule to write and the merged values.
+  onResolve: (
+    recurrence: SeriesRecurrence,
+    merged: MergeValues,
+    event: Event,
+  ) => void;
   finalFocus: () => HTMLElement | null;
 };
 
@@ -313,6 +327,7 @@ export function SeriesFooter({
   onCreate,
   onSave,
   onSkip,
+  onReview,
 }: {
   controls: ReturnType<typeof seriesControls>;
   recurrence: SeriesRecurrence | null;
@@ -321,6 +336,8 @@ export function SeriesFooter({
   onCreate: SeriesDialogProps["onCreate"];
   onSave: SeriesDialogProps["onSave"];
   onSkip: SeriesDialogProps["onSkip"];
+  // While a conflict stands Save Series and Skip Occurrence send nothing: a press opens the review.
+  onReview: (event: Event) => void;
 }) {
   return (
     <footer className="series-footer">
@@ -329,7 +346,10 @@ export function SeriesFooter({
           type="button"
           aria-disabled={controls.skip === "disabled" ? true : undefined}
           aria-describedby={conflict ? "series-conflict-reason" : undefined}
-          onClick={press(controls.skip === "enabled", onSkip)}
+          onClick={press(
+            controls.skip === "enabled",
+            conflict ? onReview : onSkip,
+          )}
         >
           Skip Occurrence
         </Button>
@@ -341,7 +361,8 @@ export function SeriesFooter({
         aria-describedby={conflict ? "series-conflict-reason" : undefined}
         onClick={press(controls.save, (event) => {
           if (!recurrence) return;
-          if (stored) onSave(recurrence, event);
+          if (conflict) onReview(event);
+          else if (stored) onSave(recurrence, event);
           else onCreate(recurrence, event);
         })}
       >
@@ -360,14 +381,17 @@ export function SeriesDialogBody({
   today,
   locked,
   busy,
+  compact,
   alert,
   conflict,
-  reference,
-  dirty = false,
+  names,
+  resolving,
+  onResolving,
   profiler,
   onCreate,
   onSave,
   onSkip,
+  onResolve,
   finalFocus,
 }: SeriesDialogProps): ReactNode {
   const [draft, dispatch] = useReducer(seriesReducer, undefined, () =>
@@ -385,19 +409,11 @@ export function SeriesDialogBody({
   };
   const custom = isCustomRule(stored);
   const recurrence = seriesRecurrence(draft, stored);
-  const initial = initialSeriesDraft(stored, start);
   const controls = seriesControls({
     stored: stored !== undefined,
     custom,
     valid: recurrence !== null,
     locked,
-    conflict: conflict !== undefined,
-    // Started from Version N and nothing differs from it yet: Save waits for a change.
-    pristine:
-      stored !== undefined &&
-      reference !== undefined &&
-      !seriesChanged(draft, initial) &&
-      !dirty,
   });
   const rhythm = rhythmOf(
     recurrence as unknown as Parameters<typeof rhythmOf>[0],
@@ -405,14 +421,29 @@ export function SeriesDialogBody({
     today,
   );
   const rule = custom ? (stored?.recurrence.rrule ?? "") : ruleText(draft.rule);
-  // The draft's rule against the latest accepted one, for the review and for the reference.
-  const ruleRow: ConflictRule | undefined = stored && {
-    yours: { name: presetNames[draft.rule.preset], rrule: rule },
-    latest: {
-      name: presetNames[ruleDraft(stored.recurrence.rrule).preset],
-      rrule: stored.recurrence.rrule,
-    },
+  // The rule the dialog opened on is the one the draft started from; the stored rule is the latest.
+  const [openedOn] = useState(stored?.recurrence);
+  const showing = conflict !== undefined && resolving;
+  // Review opens from Review conflict and from a Save or Skip that a standing conflict turned
+  // into a review. Back returns focus to the control that opened it.
+  const opener = useRef<HTMLElement | null>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const review = (event: Event) => {
+    opener.current = event.target instanceof HTMLElement ? event.target : null;
+    onResolving(true);
   };
+  useLayoutEffect(() => {
+    if (showing) heading.current?.focus();
+  }, [showing]);
+  useEffect(() => {
+    if (showing || !opener.current) return;
+    if (opener.current.isConnected) opener.current.focus();
+    opener.current = null;
+  }, [showing]);
+  const sides =
+    conflict && stored
+      ? seriesSides({ conflict, stored, openedOn, recurrence })
+      : undefined;
   return (
     <>
       <DialogBackdrop className="series-backdrop" />
@@ -434,84 +465,112 @@ export function SeriesDialogBody({
             <Icon name="close" />
           </DialogClose>
         </header>
-        <SeriesConflictBlock
-          conflict={conflict}
-          reference={reference}
-          rule={ruleRow}
-          profiler={profiler}
-          onStart={() =>
-            conflict &&
-            restartSeries({ conflict, rule: ruleRow, initial, dispatch })
-          }
-        />
-        <div className="series-controls" ref={surface}>
-          <PresetCards
-            draft={draft}
-            custom={custom}
-            disabled={!controls.patterns}
-            dispatch={dispatch}
-            onEdit={onEdit}
-          />
-          <PatternDetails
-            draft={draft}
-            disabled={!controls.details}
-            dispatch={dispatch}
-            onEdit={onEdit}
-          />
-          <StartPicker
-            start={draft.start}
-            disabled={!controls.start}
-            onPick={(next) => {
-              onEdit("editRule", undefined);
-              dispatch({ type: "start", start: next });
+        {showing && conflict && stored && sides ? (
+          <ConflictResolution
+            mode={conflict.action === "skip" ? "retry" : "edit"}
+            host="dialog"
+            compact={compact}
+            baseVersion={conflict.base.version}
+            latestVersion={conflict.latest.version}
+            draft={sides.draft}
+            base={sides.base}
+            latest={sides.latest}
+            context={{
+              ...names,
+              time: (value) => timeLabel(value),
+              rule: (value) => value.rrule,
             }}
+            pending={busy}
+            readOnly={locked && !busy}
+            error={alert}
+            headingRef={heading}
+            backLabel="Back to the Series"
+            onBack={() => onResolving(false)}
+            onSave={(merged, event) =>
+              onResolve(merged.rule ?? stored.recurrence, merged, event)
+            }
+            profiler={profiler}
           />
-          {!stored && (
-            <div className="series-depends">
-              <span>Depends on</span>
-              <Button
-                type="button"
-                aria-disabled="true"
-                title="Not available yet"
-                onClick={(event) => event.preventDefault()}
-              >
-                Add…
-              </Button>
-              <small>Not available yet</small>
+        ) : (
+          <>
+            <div className="series-scroll">
+              {conflict && (
+                <SeriesConflictNotice conflict={conflict} onReview={review} />
+              )}
+              <div className="series-body">
+                <div className="series-controls" ref={surface}>
+                  <PresetCards
+                    draft={draft}
+                    custom={custom}
+                    disabled={!controls.patterns}
+                    dispatch={dispatch}
+                    onEdit={onEdit}
+                  />
+                  <PatternDetails
+                    draft={draft}
+                    disabled={!controls.details}
+                    dispatch={dispatch}
+                    onEdit={onEdit}
+                  />
+                  <StartPicker
+                    start={draft.start}
+                    disabled={!controls.start}
+                    onPick={(next) => {
+                      onEdit("editRule", undefined);
+                      dispatch({ type: "start", start: next });
+                    }}
+                  />
+                  {!stored && (
+                    <div className="series-depends">
+                      <span>Depends on</span>
+                      <Button
+                        type="button"
+                        aria-disabled="true"
+                        title="Not available yet"
+                        onClick={(event) => event.preventDefault()}
+                      >
+                        Add…
+                      </Button>
+                      <small>Not available yet</small>
+                    </div>
+                  )}
+                </div>
+                <div className="series-side">
+                  <RhythmPanel rhythm={rhythm} />
+                  <div className="rule-preview">
+                    <span className="quiet">{controls.ruleLabel}</span>
+                    <code>{rule}</code>
+                    {stored && stored.recurrence.exdate.length > 0 && (
+                      <p className="quiet">
+                        Excluded:{" "}
+                        {stored.recurrence.exdate
+                          .map((value) => timeLabel(value))
+                          .join(", ")}
+                      </p>
+                    )}
+                    {controls.note && <p className="quiet">{controls.note}</p>}
+                  </div>
+                  {busy && <p role="status">Pending…</p>}
+                  {!conflict && alert && (
+                    <p className="series-alert" role="alert">
+                      {alert}
+                    </p>
+                  )}
+                </div>
+              </div>
             </div>
-          )}
-        </div>
-        <div className="series-side">
-          <RhythmPanel rhythm={rhythm} />
-          <div className="rule-preview">
-            <span className="quiet">{controls.ruleLabel}</span>
-            <code>{rule}</code>
-            {stored && stored.recurrence.exdate.length > 0 && (
-              <p className="quiet">
-                Excluded:{" "}
-                {stored.recurrence.exdate
-                  .map((value) => timeLabel(value))
-                  .join(", ")}
-              </p>
-            )}
-            {controls.note && <p className="quiet">{controls.note}</p>}
-          </div>
-          {busy && <p role="status">Pending…</p>}
-          {!conflict && alert && (
-            <p className="series-alert" role="alert">
-              {alert}
-            </p>
-          )}
-        </div>
-        <SeriesFooter
-          controls={controls}
-          recurrence={recurrence}
-          stored={stored !== undefined}
-          conflict={conflict}
-          onCreate={onCreate}
-          onSave={onSave}
-          onSkip={onSkip}
-        />
+            <SeriesFooter
+              controls={controls}
+              recurrence={recurrence}
+              stored={stored !== undefined}
+              conflict={conflict}
+              onCreate={onCreate}
+              onSave={onSave}
+              onSkip={onSkip}
+              onReview={review}
+            />
+          </>
+        )}
       </DialogContent>
     </>
   );

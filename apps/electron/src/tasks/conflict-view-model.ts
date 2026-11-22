@@ -107,3 +107,9 @@ export const statusText: Readonly<Record<RowStatus, string>> = {
   yours: "Only you · merges",
   theirs: "Only them · merges",
 };
+
+// The choices made, kept with the Version they were made against. A second refusal that names a
+// newer Version starts them over: a choice about one Version says nothing about the next.
+export type MadeChoices = { version: number; choices: Choices };
+export const choicesAt = (made: MadeChoices, version: number): Choices =>
+  made.version === version ? made.choices : {};

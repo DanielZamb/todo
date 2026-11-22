@@ -9,6 +9,7 @@ const read = (name: string) =>
     "utf8",
   ).replace(/\/\*[\s\S]*?\*\//g, "");
 const dialog = read("series-dialog.css");
+const view = read("conflict-view.css");
 const editor = read("task-editor.css");
 const normal = (text: string) => text.replace(/\s+/g, " ").trim();
 // A selector list split at its top-level commas (not the ones inside :is(...)).
@@ -43,51 +44,94 @@ function body(css: string, selector: string, inside?: string) {
   return undefined;
 }
 
-it("draws a refused editor Save as the dimmed primary Save Series uses, and keeps it as the solid button", () => {
-  const dim = body(
-    editor,
-    '.task-editor-foot [data-slot="button"][data-blocked]',
+const compact = "@media (width < 680px)";
+
+it("gives the Series dialog one scroll region for the whole body and keeps the title and the footer put around it", () => {
+  expect(body(dialog, ".series-dialog")).toContain("display: flex");
+  expect(body(dialog, ".series-dialog")).toContain("flex-direction: column");
+  const scroll = body(dialog, ".series-scroll") ?? "";
+  expect(scroll).toContain("flex: 1");
+  expect(scroll).toContain("min-block-size: 0");
+  expect(scroll).toContain("overflow-y: auto");
+  expect(body(dialog, ".series-dialog > :is(header, footer)")).toBe(
+    "flex: none;",
   );
-  expect(dim).toContain("opacity: 0.6");
-  const seriesDim = normal(
-    dialog.match(
-      /\.series-footer \[data-slot="button"\]:is\(:disabled, \[aria-disabled="true"\]\)[^{]*\{([^}]*)\}/,
-    )?.[1] ?? "",
-  );
-  expect(seriesDim).toContain("opacity: 0.6");
-  // It dims; it does not repaint: the primary fill and the label colour come from the solid rule.
-  expect(dim).not.toMatch(/background|color:/);
 });
 
-it("gives the dialog four rows so the columns give way and the footer stays on the screen", () => {
-  expect(body(dialog, ".series-dialog")).toContain(
-    "grid-template-rows: auto auto minmax(0, 1fr) auto",
+it("lets neither column scroll on its own, in Wide or in Compact: that cut a control in half", () => {
+  for (const selector of [".series-controls", ".series-side", ".series-body"])
+    expect(body(dialog, selector) ?? "", selector).not.toContain("overflow");
+  expect(body(dialog, ".series-dialog", compact) ?? "").not.toContain(
+    "overflow",
   );
-  expect(body(dialog, ".series-dialog > header")).toBe("grid-row: 1;");
-  expect(body(dialog, ".series-dialog > .series-conflict-block")).toBe(
-    "grid-row: 2;",
+  expect(body(dialog, ".series-scroll", compact) ?? "").not.toContain(
+    "overflow: visible",
   );
+});
+
+it("puts the two columns side by side in Wide and stacks them in Compact, still inside the one scroll region", () => {
+  expect(body(dialog, ".series-body")).toContain(
+    "grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr)",
+  );
+  expect(body(dialog, ".series-body", compact)).toBe(
+    "grid-template-columns: minmax(0, 1fr);",
+  );
+  // No grid rows on the dialog any more: the rows were what pushed the footer out of a Wide dialog.
+  expect(body(dialog, ".series-dialog")).not.toContain("grid-template-rows");
+  expect(normal(dialog)).not.toContain(".series-dialog > .series-");
+});
+
+it("pins the Conflict resolution view's footer under its one scroll region, in the pane and in the dialog", () => {
+  expect(body(view, ".conflict-view")).toContain("display: flex");
+  expect(body(view, ".conflict-view")).toContain("flex-direction: column");
+  const scroll = body(view, ".conflict-scroll") ?? "";
+  expect(scroll).toContain("flex: 1");
+  expect(scroll).toContain("min-height: 0");
+  expect(scroll).toContain("overflow-y: auto");
+  expect(body(view, ".conflict-foot")).toContain("flex: none");
+  expect(body(view, '.conflict-view[data-host="pane"]')).toBe(
+    "height: 100dvh;",
+  );
+  expect(body(view, '.conflict-view[data-host="dialog"]')).toContain("flex: 1");
+  // Nothing else in the view scrolls.
+  expect((normal(view).match(/overflow-y: auto/g) ?? []).length).toBe(1);
+});
+
+it("uses amber only for what a standing conflict says: the eyebrow, the badge of an overlap, the differing words and the choice owed", () => {
+  const allowed = [
+    ".conflict-eyebrow",
+    '.conflict-changes li[data-status="conflict"]',
+    '.conflict-changes li[data-status="conflict"] .change-badge',
+    ".resolution-value mark",
+    '.conflict-result div[data-status="conflict"] .result-source',
+  ];
+  const rules = [...view.matchAll(/([^{}]+)\{([^{}]*)\}/g)];
+  const amber = rules.filter(([, , rule = ""]) =>
+    /--(tint-)?warning/.test(rule),
+  );
+  expect(amber.length).toBeGreaterThan(0);
+  for (const [, list = ""] of amber)
+    for (const part of topLevel(list)) expect(allowed).toContain(normal(part));
+  // Green says what was chosen, and nothing before the choice.
   expect(
-    body(dialog, ".series-dialog > :is(.series-controls, .series-side)"),
-  ).toBe("grid-row: 3;");
-  expect(body(dialog, ".series-dialog > footer")).toBe("grid-row: 4;");
+    body(view, '.resolution-option[data-slot][aria-checked="true"]'),
+  ).toContain("border-color: var(--primary)");
 });
 
-it("in Compact keeps the conflict ahead of the controls: row 2, then controls 3, rhythm 4, footer 5", () => {
-  const compact = "@media (width < 680px)";
-  expect(body(dialog, ".series-dialog", compact)).toContain(
-    "grid-template-rows: auto auto auto auto auto",
+it("draws the editor's note as amber, and it is the only editor style left of the old flow", () => {
+  expect(body(editor, ".task-conflict")).toContain(
+    "background: var(--tint-warning)",
   );
-  expect(body(dialog, ".series-dialog > .series-controls", compact)).toBe(
-    "grid-row: 3;",
-  );
-  expect(body(dialog, ".series-dialog > .series-side", compact)).toBe(
-    "grid-row: 4;",
-  );
-  expect(body(dialog, ".series-dialog > footer", compact)).toBe("grid-row: 5;");
+  for (const gone of [
+    "data-blocked",
+    "conflict-rows",
+    ".task-conflict dl",
+    ".task-conflict h3",
+  ])
+    expect(normal(editor)).not.toContain(gone);
 });
 
-it("draws the conflict block's buttons as the footer's, so Review conflict and Start from Version N read as the dialog's own", () => {
+it("draws the conflict note's buttons as the footer's, so Review conflict reads as the dialog's own", () => {
   for (const state of [
     "",
     '[data-variant="solid"]',
@@ -101,4 +145,6 @@ it("draws the conflict block's buttons as the footer's, so Review conflict and S
       selector,
     ).toBe(true);
   }
+  for (const gone of [".series-conflict-block h3", ".conflict-rows"])
+    expect(normal(dialog)).not.toContain(gone);
 });
