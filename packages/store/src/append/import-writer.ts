@@ -1,4 +1,5 @@
 import type { ProfileId } from "@todo/domain";
+import type { Actor } from "../authority/actor.ts";
 import type { AuthorityOptions, ProfileAccess } from "../authority/model.ts";
 import { authorizationSpans } from "../authority/resolve.ts";
 import { authorizeTaskWriter } from "../authority/task-write.ts";
@@ -7,7 +8,7 @@ import { type Store, withWriter } from "../sqlite/store.ts";
 import type { WriteLease } from "../sqlite/transactions.ts";
 
 export type ImportActor = {
-  readonly actor: string;
+  readonly actor: Actor;
   readonly profile: ProfileId;
 };
 

@@ -3,6 +3,7 @@ import {
   readPublicPosition,
 } from "../sqlite/generation.ts";
 import { type Store, withWriter } from "../sqlite/store.ts";
+import { anonymousActor, ownerActor } from "./actor.ts";
 import { authChanged, authRejected } from "./audit.ts";
 import { instant } from "./model.ts";
 import { hashOwnerPassphrase, isOwnerPassphrase } from "./owner-passphrase.ts";
@@ -37,7 +38,7 @@ export async function resetOwnerPassphrase(
   const attempt = () =>
     ({
       action: "resetPassphrase",
-      actor: "anonymous",
+      actor: anonymousActor,
       profile: null,
       time: now(),
     }) as const;
@@ -64,7 +65,7 @@ export async function resetOwnerPassphrase(
       "UPDATE credentials SET revoked_at = ? WHERE kind = 'session' AND revoked_at IS NULL",
       instant(record.time),
     );
-    const seq = authChanged(writer, { ...record, actor: "owner" });
+    const seq = authChanged(writer, { ...record, actor: ownerActor });
     return {
       kind: "reset",
       sessions_revoked: changes,

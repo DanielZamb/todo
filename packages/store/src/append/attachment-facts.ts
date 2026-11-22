@@ -7,6 +7,7 @@ import {
   Version,
 } from "@todo/domain";
 import { Schema } from "effect";
+import type { Actor } from "../authority/actor.ts";
 import { updateTask } from "../projection/tasks.ts";
 import type { WriteLease } from "../sqlite/transactions.ts";
 import {
@@ -23,7 +24,7 @@ type AttachmentFactKind = Extract<
   TaskEvent["kind"],
   "AttachmentAdded" | "AttachmentRemoved" | "TaskEdited"
 >;
-type Actor = { readonly actor: string; readonly profile: ProfileId };
+type Acting = { readonly actor: Actor; readonly profile: ProfileId };
 type Attempt = {
   readonly kind: AttachmentFactKind;
   readonly occurred_at: Instant;
@@ -33,7 +34,7 @@ type Attempt = {
 
 export function rejectAttachment(
   writer: WriteLease,
-  actor: Actor,
+  actor: Acting,
   attempt: Attempt,
   reason:
     | "conflict"
@@ -86,7 +87,7 @@ export function changedAttachments(
 
 export function commitAttachments(
   writer: WriteLease,
-  actor: Actor,
+  actor: Acting,
   kind: AttachmentFactKind,
   before: Task,
   after: Task,

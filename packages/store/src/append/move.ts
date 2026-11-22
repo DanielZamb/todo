@@ -1,5 +1,6 @@
 import type { Instant, ProfileId, Task } from "@todo/domain";
 import type { Sequence } from "@todo/domain/history";
+import type { Actor } from "../authority/actor.ts";
 import { projectDependency } from "../projection/dependencies.ts";
 import {
   projectDefinitions,
@@ -32,7 +33,7 @@ export function moveDeparture(
 export function commitMove(
   writer: WriteLease,
   request: {
-    readonly actor: string;
+    readonly actor: Actor;
     readonly before: Task;
     readonly after: Task;
     readonly time: Instant;

@@ -234,7 +234,7 @@ await useStore(async (store) => {
 });
 const rebuilt = raw((db) => {
   const plan = db.query(`EXPLAIN QUERY PLAN ${lookup}`).all(work);
-  assert.deepEqual(db.query("PRAGMA user_version").get(), { user_version: 9 });
+  assert.deepEqual(db.query("PRAGMA user_version").get(), { user_version: 10 });
   assert.deepEqual(db.query(lookup).get(work), { seq: tombstone });
   assert.deepEqual(plan, withIndex);
   return plan;

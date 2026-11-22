@@ -8,6 +8,7 @@ import {
   type ProfileId,
   profileDeletionSnapshotReason,
 } from "@todo/domain";
+import { credentialActor } from "../authority/actor.ts";
 import { authRejected } from "../authority/audit.ts";
 import {
   type AuthorityOptions,
@@ -170,7 +171,7 @@ export async function appendProfileDeletion(
         );
         return authority.refusal;
       }
-      const actor = authority.credential.id;
+      const actor = credentialActor(authority.credential);
       const decided = spans.phase(
         "domain",
         () => decide(writer, profile, input),

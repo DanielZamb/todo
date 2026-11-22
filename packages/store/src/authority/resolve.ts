@@ -2,6 +2,7 @@ import type { ProfileId } from "@todo/domain";
 import { measureSpan } from "@todo/profiler";
 import { type Store, withWriter } from "../sqlite/store.ts";
 import type { ReadLease } from "../sqlite/transactions.ts";
+import { type Actor, anonymousActor, credentialActor } from "./actor.ts";
 import {
   type AuthAttempt,
   authRejected,
@@ -50,7 +51,7 @@ function checkAuthority(
 ) {
   const denied = (
     detail: Exclude<AuthRefusal["detail"], "sign_in_locked">,
-    actor = "anonymous",
+    actor: Actor = anonymousActor,
   ) => ({ kind: "denied", refusal: refused(detail), actor }) as const;
   if (lookup.kind === "secret" && !credentialPattern.test(lookup.secret))
     return denied("invalid_credential");
@@ -64,19 +65,20 @@ function checkAuthority(
       (credential.kind === "session") !== lookup.secret.startsWith("ses_"))
   )
     return denied("invalid_credential");
-  if (credential.revoked_at !== null) return denied("revoked", credential.id);
-  if (Date.parse(credential.expires_at) <= now)
-    return denied("expired", credential.id);
+  // The credential is known from here on, so a refusal names who it was.
+  const actor = credentialActor(credential);
+  if (credential.revoked_at !== null) return denied("revoked", actor);
+  if (Date.parse(credential.expires_at) <= now) return denied("expired", actor);
   if (access.kind === "owner" && credential.kind !== "session")
-    return denied("owner_required", credential.id);
+    return denied("owner_required", actor);
   if (
     (access.kind === "read" || access.kind === "write") &&
     credential.profile !== null &&
     credential.profile !== access.profile
   )
-    return denied("profile_scope", credential.id);
+    return denied("profile_scope", actor);
   if (access.kind === "write" && credential.scope !== "read-write")
-    return denied("write_scope", credential.id);
+    return denied("write_scope", actor);
 
   const profile =
     "profile" in access ? classifyProfile(reader, access.profile) : null;

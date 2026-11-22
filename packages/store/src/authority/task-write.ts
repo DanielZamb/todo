@@ -1,5 +1,6 @@
 import type { ProfileId } from "@todo/domain";
 import type { ReadLease, WriteLease } from "../sqlite/transactions.ts";
+import { credentialActor } from "./actor.ts";
 import { authRejected } from "./audit.ts";
 import type { AuthObservation } from "./model.ts";
 import { hasProfileId } from "./profiles.ts";
@@ -20,13 +21,14 @@ export function taskWriteAuthority(
     observe,
   );
   if (resolved.kind === "denied") return resolved;
+  const actor = credentialActor(resolved.credential);
   if (resolved.profile?.kind === "deleted")
-    return { kind: "profile_deleted", actor: resolved.credential.id } as const;
+    return { kind: "profile_deleted", actor } as const;
   if (resolved.profile?.kind !== "present")
     return { kind: "profile_absent" } as const;
   return {
     kind: "allowed",
-    actor: resolved.credential.id,
+    actor,
     profile: resolved.profile.profile.id,
   } as const;
 }

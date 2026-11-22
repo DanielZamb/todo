@@ -56,6 +56,11 @@
       "source": "packages/store/test/fixtures/dependency-runtime.ts",
       "output": "store-dependency"
     },
+    "store-history-actor": {
+      "kind": "compile",
+      "source": "packages/store/test/fixtures/history-actor-runtime.ts",
+      "output": "store-history-actor"
+    },
     "store-point-read": {
       "kind": "compile",
       "source": "packages/store/test/fixtures/point-read-runtime.ts",
@@ -325,6 +330,11 @@
     },
     "TODO_FEED_ROUTE_FIXTURE": {
       "build": "feed-route",
+      "binDir": true,
+      "requires": ["libtodo-sqlite3.dylib"]
+    },
+    "TODO_HISTORY_ACTOR_FIXTURE": {
+      "build": "store-history-actor",
       "binDir": true,
       "requires": ["libtodo-sqlite3.dylib"]
     },
@@ -703,6 +713,10 @@
     "packages/store/test/dependency-runtime.test.ts": {
       "id": "store-dependency-runtime",
       "mode": "inner"
+    },
+    "packages/store/test/history-actor-runtime.test.ts": {
+      "id": "store-history-actor-runtime",
+      "mode": "outer"
     },
     "packages/store/test/point-read-runtime.test.ts": {
       "id": "store-point-read-runtime",
