@@ -14,7 +14,7 @@ report yet.
 | [`http-m65-lookup.json`](../../harness/scenarios/http-m65-lookup.json) | 81 | 909 | 168 | 8 | `GET /tasks/lookup?prefix=`: the caller matrix, the prefix grammar, the model arms and the credential rows. |
 | [`http-m65-delete-rules.json`](../../harness/scenarios/http-m65-delete-rules.json) | 49 | 395 | 61 | 19 | The rules of `DELETE /profiles/{profile}`, with nothing deleted: callers, bodies, paths, rule order. |
 | [`http-m65-delete.json`](../../harness/scenarios/http-m65-delete.json) | 47 | 554 | 63 | 50 | The deletion that applies: Snapshot, revocation, Restore, the last Profile, the name taken again. |
-| [`http-m65-delete-cut.json`](../../harness/scenarios/http-m65-delete-cut.json) | 25 | 490 | 16 | 2 | The event streams of the deleted Profile's Token and of the Owner, cut by the deletion; the two cuts in the Operation log. |
+| [`http-m65-delete-cut.json`](../../harness/scenarios/http-m65-delete-cut.json) | 24 | 489 | 16 | 2 | The event streams of the deleted Profile's Token and of the Owner, cut by the deletion; the two cuts in the Operation log. |
 | [`cli-rm-force-snapshots.json`](../../harness/scenarios/cli-rm-force-snapshots.json) | 21 | 550 | 25 | 30 | M6-3's Purge Scenario, repaired for the Purge-time journal (witness `http.snapshots.purged-journal-at-purge`). |
 
 ## What each Scenario shows
@@ -119,7 +119,11 @@ shows that the already-deleted Task gets no second `TaskDeleted` frame.
   `not_found` "Profile not found; choose a Profile from GET /profiles" at lastEventId 11, then the end. Nine frames in all.
 - **The rows** (`dc-read-revoked`, `dc-rows`): the Token's cut is `authenticate`/`revoked` at position 12, the Owner's cut
   `authenticate`/`profile_deleted` at 13 (P1 4168fe50; a plain expectation, no witness) and the read as the revoked Token `read`/`revoked`
-  at 14.
+  at 14. **Since P1 b601c5b4 the Scenario carries `parity: "outcome"`:** these three rows are candidate 15's, and the rewrite is not held to their
+  number, labels or positions. What binds is that each of the three refusals the server answered (the Token's request, the Token's stream cut and the
+  Owner's stream after the deletion) has a row on the rewrite, checked as one row of the right actor class under m63-b; the two builds' rows are
+  recorded side by side as a `refusal-row` method difference. The Scenario's `dc-window` step, which started the arm early in a UTC minute so that no
+  minute boundary split two identical refusals, is retired: a boundary can change a count, and a count is no longer compared.
 
 The streams are read through the sse surface: a step's `open` and `read` kinds, a frame's allocated leaves ruled under `/frame/data` only
 (see [Shared changes](#shared-changes)), and the credential alias mapped to its Token by the driver. The stream open and the rows of a

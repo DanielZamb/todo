@@ -527,7 +527,7 @@ it("runner: a position that must equal another observed position, and any non-po
   expect(version.kind).toBe("incomplete");
 });
 
-it("opts in exactly one Scenario of the 31: http-m63-transfer; every other file keeps exact comparison until unit D", () => {
+it("opts in exactly two Scenarios of the 31: http-m63-transfer and http-m65-delete-cut; every other file keeps exact comparison until unit D", () => {
   const directory = new URL("../scenarios/", import.meta.url);
   const files = readdirSync(directory).filter((name) => name.endsWith(".json"));
   expect(files).toHaveLength(31);
@@ -537,10 +537,13 @@ it("opts in exactly one Scenario of the 31: http-m63-transfer; every other file 
         "parity" in JSON.parse(readFileSync(new URL(name, directory), "utf8")),
     )
     .sort();
-  expect(header).toEqual(["http-m63-transfer.json"]);
-  expect(
-    JSON.parse(
-      readFileSync(new URL("http-m63-transfer.json", directory), "utf8"),
-    ).parity,
-  ).toBe("outcome");
+  expect(header).toEqual([
+    "http-m63-transfer.json",
+    "http-m65-delete-cut.json",
+  ]);
+  for (const name of header)
+    expect(
+      JSON.parse(readFileSync(new URL(name, directory), "utf8")).parity,
+      name,
+    ).toBe("outcome");
 });
