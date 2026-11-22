@@ -347,10 +347,12 @@ it("reads the editor's Task id from its record, its version text and whether Tas
   const { editorState } = await import(
     "../scripts/electron/candidate/editor-wait.ts"
   );
+  // The trigger is icon-only today: its name is its aria-label and its text is empty.
   const button = {
-    textContent: " Task actions ",
+    textContent: "",
     disabled: false,
-    getAttribute: () => null,
+    getAttribute: (name: string): string | null =>
+      name === "aria-label" ? "Task actions" : null,
   };
   const header = { querySelectorAll: () => [button] };
   const read = (id: string | null, enabled = true) => {
@@ -381,4 +383,11 @@ it("reads the editor's Task id from its record, its version text and whether Tas
   // No record in the editor: no id (the old selector looked in the header and found nothing here either).
   expect(read(null).taskId).toBeNull();
   expect(read("abc", false).enabled).toBe(false);
+  // A trigger named by its text instead (the older markup) is found too.
+  button.textContent = " Task actions ";
+  button.getAttribute = () => null;
+  expect(read("abc").enabled).toBe(true);
+  // Neither name: no trigger, so never enabled.
+  button.textContent = "More";
+  expect(read("abc").enabled).toBe(false);
 });
