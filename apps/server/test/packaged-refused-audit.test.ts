@@ -240,7 +240,7 @@ describe.skipIf(!binary)(
     it("records a refused Revert as candidate 15 does: `read` at the door, then `mutate`, or `authenticate` for a moved pair", async () => {
       await snapshotFixture(async ({ http, database }) => {
         // c15 revertTask: readState (`read`, commands.ts:1927), then a moved pair authenticates its
-        // departure and arrival (`authenticate`, :1989-1998); any other Revert writes as `mutate`.
+        // departure and arrival (`authenticate`, :1990-1999); any other Revert writes as `mutate`.
         const edited = await http.write("POST", at("work"), { title: "edit" });
         await http.write("PATCH", at("work", edited.id), {
           from_version: edited.version,

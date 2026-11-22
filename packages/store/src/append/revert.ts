@@ -102,7 +102,7 @@ export async function appendRevert(
             ? movePair(writer, event, entry.seq, task)
             : null;
         // A moved pair authenticates its departure, then its arrival, as
-        // `authenticate` (commands.ts:1989-1998); any other Revert is a `mutate`.
+        // `authenticate` (commands.ts:1990-1999); any other Revert is a `mutate`.
         const leaving = moved
           ? authorize(moved.departure.profile_id, "authenticate")
           : undefined;
