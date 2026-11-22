@@ -114,6 +114,7 @@ function compare(
     ) {
       const { row, ruling } = rule.witness;
       witnessed.add(rule.witness);
+      bound.add(address(step, path));
       differences.push({ ...difference, kind: "ledger", row, ruling });
       return;
     }

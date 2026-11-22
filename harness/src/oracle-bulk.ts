@@ -22,7 +22,7 @@ export function isBulkScenario(id: string | undefined) {
 }
 
 const createInputs: Readonly<
-  Record<string, { title: string; external_id?: string }>
+  Record<string, { title: string; external_id?: string; priority?: string }>
 > = {
   "add-accepted": { title: "Accepted" },
   "add-stale": { title: "Stale" },
@@ -31,6 +31,16 @@ const createInputs: Readonly<
   "add-adopt-me": { title: "Adopt me" },
   "add-cancel-me": { title: "Cancel me", external_id: "closing" },
   "add-stale-close": { title: "Stale close", external_id: "stale-close" },
+  "collision-target": { title: "collision-target" },
+  "distinct-first": { title: "distinct-first", priority: "P1" },
+  "distinct-second": { title: "distinct-second" },
+  "cap-target": { title: "cap-target" },
+  ...Object.fromEntries(
+    Array.from({ length: 14 }, (_, i) => {
+      const name = `cap-b${i + 1}`;
+      return [name, { title: name, external_id: name }];
+    }),
+  ),
 };
 
 function obj(value: Schema.Json | undefined): Schema.JsonObject | undefined {
@@ -102,6 +112,12 @@ const reports: Readonly<Record<string, readonly [string, boolean, number]>> = {
   "close-preview-stale-close": ["import", true, 6],
   "intervening-edit": ["batch-edit", false, 1],
   "close-reviewed-apply": ["import", false, 5],
+  "collision-preview": ["import", true, 3],
+  "collision-apply": ["import", false, 3],
+  "distinct-preview": ["import", true, 3],
+  "distinct-apply": ["import", false, 3],
+  "cap-preview": ["import", true, 2],
+  "cap-apply": ["import", false, 2],
 };
 
 function matchesReport(scenario: string, step: ScenarioStep) {
@@ -150,11 +166,96 @@ export function mixedImport(step: ScenarioStep) {
   );
 }
 
+export function adoptionReport(step: ScenarioStep) {
+  if (
+    !/^(?:collision|distinct)-(?:preview|apply)$/.test(step.id) ||
+    !matchesReport(importScenario, step)
+  )
+    return false;
+  const group = step.id.startsWith("collision") ? "collision" : "control";
+  const tasks =
+    group === "collision"
+      ? ["collision-target", "collision-target"]
+      : ["distinct-first", "distinct-second"];
+  const items = obj(obj(step.input)?.json)?.items;
+  return (
+    Array.isArray(items) &&
+    tasks.every((id, i) => bound(step, `/json/items/${i}/task_id`, id)) &&
+    isDeepStrictEqual(obj(items[2])?.depends_on, [
+      group + "-alpha",
+      group + "-beta",
+    ]) &&
+    expects(step, "/body/items/2/outcome", "rejected")
+  );
+}
+
+export function capReport(step: ScenarioStep) {
+  return (
+    (step.id === "cap-preview" || step.id === "cap-apply") &&
+    matchesReport(importScenario, step) &&
+    bound(step, "/json/items/0/task_id", "cap-target") &&
+    bound(step, "/json/items/1/task_id", "cap-target") &&
+    expects(
+      step,
+      "/body/items/0/error/details/dependency_error/details/count",
+      14,
+    ) &&
+    expects(
+      step,
+      "/body/items/0/error/details/dependency_error/details/limit",
+      13,
+    )
+  );
+}
+
+export function capHistory(step: ScenarioStep) {
+  return (
+    step.id === "cap-apply-history" &&
+    request(
+      step,
+      "GET",
+      ["profiles", "default", "tasks", null, "history"],
+      "writer",
+    ) &&
+    bound(step, "/segments/3", "cap-target")
+  );
+}
+
+export function capGraphRead(step: ScenarioStep) {
+  return (
+    (step.id === "cap-preview-graph" || step.id === "cap-apply-graph") &&
+    bound(step, "/segments/3", "cap-target") &&
+    request(
+      step,
+      "GET",
+      ["profiles", "default", "tasks", null, "graph"],
+      "writer",
+    )
+  );
+}
+
+const adoptionError = "/body/items/2/error/details/dependency_error";
+const capError = "/body/items/0/error/details/dependency_error";
+export const adoptionBlockers = [0, 1].map(
+  (i) => `${adoptionError}/details/blockers/${i}`,
+);
+
 export function bulkReceiptClock(
   scenario: string,
   step: ScenarioStep,
   path: string,
 ) {
+  if (scenario === importScenario) {
+    if (path === adoptionError + "/generated_at" && adoptionReport(step))
+      return true;
+    if (
+      path === capError + "/generated_at" &&
+      step.id === "cap-preview" &&
+      capReport(step)
+    )
+      return true;
+    if (path === reportClock && capGraphRead(step)) return true;
+  }
   return (
     path === reportClock &&
     matchesReport(scenario, step) &&
@@ -185,6 +286,11 @@ const reads: Readonly<Record<string, readonly [string, readonly Capture[]]>> = {
   "preview-accepted-history": ["add-accepted", [publicWriter]],
   "apply-stale-history": ["add-stale", [eventClock(2, true)]],
   "apply-accepted-show": ["add-accepted", [taskEdited]],
+  "collision-apply-show": ["collision-target", [taskEdited]],
+  "collision-apply-history": ["collision-target", [eventClock(2, true)]],
+  "distinct-apply-first-show": ["distinct-first", [taskEdited]],
+  "distinct-apply-second-show": ["distinct-second", [taskEdited]],
+  "cap-apply-show": ["cap-target", [taskEdited]],
   "after-preview-update-history": ["add-before", [publicWriter]],
   "child-show": [
     "mixed-apply",
@@ -221,6 +327,19 @@ function fields(scenario: string, step: ScenarioStep): readonly Capture[] {
   const batch = scenario === batchEditScenario;
   if (create(scenario, step))
     return [{ path: "/body/id", kind: "uuid" }, taskCreated];
+  if (!batch && adoptionReport(step))
+    return [{ path: adoptionError + "/details/task_id", kind: "uuid" }];
+  if (!batch && step.id === "cap-apply" && capReport(step))
+    return [{ path: capError + "/generated_at", kind: "instant" }];
+  if (!batch && capHistory(step))
+    return [
+      eventClock(1, true),
+      eventClock(2, false),
+      ...Array.from({ length: 12 }, (_, i) => ({
+        path: `/body/${i + 3}/event/occurred_at`,
+        kind: "instant" as const,
+      })),
+    ];
   if (step.id === "before-cut") {
     const query = batch
       ? initialQuery

@@ -9,7 +9,7 @@ aliases are `owner`, `writer` and `reader`.
 | Scenario | Compared requests per build | Literal Ledger witnesses | Captures | Independent report clocks |
 | --- | ---: | ---: | ---: | ---: |
 | [Batch Edit](../../harness/scenarios/http-m62-batch-edit.json) | 22 | 52 | 12 | 1 |
-| [Import](../../harness/scenarios/http-m62-import.json) | 36 | 66 | 29 | 8 |
+| [Import](../../harness/scenarios/http-m62-import.json) | 89 | 272 | 89 | 21 |
 
 **Batch Edit.** The mixed preview and apply return an updated Task, a stale
 Task and a missing Task in input order. The preview reports current Versions
@@ -36,7 +36,28 @@ sequence, 19. Both cancellation `completed_at` values are null. A reread of
 the stale Task's three raw History rows checks the full array, including the
 rejection at 20 and the two generated ids in the attempted command. The
 matched Overdue cut stays at 11 through mixed preview, advances to 17 after
-mixed apply, and ends at 20.
+mixed apply, and reaches 20 after the reviewed close.
+
+Steps 37–63 compare two external ids that adopt one ordinary Task with a
+control that adopts two different Tasks. Preview and apply each report the
+colliding Task twice in the planned blocker list. The control reports both
+complete Task bodies in public Task id order. Directed Shows and History
+establish which adoptions committed. The respective final cuts are 24 and 29.
+
+Steps 64–88 start with the target at Version 1 and fourteen public Creates
+for prospective blockers. Both modes refuse the first adoption at 14
+Dependencies against a limit of 13. The second adoption commits at
+Version 15 with thirteen distinct edges and the external id `cap-beta`.
+The Scenario checks Show, both graphs, every Mermaid node and edge and the
+public cut at 59. The six HTTP advice witnesses cover the two messages in
+each report, the durable refusal message and its serialized size in bytes
+(372 on candidate 15 and 406 on the rewrite).
+
+Step 89 rereads the target's complete 16-row History from step 87. Twelve
+DependencyAdded times bind to their own rows on reread. The last event time
+also matches the final Show's `updated_at`. Each build returned the exact
+bytes of its first History read. A separate public Catalog check after the
+repeat returned the step 88 body at the same cut.
 
 The first Catalog stamp is reconstructed from the same build's Store version
 and visible Profile tuples in response order. Later reads reuse that exact
@@ -45,8 +66,12 @@ one-Version witness applies only at populated Task response roots. History
 preserves its raw events. Raw headers also record timing on the two Owner
 Batch refusals and the Owner Import preview. [Capture rules](../../harness/src/oracle-bulk.ts)
 
-The source replay used two genuine candidate 15 recordings and two aligned
-working-rewrite recordings. Both served documents, all 116 request and
-response records, and the public issuing entries were checked. Thirteen
-deliberately changed responses or setup fields were detected. Shipping
-executable pairs and parity credit have their own receipts.
+The original source replay covered all 116 request and response records
+from the 22-step Batch and 36-step Import fixtures across both builds.
+The extended Import replay also passed the two retained 88-request
+recordings. The final 89-request recordings used candidate 15 at
+`d9a9ef9a` and the integrated rewrite at `5ceca790`. The Oracle matched
+all 89 responses on each side, including the six HTTP advice witnesses.
+Thirteen changes to the extension recordings exercised blocker multiplicity,
+ordering, the cap, graph output, advice and persisted event times.
+Shipping comparisons and Ledger credit have separate receipts.

@@ -6,6 +6,7 @@ import {
   registeredNormalization,
 } from "../src/oracle-volatility.ts";
 import { loadScenario, type Scenario } from "../src/scenario.ts";
+import { importOrderRule } from "../src/scenario-import-order.ts";
 import { taskBindings } from "../src/scenario-task-bindings.ts";
 
 const batch = await loadScenario(
@@ -23,7 +24,7 @@ function step(scenario: Scenario, id: string) {
 it("compares both complete public request sequences with their own Version witnesses", () => {
   for (const [data, count, witnesses] of [
     [batch, 22, 52],
-    [imports, 36, 66],
+    [imports, 89, 272],
   ] as const) {
     expect(data.steps).toHaveLength(count);
     expect(oracleRules(data).witnesses).toHaveLength(witnesses);
@@ -34,7 +35,7 @@ it("compares both complete public request sequences with their own Version witne
 
 it("restricts the independent report clocks to their receipts and checks both nested clocks", () => {
   expect(batch.normalize.map((n) => n.step)).toEqual(["make-stale"]);
-  expect(imports.normalize.map((n) => n.step)).toEqual([
+  expect(imports.normalize.slice(0, 8).map((n) => n.step)).toEqual([
     "absent-preview",
     "adopt-without-version",
     "mixed-preview",
@@ -44,10 +45,10 @@ it("restricts the independent report clocks to their receipts and checks both ne
     "intervening-edit",
     "close-reviewed-apply",
   ]);
+  expect(imports.normalize).toHaveLength(21);
   for (const data of [batch, imports])
     for (const n of data.normalize) {
       const report = step(data, n.step);
-      expect(n.path).toBe("/body/generated_at");
       expect(
         registeredNormalization(report, n.path, data.id)?.accepts(
           "2026-11-22T01:02:03.456Z",
@@ -103,6 +104,71 @@ it("restricts the independent report clocks to their receipts and checks both ne
       registeredNormalization(report, "/body/generated_at", batch.id),
     ).toBeUndefined();
   }
+});
+
+it("reads the two distinct blockers in public Task id order and preserves their complete Task fields", () => {
+  const report = step(imports, "distinct-preview");
+  const field =
+    "/body/items/2/error/details/dependency_error/details/blockers/0/priority";
+  const rule = importOrderRule(imports.id, report, field);
+  const first = {
+    id: "bbbb",
+    title: "First",
+    priority: "P1",
+    created_at: "2026-01-01T00:00:00.000Z",
+  };
+  const second = { ...first, id: "aaaa", title: "Second", priority: "P3" };
+  const observed = new Map([
+    ["distinct-first", { body: first }],
+    ["distinct-second", { body: second }],
+  ]);
+  expect(rule?.read(observed)).toBe("P3");
+  observed.set("distinct-second", { body: first });
+  expect(rule?.read(observed)).toBeUndefined();
+  expect(
+    importOrderRule(imports.id, step(imports, "collision-preview"), field),
+  ).toBeUndefined();
+  expect(importOrderRule(batch.id, report, field)).toBeUndefined();
+});
+
+it("binds every cap History event to its own public reread and keeps the advice to six original witnesses", () => {
+  const history = step(imports, "cap-apply-history");
+  const repeat = step(imports, "cap-apply-history-repeat");
+  expect(repeat).toBe(imports.steps.at(-1));
+  expect(repeat.input).toEqual(history.input);
+  expect(repeat.bindings).toEqual(history.bindings);
+  const body = repeat.expect.find((e) => e.path === "/body");
+  if (!body || !("value" in body))
+    throw new Error("Missing cap History template");
+  expect(body.value).toHaveLength(16);
+  for (let i = 0; i < 16; i++) {
+    const event = `/${i}/event/occurred_at`;
+    expect(body.bindings).toContainEqual({
+      valuePath: event,
+      step: history.id,
+      path: `/body${event}`,
+    });
+    if (i >= 3 && i <= 14) expect(history.capture).toContain(`/body${event}`);
+  }
+  expect(history.expect).toContainEqual({
+    path: "/body/15/event/occurred_at",
+    value: null,
+    bindings: [
+      { valuePath: "", step: "cap-apply-show", path: "/body/updated_at" },
+    ],
+  });
+  expect(
+    imports.differences
+      ?.filter((d) => d.row === "http.import.dependency-advice-wording")
+      .map((d) => d.step),
+  ).toEqual([
+    "cap-preview",
+    "cap-preview",
+    "cap-apply",
+    "cap-apply",
+    history.id,
+    history.id,
+  ]);
 });
 
 it("checks the writer against issuance and reconstructs the stamp for the actual Store version", () => {
