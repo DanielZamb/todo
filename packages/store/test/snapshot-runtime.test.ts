@@ -80,6 +80,139 @@ describe.skipIf(!binary || !isolation)("packaged Snapshot Store", () => {
   });
 });
 
+const notDurable =
+  "The Purged-id journal is not durable; writes are refused until it is";
+
+// P1 7fd79a4f: the Purged-id journal is written at Purge as well as at Restore.
+describe.skipIf(!binary || !isolation)("packaged Purged-id journal", () => {
+  function inScratch<A>(body: (directory: string) => A) {
+    const scratch = createScratchDirectory("p1-journal-");
+    try {
+      return body(scratch.path);
+    } finally {
+      scratch.remove();
+    }
+  }
+
+  it("writes the journal after each Purge: sorted, private and atomic", () => {
+    inScratch((directory) => {
+      expect(run(directory, "purge-journal")).toMatchObject({
+        results: { "gone-b": "purged", "gone-a": "purged" },
+        journals: { "gone-b": ["gone-b"], "gone-a": ["gone-a", "gone-b"] },
+        mode: 0o600,
+        temporaries: [],
+        purged: [{ id: "gone-a" }, { id: "gone-b" }],
+        leaks: [],
+      });
+    });
+  });
+
+  it("redacts a Purged Task's History when an older database and WAL are swapped in, with no Restore", () => {
+    inScratch((directory) => {
+      expect(run(directory, "swap-in")).toMatchObject({
+        olderHoldsMarker: true,
+        journal: ["gone"],
+        leaks: [],
+        reopened: {
+          purgedAfterOpen: [{ id: "gone" }],
+          mentions: [{ n: 0 }],
+          redactions: [{ n: 2 }],
+          leaks: [],
+        },
+      });
+    });
+  });
+
+  it("answers a Purge whose journal write failed with success, and heals the journal before the next write's body", () => {
+    inScratch((directory) => {
+      const result = run(directory, "purge-fault");
+      expect(result).toMatchObject({
+        kind: "purged",
+        attachmentFolder: false,
+        blocked: notDurable,
+        rawBlocked: notDurable,
+        readsStillWork: "read",
+        stillFaulted: true,
+        blockedTask: [],
+        rolledBack: "rolled back by the fixture",
+        healedBeforeItsBody: ["gone"],
+        next: "Committed",
+        journal: ["gone"],
+        purged: [{ id: "gone" }],
+        leaks: [],
+      });
+      expect(result.log).toEqual([
+        expect.stringMatching(
+          /^todo-store: error: Purge committed, purged-id journal pending \(the journal write failed: .+\); it is rewritten before the next write and at the next open\n$/u,
+        ),
+      ]);
+    });
+  });
+
+  it("heals the journal at open when a Purge committed and its journal write never happened", () => {
+    inScratch((directory) => {
+      expect(run(directory, "crash-reopen")).toMatchObject({
+        kind: "purged",
+        log: 1,
+        faulted: true,
+        reopened: { journal: ["gone"], purged: [{ id: "gone" }], leaks: [] },
+      });
+    });
+  });
+
+  it("leaves the journal byte for byte as it was when a Purge refuses after its pre-purge Snapshot", () => {
+    inScratch((directory) => {
+      expect(run(directory, "rollback")).toMatchObject({
+        refusal: "Snapshot checksum or identity mismatch; Purge stopped",
+        unchanged: true,
+        journal: ["gone-a"],
+        purged: [{ id: "gone-a" }],
+        second: [{ id: "gone-b", deleted: 1 }],
+        folderUnchanged: true,
+      });
+    });
+  });
+
+  it.each([
+    ["zero", "yes"],
+    ["torn", "yes"],
+    ["object", "yes"],
+    ["null", "yes"],
+  ])(
+    "rewrites a %s-damaged journal from the Purged Tasks at open, and never reads it as an empty list",
+    (variant, purges) => {
+      inScratch((directory) => {
+        expect(run(directory, "damaged", variant, purges)).toMatchObject({
+          reopened: {
+            journal: ["gone"],
+            bytes: true,
+            purged: [{ id: "gone" }],
+          },
+        });
+      });
+    },
+  );
+
+  it("rewrites a damaged journal as an empty list when nothing is Purged", () => {
+    inScratch((directory) => {
+      expect(run(directory, "damaged", "zero", "no")).toMatchObject({
+        reopened: { journal: [], bytes: true, purged: [] },
+      });
+    });
+  });
+
+  it("makes the one read at open that it made before, when there is no journal, no migration and nothing Purged", () => {
+    inScratch((directory) => {
+      expect(run(directory, "open-reads")).toMatchObject({
+        reads: ["wal.queue", "wal.begin", "wal.body", "wal.commit"],
+        writes: [],
+        snapshotsFolder: false,
+        journal: false,
+      });
+    });
+  });
+});
+
 describe.skipIf(!binary || !isolation || !v8 || !v8Task)(
   "packaged Snapshot Store on a schema-8 database",
   () => {

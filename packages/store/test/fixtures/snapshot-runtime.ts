@@ -1,14 +1,17 @@
 import { Database } from "bun:sqlite";
 import {
+  copyFileSync,
   existsSync,
   mkdirSync,
   readdirSync,
   readFileSync,
+  rmdirSync,
+  rmSync,
   statSync,
   writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
-import { Instant, ProfileId, TaskId } from "@todo/domain";
+import { Instant, ProfileId, TaskId, Version } from "@todo/domain";
 import { Effect } from "effect";
 import { hexKey } from "../../src/attachments/purge-cleanup.ts";
 import {
@@ -49,25 +52,28 @@ function using<A>(
   );
 }
 
-async function setup(store: Store) {
-  const initialized = await initializeOwnerAndProfile(
-    store,
-    { profile, passphrase },
-    now,
-  );
-  if (initialized.kind !== "initialized")
-    throw new Error("Expected scratch Owner");
+async function setup(store: Store, existing = false) {
+  if (!existing) {
+    const initialized = await initializeOwnerAndProfile(
+      store,
+      { profile, passphrase },
+      now,
+    );
+    if (initialized.kind !== "initialized")
+      throw new Error("Expected scratch Owner");
+  }
   const authority = createAuthority(store, { now });
   const session = await authority.signIn(passphrase);
   if (session.kind !== "issued") throw new Error("Expected scratch Session");
   const credential = session.issued.credential;
+  const generation = () => store.readCut(() => null).marker.generation;
   return {
     authority,
     async create(id: string, title: string, description?: string) {
       const result = await authority.append({
         credential,
         profile,
-        generation: store.readCut(() => null).marker.generation,
+        generation: generation(),
         occurredAt,
         command: {
           kind: "CreateTask",
@@ -79,6 +85,40 @@ async function setup(store: Store) {
       if (result.kind !== "Committed")
         throw new Error(`Expected a Task: ${JSON.stringify(result)}`);
       return result;
+    },
+    async remove(id: string) {
+      const result = await authority.append({
+        credential,
+        profile,
+        generation: generation(),
+        occurredAt,
+        command: {
+          kind: "DeleteTask",
+          id: TaskId.make(id),
+          expectedVersion: Version.make(1),
+        },
+      });
+      if (result.kind !== "Committed")
+        throw new Error(`Expected a Delete: ${JSON.stringify(result)}`);
+      return result;
+    },
+    /** Purges a deleted Task, as the Owner route does, and times the call. */
+    async purge(id: string) {
+      const stored = read(`SELECT version FROM tasks WHERE id = '${id}'`);
+      const target = {
+        credential,
+        profile,
+        task: TaskId.make(id),
+        generation: generation(),
+      };
+      const input = {
+        from_version: Version.make(
+          Number((stored[0] as { version: number }).version),
+        ),
+      };
+      const started = performance.now();
+      const result = await authority.appendPurge(target, input);
+      return { result, ms: performance.now() - started };
     },
   };
 }
@@ -304,12 +344,329 @@ async function openOld() {
   };
 }
 
+// The Purged-id journal beside the database (P1 7fd79a4f). Nothing below imports
+// a symbol that the base commit lacks, so the same file builds against it.
+const erased = "P1_PURGE_JOURNAL_MARKER";
+const snapshotsFolder = join(scratch, "snapshots");
+const journalFile = join(snapshotsFolder, "purged.json");
+const attachmentRoot = join(scratch, "attachments", hexKey("work"));
+const taskFolder = (id: string) => join(attachmentRoot, hexKey(id));
+const journalValue = () =>
+  existsSync(journalFile) && statSync(journalFile).isFile()
+    ? JSON.parse(readFileSync(journalFile, "utf8"))
+    : null;
+const leaks = () =>
+  [path, `${path}-wal`].filter((file) => marker(file, erased));
+const message = (error: unknown) =>
+  error instanceof Error ? error.message : String(error);
+const refused = (run: () => unknown) => {
+  try {
+    run();
+    return null;
+  } catch (error) {
+    return message(error);
+  }
+};
+
+function captureLog() {
+  const lines: string[] = [];
+  const original = process.stderr.write.bind(process.stderr);
+  process.stderr.write = ((chunk: string | Uint8Array) => {
+    lines.push(String(chunk));
+    return true;
+  }) as typeof process.stderr.write;
+  return {
+    lines,
+    stop() {
+      process.stderr.write = original;
+    },
+  };
+}
+
+async function purgeJournal() {
+  return using(4 * 1024 * 1024, async (store) => {
+    const fixture = await setup(store);
+    await fixture.create("kept", "kept");
+    const results: Record<string, string> = {};
+    const journals: Record<string, unknown> = {};
+    for (const id of ["gone-b", "gone-a"]) {
+      await fixture.create(id, `title ${erased}`, `description ${erased}`);
+      await fixture.remove(id);
+      results[id] = (await fixture.purge(id)).result.kind;
+      journals[id] = journalValue();
+    }
+    return {
+      case: "purge-journal",
+      results,
+      journals,
+      mode: statSync(journalFile).mode & 0o777,
+      temporaries: readdirSync(snapshotsFolder).filter((name) =>
+        name.endsWith(".tmp"),
+      ),
+      purged: read("SELECT id FROM purged_tasks ORDER BY id"),
+      leaks: leaks(),
+    };
+  });
+}
+
+// An older copy of the database and its WAL is swapped in before any Restore.
+async function swapIn() {
+  const older = join(scratch, "older");
+  mkdirSync(older, { mode: 0o700 });
+  const copy = join(older, "todo.db");
+  const purged = await using(4 * 1024 * 1024, async (store) => {
+    const fixture = await setup(store);
+    await fixture.create("kept", "kept");
+    await fixture.create("gone", `title ${erased}`, `description ${erased}`);
+    await fixture.remove("gone");
+    copyFileSync(path, copy);
+    copyFileSync(`${path}-wal`, `${copy}-wal`);
+    const olderHoldsMarker =
+      marker(copy, erased) || marker(`${copy}-wal`, erased);
+    await fixture.purge("gone");
+    return { olderHoldsMarker, journal: journalValue(), leaks: leaks() };
+  });
+  rmSync(`${path}-wal`, { force: true });
+  rmSync(`${path}-shm`, { force: true });
+  copyFileSync(copy, path);
+  copyFileSync(`${copy}-wal`, `${path}-wal`);
+  const reopened = await using(4 * 1024 * 1024, async () => ({
+    purgedAfterOpen: read("SELECT id FROM purged_tasks ORDER BY id"),
+    mentions: read(
+      `SELECT count(*) AS n FROM op_log WHERE event LIKE '%${erased}%'`,
+    ),
+    redactions: read(
+      "SELECT count(*) AS n FROM op_log WHERE json_extract(event, '$.kind') = 'TaskHistoryRedacted'",
+    ),
+    leaks: leaks(),
+  }));
+  return { case: "swap-in", ...purged, reopened };
+}
+
+// A directory where the journal file belongs: the Purge commits, the write fails.
+async function faultedPurge(store: Store, attachment: boolean) {
+  const fixture = await setup(store);
+  await fixture.create("kept", "kept");
+  await fixture.create("gone", `title ${erased}`, `description ${erased}`);
+  if (attachment) {
+    mkdirSync(taskFolder("gone"), { recursive: true, mode: 0o700 });
+    writeFileSync(join(taskFolder("gone"), "image.png"), "x", { mode: 0o600 });
+  }
+  await fixture.remove("gone");
+  mkdirSync(snapshotsFolder, { recursive: true, mode: 0o700 });
+  mkdirSync(journalFile);
+  const purge = await fixture.purge("gone");
+  return { fixture, kind: purge.result.kind };
+}
+
+// The journal write fails after the commit; the next write heals it first, or is refused.
+async function purgeFault() {
+  const log = captureLog();
+  try {
+    return await using(4 * 1024 * 1024, async (store) => {
+      const { fixture, kind } = await faultedPurge(store, true);
+      const blocked = await fixture
+        .create("blocked", "blocked")
+        .then(() => null, message);
+      const rawBlocked = refused(() => withWriter(store, () => 1));
+      const readsStillWork = store.readCut(() => "read").value;
+      const stillFaulted = statSync(journalFile).isDirectory();
+      rmdirSync(journalFile);
+      const rolledBack = refused(() =>
+        withWriter(store, () => {
+          throw new Error("rolled back by the fixture");
+        }),
+      );
+      const healedBeforeItsBody = journalValue();
+      const next = (await fixture.create("later", "later")).kind;
+      return {
+        case: "purge-fault",
+        kind,
+        log: log.lines,
+        attachmentFolder: existsSync(taskFolder("gone")),
+        blocked,
+        rawBlocked,
+        readsStillWork,
+        stillFaulted,
+        blockedTask: read("SELECT id FROM tasks WHERE id = 'blocked'"),
+        rolledBack,
+        healedBeforeItsBody,
+        next,
+        journal: journalValue(),
+        purged: read("SELECT id FROM purged_tasks ORDER BY id"),
+        leaks: leaks(),
+      };
+    });
+  } finally {
+    log.stop();
+  }
+}
+
+// The same fault, then a restart: the open heals the journal before serving.
+async function crashReopen() {
+  const log = captureLog();
+  const first = await (async () => {
+    try {
+      return await using(4 * 1024 * 1024, async (store) => {
+        const { kind } = await faultedPurge(store, false);
+        return { kind, log: log.lines.length };
+      });
+    } finally {
+      log.stop();
+    }
+  })();
+  const faulted = statSync(journalFile).isDirectory();
+  rmdirSync(journalFile);
+  const reopened = await using(4 * 1024 * 1024, async () => ({
+    journal: journalValue(),
+    purged: read("SELECT id FROM purged_tasks ORDER BY id"),
+    leaks: leaks(),
+  }));
+  return { case: "crash-reopen", ...first, faulted, reopened };
+}
+
+// A Purge that rolls back (a stored Snapshot fails its checksum, after the
+// pre-purge Snapshot) leaves the journal byte for byte as it was.
+async function rollback() {
+  return using(4 * 1024 * 1024, async (store) => {
+    const fixture = await setup(store);
+    for (const id of ["gone-a", "gone-b"]) {
+      await fixture.create(id, `title ${erased}`);
+      await fixture.remove(id);
+    }
+    await fixture.purge("gone-a");
+    const before = readFileSync(journalFile);
+    const base = createOwnerSnapshot(store, "base", now);
+    const manifest = join(snapshotsFolder, `${base.id}.json`);
+    writeFileSync(
+      manifest,
+      JSON.stringify(
+        {
+          ...JSON.parse(readFileSync(manifest, "utf8")),
+          sha256: "0".repeat(64),
+        },
+        null,
+        2,
+      ),
+      { mode: 0o600 },
+    );
+    const listing = readdirSync(snapshotsFolder).sort();
+    const refusal = await fixture.purge("gone-b").then(() => null, message);
+    return {
+      case: "rollback",
+      refusal,
+      unchanged: before.equals(readFileSync(journalFile)),
+      journal: journalValue(),
+      purged: read("SELECT id FROM purged_tasks ORDER BY id"),
+      second: read(
+        "SELECT id, deleted_at IS NOT NULL AS deleted FROM tasks WHERE id = 'gone-b'",
+      ),
+      folderUnchanged:
+        readdirSync(snapshotsFolder).sort().join() === listing.join(),
+    };
+  });
+}
+
+// A damaged journal is rewritten from the Purged Tasks at open, never read as [].
+async function damaged() {
+  const [variant = "zero", purges = "yes"] = extra;
+  const content: Record<string, string> = {
+    zero: "",
+    torn: '[\n  "gone',
+    object: '{"ids":["gone"]}',
+    null: "null",
+  };
+  const text = content[variant];
+  if (text === undefined) throw new Error(`Unknown damage ${variant}`);
+  await using(4 * 1024 * 1024, async (store) => {
+    const fixture = await setup(store);
+    if (purges === "yes") {
+      await fixture.create("gone", `title ${erased}`);
+      await fixture.remove("gone");
+      await fixture.purge("gone");
+    } else createOwnerSnapshot(store, "base", now);
+  });
+  writeFileSync(journalFile, text, { mode: 0o600 });
+  const reopened = await using(4 * 1024 * 1024, async () => ({
+    journal: journalValue(),
+    bytes: statSync(journalFile).size > 0,
+    purged: read("SELECT id FROM purged_tasks ORDER BY id"),
+  }));
+  return { case: "damaged", variant, purges, reopened };
+}
+
+// An open with no journal, no migration and nothing Purged: the reads it makes.
+async function openReads() {
+  const samples: StorageObservation[] = [];
+  const opened = await using(
+    4 * 1024 * 1024,
+    async () => ({
+      reads: samples
+        .filter(({ operation }) => operation === "read")
+        .map(({ stage }) => stage),
+      writes: samples
+        .filter(({ operation }) => operation === "write")
+        .map(({ stage }) => stage),
+      snapshotsFolder: existsSync(snapshotsFolder),
+      journal: existsSync(journalFile),
+    }),
+    (sample) => samples.push(sample),
+  );
+  return { case: "open-reads", ...opened };
+}
+
+// Measurement, not a rule: a Purge on a large database, with and without the journal write.
+async function populate() {
+  const count = Number(extra[0] ?? 8000);
+  return using(64 * 1024 * 1024, async (store) => {
+    const fixture = await setup(store);
+    const text = "d".repeat(1000);
+    for (let index = 0; index < count; index++)
+      await fixture.create(`bulk-${index}`, `bulk ${index}`, text);
+    return { case: "populate", count, database_bytes: statSync(path).size };
+  });
+}
+
+async function purgeCost() {
+  const rounds = Number(extra[0] ?? 3);
+  return using(64 * 1024 * 1024, async (store) => {
+    const fixture = await setup(store, true);
+    const text = "d".repeat(1000);
+    const ms: number[] = [];
+    for (let index = 0; index < rounds; index++) {
+      const id = `victim-${index}`;
+      await fixture.create(id, `victim ${index}`, text);
+      await fixture.remove(id);
+      const purge = await fixture.purge(id);
+      if (purge.result.kind !== "purged")
+        throw new Error(`Expected a Purge: ${purge.result.kind}`);
+      ms.push(purge.ms);
+    }
+    return {
+      case: "purge-cost",
+      rounds,
+      ms,
+      database_bytes: statSync(path).size,
+      journal: journalValue(),
+    };
+  });
+}
+
 const cases = {
   "wal-order": walOrder,
   "wal-large": walLarge,
   cleanup,
   "open-old": openOld,
   large,
+  "purge-journal": purgeJournal,
+  "swap-in": swapIn,
+  "purge-fault": purgeFault,
+  "crash-reopen": crashReopen,
+  rollback,
+  damaged,
+  "open-reads": openReads,
+  populate,
+  "purge-cost": purgeCost,
 } as const;
 const run = cases[mode as keyof typeof cases];
 if (!run) throw new Error(`Unknown case ${mode}`);

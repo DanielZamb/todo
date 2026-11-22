@@ -407,7 +407,12 @@ describe.skipIf(!binary)("packaged transfer and erasure HTTP", () => {
         (await http.call("GET", at("source", related.id), 200)).body,
       ).toMatchObject({ title: "M63_RETAINED_NEIGHBOR", version: 2 });
       const files = readdirSync(snapshots).sort();
-      expect(files).toHaveLength(4);
+      // Four Snapshot files: the daily pair and the pre-purge pair. The Purge
+      // also writes the Purged-id journal (P1 7fd79a4f), which candidate 15 does not.
+      expect(files.filter((name) => name !== "purged.json")).toHaveLength(4);
+      expect(
+        JSON.parse(readFileSync(join(snapshots, "purged.json"), "utf8")),
+      ).toEqual([erased.id]);
       const copy = files.find(
         (name) => name.endsWith(".sqlite") && !initial.includes(name),
       );
