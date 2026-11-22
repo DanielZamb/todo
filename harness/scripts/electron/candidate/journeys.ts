@@ -10,6 +10,7 @@ export const journeys = [
   "series-create",
   "series-save",
   "series-skip",
+  "conflict",
 ] as const;
 export type Journey = (typeof journeys)[number];
 
@@ -24,12 +25,20 @@ export const fixtureTitle = "Inspect the scratch fixture";
 export const seriesStart = "2026-12-07";
 export const weeklyRule = "FREQ=WEEKLY;BYDAY=MO,WE,FR";
 
+// The conflict journey's strings are candidate 16's conflict fixture (design/reference/c16/conflict/), so the
+// rewrite's boards compare one to one with its captures: the person retitles the Task while another client
+// retitles it too.
+export const conflictTitle = "Prepare launch notes";
+export const conflictMine = "Prepare launch notes for the pilot group";
+export const conflictTheirs = "Prepare release notes";
+
 export const sessionLabels = {
   title: (journey: Journey) =>
     ({
       "series-create": "Parity create",
       "series-save": "Parity save",
       "series-skip": "Parity skip",
+      conflict: conflictTitle,
     })[journey as "series-create"] ?? fixtureTitle,
 } as const;
 
@@ -75,7 +84,7 @@ export const rowName = (
 
 export function seriesSteps(
   side: Side,
-  journey: Exclude<Journey, "search" | "complete">,
+  journey: Exclude<Journey, "search" | "complete" | "conflict">,
   rows: Readonly<Record<string, string>>,
 ): ScenarioStep[] {
   const title = sessionLabels.title(journey);
@@ -107,6 +116,66 @@ export function seriesSteps(
     dialog,
     step("skip-occurrence", "click", "button", "Skip Occurrence"),
     step("dialog-closed", "absent", "dialog", "Series recurrence"),
+  ];
+}
+
+// A journey that needs the world to change between two Driver steps is a list of segments: Driver steps, and a
+// public CLI call the supervisor runs for the client (the client runs in the sandbox with no access to the
+// Store). `{id}` is the Task the seed made.
+export type Segment =
+  | { readonly steps: readonly ScenarioStep[] }
+  | { readonly cli: readonly string[] };
+
+// The stale write: open the Task, retitle it, let another client retitle it (Version 2), then Save. Candidate 15
+// opens its "Resolve task conflict" dialog at once; the rewrite says so in the Task details and opens the view
+// from Review conflict (a documented row: dialog against heading). Both resolve by keeping "Your change".
+export function conflictSegments(
+  side: Side,
+  rows: Readonly<Record<string, string>>,
+): Segment[] {
+  const resolve =
+    side === "candidate"
+      ? [
+          step("conflict-dialog", "read", "dialog", "Resolve task conflict"),
+          step("choose-mine", "click", "radio", "Your change"),
+          step("save-resolution", "click", "button", "Save resolution"),
+          step("conflict-closed", "absent", "dialog", "Resolve task conflict"),
+        ]
+      : [
+          step("review-conflict", "click", "button", "Review conflict"),
+          step("conflict-view", "read", "heading", "Resolve task conflict"),
+          step("choose-mine", "click", "radio", "Your change"),
+          step("save-resolution", "click", "button", "Save resolution"),
+          step("conflict-closed", "absent", "heading", "Resolve task conflict"),
+        ];
+  return [
+    {
+      steps: [
+        step(
+          "open-task",
+          "click",
+          "button",
+          rowName(side, conflictTitle, rows),
+        ),
+        step("retitle", "fill", "textbox", "Title", conflictMine),
+      ],
+    },
+    {
+      cli: [
+        "edit",
+        "{id}",
+        "--expected-version",
+        "1",
+        "--title",
+        conflictTheirs,
+      ],
+    },
+    {
+      steps: [
+        step("save-stale", "click", "button", "Save changes"),
+        ...resolve,
+      ],
+    },
   ];
 }
 
@@ -145,6 +214,8 @@ export function seeds(journey: Journey): Seed[] {
     case "search":
     case "complete":
       return [{ role: "fixture", argv: ["add", fixtureTitle] }];
+    case "conflict":
+      return [{ role: "conflict", argv: ["add", conflictTitle] }];
     case "series-create":
       return [
         {
