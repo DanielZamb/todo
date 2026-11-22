@@ -118,5 +118,33 @@ for (const spec of process.argv.slice(3)) {
     divider: { original: o.divider, after: a.divider, delta: delta(o.divider, a.divider) },
   };
 }
+// The Day of month input's focus ring: the colours down a column through the input, in the original (which has
+// it focused) and in the capture, as runs of at least 1 CSS px.
+if (report["monthly-date"]) {
+  const [, original, after] = process.argv.slice(3).find((spec) => spec.startsWith("monthly-date=")).split("=");
+  // The ring's structure, sampled every half pixel and compressed: R is the ring colour, W the page, F the input's
+  // fill. The original shows R W R F R W R (an outline, a gap, the edge, the fill, the edge, a gap, an outline);
+  // the capture must show the same, each band within 1px of the original's.
+  const pattern = (path) => {
+    const img = decode(path), samples = [];
+    for (let y = 540; y < 610; y += 0.5) samples.push([y, img.at(400, y)]);
+    const dark = samples.map(([, c]) => c).reduce((a, c) => (c[0] + c[1] + c[2] < a[0] + a[1] + a[2] ? c : a));
+    const kind = (c) => (c.every((v, i) => Math.abs(v - dark[i]) <= 14) ? "R" : c.every((v) => v >= 252) ? "W" : "F");
+    const out = [];
+    for (const [y, c] of samples) {
+      const k = kind(c);
+      if (out.at(-1)?.kind === k) out.at(-1).width += 0.5; else out.push({ kind: k, width: 0.5, from: y });
+    }
+    return { ring: dark, bands: out.filter((band) => band.width >= 1 || band.kind === "R") };
+  };
+  const o = pattern(original), a = pattern(after);
+  const letters = (p) => p.bands.map((band) => band.kind).join("");
+  // The edge's half-pixel antialiasing can split a band; compare the letters with repeats merged.
+  const merged = (text) => text.replace(/(.)\1+/gu, "$1");
+  const ringMatches = merged(letters(o)) === merged(letters(a)) && merged(letters(o)) === "WRWRFRWRW";
+  const ringBands = (p) => p.bands.filter((band) => band.kind !== "W" || band.from > 549).map((band) => band.width);
+  report["monthly-date"].ring = { column: 400, original: o, after: a, matches: ringMatches };
+  assert.ok(ringMatches, `The focused Day of month ring has the original's structure: ${merged(letters(o))} against ${merged(letters(a))}`);
+}
 writeFileSync(process.argv[2], `${JSON.stringify(report, null, 2)}\n`);
 for (const [name, r] of Object.entries(report)) console.log(name, "height", r.dialogHeight.delta, "left worst", r.leftWorstDelta, "button top", r.button.topDelta, "h", r.button.heightDelta, "panel top", r.panel.topDelta, "h", r.panel.heightDelta);

@@ -276,28 +276,30 @@ export async function captureRoundThree({
     await until("Start picked", () => evaluate(`document.querySelector(".series-start")?.textContent.trim() ?? null`), (text) => /November 18/.test(text ?? ""));
     await idle();
   }
-  // Candidate 16's focus-visible treatment, asserted on the computed style of the focused control: a 3px
-  // ring beside the edge for a button, card, input, select and calendar day; c16's own 2px outline at a
-  // 2px offset for a Days toggle.
-  async function ring(label, selector, shape = "shadow") {
+  // Candidate 16's focus rule (index.css:215-228 at 1a4448eb): a 2px solid --ring outline at a 2px offset
+  // on a button, input, select and [role=radio] (and on a Days toggle). A control that has a border of its
+  // own in c16 (a Button, the input, a select, a calendar day) also turns that edge to the ring colour,
+  // here an inset 1px shadow in the ring colour; a card and a toggle keep their own edge. Asserted on the
+  // computed style of the focused control, against the colour `--ring` resolves to.
+  async function ring(label, selector, shape = "edge") {
     const result = await evaluate(`(() => {
       const node = document.querySelector(${JSON.stringify(selector)});
       if (!node) return null;
       node.focus({ focusVisible: true });
+      const probe = document.createElement("span"); probe.style.color = "var(--ring)"; document.body.append(probe);
+      const ringColor = getComputedStyle(probe).color; probe.remove();
       const style = getComputedStyle(node);
-      return { focused: document.activeElement === node, visible: node.matches(":focus-visible"), boxShadow: style.boxShadow, outlineStyle: style.outlineStyle, outlineWidth: style.outlineWidth, outlineOffset: style.outlineOffset };
+      return { focused: document.activeElement === node, visible: node.matches(":focus-visible"), ringColor, boxShadow: style.boxShadow, outlineStyle: style.outlineStyle, outlineWidth: style.outlineWidth, outlineOffset: style.outlineOffset, outlineColor: style.outlineColor };
     })()`);
     assert.ok(result, `Missing ${label}: ${selector}`);
-    report({ kind: "focus-ring", label, selector, compact, ...result });
+    report({ kind: "focus-ring", label, selector, compact, shape, ...result });
     assert.equal(result.focused && result.visible, true, `${label} takes keyboard focus`);
-    if (shape === "outline") {
-      assert.equal(result.outlineStyle, "solid", `${label} is outlined`);
-      assert.equal(result.outlineWidth, "2px");
-      assert.equal(result.outlineOffset, "2px");
-    } else {
-      assert.ok(/inset/u.test(result.boxShadow) && /0px 0px 0px 3px/u.test(result.boxShadow), `${label} draws the edge and the 3px ring: ${result.boxShadow}`);
-      assert.equal(result.outlineStyle === "none" || result.outlineWidth === "0px", true, `${label} draws no second outline`);
-    }
+    assert.equal(result.outlineStyle, "solid", `${label} is outlined`);
+    assert.equal(result.outlineWidth, "2px", `${label} outline width`);
+    assert.equal(result.outlineOffset, "2px", `${label} outline offset`);
+    assert.equal(result.outlineColor, result.ringColor, `${label} outline is the --ring colour`);
+    if (shape === "edge") assert.ok(/inset/u.test(result.boxShadow) && result.boxShadow.includes(result.ringColor), `${label} turns its edge to the ring colour: ${result.boxShadow}`);
+    else assert.ok(!result.boxShadow.includes(result.ringColor), `${label} keeps its own edge: ${result.boxShadow}`);
     return result;
   }
 
@@ -315,10 +317,10 @@ export async function captureRoundThree({
     assert.equal(await sentence(), "3 days a week, 4 free.");
     await frame("create-weekly");
     if (!smoke) {
-      await ring("pattern card (selected)", '.preset-cards [role="radio"][aria-checked="true"]');
-      await ring("pattern card", '.preset-cards [role="radio"][aria-checked="false"]');
+      await ring("pattern card (selected)", '.preset-cards [role="radio"][aria-checked="true"]', "plain");
+      await ring("pattern card", '.preset-cards [role="radio"][aria-checked="false"]', "plain");
       await shot("series", "focus-card", false);
-      await ring("Days toggle", ".weekdays [data-slot=toggle]", "outline");
+      await ring("Days toggle", ".weekdays [data-slot=toggle]", "plain");
       await shot("series", "focus-toggle", false);
       await ring("Starts", ".series-start");
       await ring("Add…", '.series-depends [data-slot="button"]');
