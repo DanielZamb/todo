@@ -311,7 +311,7 @@
   display: flex;
   align-items: center;
   gap: var(--near);
-  margin: var(--near) var(--group) 0;
+  margin: var(--near) var(--group) var(--group);
   padding: var(--near) var(--group);
   border-radius: calc(var(--radius) * 2.2);
   background: var(--tint-primary);

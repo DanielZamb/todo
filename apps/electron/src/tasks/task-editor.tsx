@@ -287,8 +287,11 @@ export function TaskEditor({
   useEffect(() => {
     // Back returns focus to the control that opened the view; when that control is gone (the resolution
     // settled and the note went with it) focus goes to the editor.
-    if (wasOpen.current && !viewOpen)
-      focusTarget(opener.current, write.surface.current)?.focus();
+    if (wasOpen.current && !viewOpen) {
+      const target = focusTarget(opener.current, write.surface.current);
+      // The editor itself is taller than its pane: focusing it must not scroll the Task's title out of sight.
+      target?.focus({ preventScroll: target === write.surface.current });
+    }
     wasOpen.current = viewOpen;
   }, [viewOpen, write.surface]);
   useShortcut(

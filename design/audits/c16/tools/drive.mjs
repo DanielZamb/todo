@@ -423,6 +423,16 @@ await withCleanup(async () => {
       }
       assert.equal(said, `${sentence}Dismiss`);
       report({ kind: "conflict-resolved-ui", said });
+      if (!compact) {
+        // Focus went back to the editor: the Task's title must still be in view, not scrolled out.
+        const titleInView = await evaluate(`(() => {
+          const field = [...document.querySelectorAll("input, textarea")].find((element) => element.labels?.[0]?.textContent.trim() === "Title");
+          const box = field?.getBoundingClientRect();
+          return box ? box.top >= 0 && box.bottom <= innerHeight : null;
+        })()`);
+        assert.equal(titleInView, true);
+        report({ kind: "conflict-title-in-view", titleInView });
+      }
     }
     const resolved = await session.resolvedConflict();
     report({ kind: "conflict-readback", ...resolved });

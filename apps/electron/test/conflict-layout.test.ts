@@ -166,8 +166,17 @@ it("draws Keep all mine, Keep all theirs and Not now as plain text buttons and S
     ) ?? "";
   expect(rest).toContain("background: var(--muted)");
   expect(rest).toContain("color: var(--muted-foreground)");
+  // It is the resting grey, not a dimmed button, and Back to the Task is plain foreground text.
+  expect(rest).toContain("opacity: 1");
+  expect(body(view, ".conflict-back")).toContain("color: var(--foreground)");
   // The filled button has no ghost rule of its own: its resting look is ui-sdk's solid button.
   expect(
     body(view, '.conflict-foot [data-slot="button"][data-variant="solid"]'),
   ).toBeUndefined();
+});
+
+it("leaves a gap under the resolved notice, so the Task's title is not pushed against it", () => {
+  expect(body(editor, ".task-resolved")).toContain(
+    "margin: var(--near) var(--group) var(--group)",
+  );
 });

@@ -46,6 +46,7 @@
 .conflict-back {
   margin-block-end: var(--group);
   margin-inline-start: calc(-1 * var(--near));
+  color: var(--foreground);
 }
 
 .conflict-eyebrow {
@@ -509,6 +510,7 @@
   border-color: transparent;
   background: var(--muted);
   color: var(--muted-foreground);
+  opacity: 1;
 }
 
 .conflict-view[data-host="dialog"] {
