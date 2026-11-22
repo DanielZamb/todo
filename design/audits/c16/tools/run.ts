@@ -38,7 +38,10 @@ const commits = {
   rewrite: "166e900ae7624f2c4c62d16f265e3cf2f9588323",
   held: "56722c3197155c9c6c63052d7eac8a624ec70c2b",
 };
-const build = commits[side];
+// The rewrite is audited at the commit it was built from (the server reports it as its build id); the default is the baseline.
+const override = side === "rewrite" ? process.env.AUDIT_REWRITE_BUILD : undefined;
+assert.ok(override === undefined || /^[0-9a-f]{40}$/u.test(override));
+const build = override ?? commits[side];
 const report = (record: object) => console.log(JSON.stringify(record));
 const { guard, quiet } = benchInterval(workspace, report);
 const dates = () => execFileSync("/bin/date", ["-Iseconds"], { encoding: "utf8", timeout: 1000 }).trim();

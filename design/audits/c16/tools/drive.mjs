@@ -326,50 +326,67 @@ await withCleanup(async () => {
     await session.compete(fixture.conflict.competing);
     await shot("editor", "stale-draft");
     await click("button", /^Save changes$/i);
-    await find(candidate ? "heading" : "region", candidate ? "Resolve task conflict" : "Current Task");
+    if (!candidate) {
+      // The rewrite says it in the Task details first; Review conflict opens the view that candidate 16 opens at once.
+      await find("button", "Review conflict");
+      await shot("conflict", "note");
+      await click("button", "Review conflict");
+    }
+    await find("heading", "Resolve task conflict");
     await shot("conflict", "open");
     if (scene === "secondary") {
       const first = await session.mutationState();
       assert.equal(first.version, 3);
       assert.deepEqual(first.refusals.map(({ fromVersion }) => fromVersion), [2]);
       report({ kind: "conflict-first-public", ...first });
-      if (candidate) await selectorClick('.resolution-option[data-choice="mine"]', "Your change");
+      await selectorClick('.resolution-option[data-choice="mine"]', "Your change");
       await session.compete("Prepare final release notes");
-      if (!candidate) {
-        const deadline = Date.now() + 3500;
-        while (!await evaluate('document.querySelector(".task-conflict")?.innerText.includes("Prepare final release notes")') && Date.now() < deadline) {
-          await pause(80);
-        }
-        const field = await find("textbox", /^Title$/i);
-        assert.equal(await page.readText(field.node, signal), fixture.conflict.draft);
-      }
-      await shot("conflict", "competing-again");
-      await click("button", candidate ? "Save resolution" : "Resubmit changes");
-      const deadline = Date.now() + 4000;
-      let actual = await session.mutationState();
-      while (actual.version === 4 && actual.refusals.length === 1 && Date.now() < deadline) {
-        await pause(100);
+      let actual;
+      if (candidate) {
+        await shot("conflict", "competing-again");
+        await click("button", "Save resolution");
+        const deadline = Date.now() + 4000;
         actual = await session.mutationState();
-      }
-      report({ kind: "conflict-retry-public", ...actual });
-      if (actual.version === 4) {
-        assert.deepEqual(actual.refusals.map(({ fromVersion }) => fromVersion), [2, 3]);
-        assert.equal(actual.title, "Prepare final release notes");
-        const expression = candidate
-          ? `({
+        while (actual.version === 4 && actual.refusals.length === 1 && Date.now() < deadline) {
+          await pause(100);
+          actual = await session.mutationState();
+        }
+        report({ kind: "conflict-retry-public", ...actual });
+        if (actual.version === 4) {
+          assert.deepEqual(actual.refusals.map(({ fromVersion }) => fromVersion), [2, 3]);
+          assert.equal(actual.title, "Prepare final release notes");
+          const expression = `({
             version: document.querySelector('.conflict-fork [data-node="theirs"] span')?.textContent,
             latest: document.querySelector('.resolution-option[data-choice="latest"] .resolution-value')?.textContent,
             mine: document.querySelector('.resolution-option[data-choice="mine"] .resolution-value')?.textContent,
-          })`
-          : `({
-            version: document.querySelector('.task-conflict dl > dd:nth-of-type(3)')?.textContent,
-            latest: document.querySelector('.task-conflict dl > dd:first-of-type')?.textContent,
-            mine: document.querySelector('.task-editor input')?.value,
           })`;
-        const expected = {
-          version: candidate ? "Version 4" : "4",
-          latest: "Prepare final release notes", mine: fixture.conflict.draft,
-        };
+          const expected = {
+            version: "Version 4",
+            latest: "Prepare final release notes", mine: fixture.conflict.draft,
+          };
+          const repaintBy = Date.now() + 4500;
+          let shown = await evaluate(expression);
+          while (JSON.stringify(shown) !== JSON.stringify(expected) && Date.now() < repaintBy) {
+            await pause(80);
+            shown = await evaluate(expression);
+          }
+          assert.deepEqual(shown, expected);
+          report({ kind: "conflict-second-ui", ...shown });
+          await shot("conflict", "second-refusal");
+          await selectorClick('.resolution-option[data-choice="mine"]', "Your change");
+          await click("button", "Save resolution");
+        } else {
+          assert.fail("Candidate 16 refuses the stale resolution a second time");
+        }
+      } else {
+        // The rewrite's view follows the newest accepted Version as it arrives: it shows Version 4 and starts the choices over,
+        // so there is no second refusal. Wait for the view to say so, then choose again and save.
+        const expression = `({
+          version: document.querySelector('.conflict-fork [data-node="theirs"] span')?.textContent,
+          latest: document.querySelector('.resolution-option[data-choice="latest"] .resolution-value')?.textContent,
+          mine: document.querySelector('.resolution-option[data-choice="mine"] .resolution-value')?.textContent,
+        })`;
+        const expected = { version: "Version 4", latest: "Prepare final release notes", mine: fixture.conflict.draft };
         const repaintBy = Date.now() + 4500;
         let shown = await evaluate(expression);
         while (JSON.stringify(shown) !== JSON.stringify(expected) && Date.now() < repaintBy) {
@@ -377,13 +394,13 @@ await withCleanup(async () => {
           shown = await evaluate(expression);
         }
         assert.deepEqual(shown, expected);
+        actual = await session.mutationState();
+        assert.equal(actual.version, 4);
+        assert.deepEqual(actual.refusals.map(({ fromVersion }) => fromVersion), [2]);
         report({ kind: "conflict-second-ui", ...shown });
         await shot("conflict", "second-refusal");
-        if (candidate) await selectorClick('.resolution-option[data-choice="mine"]', "Your change");
-        await click("button", candidate ? "Save resolution" : "Resubmit changes");
-      } else {
-        assert.equal(candidate, false);
-        assert.deepEqual(actual.refusals.map(({ fromVersion }) => fromVersion), [2]);
+        await selectorClick('.resolution-option[data-choice="mine"]', "Your change");
+        await click("button", "Save resolution");
       }
       const settled = Date.now() + 4000;
       while (actual.version !== 5 && Date.now() < settled) {
@@ -397,13 +414,9 @@ await withCleanup(async () => {
       await shot("conflict", "secondary-resolved");
       return;
     }
-    if (candidate) {
-      await selectorClick('.resolution-option[data-choice="mine"]', "Your change");
-      await shot("conflict", "choice");
-      await click("button", /^Save resolution$/i);
-    } else {
-      await click("button", "Resubmit changes");
-    }
+    await selectorClick('.resolution-option[data-choice="mine"]', "Your change");
+    await shot("conflict", "choice");
+    await click("button", /^Save resolution$/i);
     await pause(350);
     const resolved = await session.resolvedConflict();
     report({ kind: "conflict-readback", ...resolved });
