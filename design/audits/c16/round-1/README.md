@@ -34,3 +34,19 @@ Image inspection found the trailing Copy receipt also hid the ID text in the ope
 [Task list matrix on `13e41851`](final-list.html) · [Planning shell matrix on `13e41851`](final-shell.html) · [Matrix manifest](final-manifest.json)
 
 The next matrix ran from 21:30:26 to 21:30:57 on November 21, 2026, UTC−05, with 38 new frames. All four callers verified the full ID was present and fit in the menu while Copy feedback was active. Three whole rows fit in the Compact list. The selected frame waited for Copy feedback to clear. At full resolution, the menu ID's inherited code background still gives poor contrast. The frames retain that result.
+
+## L3 review corrections
+
+The All tasks navigation badge counts the full published `views.all` membership, including Closed Tasks, for 17 in Work. The header, Compact subtitle and footer count the displayed result, so a filter can show zero or one while the sidebar still shows 17. View pulses and Project counts continue to use their corresponding Profile facts. Today retains single membership for a Task that is both due and scheduled today.
+
+Candidate 16 `1a4448eb` uses relative date labels in `apps/electron/src/presentation.ts` lines 8–56 and prepends `Due` in `renderer.tsx` lines 3558–3570. The fixture’s red labels are `Due Wed` and `Due Thu`. Its `dependency-presentation.ts` lines 232–252 count open blockers. In `renderer.tsx` lines 3614–3626 the blocker badge precedes `Unblocks`. Write the release checklist has both relationship attributes, a muted bold title and a dashed outline. Wide shows `Blocked · 1`.
+
+Compact follows the header affordances in candidate `renderer.tsx` lines 2668–2834 and the 40px round Quick add in `shell.css` lines 5141–5145. Search sits beside the Filters icon. The navigation menu holds Projects, Order and the commands from Wide More. The ready row shows date, Project and Tags where present. Its title, check, Dependency outline and trailing keyboard Copy continue to carry their own signals. The rows follow the written 58px Electron rule.
+
+The menu ID inherits the inverted menu item foreground. The packaged `@ui-sdk/core` `dist/web.css` lines 101–106 previously put the regular theme’s `--ui-muted` fill behind that text. The row menu now lets its actual composited item background show through the ID. Editor and trailing identity styles retain their own selectors. The new caller measures the ancestor chain and restores the old fill temporarily as a failing contrast control at rest and while Copy feedback is live.
+
+### Default row order
+
+Two protected stock reads on candidate 15 `d9a9ef9a` returned ascending public Task IDs from both `/profiles/work/tasks` and `/profiles/work/tasks?text=`. The P1 titles differed across fresh Stores because IDs are allocated independently. The second Store returned Fix, Renew, Prepare, Ship, while its separate Catalog returned Renew, Fix, Prepare, Ship. Candidate 15 `apps/electron/src/task-client.ts` lines 240–246 and 270–281 reads the Task-list routes. Its `task-search-results.ts` lines 45–58 and `model.ts` lines 5–10 retain response order within groups. Candidate 16 follows the same grouping rule with its own IDs. The stock Catalog sorts its own projection in `packages/domain/src/catalog.ts` lines 426–435. L2 stock receipt `1a0137016484cc52d19e56dd2c8ce7598d090cb892c3edcbe5435d7e42349669`, `.scratch/l2/r1-c15-order-routes.log` on `line/surfaces`, with cleanup `cd4540a20fbbd8ba8ddc5d12fbf32baf5eb18b76bb959ad23c91e7e15431fe1a`.
+
+Only the unfiltered All tasks display at Priority order permutes each published priority group by public ID. Project, planning, searched, filtered and explicit-order results retain their published order. The caller compares each visible group with the actual public list from the same Store and reports the named order. Across Stores the boards match the named Tasks and their signals.

@@ -1,12 +1,6 @@
 import type { ProfileSnapshot } from "@todo/client-core";
 import type { Task } from "./commands.ts";
 
-const shortDay = new Intl.DateTimeFormat("en-US", {
-  month: "short",
-  day: "numeric",
-  timeZone: "UTC",
-});
-
 const eyebrowDay = new Intl.DateTimeFormat("en-US", {
   weekday: "long",
   month: "long",
@@ -59,6 +53,7 @@ export function listSignals(snapshot: ProfileSnapshot) {
       unblocks,
       project:
         task.project_id === null ? undefined : projects.get(task.project_id),
+      date: rowDate(task, snapshot.view_clock),
       tags: task.tags.flatMap((id) => {
         const name = tags.get(id);
         return name === undefined ? [] : [name];
@@ -67,32 +62,59 @@ export function listSignals(snapshot: ProfileSnapshot) {
   };
 }
 
-export function rowDate(task: Task, urgency: Urgency | undefined) {
+function rowDate(task: Task, clock: Clock) {
   const value = task.due_at ?? task.scheduled_at;
   if (!value) return undefined;
   const dateTime = value.kind === "date" ? value.date : value.utc;
-  const date = new Date(dateTime);
-  const formatted =
-    value.kind === "date"
-      ? shortDay.format(date)
-      : new Intl.DateTimeFormat("en-US", {
+  const zone = value.kind === "date" ? clock.time_zone : value.time_zone;
+  const dateInZone = new Intl.DateTimeFormat("en-CA", {
+    timeZone: zone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  });
+  const day =
+    value.kind === "date" ? value.date : dateInZone.format(new Date(dateTime));
+  const today = dateInZone.format(new Date(clock.now));
+  const date = new Date(`${day}T12:00:00Z`);
+  const distance =
+    (date.getTime() - Date.parse(`${today}T12:00:00Z`)) / 86_400_000;
+  const relative =
+    distance === 0
+      ? "Today"
+      : distance === 1
+        ? "Tomorrow"
+        : distance === -1
+          ? "Yesterday"
+          : date.toLocaleDateString(
+              "en-US",
+              Math.abs(distance) < 7
+                ? { weekday: "short", timeZone: "UTC" }
+                : {
+                    month: "short",
+                    day: "numeric",
+                    timeZone: "UTC",
+                    ...(day.slice(0, 4) !== today.slice(0, 4) && {
+                      year: "numeric",
+                    }),
+                  },
+            );
+  const time =
+    value.kind === "instant"
+      ? new Date(dateTime).toLocaleTimeString("en-US", {
+          timeZone: zone,
           hour: "numeric",
           minute: "2-digit",
-          timeZone: value.time_zone,
-        }).format(date);
+        })
+      : undefined;
+  const text =
+    time === undefined
+      ? relative
+      : `${relative} ${time}${zone === clock.time_zone ? "" : ` · ${zone}`}`;
   const kind = task.due_at ? "Due" : "Scheduled";
-  const absolute =
-    value.kind === "date" ? formatted : `${formatted} ${value.time_zone}`;
   return {
     dateTime,
-    text:
-      urgency === "today"
-        ? "Due today"
-        : urgency === "overdue"
-          ? `Overdue · ${formatted}`
-          : task.due_at
-            ? `Due ${formatted}`
-            : formatted,
-    description: `${kind} ${absolute}`,
+    text: task.due_at ? `Due ${text}` : text,
+    description: `${kind} ${day}${time === undefined ? "" : ` · ${time} ${zone}`}`,
   };
 }

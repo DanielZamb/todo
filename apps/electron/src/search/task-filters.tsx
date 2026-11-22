@@ -97,13 +97,13 @@ export function TaskFilters({
       }}
     >
       <PopoverTrigger
-        className="shell-control task-toolbar-control"
+        className="shell-control task-toolbar-control task-filter-trigger"
         aria-label={
           chips.length ? `Filters, ${chips.length} active` : "Filters"
         }
       >
         <Icon name="filters" />
-        Filters
+        <span className="task-filter-label">Filters</span>
         {chips.length > 0 && (
           <span className="task-filter-count">{chips.length}</span>
         )}

@@ -167,6 +167,12 @@
   overflow: auto;
   overscroll-behavior: contain;
 }
+.shell-compact-option-count {
+  margin-inline-start: auto;
+}
+.shell-compact-option-count + [data-slot="menu-item-indicator"] {
+  margin-inline-start: 0;
+}
 
 .shell-menu [role="menuitem"],
 .shell-menu [role="menuitemradio"] {

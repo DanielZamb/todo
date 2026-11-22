@@ -7,7 +7,7 @@ import type { CatalogSearchResult } from "../search/use-search-results.ts";
 import { Icon } from "../shell/icons.tsx";
 import type { ShellProfiler } from "../shell/interaction.ts";
 import { type Task, transitionTask } from "./commands.ts";
-import { type listSignals, rowDate } from "./list-signals.ts";
+import type { listSignals } from "./list-signals.ts";
 import { WriteFeedback } from "./task-editor.tsx";
 import { TaskRowActions } from "./task-row-actions.tsx";
 import { useTaskWrite } from "./task-write.ts";
@@ -16,7 +16,7 @@ const bars = [1, 2, 3, 4, 5];
 
 export function TaskRow({
   task,
-  signals: { closed, urgency, blocked, unblocks, project, tags },
+  signals: { closed, urgency, blocked, unblocks, project, tags, date },
   selected,
   pending,
   canWrite,
@@ -39,12 +39,11 @@ export function TaskRow({
   const write = useTaskWrite<HTMLLIElement>(session, task.profile_id, profiler);
   const busy = pending || write.state.kind === "pending";
   const action = closed ? "reopen" : "complete";
-  const date = rowDate(task, urgency);
   const relation =
-    unblocks > 0
-      ? `Unblocks ${unblocks}`
-      : blocked > 0
-        ? `Blocked · ${blocked}`
+    blocked > 0
+      ? `Blocked · ${blocked}`
+      : unblocks > 0
+        ? `Unblocks ${unblocks}`
         : undefined;
   const tagText = tags.map((tag) => `#${tag}`).join(" ");
   return (
@@ -137,19 +136,22 @@ export function TaskRow({
               {project}
             </span>
           )}
-          {relation ? (
+          {relation && (
             <span
               className="task-relation"
-              data-kind={unblocks > 0 ? "unblocks" : "blocked"}
+              data-kind={blocked > 0 ? "blocked" : "unblocks"}
             >
               {relation}
             </span>
-          ) : (
-            tagText && (
-              <span className="task-tags" title={tagText}>
-                {tagText}
-              </span>
-            )
+          )}
+          {tagText && (
+            <span
+              className="task-tags"
+              data-with-relation={Boolean(relation) || undefined}
+              title={tagText}
+            >
+              {tagText}
+            </span>
           )}
           {closed && (
             <span className="sr-only">

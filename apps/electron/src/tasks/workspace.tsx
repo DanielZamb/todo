@@ -2,7 +2,6 @@ import { Button } from "@ui-sdk/react/button";
 import {
   Menu,
   MenuContent,
-  MenuItem,
   MenuSeparator,
   MenuTrigger,
 } from "@ui-sdk/react/menu";
@@ -12,6 +11,7 @@ import type { DesktopSession } from "../App.tsx";
 import { TaskSearch } from "../search/task-search.tsx";
 import { Icon } from "../shell/icons.tsx";
 import { inputKind, type ShellProfiler } from "../shell/interaction.ts";
+import { type ShellAction, ShellActions } from "../shell/navigation.tsx";
 import { Shell } from "../shell/shell.tsx";
 import { AddTask } from "./add-task.tsx";
 import type { Task } from "./commands.ts";
@@ -27,6 +27,21 @@ type ProfileView = Extract<
   ReturnType<DesktopSession["getView"]>,
   { kind: "profile" }
 >;
+
+const unavailableActions: readonly ShellAction[] = [
+  {
+    id: "edit-tasks",
+    name: "Edit Tasks…",
+    disabled: true,
+    description: "Batch editing is unavailable in Electron.",
+  },
+  {
+    id: "import",
+    name: "Import…",
+    disabled: true,
+    description: "Import is unavailable in Electron.",
+  },
+];
 
 const compactQuery = `(width < ${wideWindowWidth}px)`;
 const compactNow = () => matchMedia(compactQuery).matches;
@@ -193,9 +208,22 @@ export function TaskWorkspace({
   }
 
   const name = snapshot.catalog.profile.name;
+  const counts = {
+    ...snapshot.catalog.counts,
+    all: snapshot.catalog.views.all.reduce(
+      (total, group) => total + group.task_ids.length,
+      0,
+    ),
+  };
   const reconnect = (event: Event) =>
     session.reconnect(keyboard(event, compactNow()));
   const reconnecting = state.reconnecting || state.signingOut;
+  const reconnectAction: ShellAction = {
+    id: "reconnect",
+    name: "Reconnect",
+    disabled: reconnecting,
+    select: reconnect,
+  };
   const connection = (
     <div className={task ? "task-scope-status" : "access-connection"}>
       {state.reconnecting && <p role="status">Reconnecting…</p>}
@@ -271,8 +299,9 @@ export function TaskWorkspace({
           focusOnMount
           setCompact={bridge.setCompact}
           profiler={profiler}
-          counts={snapshot.catalog.counts}
+          counts={counts}
           projects={snapshot.catalog.projects}
+          compactActions={[...unavailableActions, reconnectAction]}
           profile={{
             id: snapshot.profile_id,
             name,
@@ -297,48 +326,38 @@ export function TaskWorkspace({
           }}
           detail={panel}
           queryViewResult
-          planning={(view, compact, observation, project, setVisibleCount) => ({
+          planning={(
+            view,
+            compact,
+            observation,
+            project,
+            setVisibleCount,
+            order,
+          ) => ({
             eyebrow: viewDate(snapshot.view_clock.day),
             actions: (
               <>
-                <Menu>
-                  <MenuTrigger
-                    className="shell-control"
-                    aria-label="More actions"
-                    title="More actions"
-                  >
-                    <Icon name="more" />
-                  </MenuTrigger>
-                  <MenuContent
-                    className="shell-menu shell-more-menu"
-                    align="end"
-                    sideOffset={8}
-                    collisionPadding={12}
-                  >
-                    <MenuItem
-                      value="edit-tasks"
-                      disabled
-                      aria-description="Batch editing is unavailable in Electron."
+                {!compact && (
+                  <Menu>
+                    <MenuTrigger
+                      className="shell-control shell-more-trigger"
+                      aria-label="More actions"
+                      title="More actions"
                     >
-                      Edit Tasks…
-                    </MenuItem>
-                    <MenuItem
-                      value="import"
-                      disabled
-                      aria-description="Import is unavailable in Electron."
+                      <Icon name="more" />
+                    </MenuTrigger>
+                    <MenuContent
+                      className="shell-menu shell-more-menu"
+                      align="end"
+                      sideOffset={8}
+                      collisionPadding={12}
                     >
-                      Import…
-                    </MenuItem>
-                    <MenuSeparator />
-                    <MenuItem
-                      value="reconnect"
-                      disabled={reconnecting}
-                      onSelect={reconnect}
-                    >
-                      Reconnect
-                    </MenuItem>
-                  </MenuContent>
-                </Menu>
+                      <ShellActions actions={unavailableActions} />
+                      <MenuSeparator />
+                      <ShellActions actions={[reconnectAction]} />
+                    </MenuContent>
+                  </Menu>
+                )}
                 {quickAddButton(compact)}
               </>
             ),
@@ -348,6 +367,7 @@ export function TaskWorkspace({
                 snapshot={snapshot}
                 queryTasks={session.queryTasks}
                 view={view}
+                order={order}
                 project={project}
                 compact={compact}
                 profiler={profiler}

@@ -18,7 +18,14 @@ function save(name, text) {
   writeFileSync(join(out, name), text, { flag: "wx", mode: 0o600 });
 }
 
-const drive = input("drive.mjs");
+const seed = replaceOnce(input("seed.mjs"), "  return {\n    publicState: {", `  return {
+    async defaultTaskOrder() {
+      const tasks = await call(\`\${path}/tasks\`);
+      return tasks.map(({ id, title, priority }) => ({ id, title, priority }));
+    },
+    publicState: {`);
+save("seed.mjs", seed);
+const drive = replaceOnce(input("drive.mjs"), JSON.stringify(join(audit, "seed.mjs")), JSON.stringify(join(out, "seed.mjs")));
 const withCopy = replaceOnce(drive, "const main = new Set();", "const main = new Set();\nconst copies = [];");
 const withRecord = replaceOnce(withCopy, "main.add(record.kind);", `main.add(record.kind);
   if (record.kind === "scratch-clipboard") copies.push(record.sha256);`);

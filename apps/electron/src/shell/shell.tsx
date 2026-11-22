@@ -19,6 +19,8 @@ import {
 } from "./interaction.ts";
 import {
   CompactNavigation,
+  type OrderControl,
+  type PlanningOrder,
   type PlanningView,
   type ProfileNavigation,
   planningViews,
@@ -71,9 +73,10 @@ export function Shell({
   planning?: (
     view: PlanningView,
     compact: boolean,
-    observation?: ShellInteraction,
-    project?: ProjectId,
-    setVisibleCount?: (count: number | undefined) => void,
+    observation: ShellInteraction | undefined,
+    project: ProjectId | undefined,
+    setVisibleCount: (count: number | undefined) => void,
+    order: OrderControl,
   ) => PlanningContent;
   queryViewResult?: boolean;
   detail?: ReactNode;
@@ -82,6 +85,7 @@ export function Shell({
 }) {
   const [view, setView] = useState<PlanningView>("all");
   const [projectId, setProjectId] = useState<ProjectId>();
+  const [order, setOrder] = useState<PlanningOrder>("planning");
   const [visibleCount, setVisibleCount] = useState<number>();
   const [viewInteraction, setViewInteraction] = useState<ShellInteraction>();
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -108,9 +112,17 @@ export function Shell({
   const page = settingsOpen ? "settings" : view;
   const project = projects?.find(({ id }) => id === projectId);
   const sidebarVisible = !compact && (!detail || sidebarShown);
+  const orderControl = { value: order, select: changeOrder };
   const content = settingsOpen
     ? undefined
-    : planning?.(view, compact, viewInteraction, project?.id, setVisibleCount);
+    : planning?.(
+        view,
+        compact,
+        viewInteraction,
+        project?.id,
+        setVisibleCount,
+        orderControl,
+      );
 
   useLayoutEffect(() => {
     if (focusOnMount) heading.current?.focus();
@@ -188,15 +200,26 @@ export function Shell({
     setSettingsOpen(next === "settings");
     if (next === "settings") setViewInteraction(undefined);
     else {
-      const navigation = pending.current;
-      if (queryViewResult && navigation) {
-        setViewInteraction(navigation.interaction);
-        navigation.interaction = undefined;
-      }
+      publishQueryInteraction();
       setVisibleCount(undefined);
       setProjectId(id);
       setView(next);
     }
+  }
+
+  function publishQueryInteraction() {
+    const current = pending.current;
+    if (queryViewResult && current) {
+      setViewInteraction(current.interaction);
+      current.interaction = undefined;
+    }
+  }
+
+  function changeOrder(next: PlanningOrder, event: Event | undefined) {
+    if (order === next) return;
+    begin({ inventory_id: "I05", subtype: "order" }, event);
+    publishQueryInteraction();
+    setOrder(next);
   }
 
   function closeSettings(event: Event) {
@@ -270,6 +293,10 @@ export function Shell({
                   counts={counts}
                   visibleCount={visibleCount}
                   actions={compactActions}
+                  order={view === "all" ? orderControl : undefined}
+                  projects={projects}
+                  project={project?.id}
+                  selectProject={(id, event) => select("all", event, id)}
                   select={select}
                   expand={(event) => {
                     void changeMode(event);

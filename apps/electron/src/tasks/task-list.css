@@ -110,11 +110,11 @@
   width: 20px;
   height: 20px;
 }
-.task-row[data-priority="P1"]:not([data-closed]) {
+.task-row[data-priority="P1"] {
   --task-priority-color: var(--important-text);
   --task-priority-tint: var(--tint-important);
 }
-.task-row[data-priority="P2"]:not([data-closed]) {
+.task-row[data-priority="P2"] {
   --task-priority-color: var(--warning);
   --task-priority-tint: var(--tint-warning);
 }
@@ -124,9 +124,7 @@
 .task-check:not(:disabled):hover svg {
   fill: color-mix(in oklch, currentColor 16%, transparent);
 }
-.task-row:is([data-priority="P1"], [data-priority="P2"]):not([data-closed])
-  .task-check
-  svg {
+.task-row:is([data-priority="P1"], [data-priority="P2"]) .task-check svg {
   stroke-width: 2.25;
 }
 
@@ -251,6 +249,13 @@
 .task-energy i[data-on] {
   background: currentColor;
 }
+.task-row-date,
+.task-project,
+.task-tags {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .task-row[data-urgency="today"] .task-row-date {
   color: var(--important-text);
   font-weight: 600;
@@ -259,11 +264,8 @@
   color: var(--destructive);
   font-weight: 700;
 }
-.task-project,
-.task-tags {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.task-tags[data-with-relation] {
+  display: none;
 }
 .task-relation[data-kind="unblocks"] {
   background: var(--foreground);
@@ -326,6 +328,8 @@
 .task-row-menu code {
   display: block;
   font-size: 11px;
+  background: transparent;
+  color: inherit;
 }
 .task-row-identity:is(:hover, :focus-within) code {
   visibility: visible;
@@ -355,6 +359,25 @@
 .task-list-empty,
 .task-list-total {
   color: var(--muted-foreground);
+}
+
+[data-layout="compact"] .task-row {
+  padding-inline: 0 2px;
+}
+[data-layout="compact"] .task-row-content {
+  padding-inline: 4px;
+}
+[data-layout="compact"] .task-group-heading {
+  padding-inline: var(--near);
+  margin-block-end: 2px;
+}
+[data-layout="compact"]
+  .task-row-meta
+  :is(.task-priority, .task-effort, .task-relation) {
+  display: none;
+}
+[data-layout="compact"] .task-row-meta .task-tags[data-with-relation] {
+  display: block;
 }
 .task-list-total {
   margin-block: var(--group);

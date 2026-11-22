@@ -30,12 +30,24 @@ export type ViewCounts = Readonly<Record<PlanningView, number>>;
 type Projects = ProfileSnapshot["catalog"]["projects"];
 type ProjectId = Projects[number]["id"];
 
+export const planningOrders = [
+  ["planning", "Priority"],
+  ["topo", "Dependency order"],
+  ["lightest", "Lightest first"],
+] as const;
+export type PlanningOrder = (typeof planningOrders)[number][0];
+export type OrderControl = {
+  readonly value: PlanningOrder;
+  readonly select: (value: PlanningOrder, event: Event | undefined) => void;
+};
+
 export type ShellAction = {
   id: string;
   name: string;
-  select: (event: Event) => void;
+  select?: (event: Event) => void;
   destructive?: boolean;
   disabled?: boolean;
+  description?: string;
 };
 
 export type ProfileNavigation = {
@@ -53,18 +65,21 @@ function isPlanningView(view: string): view is PlanningView {
   return Object.hasOwn(planningViews, view);
 }
 
-function ActionItems({ actions }: { actions: readonly ShellAction[] }) {
-  return actions.map(({ id, name, select, destructive, disabled }) => (
-    <MenuItem
-      key={id}
-      value={id}
-      onSelect={select}
-      destructive={destructive}
-      disabled={disabled}
-    >
-      {name}
-    </MenuItem>
-  ));
+export function ShellActions({ actions }: { actions: readonly ShellAction[] }) {
+  return actions.map(
+    ({ id, name, select, destructive, disabled, description }) => (
+      <MenuItem
+        key={id}
+        value={id}
+        onSelect={select}
+        destructive={destructive}
+        disabled={disabled}
+        aria-description={description}
+      >
+        {name}
+      </MenuItem>
+    ),
+  );
 }
 
 function ProfileItems({ profile }: { profile: ProfileNavigation }) {
@@ -95,7 +110,7 @@ function ProfileItems({ profile }: { profile: ProfileNavigation }) {
         <>
           <MenuSeparator />
           <MenuGroup>
-            <ActionItems actions={profile.actions} />
+            <ShellActions actions={profile.actions} />
           </MenuGroup>
         </>
       )}
@@ -145,13 +160,13 @@ export function Sidebar({
             {profile.signOut && (
               <>
                 <MenuSeparator />
-                <ActionItems actions={[profile.signOut]} />
+                <ShellActions actions={[profile.signOut]} />
               </>
             )}
             {profile.deleteProfile && (
               <>
                 <MenuSeparator />
-                <ActionItems actions={[profile.deleteProfile]} />
+                <ShellActions actions={[profile.deleteProfile]} />
               </>
             )}
           </MenuContent>
@@ -226,6 +241,10 @@ export function CompactNavigation({
   counts,
   visibleCount,
   actions,
+  order,
+  projects,
+  project,
+  selectProject,
   select,
   expand,
   triggerRef,
@@ -237,6 +256,10 @@ export function CompactNavigation({
   counts?: ViewCounts;
   visibleCount?: number;
   actions?: readonly ShellAction[];
+  order?: OrderControl;
+  projects?: Projects;
+  project?: ProjectId;
+  selectProject: (id: ProjectId, event: Event | undefined) => void;
   select: (page: ShellPage, event: Event | undefined) => void;
   expand: (event: Event) => void;
   triggerRef: React.RefObject<HTMLButtonElement | null>;
@@ -261,7 +284,7 @@ export function CompactNavigation({
             <small>
               {profile.name}
               {count !== undefined &&
-                ` · ${count} ${count === 1 ? "Task" : "Tasks"}`}
+                ` · ${count} ${count === 1 ? "task" : "tasks"}`}
             </small>
           )}
         </span>
@@ -299,21 +322,81 @@ export function CompactNavigation({
                 >
                   <Icon name={key} />
                   <span>{label}</span>
+                  {counts && (
+                    <small className="shell-compact-option-count">
+                      {counts[key]}
+                    </small>
+                  )}
                   <MenuItemIndicator />
                 </MenuRadioItem>
               ),
           )}
         </MenuRadioGroup>
+        {Boolean(projects?.length) && (
+          <MenuRadioGroup
+            name="projects"
+            value={project ?? null}
+            onValueChange={(next, details) => {
+              const entry = projects?.find(({ id }) => id === next);
+              if (entry) {
+                movingToView.current = true;
+                selectProject(entry.id, details.event);
+              }
+            }}
+          >
+            <MenuGroupLabel>Projects</MenuGroupLabel>
+            {projects?.map(({ id, name }) => (
+              <MenuRadioItem
+                key={id}
+                value={id}
+                label={name}
+                aria-label={name}
+                closeOnSelect
+              >
+                <Icon name="folder" />
+                <span>{name}</span>
+                <MenuItemIndicator />
+              </MenuRadioItem>
+            ))}
+          </MenuRadioGroup>
+        )}
         {profile && (
           <>
             <MenuSeparator />
             <ProfileItems profile={profile} />
           </>
         )}
+        {order && (
+          <>
+            <MenuSeparator />
+            <MenuRadioGroup
+              name="task-order"
+              value={order.value}
+              onValueChange={(next, details) => {
+                const choice = planningOrders.find(([id]) => id === next);
+                if (choice) order.select(choice[0], details.event);
+              }}
+            >
+              <MenuGroupLabel>Order</MenuGroupLabel>
+              {planningOrders.map(([id, label]) => (
+                <MenuRadioItem
+                  key={id}
+                  value={id}
+                  label={label}
+                  aria-label={label}
+                  closeOnSelect
+                >
+                  <span>{label}</span>
+                  <MenuItemIndicator />
+                </MenuRadioItem>
+              ))}
+            </MenuRadioGroup>
+          </>
+        )}
         {actions && actions.length > 0 && (
           <>
             <MenuSeparator />
-            <ActionItems actions={actions} />
+            <ShellActions actions={actions} />
           </>
         )}
         <MenuSeparator />
@@ -331,9 +414,9 @@ export function CompactNavigation({
           <Icon name="expand" />
           Expand window
         </MenuItem>
-        {profile?.signOut && <ActionItems actions={[profile.signOut]} />}
+        {profile?.signOut && <ShellActions actions={[profile.signOut]} />}
         {profile?.deleteProfile && (
-          <ActionItems actions={[profile.deleteProfile]} />
+          <ShellActions actions={[profile.deleteProfile]} />
         )}
       </MenuContent>
     </Menu>

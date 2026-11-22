@@ -124,6 +124,25 @@
   color: var(--destructive);
 }
 
+[data-layout="compact"] .task-search-toolbar {
+  padding-block-end: 10px;
+}
+[data-layout="compact"] .task-search-field [data-slot="token-input-editor"] {
+  border-color: transparent;
+  border-radius: var(--radius-xl);
+  background: var(--muted);
+}
+[data-layout="compact"] .task-filter-trigger[data-slot] {
+  color: var(--foreground);
+}
+[data-layout="compact"] .task-filter-trigger[data-slot] svg {
+  width: 18px;
+  height: 18px;
+}
+[data-layout="compact"] .task-filter-label {
+  display: none;
+}
+
 .task-search-field [data-slot="token-input-editor"][data-empty]::before {
   color: var(--muted-foreground);
 }

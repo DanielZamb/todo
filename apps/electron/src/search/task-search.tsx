@@ -40,6 +40,8 @@ import {
   type ShellInteraction,
   type ShellProfiler,
 } from "../shell/interaction.ts";
+import { type OrderControl, planningOrders } from "../shell/navigation.tsx";
+import { displayCatalogGroups } from "./catalog-display.ts";
 import { ChipEditor } from "./chip-editor.tsx";
 import {
   commitChips,
@@ -57,12 +59,6 @@ import {
 import "./task-search.css";
 
 type CatalogView = Extract<TaskQuery["view"], { kind: "catalog" }>["name"];
-type Order = "planning" | "topo" | "lightest";
-const orders: ReadonlyArray<readonly [Order, string]> = [
-  ["planning", "Planning"],
-  ["topo", "Dependency order"],
-  ["lightest", "Lightest first"],
-];
 const category = {
   search: { inventory_id: "I06", subtype: "search" },
   paste: { inventory_id: "I06", subtype: "pasteSearch" },
@@ -70,7 +66,6 @@ const category = {
   retry: { inventory_id: "I06", subtype: "retrySearch" },
   apply: { inventory_id: "I05", subtype: "applyFilters" },
   clearFilters: { inventory_id: "I05", subtype: "clearFilters" },
-  order: { inventory_id: "I05", subtype: "order" },
 } satisfies Record<string, InteractionCategory>;
 
 type Props = {
@@ -79,6 +74,7 @@ type Props = {
   readonly view: CatalogView;
   readonly project?: ProfileSnapshot["catalog"]["projects"][number]["id"];
   readonly compact: boolean;
+  readonly order: OrderControl;
   readonly profiler?: ShellProfiler;
   readonly viewInteraction?: ShellInteraction;
   readonly onVisibleCount?: (count: number | undefined) => void;
@@ -100,6 +96,7 @@ function ProfileTaskSearch({
   view,
   project,
   compact,
+  order: { value: order, select: selectOrder },
   profiler,
   viewInteraction,
   onVisibleCount,
@@ -108,7 +105,6 @@ function ProfileTaskSearch({
   const [controller] = useState(() => createTokenInputController());
   const [value, setValue] = useState<TokenInputValue>([]);
   const [edit, setEdit] = useState<Token>();
-  const [order, setOrder] = useState<Order>("planning");
   const [retry, setRetry] = useState(0);
   const draft = useMemo(() => searchInput(value), [value]);
   const suggestions = useMemo(
@@ -146,6 +142,12 @@ function ProfileTaskSearch({
     run: queryTasks,
     takeInteraction,
   });
+  const displayed = useMemo(() => {
+    const rows = result.rows;
+    if (!rows || result.pending || result.message) return rows;
+    const groups = displayCatalogGroups(rows.groups, query);
+    return groups === rows.groups ? rows : { ...rows, groups };
+  }, [query, result.rows, result.pending, result.message]);
   const visibleCount = result.rows?.tasks.length;
   useLayoutEffect(() => {
     onVisibleCount?.(visibleCount);
@@ -291,29 +293,25 @@ function ProfileTaskSearch({
           projects={snapshot.catalog.projects}
           apply={applyFilters}
         />
-        {view === "all" && (
+        {!compact && view === "all" && (
           <Select
             value={order}
             onValueChange={(next, details) => {
-              if (next !== "planning" && next !== "topo" && next !== "lightest")
-                return;
-              observe(
-                category.order,
-                details.event,
-                details.source === "keyboard",
-              );
-              setOrder(next);
+              const choice = planningOrders.find(([id]) => id === next);
+              if (choice) selectOrder(choice[0], details.event);
             }}
           >
             <SelectTrigger
               aria-label="Task order"
-              aria-description={orders.find(([id]) => id === order)?.[1]}
+              aria-description={
+                planningOrders.find(([id]) => id === order)?.[1]
+              }
               className="shell-control task-toolbar-control"
             >
               Order
             </SelectTrigger>
             <SelectContent className="task-search-suggestions">
-              {orders.map(([id, label]) => (
+              {planningOrders.map(([id, label]) => (
                 <SelectItem key={id} value={id}>
                   {label}
                 </SelectItem>
@@ -374,7 +372,7 @@ function ProfileTaskSearch({
             )}
           </div>
         )}
-        {result.rows && renderResults(result.rows)}
+        {displayed && renderResults(displayed)}
       </div>
     </div>
   );
