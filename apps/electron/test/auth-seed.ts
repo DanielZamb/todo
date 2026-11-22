@@ -4,6 +4,7 @@ import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { createLocalClient } from "@todo/client-core";
 import { unixExchange } from "../desktop/unix-exchange.ts";
+import { assertServedContract, publishedContract } from "./auth-contract.ts";
 
 const home = process.env.HOME;
 assert.ok(home);
@@ -13,26 +14,10 @@ const local = createLocalClient({
   exchange: unixExchange,
 });
 const passphrase = crypto.randomUUID();
-const details = process.argv[2] === "task-details-stock";
-const expected = details
-  ? {
-      contract:
-        "89b67d45a36c66d241270dd6086e76073ac2c6f08971dc99b7040c54dfff92ce",
-      document:
-        "a0f07a4959f1b2d9a68d0a3e58db16de395191b8ebe5f3d8df337b0797f3e005",
-      operations: 24,
-    }
-  : {
-      contract:
-        "bbe0182995f482d7a54f824190e0a5d6b136b2f57931deb37ee16f99590f893e",
-      document:
-        "4e30f99e32ea725859c3eecf19f7af43505dab6f3a734e4cf1db841bb7418a85",
-      operations: 16,
-    };
+const expected = await publishedContract();
 const { client, endpoint, health } = await local.connect();
 try {
   assert.equal(health.contract_major, 1);
-  assert.equal(health.contract, expected.contract);
   const document = await fetch(
     `http://127.0.0.1:${endpoint.port}/openapi.json`,
     { redirect: "error" },
@@ -41,7 +26,10 @@ try {
   const sha256 = createHash("sha256")
     .update(await document.bytes())
     .digest("hex");
-  assert.equal(sha256, expected.document);
+  assertServedContract(
+    { contract: health.contract, documentSha256: sha256 },
+    expected,
+  );
   await local.initialize({ profile: "Team 10", passphrase });
   await local.initialize({ profile: "Team 2" });
   const owner = await client

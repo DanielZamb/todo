@@ -1,26 +1,3 @@
-.task-scope-status .task-history-trigger {
-  margin-inline-start: calc(-1 * var(--near));
-}
-
-.task-history-trigger[data-slot][data-drill] {
-  display: flex;
-  justify-content: space-between;
-  width: 100%;
-  min-height: 46px;
-  margin-inline-start: 0;
-  padding-inline: var(--near);
-  border-block: 1px solid var(--border);
-  color: var(--foreground);
-  font-size: 14.5px;
-  font-weight: 600;
-}
-
-.history-drill-label {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--near);
-}
-
 .history-view {
   height: 100dvh;
   overflow-y: auto;
@@ -122,7 +99,160 @@
   margin-block-end: var(--group);
 }
 
+/* Compact's header (candidate 16): the Task's title as the way back on the left, the section's name on the right, then
+   the menu that holds Copy Task id. */
+.history-view-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--near);
+  margin-block-end: var(--group);
+}
+
+.history-view-bar .history-view-back {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 60%;
+  margin: 0 0 0 calc(-1 * var(--near));
+  padding-inline: var(--near);
+  font-weight: 650;
+}
+
+.history-view-back-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.history-view-name {
+  margin-inline-start: auto;
+  color: var(--foreground);
+  font-size: 17px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.history-menu-status {
+  margin-inline-start: var(--near);
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+
 .history-view[data-layout="compact"] h1 {
   font-size: 20px;
   line-height: 26px;
+}
+
+/* An entry's body: who did it, what it changed, and the lines it adds (candidate 16's history-changes and dependency
+   blocks). All read-only. */
+.history-actor {
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+
+.history-subject {
+  color: var(--foreground);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.history-records .history-line {
+  padding: var(--near) var(--group);
+  border-radius: var(--radius-lg);
+  background: var(--surface-well);
+  color: var(--foreground);
+  font-size: 14px;
+}
+
+.history-changes {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+}
+
+.history-changes > div {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  gap: 12px;
+  font-size: 13px;
+}
+
+.history-changes dt {
+  color: var(--muted-foreground);
+}
+
+.history-changes dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.history-changes del {
+  color: var(--muted-foreground);
+  text-decoration: line-through;
+}
+
+.history-revert {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--near);
+}
+
+.history-revert [aria-disabled="true"] {
+  opacity: 0.55;
+}
+
+.history-revert small {
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+
+.history-stats dd.history-stat-date {
+  font-size: 20px;
+  line-height: 28px;
+}
+
+/* The timeline rail: a line down the entries and a dot at each, the rejected one in the destructive colour. */
+.history-view .history-records {
+  position: relative;
+  max-width: 820px;
+  padding-inline-start: 30px;
+}
+
+.history-view .history-records::before {
+  content: "";
+  position: absolute;
+  inset-block: 14px;
+  inset-inline-start: 5px;
+  width: 1.5px;
+  background: var(--border);
+}
+
+.history-view .history-records li {
+  position: relative;
+}
+
+.history-view .history-records li::before {
+  content: "";
+  position: absolute;
+  inset-block-start: 22px;
+  inset-inline-start: -30px;
+  width: 11px;
+  height: 11px;
+  border-radius: 9999px;
+  background: var(--background);
+  box-shadow: inset 0 0 0 2px var(--primary);
+}
+
+.history-view .history-records li[data-rejected]::before {
+  box-shadow: inset 0 0 0 2px var(--destructive);
+}
+
+.history-view[data-layout="compact"] .history-records li {
+  padding: 0;
+  background: none;
+}
+
+.history-view[data-layout="compact"] .history-records li::before {
+  inset-block-start: 6px;
 }

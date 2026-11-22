@@ -1,4 +1,13 @@
 import type { OpLogEntry } from "@todo/contract";
+import { Button } from "@ui-sdk/react/button";
+import {
+  actorText,
+  canRevert,
+  type EntryContext,
+  type EntryLine,
+  entryLines,
+  refusalReasons,
+} from "./history-content.ts";
 
 const labels = {
   DependencyAdded: "Dependency added",
@@ -52,16 +61,6 @@ function historyLabel(event: OpLogEntry["event"]) {
   }
 }
 
-const refusalReasons = new Map([
-  ["conflict", "The task changed before this attempt was saved."],
-  ["validation", "Some values were not valid for this change."],
-  ["auth", "This attempt did not have permission to change the task."],
-  ["profile_mismatch", "The task belongs to another Profile."],
-  ["task_purged", "The task's content was erased by Purge."],
-  ["invalid_revert", "This change cannot be reverted."],
-  ["not_found", "The task was no longer available."],
-]);
-
 const relativeTime = new Intl.RelativeTimeFormat(undefined, {
   numeric: "always",
 });
@@ -85,15 +84,109 @@ function relativeHistoryTime(instant: Date, now: number) {
   return "Just now";
 }
 
+// What the entries of one Task need to say their lines: the Task, and the live snapshot's titles for the Tasks they name.
+export type HistoryContext = Pick<EntryContext, "task" | "title">;
+
+const noContext: HistoryContext = { task: "", title: (id) => id };
+
+// The lines of an entry: the values and changes in one list (a field, then what it was and what it is), every other line
+// as its own block, in the order the entry gives them.
+function EntryBody({ lines }: { lines: readonly EntryLine[] }) {
+  const groups: (EntryLine | EntryLine[])[] = [];
+  for (const line of lines) {
+    const field =
+      line.kind === "value" || line.kind === "change" || line.kind === "status";
+    const last = groups.at(-1);
+    if (field && Array.isArray(last)) last.push(line);
+    else groups.push(field ? [line] : line);
+  }
+  return groups.map((group, index) => {
+    const key = `${index}`;
+    if (Array.isArray(group))
+      return (
+        <dl className="history-changes" key={key}>
+          {group.map((line) => (
+            <div
+              key={
+                line.kind === "status"
+                  ? "status"
+                  : line.kind === "note" || line.kind === "subject"
+                    ? line.kind
+                    : `${line.kind}-${"field" in line ? line.field : ""}`
+              }
+            >
+              {line.kind === "value" && (
+                <>
+                  <dt>{line.field}</dt>
+                  <dd>{line.value}</dd>
+                </>
+              )}
+              {line.kind === "change" && (
+                <>
+                  <dt>{line.field}</dt>
+                  <dd>
+                    <del>{line.before}</del>
+                    <span aria-hidden="true"> → </span>
+                    <span className="sr-only"> changed to </span>
+                    <span>{line.after}</span>
+                  </dd>
+                </>
+              )}
+              {line.kind === "status" && (
+                <>
+                  <dt>Status</dt>
+                  <dd>
+                    <del>{line.before}</del>
+                    <span aria-hidden="true"> → </span>
+                    <span className="sr-only"> changed to </span>
+                    <span>{line.after}</span>
+                  </dd>
+                </>
+              )}
+            </div>
+          ))}
+        </dl>
+      );
+    if (group.kind === "subject")
+      return (
+        <p className="history-subject" key={key}>
+          {group.text}
+        </p>
+      );
+    if (group.kind === "dependency")
+      return (
+        <p className="history-line" key={key}>
+          {group.sign}: {group.dependent} depends on {group.blocker}
+        </p>
+      );
+    if (group.kind === "attachment")
+      return (
+        <p className="history-line" key={key}>
+          {group.sign} attachment: {group.name} ({group.attachment})
+        </p>
+      );
+    return group.kind === "note" ? (
+      <p className="history-line" key={key}>
+        {group.text}
+      </p>
+    ) : null;
+  });
+}
+
 export function HistoryRecord({
   entry,
   now,
+  context = noContext,
+  reverted = new Set(),
 }: {
   entry: OpLogEntry;
   now: number;
+  context?: HistoryContext;
+  reverted?: ReadonlySet<number>;
 }) {
   const { seq, event, outcome } = entry;
   const instant = new Date(event.occurred_at);
+  const actor = actorText(entry.actor);
   return (
     <li data-seq={seq} data-rejected={outcome === "rejected" || undefined}>
       <div className="history-record-heading">
@@ -102,6 +195,9 @@ export function HistoryRecord({
           {relativeHistoryTime(instant, now)}
         </time>
       </div>
+      <p className="history-actor" title={actor.title}>
+        by {actor.text}
+      </p>
       {outcome === "rejected" && (
         <p>
           Rejected attempt.{" "}
@@ -110,6 +206,20 @@ export function HistoryRecord({
         </p>
       )}
       {event.kind === "TaskHistoryRedacted" && <p>Content erased by Purge.</p>}
+      <EntryBody lines={entryLines(entry, context)} />
+      {canRevert(entry, reverted) && (
+        <div className="history-revert">
+          <Button
+            type="button"
+            aria-disabled="true"
+            title="Not available yet"
+            onClick={(clicked) => clicked.preventDefault()}
+          >
+            Revert
+          </Button>
+          <small>Not available yet</small>
+        </div>
+      )}
     </li>
   );
 }
