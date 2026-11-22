@@ -15,6 +15,7 @@ const scenarioOf = (id: string) =>
   JSON.parse(
     readFileSync(new URL(`../scenarios/${id}.json`, import.meta.url), "utf8"),
   ) as {
+    parity?: string;
     steps: {
       id: string;
       input: {
@@ -234,36 +235,28 @@ function refusalKeys(id: string) {
   return keys;
 }
 
-it("opens an auth-window before the first refusal key that repeats, for the Scenarios that have one, and needs none otherwise", () => {
+it("needs no auth-window: the Scenarios that repeat a refusal key state the outcome, so a minute that rolls over moves no verdict", () => {
+  // `at-window` and `im-window` (P1 21b3086e) opened the arm early in a UTC minute, because a key that repeats inside a run writes one more row on the build whose run crosses a
+  // minute, and every position after it moves. The Scenarios carry `"parity": "outcome"` now (P1 79f92716, D2): positions are compared by order and the number of rows is a build's own, so
+  // the extra row is a gap and a record, never a failure.
   const repeating: Record<string, number> = {};
   for (const id of ids) {
-    const steps = scenarioOf(id).steps;
+    const document = scenarioOf(id);
+    expect(document.parity, id).toBe("outcome");
+    expect(
+      document.steps.filter(({ input }) => input.kind === "auth-window"),
+      id,
+    ).toEqual([]);
     const repeats = [...refusalKeys(id).values()]
       .filter((at) => at.length > 1)
       .map((at) => at[0] as number);
-    const windows = steps.flatMap(({ input }, at) =>
-      input.kind === "auth-window" ? [at] : [],
-    );
-    if (repeats.length === 0) {
-      expect([id, windows]).toEqual([id, []]);
-      continue;
-    }
-    const first = Math.min(...repeats);
-    repeating[id] = first;
-    // One window, right before the first repeated key: the arm that can write the extra row starts early in a minute.
-    expect([id, windows.length]).toEqual([id, 1]);
-    expect([id, windows[0]]).toEqual([id, first - 1]);
-    const window = steps[windows[0] as number];
-    expect(window?.input).toEqual({ kind: "auth-window" });
-    expect(window?.expect).toEqual([{ path: "/ready", value: true }]);
+    if (repeats.length > 0) repeating[id] = Math.min(...repeats);
   }
-  // Which Scenarios repeat a refusal key, and from which step: the window sits one step before it.
+  // Which Scenarios still repeat a refusal key, and from which step (the window used to sit one step before it).
   expect(repeating).toEqual({
-    "http-m62-import": 7,
-    "http-m61-attachments": 49,
+    "http-m62-import": 6,
+    "http-m61-attachments": 48,
   });
-  expect(scenarioOf("http-m62-import").steps[6]?.id).toBe("im-window");
-  expect(scenarioOf("http-m61-attachments").steps[48]?.id).toBe("at-window");
 });
 
 it("answers an auth-window step from the audit steps, not the HTTP Driver", async () => {

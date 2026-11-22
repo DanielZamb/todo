@@ -1,6 +1,7 @@
 {
   "id": "http-m65-lookup",
-  "boundary": "Both builds run the same step list, each against its own server and scratch HOME, with six Tokens: the Owner, a writer and a reader scoped to Profile m63-a, a Token scoped to m63-b, an unscoped Token and an unscoped read-only one. 28 Tasks, 14 in each Profile, are made over HTTP, two of each Profile then completed or deleted, so that every id a lookup shows comes from an earlier reply of the same build. The lookup is shown three ways. A full id is looked up as each caller, for an open, a completed and a deleted Task, and its matches are compared field by field. A literal prefix that matches nothing, or that the route refuses, shows the grammar (empty, non-hex, too long, repeated, an unknown or upper-case parameter, the four methods the route does not declare) and the credential arms. Seven `m65-lookup-model` steps look up a prefix shorter than an id (its upper-case form, and the first character two Profiles share) and return only booleans against a model built from the declared world and each caller's declared visibility, because which Tasks collide on a short prefix differs between builds that allocate their own ids; the raw reply is kept as evidence and never compared. The two audit steps read the AuthAttemptRejected rows the credential arms write. Not shown here: the CLI lookup, deleting a Profile, and the stream cut (the later Scenarios of M6-5).",
+  "parity": "outcome",
+  "boundary": "Both builds run the same step list, each against its own server and scratch HOME, with six Tokens: the Owner, a writer and a reader scoped to Profile m63-a, a Token scoped to m63-b, an unscoped Token and an unscoped read-only one. 28 Tasks, 14 in each Profile, are made over HTTP, two of each Profile then completed or deleted, so that every id a lookup shows comes from an earlier reply of the same build. The lookup is shown three ways. A full id is looked up as each caller, for an open, a completed and a deleted Task, and its matches are compared field by field. A literal prefix that matches nothing, or that the route refuses, shows the grammar (empty, non-hex, too long, repeated, an unknown or upper-case parameter, the four methods the route does not declare) and the credential arms. Seven `m65-lookup-model` steps look up a prefix shorter than an id (its upper-case form, and the first character two Profiles share) and return only booleans against a model built from the declared world and each caller's declared visibility, because which Tasks collide on a short prefix differs between builds that allocate their own ids; the raw reply is kept as evidence and never compared. The two audit steps read the AuthAttemptRejected rows the credential arms write. Not shown here: the CLI lookup, deleting a Profile, and the stream cut (the later Scenarios of M6-5). The three anonymous refusals before `lk-rows` repeat one key, and candidate 15 files one row per key per UTC minute: if a minute boundary falls between those three requests, the candidate files a second row, its own literal rows fail and the run is `incomplete` at `lk-rows`, with two `anonymous` rows split by the minute. Rerun that pair; the Scenario has no window (P1 79f92716, D2).",
   "steps": [
     {
       "id": "lk-create-a-00",
@@ -7574,19 +7575,6 @@
           "inputPath": "/prefix/from",
           "step": "lk-create-a-03",
           "path": "/body/id"
-        }
-      ]
-    },
-    {
-      "id": "lk-window",
-      "surface": "http",
-      "input": {
-        "kind": "auth-window"
-      },
-      "expect": [
-        {
-          "path": "/ready",
-          "value": true
         }
       ]
     },

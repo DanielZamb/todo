@@ -15,7 +15,6 @@ export const m65SseRevokePlans: readonly M63Plan[] = [
     ),
     ["body"],
   ),
-  plan("sr-window", "auth-window"),
   pinned(
     plan(
       "sr-open-reader",
