@@ -57,7 +57,13 @@ export function materializeTasks(rows: readonly unknown[]) {
 }
 
 export function taskIdInUse(reader: ReadLease, id: TaskId) {
-  return reader.all("SELECT id FROM tasks WHERE id = ?", id).length > 0;
+  return (
+    reader.all(
+      "SELECT id FROM tasks WHERE id = ? UNION ALL SELECT id FROM purged_tasks WHERE id = ?",
+      id,
+      id,
+    ).length > 0
+  );
 }
 
 export function externalIdInUse(reader: ReadLease, task: Task) {
@@ -85,8 +91,9 @@ export function insertTask(writer: WriteLease, task: Task) {
 
 export function updateTask(writer: WriteLease, before: Task, after: Task) {
   const { changes } = writer.run(
-    "UPDATE tasks SET payload = ? WHERE id = ? AND profile_id = ? AND version = ?",
+    "UPDATE tasks SET payload = ?, profile_id = ? WHERE id = ? AND profile_id = ? AND version = ?",
     JSON.stringify(after),
+    after.profile_id,
     before.id,
     before.profile_id,
     before.version,

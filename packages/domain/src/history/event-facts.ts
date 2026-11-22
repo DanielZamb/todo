@@ -1,10 +1,10 @@
-import type { ProfileId, Project, Tag } from "@todo/domain";
-import type {
-  CommittedOperation,
-  DependencyChanges,
-  Event,
-  HistoricalTask,
-} from "@todo/domain/history";
+import type { ProfileId } from "../entities/ids.ts";
+import type { Project } from "../entities/project.ts";
+import type { Tag } from "../entities/tag.ts";
+import type { DependencyChanges } from "./dependencies.ts";
+import type { TaskHistoryRedacted } from "./entries.ts";
+import type { Event } from "./task-events.ts";
+import type { HistoricalTask } from "./task-snapshot.ts";
 
 type TaskChange = {
   readonly before: HistoricalTask | null;
@@ -13,10 +13,7 @@ type TaskChange = {
 
 export type ReplayEvent =
   | Exclude<typeof Event.Type, { kind: "TaskPurged" }>
-  | Extract<
-      (typeof CommittedOperation.Type)["event"],
-      { kind: "TaskHistoryRedacted" }
-    >;
+  | TaskHistoryRedacted;
 
 type Changes = {
   readonly tasks?: readonly TaskChange[];
@@ -26,7 +23,10 @@ type Changes = {
 };
 
 /** Task, Dependency, Project and Tag facts resolved by the committed operation. */
-export function eventFacts(event: ReplayEvent, profile: ProfileId): Changes {
+export function eventFacts(
+  event: ReplayEvent | Extract<typeof Event.Type, { kind: "TaskPurged" }>,
+  profile: ProfileId,
+): Changes {
   switch (event.kind) {
     case "TaskCreated":
     case "TaskMovedIn":
@@ -38,6 +38,8 @@ export function eventFacts(event: ReplayEvent, profile: ProfileId): Changes {
           ? { dependencies: event.dependencies }
           : {}),
       };
+    case "TaskPurged":
+      return { tasks: [{ before: event.before, after: null }] };
     case "TaskMovedOut":
       return {
         tasks: [{ before: event.task, after: null }],
@@ -70,29 +72,8 @@ export function eventFacts(event: ReplayEvent, profile: ProfileId): Changes {
       return { tasks: [event] };
     case "TaskReverted":
       return event;
-    case "TaskHistoryRedacted": {
-      const { dependencies, ...replay } = event.replay;
-      const redacted = new Set(event.task_ids);
-      if (
-        replay.tasks.some(
-          ({ before, after }) =>
-            (before !== null && redacted.has(before.id)) ||
-            (after !== null && redacted.has(after.id)),
-        )
-      )
-        throw new RangeError("Inconsistent redacted Task history");
-      if (!dependencies) return replay;
-      const keep = (edge: (typeof dependencies.added)[number]) =>
-        !redacted.has(edge.dependent_id) && !redacted.has(edge.blocker_id);
-      return {
-        ...replay,
-        dependencies: {
-          ...dependencies,
-          added: dependencies.added.filter(keep),
-          removed: dependencies.removed.filter(keep),
-        },
-      };
-    }
+    case "TaskHistoryRedacted":
+      return event.replay;
     case "DependencyAdded":
     case "DependencyRemoved": {
       const { dependent_id, blocker_id, from_version, to_version } = event;

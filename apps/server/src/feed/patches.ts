@@ -172,13 +172,17 @@ export async function* patchPublications(
     }
 
     for (const entry of page.entries) {
-      const id = cursor(state.generation, entry.seq, view_clock);
+      const through = page.transferCuts?.get(entry.seq) ?? entry.seq;
+      if (through > page.position.through.seq)
+        throw new Error("Patch event exceeds the committed cut");
+      const id = cursor(state.generation, through, view_clock);
       const step = advanceProfile({
         cut: { ...state.facts, view_clock },
         position: state,
         entry,
         generation: page.position.through.generation,
         cursor: id,
+        cutSequence: through,
       });
       if (step.kind === "skipped") continue;
       if (step.kind !== "patch") {

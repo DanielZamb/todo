@@ -27,11 +27,13 @@ import { catalogHandler } from "./catalog-read.ts";
 import { dependencyWriteHandlers } from "./dependency-writes.ts";
 import { planningReadHandlers } from "./planning-reads.ts";
 import { profileListHandler } from "./profile-list.ts";
+import { purgeHandler } from "./purge.ts";
 import { quickAddHandler } from "./quick-add.ts";
 import { graphHandler } from "./task-graph.ts";
 import { historyHandler, taskReadHandlers } from "./task-reads.ts";
 import { taskWriteHandlers } from "./task-writes.ts";
 import type { HttpSpans } from "./tracing.ts";
+import { transferHandlers } from "./transfer.ts";
 import { validationHistory } from "./validation.ts";
 
 export function todoRoutes({
@@ -66,6 +68,8 @@ export function todoRoutes({
         spans,
         wake: feeds.wake.signal,
       }),
+      ...transferHandlers({ authority, store, spans, wake: feeds.wake.signal }),
+      purge: purgeHandler({ authority, store, spans, wake: feeds.wake.signal }),
       ...dependencyWriteHandlers({
         authority,
         store,

@@ -4,6 +4,7 @@ import {
   DependencyRejected,
   exitStatus,
   InvalidTask,
+  InvalidTaskInput,
   NotFound,
   TaskConflict,
   TaskWrite,
@@ -48,6 +49,7 @@ const encodeDependencyRefusal =
 const encodeCreateConflict = HttpServerResponse.schemaJson(CreateConflict);
 const encodeTaskConflict = HttpServerResponse.schemaJson(TaskConflict);
 const encodeNotFound = HttpServerResponse.schemaJson(NotFound);
+const encodeInvalidTask = HttpServerResponse.schemaJson(InvalidTaskInput);
 
 export function taskWriteHandlers({
   authority,
@@ -283,7 +285,14 @@ export function taskWriteHandlers({
         append(params.profile, (append) =>
           deleteTask(params.task, query, append),
         ).pipe(
-          Effect.flatMap((result) => respond(result, params)),
+          Effect.flatMap((result) =>
+            result.kind === "Refused" && result.reason === "stale_generation"
+              ? encodeInvalidTask(
+                  new InvalidTask({ message: "stale_generation" }),
+                  { status: 422 },
+                ).pipe(Effect.orDie)
+              : respond(result, params),
+          ),
           Effect.catchTag("InvalidTask", () => Effect.fail(storageFailure())),
         ),
     ),

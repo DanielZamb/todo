@@ -170,6 +170,7 @@ export {
   tagNames,
 } from "./task-input/tag-name.ts";
 export { CreateTask, EditTask, TaskPatch } from "./task-input/task.ts";
+export { MoveTask, PurgeTask, RevertTask } from "./task-input/transfer.ts";
 export { compareCatalogTasks } from "./task-order/default-order.ts";
 export { compareNames } from "./task-order/name-collation.ts";
 export {

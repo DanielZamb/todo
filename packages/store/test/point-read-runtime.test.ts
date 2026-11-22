@@ -214,7 +214,7 @@ describe.skipIf(!binary || !isolation)("packaged Store point reads", () => {
       },
     };
     expect(result).toMatchObject({
-      version: { user_version: 8 },
+      version: { user_version: 9 },
       pre: {
         A: [
           {
@@ -275,6 +275,41 @@ describe.skipIf(!binary || !isolation)("packaged Store point reads", () => {
       plan: [
         { detail: "SEARCH key USING PRIMARY KEY (profile=? AND task_id=?)" },
         { detail: "SEARCH op USING INTEGER PRIMARY KEY (rowid=?)" },
+      ],
+    });
+  });
+
+  it("admits only redaction-shaped History updates when the Purge guard is enabled", () => {
+    expect(run("purge-guard")).toEqual({
+      accepted: {
+        changes: 1,
+        kind: "TaskHistoryRedacted",
+        original_kind: "TaskCreated",
+      },
+      refused: {
+        seq: "SQLiteError: op_log is append-only",
+        actor: "SQLiteError: op_log is append-only",
+        profile: "SQLiteError: op_log is append-only",
+        outcome: "SQLiteError: op_log is append-only",
+        reason: "SQLiteError: op_log is append-only",
+        from_version: "SQLiteError: op_log is append-only",
+        to_version: "SQLiteError: op_log is append-only",
+        occurred_at: "SQLiteError: op_log is append-only",
+        original_kind: "SQLiteError: op_log is append-only",
+      },
+    });
+  });
+
+  it("keeps the legacy Series of the surviving origin Task when it purges one of its occurrences", () => {
+    expect(run("purge-legacy-series")).toEqual({
+      before: [{ id: "legacy-series:origin" }],
+      changed: true,
+      after: [{ id: "legacy-series:origin" }],
+      purged: [{ id: "occurrence" }],
+      tasks: [{ id: "origin" }],
+      events: [
+        { seq: 1, kind: "TaskCreated", series: "legacy-series:origin" },
+        { seq: 2, kind: "TaskHistoryRedacted", series: null },
       ],
     });
   });

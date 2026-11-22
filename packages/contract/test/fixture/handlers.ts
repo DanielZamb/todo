@@ -160,6 +160,41 @@ export const fixtureHandlers = (fingerprint: string = CONTRACT_ID) =>
               : Effect.fail(new NotFound({ message: "Task not found" })),
           ),
         )
+        .handle("move", ({ params, payload }) =>
+          withProfile(
+            params.profile,
+            Effect.succeed({
+              ...task,
+              profile_id: payload.destination_profile,
+            }),
+          ),
+        )
+        .handle("copy", ({ params, payload }) =>
+          withProfile(
+            params.profile,
+            Effect.succeed({
+              ...newTask,
+              profile_id: payload.destination_profile,
+            }),
+          ),
+        )
+        .handle("revert", ({ params }) =>
+          withProfile(params.profile, Effect.succeed(task)),
+        )
+        .handle("purge", ({ params, payload }) =>
+          withProfile(
+            params.profile,
+            Effect.succeed(
+              payload.dry_run
+                ? {
+                    status: "would_purge" as const,
+                    dry_run: true as const,
+                    generated_at: task.updated_at,
+                  }
+                : { status: "deleted" as const, generated_at: task.updated_at },
+            ),
+          ),
+        )
         .handle("create", ({ params, payload }) =>
           withProfile(
             params.profile,

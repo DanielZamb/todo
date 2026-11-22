@@ -15,7 +15,8 @@ export {
   TaskAttemptRejected,
   TaskHistoryRedacted,
 } from "./entries.ts";
+export { eventFacts, type ReplayEvent } from "./event-facts.ts";
 export { Sequence } from "./sequence.ts";
 export { type SeriesChange, seriesChanges } from "./series-facts.ts";
 export { Event } from "./task-events.ts";
-export { HistoricalTask } from "./task-snapshot.ts";
+export { HistoricalTask, liveTask } from "./task-snapshot.ts";

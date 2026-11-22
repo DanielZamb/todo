@@ -178,6 +178,57 @@ function rebuild() {
   );
 }
 
+export async function purgeGuardScenario() {
+  seed();
+  await useStore(() => undefined);
+  return raw(
+    (db) => {
+      const accepted = db.run(
+        "UPDATE op_log SET event = ?, entity_version = 1 WHERE seq = 1",
+        [redacted("TaskCreated")],
+      );
+      const row = db.query("SELECT event FROM op_log WHERE seq = 1").get() as {
+        event: string;
+      };
+      const event = JSON.parse(row.event) as Record<string, unknown>;
+      const changedEvent = (fields: Record<string, unknown>) =>
+        JSON.stringify({ ...event, ...fields });
+      const refused = (sql: string, ...parameters: (string | number)[]) =>
+        failure(() => db.run(sql, parameters));
+      return {
+        accepted: {
+          changes: accepted.changes,
+          kind: event.kind,
+          original_kind: event.original_kind,
+        },
+        refused: {
+          seq: refused("UPDATE op_log SET seq = 100 WHERE seq = 1"),
+          actor: refused("UPDATE op_log SET actor = 'changed' WHERE seq = 1"),
+          profile: refused("UPDATE op_log SET profile = 'home' WHERE seq = 1"),
+          outcome: refused(
+            "UPDATE op_log SET outcome = 'rejected' WHERE seq = 1",
+          ),
+          reason: refused("UPDATE op_log SET reason = 'changed' WHERE seq = 1"),
+          from_version: refused(
+            "UPDATE op_log SET from_version = 1 WHERE seq = 1",
+          ),
+          to_version: refused("UPDATE op_log SET to_version = 1 WHERE seq = 1"),
+          occurred_at: refused(
+            "UPDATE op_log SET event = ? WHERE seq = 1",
+            changedEvent({ occurred_at: "2026-11-21T11:23:15Z" }),
+          ),
+          original_kind: refused(
+            "UPDATE op_log SET event = ? WHERE seq = 1",
+            changedEvent({ original_kind: "TaskEdited" }),
+          ),
+        },
+      };
+    },
+    true,
+    true,
+  );
+}
+
 export async function purgeScenario(seedOnly = false) {
   seed();
   if (seedOnly) return raw(currentEvents);

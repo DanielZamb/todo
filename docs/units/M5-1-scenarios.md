@@ -48,7 +48,23 @@ The committed repeat used v7 `9eb8c06441d9a7cf6ec44f020971e4ecbd023a80` and v8 `
 
 ### One cross-schema witness per Store bump
 
-Ordinary Scenarios carry no literal stamp. Each Store migration that changes `user_version` adds exactly one explicit witness on the same ordinary fixture, run on the migrated server before any further writes. `harness/scenarios/http-m54-catalog-stamp-upgrade.json` covers v7 to v8. `harness/scenarios/http-m63-catalog-stamp-upgrade.json` covers v8 to v9, for M6-3. Its first request presents the complete v8 tuple with known stamp `cf9749bd948f0791996bd399aa2714b5b14b194fb3d38eb1ad846b186a0396db`. It requires a changed Catalog with the v9 stamp `326cb13bf61bc7e97f5e678f4353a41d3398c21b7803cf507392a058c1c99704`. The second request echoes all four returned values and requires the same four-field unchanged body. The formula reproduces the v7, v8 and v9 literals, and a test asserts that. The genuine v8 and v9 same-cut HTTP pair comes from PLATFORM's M6-3 committed build. Its receipts are recorded here when they arrive.
+Ordinary Scenarios carry no literal stamp. Each Store migration that changes `user_version` adds exactly one explicit witness on the same ordinary fixture, run on the migrated server before any further writes. `harness/scenarios/http-m54-catalog-stamp-upgrade.json` covers v7 to v8. `harness/scenarios/http-m63-catalog-stamp-upgrade.json` covers v8 to v9, for M6-3. Its first request presents the complete v8 tuple with known stamp `cf9749bd948f0791996bd399aa2714b5b14b194fb3d38eb1ad846b186a0396db`. It requires a changed Catalog with the v9 stamp `326cb13bf61bc7e97f5e678f4353a41d3398c21b7803cf507392a058c1c99704`. The second request echoes all four returned values and requires the same four-field unchanged body. The formula reproduces the v7, v8 and v9 literals, and a test asserts that. The genuine v8 and v9 same-cut HTTP pair comes from PLATFORM's M6-3 committed build.
+
+PLATFORM ran it on one scratch database with the `work`-scoped read-only Token, under §5. The packet is `m63b-v8v9` in PLATFORM's line worktree `.scratch/l2/`. It has 34 files, and its manifest has SHA-256 `5ffa33733c7e955a9d394ed25e1aa050198c63a303991fa932ad0dc9fdde35f3`. SURFACES verified all 34 members against the manifest.
+
+- **Servers.** The v8 stock server is build `ec91035d`, SHA-256 `6c3ceea4674f13d58f4a9756df6808acefb25881706ca41917ed9f00c538097d`. The v9 server was built at M6-3 merge commit `11a1cfa3f06389ffbe2b90bebd14f17ece3c30e6`, SHA-256 `f108d4685d2f8955552d6745756f5ed4610988ba3f5b161a2067f3a3541f2818`. Both use SQLite Engine 3.54.1.
+- **Seed.** The seeded v8 cut is byte-identical to the archived v8 baseline.
+- **Closed-file receipts.** These were read through a query-only handle after each server exited. The v8 server's file shows `user_version` 8 and the v9 server's shows 9, both at operation seq 9.
+
+Five GETs ran with the M5-1 query (`view=today`, `tasks=matching`, `now=2026-06-01T12:00:00Z`, `time_zone=UTC`). All returned 200 `application/json`.
+
+1. The unconditional v8 read returned stamp `cf9749bd…`, position `initial:9`, day `2026-06-01` and one Task. Its body has SHA-256 `e70c7d50…`.
+2. Echoing that tuple to v8 returned the four-field unchanged body, `5e30cca2…`. Those bytes match the M5-4 v8 receipt.
+3. Presenting the v8 tuple to the migrated v9 server returned a changed Catalog with stamp `326cb13bf61bc7e97f5e678f4353a41d3398c21b7803cf507392a058c1c99704` (body `32ae078a…`). Parsed, it equals the v8 body everywhere except `stamp`.
+4. Echoing the v9 tuple returned exactly `unchanged`, `position`, `day` and `stamp` bound to request 3 (`82c0b896…`).
+5. The unconditional v9 read is byte-identical to request 3.
+
+SURFACES recomputed both stamps from the raw bodies and the closed-file `user_version`. Each equals the SHA-256 of `[user_version, Profile tuples]`, and the v9 value equals the witness literal. Requests 3 and 4 are exactly the two steps of `http-m63-catalog-stamp-upgrade.json`, and every expectation in that file holds on these replies. The receipts contain no credentials.
 
 ## Catalog error precedence
 

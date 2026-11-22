@@ -22,3 +22,11 @@ WAL behaviour was implicit in candidate 15; checkpoint and disk pressure were un
 ## Consequences
 
 The Engine is ADR-0027.
+
+## Addendum, M6-3 (2026-11-21): secure_delete
+
+Every Store connection runs `PRAGMA secure_delete = ON`. `store/sqlite/pragmas.ts` sets it in `configure` for the Writer, the readers, the maintenance handle and the Dependency preview, and refuses to open a connection that reports another value.
+
+Purge must erase the Task's text. That includes copies in database pages that earlier rewrites freed, such as the overflow pages of a long description that an Edit shortened, and rows that Purge or its redaction rewrote. Turning the setting on only for the Purge transaction cannot reach pages freed before it, so it stays on for the life of every connection. Candidate 15 never sets it; this is a guarantee beyond parity, accepted as an approved difference. It is not observable on the wire.
+
+It does not cover WAL frames, which hold page images written before the Purge. Purge therefore still checkpoints with `TRUNCATE` after commit, and Snapshot copies are produced with `VACUUM INTO` and `VACUUM`ed again after redaction.
