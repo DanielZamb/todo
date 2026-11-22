@@ -53,6 +53,18 @@
       "citation": "docs/units/M1-9.md#cli, reopen, done to open at Version 4"
     }
   },
+  "cli.command.revert": {
+    "candidate": {
+      "scenario": "cli-m63-transfer",
+      "citation": "docs/units/M6-3-cli.md, revert-restore, revert-restore-md (the default Markdown output, its updated_at proven inside the process interval), revert-bad-version and revert-no-version (the default Version 0 refused), revert-stale, the Task Restore and show-restored. Candidate 15 d9a9ef9a, cli-m63-transfer: two matched Oracle runs on harness 7c5a7853 and the rewrite compiled at it, results 18469ff2aac0e6bdf289577214b968b99c738cdbb57c05e7d36dbcee4860bac3 and 160013f9663906a669ce4ee8bb09c8a43dcdabf5769f488a7fd0abcc6406754a; a matched confirmatory run on the merged head 00eb51f2 (the rewrite compiled at it), result 50f5a9b11dd93b72e580b5c8e37e301643273351ad50af77475f136ee445bea0."
+    },
+    "rewrite": {
+      "scenario": "cli-m63-transfer",
+      "citation": "docs/units/M6-3-cli.md, revert-restore, revert-restore-md (the default Markdown output, its updated_at proven inside the process interval), revert-bad-version and revert-no-version (the default Version 0 refused), revert-stale, the Task Restore and show-restored. Rewrite against candidate 15, cli-m63-transfer: two matched Oracle runs on harness 7c5a7853 and the rewrite compiled at it, results 18469ff2aac0e6bdf289577214b968b99c738cdbb57c05e7d36dbcee4860bac3 and 160013f9663906a669ce4ee8bb09c8a43dcdabf5769f488a7fd0abcc6406754a; a matched confirmatory run on the merged head 00eb51f2 (the rewrite compiled at it), result 50f5a9b11dd93b72e580b5c8e37e301643273351ad50af77475f136ee445bea0.",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
   "cli.command.review": {
     "candidate": {
       "scenario": "cli-m56-review-export-obsidian",
@@ -185,6 +197,66 @@
       "result": "green"
     }
   },
+  "cli.flag.copy.expected-version": {
+    "candidate": {
+      "scenario": "cli-m63-transfer",
+      "citation": "docs/units/M6-3-cli.md, copy-explicit and copy-v2 write at the stated Version, copy-stale and copy-stale-md refuse a stale one, every other Copy uses the current Version. Candidate 15 d9a9ef9a, cli-m63-transfer: two matched Oracle runs on harness 7c5a7853 and the rewrite compiled at it, results 18469ff2aac0e6bdf289577214b968b99c738cdbb57c05e7d36dbcee4860bac3 and 160013f9663906a669ce4ee8bb09c8a43dcdabf5769f488a7fd0abcc6406754a; a matched confirmatory run on the merged head 00eb51f2 (the rewrite compiled at it), result 50f5a9b11dd93b72e580b5c8e37e301643273351ad50af77475f136ee445bea0."
+    },
+    "rewrite": {
+      "scenario": "cli-m63-transfer",
+      "citation": "docs/units/M6-3-cli.md, copy-explicit and copy-v2 write at the stated Version, copy-stale and copy-stale-md refuse a stale one, every other Copy uses the current Version. Rewrite against candidate 15, cli-m63-transfer: two matched Oracle runs on harness 7c5a7853 and the rewrite compiled at it, results 18469ff2aac0e6bdf289577214b968b99c738cdbb57c05e7d36dbcee4860bac3 and 160013f9663906a669ce4ee8bb09c8a43dcdabf5769f488a7fd0abcc6406754a; a matched confirmatory run on the merged head 00eb51f2 (the rewrite compiled at it), result 50f5a9b11dd93b72e580b5c8e37e301643273351ad50af77475f136ee445bea0.",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "cli.flag.copy.priority": {
+    "candidate": {
+      "scenario": "cli-m63-transfer",
+      "citation": "docs/units/M6-3-cli.md, copy-by-priority matches the stated priority only. Candidate 15 d9a9ef9a, cli-m63-transfer: two matched Oracle runs on harness 7c5a7853 and the rewrite compiled at it, results 18469ff2aac0e6bdf289577214b968b99c738cdbb57c05e7d36dbcee4860bac3 and 160013f9663906a669ce4ee8bb09c8a43dcdabf5769f488a7fd0abcc6406754a; a matched confirmatory run on the merged head 00eb51f2 (the rewrite compiled at it), result 50f5a9b11dd93b72e580b5c8e37e301643273351ad50af77475f136ee445bea0."
+    },
+    "rewrite": {
+      "scenario": "cli-m63-transfer",
+      "citation": "docs/units/M6-3-cli.md, copy-by-priority matches the stated priority only. Rewrite against candidate 15, cli-m63-transfer: two matched Oracle runs on harness 7c5a7853 and the rewrite compiled at it, results 18469ff2aac0e6bdf289577214b968b99c738cdbb57c05e7d36dbcee4860bac3 and 160013f9663906a669ce4ee8bb09c8a43dcdabf5769f488a7fd0abcc6406754a; a matched confirmatory run on the merged head 00eb51f2 (the rewrite compiled at it), result 50f5a9b11dd93b72e580b5c8e37e301643273351ad50af77475f136ee445bea0.",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "cli.flag.copy.project": {
+    "candidate": {
+      "scenario": "cli-m63-transfer",
+      "citation": "docs/units/M6-3-cli.md, copy-by-project matches the exact Project name and not its prefix. Candidate 15 d9a9ef9a, cli-m63-transfer: two matched Oracle runs on harness 7c5a7853 and the rewrite compiled at it, results 18469ff2aac0e6bdf289577214b968b99c738cdbb57c05e7d36dbcee4860bac3 and 160013f9663906a669ce4ee8bb09c8a43dcdabf5769f488a7fd0abcc6406754a; a matched confirmatory run on the merged head 00eb51f2 (the rewrite compiled at it), result 50f5a9b11dd93b72e580b5c8e37e301643273351ad50af77475f136ee445bea0."
+    },
+    "rewrite": {
+      "scenario": "cli-m63-transfer",
+      "citation": "docs/units/M6-3-cli.md, copy-by-project matches the exact Project name and not its prefix. Rewrite against candidate 15, cli-m63-transfer: two matched Oracle runs on harness 7c5a7853 and the rewrite compiled at it, results 18469ff2aac0e6bdf289577214b968b99c738cdbb57c05e7d36dbcee4860bac3 and 160013f9663906a669ce4ee8bb09c8a43dcdabf5769f488a7fd0abcc6406754a; a matched confirmatory run on the merged head 00eb51f2 (the rewrite compiled at it), result 50f5a9b11dd93b72e580b5c8e37e301643273351ad50af77475f136ee445bea0.",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "cli.flag.copy.tag": {
+    "candidate": {
+      "scenario": "cli-m63-transfer",
+      "citation": "docs/units/M6-3-cli.md, copy-by-tag and copy-by-tag-case match a Tag exactly and without regard to case or padding. Candidate 15 d9a9ef9a, cli-m63-transfer: two matched Oracle runs on harness 7c5a7853 and the rewrite compiled at it, results 18469ff2aac0e6bdf289577214b968b99c738cdbb57c05e7d36dbcee4860bac3 and 160013f9663906a669ce4ee8bb09c8a43dcdabf5769f488a7fd0abcc6406754a; a matched confirmatory run on the merged head 00eb51f2 (the rewrite compiled at it), result 50f5a9b11dd93b72e580b5c8e37e301643273351ad50af77475f136ee445bea0."
+    },
+    "rewrite": {
+      "scenario": "cli-m63-transfer",
+      "citation": "docs/units/M6-3-cli.md, copy-by-tag and copy-by-tag-case match a Tag exactly and without regard to case or padding. Rewrite against candidate 15, cli-m63-transfer: two matched Oracle runs on harness 7c5a7853 and the rewrite compiled at it, results 18469ff2aac0e6bdf289577214b968b99c738cdbb57c05e7d36dbcee4860bac3 and 160013f9663906a669ce4ee8bb09c8a43dcdabf5769f488a7fd0abcc6406754a; a matched confirmatory run on the merged head 00eb51f2 (the rewrite compiled at it), result 50f5a9b11dd93b72e580b5c8e37e301643273351ad50af77475f136ee445bea0.",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "cli.flag.copy.to": {
+    "candidate": {
+      "scenario": "cli-m63-transfer",
+      "citation": "docs/units/M6-3-cli.md, copy-related resolves the destination, copy-same-profile and copy-other refuse. Candidate 15 d9a9ef9a, cli-m63-transfer: two matched Oracle runs on harness 7c5a7853 and the rewrite compiled at it, results 18469ff2aac0e6bdf289577214b968b99c738cdbb57c05e7d36dbcee4860bac3 and 160013f9663906a669ce4ee8bb09c8a43dcdabf5769f488a7fd0abcc6406754a; a matched confirmatory run on the merged head 00eb51f2 (the rewrite compiled at it), result 50f5a9b11dd93b72e580b5c8e37e301643273351ad50af77475f136ee445bea0."
+    },
+    "rewrite": {
+      "scenario": "cli-m63-transfer",
+      "citation": "docs/units/M6-3-cli.md, copy-related resolves the destination, copy-same-profile and copy-other refuse. Rewrite against candidate 15, cli-m63-transfer: two matched Oracle runs on harness 7c5a7853 and the rewrite compiled at it, results 18469ff2aac0e6bdf289577214b968b99c738cdbb57c05e7d36dbcee4860bac3 and 160013f9663906a669ce4ee8bb09c8a43dcdabf5769f488a7fd0abcc6406754a; a matched confirmatory run on the merged head 00eb51f2 (the rewrite compiled at it), result 50f5a9b11dd93b72e580b5c8e37e301643273351ad50af77475f136ee445bea0.",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
   "cli.flag.diagnostics-compare.help": {
     "candidate": {
       "scenario": "ledger-c15-discovery",
@@ -227,6 +299,90 @@
       "citation": "docs/units/M1-1.md#local-provisioning-and-defaults, valid setup, empty stdin refusal and login"
     }
   },
+  "cli.flag.move.expected-version": {
+    "candidate": {
+      "scenario": "cli-m63-transfer",
+      "citation": "docs/units/M6-3-cli.md, move-explicit and move-v2 write at the stated Version, move-stale and move-stale-att refuse a stale one, every other Move uses the current Version. Candidate 15 d9a9ef9a, cli-m63-transfer: two matched Oracle runs on harness 7c5a7853 and the rewrite compiled at it, results 18469ff2aac0e6bdf289577214b968b99c738cdbb57c05e7d36dbcee4860bac3 and 160013f9663906a669ce4ee8bb09c8a43dcdabf5769f488a7fd0abcc6406754a; a matched confirmatory run on the merged head 00eb51f2 (the rewrite compiled at it), result 50f5a9b11dd93b72e580b5c8e37e301643273351ad50af77475f136ee445bea0."
+    },
+    "rewrite": {
+      "scenario": "cli-m63-transfer",
+      "citation": "docs/units/M6-3-cli.md, move-explicit and move-v2 write at the stated Version, move-stale and move-stale-att refuse a stale one, every other Move uses the current Version. Rewrite against candidate 15, cli-m63-transfer: two matched Oracle runs on harness 7c5a7853 and the rewrite compiled at it, results 18469ff2aac0e6bdf289577214b968b99c738cdbb57c05e7d36dbcee4860bac3 and 160013f9663906a669ce4ee8bb09c8a43dcdabf5769f488a7fd0abcc6406754a; a matched confirmatory run on the merged head 00eb51f2 (the rewrite compiled at it), result 50f5a9b11dd93b72e580b5c8e37e301643273351ad50af77475f136ee445bea0.",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "cli.flag.move.priority": {
+    "candidate": {
+      "scenario": "cli-m63-transfer",
+      "citation": "docs/units/M6-3-cli.md, move-by-priority matches the stated priority only. Candidate 15 d9a9ef9a, cli-m63-transfer: two matched Oracle runs on harness 7c5a7853 and the rewrite compiled at it, results 18469ff2aac0e6bdf289577214b968b99c738cdbb57c05e7d36dbcee4860bac3 and 160013f9663906a669ce4ee8bb09c8a43dcdabf5769f488a7fd0abcc6406754a; a matched confirmatory run on the merged head 00eb51f2 (the rewrite compiled at it), result 50f5a9b11dd93b72e580b5c8e37e301643273351ad50af77475f136ee445bea0."
+    },
+    "rewrite": {
+      "scenario": "cli-m63-transfer",
+      "citation": "docs/units/M6-3-cli.md, move-by-priority matches the stated priority only. Rewrite against candidate 15, cli-m63-transfer: two matched Oracle runs on harness 7c5a7853 and the rewrite compiled at it, results 18469ff2aac0e6bdf289577214b968b99c738cdbb57c05e7d36dbcee4860bac3 and 160013f9663906a669ce4ee8bb09c8a43dcdabf5769f488a7fd0abcc6406754a; a matched confirmatory run on the merged head 00eb51f2 (the rewrite compiled at it), result 50f5a9b11dd93b72e580b5c8e37e301643273351ad50af77475f136ee445bea0.",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "cli.flag.move.project": {
+    "candidate": {
+      "scenario": "cli-m63-transfer",
+      "citation": "docs/units/M6-3-cli.md, move-by-project matches the exact Project name and not its prefix. Candidate 15 d9a9ef9a, cli-m63-transfer: two matched Oracle runs on harness 7c5a7853 and the rewrite compiled at it, results 18469ff2aac0e6bdf289577214b968b99c738cdbb57c05e7d36dbcee4860bac3 and 160013f9663906a669ce4ee8bb09c8a43dcdabf5769f488a7fd0abcc6406754a; a matched confirmatory run on the merged head 00eb51f2 (the rewrite compiled at it), result 50f5a9b11dd93b72e580b5c8e37e301643273351ad50af77475f136ee445bea0."
+    },
+    "rewrite": {
+      "scenario": "cli-m63-transfer",
+      "citation": "docs/units/M6-3-cli.md, move-by-project matches the exact Project name and not its prefix. Rewrite against candidate 15, cli-m63-transfer: two matched Oracle runs on harness 7c5a7853 and the rewrite compiled at it, results 18469ff2aac0e6bdf289577214b968b99c738cdbb57c05e7d36dbcee4860bac3 and 160013f9663906a669ce4ee8bb09c8a43dcdabf5769f488a7fd0abcc6406754a; a matched confirmatory run on the merged head 00eb51f2 (the rewrite compiled at it), result 50f5a9b11dd93b72e580b5c8e37e301643273351ad50af77475f136ee445bea0.",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "cli.flag.move.tag": {
+    "candidate": {
+      "scenario": "cli-m63-transfer",
+      "citation": "docs/units/M6-3-cli.md, move-by-tag and move-by-tag-case match a Tag exactly and without regard to case or padding. Candidate 15 d9a9ef9a, cli-m63-transfer: two matched Oracle runs on harness 7c5a7853 and the rewrite compiled at it, results 18469ff2aac0e6bdf289577214b968b99c738cdbb57c05e7d36dbcee4860bac3 and 160013f9663906a669ce4ee8bb09c8a43dcdabf5769f488a7fd0abcc6406754a; a matched confirmatory run on the merged head 00eb51f2 (the rewrite compiled at it), result 50f5a9b11dd93b72e580b5c8e37e301643273351ad50af77475f136ee445bea0."
+    },
+    "rewrite": {
+      "scenario": "cli-m63-transfer",
+      "citation": "docs/units/M6-3-cli.md, move-by-tag and move-by-tag-case match a Tag exactly and without regard to case or padding. Rewrite against candidate 15, cli-m63-transfer: two matched Oracle runs on harness 7c5a7853 and the rewrite compiled at it, results 18469ff2aac0e6bdf289577214b968b99c738cdbb57c05e7d36dbcee4860bac3 and 160013f9663906a669ce4ee8bb09c8a43dcdabf5769f488a7fd0abcc6406754a; a matched confirmatory run on the merged head 00eb51f2 (the rewrite compiled at it), result 50f5a9b11dd93b72e580b5c8e37e301643273351ad50af77475f136ee445bea0.",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "cli.flag.move.to": {
+    "candidate": {
+      "scenario": "cli-m63-transfer",
+      "citation": "docs/units/M6-3-cli.md, move-mover resolves the destination, move-same-profile, move-missing-destination and move-no-to refuse. Candidate 15 d9a9ef9a, cli-m63-transfer: two matched Oracle runs on harness 7c5a7853 and the rewrite compiled at it, results 18469ff2aac0e6bdf289577214b968b99c738cdbb57c05e7d36dbcee4860bac3 and 160013f9663906a669ce4ee8bb09c8a43dcdabf5769f488a7fd0abcc6406754a; a matched confirmatory run on the merged head 00eb51f2 (the rewrite compiled at it), result 50f5a9b11dd93b72e580b5c8e37e301643273351ad50af77475f136ee445bea0."
+    },
+    "rewrite": {
+      "scenario": "cli-m63-transfer",
+      "citation": "docs/units/M6-3-cli.md, move-mover resolves the destination, move-same-profile, move-missing-destination and move-no-to refuse. Rewrite against candidate 15, cli-m63-transfer: two matched Oracle runs on harness 7c5a7853 and the rewrite compiled at it, results 18469ff2aac0e6bdf289577214b968b99c738cdbb57c05e7d36dbcee4860bac3 and 160013f9663906a669ce4ee8bb09c8a43dcdabf5769f488a7fd0abcc6406754a; a matched confirmatory run on the merged head 00eb51f2 (the rewrite compiled at it), result 50f5a9b11dd93b72e580b5c8e37e301643273351ad50af77475f136ee445bea0.",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "cli.flag.revert.expected-version": {
+    "candidate": {
+      "scenario": "cli-m63-transfer",
+      "citation": "docs/units/M6-3-cli.md, revert-restore and revert-v2 write at the stated Version, revert-bad-version and revert-no-version refuse an invalid and a missing Version, revert-stale refuses a stale one with the current Version. Candidate 15 d9a9ef9a, cli-m63-transfer: two matched Oracle runs on harness 7c5a7853 and the rewrite compiled at it, results 18469ff2aac0e6bdf289577214b968b99c738cdbb57c05e7d36dbcee4860bac3 and 160013f9663906a669ce4ee8bb09c8a43dcdabf5769f488a7fd0abcc6406754a; a matched confirmatory run on the merged head 00eb51f2 (the rewrite compiled at it), result 50f5a9b11dd93b72e580b5c8e37e301643273351ad50af77475f136ee445bea0."
+    },
+    "rewrite": {
+      "scenario": "cli-m63-transfer",
+      "citation": "docs/units/M6-3-cli.md, revert-restore and revert-v2 write at the stated Version, revert-bad-version and revert-no-version refuse an invalid and a missing Version, revert-stale refuses a stale one with the current Version. Rewrite against candidate 15, cli-m63-transfer: two matched Oracle runs on harness 7c5a7853 and the rewrite compiled at it, results 18469ff2aac0e6bdf289577214b968b99c738cdbb57c05e7d36dbcee4860bac3 and 160013f9663906a669ce4ee8bb09c8a43dcdabf5769f488a7fd0abcc6406754a; a matched confirmatory run on the merged head 00eb51f2 (the rewrite compiled at it), result 50f5a9b11dd93b72e580b5c8e37e301643273351ad50af77475f136ee445bea0.",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "cli.flag.rm.force": {
+    "candidate": {
+      "scenario": "cli-rm-force",
+      "citation": "docs/units/M6-3-cli.md, force-live-current refuses a live Task, the previews leave the History as it was, force-writer-apply deletes, history-deleted and force-no-version give the current Version, history-purged-cli redacts every row, show-source-purged-cli finds nothing. Candidate 15 d9a9ef9a, cli-rm-force: two matched Oracle runs on harness 7c5a7853 and the rewrite compiled at it, results ea7041bb57b1dab864dab90d65d6fa6a7b3407cb0ca9fed40eeaa0e41b56675a and cdbdd1795ff85d853c5a3e2e6a9c527b9756ed39efa15333bdf70511de433839; a matched confirmatory run on the merged head 00eb51f2 (the rewrite compiled at it), result c521626df4fef83cbe5b0068a8e501d3a6923c970151c48b8ccaf64a91e9e62e."
+    },
+    "rewrite": {
+      "scenario": "cli-rm-force",
+      "citation": "docs/units/M6-3-cli.md, force-live-current refuses a live Task, the previews leave the History as it was, force-writer-apply deletes, history-deleted and force-no-version give the current Version, history-purged-cli redacts every row, show-source-purged-cli finds nothing. Rewrite against candidate 15, cli-rm-force: two matched Oracle runs on harness 7c5a7853 and the rewrite compiled at it, results ea7041bb57b1dab864dab90d65d6fa6a7b3407cb0ca9fed40eeaa0e41b56675a and cdbdd1795ff85d853c5a3e2e6a9c527b9756ed39efa15333bdf70511de433839; a matched confirmatory run on the merged head 00eb51f2 (the rewrite compiled at it), result c521626df4fef83cbe5b0068a8e501d3a6923c970151c48b8ccaf64a91e9e62e.",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
   "cli.flag.sync-obsidian.file": {
     "candidate": {
       "scenario": "cli-m56-review-export-obsidian",
@@ -263,6 +419,18 @@
       "citation": "docs/units/M1-1.md#compiled-candidate-15, cli-version"
     }
   },
+  "cli.json.empty-attachments-key": {
+    "candidate": {
+      "scenario": "cli-m63-transfer",
+      "citation": "docs/units/M6-3-cli.md, the six witnessed steps: edit-http-made, revert-v2c, move-stale-cli, copy-stale-cli, revert-stale-cli (cli-m63-transfer) and force-cli-live (cli-rm-force), each at its path and direction (force-cli-live is in cli-rm-force). Candidate 15 d9a9ef9a, cli-m63-transfer: two matched Oracle runs on harness 7c5a7853 and the rewrite compiled at it, results 18469ff2aac0e6bdf289577214b968b99c738cdbb57c05e7d36dbcee4860bac3 and 160013f9663906a669ce4ee8bb09c8a43dcdabf5769f488a7fd0abcc6406754a; a matched confirmatory run on the merged head 00eb51f2 (the rewrite compiled at it), result 50f5a9b11dd93b72e580b5c8e37e301643273351ad50af77475f136ee445bea0; cli-rm-force: two matched Oracle runs on harness 7c5a7853 and the rewrite compiled at it, results ea7041bb57b1dab864dab90d65d6fa6a7b3407cb0ca9fed40eeaa0e41b56675a and cdbdd1795ff85d853c5a3e2e6a9c527b9756ed39efa15333bdf70511de433839; a matched confirmatory run on the merged head 00eb51f2 (the rewrite compiled at it), result c521626df4fef83cbe5b0068a8e501d3a6923c970151c48b8ccaf64a91e9e62e."
+    },
+    "rewrite": {
+      "scenario": "cli-m63-transfer",
+      "citation": "docs/units/M6-3-cli.md, the six witnessed steps: edit-http-made, revert-v2c, move-stale-cli, copy-stale-cli, revert-stale-cli (cli-m63-transfer) and force-cli-live (cli-rm-force), each at its path and direction (force-cli-live is in cli-rm-force). Rewrite against candidate 15, cli-m63-transfer: two matched Oracle runs on harness 7c5a7853 and the rewrite compiled at it, results 18469ff2aac0e6bdf289577214b968b99c738cdbb57c05e7d36dbcee4860bac3 and 160013f9663906a669ce4ee8bb09c8a43dcdabf5769f488a7fd0abcc6406754a; a matched confirmatory run on the merged head 00eb51f2 (the rewrite compiled at it), result 50f5a9b11dd93b72e580b5c8e37e301643273351ad50af77475f136ee445bea0; cli-rm-force: two matched Oracle runs on harness 7c5a7853 and the rewrite compiled at it, results ea7041bb57b1dab864dab90d65d6fa6a7b3407cb0ca9fed40eeaa0e41b56675a and cdbdd1795ff85d853c5a3e2e6a9c527b9756ed39efa15333bdf70511de433839; a matched confirmatory run on the merged head 00eb51f2 (the rewrite compiled at it), result c521626df4fef83cbe5b0068a8e501d3a6923c970151c48b8ccaf64a91e9e62e.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
   "cli.provisioning.conflicting-password-inputs": {
     "candidate": {
       "scenario": "cli-init-conflicting-password-inputs",
@@ -295,6 +463,30 @@
       "citation": "docs/units/M1-9.md#cli, stale-edit only, positive stale --expected-version 1, process exit 4, actual /output/value/details/latest at Version 2; omitted flag stays planned"
     }
   },
+  "cli.task-error-version.revert.latest": {
+    "candidate": {
+      "scenario": "cli-m63-transfer",
+      "citation": "docs/units/M6-3-cli.md, revert-stale, revert-att-stale and revert-stale-cli show details.latest with one version, revert-v2 writes at Version 2 after an edit, and the stale Task Restore is revert-stale. Candidate 15 d9a9ef9a, cli-m63-transfer: two matched Oracle runs on harness 7c5a7853 and the rewrite compiled at it, results 18469ff2aac0e6bdf289577214b968b99c738cdbb57c05e7d36dbcee4860bac3 and 160013f9663906a669ce4ee8bb09c8a43dcdabf5769f488a7fd0abcc6406754a; a matched confirmatory run on the merged head 00eb51f2 (the rewrite compiled at it), result 50f5a9b11dd93b72e580b5c8e37e301643273351ad50af77475f136ee445bea0."
+    },
+    "rewrite": {
+      "scenario": "cli-m63-transfer",
+      "citation": "docs/units/M6-3-cli.md, revert-stale, revert-att-stale and revert-stale-cli show details.latest with one version, revert-v2 writes at Version 2 after an edit, and the stale Task Restore is revert-stale. Rewrite against candidate 15, cli-m63-transfer: two matched Oracle runs on harness 7c5a7853 and the rewrite compiled at it, results 18469ff2aac0e6bdf289577214b968b99c738cdbb57c05e7d36dbcee4860bac3 and 160013f9663906a669ce4ee8bb09c8a43dcdabf5769f488a7fd0abcc6406754a; a matched confirmatory run on the merged head 00eb51f2 (the rewrite compiled at it), result 50f5a9b11dd93b72e580b5c8e37e301643273351ad50af77475f136ee445bea0.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.task-error-version.rm.latest": {
+    "candidate": {
+      "scenario": "cli-rm-force",
+      "citation": "docs/units/M6-3-cli.md, force-small-stale and force-small-no-version at current_version 2, force-small-apply at --expected-version 2, and the live and deleted refusals show details.latest with one version. Candidate 15 d9a9ef9a, cli-rm-force: two matched Oracle runs on harness 7c5a7853 and the rewrite compiled at it, results ea7041bb57b1dab864dab90d65d6fa6a7b3407cb0ca9fed40eeaa0e41b56675a and cdbdd1795ff85d853c5a3e2e6a9c527b9756ed39efa15333bdf70511de433839; a matched confirmatory run on the merged head 00eb51f2 (the rewrite compiled at it), result c521626df4fef83cbe5b0068a8e501d3a6923c970151c48b8ccaf64a91e9e62e."
+    },
+    "rewrite": {
+      "scenario": "cli-rm-force",
+      "citation": "docs/units/M6-3-cli.md, force-small-stale and force-small-no-version at current_version 2, force-small-apply at --expected-version 2, and the live and deleted refusals show details.latest with one version. Rewrite against candidate 15, cli-rm-force: two matched Oracle runs on harness 7c5a7853 and the rewrite compiled at it, results ea7041bb57b1dab864dab90d65d6fa6a7b3407cb0ca9fed40eeaa0e41b56675a and cdbdd1795ff85d853c5a3e2e6a9c527b9756ed39efa15333bdf70511de433839; a matched confirmatory run on the merged head 00eb51f2 (the rewrite compiled at it), result c521626df4fef83cbe5b0068a8e501d3a6923c970151c48b8ccaf64a91e9e62e.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
   "cli.task-version.add.task": {
     "candidate": {
       "scenario": "m4-2-cli-task-versions",
@@ -311,6 +503,18 @@
     "candidate": {
       "scenario": "m1-9-cli-task-core",
       "citation": "docs/units/M1-9.md#cli, cancel, /output/value/task with entity_version 1 and row_version 5"
+    }
+  },
+  "cli.task-version.copy.details.latest": {
+    "candidate": {
+      "scenario": "cli-m63-transfer",
+      "citation": "docs/units/M6-3-cli.md, copy-stale and copy-stale-cli show details.latest with one version, and copy-v2 writes at Version 2 after an edit. Candidate 15 d9a9ef9a, cli-m63-transfer: two matched Oracle runs on harness 7c5a7853 and the rewrite compiled at it, results 18469ff2aac0e6bdf289577214b968b99c738cdbb57c05e7d36dbcee4860bac3 and 160013f9663906a669ce4ee8bb09c8a43dcdabf5769f488a7fd0abcc6406754a; a matched confirmatory run on the merged head 00eb51f2 (the rewrite compiled at it), result 50f5a9b11dd93b72e580b5c8e37e301643273351ad50af77475f136ee445bea0."
+    },
+    "rewrite": {
+      "scenario": "cli-m63-transfer",
+      "citation": "docs/units/M6-3-cli.md, copy-stale and copy-stale-cli show details.latest with one version, and copy-v2 writes at Version 2 after an edit. Rewrite against candidate 15, cli-m63-transfer: two matched Oracle runs on harness 7c5a7853 and the rewrite compiled at it, results 18469ff2aac0e6bdf289577214b968b99c738cdbb57c05e7d36dbcee4860bac3 and 160013f9663906a669ce4ee8bb09c8a43dcdabf5769f488a7fd0abcc6406754a; a matched confirmatory run on the merged head 00eb51f2 (the rewrite compiled at it), result 50f5a9b11dd93b72e580b5c8e37e301643273351ad50af77475f136ee445bea0.",
+      "kind": "approved-difference",
+      "result": "green"
     }
   },
   "cli.task-version.done.task": {
@@ -367,10 +571,34 @@
       "citation": "docs/units/M1-9.md#cli, history, TaskCreated snapshot at Version 1"
     }
   },
+  "cli.task-version.move.details.latest": {
+    "candidate": {
+      "scenario": "cli-m63-transfer",
+      "citation": "docs/units/M6-3-cli.md, move-stale, move-by-filter, move-stale-att and move-stale-cli show details.latest with one version, and move-v2 writes at Version 2 after an edit. Candidate 15 d9a9ef9a, cli-m63-transfer: two matched Oracle runs on harness 7c5a7853 and the rewrite compiled at it, results 18469ff2aac0e6bdf289577214b968b99c738cdbb57c05e7d36dbcee4860bac3 and 160013f9663906a669ce4ee8bb09c8a43dcdabf5769f488a7fd0abcc6406754a; a matched confirmatory run on the merged head 00eb51f2 (the rewrite compiled at it), result 50f5a9b11dd93b72e580b5c8e37e301643273351ad50af77475f136ee445bea0."
+    },
+    "rewrite": {
+      "scenario": "cli-m63-transfer",
+      "citation": "docs/units/M6-3-cli.md, move-stale, move-by-filter, move-stale-att and move-stale-cli show details.latest with one version, and move-v2 writes at Version 2 after an edit. Rewrite against candidate 15, cli-m63-transfer: two matched Oracle runs on harness 7c5a7853 and the rewrite compiled at it, results 18469ff2aac0e6bdf289577214b968b99c738cdbb57c05e7d36dbcee4860bac3 and 160013f9663906a669ce4ee8bb09c8a43dcdabf5769f488a7fd0abcc6406754a; a matched confirmatory run on the merged head 00eb51f2 (the rewrite compiled at it), result 50f5a9b11dd93b72e580b5c8e37e301643273351ad50af77475f136ee445bea0.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
   "cli.task-version.reopen.task": {
     "candidate": {
       "scenario": "m1-9-cli-task-core",
       "citation": "docs/units/M1-9.md#cli, reopen, /output/value/task with entity_version 1 and row_version 4"
+    }
+  },
+  "cli.task-version.revert.task": {
+    "candidate": {
+      "scenario": "cli-m63-transfer",
+      "citation": "docs/units/M6-3-cli.md, revert-move, revert-restore, revert-att and revert-v2c return one version and neither candidate field; revert-stale compares the stale refusal; revert-restore is the Task Restore branch. Candidate 15 d9a9ef9a, cli-m63-transfer: two matched Oracle runs on harness 7c5a7853 and the rewrite compiled at it, results 18469ff2aac0e6bdf289577214b968b99c738cdbb57c05e7d36dbcee4860bac3 and 160013f9663906a669ce4ee8bb09c8a43dcdabf5769f488a7fd0abcc6406754a; a matched confirmatory run on the merged head 00eb51f2 (the rewrite compiled at it), result 50f5a9b11dd93b72e580b5c8e37e301643273351ad50af77475f136ee445bea0."
+    },
+    "rewrite": {
+      "scenario": "cli-m63-transfer",
+      "citation": "docs/units/M6-3-cli.md, revert-move, revert-restore, revert-att and revert-v2c return one version and neither candidate field; revert-stale compares the stale refusal; revert-restore is the Task Restore branch. Rewrite against candidate 15, cli-m63-transfer: two matched Oracle runs on harness 7c5a7853 and the rewrite compiled at it, results 18469ff2aac0e6bdf289577214b968b99c738cdbb57c05e7d36dbcee4860bac3 and 160013f9663906a669ce4ee8bb09c8a43dcdabf5769f488a7fd0abcc6406754a; a matched confirmatory run on the merged head 00eb51f2 (the rewrite compiled at it), result 50f5a9b11dd93b72e580b5c8e37e301643273351ad50af77475f136ee445bea0.",
+      "kind": "approved-difference",
+      "result": "green"
     }
   },
   "cli.task-version.review-daily.tasks.item": {
@@ -583,6 +811,18 @@
       "result": "green"
     }
   },
+  "http.operation.tasks.copy": {
+    "candidate": {
+      "scenario": "cli-m63-transfer",
+      "citation": "docs/units/M6-3-cli.md, copy-related, copy-ext-first and copy-by-project give a target id apart from the source, copy-series prints occurrence_as_plain_task true; in cli-rm-force copy-source-cli and show-copy give the Copy's own attachments and files-before-purge and files-after-purge keep its image after the source's Purge (the attachment-status clause is shown in cli-rm-force by copy-source-cli, show-copy, files-before-purge and files-after-purge). Candidate 15 d9a9ef9a, cli-m63-transfer: two matched Oracle runs on harness 7c5a7853 and the rewrite compiled at it, results 18469ff2aac0e6bdf289577214b968b99c738cdbb57c05e7d36dbcee4860bac3 and 160013f9663906a669ce4ee8bb09c8a43dcdabf5769f488a7fd0abcc6406754a; a matched confirmatory run on the merged head 00eb51f2 (the rewrite compiled at it), result 50f5a9b11dd93b72e580b5c8e37e301643273351ad50af77475f136ee445bea0; cli-rm-force: two matched Oracle runs on harness 7c5a7853 and the rewrite compiled at it, results ea7041bb57b1dab864dab90d65d6fa6a7b3407cb0ca9fed40eeaa0e41b56675a and cdbdd1795ff85d853c5a3e2e6a9c527b9756ed39efa15333bdf70511de433839; a matched confirmatory run on the merged head 00eb51f2 (the rewrite compiled at it), result c521626df4fef83cbe5b0068a8e501d3a6923c970151c48b8ccaf64a91e9e62e."
+    },
+    "rewrite": {
+      "scenario": "cli-m63-transfer",
+      "citation": "docs/units/M6-3-cli.md, copy-related, copy-ext-first and copy-by-project give a target id apart from the source, copy-series prints occurrence_as_plain_task true; in cli-rm-force copy-source-cli and show-copy give the Copy's own attachments and files-before-purge and files-after-purge keep its image after the source's Purge (the attachment-status clause is shown in cli-rm-force by copy-source-cli, show-copy, files-before-purge and files-after-purge). Rewrite against candidate 15, cli-m63-transfer: two matched Oracle runs on harness 7c5a7853 and the rewrite compiled at it, results 18469ff2aac0e6bdf289577214b968b99c738cdbb57c05e7d36dbcee4860bac3 and 160013f9663906a669ce4ee8bb09c8a43dcdabf5769f488a7fd0abcc6406754a; a matched confirmatory run on the merged head 00eb51f2 (the rewrite compiled at it), result 50f5a9b11dd93b72e580b5c8e37e301643273351ad50af77475f136ee445bea0; cli-rm-force: two matched Oracle runs on harness 7c5a7853 and the rewrite compiled at it, results ea7041bb57b1dab864dab90d65d6fa6a7b3407cb0ca9fed40eeaa0e41b56675a and cdbdd1795ff85d853c5a3e2e6a9c527b9756ed39efa15333bdf70511de433839; a matched confirmatory run on the merged head 00eb51f2 (the rewrite compiled at it), result c521626df4fef83cbe5b0068a8e501d3a6923c970151c48b8ccaf64a91e9e62e.",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
   "http.operation.tasks.create": {
     "candidate": {
       "scenario": "m1-9-http-task-core",
@@ -699,6 +939,18 @@
     "rewrite": {
       "scenario": "http-m63-transfer",
       "citation": "docs/units/M6-3-scenarios.md#platforms-two-pairs, a Task with a Dependency moved with its expected Version: the source's History shows the departure and the destination's the arrival under one move_id, the incident edge is removed, and the inverse Move returns it. Rewrite main e24dda37 against candidate 15, PLATFORM's pairs on compiled main e24dda37: Oracle results 199e1ea039ddfc046c0518ae5940ac150c3b9f87ec616b666940b83a15fb7e15 and 720d86464ee42fa90c6e98455e32c9537d3afbe1e5600ede36a46e9f3dbba523.",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "http.operation.tasks.revert": {
+    "candidate": {
+      "scenario": "cli-m63-transfer",
+      "citation": "docs/units/M6-3-cli.md, history-x gives the deleted Task's Version over HTTP, revert-restore sends the Revert through client-core, show-restored finds the Task back in the synced view, revert-stale and revert-att-stale refuse with the actual latest, revert-purged refuses a redacted change; revert-redaction in http-m63-transfer shows the typed 422 (the redacted-change clause is shown by revert-purged in cli-rm-force, and its typed 422 task_purged by revert-redaction in http-m63-transfer, matched in PLATFORM's pairs on compiled main e24dda37, Oracle results 199e1ea039ddfc046c0518ae5940ac150c3b9f87ec616b666940b83a15fb7e15 and 720d86464ee42fa90c6e98455e32c9537d3afbe1e5600ede36a46e9f3dbba523). Candidate 15 d9a9ef9a, cli-m63-transfer: two matched Oracle runs on harness 7c5a7853 and the rewrite compiled at it, results 18469ff2aac0e6bdf289577214b968b99c738cdbb57c05e7d36dbcee4860bac3 and 160013f9663906a669ce4ee8bb09c8a43dcdabf5769f488a7fd0abcc6406754a; a matched confirmatory run on the merged head 00eb51f2 (the rewrite compiled at it), result 50f5a9b11dd93b72e580b5c8e37e301643273351ad50af77475f136ee445bea0; cli-rm-force: two matched Oracle runs on harness 7c5a7853 and the rewrite compiled at it, results ea7041bb57b1dab864dab90d65d6fa6a7b3407cb0ca9fed40eeaa0e41b56675a and cdbdd1795ff85d853c5a3e2e6a9c527b9756ed39efa15333bdf70511de433839; a matched confirmatory run on the merged head 00eb51f2 (the rewrite compiled at it), result c521626df4fef83cbe5b0068a8e501d3a6923c970151c48b8ccaf64a91e9e62e."
+    },
+    "rewrite": {
+      "scenario": "cli-m63-transfer",
+      "citation": "docs/units/M6-3-cli.md, history-x gives the deleted Task's Version over HTTP, revert-restore sends the Revert through client-core, show-restored finds the Task back in the synced view, revert-stale and revert-att-stale refuse with the actual latest, revert-purged refuses a redacted change; revert-redaction in http-m63-transfer shows the typed 422 (the redacted-change clause is shown by revert-purged in cli-rm-force, and its typed 422 task_purged by revert-redaction in http-m63-transfer, matched in PLATFORM's pairs on compiled main e24dda37, Oracle results 199e1ea039ddfc046c0518ae5940ac150c3b9f87ec616b666940b83a15fb7e15 and 720d86464ee42fa90c6e98455e32c9537d3afbe1e5600ede36a46e9f3dbba523). Rewrite against candidate 15, cli-m63-transfer: two matched Oracle runs on harness 7c5a7853 and the rewrite compiled at it, results 18469ff2aac0e6bdf289577214b968b99c738cdbb57c05e7d36dbcee4860bac3 and 160013f9663906a669ce4ee8bb09c8a43dcdabf5769f488a7fd0abcc6406754a; a matched confirmatory run on the merged head 00eb51f2 (the rewrite compiled at it), result 50f5a9b11dd93b72e580b5c8e37e301643273351ad50af77475f136ee445bea0; cli-rm-force: two matched Oracle runs on harness 7c5a7853 and the rewrite compiled at it, results ea7041bb57b1dab864dab90d65d6fa6a7b3407cb0ca9fed40eeaa0e41b56675a and cdbdd1795ff85d853c5a3e2e6a9c527b9756ed39efa15333bdf70511de433839; a matched confirmatory run on the merged head 00eb51f2 (the rewrite compiled at it), result c521626df4fef83cbe5b0068a8e501d3a6923c970151c48b8ccaf64a91e9e62e.",
       "kind": "differential",
       "result": "green"
     }
