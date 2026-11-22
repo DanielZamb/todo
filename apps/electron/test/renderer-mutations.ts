@@ -30,9 +30,9 @@ const mutations = {
   },
   "compact-task-count": {
     file: "navigation.tsx",
-    before: 'count === 1 ? "Task" : "Tasks"',
-    after: '"Tasks"',
-    witness: "Work · 1 Task",
+    before: 'count === 1 ? "task" : "tasks"',
+    after: '"tasks"',
+    witness: "Work · 1 task",
   },
   "menu-indicator-flow": {
     file: "navigation.css",

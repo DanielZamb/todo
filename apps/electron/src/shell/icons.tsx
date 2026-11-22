@@ -16,13 +16,17 @@ const paths = {
   history: "M3 12a9 9 0 1 1 3 6.7M3 5v7h7m2-5v5l3 2",
   open: "M6 18 18 6M8 6h10v10",
   add: "M12 5v14M5 12h14",
+  circle: "M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0Z",
+  check: "m5 12 4 4L19 6",
+  search: "M16 16l5 5M18 11a7 7 0 1 1-14 0 7 7 0 0 1 14 0Z",
+  filters: "M4 6h8m4 0h4m-6-2v4M4 12h4m4 0h8m-10-2v4M4 18h11m4 0h1m-3-2v4",
   moon: "M20.4 15.2A8.5 8.5 0 0 1 8.8 3.6a8.5 8.5 0 1 0 11.6 11.6Z",
   copy: "M8 8h12v12H8zM4 16V4h12",
   folder: "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9H3V7Z",
   panel: "M3 4h18v16H3zM9 4v16",
 } as const;
 
-export function Icon({ name }: { name: keyof typeof paths }) {
+export function Icon({ name }: { name: keyof typeof paths | "more" }) {
   return (
     <svg
       aria-hidden="true"
@@ -35,7 +39,20 @@ export function Icon({ name }: { name: keyof typeof paths }) {
       strokeLinecap="round"
       strokeLinejoin="round"
     >
-      <path d={paths[name]} />
+      {name === "more" ? (
+        [6, 12, 18].map((cx) => (
+          <circle
+            key={cx}
+            cx={cx}
+            cy="12"
+            r="1.55"
+            fill="currentColor"
+            stroke="none"
+          />
+        ))
+      ) : (
+        <path d={paths[name]} />
+      )}
     </svg>
   );
 }

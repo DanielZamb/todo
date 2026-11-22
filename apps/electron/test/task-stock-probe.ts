@@ -145,7 +145,7 @@ export async function probeTaskStock({
 
   await win.click("button", copy);
   await win.find("StaticText", "Task id copied");
-  await tokens("Task list", ["Open Review Team 2 release", copy, "Add task"]);
+  await tokens("Task list", ["Open Review Team 2 release", copy, "Quick add"]);
   await open("Review Team 2 release");
   assert.equal(await focus(), "title");
   await win.find("textbox", "Description");
@@ -232,7 +232,7 @@ export async function probeTaskStock({
   await missing("Open Preserved desktop draft");
   await missing(copy);
 
-  await win.click("button", "Add task");
+  await win.click("button", "Quick add");
   await win.find("dialog", "Add task");
   await tokens("Compact create", ["Add task", "Cancel"]);
   await win.fill("Title", "Created in Compact");

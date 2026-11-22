@@ -241,7 +241,7 @@ export async function probeRenderer({
     if (name.includes("-compact-")) {
       assert.equal(
         await evaluate(
-          '(() => { const subline = document.querySelector(".shell-compact-label small"); return subline.textContent === "Work · 1 Task" && subline.scrollWidth <= subline.clientWidth; })()',
+          '(() => { const subline = document.querySelector(".shell-compact-label small"); return subline.textContent === "Work · 1 task" && subline.scrollWidth <= subline.clientWidth; })()',
         ),
         true,
         "Compact leaves the complete count visible",
@@ -357,7 +357,7 @@ export async function probeRenderer({
       await evaluate(
         'document.querySelector(".shell-compact-label small")?.textContent',
       ),
-      "Work · 1 Task",
+      "Work · 1 task",
     );
   await focus(button("Navigate tasks"), "Compact enter");
   const sized = await bounds();
@@ -414,7 +414,7 @@ export async function probeRenderer({
     })()`),
     );
     assert.equal(geometry.title, "Scheduled");
-    assert.equal(geometry.subline, "Work · 1 Task");
+    assert.equal(geometry.subline, "Work · 1 task");
     assert.equal(
       geometry.titleWidth,
       geometry.titleContentWidth,
@@ -450,7 +450,7 @@ export async function probeRenderer({
       await evaluate(
         'document.querySelector(".shell-compact-label small")?.textContent',
       ),
-      "Work · 0 Tasks",
+      "Work · 0 tasks",
     );
   await element(heading("Overdue"));
   await click(button("Navigate tasks"));

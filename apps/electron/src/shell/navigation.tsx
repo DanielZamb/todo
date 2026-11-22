@@ -1,3 +1,4 @@
+import type { ProfileSnapshot } from "@todo/client-core";
 import { Button } from "@ui-sdk/react/button";
 import {
   Menu,
@@ -26,13 +27,27 @@ export const planningViews = {
 export type PlanningView = keyof typeof planningViews;
 export type ShellPage = PlanningView | "settings";
 export type ViewCounts = Readonly<Record<PlanningView, number>>;
+type Projects = ProfileSnapshot["catalog"]["projects"];
+type ProjectId = Projects[number]["id"];
+
+export const planningOrders = [
+  ["planning", "Priority"],
+  ["topo", "Dependency order"],
+  ["lightest", "Lightest first"],
+] as const;
+export type PlanningOrder = (typeof planningOrders)[number][0];
+export type OrderControl = {
+  readonly value: PlanningOrder;
+  readonly select: (value: PlanningOrder, event: Event | undefined) => void;
+};
 
 export type ShellAction = {
   id: string;
   name: string;
-  select: (event: Event) => void;
+  select?: (event: Event) => void;
   destructive?: boolean;
   disabled?: boolean;
+  description?: string;
 };
 
 export type ProfileNavigation = {
@@ -50,18 +65,21 @@ function isPlanningView(view: string): view is PlanningView {
   return Object.hasOwn(planningViews, view);
 }
 
-function ActionItems({ actions }: { actions: readonly ShellAction[] }) {
-  return actions.map(({ id, name, select, destructive, disabled }) => (
-    <MenuItem
-      key={id}
-      value={id}
-      onSelect={select}
-      destructive={destructive}
-      disabled={disabled}
-    >
-      {name}
-    </MenuItem>
-  ));
+export function ShellActions({ actions }: { actions: readonly ShellAction[] }) {
+  return actions.map(
+    ({ id, name, select, destructive, disabled, description }) => (
+      <MenuItem
+        key={id}
+        value={id}
+        onSelect={select}
+        destructive={destructive}
+        disabled={disabled}
+        aria-description={description}
+      >
+        {name}
+      </MenuItem>
+    ),
+  );
 }
 
 function ProfileItems({ profile }: { profile: ProfileNavigation }) {
@@ -92,7 +110,7 @@ function ProfileItems({ profile }: { profile: ProfileNavigation }) {
         <>
           <MenuSeparator />
           <MenuGroup>
-            <ActionItems actions={profile.actions} />
+            <ShellActions actions={profile.actions} />
           </MenuGroup>
         </>
       )}
@@ -107,13 +125,17 @@ export function Sidebar({
   select,
   settingsRef,
   projects,
+  project,
+  selectProject,
 }: {
   page: ShellPage;
   profile?: ProfileNavigation;
   counts?: ViewCounts;
   select: (page: ShellPage, event: Event | undefined) => void;
   settingsRef: Ref<HTMLButtonElement>;
-  projects?: React.ReactNode;
+  projects?: Projects;
+  project?: ProjectId;
+  selectProject: (id: ProjectId, event: Event) => void;
 }) {
   return (
     <aside className="shell-sidebar" aria-label="Sidebar" data-shell-navigation>
@@ -138,13 +160,13 @@ export function Sidebar({
             {profile.signOut && (
               <>
                 <MenuSeparator />
-                <ActionItems actions={[profile.signOut]} />
+                <ShellActions actions={[profile.signOut]} />
               </>
             )}
             {profile.deleteProfile && (
               <>
                 <MenuSeparator />
-                <ActionItems actions={[profile.deleteProfile]} />
+                <ShellActions actions={[profile.deleteProfile]} />
               </>
             )}
           </MenuContent>
@@ -158,17 +180,47 @@ export function Sidebar({
             <Button
               key={key}
               className="shell-nav-row"
-              aria-current={page === key ? "page" : undefined}
+              aria-current={!project && page === key ? "page" : undefined}
               onClick={(event) => select(key, event.nativeEvent)}
             >
               <Icon name={key} />
               <span>{label}</span>
-              {count !== undefined && <small>{count}</small>}
+              {count !== undefined && (
+                <small
+                  className={
+                    key === "overdue" && count > 0
+                      ? "shell-overdue-count"
+                      : undefined
+                  }
+                >
+                  {count}
+                </small>
+              )}
             </Button>
           );
         })}
       </nav>
-      {projects && <nav aria-label="Projects">{projects}</nav>}
+      {projects && projects.length > 0 && (
+        <nav aria-label="Projects" className="shell-projects">
+          <h2>Projects</h2>
+          {projects.map(({ id, name, open_task_count }) => (
+            <Button
+              key={id}
+              className="shell-nav-row"
+              aria-current={
+                page !== "settings" && id === project ? "page" : undefined
+              }
+              onClick={(event) => selectProject(id, event.nativeEvent)}
+            >
+              <Icon name="folder" />
+              <span className="truncate" title={name}>
+                {name}
+              </span>
+              <small>{open_task_count}</small>
+            </Button>
+          ))}
+        </nav>
+      )}
       <Button
         ref={settingsRef}
         className="shell-nav-row mt-auto"
@@ -184,25 +236,37 @@ export function Sidebar({
 
 export function CompactNavigation({
   view,
+  title,
   profile,
   counts,
+  visibleCount,
   actions,
+  order,
+  projects,
+  project,
+  selectProject,
   select,
   expand,
   triggerRef,
   heading,
 }: {
   view: PlanningView;
+  title?: string;
   profile?: ProfileNavigation;
   counts?: ViewCounts;
+  visibleCount?: number;
   actions?: readonly ShellAction[];
+  order?: OrderControl;
+  projects?: Projects;
+  project?: ProjectId;
+  selectProject: (id: ProjectId, event: Event | undefined) => void;
   select: (page: ShellPage, event: Event | undefined) => void;
   expand: (event: Event) => void;
   triggerRef: React.RefObject<HTMLButtonElement | null>;
   heading: React.RefObject<HTMLHeadingElement | null>;
 }) {
   const movingToView = useRef(false);
-  const count = counts?.[view];
+  const count = visibleCount ?? (title ? undefined : counts?.[view]);
   return (
     <Menu
       onOpenChange={(open) => {
@@ -215,12 +279,12 @@ export function CompactNavigation({
         aria-label="Navigate tasks"
       >
         <span className="shell-compact-label">
-          <strong>{planningViews[view]}</strong>
+          <strong>{title ?? planningViews[view]}</strong>
           {profile && (
             <small>
               {profile.name}
               {count !== undefined &&
-                ` · ${count} ${count === 1 ? "Task" : "Tasks"}`}
+                ` · ${count} ${count === 1 ? "task" : "tasks"}`}
             </small>
           )}
         </span>
@@ -238,7 +302,7 @@ export function CompactNavigation({
       >
         <MenuRadioGroup
           name="planning-views"
-          value={view}
+          value={title ? "" : view}
           onValueChange={(next, details) => {
             if (!isPlanningView(next)) return;
             movingToView.current = true;
@@ -258,21 +322,81 @@ export function CompactNavigation({
                 >
                   <Icon name={key} />
                   <span>{label}</span>
+                  {counts && (
+                    <small className="shell-compact-option-count">
+                      {counts[key]}
+                    </small>
+                  )}
                   <MenuItemIndicator />
                 </MenuRadioItem>
               ),
           )}
         </MenuRadioGroup>
+        {Boolean(projects?.length) && (
+          <MenuRadioGroup
+            name="projects"
+            value={project ?? null}
+            onValueChange={(next, details) => {
+              const entry = projects?.find(({ id }) => id === next);
+              if (entry) {
+                movingToView.current = true;
+                selectProject(entry.id, details.event);
+              }
+            }}
+          >
+            <MenuGroupLabel>Projects</MenuGroupLabel>
+            {projects?.map(({ id, name }) => (
+              <MenuRadioItem
+                key={id}
+                value={id}
+                label={name}
+                aria-label={name}
+                closeOnSelect
+              >
+                <Icon name="folder" />
+                <span>{name}</span>
+                <MenuItemIndicator />
+              </MenuRadioItem>
+            ))}
+          </MenuRadioGroup>
+        )}
         {profile && (
           <>
             <MenuSeparator />
             <ProfileItems profile={profile} />
           </>
         )}
+        {order && (
+          <>
+            <MenuSeparator />
+            <MenuRadioGroup
+              name="task-order"
+              value={order.value}
+              onValueChange={(next, details) => {
+                const choice = planningOrders.find(([id]) => id === next);
+                if (choice) order.select(choice[0], details.event);
+              }}
+            >
+              <MenuGroupLabel>Order</MenuGroupLabel>
+              {planningOrders.map(([id, label]) => (
+                <MenuRadioItem
+                  key={id}
+                  value={id}
+                  label={label}
+                  aria-label={label}
+                  closeOnSelect
+                >
+                  <span>{label}</span>
+                  <MenuItemIndicator />
+                </MenuRadioItem>
+              ))}
+            </MenuRadioGroup>
+          </>
+        )}
         {actions && actions.length > 0 && (
           <>
             <MenuSeparator />
-            <ActionItems actions={actions} />
+            <ShellActions actions={actions} />
           </>
         )}
         <MenuSeparator />
@@ -286,13 +410,13 @@ export function CompactNavigation({
           <Icon name="settings" />
           Settings
         </MenuItem>
-        <MenuItem value="expand" onSelect={expand}>
+        <MenuItem value="expand" aria-label="Expand window" onSelect={expand}>
           <Icon name="expand" />
           Expand window
         </MenuItem>
-        {profile?.signOut && <ActionItems actions={[profile.signOut]} />}
+        {profile?.signOut && <ShellActions actions={[profile.signOut]} />}
         {profile?.deleteProfile && (
-          <ActionItems actions={[profile.deleteProfile]} />
+          <ShellActions actions={[profile.deleteProfile]} />
         )}
       </MenuContent>
     </Menu>
