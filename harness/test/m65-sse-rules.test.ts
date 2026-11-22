@@ -45,7 +45,7 @@ function streamStep(
 it("plans the stream steps on the sse surface and no other, with the stream and its deadline pinned", () => {
   const opens = m65CutPlans.filter(({ kind }) => kind === "open");
   const reads = m65CutPlans.filter(({ kind }) => kind === "read");
-  expect([opens.length, reads.length]).toEqual([2, 15]);
+  expect([opens.length, reads.length]).toEqual([2, 16]);
   for (const each of [...opens, ...reads]) {
     expect(m63Plan(each.id)).toBe(each);
     expect(matchesM63Step(streamStep(each))).toBe(true);

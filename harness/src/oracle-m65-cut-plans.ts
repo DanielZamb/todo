@@ -28,6 +28,19 @@ export const m65CutPlans: readonly M63Plan[] = [
     ),
     ["body"],
   ),
+  without(
+    pinned(
+      plan(
+        "dc-delete-b1",
+        "request",
+        "DELETE",
+        ["profiles", "m63-b", "tasks", null],
+        "owner",
+      ),
+      { query: { from_version: "1" } },
+    ),
+    ["json", "body"],
+  ),
   plan("dc-window", "auth-window"),
   pinned(
     plan(
@@ -54,9 +67,11 @@ export const m65CutPlans: readonly M63Plan[] = [
   pinned(plan("dc-back-other-1", "read"), { stream: "other" }),
   pinned(plan("dc-back-other-2", "read"), { stream: "other" }),
   pinned(plan("dc-back-other-3", "read"), { stream: "other" }),
+  pinned(plan("dc-back-other-4", "read"), { stream: "other" }),
   pinned(plan("dc-back-owner-1", "read"), { stream: "owner" }),
   pinned(plan("dc-back-owner-2", "read"), { stream: "owner" }),
   pinned(plan("dc-back-owner-3", "read"), { stream: "owner" }),
+  pinned(plan("dc-back-owner-4", "read"), { stream: "owner" }),
   without(
     pinned(
       plan("dc-apply", "request", "DELETE", ["profiles", "m63-b"], "owner"),
@@ -70,7 +85,6 @@ export const m65CutPlans: readonly M63Plan[] = [
   pinned(plan("dc-after-owner-2", "read"), { stream: "owner" }),
   pinned(plan("dc-after-owner-3", "read"), { stream: "owner" }),
   pinned(plan("dc-after-owner-4", "read"), { stream: "owner" }),
-  pinned(plan("dc-after-owner-5", "read"), { stream: "owner" }),
   without(
     plan(
       "dc-read-revoked",
