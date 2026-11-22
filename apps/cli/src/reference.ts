@@ -21,6 +21,7 @@ import {
   TaskResponse,
   TaskView,
 } from "./task-output.ts";
+import { TransferResponse } from "./transfer-schema.ts";
 
 export const StatusResponse = Schema.Struct({
   dry_run: Schema.optionalKey(Schema.Boolean),
@@ -242,6 +243,55 @@ const guides = {
       "todo rm TASK --expected-version 3 --with-dependencies --dependency-fingerprint SHA256",
     ],
   ),
+  move: reference(
+    "Move Tasks to another Profile. Move keeps the external id and rejects an id already present in the destination. Project and Tags resolve by name. Occurrences become plain Tasks.",
+    "todo move <id>... --to <profile>",
+    [
+      "--to <profile> (required)",
+      "--project <name>",
+      "--tag <name>",
+      "--status open|done|cancelled|snoozed",
+      "--priority P1|P2|P3|P4",
+      "--today",
+      "--overdue",
+      "--inbox",
+      "--dry-run (not available in this build)",
+      "--expected-version <N> (optional, otherwise uses selected Versions)",
+    ],
+    "One JSON object contains generated_at, dry_run and per-Task results with source_id, target_id and outcome. A moved Occurrence is reported explicitly. Markdown is the default. Each Task is atomic: a Conflict reports current_version and exits 4, and other Tasks in the batch may succeed.",
+    [
+      "todo move --project Launch --to work --format json",
+      "todo move task-id --to work --format json",
+    ],
+  ),
+  copy: reference(
+    "Copy Tasks to another Profile. Copy clears the external id and records source provenance; the destination must be a different Profile. Project and Tags resolve by name. Occurrences become plain Tasks.",
+    "todo copy <id>... --to <profile>",
+    [
+      "--to <profile> (required)",
+      "--project <name>",
+      "--tag <name>",
+      "--status open|done|cancelled|snoozed",
+      "--priority P1|P2|P3|P4",
+      "--today",
+      "--overdue",
+      "--inbox",
+      "--dry-run (not available in this build)",
+      "--expected-version <N> (optional, otherwise uses selected Versions)",
+    ],
+    "One JSON object contains generated_at, dry_run and per-Task results with source_id, target_id and outcome. A copied Occurrence is reported explicitly. Markdown is the default. Each Task is atomic: a Conflict reports current_version and exits 4, and other Tasks in the batch may succeed.",
+    [
+      "todo copy --project Launch --to work --format json",
+      "todo copy task-id --to work --format json",
+    ],
+  ),
+  revert: reference(
+    "Revert an accepted operation against the current Task Version. The operation identifies the Task, or the dependent for DependencyAdded and DependencyRemoved. Purged content cannot be recovered.",
+    "todo revert <seq> --expected-version N",
+    [versionFlag],
+    "JSON returns the Task as todo show does, after the inverse commits.",
+    ["todo revert 42 --expected-version 3 --format json"],
+  ),
   history: reference(
     "Read accepted and rejected Task History.",
     "todo history <task-id>",
@@ -356,6 +406,9 @@ const schemas = new Map<string, Schema.Constraint>([
   ["cancel", TaskCommandResponse],
   ["reopen", TaskCommandResponse],
   ["rm", RemoveResponse],
+  ["move", TransferResponse],
+  ["copy", TransferResponse],
+  ["revert", TaskCommandResponse],
   ["history", HistoryResponse],
   ["review", TextResponse],
   ["review daily", ReviewResponse],
@@ -436,5 +489,5 @@ export function manualPage(name: string) {
     "sync",
     "sync obsidian",
   ].includes(name);
-  return `# todo man ${name}\n\n## Synopsis\n\n${guide.synopsis}\n\n## Detailed behavior\n\n${guide.purpose}\n\n## Flags\n\n${[...globals, ...guide.flags].map((flag) => `- ${flag}`).join("\n")}\n\n## Output contracts\n\n${guide.output}\n\n## Agent contract\n\n${agentContract}\n\n## Concurrency\n\n${["edit", "done", "cancel", "reopen", "rm"].includes(name) ? "Pass the Task's current Version. A Conflict returns the latest Task and the Version to retry with." : name === "add" ? "A new Task starts at Version 1." : "No Task Versions change."}\n\n## Auth\n\n${needsCredential ? `A stored credential is required. ${credentialSelection}` : name === "login" ? `Use the Owner passphrase to sign in. ${credentialSelection}` : name === "logout" ? credentialSelection : name === "init" ? "No Session required. The Owner can be configured only once." : "No Session required."}\n\n## Practical examples\n\n${guide.examples.map((example) => `- ${example}`).join("\n")}\n\n## Exit codes\n\n${exitCodes}\n`;
+  return `# todo man ${name}\n\n## Synopsis\n\n${guide.synopsis}\n\n## Detailed behavior\n\n${guide.purpose}\n\n## Flags\n\n${[...globals, ...guide.flags].map((flag) => `- ${flag}`).join("\n")}\n\n## Output contracts\n\n${guide.output}\n\n## Agent contract\n\n${agentContract}\n\n## Concurrency\n\n${["edit", "done", "cancel", "reopen", "rm", "move", "copy", "revert"].includes(name) ? "Pass the Task's current Version. A Conflict returns the latest Task and the Version to retry with." : name === "add" ? "A new Task starts at Version 1." : "No Task Versions change."}\n\n## Auth\n\n${needsCredential ? `A stored credential is required. ${credentialSelection}` : name === "login" ? `Use the Owner passphrase to sign in. ${credentialSelection}` : name === "logout" ? credentialSelection : name === "init" ? "No Session required. The Owner can be configured only once." : "No Session required."}\n\n## Practical examples\n\n${guide.examples.map((example) => `- ${example}`).join("\n")}\n\n## Exit codes\n\n${exitCodes}\n`;
 }

@@ -7,11 +7,12 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, join } from "node:path";
 import {
   type Candidate15Session,
+  cliDriver,
   loadScenario,
   runOracle,
   withCandidate15Runner,
 } from "../src/index.ts";
-import { type M63Session, m63Driver } from "../src/m63-driver.ts";
+import { type M63Session, m63CliDriver, m63Driver } from "../src/m63-driver.ts";
 import { provisionM63 } from "../src/m63-setup.ts";
 import { readRewriteBuild } from "../src/rewrite/build.ts";
 import { requireReleasedListener } from "../src/rewrite/process-evidence.ts";
@@ -64,7 +65,7 @@ async function prepareCandidate(
   return provisionM63(
     session as never,
     { role: "candidate", profile, destination, passphrase, signal },
-    { root, home: session.home },
+    { root, home: session.home, database: session.database },
   );
 }
 
@@ -95,7 +96,7 @@ const result = await withCandidate15Runner(
       signal,
       candidate: {
         identity: { kind: "compiled", ...candidate.identity },
-        drivers: { http: m63Driver() },
+        drivers: { http: m63Driver(), cli: m63CliDriver(cliDriver()) },
         withSession: (use) =>
           candidate.withSession(async (session) =>
             use(await prepareCandidate(session)),
@@ -108,7 +109,7 @@ const result = await withCandidate15Runner(
           sha256: { cli: build.sha256.cli, server: build.sha256.server },
           version,
         },
-        drivers: { http: m63Driver() },
+        drivers: { http: m63Driver(), cli: m63CliDriver(cliDriver()) },
         withSession: (use, active) =>
           withRewriteSession(
             { build, profileName: profile, passphrase, signal: active, report },
@@ -124,7 +125,7 @@ const result = await withCandidate15Runner(
                     passphrase,
                     signal: active,
                   },
-                  { root: session.root },
+                  { root: session.root, database: session.database },
                 ),
               );
             },
