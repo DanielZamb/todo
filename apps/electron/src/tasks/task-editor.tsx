@@ -162,7 +162,7 @@ export function TaskEditor({
   // The Task's direct Dependencies, read from the snapshot, and what the History tab and the full view need.
   relations: DependencyLists;
   history: HistoryTab & {
-    watch: (event: Event) => void;
+    watch: (event: Event | undefined) => void;
     release: () => void;
   };
   seriesRule?: Parameters<typeof TaskDetails>[0]["seriesRule"];
@@ -409,7 +409,7 @@ export function TaskEditor({
     commit(taskInteraction(profiler, tabInteraction, event));
     if (change.release) history.release();
     setDetailTab(next);
-    if (change.watch && event) history.watch(event);
+    if (change.watch) history.watch(event);
   }
 
   function leaveField(event: Event) {

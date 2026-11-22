@@ -151,7 +151,7 @@ export function useTaskHistory({
 
   // The History tab was chosen for the Task being edited. `event` is the one that chose it, for the interaction.
   const watch = useCallback(
-    (event: Event) => {
+    (event: Event | undefined) => {
       const facts = live.current;
       run(watchTab(facts.access, facts), () =>
         taskInteraction(
