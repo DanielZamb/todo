@@ -266,13 +266,13 @@ describe.skipIf(!binary)("packaged Owner Snapshot routes", () => {
         snapshots: Manifest[];
         last_snapshot_at: string;
       };
-      // The server takes the daily Snapshot as it starts, before the first init.
+      // The daily Snapshot waits for the first init, and holds the Profile it made.
       expect(
         listed.snapshots.map(({ reason, task_counts }) => [
           reason,
           task_counts,
         ]),
-      ).toEqual([["daily", []]]);
+      ).toEqual([["daily", [{ profile: "work", name: "work", count: 0 }]]]);
       expect(statSync(snapshots).mode & 0o777).toBe(0o700);
       for (const title of ["one", "two"])
         await http.write("POST", "/profiles/work/tasks", { title });

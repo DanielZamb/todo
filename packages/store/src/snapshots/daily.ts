@@ -5,10 +5,15 @@ import { loadManifests, snapshotDirectory } from "./files.ts";
 import { pruneSnapshots } from "./prune.ts";
 
 /**
- * The daily Snapshot: one per UTC date, none when that date already has one.
- * A new one is followed by a prune under the retention policy.
+ * The daily Snapshot: one per UTC date, none when that date already has one,
+ * and none before the Owner exists, since an empty database holds nothing to
+ * protect. A new one is followed by a prune under the retention policy.
  */
 export function runDailySnapshot(store: Store, now: () => number) {
+  const initialized =
+    store.readCut((lease) => lease.all("SELECT 1 FROM owner LIMIT 1")).value
+      .length === 1;
+  if (!initialized) return null;
   const today = new Date(now()).toISOString().slice(0, 10);
   const directory = snapshotDirectory(store.databasePath);
   const taken =

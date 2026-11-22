@@ -52,8 +52,14 @@ export function dailySnapshots(
       return retry;
     }
   }
-  const run = Effect.gen(function* () {
-    for (;;) yield* clock.sleep(tick());
-  });
-  return { tick, run };
+  /** Waits `delay`, then ticks at every UTC midnight and after each failure. */
+  const follow = (delay: number) =>
+    Effect.gen(function* () {
+      let wait = delay;
+      for (;;) {
+        yield* clock.sleep(wait);
+        wait = tick();
+      }
+    });
+  return { tick, follow };
 }

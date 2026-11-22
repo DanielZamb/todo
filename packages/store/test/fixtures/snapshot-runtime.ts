@@ -1,0 +1,246 @@
+import { Database } from "bun:sqlite";
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
+import { join } from "node:path";
+import { Instant, ProfileId, TaskId } from "@todo/domain";
+import { Effect } from "effect";
+import { hexKey } from "../../src/attachments/purge-cleanup.ts";
+import {
+  createAuthority,
+  initializeOwnerAndProfile,
+  loadPackagedEngine,
+  openStore,
+  type StorageObservation,
+  type Store,
+} from "../../src/index.ts";
+import { restoreSnapshot } from "../../src/snapshots/restore.ts";
+import { createOwnerSnapshot } from "../../src/sqlite/owner-snapshot.ts";
+import { openedByMigration, withWriter } from "../../src/sqlite/store.ts";
+
+const [mode, directory, ...extra] = process.argv.slice(2);
+if (!mode || !directory)
+  throw new Error("Expected a case and a scratch directory");
+const scratch: string = directory;
+const path = join(scratch, "todo.db");
+const profile = ProfileId.make("work");
+const passphrase = "one private fixture passphrase";
+const engine = loadPackagedEngine();
+const now = () => Date.parse("2026-11-21T10:11:12.000Z");
+const occurredAt = Instant.make("2026-11-21T10:11:12.000Z");
+
+function using<A>(
+  walByteLimit: number,
+  body: (store: Store) => Promise<A>,
+  observe?: (sample: StorageObservation) => void,
+) {
+  return Effect.runPromise(
+    Effect.scoped(
+      Effect.flatMap(
+        openStore({ path, walByteLimit, ...(observe && { observe }) }),
+        (store) => Effect.promise(() => body(store)),
+      ),
+    ),
+  );
+}
+
+async function setup(store: Store) {
+  const initialized = await initializeOwnerAndProfile(
+    store,
+    { profile, passphrase },
+    now,
+  );
+  if (initialized.kind !== "initialized")
+    throw new Error("Expected scratch Owner");
+  const authority = createAuthority(store, { now });
+  const session = await authority.signIn(passphrase);
+  if (session.kind !== "issued") throw new Error("Expected scratch Session");
+  const credential = session.issued.credential;
+  return {
+    authority,
+    async create(id: string, title: string, description?: string) {
+      const result = await authority.append({
+        credential,
+        profile,
+        generation: store.readCut(() => null).marker.generation,
+        occurredAt,
+        command: {
+          kind: "CreateTask",
+          id: TaskId.make(id),
+          title,
+          ...(description === undefined ? {} : { description }),
+        },
+      });
+      if (result.kind !== "Committed")
+        throw new Error(`Expected a Task: ${JSON.stringify(result)}`);
+      return result;
+    },
+  };
+}
+
+const quick = (file: string) => {
+  const db = new Database(file, { readonly: true, strict: true });
+  try {
+    return db.query("PRAGMA quick_check").values();
+  } finally {
+    db.close(true);
+  }
+};
+const walBytes = () =>
+  existsSync(`${path}-wal`) ? statSync(`${path}-wal`).size : 0;
+const read = (sql: string) => {
+  const db = new Database(path, { readonly: true, strict: true });
+  try {
+    return db.query(sql).all();
+  } finally {
+    db.close(true);
+  }
+};
+const marker = (file: string, text: string) =>
+  existsSync(file) && readFileSync(file).includes(text);
+
+async function walOrder() {
+  const samples: StorageObservation[] = [];
+  return using(
+    4 * 1024 * 1024,
+    async (store) => {
+      const fixture = await setup(store);
+      for (let index = 0; index < 5; index++)
+        await fixture.create(`before-${index}`, `before ${index}`);
+      const base = createOwnerSnapshot(store, "base", now);
+      await fixture.create("after", "after");
+      samples.length = 0;
+      const report = restoreSnapshot(store, base.id, { dryRun: false, now });
+      const writes = samples
+        .filter(({ operation }) => operation === "write")
+        .map((sample) =>
+          sample.stage === "wal.checkpoint"
+            ? `${sample.stage}:${sample.metadata.mode}:${sample.metadata.result}:${sample.metadata.wal_bytes}`
+            : sample.stage,
+        );
+      return {
+        case: "wal-order",
+        writes,
+        seq_after: report.seq_after,
+        walAfter: walBytes(),
+      };
+    },
+    (sample) => samples.push(sample),
+  );
+}
+
+async function walLarge() {
+  const limit = 128 * 1024;
+  return using(limit, async (store) => {
+    const fixture = await setup(store);
+    const text = "d".repeat(600);
+    for (let index = 0; index < 300; index++)
+      await fixture.create(`bulk-${index}`, `bulk ${index}`, text);
+    const base = createOwnerSnapshot(store, "base", now);
+    for (let index = 0; index < 40; index++)
+      await fixture.create(`late-${index}`, `late ${index}`, text);
+    const report = restoreSnapshot(store, base.id, { dryRun: false, now });
+    const walAfter = walBytes();
+    const next = await fixture.create("admitted", "admitted after the Restore");
+    return {
+      case: "wal-large",
+      limit,
+      snapshotBytes: base.size,
+      peak: report.wal_peak_bytes,
+      walAfter,
+      quick: quick(path),
+      counts: report.task_counts,
+      nextWrite: next.kind,
+    };
+  });
+}
+
+async function cleanup() {
+  return using(4 * 1024 * 1024, async (store) => {
+    const fixture = await setup(store);
+    await fixture.create("kept", "kept");
+    const base = createOwnerSnapshot(store, "base", now);
+    const purged = "purged-task";
+    const stray = "unpurged-task";
+    const root = join(scratch, "attachments", hexKey("work"));
+    for (const id of [purged, stray]) {
+      const dir = join(root, hexKey(id));
+      mkdirSync(dir, { recursive: true, mode: 0o700 });
+      writeFileSync(join(dir, "image.png"), "x", { mode: 0o600 });
+    }
+    withWriter(store, (writer) => {
+      writer.run("INSERT INTO purged_tasks (id) VALUES (?)", purged);
+      for (const id of [purged, stray])
+        writer.run(
+          "INSERT INTO attachment_cleanup (profile_key, task_key) VALUES (?, ?)",
+          hexKey("work"),
+          hexKey(id),
+        );
+    });
+    restoreSnapshot(store, base.id, { dryRun: false, now });
+    return {
+      case: "cleanup",
+      purged: read("SELECT id FROM purged_tasks ORDER BY id"),
+      queue: read("SELECT profile_key, task_key FROM attachment_cleanup"),
+      purgedDirectory: existsSync(join(root, hexKey(purged))),
+      strayDirectory: existsSync(join(root, hexKey(stray))),
+      journal: JSON.parse(
+        readFileSync(join(scratch, "snapshots", "purged.json"), "utf8"),
+      ),
+    };
+  });
+}
+
+// A real schema-8 database, migrated by opening it.
+async function openOld() {
+  const [secret, task] = extra;
+  if (!secret || !task) throw new Error("Expected a marker and a Task id");
+  const store = await using(4 * 1024 * 1024, async (opened) => {
+    const history = opened.readCut((lease) =>
+      lease.all(
+        "SELECT seq, json_extract(event, '$.kind') AS kind, json_extract(event, '$.original_kind') AS original FROM op_log ORDER BY seq",
+      ),
+    ).value;
+    return { migrated: openedByMigration(opened), history };
+  });
+  const snapshots = join(scratch, "snapshots");
+  const manifests = readdirSync(snapshots)
+    .filter((name) => /^[a-f0-9-]{36}\.json$/.test(name))
+    .map((name) => JSON.parse(readFileSync(join(snapshots, name), "utf8")))
+    .map((value) => ({
+      reason: value.reason,
+      schema_version: value.schema_version,
+      seq: value.seq,
+      secret: marker(join(snapshots, `${value.id}.sqlite`), secret),
+      version: new Database(join(snapshots, `${value.id}.sqlite`), {
+        readonly: true,
+      })
+        .query("PRAGMA user_version")
+        .values()[0]?.[0],
+    }))
+    .sort((a, b) => a.reason.localeCompare(b.reason));
+  return {
+    case: "open-old",
+    ...store,
+    version: read("PRAGMA user_version"),
+    purged: read("SELECT id FROM purged_tasks ORDER BY id"),
+    task,
+    manifests,
+    liveSecret: marker(path, secret) || marker(`${path}-wal`, secret),
+  };
+}
+
+const cases = {
+  "wal-order": walOrder,
+  "wal-large": walLarge,
+  cleanup,
+  "open-old": openOld,
+} as const;
+const run = cases[mode as keyof typeof cases];
+if (!run) throw new Error(`Unknown case ${mode}`);
+console.log(JSON.stringify({ engine: engine.version, ...(await run()) }));

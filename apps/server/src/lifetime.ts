@@ -66,10 +66,7 @@ export function serveTodo(
       );
       recorder = recording?.recorder;
       const daily = dailySnapshots(store, spans.observe);
-      const waitNext = daily.tick();
-      yield* Effect.forkScoped(
-        Effect.sleep(waitNext).pipe(Effect.andThen(daily.run)),
-      );
+      yield* Effect.forkScoped(daily.follow(daily.tick()));
       const feeds = new AbortController();
       const handle = yield* webHandler({
         authority: createAuthority(store, { observe: spans.observe }),
@@ -94,7 +91,12 @@ export function serveTodo(
       yield* Effect.addFinalizer(() =>
         Effect.sync(() => endpoint.resolve(undefined)),
       );
-      yield* openProvisioning(store, undefined, () => endpoint.promise);
+      yield* openProvisioning(
+        store,
+        undefined,
+        () => endpoint.promise,
+        () => daily.tick(),
+      );
 
       const active = new Set<Promise<Response>>();
       const server = yield* Effect.acquireRelease(
