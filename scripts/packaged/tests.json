@@ -639,6 +639,14 @@
       "id": "server-packaged-restore-fence",
       "mode": "outer"
     },
+    "apps/server/test/packaged-server-cli.test.ts": {
+      "id": "server-packaged-server-cli",
+      "mode": "outer"
+    },
+    "apps/server/test/packaged-server-lifecycle.test.ts": {
+      "id": "server-packaged-server-lifecycle",
+      "mode": "outer"
+    },
     "apps/server/test/packaged-series-sync.test.ts": {
       "id": "server-packaged-series-sync",
       "mode": "outer"

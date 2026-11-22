@@ -10,10 +10,10 @@ export type Launchctl = (
 ) => Effect.Effect<LaunchResult, Error>;
 
 /**
- * `launchctl`, found by name on the caller's PATH. Candidate 15 ran
- * `/bin/launchctl`; the name lets a test put a fake first on PATH, and a caller
+ * `launchctl`, found by name on the caller's PATH. Candidate 15 ran it by its
+ * absolute path; the name lets a test put a fake first on PATH, and a caller
  * who controls PATH already runs code as this user. Nothing in this server
- * names an absolute launchctl path.
+ * names an absolute launchctl path (a source test holds to that).
  */
 export const launchctl: Launchctl = (args) =>
   Effect.tryPromise({
