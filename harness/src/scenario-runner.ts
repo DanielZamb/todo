@@ -8,6 +8,11 @@ import {
   throwFailures,
 } from "./cleanup-error.mjs";
 import {
+  type AuditRead,
+  type Refusal,
+  refusalTracker,
+} from "./oracle-refusal.ts";
+import {
   registeredCapture,
   registeredNormalization,
 } from "./oracle-volatility.ts";
@@ -128,6 +133,10 @@ export type ScenarioResult = {
     expected: Json;
     actual: Json;
   }[];
+  /** Under `parity: "outcome"`: each audit read of the run, with the server-reached refusals it could judge and found no row for (`oracle-refusal.ts`). */
+  readonly auditReads?: readonly AuditRead[];
+  /** Under `parity: "outcome"`: refusals no audit read of the run could judge. A note, never a failure. */
+  readonly unjudgedRefusals?: readonly Refusal[];
 } & ({ kind: "passed" } | { kind: "failed"; failure: ScenarioFailure });
 
 export type ScenarioDriver<Session> = (context: {
@@ -329,6 +338,7 @@ export async function runScenario<Session>(
     expected: Json;
     actual: Json;
   }[] = [];
+  const refusals = refusalTracker();
   const report = () => ({
     scenarioId: scenario.id,
     ...(scenario.boundary !== undefined && { boundary: scenario.boundary }),
@@ -337,6 +347,10 @@ export async function runScenario<Session>(
     ...(evidence.length > 0 && { evidence: [...evidence] }),
     ...(deferredPositions.length > 0 && {
       deferredPositions: [...deferredPositions],
+    }),
+    ...(refusals.reads().length > 0 && { auditReads: refusals.reads() }),
+    ...(refusals.unjudged().length > 0 && {
+      unjudgedRefusals: refusals.unjudged(),
     }),
   });
   let activeStep: string | null = null;
@@ -491,6 +505,8 @@ export async function runScenario<Session>(
         return driverFailure(cause);
       }
       steps.push({ id: step.id, surface: step.surface, observed });
+      if (scenario.parity === "outcome")
+        refusals.observe(step, input.value, observed);
       for (const each of deferred) {
         const actual = observedValue(readPointer(observed, each.path));
         if (!isDeepStrictEqual(actual, { kind: "value", value: each.expected }))

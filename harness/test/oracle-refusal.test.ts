@@ -3,8 +3,10 @@ import type { Schema } from "effect";
 import {
   cliServerRefusals,
   coverage,
+  isAuditRead,
   isRefusalRowPath,
   type Refusal,
+  refusalTracker,
   rowKeys,
   scopeOf,
   settle,
@@ -366,4 +368,138 @@ it("settles against every row seen in the run, so a repeat deduped into an earli
     missing: [],
     pending: [],
   });
+});
+
+const request = (profile: string) => ({
+  kind: "request",
+  method: "GET",
+  segments: ["profiles", profile, "tasks"],
+});
+const read = (
+  rows: { actor: string; profile?: string }[],
+  filter: Record<string, string | true> = {},
+) => ({
+  input: { kind: "auth-rejections", ...filter },
+  observed: { rows },
+});
+
+it("knows an audit read by its input kind, and no other step", () => {
+  expect(isAuditRead({ kind: "auth-rejections", profile: "m63-a" })).toBe(true);
+  for (const input of [
+    { kind: "rejections" },
+    { kind: "audit-span" },
+    { kind: "auth-window" },
+    { kind: "request" },
+    {},
+    null,
+  ])
+    expect(isAuditRead(input), JSON.stringify(input)).toBe(false);
+});
+
+it("tracks a run: stamps wait for a read that can judge them, and each read reports what it found no row for", () => {
+  const run = refusalTracker();
+  run.observe({ id: "refuse-a" }, request("m63-a"), {
+    status: 403,
+    body: { message: "profile_scope" },
+  });
+  run.observe({ id: "refuse-b" }, request("m63-b"), {
+    status: 403,
+    body: { message: "profile_scope" },
+  });
+  run.observe({ id: "fine" }, request("m63-a"), { status: 200, body: {} });
+  // A read of m63-a's rows: a has its row; b is not for this read to judge and stays pending.
+  const first = read([{ actor: "credential-1" }], { profile: "m63-a" });
+  run.observe({ id: "rows-a" }, first.input, first.observed);
+  expect(run.reads()).toEqual([{ step: "rows-a", missing: [] }]);
+  expect(run.unjudged().map(({ step }) => step)).toEqual(["refuse-b"]);
+  // An unfiltered read with no row for b judges it.
+  const second = read([{ actor: "credential-1", profile: "m63-a" }]);
+  run.observe({ id: "rows-all" }, second.input, second.observed);
+  expect(
+    run
+      .reads()
+      .map(({ step, missing }) => [step, missing.map((each) => each.step)]),
+  ).toEqual([
+    ["rows-a", []],
+    ["rows-all", ["refuse-b"]],
+  ]);
+  expect(run.unjudged()).toEqual([]);
+});
+
+it("does not stamp an audit read itself, takes a row read earlier as cover for a repeat, and reports nothing for a run with no refusal", () => {
+  const run = refusalTracker();
+  const first = read([{ actor: "credential-1", profile: "m63-a" }]);
+  run.observe({ id: "rows-0" }, first.input, first.observed);
+  // The refusal came after the row (a repeat the server deduped into it): the next read has none after `since` and still covers it.
+  run.observe({ id: "repeat" }, request("m63-a"), {
+    status: 403,
+    body: { message: "profile_scope" },
+  });
+  const second = read([], { profile: "m63-a" });
+  run.observe({ id: "rows-1" }, second.input, second.observed);
+  expect(run.reads()).toEqual([
+    { step: "rows-0", missing: [] },
+    { step: "rows-1", missing: [] },
+  ]);
+  expect(run.unjudged()).toEqual([]);
+  expect(refusalTracker().reads()).toEqual([]);
+  expect(refusalTracker().unjudged()).toEqual([]);
+});
+
+it("stamps a CLI refusal and a refused HTTP request alike in one run", () => {
+  const run = refusalTracker();
+  run.observe(
+    { id: "cli", refusal: "server" },
+    { argv: ["show", "x", "--profile", "m63-a"] },
+    {
+      exitCode: 3,
+      output: {
+        kind: "json",
+        value: {
+          code: "not_found",
+          message: "Profile not found; run todo init --profile <name>",
+        },
+      },
+    },
+  );
+  run.observe(
+    { id: "local", refusal: "local" },
+    { argv: ["show", "x", "--profile", "m63-a"] },
+    {
+      exitCode: 3,
+      output: {
+        kind: "json",
+        value: {
+          code: "not_found",
+          message: "Profile not found; run todo init --profile <name>",
+        },
+      },
+    },
+  );
+  expect(run.unjudged().map(({ step }) => step)).toEqual(["cli"]);
+  const rows = read([], { profile: "m63-a" });
+  run.observe({ id: "rows" }, rows.input, rows.observed);
+  expect(run.reads()[0]?.missing.map(({ step }) => step)).toEqual(["cli"]);
+});
+
+it("names the one case where cover from every row seen is weaker: an identical earlier refusal masks a missing later row, and never the other way", () => {
+  const run = refusalTracker();
+  const first = read([{ actor: "credential-1", profile: "m63-a" }]);
+  run.observe({ id: "rows-0" }, first.input, first.observed);
+  // The same actor and Profile refuse again, and the build wrote no row for it: the earlier row covers it, so no failure is reported here.
+  run.observe({ id: "again" }, request("m63-a"), {
+    status: 403,
+    body: { message: "profile_scope" },
+  });
+  const second = read([{ actor: "credential-1", profile: "m63-a" }]);
+  run.observe({ id: "rows-1" }, second.input, second.observed);
+  expect(run.reads()[1]).toEqual({ step: "rows-1", missing: [] });
+  // The other way: a refusal under a Profile no row of the run names is still missing.
+  run.observe({ id: "other" }, request("m63-b"), {
+    status: 403,
+    body: { message: "profile_scope" },
+  });
+  const third = read([{ actor: "credential-1", profile: "m63-a" }]);
+  run.observe({ id: "rows-2" }, third.input, third.observed);
+  expect(run.reads()[2]?.missing.map(({ step }) => step)).toEqual(["other"]);
 });

@@ -231,6 +231,45 @@ export function settle(
   };
 }
 
+/** A step that reads the refused-authorization rows (`auth-rejections`). The rows of a rule refusal (`rejections`) are a History's, which unit D filters. */
+export const isAuditRead = (input: Json) =>
+  record(input)?.kind === "auth-rejections";
+
+/** One audit read of a run: its step, and the refusals stamped before it that this read could judge and found no row for. */
+export type AuditRead = {
+  readonly step: string;
+  readonly missing: readonly Refusal[];
+};
+
+/**
+ * The state of one run, fed each step as the runner observes it. A step that is an audit read adds its rows to what the run has seen and settles the
+ * pending stamps against them; any other step may add one stamp. `reads()` is what the Oracle takes; `unjudged()` the stamps no read could judge.
+ */
+export function refusalTracker() {
+  let pending: readonly Refusal[] = [];
+  const seen: RowKey[] = [];
+  const reads: AuditRead[] = [];
+  return {
+    observe(
+      step: { readonly id: string; readonly refusal?: "server" | "local" },
+      input: Json,
+      observed: Json,
+    ) {
+      if (isAuditRead(input)) {
+        seen.push(...rowKeys(input, observed));
+        const settled = settle(pending, seen, scopeOf(input));
+        pending = settled.pending;
+        reads.push({ step: step.id, missing: settled.missing });
+        return;
+      }
+      const stamp = stampFor(step, input, observed);
+      if (stamp !== undefined) pending = [...pending, stamp];
+    },
+    reads: (): readonly AuditRead[] => [...reads],
+    unjudged: (): readonly Refusal[] => [...pending],
+  };
+}
+
 /** The leaves of an audit-reading step that are rows or counts of rows: free under `parity: "outcome"` (a `refusal-row` method difference), because the number, the labels and the order of refusal rows are the build's own. */
 export const isRefusalRowPath = (path: string) =>
   path === "/operations" || path === "/rows" || path.startsWith("/rows/");
