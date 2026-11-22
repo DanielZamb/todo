@@ -440,4 +440,101 @@ describe.skipIf(!binary)("packaged Move and Copy preview", () => {
       });
     });
   }, 30_000);
+
+  it("audits a refused preview under the Profile it refused, as authenticate, with the real call's detail", async () => {
+    await transferFixture(binary, async ({ http, database }) => {
+      const task = await http.write("POST", at("source"), { title: "guarded" });
+      const writer = (
+        await http.token("preview writer", "source", "read-write")
+      ).credential;
+      const foreign = (
+        await http.token("preview foreign", "destination", "read-write")
+      ).credential;
+      type Row = { action: string; detail: string; profile: string | null };
+      const audits = () => {
+        const db = new Database(database, { readonly: true, strict: true });
+        try {
+          return db
+            .query<Row, []>(
+              `SELECT json_extract(event, '$.action') AS action,
+                      json_extract(event, '$.detail') AS detail,
+                      profile
+               FROM op_log WHERE json_extract(event, '$.kind') = 'AuthAttemptRejected'
+               ORDER BY seq`,
+            )
+            .all();
+        } finally {
+          db.close();
+        }
+      };
+      // A refusal is recorded once a minute for the same caller, Profile and reason, so the real
+      // call that follows a preview repeats its row. The rows are compared without that repeat.
+      const distinct = (rows: Row[]) =>
+        rows.filter(
+          (row, index) =>
+            rows.findIndex(
+              (other) => JSON.stringify(other) === JSON.stringify(row),
+            ) === index,
+        );
+      const refused = async (
+        verb: "move" | "copy",
+        authorization: string,
+        destination: string,
+        rowsAdded: number | undefined,
+      ) => {
+        const path = `${at("source", task.id)}/${verb}`;
+        const payload = payloadFor(1, destination);
+        const before = audits().length;
+        const preview = await http.call("POST", path, 403, {
+          payload: { ...payload, dry_run: true },
+          authorization,
+        });
+        expect(preview.body).toMatchObject({
+          _tag: "Forbidden",
+          message: "profile_scope",
+        });
+        // The preview alone, before any real call, leaves exactly this many rows. A repeat of an
+        // earlier row is not counted: it is a row only when a minute has turned in between.
+        if (rowsAdded !== undefined)
+          expect(audits().length - before).toBe(rowsAdded);
+        const real = await http.call("POST", path, 403, {
+          payload,
+          authorization,
+        });
+        expect(real.body).toEqual(preview.body);
+      };
+      const authenticate = (profile: string | null): Row => ({
+        action: "authenticate",
+        detail: "profile_scope",
+        profile,
+      });
+      expect(audits()).toEqual([]);
+
+      // The source is hidden from a Token scoped to the destination: one row, under the source.
+      await refused("move", foreign, "destination", 1);
+      expect(distinct(audits())).toEqual([authenticate("source")]);
+
+      // The destination is hidden from a Token scoped to the source: one row, under the destination.
+      await refused("move", writer, "destination", 1);
+      expect(distinct(audits())).toEqual([
+        authenticate("source"),
+        authenticate("destination"),
+      ]);
+      // A Copy is refused the same way and is the same row again, not a second kind of row.
+      await refused("copy", writer, "destination", undefined);
+      expect(distinct(audits())).toEqual([
+        authenticate("source"),
+        authenticate("destination"),
+      ]);
+
+      // A scoped Token cannot tell a hidden destination from an absent one: the same
+      // refusal and the same reason, with no Profile to record it under.
+      await refused("move", writer, "nowhere", 1);
+      expect(distinct(audits())).toEqual([
+        authenticate("source"),
+        authenticate("destination"),
+        authenticate(null),
+      ]);
+    });
+  }, 30_000);
 });
