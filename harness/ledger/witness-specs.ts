@@ -1,6 +1,7 @@
 import { isDeepStrictEqual } from "node:util";
 import { Schema } from "effect";
 import { attachmentOperations } from "../src/oracle-attachments.ts";
+import { importBlocker, mixedImport } from "../src/oracle-bulk.ts";
 import {
   bindsSelector,
   isResponseStep,
@@ -184,7 +185,14 @@ const specs: ReadonlyMap<string, WitnessSpec> = new Map<string, WitnessSpec>([
   ],
   [
     "http.task-version.reads-catalog.200.tasks.item",
-    taskVersionHttp("GET", ["profiles", null, "catalog"], 200, "/body/tasks/0"),
+    taskVersionHttp("GET", ["profiles", null, "catalog"], 200, [
+      "/body/tasks/0",
+      "/body/tasks/1",
+    ]),
+  ],
+  [
+    "http.task-version.tasks-importtasks.200.items.item.error.details.dependency-error.details.blockers.item",
+    taskVersionSpec(mixedImport, importBlocker, "/status", 200),
   ],
   [
     "http.task-version.reads-view.200.groups.item.tasks.item",
