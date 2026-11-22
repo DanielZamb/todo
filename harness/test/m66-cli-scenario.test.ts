@@ -114,6 +114,38 @@ it("sends the macOS password and the new passphrase as two stdin lines and never
   expect(outputs).not.toContain("reset-fixture-passphrase");
 });
 
+// Candidate 15 writes this notice to stderr on the first call that is not `--version` under a HOME, and never again
+// under it (apps/cli/src/main.ts at d9a9ef9a, `.first_run_disclaimer_seen`); the rewrite does the same for a command
+// that writes. Each Scenario starts in a bare HOME, so only its first HOME-opening step carries it.
+const notice =
+  "Notice: This CLI is optimized for agents and strict consistency. Human? run `todo --help-human-flag` for guided onboarding.\n";
+
+it("pins the first-run notice once, on the first step that opens the HOME, and nowhere else", () => {
+  const stderrPaths = (each: ScenarioStep) =>
+    each.expect
+      .map(({ path }) => path)
+      .filter((path) => path.startsWith("/output/stderr"));
+  for (const [scenario, first] of [
+    [reset, "rp-bare"],
+    [identity, "id-init"],
+  ] as const) {
+    expect(value(step(scenario.steps, first), "/output/stderr/data")).toBe(
+      notice,
+    );
+    expect(value(step(scenario.steps, first), "/output/stderr/encoding")).toBe(
+      "utf8",
+    );
+    for (const each of scenario.steps.filter(({ id }) => id !== first))
+      expect(stderrPaths(each), each.id).toEqual([]);
+  }
+  // The identity Scenario's lone `--version` runs before the HOME is opened, so it expects no notice (it compares
+  // the whole stderr of that reply as empty).
+  expect(identity.steps[0]?.id).toBe("id-version");
+  expect(value(step(identity.steps, "id-version"), "/output")).toMatchObject({
+    stderr: { encoding: "utf8", data: "" },
+  });
+});
+
 const instant = "2026-11-22T16:20:00.000Z";
 
 it("normalizes only the CLI's own clock on JSON replies, in both Scenarios", () => {

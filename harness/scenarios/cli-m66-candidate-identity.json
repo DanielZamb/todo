@@ -71,7 +71,7 @@
         },
         {
           "path": "/output/stderr/data",
-          "value": ""
+          "value": "Notice: This CLI is optimized for agents and strict consistency. Human? run `todo --help-human-flag` for guided onboarding.\n"
         },
         {
           "path": "/output/value/status",
@@ -112,14 +112,6 @@
           "value": "json"
         },
         {
-          "path": "/output/stderr/encoding",
-          "value": "utf8"
-        },
-        {
-          "path": "/output/stderr/data",
-          "value": ""
-        },
-        {
           "path": "/output/value/owner",
           "value": "owner"
         },
@@ -156,14 +148,6 @@
         {
           "path": "/output/kind",
           "value": "json"
-        },
-        {
-          "path": "/output/stderr/encoding",
-          "value": "utf8"
-        },
-        {
-          "path": "/output/stderr/data",
-          "value": ""
         }
       ]
     },
@@ -198,14 +182,6 @@
         {
           "path": "/output/kind",
           "value": "json"
-        },
-        {
-          "path": "/output/stderr/encoding",
-          "value": "utf8"
-        },
-        {
-          "path": "/output/stderr/data",
-          "value": ""
         },
         {
           "path": "/output/value/code",
