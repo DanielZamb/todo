@@ -51,10 +51,14 @@ export type IntentSubmission = {
   readonly result: Promise<IntentOutcome>;
 };
 
-type WriteReply = {
-  readonly operation_position?: OperationPosition;
-  readonly id?: TaskId;
-};
+type WriteReply =
+  | {
+      readonly operation_position?: OperationPosition;
+      readonly id?: TaskId;
+    }
+  // A Dependency edge's reply, which names no position when it changed nothing.
+  | typeof AddedDependency.Type
+  | typeof RemovedDependency.Type;
 type WriteCall = (
   api: TodoHttpApi,
   profile: ProfileScope["profile"],
@@ -248,12 +252,13 @@ export function createIntents({
       return;
     }
     complete(() => {
-      const position = reply.operation_position;
+      const position =
+        "operation_position" in reply ? reply.operation_position : undefined;
       if (!position)
         return isEdgeReply(reply) && reply.outcome === "unchanged"
           ? unchanged(intent)
           : unknown(intent);
-      if (reply.id !== undefined && reply.id !== intent.task)
+      if ("id" in reply && reply.id !== undefined && reply.id !== intent.task)
         intent.created = reply.id;
       if (isEdgeReply(reply) && reply.warnings.length > 0)
         intent.warnings = reply.warnings;
