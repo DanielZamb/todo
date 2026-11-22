@@ -42,6 +42,11 @@ type WitnessSpec = {
     readonly method: string;
     readonly pathname: string;
   };
+  /** A route only the rewrite serves: the candidate answers 404 with no operation. */
+  readonly addedRoute?: {
+    readonly method: string;
+    readonly pathname: string;
+  };
   readonly taskVersions?: readonly TaskVersionSpec[];
 };
 
@@ -217,6 +222,19 @@ const adviceLiterals = {
 const specs: ReadonlyMap<string, WitnessSpec> = new Map<string, WitnessSpec>([
   ...attachmentOperations.flatMap(([operation, suffix]) => {
     const route = [...taskDetail, "attachments", ...suffix];
+    return [
+      [
+        `http.task-version.tasks-${operation}.200.body`,
+        taskVersionHttp("POST", route, 200),
+      ],
+      [
+        `http.task-version.tasks-${operation}.409.latest`,
+        taskVersionHttp("POST", route, 409, "/body/latest"),
+      ],
+    ] satisfies [string, WitnessSpec][];
+  }),
+  ...["move", "copy", "revert"].flatMap((operation) => {
+    const route = [...taskDetail, operation];
     return [
       [
         `http.task-version.tasks-${operation}.200.body`,
@@ -404,6 +422,27 @@ const specs: ReadonlyMap<string, WitnessSpec> = new Map<string, WitnessSpec>([
     },
   ],
   [
+    "http.tasks.purge",
+    {
+      appliesTo: (step) =>
+        matchesHttpOperation(step, "POST", [
+          "profiles",
+          "m63-a",
+          "tasks",
+          "m63-absent-task",
+          "purge",
+        ]),
+      addedRoute: {
+        method: "POST",
+        pathname: "/profiles/m63-a/tasks/m63-absent-task/purge",
+      },
+      locations: [
+        { path: "/contentType", candidate: { kind: "value", value: null } },
+        { path: "/body", candidate: { kind: "value", value: null } },
+      ],
+    },
+  ],
+  [
     "http.operation.local.nudge",
     {
       appliesTo: (step) =>
@@ -518,7 +557,7 @@ export function witnessHasEvidence(
       previous === observedTaskVersion(right.observed, version, "rewrite")
     );
   }
-  const route = spec?.droppedRoute;
+  const route = spec?.droppedRoute ?? spec?.addedRoute;
   if (!route) return true;
   const { method, pathname } = route;
   function observed(run: ScenarioResult, declared: boolean) {
@@ -532,5 +571,7 @@ export function witnessHasEvidence(
         (declared || raw.status === 404),
     );
   }
-  return observed(candidate, true) && observed(rewrite, false);
+  return spec?.addedRoute
+    ? observed(candidate, false) && observed(rewrite, true)
+    : observed(candidate, true) && observed(rewrite, false);
 }
