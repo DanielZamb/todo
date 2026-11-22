@@ -43,7 +43,11 @@ import {
   EditTask,
   TransitionTask,
 } from "../task/intents.ts";
-import { PurgeReport, PurgeRequiresDelete } from "../task/purge.ts";
+import {
+  PurgeReport,
+  PurgeRequiresDelete,
+  PurgeStoppedBySnapshot,
+} from "../task/purge.ts";
 import { TaskRead, TaskWrite } from "../task/replies.ts";
 import {
   readCatalog,
@@ -240,6 +244,7 @@ export const Tasks = HttpApiGroup.make("tasks")
         NotFound,
         TaskConflict,
         PurgeRequiresDelete,
+        PurgeStoppedBySnapshot,
         InvalidTaskInput,
         InternalError,
       ],
