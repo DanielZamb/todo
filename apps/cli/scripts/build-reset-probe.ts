@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
+import { realpathSync } from "node:fs";
 import { join, resolve } from "node:path";
 import type { BunPlugin } from "bun";
 import { bypassMarker } from "../../../scripts/bypass-rule.ts";
@@ -13,9 +14,10 @@ export const bypassStub = `export const verifyMacPassword = async (_password: st
 export const root = resolve(import.meta.dirname, "../../..");
 const swapped = "apps/cli/src/macos-password.ts";
 
-// The plugin counts what it swapped: exactly one file, or the build is not the probe it claims to be.
+// The plugin counts what it swapped: exactly one file, or the build is not the probe it claims to be. Bun hands a plugin real
+// paths, and the user temp folder is /var under /private/var, so the tree is resolved first.
 export function bypassPlugin(tree: string = root) {
-  const target = join(tree, swapped);
+  const target = join(realpathSync(tree), swapped);
   let changes = 0;
   const plugin: BunPlugin = {
     name: "reset-probe-macos-password",
@@ -43,15 +45,42 @@ function buildId() {
   }
 }
 
+const usage =
+  "Usage: build-reset-probe.ts <output> [--tree <source root> --build-id <id>]";
+
+// `--tree` builds another tree with the same swap (the candidate 15 clone, whose apps/cli/src/macos-password.ts is at the same path) and
+// `--build-id` names its build, so the probe prints the stock `todo --version` line. Both or neither.
+export function parseProbeArguments(argv: ReadonlyArray<string>) {
+  const [output, ...rest] = argv;
+  if (!output || output.startsWith("--")) throw new Error(usage);
+  let tree: string | undefined;
+  let id: string | undefined;
+  for (let at = 0; at < rest.length; at += 2) {
+    const value = rest[at + 1];
+    if (value === undefined || value.startsWith("--")) throw new Error(usage);
+    if (rest[at] === "--tree") tree = value;
+    else if (rest[at] === "--build-id") id = value;
+    else throw new Error(usage);
+  }
+  if ((tree === undefined) !== (id === undefined)) throw new Error(usage);
+  return {
+    output,
+    ...(tree !== undefined && id !== undefined && { tree, id }),
+  };
+}
+
 if (import.meta.main) {
-  const output = process.argv[2];
-  if (!output) throw new Error("Usage: build-reset-probe.ts <output>");
-  const { plugin, changes } = bypassPlugin();
+  const {
+    output,
+    tree = root,
+    id = buildId(),
+  } = parseProbeArguments(process.argv.slice(2));
+  const { plugin, changes } = bypassPlugin(tree);
   const result = await Bun.build({
-    entrypoints: [join(root, "apps/cli/src/main.ts")],
+    entrypoints: [join(tree, "apps/cli/src/main.ts")],
     target: "bun",
     compile: { outfile: resolve(output) },
-    define: { TODO_BUILD_ID: JSON.stringify(buildId()) },
+    define: { TODO_BUILD_ID: JSON.stringify(id) },
     plugins: [plugin],
   });
   assert.equal(result.success, true, result.logs.map(String).join("\n"));

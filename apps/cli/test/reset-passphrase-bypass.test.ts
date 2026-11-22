@@ -1,12 +1,15 @@
+import { symlinkSync } from "node:fs";
 import { join } from "node:path";
 import { expect, it } from "@effect/vitest";
 import {
   bypassMarker,
   bypassViolations,
 } from "../../../scripts/bypass-rule.ts";
+import { createScratchDirectory } from "../../../scripts/scratch-directory.ts";
 import {
   bypassPlugin,
   bypassStub,
+  parseProbeArguments,
   root,
 } from "../scripts/build-reset-probe.ts";
 
@@ -60,6 +63,60 @@ it("swaps nothing when the plugin is pointed at another tree", async () => {
 it("has no bypass in the release entry point's bundle", async () => {
   expect(await bundle(release, undefined)).not.toContain(bypassMarker);
 }, 120_000);
+
+it("finds its module through a symlinked tree, as the user temp folder is /var under /private/var", async () => {
+  const scratch = createScratchDirectory("todo-m66-link-");
+  try {
+    const link = join(scratch.path, "tree");
+    symlinkSync(root, link);
+    const { plugin, changes } = bypassPlugin(link);
+    const probe = await bundle(
+      "apps/cli/test/fixtures/macos-password-entry.ts",
+      [plugin],
+    );
+    expect(changes()).toBe(1);
+    expect(probe).toContain(bypassMarker);
+  } finally {
+    scratch.remove();
+  }
+}, 120_000);
+
+it("reads its arguments: an output alone, or an output with a tree and a build id together", () => {
+  expect(parseProbeArguments(["out/todo-reset-probe"])).toEqual({
+    output: "out/todo-reset-probe",
+  });
+  expect(
+    parseProbeArguments([
+      "out/todo",
+      "--tree",
+      "/some/tree",
+      "--build-id",
+      "d9a9ef9a",
+    ]),
+  ).toEqual({ output: "out/todo", tree: "/some/tree", id: "d9a9ef9a" });
+  expect(
+    parseProbeArguments([
+      "out/todo",
+      "--build-id",
+      "d9a9ef9a",
+      "--tree",
+      "/some/tree",
+    ]),
+  ).toEqual({ output: "out/todo", tree: "/some/tree", id: "d9a9ef9a" });
+  for (const bad of [
+    [],
+    ["--tree", "/some/tree"],
+    ["out/todo", "--tree", "/some/tree"],
+    ["out/todo", "--build-id", "d9a9ef9a"],
+    ["out/todo", "--tree"],
+    ["out/todo", "--tree", "--build-id", "x"],
+    ["out/todo", "--tree", "--build-id", "--build-id", "y"],
+    ["out/todo", "--color", "red", "--tree", "/t", "--build-id", "x"],
+  ])
+    expect(() => parseProbeArguments(bad)).toThrow(
+      "Usage: build-reset-probe.ts <output> [--tree <source root> --build-id <id>]",
+    );
+});
 
 it("answers yes to any password and leaves its marker, in the stub the probe swaps in", async () => {
   // The stub is run here by itself: nothing in this test reaches Directory Services.
