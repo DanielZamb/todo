@@ -53,3 +53,21 @@ it("draws Save at rest like candidate 16's secondary button and dims it only whe
   expect(draw(false)).not.toContain("data-disabled");
   expect(draw(true)).toContain('data-disabled=""');
 });
+
+it("points Save at the text that says why a conflict blocks it, and keeps it focusable", () => {
+  const html = renderToStaticMarkup(
+    <EditorFooter
+      state={{ kind: "dirty", text: "Unsaved changes · ⌘S" }}
+      form="f"
+      canSave={false}
+      unavailable={false}
+      reason="task-conflict-reason"
+      label="Save changes"
+      onSave={() => {}}
+    />,
+  );
+  const save = html.match(/<button[^>]*>/)?.[0] ?? "";
+  expect(save).toContain('aria-describedby="task-conflict-reason"');
+  expect(save).toContain('aria-disabled="true"');
+  expect(save).not.toMatch(/\sdisabled=/);
+});

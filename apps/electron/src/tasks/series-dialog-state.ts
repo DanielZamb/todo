@@ -123,18 +123,21 @@ export function seriesControls({
   custom,
   valid,
   locked,
+  conflict = false,
 }: {
   stored: boolean;
   custom: boolean;
   valid: boolean;
   locked: boolean;
+  // A newer accepted Version stands: the draft is kept and nothing is sent.
+  conflict?: boolean;
 }): SeriesControls {
   return {
     patterns: !locked && !custom,
     details: !locked,
     start: !locked && !custom,
-    skip: stored ? (locked ? "disabled" : "enabled") : "hidden",
-    save: !locked && !custom && valid,
+    skip: stored ? (locked || conflict ? "disabled" : "enabled") : "hidden",
+    save: !locked && !custom && valid && !conflict,
     saveLabel: stored ? "Save Series" : "Create Series",
     ruleLabel: custom ? "RFC 5545 · Read only" : "RFC 5545",
     note: custom

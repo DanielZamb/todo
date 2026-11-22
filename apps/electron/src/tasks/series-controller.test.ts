@@ -131,7 +131,13 @@ it("saves a Series as I17 saveSeries at the Task's Version, then clears the fiel
   expect(log).toEqual(["saved", "done"]);
 });
 
-it("saves a Series at the draft's base Version, with the draft's changes, and at the Conflict's Version once there is one", () => {
+const standing = (version: number) => ({
+  version,
+  reviewed: false,
+  review: () => {},
+});
+
+it("saves a Series at the draft's base Version with the draft's changes", () => {
   const base = fixtureTask({ version: 3 as never });
   const draft: EditorDraft = {
     base,
@@ -144,16 +150,35 @@ it("saves a Series at the draft's base Version, with the draft's changes, and at
     from_version: 3,
     changes: { title: "Renamed", priority: "P4" },
   });
-  const latest = fixtureTask({ version: 8 as never });
-  const second = harness({ draft, values: draft.values, conflict: latest });
-  second.controller.save(recurrence, event, () => {});
-  const [[, secondInput]] = route(second.writes[0]?.call as TaskCall);
-  expect(
-    (secondInput as { payload: { from_version: number } }).payload.from_version,
-  ).toBe(8);
 });
 
-it("skips an Occurrence as I17 skipOccurrence at the Task's Version or the Conflict's", () => {
+it("sends no Save and no Skip while a newer accepted Version stands: the stale draft is never resent", () => {
+  const base = fixtureTask({ version: 3 as never });
+  const draft: EditorDraft = {
+    base,
+    values: { ...draftValues(base), title: "Renamed" },
+  };
+  const conflicted = harness({
+    draft,
+    values: draft.values,
+    conflict: standing(8),
+  });
+  conflicted.controller.save(recurrence, event, () =>
+    conflicted.log.push("done"),
+  );
+  conflicted.controller.skip(event, () => conflicted.log.push("done"));
+  expect(conflicted.writes).toEqual([]);
+  expect(conflicted.log).toEqual([]);
+  expect(conflicted.controller.conflict).toMatchObject({ version: 8 });
+});
+
+it("still creates a Series while a conflict stands: it writes a new Task, not over the other change", () => {
+  const conflicted = harness({ conflict: standing(8) });
+  conflicted.controller.create(recurrence, event, () => {});
+  expect(conflicted.writes).toHaveLength(1);
+});
+
+it("skips an Occurrence as I17 skipOccurrence at the Task's Version", () => {
   const plain = harness();
   plain.controller.skip(event, () => plain.log.push("done"));
   expect(plain.writes[0]?.category).toEqual({
@@ -163,12 +188,6 @@ it("skips an Occurrence as I17 skipOccurrence at the Task's Version or the Confl
   const [[name, input]] = route(plain.writes[0]?.call as TaskCall);
   expect(name).toBe("skipOccurrence");
   expect((input as { payload: unknown }).payload).toEqual({ from_version: 5 });
-  const conflicted = harness({
-    conflict: fixtureTask({ version: 9 as never }),
-  });
-  conflicted.controller.skip(event, () => {});
-  const [[, latest]] = route(conflicted.writes[0]?.call as TaskCall);
-  expect((latest as { payload: unknown }).payload).toEqual({ from_version: 9 });
 });
 
 it("leaves both drafts and the dialog alone while a write has not settled, or when it was refused", () => {

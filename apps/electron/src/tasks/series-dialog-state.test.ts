@@ -224,3 +224,31 @@ it("shows a refusal, a failure, an unknown outcome or a stale scope inline, and 
   ] as unknown as WriteState[])
     expect(seriesAlert(quiet)).toBeUndefined();
 });
+
+it("with a newer accepted Version standing: Save and Skip are off, the draft stays editable", () => {
+  expect(
+    seriesControls({
+      stored: true,
+      custom: false,
+      valid: true,
+      locked: false,
+      conflict: true,
+    }),
+  ).toMatchObject({
+    patterns: true,
+    details: true,
+    start: true,
+    skip: "disabled",
+    save: false,
+    saveLabel: "Save Series",
+  });
+  expect(
+    seriesControls({
+      stored: false,
+      custom: false,
+      valid: true,
+      locked: false,
+      conflict: true,
+    }).save,
+  ).toBe(false);
+});

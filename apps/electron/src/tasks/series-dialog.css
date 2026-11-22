@@ -297,6 +297,18 @@
   color: var(--foreground);
 }
 
+/* The Starts popover is one frame (c16: p-3) holding the calendar's own header row, its previous
+   and next buttons at the ends and the month between them; the calendar draws no frame of its own. */
+.series-start-calendar {
+  padding: 12px;
+}
+
+.series-start-calendar [data-slot="calendar"] {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
 .series-start:is(:disabled, [aria-disabled="true"]) {
   color: var(--muted-foreground);
   cursor: default;
@@ -593,6 +605,34 @@
   background: var(--tint-warning);
 }
 
+/* The Review conflict comparison: the draft's rule above the latest accepted one, read only. */
+.series-conflict {
+  display: grid;
+  gap: var(--bound);
+  margin: 0;
+  padding: var(--near) var(--group);
+  border-radius: var(--radius);
+  background: var(--surface-well);
+}
+
+.series-conflict dt {
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.series-conflict-rule {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--near);
+  margin: 0 0 var(--near);
+}
+
+.series-conflict code {
+  font-size: 12px;
+}
+
 .series-footer {
   display: flex;
   justify-content: flex-end;
@@ -623,6 +663,16 @@
 .series-footer [data-slot="button"]:is(:disabled, [aria-disabled="true"]) {
   opacity: 0.6;
   cursor: default;
+}
+
+/* c16's outline Button is bg-background in Light and transparent on the dialog in Dark
+   (dark:bg-transparent); the originals' Dark Starts, Add… and Skip sit on the dialog surface. */
+:root[data-appearance="dark"] .series-start,
+:root[data-appearance="dark"] .series-depends [data-slot="button"],
+:root[data-appearance="dark"]
+  .series-footer
+  [data-slot="button"]:not([data-variant="solid"]) {
+  background: transparent;
 }
 
 /* Compact (the window below the wide threshold, 680px): one scroll, the footer in it, and a group of five choices gives each

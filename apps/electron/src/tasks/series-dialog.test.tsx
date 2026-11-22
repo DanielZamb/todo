@@ -246,6 +246,7 @@ it("starts Create Series from the Task's start and writes nothing for an offline
 function footerPresses(
   controls: Parameters<typeof SeriesFooter>[0]["controls"],
   stored: boolean,
+  conflict?: Parameters<typeof SeriesFooter>[0]["conflict"],
 ) {
   const calls: string[] = [];
   const recurrence = { rrule: "FREQ=DAILY" } as never;
@@ -253,6 +254,7 @@ function footerPresses(
     controls,
     recurrence,
     stored,
+    conflict,
     onCreate: () => calls.push("create"),
     onSave: () => calls.push("save"),
     onSkip: () => calls.push("skip"),
@@ -327,4 +329,72 @@ it("refuses a press on Skip, Create or Save when it is not available, and acts w
     locked: false,
   });
   expect(footerPresses(invalid, true).calls).toEqual(["skip"]);
+});
+
+const standing = (reviewed = false, review: () => void = () => {}) => ({
+  version: 9,
+  reviewed,
+  review,
+});
+
+it("on a conflict keeps the draft, disables Save and Skip with the reason, and offers Review conflict", () => {
+  const html = render({
+    stored: stored("FREQ=WEEKLY;BYDAY=MO,WE,FR"),
+    alert:
+      "The Task Version is stale. Review the current Task before making another edit.",
+    conflict: standing(),
+  });
+  expect(button(html, "Review conflict")).toBeDefined();
+  for (const name of ["Skip Occurrence", "Save Series"]) {
+    const markup = button(html, name) ?? "";
+    expect(markup).toContain('aria-disabled="true"');
+    expect(markup).toContain('aria-describedby="series-conflict-reason"');
+    expect(markup).not.toMatch(/\sdisabled=/);
+  }
+  expect(html).toMatch(
+    /id="series-conflict-reason"[^>]*>[^<]*stale[^<]*Version 9 was accepted since you opened this Task\. Your changes are kept and not sent/,
+  );
+  // The draft is still the draft: the weekly cards and days stand as they were.
+  expect(html.match(/role="radio"[^>]*aria-checked="true"/g)).toHaveLength(1);
+  expect(html).not.toContain('aria-label="Conflict comparison"');
+});
+
+it("Review conflict shows the draft's rule above the latest accepted one, read only, and sends nothing", () => {
+  const reviewed = render({
+    stored: stored("FREQ=WEEKLY;BYDAY=MO,WE,FR"),
+    conflict: standing(true),
+  });
+  const comparison =
+    reviewed.match(
+      /<dl[^>]*aria-label="Conflict comparison"[\s\S]*?<\/dl>/,
+    )?.[0] ?? "";
+  expect(text(comparison)).toBe(
+    "Your rule Weekly on chosen days FREQ=WEEKLY;BYDAY=MO,WE,FR Latest accepted · Version 9 Weekly on chosen days FREQ=WEEKLY;BYDAY=MO,WE,FR",
+  );
+  expect(comparison).not.toMatch(/<(button|input|select)/);
+  // Once reviewed the button is gone and Save and Skip are still not available.
+  expect(button(reviewed, "Review conflict")).toBeUndefined();
+  expect(button(reviewed, "Save Series")).toContain('aria-disabled="true"');
+});
+
+it("presses on Save and Skip send nothing on a conflict; Review conflict only reviews", () => {
+  const controls = seriesControls({
+    stored: true,
+    custom: false,
+    valid: true,
+    locked: false,
+    conflict: true,
+  });
+  let reviews = 0;
+  const pressed = footerPresses(
+    controls,
+    true,
+    standing(false, () => reviews++),
+  );
+  expect(pressed).toEqual({
+    names: ["Review conflict", "Skip Occurrence", "Save Series"],
+    calls: [],
+    prevented: 3,
+  });
+  expect(reviews).toBe(1);
 });

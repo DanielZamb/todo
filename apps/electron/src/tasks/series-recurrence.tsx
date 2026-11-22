@@ -14,12 +14,21 @@ import "./series-recurrence.css";
 // What the editor lets the Series dialog do. Each write goes through the
 // editor's own write, so Version, pending, Conflict and recovery behave as they
 // do for every other edit; `done` closes the dialog once the write settled.
+// A refusal named a newer accepted Version: the dialog keeps its draft, sends nothing
+// and offers Review conflict, which shows the latest accepted rule beside the draft.
+export type SeriesConflict = {
+  version: number;
+  reviewed: boolean;
+  review: () => void;
+};
+
 export type SeriesController = {
   start: SeriesStart;
   today: string;
   locked: boolean;
   busy: boolean;
   alert?: string;
+  conflict?: SeriesConflict | undefined;
   create: (recurrence: Recurrence, event: Event, done: () => void) => void;
   save: (recurrence: Recurrence, event: Event, done: () => void) => void;
   skip: (event: Event, done: () => void) => void;
@@ -124,6 +133,7 @@ export function SeriesRecurrence({
           locked={controller.locked}
           busy={controller.busy}
           alert={controller.alert}
+          conflict={controller.conflict}
           profiler={profiler}
           finalFocus={() => trigger.current ?? returnFocus()}
           onCreate={(recurrence, event) =>

@@ -8,7 +8,7 @@ import {
   type TaskDraft,
 } from "./commands.ts";
 import { seriesStartFor } from "./series-dialog-state.ts";
-import type { SeriesController } from "./series-recurrence.tsx";
+import type { SeriesConflict, SeriesController } from "./series-recurrence.tsx";
 import { seriesInteraction } from "./task-editor-interactions.ts";
 import type { EditorDraft } from "./task-editor-state.ts";
 import type { Settled } from "./task-write.ts";
@@ -40,7 +40,9 @@ export function seriesController({
   task: Task;
   draft: EditorDraft | undefined;
   values: TaskDraft;
-  conflict: Task | undefined;
+  // The latest accepted Version when a refusal named one. While it stands no write of
+  // this Series is sent (conflict-guard.ts).
+  conflict: SeriesConflict | undefined;
   today: string;
   locked: boolean;
   busy: boolean;
@@ -51,8 +53,9 @@ export function seriesController({
   openCreated: (created: Task["id"]) => void;
 }): SeriesController {
   const base = draft?.base ?? task;
-  const version = conflict?.version ?? draft?.base.version ?? task.version;
+  const version = draft?.base.version ?? task.version;
   return {
+    conflict,
     start: seriesStartFor(task, today),
     today,
     locked,
@@ -69,7 +72,8 @@ export function seriesController({
           if (created !== undefined) openCreated(created);
         },
       ),
-    save: (recurrence, event, done) =>
+    save: (recurrence, event, done) => {
+      if (conflict) return;
       submit(
         editSeries(base, values, version, recurrence),
         task.id,
@@ -79,14 +83,17 @@ export function seriesController({
           saved();
           done();
         },
-      ),
-    skip: (event, done) =>
+      );
+    },
+    skip: (event, done) => {
+      if (conflict) return;
       submit(
-        skipOccurrence(task, conflict?.version ?? task.version),
+        skipOccurrence(task, task.version),
         task.id,
         seriesInteraction.skip,
         event,
         done,
-      ),
+      );
+    },
   };
 }

@@ -20,6 +20,7 @@ export function EditorFooter({
   form,
   canSave,
   unavailable,
+  reason,
   label,
   onSave,
 }: {
@@ -27,6 +28,8 @@ export function EditorFooter({
   form: string;
   canSave: boolean;
   unavailable: boolean;
+  // The id of the text that says why Save is not available (a standing conflict).
+  reason?: string | undefined;
   label: string;
   onSave: (event: Event) => void;
 }) {
@@ -40,6 +43,7 @@ export function EditorFooter({
         form={form}
         data-variant={state.kind === "dirty" ? "solid" : undefined}
         aria-disabled={canSave ? undefined : true}
+        aria-describedby={reason}
         data-disabled={unavailable ? "" : undefined}
         onClick={(event) => activateSave(canSave, event, onSave)}
       >

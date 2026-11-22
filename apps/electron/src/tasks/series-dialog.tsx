@@ -5,6 +5,7 @@ import {
   type Position,
   presetNames,
   rhythmOf,
+  ruleDraft,
   ruleText,
   startOnDate,
   type Weekday,
@@ -38,6 +39,7 @@ import { type ReactNode, useReducer, useState } from "react";
 import { Icon } from "../shell/icons.tsx";
 import type { ShellProfiler } from "../shell/interaction.ts";
 import type { SeriesRecurrence } from "./commands.ts";
+import { conflictNotice } from "./conflict-guard.ts";
 import { useTaskReceipt } from "./receipt.ts";
 import {
   initialSeriesDraft,
@@ -47,6 +49,7 @@ import {
   seriesRecurrence,
   seriesReducer,
 } from "./series-dialog-state.ts";
+import type { SeriesConflict } from "./series-recurrence.tsx";
 import { RhythmPanel } from "./series-rhythm-view.tsx";
 import { seriesInteraction } from "./task-editor-interactions.ts";
 import { timeLabel } from "./task-time.ts";
@@ -74,6 +77,7 @@ export type SeriesDialogProps = {
   locked: boolean;
   busy: boolean;
   alert?: string;
+  conflict?: SeriesConflict | undefined;
   profiler?: ShellProfiler;
   onCreate: (recurrence: SeriesRecurrence, event: Event) => void;
   onSave: (recurrence: SeriesRecurrence, event: Event) => void;
@@ -278,15 +282,13 @@ function StartPicker({
               setOpen(false);
             }}
           >
-            <div data-slot="row">
-              <CalendarPrevious aria-label="Previous month">
-                <Icon name="back" />
-              </CalendarPrevious>
-              <CalendarHeading />
-              <CalendarNext aria-label="Next month">
-                <Icon name="forward" />
-              </CalendarNext>
-            </div>
+            <CalendarPrevious aria-label="Previous month">
+              <Icon name="chevronLeft" />
+            </CalendarPrevious>
+            <CalendarHeading />
+            <CalendarNext aria-label="Next month">
+              <Icon name="chevronRight" />
+            </CalendarNext>
             <CalendarGrid>
               <CalendarWeekdays>
                 {(index) => <CalendarWeekday index={index} />}
@@ -308,6 +310,7 @@ export function SeriesFooter({
   controls,
   recurrence,
   stored,
+  conflict,
   onCreate,
   onSave,
   onSkip,
@@ -315,16 +318,23 @@ export function SeriesFooter({
   controls: ReturnType<typeof seriesControls>;
   recurrence: SeriesRecurrence | null;
   stored: boolean;
+  conflict?: SeriesConflict | undefined;
   onCreate: SeriesDialogProps["onCreate"];
   onSave: SeriesDialogProps["onSave"];
   onSkip: SeriesDialogProps["onSkip"];
 }) {
   return (
     <footer className="series-footer">
+      {conflict && !conflict.reviewed && (
+        <Button type="button" onClick={press(true, () => conflict.review())}>
+          Review conflict
+        </Button>
+      )}
       {controls.skip !== "hidden" && (
         <Button
           type="button"
           aria-disabled={controls.skip === "disabled" ? true : undefined}
+          aria-describedby={conflict ? "series-conflict-reason" : undefined}
           onClick={press(controls.skip === "enabled", onSkip)}
         >
           Skip Occurrence
@@ -334,6 +344,7 @@ export function SeriesFooter({
         type="button"
         data-variant="solid"
         aria-disabled={controls.save ? undefined : true}
+        aria-describedby={conflict ? "series-conflict-reason" : undefined}
         onClick={press(controls.save, (event) => {
           if (!recurrence) return;
           if (stored) onSave(recurrence, event);
@@ -356,6 +367,7 @@ export function SeriesDialogBody({
   locked,
   busy,
   alert,
+  conflict,
   profiler,
   onCreate,
   onSave,
@@ -382,6 +394,7 @@ export function SeriesDialogBody({
     custom,
     valid: recurrence !== null,
     locked,
+    conflict: conflict !== undefined,
   });
   const rhythm = rhythmOf(
     recurrence as unknown as Parameters<typeof rhythmOf>[0],
@@ -463,16 +476,40 @@ export function SeriesDialogBody({
             {controls.note && <p className="quiet">{controls.note}</p>}
           </div>
           {busy && <p role="status">Pending…</p>}
-          {alert && (
+          {conflict && (
+            <p
+              className="series-alert"
+              role="alert"
+              id="series-conflict-reason"
+            >
+              {alert} {conflictNotice(conflict)}
+            </p>
+          )}
+          {!conflict && alert && (
             <p className="series-alert" role="alert">
               {alert}
             </p>
+          )}
+          {conflict?.reviewed && stored && (
+            <dl className="series-conflict" aria-label="Conflict comparison">
+              <dt>Your rule</dt>
+              <dd className="series-conflict-rule">
+                {presetNames[draft.rule.preset]}
+                <code>{ruleText(draft.rule)}</code>
+              </dd>
+              <dt>Latest accepted · Version {conflict.version}</dt>
+              <dd className="series-conflict-rule">
+                {presetNames[ruleDraft(stored.recurrence.rrule).preset]}
+                <code>{stored.recurrence.rrule}</code>
+              </dd>
+            </dl>
           )}
         </div>
         <SeriesFooter
           controls={controls}
           recurrence={recurrence}
           stored={stored !== undefined}
+          conflict={conflict}
           onCreate={onCreate}
           onSave={onSave}
           onSkip={onSkip}
