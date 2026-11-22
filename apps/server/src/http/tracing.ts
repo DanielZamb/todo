@@ -38,7 +38,10 @@ type TaskOperation =
   | "tasks.purge"
   | "tasks.revert"
   | "tasks.batchEdit"
-  | "tasks.importTasks";
+  | "tasks.importTasks"
+  | "profiles.lookup"
+  | "profiles.delete"
+  | "snapshots";
 
 type RequestTrace = {
   readonly joins: ReturnType<typeof readTraceJoins>;

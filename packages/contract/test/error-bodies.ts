@@ -137,6 +137,17 @@ const taskNotFound = body(
   "details.profile.id:string",
   "details.profile.name:string",
 );
+const snapshotNotFound = body(
+  '_tag:"NotFound"',
+  ...authExit,
+  message,
+  "details?:object",
+  "details.task_id:string",
+  "details.recovery:string",
+  "details.profile:object",
+  "details.profile.id:string",
+  "details.profile.name:string",
+);
 const createConflict = body('_tag:"Conflict"', ...conflictExit, "latest:null");
 const taskConflict = body(
   '_tag:"Conflict"',
@@ -159,6 +170,14 @@ const purgeRequiresDelete = body(
   'message:"validation"',
   "latest:object",
   "latest.version:integer",
+);
+const profileDeleteRefused = body(
+  'code:"last_profile"|"profile_not_empty"',
+  ...validationExit,
+  generatedAt,
+  message,
+  "details:object",
+  "details.visible_task_count:integer",
 );
 const broadSearch = body(
   'code:"search_too_broad"',
@@ -248,6 +267,29 @@ export const errorBodies: Readonly<
   "credentials.issueToken": { 400: [...rawQuery, decoded], ...owner },
   "credentials.listTokens": { 400: rawQuery, ...owner },
   "credentials.revokeToken": { 400: [...rawQuery, decoded], ...owner },
+  "snapshots.list": { 400: rawQuery, ...owner, 422: [invalidTask] },
+  "snapshots.create": {
+    400: [...rawQuery, decoded],
+    ...owner,
+    422: [invalidTask],
+  },
+  "snapshots.show": {
+    400: [...rawQuery, decoded],
+    ...owner,
+    404: [snapshotNotFound],
+    422: [invalidTask],
+  },
+  "snapshots.restore": {
+    400: [...rawQuery, decoded],
+    ...owner,
+    404: [snapshotNotFound],
+    422: [invalidTask],
+  },
+  "snapshots.prune": {
+    400: [...rawQuery, decoded],
+    ...owner,
+    422: [invalidTask],
+  },
   "tasks.list": {
     ...scoped,
     400: [...rawQuery, decoded, blankTag],
@@ -320,6 +362,19 @@ export const errorBodies: Readonly<
   "reads.profiles": {
     400: [...rawQuery, decoded],
     401: [unauthorized],
+    500: [storage],
+  },
+  "reads.lookup": {
+    400: [...rawQuery, decoded],
+    401: [unauthorized],
+    500: [storage],
+  },
+  "reads.deleteProfile": {
+    400: [...rawQuery, decoded],
+    401: [unauthorized],
+    403: [forbidden],
+    404: [profileNotFound],
+    422: [profileDeleteRefused],
     500: [storage],
   },
   "changes.stream": scoped,

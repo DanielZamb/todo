@@ -26,7 +26,15 @@ import {
   HttpApiMiddleware,
   HttpApiSchema,
 } from "effect/http-api";
-import { history, instant, newTask, session, task, token } from "./data.ts";
+import {
+  history,
+  instant,
+  newTask,
+  session,
+  snapshot,
+  task,
+  token,
+} from "./data.ts";
 
 const missingProfile = Schema.decodeUnknownSync(ProfileNotFound)({
   code: "not_found",
@@ -333,6 +341,8 @@ export const fixtureHandlers = (fingerprint: string = CONTRACT_ID) =>
     HttpApiBuilder.group(TodoApi, "reads", (handlers) =>
       handlers
         .handle("profiles", () => Effect.succeed([]))
+        .handle("lookup", () => Effect.succeed([]))
+        .handle("deleteProfile", unavailable)
         .handle("projects", () => Effect.succeed([]))
         .handle("tags", () => Effect.succeed([]))
         .handle("catalog", () =>
@@ -398,5 +408,59 @@ export const fixtureHandlers = (fingerprint: string = CONTRACT_ID) =>
           ),
         ),
       ),
+    ),
+    HttpApiBuilder.group(TodoApi, "snapshots", (handlers) =>
+      handlers
+        .handle("list", () =>
+          Effect.as(owner, {
+            snapshots: [snapshot],
+            last_snapshot_at: snapshot.created_at,
+          }),
+        )
+        .handle("create", ({ payload }) =>
+          Effect.as(owner, { ...snapshot, reason: payload.reason }),
+        )
+        .handle("show", ({ params }) =>
+          Effect.andThen(
+            owner,
+            params.snapshot === snapshot.id
+              ? Effect.succeed(snapshot)
+              : Effect.fail(
+                  new NotFound({
+                    message: "Snapshot not found; run todo snapshot list",
+                  }),
+                ),
+          ),
+        )
+        .handle("restore", ({ params, payload }) =>
+          Effect.andThen(
+            owner,
+            params.snapshot === snapshot.id
+              ? Effect.succeed({
+                  id: snapshot.id,
+                  dry_run: payload.dry_run,
+                  seq_before: 9,
+                  seq_after: 7,
+                  seq_delta: -2,
+                  task_counts: [
+                    { profile: "work", name: "Work", before: 3, after: 2 },
+                  ],
+                  safety_snapshot: payload.dry_run ? null : snapshot,
+                  generation: "fixture-generation",
+                })
+              : Effect.fail(
+                  new NotFound({
+                    message: "Snapshot not found; run todo snapshot list",
+                  }),
+                ),
+          ),
+        )
+        .handle("prune", ({ payload }) =>
+          Effect.as(owner, {
+            dry_run: payload.dry_run,
+            removed: [snapshot],
+            retained: 1,
+          }),
+        ),
     ),
   ).pipe(Layer.provide(Layer.mergeAll(auth, decoding, validation)));

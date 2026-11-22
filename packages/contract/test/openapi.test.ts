@@ -146,6 +146,11 @@ const operationInventory = {
     "200,400,401,403,404,500",
   ],
   "GET /profiles": ["reads.profiles", "200,400,401,500"],
+  "GET /tasks/lookup": ["reads.lookup", "200,400,401,500"],
+  "DELETE /profiles/{profile}": [
+    "reads.deleteProfile",
+    "200,400,401,403,404,422,500",
+  ],
   "GET /profiles/{profile}/projects": [
     "reads.projects",
     "200,400,401,403,404,500",
@@ -163,6 +168,17 @@ const operationInventory = {
     "reads.quickAdd",
     "200,400,401,403,404,422,500",
   ],
+  "GET /snapshots": ["snapshots.list", "200,400,401,403,422,500"],
+  "POST /snapshots": ["snapshots.create", "200,400,401,403,422,500"],
+  "GET /snapshots/{snapshot}": [
+    "snapshots.show",
+    "200,400,401,403,404,422,500",
+  ],
+  "POST /snapshots/{snapshot}/restore": [
+    "snapshots.restore",
+    "200,400,401,403,404,422,500",
+  ],
+  "POST /snapshots/prune": ["snapshots.prune", "200,400,401,403,422,500"],
   "GET /profiles/{profile}/events": [
     "changes.stream",
     "200,400,401,403,404,500",
@@ -181,17 +197,102 @@ const operations = Object.entries(document.paths).flatMap(([path, methods]) =>
 
 it("pins the published OpenAPI bytes and contract ID", () => {
   const generated = `${JSON.stringify(OpenApi.fromApi(TodoApi), null, 2)}\n`;
-  expect(Buffer.byteLength(generated)).toBe(1_900_687);
+  expect(Buffer.byteLength(generated)).toBe(1_946_033);
   expect(createHash("sha256").update(generated).digest("hex")).toBe(
-    "92e404b2790a04995f4e313c371aed9aa1bdbe52e9de583f901bb211be08ae86",
+    "f9b36d1169869793f888e9457c56cd5779ae3b7feb96a9bb89e943d155164e94",
   );
   expect(CONTRACT_ID).toBe(
-    "60aac578f9587f3c87c078c848c9251e274492fcb9c37ac9b27d4c733bbeb8d1",
+    "c1905f207caa47438ba5f69a6263bc7ab68df5aefd342fed10171c16edaa851e",
+  );
+});
+
+// Profile lifecycle added GET /tasks/lookup, DELETE /profiles/{profile} and the
+// ProfileDeleteError schema, and moved nothing else.
+function beforeProfileLifecycle() {
+  const previous = structuredClone(document);
+  for (const path of ["/tasks/lookup", "/profiles/{profile}"])
+    Reflect.deleteProperty(previous.paths, path);
+  Reflect.deleteProperty(previous.components.schemas, "ProfileDeleteError");
+  return previous;
+}
+
+it("preserves every previous OpenAPI byte after removing the two Profile lifecycle paths", () => {
+  const previous = `${JSON.stringify(beforeProfileLifecycle(), null, 2)}\n`;
+  expect(Buffer.byteLength(previous)).toBe(1_929_992);
+  expect(createHash("sha256").update(previous).digest("hex")).toBe(
+    "7ddb980ef7de598bf8d21e54fd853fcc7da0a20c21a98cefbf7fa2c0e159d7ba",
+  );
+});
+
+// Adding the Snapshots group moved the shared error schemas to the front of
+// components.schemas; this was the published order before it.
+const schemaOrderBeforeSnapshots = [
+  "UnauthorizedEncoded",
+  "InternalErrorEncoded",
+  "ForbiddenEncoded",
+  "BadRequestEncoded",
+  "QueryRejected",
+  "Attachment",
+  "HistoricalTask",
+  "InvalidTaskInput",
+  "FilterUsageError",
+  "CatalogUnchanged",
+  "Catalog",
+  "OpLogEntry",
+  "StoredDependencyError",
+  "NotFoundEncoded",
+  "TaskConflict",
+  "TaskWrite",
+  "PurgeRequiresDelete",
+  "PurgeReport",
+  "InvalidTaskEncoded",
+  "CreateConflict",
+  "TaskRead",
+  "TooManySignInsEncoded",
+];
+
+function beforeSnapshots() {
+  const previous = beforeProfileLifecycle();
+  for (const path of Object.keys(previous.paths))
+    if (path.startsWith("/snapshots"))
+      Reflect.deleteProperty(previous.paths, path);
+  const schemas: Record<string, unknown> = previous.components.schemas;
+  const removed = Object.keys(schemas).filter(
+    (name) => !schemaOrderBeforeSnapshots.includes(name),
+  );
+  expect(removed.sort()).toEqual([
+    "CreateSnapshot",
+    "SnapshotDryRun",
+    "SnapshotList",
+    "SnapshotManifest",
+    "SnapshotPruneReport",
+    "SnapshotRestoreReport",
+  ]);
+  Reflect.set(
+    previous.components,
+    "schemas",
+    Object.fromEntries(
+      schemaOrderBeforeSnapshots.map((name) => [name, schemas[name]]),
+    ),
+  );
+  Reflect.set(
+    previous,
+    "tags",
+    previous.tags.filter(({ name }) => name !== "snapshots"),
+  );
+  return previous;
+}
+
+it("preserves every previous OpenAPI byte after removing the five Snapshot paths", () => {
+  const previous = `${JSON.stringify(beforeSnapshots(), null, 2)}\n`;
+  expect(Buffer.byteLength(previous)).toBe(1_900_687);
+  expect(createHash("sha256").update(previous).digest("hex")).toBe(
+    "92e404b2790a04995f4e313c371aed9aa1bdbe52e9de583f901bb211be08ae86",
   );
 });
 
 function beforeTransfers() {
-  const previous = structuredClone(document);
+  const previous = beforeSnapshots();
   for (const operation of ["copy", "move", "revert", "purge"])
     Reflect.deleteProperty(
       previous.paths,

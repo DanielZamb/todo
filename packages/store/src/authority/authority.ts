@@ -11,6 +11,10 @@ import {
 } from "../append/dependency-batch.ts";
 import { appendImport } from "../append/import.ts";
 import type { AppendObserver } from "../append/observations.ts";
+import {
+  appendProfileDeletion,
+  type ProfileDeletionOptions,
+} from "../append/profile-deletion.ts";
 import { appendPurge } from "../append/purge.ts";
 import { rejectTaskValidation } from "../append/reject-validation.ts";
 import { appendRevert } from "../append/revert.ts";
@@ -24,6 +28,8 @@ import { profileGrants } from "./profile-grants.ts";
 import { profileReads } from "./reads.ts";
 import { authorizationSpans } from "./resolve.ts";
 import { signInFor } from "./sign-in.ts";
+import { snapshotOperations } from "./snapshots.ts";
+import { taskLookup } from "./task-lookup.ts";
 
 export function createAuthority(store: Store, options: AuthorityOptions = {}) {
   const now = options.now ?? Date.now;
@@ -32,8 +38,10 @@ export function createAuthority(store: Store, options: AuthorityOptions = {}) {
   const files = attachmentFilesOf(store);
   return {
     ...ownerOperations(store, now, options.observe),
+    ...snapshotOperations(store, now, options.observe),
     ...profileReads(store, now, grants, files, options.observe),
     listProfiles: profileDiscovery(store, now, options.observe),
+    lookupTasks: taskLookup(store, now, options.observe),
     feed: feedReads(store, grants, now, options.observe),
     async signIn(passphrase: string) {
       if (!options.observe) return signIn(passphrase);
@@ -70,6 +78,12 @@ export function createAuthority(store: Store, options: AuthorityOptions = {}) {
       observe?: AppendObserver,
       wake?: () => void,
     ) => appendPurge(store, target, input, options, observe, wake),
+    deleteProfile: (
+      access: ProfileAccess,
+      input: ProfileDeletionOptions,
+      observe?: AppendObserver,
+      wake?: () => void | Promise<void>,
+    ) => appendProfileDeletion(store, access, input, options, observe, wake),
     appendRevert: (
       target: Parameters<typeof appendRevert>[1],
       input: Parameters<typeof appendRevert>[2],

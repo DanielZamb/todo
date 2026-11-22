@@ -114,6 +114,8 @@ export const DiagnosticRouteOperation = Schema.Literals([
   "diagnostics",
   "auth",
   "profiles",
+  "profiles.lookup",
+  "profiles.delete",
   "tasks.list",
   "tasks.show",
   "tasks.write",

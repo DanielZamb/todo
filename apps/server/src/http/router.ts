@@ -26,10 +26,13 @@ import { bulkWriteHandlers } from "./bulk-writes.ts";
 import { catalogHandler } from "./catalog-read.ts";
 import { dependencyWriteHandlers } from "./dependency-writes.ts";
 import { planningReadHandlers } from "./planning-reads.ts";
+import { profileDeleteHandler } from "./profile-delete.ts";
 import { profileListHandler } from "./profile-list.ts";
 import { purgeHandler } from "./purge.ts";
 import { quickAddHandler } from "./quick-add.ts";
+import { snapshotHandlers } from "./snapshots.ts";
 import { graphHandler } from "./task-graph.ts";
+import { taskLookupHandler } from "./task-lookup.ts";
 import { historyHandler, taskReadHandlers } from "./task-reads.ts";
 import { taskWriteHandlers } from "./task-writes.ts";
 import type { HttpSpans } from "./tracing.ts";
@@ -90,10 +93,21 @@ export function todoRoutes({
     handlers.handleAll({
       history: historyHandler(authority, spans),
       profiles: profileListHandler(authority, spans),
+      lookup: taskLookupHandler(authority, spans),
+      deleteProfile: profileDeleteHandler({
+        authority,
+        spans,
+        wake: feeds.wake.signal,
+      }),
       ...planningReadHandlers(authority, spans),
       catalog: catalogHandler(authority, spans),
       quickAdd: quickAddHandler(authority, spans),
     }),
+  );
+  const snapshots = HttpApiBuilder.group(TodoApi, "snapshots", (handlers) =>
+    handlers.handleAll(
+      snapshotHandlers({ authority, spans, wake: feeds.wake.signal }),
+    ),
   );
   const api = HttpApiBuilder.layer(TodoApi).pipe(
     Layer.provide([
@@ -101,6 +115,7 @@ export function todoRoutes({
       system,
       tasks,
       reads,
+      snapshots,
       ...feedRoutes(authority, feeds),
     ]),
     Layer.provide(authorityHttpMiddleware),
