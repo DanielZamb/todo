@@ -59,6 +59,31 @@ if (!runRecorderWorker()) {
         pages.push({ ...first, events, next });
       }
       console.log(JSON.stringify(pages));
+    } else if (process.argv[2] === "spans") {
+      // Every finished Span of the requests named in argv, with no page limit.
+      const wanted = new Set(process.argv.slice(3));
+      const list = await owner.runs(fixtureSession);
+      if (list.kind !== "runs") throw new Error("Run list unavailable");
+      const spans = [];
+      for (const run of list.runs) {
+        let next: number | null | undefined;
+        do {
+          const page = await owner.read(
+            fixtureSession,
+            run.run_id,
+            next ?? undefined,
+          );
+          if (page.kind !== "page") throw new Error("Run read unavailable");
+          for (const event of page.events)
+            if (
+              event.name === "span.finished" &&
+              wanted.has(event.request_id ?? "")
+            )
+              spans.push(event);
+          next = page.next;
+        } while (next !== null && next !== undefined);
+      }
+      console.log(JSON.stringify(spans));
     } else if (process.argv[2] === "snapshot") {
       const snapshot = join(homedir(), "snapshot.db");
       const tableNames =

@@ -171,6 +171,14 @@ const purgeRequiresDelete = body(
   "latest:object",
   "latest.version:integer",
 );
+const profileDeleteRefused = body(
+  'code:"last_profile"|"profile_not_empty"',
+  ...validationExit,
+  generatedAt,
+  message,
+  "details:object",
+  "details.visible_task_count:integer",
+);
 const broadSearch = body(
   'code:"search_too_broad"',
   ...validationExit,
@@ -354,6 +362,19 @@ export const errorBodies: Readonly<
   "reads.profiles": {
     400: [...rawQuery, decoded],
     401: [unauthorized],
+    500: [storage],
+  },
+  "reads.lookup": {
+    400: [...rawQuery, decoded],
+    401: [unauthorized],
+    500: [storage],
+  },
+  "reads.deleteProfile": {
+    400: [...rawQuery, decoded],
+    401: [unauthorized],
+    403: [forbidden],
+    404: [profileNotFound],
+    422: [profileDeleteRefused],
     500: [storage],
   },
   "changes.stream": scoped,
