@@ -8,6 +8,14 @@ declare const TODO_BUILD_ID: string;
 
 const build = typeof TODO_BUILD_ID === "string" ? TODO_BUILD_ID : "dev";
 
+// The CLI starts the server detached and destroys its end of stderr once the
+// server is up, so a later stderr write fails with EPIPE. Bun raises that as an
+// unhandled `error` event on process.stderr and the process exits 1 within
+// milliseconds. stderr is a diagnostic channel: whatever fails on it (EPIPE,
+// EBADF, ENOSPC), losing a line must never stop a serving server, so every
+// stderr error is ignored. Nothing is logged: stderr is the only place to log.
+process.stderr.on("error", () => undefined);
+
 function failed(error: unknown, code: number) {
   process.stderr.write(
     `todo-server: ${error instanceof Error ? error.message : String(error)}\n`,
