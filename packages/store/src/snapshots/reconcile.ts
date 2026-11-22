@@ -24,6 +24,8 @@ import { readJournal } from "./journal.ts";
 export function reconcilePurgedIds(store: Store) {
   const directory = snapshotDirectory(store.databasePath);
   const journal = existsSync(directory) ? readJournal(directory) : [];
+  // Nothing to apply and nothing migrated: opening a Store does no extra read.
+  if (journal.length === 0 && !openedByMigration(store)) return;
   const recorded = new Set<TaskId>(store.readCut(readPurgedTaskIds).value);
   const missing = journal.filter((id) => !recorded.has(id));
   if (missing.length > 0) {

@@ -10,9 +10,12 @@ import { pruneSnapshots } from "./prune.ts";
  * protect. A new one is followed by a prune under the retention policy.
  */
 export function runDailySnapshot(store: Store, now: () => number) {
+  // A quiet read: asking whether there is an Owner yet is not an observation.
   const initialized =
-    store.readCut((lease) => lease.all("SELECT 1 FROM owner LIMIT 1")).value
-      .length === 1;
+    store.readCut(
+      (lease) => lease.all("SELECT 1 FROM owner LIMIT 1"),
+      () => undefined,
+    ).value.length === 1;
   if (!initialized) return null;
   const today = new Date(now()).toISOString().slice(0, 10);
   const directory = snapshotDirectory(store.databasePath);
