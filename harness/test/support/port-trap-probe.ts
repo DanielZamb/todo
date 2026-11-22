@@ -1,4 +1,12 @@
-import childProcess, { spawnSync } from "node:child_process";
+import childProcess, {
+  exec as namedExec,
+  execFile as namedExecFile,
+  execFileSync as namedExecFileSync,
+  execSync as namedExecSync,
+  fork as namedFork,
+  spawn as namedSpawn,
+  spawnSync as namedSpawnSync,
+} from "node:child_process";
 import dgram from "node:dgram";
 import http from "node:http";
 import https from "node:https";
@@ -32,6 +40,27 @@ const lockf = [
 const bun = (globalThis as { Bun?: typeof Bun }).Bun as typeof Bun;
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
+// A named import of node:child_process is not rebound when the trap replaces the default object's properties (Bun): it reaches the
+// trap only through Bun.spawn and Bun.spawnSync, which node:child_process calls underneath. Node's spawnSync reports a failed start in
+// its result, not by throwing, and the async forms report it as an event or a callback error: each is read here as a throw.
+const started = (running: childProcess.ChildProcess) =>
+  new Promise<string>((resolve, reject) => {
+    running.once("error", reject);
+    running.once("spawn", () => resolve("spawned"));
+    setTimeout(() => resolve("silent"), 3000);
+  });
+const finished = (start: (done: (error: Error | null) => void) => void) =>
+  new Promise<string>((resolve, reject) =>
+    start((error) => (error ? reject(error) : resolve("ran"))),
+  );
+const returned = (result: {
+  error?: Error | undefined;
+  status: number | null;
+}) => {
+  if (result.error) throw result.error;
+  return `returned ${result.status}`;
+};
+
 const attempts: Record<string, () => unknown> = {
   "net.listen": () => net.createServer().listen(14310),
   "net.listen-options": () =>
@@ -56,7 +85,19 @@ const attempts: Record<string, () => unknown> = {
     childProcess.exec(lockf.join(" "), () => undefined),
   "child_process.execSync": () => childProcess.execSync(lockf.join(" ")),
   "child_process.fork": () => childProcess.fork(controlsScript, ["outside"]),
-  "child_process.named-spawnSync": () => spawnSync(lockf[0], lockf.slice(1)),
+  "child_process.named-spawn": () =>
+    started(namedSpawn(lockf[0], lockf.slice(1))),
+  "child_process.named-spawnSync": () =>
+    returned(namedSpawnSync(lockf[0], lockf.slice(1))),
+  "child_process.named-execFile": () =>
+    finished((done) => namedExecFile(lockf[0], lockf.slice(1), done)),
+  "child_process.named-execFileSync": () =>
+    namedExecFileSync(lockf[0], lockf.slice(1)),
+  "child_process.named-exec": () =>
+    finished((done) => namedExec(lockf.join(" "), done)),
+  "child_process.named-execSync": () => namedExecSync(lockf.join(" ")),
+  "child_process.named-fork": () =>
+    started(namedFork(controlsScript, ["outside"])),
   "Bun.spawn": () => bun.spawn([...lockf]),
   "Bun.spawn-options": () => bun.spawn({ cmd: [...lockf] }),
   "Bun.spawnSync": () => bun.spawnSync([...lockf]),
@@ -96,7 +137,7 @@ async function run() {
   if (kind.startsWith("guard.")) {
     if (kind === "guard.unset") delete process.env.TODO_PORT_TRAP;
     if (kind === "guard.script") {
-      const result = spawnSync(
+      const result = namedSpawnSync(
         bun.which("node") ?? "node",
         [controlsScript, "outside", "/dev/null", "x", "", "/nonexistent"],
         { env: process.env, encoding: "utf8", timeout: 15_000 },
@@ -126,13 +167,22 @@ async function run() {
   const attempt = attempts[kind];
   if (!attempt) return { kind, error: "unknown kind" };
   try {
-    const value = attempt();
+    const value = await attempt();
     await wait(300);
-    return { kind, trapped: false, value, attempts: trap.attempts().length };
+    return {
+      kind,
+      outcome: "returned",
+      trapped: false,
+      value,
+      attempts: trap.attempts().length,
+    };
   } catch (error) {
     return {
       kind,
-      trapped: error instanceof PortTrapError,
+      outcome: "threw",
+      trapped:
+        error instanceof PortTrapError ||
+        (error instanceof Error && error.message.includes("Port trap:")),
       message: error instanceof Error ? error.message : String(error),
       attempts: trap.attempts().length,
     };

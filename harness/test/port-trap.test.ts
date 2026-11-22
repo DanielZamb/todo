@@ -36,6 +36,9 @@ async function sandboxed(
   });
 }
 
+// The scratch environment's PATH has no node, which the guard probes need (prepareIsolation and the controls script both look for it).
+const withPath = { PATH: process.env.PATH ?? "/usr/bin:/bin" };
+
 async function attempt(kind: string, environment: Record<string, string> = {}) {
   const result = await sandboxed(
     (file) => [
@@ -78,7 +81,6 @@ const refused = [
   "child_process.exec",
   "child_process.execSync",
   "child_process.fork",
-  "child_process.named-spawnSync",
   "Bun.spawn",
   "Bun.spawn-options",
   "Bun.spawnSync",
@@ -91,6 +93,33 @@ it.each(refused)(
     expect(result).toMatchObject({ kind, trapped: true, attempts: 1 });
     expect(String(result.message)).toContain(`probe:${kind}`);
     expect(String(result.message)).toContain("Port trap");
+  },
+  60_000,
+);
+
+// A named import of node:child_process is not rebound when the trap replaces the default object's properties (Bun), so it reaches the
+// trap only through Bun.spawn and Bun.spawnSync, which node:child_process calls underneath. The trap must still record the attempt,
+// and the call must fail (Node reports it in a result, an event or a callback; the probe reads each as a throw). Without the Bun
+// wrappers these seven forms would start the controls: the load-bearing layer has its own mutant (T03).
+const named = [
+  "child_process.named-spawn",
+  "child_process.named-spawnSync",
+  "child_process.named-execFile",
+  "child_process.named-execFileSync",
+  "child_process.named-exec",
+  "child_process.named-execSync",
+  "child_process.named-fork",
+] as const;
+
+it.each(named)(
+  "records the attempt and fails the call, for a named import: %s",
+  async (kind) => {
+    const result = await attempt(kind);
+    expect(result, JSON.stringify(result)).toMatchObject({
+      kind,
+      outcome: "threw",
+      attempts: 1,
+    });
   },
   60_000,
 );
@@ -120,7 +149,7 @@ it("refuses to prepare the isolation controls while the trap's variable is set, 
   const set = await attempt("guard.prepare", { [trapEnvironment]: "1" });
   expect(set).toMatchObject({ threw: true });
   expect(String(set.message)).toContain(trapEnvironment);
-  expect(await attempt("guard.unset")).toMatchObject({
+  expect(await attempt("guard.unset", withPath)).toMatchObject({
     threw: false,
     ran: "/usr/bin/lockf",
   });
@@ -128,7 +157,7 @@ it("refuses to prepare the isolation controls while the trap's variable is set, 
 
 it("makes the controls script exit 70 before it binds anything while the trap's variable is set", async () => {
   expect(
-    await attempt("guard.script", { [trapEnvironment]: "1" }),
+    await attempt("guard.script", { ...withPath, [trapEnvironment]: "1" }),
   ).toMatchObject({
     status: 70,
   });

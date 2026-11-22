@@ -39,7 +39,7 @@ const project = (name: string) => {
   expect(run.status, run.stderr).toBe(0);
   return run.stdout
     .split("\n")
-    .map((line) => line.trim())
+    .map((line) => line.trim().replace(/^\[[^\]]+\]\s*/u, ""))
     .filter((line) => line.endsWith(".test.ts"))
     .map((line) => (line.startsWith("/") ? relative(harness, line) : line))
     .map((line) => line.replace(/^\.\//u, ""))
