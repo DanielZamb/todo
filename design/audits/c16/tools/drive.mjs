@@ -12,6 +12,7 @@ import { chromiumWindow } from "../../../../harness/src/electron/chromium.ts";
 import { chromiumPipe } from "../../../../harness/src/electron/pipe.ts";
 import { untilAborted } from "../../../../harness/src/process-group.ts";
 import fixture from "./fixture.json" with { type: "json" };
+import { captureDependencyStates } from "./dependency-states.mjs";
 import { captureHistoryStates } from "./history-states.mjs";
 import { observe } from "./observe.mjs";
 import { capturePlanning } from "./planning.mjs";
@@ -581,6 +582,10 @@ await withCleanup(async () => {
   await find("heading", ["Prepare launch notes", "Today", "Tasks", "All Tasks"], false);
   if (scene === "history-state") {
     await captureHistoryStates({ candidate, compact, page, signal, open, find, click, fill, pause, evaluate, report, shot });
+    return;
+  }
+  if (scene === "dependency-states") {
+    await captureDependencyStates({ candidate, compact, open, find, click, fill, pause, evaluate, report, shot });
     return;
   }
   if (scene === "planning") {
