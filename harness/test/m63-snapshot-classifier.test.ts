@@ -457,3 +457,30 @@ it("witnesses the Purge journal only on the one listing after the Purge, at 8 an
   expect(witness("snap-files-purged", "/snapshots/0/seq", 8, 9)).toBeDefined();
   expect(witness("snap-history-purged", "/files", 8, 9)).toBeDefined();
 });
+
+it("names, in the Ledger row of the daily Snapshot, each listing its witness stands at, with its index, and no other", () => {
+  const rows = readFileSync(
+    new URL("../ledger/data/contract-rulings.tsv", import.meta.url),
+    "utf8",
+  ).split("\n");
+  const cells = rows
+    .find((line) => line.startsWith("http.snapshots.daily-after-init\t"))
+    ?.split("\t");
+  expect(cells).toHaveLength(8);
+  const proof = cells?.[7] ?? "";
+  expect(proof).toContain("each of 12 listings");
+  expect(dailySeqPaths).toHaveLength(12);
+  for (const [step, path] of dailySeqPaths) {
+    const index = /^\/snapshots\/(\d+)\/seq$/u.exec(path)?.[1];
+    expect(index).toBeDefined();
+    expect(proof).toContain(`${step} at index ${index}`);
+  }
+  // No listing the witnesses do not stand at is named, so the text and the paths cannot drift apart.
+  expect((proof.match(/ at index \d+/gu) ?? []).length).toBe(12);
+  for (const scenario of [
+    "cli-rm-force-snapshots",
+    "http-m65-delete-rules",
+    "http-m65-delete",
+  ])
+    expect(proof).toContain(scenario);
+});
