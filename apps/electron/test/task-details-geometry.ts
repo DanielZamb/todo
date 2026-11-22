@@ -6,7 +6,8 @@ export function panelGeometry() {
     top,
     bottom,
     viewport: innerHeight,
-    scroll: panel.scrollTop,
+    scroll:
+      document.querySelector(".task-editor-body")?.scrollTop ?? panel.scrollTop,
     pageScroll: document.scrollingElement?.scrollTop,
   };
 }

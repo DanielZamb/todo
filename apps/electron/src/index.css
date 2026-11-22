@@ -47,6 +47,8 @@
   --surface-sunk: color-mix(in oklch, var(--muted) 72%, var(--background));
   --surface-well: color-mix(in oklch, var(--foreground) 4.5%, transparent);
   --menu-danger: oklch(0.704 0.191 22.216);
+  --important-foreground: oklch(0.985 0 0);
+  --warning-foreground: oklch(0.985 0 0);
   --radius: 0.45rem;
   --radius-xl: calc(var(--radius) * 1.8);
   --radius-lg: calc(var(--radius) * 1.4);
@@ -101,6 +103,8 @@
   --surface-sunk: color-mix(in oklch, var(--muted) 60%, var(--background));
   --surface-well: color-mix(in oklch, var(--foreground) 7%, transparent);
   --menu-danger: oklch(0.48 0.192 27);
+  --important-foreground: oklch(0.985 0 0);
+  --warning-foreground: oklch(0.279 0.077 45.635);
 }
 
 body {

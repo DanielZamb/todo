@@ -1,5 +1,5 @@
 import { Button } from "@ui-sdk/react/button";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type Ref, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Icon } from "./icons.tsx";
 import {
   commitLayout,
@@ -41,6 +41,42 @@ function TaskId({
         Copy
       </Button>
       <span ref={status} role="status">
+        {message}
+      </span>
+    </span>
+  );
+}
+
+// Candidate 16's editor record (task-id-copy.tsx, shell.css:1538-1557): the id in
+// muted 11px code and a 28px icon-only Copy. The caller owns the copy state, so the
+// Task actions menu and this record share one confirmation path.
+export function TaskIdRecord({
+  id,
+  copy,
+  message,
+  status,
+  covered,
+}: {
+  id: string;
+  copy: (event: Event) => Promise<void>;
+  message: string | undefined;
+  status: Ref<HTMLSpanElement>;
+  covered: boolean;
+}) {
+  return (
+    <span className="task-identity task-id-record">
+      <code>{id}</code>
+      <Button
+        className="task-id-copy"
+        aria-label={`Copy Task id ${id}`}
+        title="Copy Task id"
+        onClick={(event) => {
+          void copy(event.nativeEvent);
+        }}
+      >
+        <Icon name="copy" />
+      </Button>
+      <span ref={status} role="status" data-covered={covered || undefined}>
         {message}
       </span>
     </span>

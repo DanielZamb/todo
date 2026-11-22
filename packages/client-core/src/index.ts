@@ -56,6 +56,7 @@ export type {
   SelectProfile,
 } from "./profile-sync.ts";
 export { createLocalClient } from "./provisioning.ts";
+export { taskWithGraphFacts } from "./query/task-facts.ts";
 export type {
   TaskQuery,
   TaskQueryOptions,

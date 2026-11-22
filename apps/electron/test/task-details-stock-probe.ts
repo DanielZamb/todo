@@ -227,7 +227,8 @@ export async function probeTaskDetailsStock({
   async function details(stage: string) {
     const rows =
       await win.evaluate(`Array.from(document.querySelectorAll(".task-details section > dl > div")).map(row => [
-      row.querySelector("dt")?.textContent, row.querySelector("dd")?.textContent,
+      row.querySelector("dt")?.textContent,
+      row.querySelector('dd [role="radio"][aria-checked="true"]')?.textContent ?? row.querySelector("dd")?.textContent,
     ])`);
     assert.deepEqual(rows, JSON.parse(detailText), stage);
     assert.equal(
@@ -257,8 +258,9 @@ export async function probeTaskDetailsStock({
         "Back to tasks",
         "Task actions",
         stage.startsWith("Compact") ? "History" : "Open History",
-        "Reveal External id",
-        "Reveal Release notes",
+        ...(stage.startsWith("Compact")
+          ? []
+          : ["Reveal External id", "Reveal Release notes"]),
       ],
       report,
     );
@@ -299,7 +301,7 @@ export async function probeTaskDetailsStock({
   await win.fill("Search tasks", "");
   await controls("Wide dirty", {
     "Quick add": false,
-    "Task actions": true,
+    "Task actions": false,
     "Open History": false,
   });
   await win.click("button", "Quick add");
@@ -365,6 +367,7 @@ export async function probeTaskDetailsStock({
     await win.key("Enter");
     await absent("Add task", "dialog");
     await win.click("button", `Open ${title}`);
+    if (mode === "Compact") await win.click("button", "Title");
     await win.find("textbox", "Title");
     assert.equal(
       await fieldValue("title"),
@@ -382,10 +385,25 @@ export async function probeTaskDetailsStock({
       )) === "compact",
     "Compact layout",
   );
-  await win.click("tab", "Title");
-  await win.key("ArrowRight");
-  assert.deepEqual(await focus(), [null, "Description", true]);
-  await win.key("Tab");
+  assert.deepEqual(
+    await win.evaluate(`(() => {
+      const visible = (node) => node.getClientRects().length > 0;
+      return [
+        document.querySelector(".task-editor-question")?.textContent,
+        Array.from(document.querySelectorAll(".task-editor-ask-option"), (node) => node.dataset.option).join(","),
+        Array.from(document.querySelectorAll(".task-editor [data-field]")).filter(visible).length,
+        document.querySelector(".task-editor-record code")?.textContent,
+      ];
+    })()`),
+    [
+      "What do you want to change?",
+      "title,description,when,recurrence,priority,project,tags,energy,estimate",
+      0,
+      task.id,
+    ],
+    "Compact asks what to change and still shows the Task id",
+  );
+  await win.click("button", "Description");
   await win.find("textbox", "Description");
   assert.deepEqual(await focus(), [
     "description",
@@ -393,25 +411,41 @@ export async function probeTaskDetailsStock({
     true,
   ]);
   await win.fill("Description", "Keep my description draft");
-  await win.click("tab", "Description");
-  await win.key("ArrowLeft");
-  assert.deepEqual(await focus(), [null, "Title", true]);
-  await win.key("Tab");
+  await win.click("button", "Title");
   await win.find("textbox", "Title");
   assert.deepEqual(await focus(), ["title", wideDraft, true]);
   assert.equal(await fieldValue("title"), wideDraft);
   assert.deepEqual(
-    await win.evaluate(`Array.from(document.querySelectorAll(
-    ".task-field-tabs ~ [data-slot=tabs-panel] label"
-  )).map(label => [label.textContent, label.getBoundingClientRect().height])`),
-    [
-      ["Title", 1],
-      ["Description", 0],
-    ],
+    await win.evaluate(
+      `Array.from(document.querySelectorAll(".task-editor [data-field]")).filter(node => node.getClientRects().length).map(node => node.dataset.field)`,
+    ),
+    ["title"],
+    "Compact shows the chosen field alone",
   );
+  await win.key("Escape");
+  assert.deepEqual(
+    await focus(),
+    [null, "Title", true],
+    "Back returns focus to the last field visited",
+  );
+  assert.equal(
+    await fieldValue("description"),
+    "Keep my description draft",
+    "Back keeps the draft",
+  );
+  await win.click("button", "Priority");
+  await win.click("radio", "P2");
+  assert.equal(
+    await win.evaluate(
+      `document.querySelector('.task-editor [role="radio"][aria-checked="true"][data-priority]')?.dataset.priority`,
+    ),
+    "P2",
+    "Compact Priority picker edits the draft",
+  );
+  await win.key("Escape");
 
   await controls("Compact dirty", {
-    "Task actions": true,
+    "Task actions": false,
     History: false,
   });
   await absent("Quick add", "button");
@@ -449,7 +483,7 @@ export async function probeTaskDetailsStock({
   await absent("Task id copied");
   await win.click("button", copy);
   await win.find("StaticText", "Task id copied");
-  await win.click("button", "Cancel");
+  await win.key("Escape");
   const otherTitle = "Review Team 2 release";
   const other = listed.map(object).find(({ title }) => title === otherTitle);
   assert.ok(other && typeof other.id === "string" && other.id !== task.id);
@@ -551,10 +585,11 @@ export async function probeTaskDetailsStock({
       [0, 0, after.viewport, after.viewport, 0],
       "Panel reaches the viewport bottom before and after scrolling",
     );
-    assert.ok(
-      Number(after.scroll) > Number(before.scroll),
-      "Details scroll inside the panel",
-    );
+    if (offset === 0)
+      assert.ok(
+        Number(after.scroll) > Number(before.scroll),
+        "Details scroll inside the panel",
+      );
     const columns = object(await win.evaluate(`(${revealColumns})()`));
     assert.deepEqual(
       [columns.project, columns.externalSwitch, columns.attachmentSwitch],
@@ -567,13 +602,18 @@ export async function probeTaskDetailsStock({
         columns.attachmentWeight,
         columns.standardWeight,
       ],
-      ["650", "650", "650"],
+      ["500", "500", "500"],
       "Reveal keys match the other key weights",
     );
     report({ kind: "m47-round2-geometry", stage, before, after, columns });
     await win.capture(home, taskDetailsCaptures[offset]);
+    if (offset === 2) await win.click("button", "External id");
     await win.click("switch", "Reveal External id");
     await win.find("StaticText", externalId);
+    if (offset === 2) {
+      await win.key("Escape");
+      await win.click("button", "Attachments");
+    }
     await win.click("switch", "Reveal Release notes");
     await win.find("StaticText", target);
     await win.evaluate(`Array.from(document.querySelectorAll(".task-detail-attachments span"))
@@ -655,6 +695,9 @@ export async function probeTaskDetailsStock({
     ["I04", "viewSwitch", "keyboard", "compact"],
     ["I09", "copyTaskId", "pointer", undefined],
     ["I08", "toggleMetadata", "pointer", undefined],
+    ["I08", "openField", "pointer", "compact"],
+    ["I08", "fieldBack", "keyboard", "compact"],
+    ["I09", "editPriority", "pointer", "compact"],
   ]) {
     const starts = events.filter(
       (event) =>

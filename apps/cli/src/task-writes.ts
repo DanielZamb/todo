@@ -35,7 +35,13 @@ import {
   taskChanges,
   taskOptions,
 } from "./task-input.ts";
-import { dueDay, renderRemove, renderTask, taskView } from "./task-output.ts";
+import {
+  dueDay,
+  receiptView,
+  renderRemove,
+  renderTask,
+  taskView,
+} from "./task-output.ts";
 import {
   bootstrap,
   scopedTask,
@@ -286,7 +292,7 @@ export function taskWrites(host: CommandHost) {
                   });
             }, host.trace.request());
             return renderTask(
-              taskView(result, await writeReceiptCut(host, scope)),
+              receiptView(result, await writeReceiptCut(host, scope)),
               cfg.format,
               dueDay(result.due_at),
               result,

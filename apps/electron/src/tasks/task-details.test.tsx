@@ -39,16 +39,17 @@ it("renders the supported missing values alongside the Task's Priority", () => {
   expect(html.match(/<dt[^>]*>[^<]+<\/dt><dd>—<\/dd>/g)).toEqual([
     "<dt>Due</dt><dd>—</dd>",
     "<dt>Scheduled</dt><dd>—</dd>",
-    "<dt>Recurrence</dt><dd>—</dd>",
     "<dt>Project</dt><dd>—</dd>",
     "<dt>Tags</dt><dd>—</dd>",
-    "<dt>External id</dt><dd>—</dd>",
     "<dt>Energy</dt><dd>—</dd>",
     "<dt>Estimate</dt><dd>—</dd>",
-    '<dt class="sr-only">Attachments</dt><dd>—</dd>',
   ]);
   expect(html).toContain(
     '<dt>Priority</dt><dd><span class="task-detail-priority" data-priority="P3">P3</span></dd>',
+  );
+  expect(html).toContain("<dt>Recurrence</dt><dd>Once</dd>");
+  expect(html).toContain(
+    '<dt class="sr-only">Attachments</dt><dd class="task-detail-attachments">None</dd>',
   );
 });
 
@@ -72,10 +73,11 @@ it("renders populated Effort and omits the unrevealed External id", () => {
 });
 
 it("renders an Occurrence date and conceals file and image targets", () => {
+  const year = new Date().getFullYear();
   const [Occurrence] = Task.fields.occurrence.members;
   const [File, Image] = Task.fields.attachments.schema.value.members;
   const occurrence = Occurrence.make({
-    date: Occurrence.fields.date.make("2026-11-25"),
+    date: Occurrence.fields.date.make(`${year}-11-25`),
     id: Occurrence.fields.id.make("occurrence-1"),
     series_id: Occurrence.fields.series_id.make("series-1"),
   });
@@ -102,9 +104,89 @@ it("renders an Occurrence date and conceals file and image targets", () => {
     />,
   );
   expect(html).toContain(
-    '<dt>Recurrence</dt><dd><time dateTime="2026-11-25">November 25, 2026</time></dd>',
+    `<dt>Recurrence</dt><dd><time dateTime="${year}-11-25">November 25</time></dd>`,
   );
   expect(html).toContain('aria-label="Reveal Agenda"');
   expect(html).toContain('aria-label="Reveal Planning sketch"');
   expect(html).not.toContain("/fixture/");
+});
+
+const editable = {
+  task,
+  catalog: { projects: [], tags: [] },
+  values: {
+    title: task.title,
+    description: task.description,
+    priority: "P2" as const,
+    energy: 4,
+  },
+  onEdit: () => {},
+  locked: false,
+};
+
+it("draws Priority and Energy as pickers when the Task is editable", () => {
+  const html = renderToStaticMarkup(<TaskDetails {...editable} />);
+  expect(html).toContain('aria-label="Priority"');
+  expect(html).toContain('aria-label="Energy"');
+  expect(html.match(/role="radiogroup"/g)).toHaveLength(2);
+  expect(html.match(/data-priority="P[1-4]"/g)).toHaveLength(4);
+  expect(html).toMatch(/data-priority="P2"[^>]*aria-checked="true"/);
+  expect(html.match(/aria-label="Energy [1-5]"/g)).toHaveLength(5);
+  expect(html).toMatch(
+    /aria-label="Energy 4" title="Select again to clear"[^>]*aria-checked="true"/,
+  );
+  expect(html.match(/Select again to clear/g)).toHaveLength(1);
+});
+
+it("checks no Energy step when Energy is cleared", () => {
+  const html = renderToStaticMarkup(
+    <TaskDetails {...editable} values={{ ...editable.values, energy: null }} />,
+  );
+  expect(html).not.toContain("Select again to clear");
+  const energy = html.slice(html.indexOf('aria-label="Energy"'));
+  expect(energy.slice(0, energy.indexOf("</dl>"))).not.toContain(
+    'aria-checked="true"',
+  );
+});
+
+it("keeps the pickers focusable but unchangeable while the editor is locked", () => {
+  const html = renderToStaticMarkup(<TaskDetails {...editable} locked />);
+  expect(html.match(/data-readonly=""/g)?.length).toBeGreaterThanOrEqual(2);
+});
+
+it("marks each row with its Compact field and the active one", () => {
+  const html = renderToStaticMarkup(
+    <TaskDetails {...editable} activeField="priority" />,
+  );
+  expect(
+    [
+      ...html.matchAll(
+        /<div data-field="([a-z_]+)"( data-active="true" tabindex="-1")?>/g,
+      ),
+    ].map(([, field, active]) => [field, Boolean(active)]),
+  ).toEqual([
+    ["when", false],
+    ["when", false],
+    ["recurrence", false],
+    ["priority", true],
+    ["project", false],
+    ["tags", false],
+    ["energy", false],
+    ["estimate", false],
+    ["attachments", false],
+  ]);
+});
+
+it("draws an External id only when it has a value, behind its reveal switch", () => {
+  const empty = renderToStaticMarkup(<TaskDetails {...editable} />);
+  expect(empty).not.toContain("External id");
+  const filled = renderToStaticMarkup(
+    <TaskDetails
+      {...editable}
+      task={{ ...task, external_id: "private-fixture-id" }}
+    />,
+  );
+  expect(filled).toContain("<dt>External id</dt>");
+  expect(filled).toContain('aria-label="Reveal External id"');
+  expect(filled).not.toContain("private-fixture-id");
 });

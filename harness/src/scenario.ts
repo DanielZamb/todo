@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { Schema } from "effect";
+import { validateByteParts } from "./scenario-bytes.ts";
 import {
   JsonPointer,
   NormalizedPointer,
@@ -32,9 +33,20 @@ const JsonExpectation = Schema.Struct({
   value: Schema.Json,
   bindings: Schema.optionalKey(Schema.Array(ExpectedBinding)),
 });
+const RankPart = Schema.Struct({
+  rank: BindingSource,
+  among: Schema.NonEmptyArray(BindingSource),
+});
+const SortedItem = Schema.Struct({
+  key: BindingSource,
+  parts: Schema.Array(Schema.Union([Schema.String, BindingSource, RankPart])),
+});
+const SortedPart = Schema.Struct({ sorted: Schema.NonEmptyArray(SortedItem) });
 const ByteExpectation = Schema.Struct({
   path: JsonPointer,
-  bytes: Schema.Array(Schema.Union([Schema.String, BindingSource])),
+  bytes: Schema.Array(
+    Schema.Union([Schema.String, BindingSource, SortedPart, RankPart]),
+  ),
 });
 const ArrayLengthExpectation = Schema.Struct({
   path: JsonPointer,
@@ -136,18 +148,14 @@ export function decodeScenario(document: unknown): Scenario {
     )
       throw new Error("An Electron Scenario needs a boundary label");
     const earlier = new Set<string>();
+    const captures = new Map<string, ReadonlySet<string>>();
     for (const step of scenario.steps) {
       if (earlier.has(step.id))
         throw new Error(`Duplicate step id "${step.id}"`);
       validateSlots(step.id, earlier, step.input, step.bindings ?? [], "input");
       for (const expectation of step.expect) {
         if ("bytes" in expectation) {
-          for (const part of expectation.bytes) {
-            if (typeof part !== "string" && !earlier.has(part.step))
-              throw new Error(
-                `Step "${step.id}" binds to "${part.step}", which must be an earlier step`,
-              );
-          }
+          validateByteParts(step.id, expectation.bytes, captures);
         } else if ("value" in expectation) {
           validateSlots(
             step.id,
@@ -159,6 +167,7 @@ export function decodeScenario(document: unknown): Scenario {
         }
       }
       earlier.add(step.id);
+      captures.set(step.id, new Set(step.capture ?? []));
     }
     const normalized = new Set<string>();
     for (const { step, path } of scenario.normalize) {
