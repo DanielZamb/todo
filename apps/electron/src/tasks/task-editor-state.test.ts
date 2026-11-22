@@ -6,7 +6,8 @@ import {
   editorDirty,
   editorReducer,
   editorView,
-  energyAfterPress,
+  energyFromChange,
+  energyFromClick,
   footerState,
   initialEditorState,
 } from "./task-editor-state.ts";
@@ -45,7 +46,7 @@ it("keeps one draft through overview, field, next field, Back and a resize", () 
   });
 });
 
-it("returns focus to the field that opened the drill, once, in Compact only", () => {
+it("returns focus to the last field visited, once, in Compact only", () => {
   let state = run([
     { type: "open", field: "title" },
     { type: "next", field: "priority" },
@@ -54,7 +55,7 @@ it("returns focus to the field that opened the drill, once, in Compact only", ()
   expect(drillReturnField(state, true)).toBeNull();
 
   state = editorReducer(state, { type: "back" });
-  expect(drillReturnField(state, true)).toBe("title");
+  expect(drillReturnField(state, true)).toBe("energy");
   expect(drillReturnField(state, false)).toBeNull();
 
   state = editorReducer(state, { type: "focusReturned" });
@@ -101,10 +102,35 @@ it("is dirty only while a draft value differs from its base Task", () => {
   ).toBe(false);
 });
 
-it("clears Energy only when its checked step is pressed again", () => {
-  expect(energyAfterPress(4, 4)).toBeNull();
-  expect(energyAfterPress(4, 2)).toBe(2);
-  expect(energyAfterPress(null, 3)).toBe(3);
+// What one press does to a draft, whether or not the group also reports the
+// checked step again: each event answers only its own case.
+function edits(
+  current: number | null,
+  events: readonly ({ change: string | null } | { click: number })[],
+) {
+  return events.flatMap((event) => {
+    const edit =
+      "change" in event
+        ? energyFromChange(current, event.change)
+        : energyFromClick(current, event.click);
+    return edit === undefined ? [] : [edit];
+  });
+}
+
+it("clears Energy with exactly one edit when its checked step is pressed", () => {
+  expect(edits(4, [{ click: 4 }])).toEqual([null]);
+  expect(edits(4, [{ change: "4" }, { click: 4 }])).toEqual([null]);
+  expect(edits(4, [{ click: 4 }, { change: "4" }])).toEqual([null]);
+});
+
+it("sets Energy with exactly one edit when another step is pressed", () => {
+  expect(edits(4, [{ change: "2" }, { click: 2 }])).toEqual([2]);
+  expect(edits(null, [{ change: "3" }, { click: 3 }])).toEqual([3]);
+  expect(edits(4, [{ change: "5" }])).toEqual([5]);
+});
+
+it("ignores an empty group change", () => {
+  expect(edits(4, [{ change: null }])).toEqual([]);
 });
 
 it("says pending, offline, unsaved or saved with the Version", () => {

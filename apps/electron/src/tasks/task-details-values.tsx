@@ -7,7 +7,7 @@ import {
 import { HiddenValue } from "../shell/hidden-value.tsx";
 import type { ShellProfiler } from "../shell/interaction.ts";
 import type { TaskDraft } from "./commands.ts";
-import { energyAfterPress } from "./task-editor-state.ts";
+import { energyFromChange, energyFromClick } from "./task-editor-state.ts";
 import { timeLabel } from "./task-time.ts";
 
 type Context = Pick<ProfileSnapshot["catalog"], "projects" | "tags">;
@@ -113,12 +113,8 @@ function EnergyValue({
       value={value === null ? null : String(value)}
       readOnly={locked}
       onValueChange={(next, details) => {
-        if (next)
-          onEdit(
-            "energy",
-            energyAfterPress(value, Number(next)),
-            details.event,
-          );
+        const energy = energyFromChange(value, next);
+        if (energy !== undefined) onEdit("energy", energy, details.event);
       }}
     >
       {[1, 2, 3, 4, 5].map((energy) => (
@@ -128,12 +124,9 @@ function EnergyValue({
           aria-label={`Energy ${energy}`}
           title={energy === value ? "Select again to clear" : undefined}
           onClick={(event) => {
-            if (energy === value && !locked)
-              onEdit(
-                "energy",
-                energyAfterPress(value, energy),
-                event.nativeEvent,
-              );
+            const cleared = energyFromClick(value, energy);
+            if (cleared !== undefined && !locked)
+              onEdit("energy", cleared, event.nativeEvent);
           }}
         >
           {energy}

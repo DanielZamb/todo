@@ -106,7 +106,7 @@ export function editorReducer(
     case "open":
       return { ...state, field: action.field, opener: action.field };
     case "next":
-      return { ...state, field: action.field };
+      return { ...state, field: action.field, opener: action.field };
     case "back":
       return { ...state, field: null };
     case "focusReturned":
@@ -139,10 +139,21 @@ export function footerState({
 }
 
 // Pressing the checked Energy step again clears it, as candidate 16 does.
-// Priority never clears.
-export function energyAfterPress(
+// Priority never clears. The group reports a change to another step and a
+// click reports the press, so each answers only its own case: one press is
+// one edit even if the group also reports the checked step again.
+export function energyFromChange(
+  current: Task["energy"],
+  next: string | null,
+): number | undefined {
+  if (next === null) return undefined;
+  const energy = Number(next);
+  return energy === current ? undefined : energy;
+}
+
+export function energyFromClick(
   current: Task["energy"],
   pressed: number,
-): Task["energy"] {
-  return current === pressed ? null : pressed;
+): null | undefined {
+  return pressed === current ? null : undefined;
 }
