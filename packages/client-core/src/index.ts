@@ -14,6 +14,7 @@ export type { ConnectOptions, StartServer } from "./discovery.ts";
 export {
   ClientFailure,
   HttpRefusal,
+  httpFailureStatus,
   RequestNotSent,
   serverRequired,
 } from "./failures.ts";
@@ -38,7 +39,12 @@ export type {
   SpanObserver,
 } from "./observation.ts";
 export type { PatchFeedOptions } from "./patch-feed.ts";
-export { dependencyKey, type ProfileSnapshot } from "./profile-store.ts";
+export {
+  dependencyKey,
+  fromBootstrap as profileSnapshotFromBootstrap,
+  type ProfileSnapshot,
+  seriesRuleForTask,
+} from "./profile-store.ts";
 export type {
   ProfileSync,
   ProfileSyncOptions,

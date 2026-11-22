@@ -12,17 +12,22 @@ import { operationLifetime, untilAbort } from "./cancellation.ts";
 import {
   authRequired,
   HttpRefusal,
+  httpFailureStatus,
   invalidArgs,
   invalidResponse,
   runtimeFailure,
   serverRequired,
+  withHttpStatus,
 } from "./failures.ts";
 import type { createHttp, ScopeIdentity } from "./http.ts";
 import { type RequestOptions, startSpan } from "./observation.ts";
 import { discardBody, readBody } from "./response-body.ts";
 import { sseFrames } from "./sse-frames.ts";
 
-export type PatchFeedOptions = RequestOptions & { readonly cursor?: Cursor };
+export type PatchFeedOptions = RequestOptions & {
+  readonly cursor?: Cursor;
+  readonly requireBootstrap?: boolean;
+};
 
 const decodeEnvelope = Schema.decodeUnknownSync(SyncEnvelope);
 const decodeRefusal = {
@@ -124,7 +129,13 @@ export async function* readPatchFeed(
       } catch {
         throw invalidResponse("The Todo Patch response is not valid UTF-8.");
       }
-      if (chunk.done) return;
+      if (chunk.done) {
+        if (first && cursor === undefined && options.requireBootstrap)
+          throw invalidResponse(
+            "The Todo server did not return a Profile Bootstrap.",
+          );
+        return;
+      }
       for (const frame of feed(text)) {
         lifetime.assertCurrent();
         if (
@@ -179,8 +190,13 @@ export async function* readPatchFeed(
       }
     }
   } catch (error) {
-    lifetime.assertCurrent();
-    throw error;
+    const status = response?.status ?? httpFailureStatus(error);
+    try {
+      lifetime.assertCurrent();
+    } catch (cancelled) {
+      throw withHttpStatus(cancelled, status);
+    }
+    throw withHttpStatus(error, status);
   } finally {
     lifetime.close();
     lifetime.signal.removeEventListener("abort", closeReader);

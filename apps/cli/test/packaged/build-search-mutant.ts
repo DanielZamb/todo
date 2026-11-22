@@ -59,9 +59,9 @@ const rules = new Map<
     "oracle-match-range",
     {
       file: "apps/cli/src/task-reads.ts",
-      before: "view: taskView(task, cut.catalog),",
+      before: 'view: taskView(task, cut, "list"),',
       after:
-        "view: taskView({ ...task, ...(task.search_matches && { search_matches: task.search_matches.map((match) => ({ ...match, start: match.start + 1 })) }) }, cut.catalog),",
+        'view: taskView({ ...task, ...(task.search_matches && { search_matches: task.search_matches.map((match) => ({ ...match, start: match.start + 1 })) }) }, cut, "list"),',
     },
   ],
 ]);

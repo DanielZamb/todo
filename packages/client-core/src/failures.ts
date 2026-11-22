@@ -8,17 +8,19 @@ type RuntimeCode =
   | "cancelled"
   | "runtime";
 
-type FailureDetails =
+type FailureDetails = (
   | { readonly code: RuntimeCode; readonly exitCode: 1 }
   | { readonly code: "invalid_args"; readonly exitCode: 2 }
-  | { readonly code: "auth_required"; readonly exitCode: 3 };
+  | { readonly code: "auth_required"; readonly exitCode: 3 }
+) & { readonly httpStatus?: number };
 
 export class ClientFailure extends Error {
   constructor(
     readonly details: FailureDetails,
     message: string,
+    options?: ErrorOptions,
   ) {
-    super(message);
+    super(message, options);
     this.name = "ClientFailure";
   }
 
@@ -39,6 +41,23 @@ export class HttpRefusal<Body = unknown> extends Error {
     super(`Todo refused the request (HTTP ${status}).`);
     this.name = "HttpRefusal";
   }
+}
+
+export function httpFailureStatus(error: unknown) {
+  if (error instanceof HttpRefusal) return error.status;
+  return error instanceof ClientFailure ? error.details.httpStatus : undefined;
+}
+
+export function withHttpStatus(error: unknown, status: number | undefined) {
+  return error instanceof ClientFailure && status !== undefined
+    ? new ClientFailure(
+        { ...error.details, httpStatus: status },
+        error.message,
+        {
+          cause: error,
+        },
+      )
+    : error;
 }
 
 /** A host may raise this only when it knows the request never went out. */
