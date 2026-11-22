@@ -6,6 +6,7 @@ import {
   runOracle,
   type ScenarioDriver,
 } from "../src/index.ts";
+import { defersPosition } from "../src/scenario-runner.ts";
 
 /**
  * Parity of outcome (owner, 2026-11-22 12:30; ADR-0010, addendum): under `parity: "outcome"` the Oracle compares Operation-log positions by order. The same
@@ -378,4 +379,106 @@ it("reads the header: `parity` takes `outcome` and nothing else", () => {
   expect(decodeScenario(outcome(["a"])).parity).toBe("outcome");
   expect(decodeScenario(exact(["a"])).parity).toBeUndefined();
   expect(() => decodeScenario({ ...exact(["a"]), parity: "exact" })).toThrow();
+});
+
+// ---- the runner: a literal absolute position describes candidate 15's numbering ----
+const expecting = (
+  parity: boolean,
+  ...steps: { id: string; expect: unknown[]; bindings?: unknown[] }[]
+) => ({
+  id: "method-fixture",
+  ...(parity && { parity: "outcome" as const }),
+  steps: steps.map((each) => ({ surface: "http", input: null, ...each })),
+  normalize: [],
+});
+const seqPath = "/body/operation_position/seq";
+const literal = (value: number) => ({ path: seqPath, value });
+
+it("runner: a literal position the rewrite does not show is no failure under the header; the Oracle decides by order", async () => {
+  const result = await run(
+    expecting(true, { id: "a", expect: [literal(7)] }),
+    [write(7)],
+    [write(9)],
+  );
+  expect(result.kind).toBe("matched");
+  expect(result.methodCounts).toEqual(counts(1));
+  expect(result.rewrite.result.kind).toBe("passed");
+  expect(result.rewrite.result.deferredPositions).toEqual([
+    { step: "a", path: seqPath, expected: 7, actual: value(9) },
+  ]);
+  expect(result.candidate.result.deferredPositions).toBeUndefined();
+});
+
+it("runner: the candidate is still held to its literal position, under the header", async () => {
+  const result = await run(
+    expecting(true, { id: "a", expect: [literal(7)] }),
+    [write(8)],
+    [write(8)],
+  );
+  expect(result.kind).toBe("incomplete");
+  expect(result.candidate.result.kind).toBe("failed");
+});
+
+it("runner: without the header both builds are held to the literal", async () => {
+  const result = await run(
+    expecting(false, { id: "a", expect: [literal(7)] }),
+    [write(7)],
+    [write(9)],
+  );
+  expect(result.kind).toBe("incomplete");
+  expect(result.rewrite.result.kind).toBe("failed");
+  expect(result.rewrite.result.deferredPositions).toBeUndefined();
+});
+
+it("runner: which expectations are deferred: a literal or a `seqOffset` position on the rewrite, under the header, and nothing else", () => {
+  const entry = (path: string, bindings?: unknown[]) =>
+    ({ path, value: 7, ...(bindings && { bindings }) }) as never;
+  const offset = [{ valuePath: "", step: "a", path: seqPath, seqOffset: 1 }];
+  const relation = [{ valuePath: "", step: "a", path: seqPath }];
+  expect(defersPosition("outcome", "rewrite", entry(seqPath))).toBe(true);
+  expect(defersPosition("outcome", "rewrite", entry(seqPath, offset))).toBe(
+    true,
+  );
+  expect(defersPosition("outcome", "rewrite", entry("/body/0/seq"))).toBe(true);
+  expect(defersPosition("outcome", "rewrite", entry(seqPath, relation))).toBe(
+    false,
+  );
+  expect(defersPosition("outcome", "rewrite", entry("/body/version"))).toBe(
+    false,
+  );
+  expect(defersPosition("outcome", "candidate", entry(seqPath))).toBe(false);
+  expect(defersPosition("outcome", undefined, entry(seqPath))).toBe(false);
+  expect(defersPosition(undefined, "rewrite", entry(seqPath))).toBe(false);
+  expect(
+    defersPosition("outcome", "rewrite", {
+      path: seqPath,
+      arrayLength: 1,
+    } as never),
+  ).toBe(false);
+});
+
+it("runner: a position that must equal another observed position, and any non-position literal, stay checked on the rewrite", async () => {
+  const same = {
+    id: "b",
+    expect: [
+      {
+        path: seqPath,
+        value: null,
+        bindings: [{ valuePath: "", step: "a", path: seqPath }],
+      },
+    ],
+  };
+  const related = await run(
+    expecting(true, { id: "a", expect: [] }, same),
+    [write(7), write(7)],
+    [write(9), write(10)],
+  );
+  expect(related.rewrite.result.kind).toBe("failed");
+  const version = await run(
+    expecting(true, { id: "a", expect: [{ path: "/body/version", value: 2 }] }),
+    [{ status: 200, body: { version: 2 } }],
+    [{ status: 200, body: { version: 3 } }],
+  );
+  expect(version.rewrite.result.kind).toBe("failed");
+  expect(version.kind).toBe("incomplete");
 });

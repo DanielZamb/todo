@@ -11,3 +11,14 @@ export const isPositionKey = (key: string) =>
   key === "position" ||
   key === "known_generation" ||
   key === "lastEventId";
+
+/** The segments of a JSON pointer, unescaped. */
+export const pointerSegments = (pointer: string) =>
+  pointer
+    .split("/")
+    .slice(1)
+    .map((part) => part.replaceAll("~1", "/").replaceAll("~0", "~"));
+
+/** Whether a pointer holds a segment that names a position. */
+export const isPositionPointer = (pointer: string) =>
+  pointerSegments(pointer).some(isPositionKey);

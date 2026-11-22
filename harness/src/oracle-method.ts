@@ -1,5 +1,5 @@
 import type { Schema } from "effect";
-import { isPositionKey } from "./position-key.ts";
+import { isPositionPointer, pointerSegments } from "./position-key.ts";
 import { childPointer, isJsonArray, isJsonScalar } from "./scenario-pointer.ts";
 
 type Json = Schema.Json;
@@ -34,16 +34,6 @@ type Leaf = {
 
 const key = (step: string, path: string) => `${step}\u0000${path}`;
 
-const segments = (pointer: string) =>
-  pointer
-    .split("/")
-    .slice(1)
-    .map((part) => part.replaceAll("~1", "/").replaceAll("~0", "~"));
-
-/** Whether a pointer holds a segment that names a position. */
-export const isPositionPointer = (pointer: string) =>
-  segments(pointer).some(isPositionKey);
-
 const refusalEvent = /(?:AttemptRejected|DeletionRejected)$/u;
 
 function isRefusalRow(row: { readonly [key: string]: Json } | undefined) {
@@ -63,7 +53,7 @@ function integer(path: string, value: Json): number | undefined {
   if (typeof value === "number")
     return Number.isInteger(value) && value >= 0 ? value : undefined;
   return typeof value === "string" &&
-    segments(path).at(-1) === "lastEventId" &&
+    pointerSegments(path).at(-1) === "lastEventId" &&
     /^\d+$/u.test(value)
     ? Number(value)
     : undefined;
@@ -92,7 +82,7 @@ function leavesOf(steps: Steps) {
       return;
     }
     if (!isJsonScalar(value)) return;
-    const last = segments(path).at(-1);
+    const last = pointerSegments(path).at(-1);
     if (last === "generation" && typeof value === "string") {
       let index = generations.get(value);
       if (index === undefined) {

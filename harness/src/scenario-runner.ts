@@ -11,6 +11,7 @@ import {
   registeredCapture,
   registeredNormalization,
 } from "./oracle-volatility.ts";
+import { isPositionPointer } from "./position-key.ts";
 import { untilAborted } from "./process-group.ts";
 import {
   bindingDestination,
@@ -120,6 +121,13 @@ export type ScenarioResult = {
   readonly normalize: Scenario["normalize"];
   readonly steps: readonly Observation[];
   readonly evidence?: readonly { step: string; raw: Json }[];
+  /** Literal absolute positions the rewrite did not show, carried to the Oracle under `parity: "outcome"` and decided there by order. */
+  readonly deferredPositions?: readonly {
+    step: string;
+    path: string;
+    expected: Json;
+    actual: Json;
+  }[];
 } & ({ kind: "passed" } | { kind: "failed"; failure: ScenarioFailure });
 
 export type ScenarioDriver<Session> = (context: {
@@ -145,6 +153,28 @@ type ArrayLength = Extract<Expectation, { arrayLength: number }>;
 type ResolvedExpectation =
   | { path: Expectation["path"]; value: Json }
   | ArrayLength;
+
+/**
+ * Under `parity: "outcome"` (owner, 2026-11-22 12:30) a literal absolute Operation-log position, or a position one operation after another
+ * (`seqOffset`), describes candidate 15's numbering. The candidate is checked against it; on the rewrite it is not a failure but a record the Oracle
+ * decides by order. Only an expectation on a position pointer qualifies, and only a literal or a `seqOffset` one: a position that must equal another
+ * observed position is a relation both builds keep.
+ */
+export function defersPosition(
+  parity: Scenario["parity"],
+  role: BuildRole | undefined,
+  expectation: Exclude<Expectation, ArrayLength | { readonly derived: string }>,
+) {
+  return (
+    parity === "outcome" &&
+    role === "rewrite" &&
+    "value" in expectation &&
+    isPositionPointer(expectation.path) &&
+    (expectation.bindings ?? []).every(
+      (binding) => "seqOffset" in binding && binding.seqOffset !== undefined,
+    )
+  );
+}
 
 function describe(cause: unknown) {
   return cause instanceof Error ? cause.message : String(cause);
@@ -293,12 +323,21 @@ export async function runScenario<Session>(
   });
   const steps: Observation[] = [];
   const evidence: { step: string; raw: Json }[] = [];
+  const deferredPositions: {
+    step: string;
+    path: string;
+    expected: Json;
+    actual: Json;
+  }[] = [];
   const report = () => ({
     scenarioId: scenario.id,
     ...(scenario.boundary !== undefined && { boundary: scenario.boundary }),
     normalize: scenario.normalize,
     steps: [...steps],
     ...(evidence.length > 0 && { evidence: [...evidence] }),
+    ...(deferredPositions.length > 0 && {
+      deferredPositions: [...deferredPositions],
+    }),
   });
   let activeStep: string | null = null;
   let entered = false;
@@ -376,6 +415,11 @@ export async function runScenario<Session>(
       );
       if (input.kind === "binding") return input;
       const expectations: ResolvedExpectation[] = [];
+      const deferred: {
+        step: string;
+        path: Expectation["path"];
+        expected: Json;
+      }[] = [];
       for (const expectation of step.expect) {
         if ("derived" in expectation) {
           const rule = importOrderRule(scenario.id, step, expectation.path);
@@ -400,6 +444,14 @@ export async function runScenario<Session>(
         }
         const expected = resolveExpectation(expectation, observations, step.id);
         if (expected.kind === "binding") return expected;
+        if (defersPosition(scenario.parity, buildRole, expectation)) {
+          deferred.push({
+            step: step.id,
+            path: expectation.path,
+            expected: expected.value,
+          });
+          continue;
+        }
         expectations.push({ path: expectation.path, value: expected.value });
       }
       let observed: Json;
@@ -439,6 +491,11 @@ export async function runScenario<Session>(
         return driverFailure(cause);
       }
       steps.push({ id: step.id, surface: step.surface, observed });
+      for (const each of deferred) {
+        const actual = observedValue(readPointer(observed, each.path));
+        if (!isDeepStrictEqual(actual, { kind: "value", value: each.expected }))
+          deferredPositions.push({ ...each, actual: actual as Json });
+      }
       const failed = differences(expectations, observed);
       const ties = tieDifferences(scenario.id, step, observed, buildRole);
       if (!Array.isArray(ties)) return ties;
