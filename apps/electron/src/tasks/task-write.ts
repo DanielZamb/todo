@@ -26,14 +26,14 @@ export function taskInteraction(
   });
 }
 
-export function useTaskWrite(
+export function useTaskWrite<Element extends HTMLElement = HTMLElement>(
   session: DesktopSession,
   profile: ProfileSnapshot["profile_id"],
   profiler: ShellProfiler | undefined,
 ) {
   const [state, setState] = useState<WriteState>({ kind: "idle" });
   const inFlight = useRef<{ interaction?: ShellInteraction } | null>(null);
-  const layout = useTaskReceipt();
+  const layout = useTaskReceipt<Element>();
   const { receipt } = layout;
 
   useLayoutEffect(
