@@ -31,6 +31,40 @@ export function taskWriteAuthority(
   } as const;
 }
 
+/**
+ * The read check a Revert passes before any write check, as candidate 15's
+ * `readState` does (auth.ts:1426-1442, commands.ts:1927): a credential that
+ * cannot read the Profile is refused here and audited as `read`. A Profile that
+ * is deleted or absent is left to the write check that follows.
+ */
+export function authorizeTaskReader(
+  writer: WriteLease,
+  credential: string,
+  profile: ProfileId,
+  time: number,
+  observe: ((sample: AuthObservation) => void) | undefined,
+) {
+  const resolved = resolveAuthority(
+    writer,
+    { kind: "secret", secret: credential },
+    { kind: "read", profile },
+    time,
+    observe,
+  );
+  if (resolved.kind !== "denied") return { kind: "allowed" } as const;
+  authRejected(
+    writer,
+    {
+      action: "read",
+      actor: resolved.actor,
+      profile: hasProfileId(writer, profile) ? profile : null,
+      time,
+    },
+    resolved.refusal.detail,
+  );
+  return resolved.refusal;
+}
+
 export function authorizeTaskWriter(
   writer: WriteLease,
   credential: string,
