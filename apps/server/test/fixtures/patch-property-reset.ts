@@ -131,6 +131,12 @@ export function resetCases(store: Store, observe: SpanObserver) {
         assert.equal(history.kind, "read");
         const creation = history.value[0]?.event;
         assert.equal(creation?.kind, "TaskCreated");
+        // A real restore point for the real Restore below.
+        const restorePoint = authority.createSnapshot(
+          credential,
+          "M3-7 restore point",
+        );
+        assert.equal(restorePoint.kind, "created");
 
         function privateGeneration() {
           return take(authority.feed.position(grant.grant)).position.generation;
@@ -212,42 +218,44 @@ export function resetCases(store: Store, observe: SpanObserver) {
         );
 
         held = Promise.withResolvers<void>();
-        recordEvent(
-          store,
-          null,
-          {
-            kind: "DatabaseRestored",
-            entity_version: 1,
-            occurred_at: timestamp(fixture.time()),
-            generation: "scratch-restore",
-            snapshot_id: "scratch-snapshot",
-          },
-          { publicGeneration: "scratch-restore" },
+        // The real authorized Restore command replaces the seeded DatabaseRestored.
+        const restoredReply = authority.restoreSnapshot(
+          credential,
+          restorePoint.manifest.id,
+          false,
+          http.wake.signal,
         );
+        assert.equal(restoredReply.kind, "restored");
+        if (restoredReply.kind !== "restored")
+          throw new Error("Restore refused");
+        const identity = restoredReply.report.generation;
+        assert.notEqual(identity, "initial");
         assert.equal(privateGeneration(), 3);
         const restoredWrite = await appendCommand(
           fixture,
           {
             kind: "CreateTask",
             id: TaskId.make("after-restore"),
-            title: "After seeded Restore",
+            title: "After Restore",
           },
           { generation: 3 },
         );
         assert.equal(restoredWrite.kind, "Committed");
-        const restored = await replacement(
-          "scratch-restore",
-          purged.value.cursor,
-          7,
-        );
+        const restored = await replacement(identity, purged.value.cursor, 7);
         assert.deepEqual(restored.value.through, restoredWrite.position);
         assert.deepEqual(restored.value.series, []);
+        // The Snapshot's content, not the later write that Restore discarded.
+        assert.deepEqual(
+          restored.value.tasks.map(({ id }) => id),
+          ["after-restore"],
+        );
         assert.deepEqual(priorRequests, [null, null, null]);
         return {
           case: "reset",
           private: [1, 2, 3],
-          public: ["initial", "initial", "scratch-restore"],
-          seeded: ["Purge", "Restore"],
+          public: ["initial", "initial", "restore identity"],
+          seeded: ["Purge"],
+          real: ["Restore"],
         };
       } finally {
         held?.resolve();

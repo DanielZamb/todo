@@ -9,6 +9,9 @@ import {
 } from "../attachments/purge-cleanup.ts";
 import { connect, connectStorePreview } from "./connections.ts";
 import { type StorageObserver, storageMeasurements } from "./measurements.ts";
+import { publishOwnerSnapshot } from "./owner-snapshot.ts";
+import { privateFile } from "./paths.ts";
+import { type ContentReplacement, replaceContent } from "./replace-content.ts";
 import { copyStagedSnapshot } from "./snapshot.ts";
 import {
   inTransaction,
@@ -54,6 +57,24 @@ const purgeWriters = new WeakMap<
   Store,
   <A>(run: SyncBody<PurgeLease, A>) => A
 >();
+export type RestoreLease = {
+  readonly copySnapshot: (destination: string) => void;
+  /**
+   * Truncates the WAL, admits the write, replaces all content in one
+   * transaction and truncates again. `wal_peak_bytes` is the WAL's size at
+   * COMMIT, before the last truncate.
+   */
+  readonly replace: (input: ContentReplacement) => {
+    readonly seq: number;
+    readonly generation: number;
+    readonly wal_peak_bytes: number;
+  };
+};
+const restoreWriters = new WeakMap<
+  Store,
+  <A>(run: SyncBody<RestoreLease, A>) => A
+>();
+const migrations = new WeakSet<Store>();
 const attachments = new WeakMap<Store, ManagedAttachments>();
 type PreviewCut = <A>(
   check: (reader: ReadLease) => A,
@@ -105,6 +126,21 @@ export function withPurgeWriter<A>(
   return grant(run);
 }
 
+/** True when opening this Store migrated an existing database forward. */
+export function openedByMigration(store: Store) {
+  return migrations.has(store);
+}
+
+/** Access for Restore: the Writer reservation without an open transaction. */
+export function withRestoreWriter<A>(
+  store: Store,
+  run: SyncBody<RestoreLease, A>,
+): A {
+  const grant = restoreWriters.get(store);
+  if (!grant) throw new Error("Restore needs an open live Store");
+  return grant(run);
+}
+
 export function completePurgeCleanup(store: Store) {
   if (!store.readCut(pendingCleanup).value) return;
   const checkpoint = store.checkpoint("TRUNCATE");
@@ -124,7 +160,18 @@ function acquire(options: StoreOptions, preview?: Uint8Array) {
   const allowed = () => domainWriteAllowed;
   const connection = preview
     ? connectStorePreview(preview, allowed)
-    : connect(path, allowed, () => purgeHistoryAllowed);
+    : connect(
+        path,
+        allowed,
+        () => purgeHistoryAllowed,
+        (database) =>
+          publishOwnerSnapshot({
+            databasePath: database,
+            reason: "pre-migration",
+            now: Date.now,
+            copy: (destination) => copyStagedSnapshot(database, destination),
+          }),
+      );
   const { engine, writer, reader } = connection;
   try {
     const measurements = storageMeasurements(engine, observe);
@@ -221,6 +268,7 @@ function acquire(options: StoreOptions, preview?: Uint8Array) {
         }),
     });
     if (!preview) {
+      if (connection.migrated) migrations.add(store);
       attachments.set(
         store,
         managedAttachments(path, process.env.TODO_ATTACHMENT_ROOT),
@@ -269,6 +317,41 @@ function acquire(options: StoreOptions, preview?: Uint8Array) {
           }),
         ),
       );
+      restoreWriters.set(store, (run) =>
+        serialize("write", () =>
+          run({
+            copySnapshot(destination) {
+              measurements.phase("snapshot", "wal.body", () =>
+                copyStagedSnapshot(connection.path, destination),
+              );
+            },
+            replace(input) {
+              const emptied = wal.checkpoint("TRUNCATE", "write");
+              if (emptied.result !== "ok" || emptied.wal_bytes !== 0)
+                throw new Error(
+                  "SQLite could not truncate the WAL for Restore",
+                );
+              wal.admit("write");
+              domainWriteAllowed = true;
+              let replaced: ReturnType<typeof replaceContent>;
+              try {
+                replaced = replaceContent(writer, measurements, input);
+              } finally {
+                domainWriteAllowed = false;
+              }
+              const wal_peak_bytes = Number(
+                privateFile(`${connection.path}-wal`)?.size ?? 0n,
+              );
+              try {
+                wal.checkpoint("TRUNCATE", "write");
+              } catch {
+                // The content is committed; a later checkpoint truncates it.
+              }
+              return { ...replaced, wal_peak_bytes };
+            },
+          }),
+        ),
+      );
       completePurgeCleanup(store);
     }
 
@@ -278,6 +361,8 @@ function acquire(options: StoreOptions, preview?: Uint8Array) {
         closed = true;
         writers.delete(store);
         purgeWriters.delete(store);
+        restoreWriters.delete(store);
+        migrations.delete(store);
         attachments.delete(store);
         previewImages.delete(store);
         connection.close();

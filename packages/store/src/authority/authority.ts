@@ -24,6 +24,7 @@ import { profileGrants } from "./profile-grants.ts";
 import { profileReads } from "./reads.ts";
 import { authorizationSpans } from "./resolve.ts";
 import { signInFor } from "./sign-in.ts";
+import { snapshotOperations } from "./snapshots.ts";
 
 export function createAuthority(store: Store, options: AuthorityOptions = {}) {
   const now = options.now ?? Date.now;
@@ -32,6 +33,7 @@ export function createAuthority(store: Store, options: AuthorityOptions = {}) {
   const files = attachmentFilesOf(store);
   return {
     ...ownerOperations(store, now, options.observe),
+    ...snapshotOperations(store, now, options.observe),
     ...profileReads(store, now, grants, files, options.observe),
     listProfiles: profileDiscovery(store, now, options.observe),
     feed: feedReads(store, grants, now, options.observe),

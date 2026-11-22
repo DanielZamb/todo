@@ -210,7 +210,8 @@ describe.skipIf(!binary)("packaged batch-edit and Import HTTP", () => {
         ["atomic", "rejected", null, []],
       ]);
       expect(preview).not.toHaveProperty("operation_position");
-      expect(() => readdirSync(join(root, "snapshots"))).toThrow();
+      // Only the daily Snapshot, taken at init, is there: a preview adds none.
+      expect(readdirSync(join(root, "snapshots"))).toHaveLength(2);
       const applied = importReport(
         (
           await http.call("POST", ingest, 200, {
@@ -322,7 +323,7 @@ describe.skipIf(!binary)("packaged batch-edit and Import HTTP", () => {
           },
         },
       ]);
-      expect(readdirSync(join(root, "snapshots"))).toHaveLength(4);
+      expect(readdirSync(join(root, "snapshots"))).toHaveLength(6);
     });
   });
 
@@ -536,7 +537,7 @@ describe.skipIf(!binary)("packaged batch-edit and Import HTTP", () => {
           await http.call("POST", "/profiles/never-present/import", status, {
             payload: { ...payload, dry_run },
           });
-      expect(readdirSync(path)).toHaveLength(10);
+      expect(readdirSync(path)).toHaveLength(12);
       const first = await http.write("POST", `${profile}/tasks`, {
         title: "Before",
         external_id: "fixed",

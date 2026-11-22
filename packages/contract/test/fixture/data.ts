@@ -4,6 +4,7 @@ import {
   OpLogEntry,
   Task,
 } from "@todo/contract";
+import { SnapshotManifest } from "@todo/domain";
 import { Schema } from "effect";
 
 export const instant = "2026-11-21T09:19:48Z";
@@ -106,3 +107,15 @@ export const tokenWire = {
   revoked_at: null,
 } as const;
 export const token = Schema.decodeUnknownSync(CredentialInfo)(tokenWire);
+
+export const snapshot = Schema.decodeUnknownSync(SnapshotManifest)({
+  id: "11111111-2222-4333-8444-555555555555",
+  created_at: instant,
+  schema_version: 9,
+  seq: 7,
+  size: 4096,
+  reason: "fixture snapshot",
+  sha256: "a".repeat(64),
+  path: "/fixture/snapshots/11111111-2222-4333-8444-555555555555.sqlite",
+  task_counts: [{ profile: "work", name: "Work", count: 2 }],
+});
