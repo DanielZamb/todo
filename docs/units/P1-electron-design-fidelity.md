@@ -418,3 +418,243 @@ suites.
 The Series dialog (round 3), History and Dependencies placement (round 4), the
 list and shell (round 1), the Compact bar's Search field, and writes for the
 read-only fields.
+
+## Round 3: The locked Series editor
+
+Task `c9b2fe44-9cd4-47d3-948e-26c1303783b0` (P1 round 3), which carries M5-7's
+Series editor parity (Task `a030cabf`), branch `surfaces/p1-c16-series`. It starts
+from `line/surfaces` at `058a7798` (round 2 merged on main as `763446f7`). The
+**Before** build is `d293d62b` (tree `5887b4ee`): round 2 plus the held M5-4
+read-only Series dialog, merged resolving toward round 2's Details. The captured
+**After** product is `420389bf` (tree `fa9d49ea`); the branch head `12d7218`
+adds only tooling and boards under `design/`, which are not part of the build.
+
+[Boards](../../design/audits/c16/round-3/index.html) ·
+[Manifest](../../design/audits/c16/round-3/manifest.json) ·
+[Geometry against the originals](../../design/audits/c16/round-3/geometry.json) ·
+[Frames](../../design/audits/c16/round-3/frames/) ·
+[Capture tooling](../../design/audits/c16/round-3/README.md) ·
+[M5-7 Series](M5-7.md).
+
+### What changed
+
+- **client-core.** `series-rhythm.ts`, a pure selector over the domain's
+  `nextOccurrenceTime` (no Temporal in the renderer): the rule draft and its
+  RFC 5545 text, the pattern glyphs, the twelve-week grid or twelve monthly
+  ribbons, skipped months and the next five dates. Its tests pin the originals'
+  numbers (weekly Mo, We, Fr: 35 in twelve weeks, 3 a week, “3 days a week, 4
+  free.”; weekdays 58/5; daily 82/7; last Friday 12/0; the 31st 7/5 skipped).
+  `IntentOutcome.settled` gains an optional `created`: the id the write's reply
+  names when it is not the Task the Intent targeted, set only once the local
+  snapshot covers the write's position (Create Series replies with the new
+  Task). A Start moves to another date with `startOnDate`.
+- **Writes.** `createSeries`, `editSeries` and `skipOccurrence` in
+  `tasks/commands.ts`, through the existing guarded Intents and the editor's own
+  `write.submit`; no new route or write. A Proxy route guard in the tests fails
+  any call outside those three.
+- **The dialog** (`series-dialog.tsx`, `series-dialog-state.ts`,
+  `series-controller.ts`, `series-dialog.css`): Create and Edit Series as the
+  locked design with the five pattern cards, the Days toggles, Day of month,
+  the two position selects, Starts, the Rhythm panel and the RFC 5545 line. The
+  draft lives in the open dialog; Create, Save and Skip run `done`, `saved` and
+  `openCreated` only on a settled outcome; a refusal keeps the dialog, the rule
+  draft and the field draft, shows the reason, and resubmits at the latest
+  Version. A custom `COUNT` or `UNTIL` rule stays read only (“RFC 5545 · Read
+  only”, cards, Starts and Save off, Skip on, no detach). It mounts on the page
+  (`container={document.body}`), because ui-sdk renders a dialog where it is
+  placed and inside `.task-details` it inherited that panel's CSS and lost
+  sections in Compact.
+- **The Recurrence row** reads “Once” or the date and pattern, with **Create
+  Series…** or **Edit Series…** at the right and c16's 14px Repeat glyph.
+  Create opens the Task it made, as candidates 15 and 16 do, with the Task being
+  edited keeping its draft.
+- **Depends on → Add…** is drawn as in the originals, disabled with a reason, until
+  round 4.
+- **The held M5-4 line** is merged and its report `M5-4-electron.md` carries a
+  header saying round 3 superseded its read-only dialog.
+- **Pixel pass (`420389bf`).** The first full capture looked right and was not.
+  Measured against the originals' pixels the dialog was off in its frame and left
+  column. The fixes, each from a measurement: c16's backdrop (black 30%, 4px blur);
+  text-sm is 14px at line-height 1.4286 (a first inference of 15px was wrong: the
+  Starts text measured 177.5px against 166, and 166.0 = 166.0 at 14px);
+  Buttons, selects and the number input are 32px at c16's 12.96px radius; a Field
+  puts its label 12px above its control, FieldLabel is 14px/500 and the Days
+  legend keeps 13px/600 with an 8px margin; the Days toggles sit 6px apart (ui-sdk
+  overlapped them by 1px); the Starts glyph is CalendarDays and the selects take
+  a muted chevron; a 18.5px description line closes the last +1.5px of the header.
+  The originals end the left column's content 7px before the column does; the
+  dialog reproduces that measured value (a deviation from c16's CSS, none from the
+  originals).
+
+### Fixture: five extra Series Tasks
+
+The Work fixture gains five Series Tasks on both builds, each with `DTSTART` on
+Wed Nov 18 at 10:00 AM America/Bogota (the start of the five locked originals,
+four days before the capture day, Sun Nov 22): “Daily standup notes”
+(`FREQ=DAILY`), “Weekday inbox sweep” (`FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR`),
+“Month-end close” (`FREQ=MONTHLY;BYMONTHDAY=31`), “Last Friday retro”
+(`FREQ=MONTHLY;BYDAY=-1FR`) and “Trial run” (`FREQ=DAILY;COUNT=5`, a rule the
+presets cannot write, for the read-only state). The fixture's weekly Series Task
+“Review the release metrics” is Mon, Wed, Fri, Sun; the weekly original's Mo, We,
+Fr is made in the Create journey. **Derivation caveat.** A Series Task's own
+`scheduled_at` is the first Occurrence at or after `DTSTART`, in whole seconds, not
+`DTSTART`: the 31st reads back as Dec 31 and the last Friday as Nov 27, and
+`createSeries` normalises `…:00.000Z` to `…:00Z`. The seed's readback checks the
+kind, the zone, the same time of day and “not before DTSTART”; two earlier
+intervals stopped on my seed's wrong assumption before that was fixed.
+
+### Native intervals
+
+All times are Nov 22, UTC−05, with the protected supervisor (scratch Store,
+in-memory credentials, A.6 log watch armed before setup and drained after, HID
+idle and foreground checked, one non-showing Electron) under the L2's 14310
+lease, `lsof` on 14310 empty before and after each, supervisor groups remaining 0
+and the foreground app (pid 897) unchanged in every one.
+
+| Interval | Time | Build | Result |
+| --- | --- | --- | --- |
+| S1, S3, S5, S7, S8 | 01:12–01:24 | After and Before smokes (the kept packets) | S1 and S3 stopped on my seed's readback assertions (`…:00.000Z` against `…:00Z`; `DTSTART` against the first Occurrence); S5 stopped in Compact on “Element is not focusable”, the dialog leaking into Task details (finding 3); S7 After and S8 Before exit 0 |
+| F1 / F2 | 01:30:23–01:31:24 | After `310d43f` frames, Before frames | After exit 0 (superseded); Before exit 1 in Compact on a caller race when opening a Task (fixed: rows are brought into view first, `cfb3d46`), not published |
+| G1 | 01:33:14–01:33:37 | After frames | exit 1: **product finding**, the Recurrence label's box collapsed to 0 beside a long summary (fixed) |
+| H1 / H2 / H3 | 01:42:51–01:44:09 | After `ffd683c` frames, Before, writes | frames exit 0; writes exit 1 on **my Skip assertion** (see finding 5), not published |
+| I1 | 01:48:14–01:48:32 | After writes ×7 | exit 0 (writes with the corrected assertions) |
+| J1–J7 | 02:02–02:10 | renderer dist only, wide-light (J7 wide-dark) | **iteration**, drafting aids against the originals; never evidence |
+| K1 / K2 / K3 | 02:12:33–02:14:00 | After `420389bf` frames ×4, Before frames ×4, After writes ×7 | all exit 0, **published** (113 After and 50 Before frames) |
+
+A.6 matchCount was 0 and voidCount 0 in K1, K2 and K3. Every frozen hash (dist,
+server, CLI, Engine, runtime, Driver, supervisor, seed, fixture, caller) is in
+the local freeze receipt `freeze-r3-9` and was re-hashed before launch; the J
+runs used the final renderer dist (`944ef3ef`) with the same `todo` and
+`todo-server` as `afterE`.
+
+### Proof levels
+
+- **Looks right in a capture.** 113 After and 50 Before frames from K1, K2 and
+  K3, and the five originals compared to them **by pixels**, not by eye
+  (`compare.mjs`; table below). I viewed individually the After weekly Create
+  frame, the weekly and monthly-position originals, crops of the monthly-date and
+  monthly-position controls beside the originals and the iteration overlays; the
+  rest are measured, not viewed. Light and Dark Wide are compared to the
+  originals; Compact has no original (the full-row cards are the allowed change)
+  and is compared with Candidate 16's frames on the boards.
+- **Logic passes.** Unit and render tests with the mutant results below; the
+  full check on the committed build.
+- **Used for real.** Create, Save, Skip and a Conflict ran in the real window with
+  a fresh Store each and read back through the public API: Create opens the new
+  Task (Version 1, first Occurrence Nov 23, the original keeps its draft); Save
+  writes the rule and the field draft as one `TaskEdited` 1→2; Skip cancels the
+  Occurrence's Task (v1→2, `TaskCancelled`) and the next Occurrence is a new open
+  Task dated Nov 25; a stale Save is refused with `TaskAttemptRejected`
+  (`conflict`), keeps the dialog and both drafts, and the resubmit settles at the
+  latest Version. **Behavioural parity with candidate 15 has not run yet**; its
+  plan is the next item and this section says so again where it is done.
+
+### Measured against the locked originals
+
+Both images are 2560×1854 at 2×. After minus original, CSS px, from the dialog's
+top edge (`geometry.json`):
+
+| Original | Dialog height | Left column worst | Rhythm panel top / height | Footer rule | Primary button top / height |
+| --- | --- | --- | --- | --- | --- |
+| weekly (Wide Light) | 762 → 763 (+1) | 0.5 | −0.5 / 0 | 0 | 0 / −0.5 |
+| daily (Wide Light) | +0.5 | 0.5 | −0.5 / +0.5 | −1 | −0.5 / +0.5 |
+| monthly-date (Wide Light) | +1 | 1 | −0.5 / 0 | — | — |
+| monthly-position (Wide Light) | +1.5 | 1 | −0.5 / +0.5 | — | — |
+| weekdays-dark (Wide Dark) | +0.5 | 1 | −0.5 / +0.5 | −0.5 | −1 / +1 |
+
+The cards run 207–572 against 206–571 (both 365 wide) and the Rhythm panel
+627–1073 against 627–1074: the dialog sits 1px right of the originals (their page
+was not exactly 1280px wide). The text widths agree exactly (the description is
+520.5px in both, the Starts value 166.0px).
+
+### Findings, ranked by impact
+
+1. **The dialog was not yet the locked design** (found by the pixel comparison,
+   fixed in `420389bf`). Every control was 40px and the backdrop a pale wash; see
+   Pixel pass. An earlier claim that the dialog was “near-identical” rested on
+   counts and sentences and is retracted.
+2. **The held row's label overlaps its date** (Before, Wide: the label's box
+   collapses to 25.5px and its text overflows by 44px). Measured natively and
+   fixed; After has no overlap in all four appearances and six stored states.
+   My first fix collapsed the label to 0 beside a long summary (interval G1);
+   a grid with the wrapper taking no box fixed that.
+3. **A dialog placed in `.task-details` inherits its CSS** (found in a smoke):
+   fixed by mounting on the page; the native receipt `series-mount` records the
+   parent `BODY`.
+4. **A Series Task's `scheduled_at` is its first Occurrence** (my seed's wrong
+   assumption, found by two failed readbacks); see the fixture.
+5. **Skip is not a move.** My first Skip assertion expected the Task's Occurrence to
+   move on. The M5-4 Scenario `http-m54-series-occurrences` (matched against c15)
+   shows the real behaviour and the rewrite does it: Skip cancels the Occurrence's
+   Task (same Occurrence, Version + 1, `TaskCancelled`) and the next Occurrence is a
+   new open Task of the same Series. c15's renderer
+   (`renderer.tsx:1299–1303`) leaves the editor on the skipped Task; the rewrite
+   does the same. No product finding.
+6. **A Task's History includes events of other Tasks that name it.** Create's
+   “four entries” for the fixture's launch Task are its own two plus the
+   creation of two Tasks that depend on it (`history-relevance.ts`, “Candidate 15
+   store/history-reads.ts:13–55”); the successor's History holds the
+   predecessor's `TaskCancelled` through `next_occurrences`. The journeys mark each
+   entry `own` or not and assert only the own steps.
+
+### Deviations and gaps
+
+- **Summary line in the Recurrence row** (date and pattern, or “Once”): required by
+  the L3's 19:43 ruling, absent from c16's row (`shell.css:1123–1145`).
+- **A conflict keeps the Series dialog open**: STATES.md over c16 (whose `write`
+  closes it, `renderer.tsx:1331`).
+- **Depends on** is disabled with a reason and a visible hint until round 4
+  (`initialDependencies` unused); the originals' row is drawn as is.
+- **Starts edits the date only**; the time and zone are kept.
+- **A 7px left-column gutter** that the originals have and c16's CSS does not
+  explain; reproduced by measurement.
+- **The 1px dialog offset** and **today's ring on Sun Nov 22** are capture
+  differences, not defects.
+- **Compact cards take a full row** (the one change the brief allows).
+
+### Tests and mutants
+
+New or changed tests: `series-rhythm.test.ts` (17, with the originals' numbers,
+zones, DST and exclusions), `intent-created.ts` and `intent-carry.test.ts`
+(settled outcome names the created Task, only once the snapshot covers the write),
+`commands.test.ts` (9, with a route guard), `series-dialog-state.test.ts` (9),
+`series-controller.test.ts` (9: done, saved and openCreated only on a settled
+outcome, a refusal keeps the dialog and both drafts, the Conflict Version),
+`series-dialog.test.tsx` (12), `series-recurrence.test.ts` (2, where the dialog
+mounts), `task-details.test.tsx` (10, including the Repeat glyph) and the I17
+interaction table. **Mutants:** 101 one-line mutants over 12 campaigns; 100 are killed
+by the final tests. Two first survived (Create ignoring the draft's base, Save
+pressing through when it is not allowed) and were killed after new tests and
+extracting the footer. **One survivor is declared:** giving the dialog no
+`container` renders the same in a server render (which keeps it in place); the
+native `series-mount` receipt (parent `BODY`) is its cover.
+
+### Checks and skips
+
+`pnpm check` rc 0 on `63c9794` (1115 passed), `310d43f` and `feeaf7a` (1117),
+`ffd683c` (1118) and, last, `420389bf` (1119 passed, 183 skipped, 0 failed, biome
+“Checked 964 files”, check-structure ok), 24 s each. The 183 skips are the same as
+round 2's and none is in apps/electron or client-core: the packaged store, server
+and contract suites need their `TODO_*_TEST_*` fixture binaries (PLATFORM's
+packages, unchanged here) and the profiler recorder suite needs
+`TODO_RECORDER_TEST_DYLIB`.
+
+### M7-8 Driver rows (candidate 15 parity)
+
+The M7-8 Driver reaches a control by exact role and name (`read`, `click`, `fill`,
+`absent`) and fills only textboxes and searchboxes. These controls cannot be
+driven on both builds with it today, each is a row for one follow-up Task and none
+is skipped silently: **Repeat preset** (c15: a native select; no select primitive),
+**Day of month** (spinbutton; fill takes textbox and searchbox), **Position in
+month** and **Day of week** (native selects), **Start date** (gridcells here and
+buttons in c15, so one step list per side; the rewrite keeps the time), **Weekday
+toggles** (checkboxes in c15, `aria-pressed` buttons here), **Depends on → Add…**
+(disabled until round 4). Create Series, Save Series and Skip Occurrence are
+reachable by click on both.
+
+### Not done in this round
+
+Behavioural parity with candidate 15 through the M7-8 Driver and the History
+comparison (planned, to run after the boards); initial dependencies on Create
+(round 4); editing a Start's time; the Compact bar's Search field and writes for
+the read-only fields (round 2's gaps).
