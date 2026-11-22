@@ -150,7 +150,7 @@ function compare(
         }
         return;
       }
-      // Different ranks: no rule may absorb it. (Raw-equal leaves cannot have different ranks: with every paired value equal, both builds rank one set.)
+      // Different ranks and different raw values: no rule may absorb it, and the branches below decide (a ledger witness, else `unexpected`).
     }
     if (isDeepStrictEqual(left, right)) return;
     const candidate = observedValue(left);
@@ -231,6 +231,16 @@ function compare(
     const other = rewriteSteps.get(step.id);
     if (other !== undefined) visit(step.id, "", step.observed, other);
   }
+  // A leaf with the same raw value on both builds at different ranks sits in a subtree the walk skipped as equal: the equality or the order broke
+  // at a leaf whose own value did not move, and it is `unexpected` all the same.
+  for (const leaf of ranks?.violations() ?? [])
+    differences.push({
+      step: leaf.step,
+      path: leaf.path,
+      candidate: { kind: "value", value: leaf.candidate },
+      rewrite: { kind: "value", value: leaf.rewrite },
+      kind: "unexpected",
+    });
   const unwitnessed = rules.witnesses.filter(
     (witness) => !witnessed.has(witness),
   );

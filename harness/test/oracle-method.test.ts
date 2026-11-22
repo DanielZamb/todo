@@ -240,6 +240,49 @@ it("P5: a History row whose event is an AttemptRejected or DeletionRejected is a
   }
 });
 
+it("P2: equality broken at the leaf whose own value did not move: M and L are 3 and 5 on the candidate and both 5 on the rewrite", async () => {
+  // M's ranks are 1 and 1, so M is absorbed as a method difference; L is 5 on both builds, at ranks 2 and 1. L's step is deep-equal, so the walk
+  // never reaches it, and the Oracle must still say `unexpected`: M differs from L on the candidate and equals it on the rewrite.
+  const result = await run(
+    outcome(["m", "l"]),
+    [write(3), write(5)],
+    [write(5), write(5)],
+  );
+  expect(result.kind).toBe("different");
+  expect(result.methodCounts).toEqual(counts(1));
+  expect(result.differences).toEqual([
+    {
+      step: "m",
+      path: "/body/operation_position/seq",
+      kind: "method",
+      class: "position-order",
+      candidate: value(3),
+      rewrite: value(5),
+    },
+    {
+      step: "l",
+      path: "/body/operation_position/seq",
+      kind: "unexpected",
+      candidate: value(5),
+      rewrite: value(5),
+    },
+  ]);
+});
+
+it("P2: the same equality break with M and L in one step, where the walk does reach L", async () => {
+  const both = (m: number, l: number) => ({
+    status: 200,
+    body: { first: { seq: m }, second: { seq: l } },
+  });
+  const result = await run(outcome(["one"]), [both(3, 5)], [both(5, 5)]);
+  expect(result.kind).toBe("different");
+  expect(result.methodCounts).toEqual(counts(1));
+  expect(result.differences.map(({ path, kind }) => [path, kind])).toEqual([
+    ["/body/first/seq", "method"],
+    ["/body/second/seq", "unexpected"],
+  ]);
+});
+
 it("P6: a leaf one build lacks is its own difference and does not move a rank", async () => {
   // Step b shows a position on the candidate only. Ranking it would put the candidate's 9 at rank 3 against the rewrite's 10 at rank 2.
   const result = await run(

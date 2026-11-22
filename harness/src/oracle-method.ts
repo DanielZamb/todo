@@ -22,6 +22,10 @@ type Steps = readonly { readonly id: string; readonly observed: Json }[];
  * `DeletionRejected`. Its positions stay compared exactly: a build that writes a refusal row the other does not would shift every rank.
  */
 export type RankedLeaf = {
+  readonly step: string;
+  readonly path: string;
+  readonly candidate: number;
+  readonly rewrite: number;
   readonly candidateRank: number;
   readonly rewriteRank: number;
 };
@@ -147,12 +151,32 @@ export function positionRanks(candidate: Steps, rewrite: Steps) {
   for (const [one, other] of paired) {
     const candidateRank = candidateRanks.get(one.generation)?.get(one.value);
     const rewriteRank = rewriteRanks.get(other.generation)?.get(other.value);
-    if (candidateRank !== undefined && rewriteRank !== undefined)
-      ranked.set(one.key, { candidateRank, rewriteRank });
+    if (candidateRank !== undefined && rewriteRank !== undefined) {
+      const [step, path] = one.key.split("\u0000");
+      ranked.set(one.key, {
+        step: step ?? "",
+        path: path ?? "",
+        candidate: one.value,
+        rewrite: other.value,
+        candidateRank,
+        rewriteRank,
+      });
+    }
   }
   return {
     at: (step: string, path: string): RankedLeaf | undefined =>
       ranked.get(key(step, path)),
+    /**
+     * The paired leaves that show the same raw value on both builds at different ranks. The Oracle's walk never reaches them when their step is
+     * deep-equal, and they are the one way an equality or an order can break with no raw difference at the leaf itself: M and L are 3 and 5 on the
+     * candidate and both 5 on the rewrite, so L's ranks are 2 and 1.
+     */
+    violations: () =>
+      [...ranked.values()].filter(
+        (leaf) =>
+          leaf.candidate === leaf.rewrite &&
+          leaf.candidateRank !== leaf.rewriteRank,
+      ),
     size: ranked.size,
   };
 }
