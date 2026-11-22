@@ -21,6 +21,13 @@ import {
   m56Normalization,
   m56Scenario,
 } from "./oracle-m56.ts";
+import {
+  isM63Scenario,
+  m63Accepts,
+  m63Capture,
+  m63Equality,
+  m63Normalization,
+} from "./oracle-m63.ts";
 import { bindsSelector, matchesHttpOperation } from "./oracle-operation.ts";
 import { quickAddReceiptExit } from "./oracle-quick-add.ts";
 import {
@@ -416,6 +423,16 @@ export function registeredNormalization(
       ? { valueType: "RFC 3339 UTC instant", accepts: instant, reason }
       : undefined;
   }
+  if (isM63Scenario(scenarioId)) {
+    const rule = m63Normalization(step, path);
+    return (
+      rule && {
+        valueType: rule.valueType,
+        reason: rule.reason,
+        accepts: (value: unknown) => m63Accepts(rule.kind, value),
+      }
+    );
+  }
   if (scenarioId === setRecurrenceScenario) {
     if (
       path !== "/output/value/generated_at" ||
@@ -550,6 +567,12 @@ export function registeredCapture(
       ? (value: unknown) => m56Accepts(kind, path, value, context)
       : undefined;
   }
+  if (isM63Scenario(scenarioId)) {
+    const kind = m63Capture(step, path)?.kind;
+    return kind
+      ? (value: unknown) => m63Accepts(kind, value, context)
+      : undefined;
+  }
   if (scenarioId === setRecurrenceScenario) {
     if (!matchesSetRecurrenceStep(step)) return undefined;
     switch (setRecurrenceCaptureType(step.id, path)) {
@@ -673,6 +696,11 @@ export function isCaptureEquality(
     return (
       step.capture?.some((capture) => capture === from) === true &&
       m56Equality(step, path, from)
+    );
+  if (isM63Scenario(scenarioId))
+    return (
+      step.capture?.some((capture) => capture === from) === true &&
+      m63Equality(step, path, from)
     );
   if (scenarioId === setRecurrenceScenario)
     return (
