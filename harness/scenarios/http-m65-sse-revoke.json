@@ -1954,6 +1954,32 @@
       ]
     },
     {
+      "id": "sr-ready-absent",
+      "surface": "sse",
+      "input": {
+        "kind": "read",
+        "stream": "absent"
+      },
+      "expect": [
+        {
+          "path": "/kind",
+          "value": "frame"
+        },
+        {
+          "path": "/frame/event",
+          "value": "ready"
+        },
+        {
+          "path": "/frame/data",
+          "value": null
+        },
+        {
+          "path": "/lastEventId",
+          "value": ""
+        }
+      ]
+    },
+    {
       "id": "sr-open-bad-client",
       "surface": "sse",
       "input": {

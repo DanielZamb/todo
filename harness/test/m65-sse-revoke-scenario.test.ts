@@ -48,7 +48,7 @@ const frame = [
   "/frame/data/profile",
 ];
 
-it("plans the 33 steps exactly, and every rule it uses is registered", () => {
+it("plans the 34 steps exactly, and every rule it uses is registered", () => {
   expect(scenario.id).toBe("http-m65-sse-revoke");
   expect(order).toEqual([
     "sr-create-a0",
@@ -75,6 +75,7 @@ it("plans the 33 steps exactly, and every rule it uses is registered", () => {
     "sr-open-none",
     "sr-open-other-profile",
     "sr-open-absent",
+    "sr-ready-absent",
     "sr-open-bad-client",
     "sr-open-wrong-case",
     "sr-open-client-electron",
@@ -95,7 +96,7 @@ it("plans the 33 steps exactly, and every rule it uses is registered", () => {
     for (const { path, from } of each.equalsCapture ?? [])
       expect(isCaptureEquality(scenario.id, each, path, from)).toBe(true);
   }
-  expect(surfaces).toEqual({ http: 6, sse: 27 });
+  expect(surfaces).toEqual({ http: 6, sse: 28 });
   for (const { step: name, path } of scenario.normalize)
     expect(
       registeredNormalization(find(name), path, scenario.id),
@@ -114,7 +115,7 @@ it("states what each rule covers", () => {
     captures: 11,
     ties: 3,
     normalizations: 0,
-    expectations: 407,
+    expectations: 411,
     texts: 0,
   });
   expect(
@@ -455,8 +456,21 @@ it("observes the handshake errors apart from the stream, each with its own statu
     ]),
   ).toEqual(["stream", 200, "text/event-stream", "no-store"]);
   expect(find("sr-open-absent").input).toMatchObject({
+    stream: "absent",
+    bearer: "owner",
     segments: ["profiles", "never-present", "events"],
   });
+  // The authorized stream of that absent Profile is ready: its first frame is `ready`, with null data and no id.
+  expect(find("sr-ready-absent").input).toEqual({
+    kind: "read",
+    stream: "absent",
+  });
+  expect(find("sr-ready-absent").expect).toEqual([
+    { path: "/kind", value: "frame" },
+    { path: "/frame/event", value: "ready" },
+    { path: "/frame/data", value: null },
+    { path: "/lastEventId", value: "" },
+  ]);
 });
 
 it("opens a ready stream for each accepted client value, and the rows leave one cut and one refusal", () => {
