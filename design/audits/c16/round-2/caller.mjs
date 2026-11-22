@@ -256,6 +256,18 @@ export async function captureRoundTwo({
           externalIdRow: labels.includes("External id"), when, buttons };
       })()`);
       const longDate = (day) => new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric", timeZone: "UTC" }).format(new Date(`${day}T12:00:00Z`));
+      const look = await evaluate(`(() => {
+        const color = (value) => { const probe = document.createElement("i"); probe.style.color = value; document.body.append(probe); const out = getComputedStyle(probe).color; probe.remove(); return out; };
+        const save = document.querySelector(".task-editor-foot button[type=submit]");
+        const cards = [...document.querySelectorAll(".task-editor-ask-option")].map((node) => node.getBoundingClientRect().height);
+        return { saveColor: save ? getComputedStyle(save).color : null, saveAriaDisabled: save?.getAttribute("aria-disabled"), saveDimmed: save?.hasAttribute("data-disabled"),
+          foreground: color("var(--foreground)"), muted: color("var(--muted-foreground)"), cardHeights: cards };
+      })()`);
+      report({ kind: "editor-rest-look", ...look });
+      assert.equal(look.saveColor, look.foreground, "Save reads in the foreground colour at rest");
+      assert.equal(look.saveAriaDisabled, "true");
+      assert.equal(look.saveDimmed, false);
+      if (compact) assert.ok(look.cardHeights.length === 9 && look.cardHeights.every((height) => height === 64), `Option cards are 64px: ${look.cardHeights}`);
       report({ kind: "editor-rest-checks", ...rest });
       assert.equal(rest.regionFocused, true, "Opening focuses the editor region");
       assert.equal(rest.titleFocused, false, "The title is not focused on open");
@@ -291,6 +303,9 @@ export async function captureRoundTwo({
       const menu = await evaluate(`[...document.querySelectorAll('[role="menuitem"]')].map((node) => [node.textContent.trim(), node.getAttribute("aria-disabled") === "true" || node.hasAttribute("data-disabled")])`);
       report({ kind: "discard-menu", items: menu });
       assert.deepEqual(menu, [["Complete task", true], ["Cancel task", true], ["Discard changes", false]]);
+      const label = await evaluate(`document.querySelector('[data-slot="menu-group-label"]')?.textContent ?? null`);
+      report({ kind: "menu-version-label", compact, label });
+      assert.equal(label, compact ? "Version 2" : null, "Compact shows the Version in the Task actions menu");
       await click("menuitem", "Discard changes");
       await find("button", `Open ${launch}`);
       await until("Focus on the opener", active, ({ name }) => name === `Open ${launch}`);
