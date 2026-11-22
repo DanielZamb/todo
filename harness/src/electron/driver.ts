@@ -26,6 +26,7 @@ export type AccessibleElement = {
 
 export type ElectronWindow = {
   elements(signal: AbortSignal): Promise<readonly AccessibleElement[]>;
+  readText?(node: number, signal: AbortSignal): Promise<string | undefined>;
   click(node: number, signal: AbortSignal): Promise<void>;
   fill(node: number, text: string, signal: AbortSignal): Promise<void>;
 };
@@ -52,8 +53,15 @@ export function electronDriver(waitMs = 2000): ScenarioDriver<ElectronSession> {
         throw new Error(`Ambiguous ${label} (${matches.length} matches)`);
       const element = matches[0];
       if (kind === "absent" && !element) return { kind: "absent", role, name };
-      if (kind === "read" && element)
-        return { kind: "read", role, name, value: element.value ?? null };
+      if (kind === "read" && element) {
+        const value =
+          element.value === undefined &&
+          element.node !== undefined &&
+          (role === "textbox" || role === "searchbox")
+            ? await window.readText?.(element.node, signal)
+            : element.value;
+        return { kind: "read", role, name, value: value ?? null };
+      }
       if (element && (kind === "click" || kind === "fill")) {
         if (element.node === undefined)
           throw new Error(`Cannot act on ${label}: no interactive node`);

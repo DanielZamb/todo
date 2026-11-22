@@ -18,6 +18,9 @@ export const page = new URL("file:///fixture/renderer/index.html");
 export type FixtureOptions = {
   duplicate?: boolean;
   duplicateTarget?: boolean;
+  missingTextNode?: boolean;
+  unsupportedTextNode?: boolean;
+  omitTextValue?: boolean;
   abortAtRead?: AbortController;
   afterCleanup?: (root: string) => void;
   onCommand?: (method: string) => void;
@@ -55,12 +58,12 @@ export async function controlledScenario(
           const node = (
             role: string,
             name: string,
-            backendDOMNodeId: number,
+            backendDOMNodeId?: number,
           ) => ({
             ignored: false,
             role: { value: role },
             name: { value: name },
-            backendDOMNodeId,
+            ...(backendDOMNodeId !== undefined && { backendDOMNodeId }),
           });
           function respond(
             method: string,
@@ -92,8 +95,13 @@ export async function controlledScenario(
                 return {
                   nodes: [
                     {
-                      ...node("textbox", "Search tasks", 1),
-                      value: { value: query },
+                      ...node(
+                        "textbox",
+                        "Search tasks",
+                        options.missingTextNode ? undefined : 1,
+                      ),
+                      ...(query !== "" &&
+                        !options.omitTextValue && { value: { value: query } }),
                     },
                     node("textbox", "Search tasks extra", 2),
                     node("button", "Search tasks", 3),
@@ -112,6 +120,18 @@ export async function controlledScenario(
               case "DOM.focus":
                 assert.equal(params.backendNodeId, 1);
                 focused = true;
+                return {};
+              case "DOM.resolveNode":
+                assert.equal(params.backendNodeId, 1);
+                return { object: { objectId: "search-field" } };
+              case "Runtime.callFunctionOn":
+                assert.equal(params.objectId, "search-field");
+                assert.equal(params.returnByValue, true);
+                return options.unsupportedTextNode
+                  ? { result: { type: "undefined" } }
+                  : { result: { value: query } };
+              case "Runtime.releaseObject":
+                assert.equal(params.objectId, "search-field");
                 return {};
               case "Input.dispatchKeyEvent":
                 assert.ok(focused);
