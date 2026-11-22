@@ -6,6 +6,7 @@ import { type Recipe, recipes } from "../src/position-recipes.ts";
 import {
   provisionRecipe,
   readUserVersion,
+  recipeDriver,
   resolveBearer,
 } from "../src/recipe-setup.ts";
 import { withScratch } from "../src/scratch.ts";
@@ -205,6 +206,80 @@ it("takes each Token's name, scope and Profile from the Scenario's own listing s
       at("/body/0/profile"),
     ]).toEqual([token?.name, token?.scope, token?.profile]);
   }
+});
+
+/**
+ * The authorization refusals of a Scenario, keyed by what the build dedupes on inside one UTC minute: the credential, the Profile,
+ * the kind of request and the refusal. Candidate 15 and the rewrite each write one row per key per minute, so a key that repeats
+ * inside a run can write one more row on the build whose run crosses a minute, and every position after it moves.
+ */
+function refusalKeys(id: string) {
+  const keys = new Map<string, number[]>();
+  scenarioOf(id).steps.forEach(({ input, expect: expectations }, at) => {
+    const value = (path: string) =>
+      expectations.find((entry) => entry.path === path)?.value;
+    const status = value("/status");
+    if (status !== 401 && status !== 403) return;
+    const profile =
+      input.segments?.[0] === "profiles" ? input.segments[1] : undefined;
+    const key = [
+      input.bearer,
+      profile,
+      input.method === "GET" ? "read" : "mutate",
+      status,
+      value("/body/message"),
+    ].join("|");
+    keys.set(key, [...(keys.get(key) ?? []), at]);
+  });
+  return keys;
+}
+
+it("opens an auth-window before the first refusal key that repeats, for the Scenarios that have one, and needs none otherwise", () => {
+  const repeating: Record<string, number> = {};
+  for (const id of ids) {
+    const steps = scenarioOf(id).steps;
+    const repeats = [...refusalKeys(id).values()]
+      .filter((at) => at.length > 1)
+      .map((at) => at[0] as number);
+    const windows = steps.flatMap(({ input }, at) =>
+      input.kind === "auth-window" ? [at] : [],
+    );
+    if (repeats.length === 0) {
+      expect([id, windows]).toEqual([id, []]);
+      continue;
+    }
+    const first = Math.min(...repeats);
+    repeating[id] = first;
+    // One window, right before the first repeated key: the arm that can write the extra row starts early in a minute.
+    expect([id, windows.length]).toEqual([id, 1]);
+    expect([id, windows[0]]).toEqual([id, first - 1]);
+    const window = steps[windows[0] as number];
+    expect(window?.input).toEqual({ kind: "auth-window" });
+    expect(window?.expect).toEqual([{ path: "/ready", value: true }]);
+  }
+  // Which Scenarios repeat a refusal key, and from which step: the window sits one step before it.
+  expect(repeating).toEqual({
+    "http-m62-import": 7,
+    "http-m61-attachments": 49,
+  });
+  expect(scenarioOf("http-m62-import").steps[6]?.id).toBe("im-window");
+  expect(scenarioOf("http-m61-attachments").steps[48]?.id).toBe("at-window");
+});
+
+it("answers an auth-window step from the audit steps, not the HTTP Driver", async () => {
+  const evidence: unknown[] = [];
+  const reply = await recipeDriver({
+    now: () => Date.UTC(2026, 10, 22, 15, 0, 10),
+  })({
+    session: {} as never,
+    input: { kind: "auth-window" },
+    signal: new AbortController().signal,
+    recordEvidence: (raw: unknown) => evidence.push(raw),
+  } as never);
+  expect(reply).toEqual({ ready: true });
+  expect(evidence).toEqual([
+    { kind: "auth-window", second_before: 10, waited_ms: 0 },
+  ]);
 });
 
 type Call = { method: string; path: string; token?: string; body?: unknown };

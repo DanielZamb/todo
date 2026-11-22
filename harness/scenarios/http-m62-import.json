@@ -614,6 +614,19 @@
       ]
     },
     {
+      "id": "im-window",
+      "surface": "http",
+      "input": {
+        "kind": "auth-window"
+      },
+      "expect": [
+        {
+          "path": "/ready",
+          "value": true
+        }
+      ]
+    },
+    {
       "id": "reader-apply",
       "surface": "http",
       "input": {

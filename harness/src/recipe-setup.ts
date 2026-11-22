@@ -2,6 +2,7 @@ import { Database } from "bun:sqlite";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { Schema } from "effect";
+import { type AuditSession, auditStep, isAuditKind } from "./audit-steps.ts";
 import type { CliSession } from "./cli/driver.ts";
 import { type HttpSession, httpDriver } from "./http/driver.ts";
 import type { Recipe } from "./position-recipes.ts";
@@ -201,14 +202,29 @@ export function resolveBearer(
   return token === undefined ? input : { ...(input as object), bearer: token };
 }
 
-/** The HTTP Driver, with each step's `bearer` label resolved by `resolveBearer`. */
-export function recipeDriver(): ScenarioDriver<RecipeSession> {
-  return (context) =>
-    httpDriver({
+/**
+ * The HTTP Driver, with each step's `bearer` label resolved by `resolveBearer`, and the audit step kinds (`auth-window`) answered by
+ * `auditStep`: a Scenario that repeats a refused request under one credential opens one so that no minute turns inside the arm.
+ */
+export function recipeDriver(
+  clock: AuditSession = {},
+): ScenarioDriver<RecipeSession> {
+  return (context) => {
+    const kind = (context.input as { kind?: unknown } | null)?.kind;
+    if (isAuditKind(kind))
+      return auditStep(
+        context.session,
+        context.input,
+        context.signal,
+        context.recordEvidence,
+        clock,
+      );
+    return httpDriver({
       ...context,
       input: resolveBearer(
         context.input,
         context.session.recipe.credentials,
       ) as never,
     });
+  };
 }
