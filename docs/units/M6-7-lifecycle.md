@@ -27,7 +27,7 @@ Task `rw-m6-7`, PLATFORM worker, branch `platform/m6-7-lifecycle`, from `platfor
 
 ## What the L3 and the L2 ruled for this part
 
-- **The label** is `com.todo.server`, with an optional `.suffix` (`^com\.todo\.server(\.[a-z0-9-]+)?$`); logs go to `~/Library/Logs/<label>`. Candidate 15's `com.todo-cli.server` and its Application Support path are never used. `install`, `uninstall` and `status` refuse a label that is not ours before any file or launchctl access, and say why (L3 17:10, extended to `status` by the L2 at 18:03).
+- **The label** is `com.todo.server`, with an optional `.suffix` (`^com\.todo\.server(\.[a-z0-9-]+)?$`); logs go to `~/Library/Logs/<label>`. Candidate 15's `com.todo-cli.server` and its Application Support path are never used. `install`, `uninstall` and `status` refuse a label that is not ours before any file or launchctl access, and say why (L3 17:10, extended to `status` by the L2 at about 18:02).
 - **`launchctl` is found by name on PATH** (L2 17:59, L3 18:11): an approved difference **by method**. Candidate 15 ran `/bin/launchctl` (`lifecycle.ts:34`); the outcome is the same, and a caller who controls PATH already runs code as that user. It is the only way a compiled binary can be tested with a fake first on PATH. Conditions that make it safe are in "The fake launchctl".
 - **`install` refuses a program with no `libtodo-sqlite3.dylib` beside it** (ADR 0027), naming the file: a service with no Engine dies at start with exit 78 and KeepAlive would restart it for ever.
 - **The install port** defaults to 4311, is 0 to 65535, and 4310 and 14310 are refused with `serve`'s message; `TODO_DB` is required and absolute with no default (the Ledger row).
@@ -162,7 +162,7 @@ Every row's touched source files were hashed before the mutant, while it was in 
 
 ## Friction log
 
-No `todo` CLI run and no friction entry. Corrections of mine, none harmful: c1 went in without a `check-structure` run and its sample path was refused (c1b); I stamped a message "18:09" from an earlier read instead of a fresh `date` (the L2 told me, I now read `date` just before every send); an `ps` listing printed the owner's pid 605 line to my terminal (read-only). **A stray file outside my folders:** at 18:51 an unneeded redirect in a manifest command wrote a 188-line list of my evidence file names to `/tmp/.m67-list-unused`, which is outside my worktree and the user temp folder; I did not delete it (that is outside my folders too) and I asked the L2 what to do. The shell guard held on every command.
+No `todo` CLI run and no friction entry. Corrections of mine, none harmful: c1 went in without a `check-structure` run and its sample path was refused (c1b); I stamped a message "18:09" from an earlier read instead of a fresh `date` (the L2 told me, I now read `date` just before every send); an `ps` listing printed the owner's pid 605 line to my terminal (read-only). **A stray file outside my folders:** at 18:51 an unneeded redirect in a manifest command wrote a 188-line list of my evidence file names to `/tmp/.m67-list-unused`, which is outside my worktree and the user temp folder; I did not delete it (that is outside my folders too) and I asked the L2 what to do; the L2 removed it at 18:53 after checking that no process held it. The shell guard held on every command.
 
 ## What stays SURFACES'
 
