@@ -28,7 +28,10 @@ async function until<A>(look: () => Promise<A | undefined>) {
 // for a fixed time: the History and the open event stream are watched for the
 // event itself, within a bound.
 describe.skipIf(!binary)("packaged reminders", () => {
-  it("reminds a Task whose due Instant has already passed, once, with the next write one position later and the event on an open stream", async () => {
+  // The bound is 6 s, so the test must outlive it: vitest's default is 5 s.
+  it("reminds a Task whose due Instant has already passed, once, with the next write one position later and the event on an open stream", {
+    timeout: 20_000,
+  }, async () => {
     const root = createScratchDirectory("m67-reminders-");
     const server = launchServer(binary, root.path);
     try {
