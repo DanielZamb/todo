@@ -33,3 +33,11 @@ export const seriesInteraction = {
   save: { inventory_id: "I17", subtype: "saveSeries" },
   skip: { inventory_id: "I17", subtype: "skipOccurrence" },
 } as const satisfies Record<string, InteractionCategory>;
+
+// The Dependency dialog's Interactions: opening and closing it, and each Dependency a choice adds or removes. The profiler
+// already names every subtype.
+export const dependencyInteraction = {
+  open: { inventory_id: "I21", subtype: "openDependencyPicker" },
+  close: { inventory_id: "I21", subtype: "closeDependencyPicker" },
+  toggle: { inventory_id: "I21", subtype: "toggleDependency" },
+} as const satisfies Record<string, InteractionCategory>;

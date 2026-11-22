@@ -123,6 +123,47 @@ export function expectedProjection(
           ],
         },
       };
+    case "dependency":
+      // The dialog added the checklist (Version 2) and the launch post (3), removed the checklist (4), and was refused the loop on
+      // the launch post, which History files as a rejection. Only the launch post stays a Dependency of the Task. The rejection
+      // is predicted from the contract (a dependency refusal is a TaskAttemptRejected at the dependent's Version) and is checked
+      // by the first window.
+      return {
+        tasks: {
+          dependent: {
+            title: "Prepare launch notes",
+            status: "open",
+            version: 4,
+            occurrence: null,
+            rrule: null,
+            depends_on: ["Publish the launch post"],
+          },
+          blocker: {
+            title: "Write the release checklist",
+            status: "open",
+            version: 1,
+            occurrence: null,
+            rrule: null,
+            depends_on: [],
+          },
+          other: {
+            title: "Publish the launch post",
+            status: "open",
+            version: 1,
+            occurrence: null,
+            rrule: null,
+            depends_on: [],
+          },
+        },
+        history: {
+          dependent: ["TaskCreated none>1 committed"],
+          blocker: ["TaskCreated none>1 committed"],
+          other: [
+            "TaskCreated none>1 committed",
+            "TaskAttemptRejected 1>none rejected",
+          ],
+        },
+      };
     case "complete":
       return {
         tasks: {
