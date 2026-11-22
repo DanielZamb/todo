@@ -77,6 +77,34 @@ describe("application HTTP admission", () => {
     });
   });
 
+  it("rejects declared oversize before pulling the body", async () => {
+    let pulls = 0;
+    const body = new ReadableStream<Uint8Array>(
+      {
+        pull(controller) {
+          pulls++;
+          controller.close();
+        },
+      },
+      { highWaterMark: 0 },
+    );
+    const reply = await handler(
+      new Request("http://127.0.0.1/health?unknown=1", {
+        method: "POST",
+        headers: {
+          host: "localhost",
+          "content-type": "application/json",
+          "content-length": "29360129",
+        },
+        body,
+      }),
+    );
+    expect(reply.status).toBe(413);
+    expect(reply.headers.get("x-todo-contract-major")).toBe("1");
+    expect(await reply.text()).toBe("");
+    expect(pulls).toBe(0);
+  });
+
   it("stops reading at the first over-budget chunk and replays exactly-limit bytes", async () => {
     let consumed = 0;
     let cancelled = false;

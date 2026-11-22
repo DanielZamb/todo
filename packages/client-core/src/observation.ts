@@ -22,6 +22,8 @@ export type SpanObserver = (
 export type RequestOptions = {
   readonly signal?: AbortSignal;
   readonly trace?: RequestTrace;
+  /** Bypass the default Bun host's connection pool for this request. */
+  readonly freshConnection?: true;
 };
 
 export function setTraceHeaders(

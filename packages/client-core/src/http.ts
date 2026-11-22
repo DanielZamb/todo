@@ -30,8 +30,16 @@ import { discardBody, readBody } from "./response-body.ts";
 
 export type HttpHost = (request: Request) => Promise<Response>;
 
-const fetchHttp: HttpHost = (request) =>
-  fetch(request, { credentials: "omit" });
+export function isWriteMethod(method: string) {
+  return method !== "GET" && method !== "HEAD";
+}
+
+function fetchHttp(request: Request, freshConnection: boolean) {
+  return fetch(request, {
+    credentials: "omit",
+    ...(freshConnection && { keepalive: false, protocol: "http1.1" }),
+  });
+}
 
 export type ClientOptions = {
   readonly baseUrl: string | URL;
@@ -49,11 +57,7 @@ type RequestLifetime = {
   assertCurrent(): void;
 };
 
-export function createHttp({
-  baseUrl,
-  http = fetchHttp,
-  observe,
-}: ClientOptions) {
+export function createHttp({ baseUrl, http, observe }: ClientOptions) {
   let base: URL;
   try {
     base = new URL(baseUrl);
@@ -103,11 +107,11 @@ export function createHttp({
       if (identity.credential !== null)
         request.headers.set("authorization", `Bearer ${identity.credential}`);
       setTraceHeaders(request.headers, options.trace);
-      const write = request.method !== "GET" && request.method !== "HEAD";
+      const write = isWriteMethod(request.method);
       const response = await observeAsync(
         () => {
           onDispatch?.();
-          const pending = send(request, write);
+          const pending = send(request, write, options.freshConnection);
           // The host can deliver headers after cancellation. Release that body too.
           void pending.then(
             (response) => {
@@ -121,6 +125,7 @@ export function createHttp({
       );
       try {
         lifetime.assertCurrent();
+        if (write && response.status === 421) throw unknownWriteOutcome();
         assertResponseCompatibility(response);
         return response;
       } catch (error) {
@@ -130,9 +135,15 @@ export function createHttp({
     },
   };
 
-  async function send(request: Request, write: boolean) {
+  async function send(
+    request: Request,
+    write: boolean,
+    freshConnection: boolean | undefined,
+  ) {
     try {
-      return await http(request);
+      return await (http
+        ? http(request)
+        : fetchHttp(request, write || freshConnection === true));
     } catch (error) {
       if (write && !(error instanceof RequestNotSent))
         throw unknownWriteOutcome();
@@ -167,7 +178,7 @@ export async function runRequest<P extends ProfileId | null, A, E>(
               throw invalidArgs(
                 "The Todo request path changed during encoding.",
               );
-            const write = web.method !== "GET" && web.method !== "HEAD";
+            const write = isWriteMethod(web.method);
             const response = await http.exchange(
               web,
               identity,

@@ -36,3 +36,16 @@ The shipping CLI comparison uses `harness/scenarios/cli-m54-set-recurrence.json`
 Only the seven CLI envelope clocks normalize. The first History read captures the actor as 32 lowercase hexadecimal characters and binds it into all five final rows. The other first observations are three allocated UUIDs and five Task instants. Within a reply the Scenario checks creation time against update time, occurrence Series id against the returned Series id, and completion time against update time. The five live Task replies have 15 Version witnesses. History retains its raw event fields. The 30-member candidate packet has manifest `34078be1512acab789af23ffc0ef448d04a92fc55b4118c43bae13777a782b1a`. A classifier check replayed those seven real outputs against a controlled rewrite projection. Seven altered projections failed. The `http.series.set-recurrence` row awaits the shipping CLI comparison.
 
 The separate `sse.series.live-rules` row covers sharing live definitions between the CLI and Electron. In the 28-member candidate packet `M5-4/c15-arbitrary-successor-read`, the successor kept its id, Version 1 and occurrence through a sibling edit and detach. CLI Show and List first displayed COUNT=3, then COUNT=5. After detach both omitted the live rule and top-level Series id. The manifest is `631c5b76842093fa8bc2c82acb7228d16c68cc43d61317ff2c18e3976d748653`. The row awaits the synced producer and both shipping consumers.
+
+## Degraded output after a confirmed write
+
+L3 approved `cli.series.enrichment-unavailable` for the case where the server replies to a mutation and a subsequent read of the live Series fails. Candidate 15 presents the result using its local Store. The rewrite CLI may make at most two read attempts in about one second total. The mutation runs once.
+
+| Authoritative reply | Required CLI result when the Series read fails |
+| --- | --- |
+| HTTP 200 | Exit 0 with the confirmed Task and its operation position. |
+| HTTP 409 | Exit 4 with `occ_conflict`, the authorized latest Task and its current Version. |
+
+The CLI omits the unverified rule and Series name and preserves the normal stdout format. A 503 on the read produces one stderr line, `enrichment_unavailable: recurrence omitted (server 503)`. An interruption or deadline before headers produces `enrichment_unavailable: recurrence omitted (server unavailable)`. The witness exercises the 200 and 409 with a controlled 503, and one interruption without a status. Standalone Show and List keep their own read errors.
+
+The pre-fix packaged comparison used the same stock server, independent scratch Profiles, and a peer that failed only the follow-up stream. Before adding the read, `21cabf47` returned Version 1 at `initial:3` for Add and `occ_conflict` with current Version 2 for stale Edit. The first consumer, `f0df0f5d`, replaced both results with `invalid_response`, exit 1. Both Stores recorded the same three outcomes at sequences 3, 4 and 5. The respective log hashes are `066f03c22588210ae21c6bc2a1598550311c31ffec4ff851004892edab484529` and `ca1a0fdaacfb649f844d19a81323f0e5cdb411cb7f14ec21d550977d7bd62ffb`. This comparison reproduces the regression. The row needs the corrected packaged witnesses for credit.
