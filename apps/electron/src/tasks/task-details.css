@@ -90,13 +90,40 @@
   letter-spacing: -0.01em;
 }
 
+/* The Recurrence row: the label and the Edit or Create Series action on one line, the
+   date and preset (or Once) under the label. The value wrapper and the dd take no box of
+   their own, so the summary and the action are the row's own grid items and none can
+   squeeze the label to nothing. */
 .task-details section[data-group="When"] dl > [data-field="recurrence"] {
   grid-column: 1 / -1;
   grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "label action"
+    "summary summary";
   align-items: center;
+  column-gap: var(--near);
+  row-gap: var(--bound);
   padding-block-start: var(--near);
   border-block-start: 1px solid
     color-mix(in oklch, var(--foreground) 8%, transparent);
+}
+
+.task-details section[data-group="When"] dl > [data-field="recurrence"] dt {
+  grid-area: label;
+}
+
+.task-details section[data-group="When"] dl > [data-field="recurrence"] dd,
+.task-details [data-field="recurrence"] .series-recurrence-value {
+  display: contents;
+}
+
+.task-details [data-field="recurrence"] .series-recurrence-summary {
+  grid-area: summary;
+}
+
+.task-details [data-field="recurrence"] .series-recurrence-action {
+  grid-area: action;
+  justify-self: end;
 }
 
 .task-details section[data-group="When"] dl > [data-field="recurrence"] dt {
