@@ -1,15 +1,18 @@
-import { taskDisplayFields } from "@todo/contract";
 import { Button } from "@ui-sdk/react/button";
-import { Field, FieldLabel } from "@ui-sdk/react/field";
-import { Input } from "@ui-sdk/react/input";
-import { Menu, MenuContent, MenuItem, MenuTrigger } from "@ui-sdk/react/menu";
+import {
+  Menu,
+  MenuContent,
+  MenuGroup,
+  MenuGroupLabel,
+  MenuItem,
+  MenuTrigger,
+} from "@ui-sdk/react/menu";
 import { useShortcut } from "@ui-sdk/react/shortcuts";
-import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/react/tabs";
-import { Textarea } from "@ui-sdk/react/textarea";
 import {
   type FormEvent,
   type ReactNode,
   useLayoutEffect,
+  useReducer,
   useRef,
   useState,
   useSyncExternalStore,
@@ -19,7 +22,7 @@ import type { DesktopSession } from "../App.tsx";
 import { HiddenValue } from "../shell/hidden-value.tsx";
 import { Icon } from "../shell/icons.tsx";
 import type { ShellProfiler } from "../shell/interaction.ts";
-import { TaskIdentity } from "../shell/task-id.tsx";
+import { TaskIdRecord, useCopyTaskId } from "../shell/task-id.tsx";
 import {
   editTask,
   type Task,
@@ -28,6 +31,31 @@ import {
   transitionTask,
 } from "./commands.ts";
 import { TaskDetails } from "./task-details.tsx";
+import { CompactNav, CompactOverview } from "./task-editor-compact.tsx";
+import { writableFields } from "./task-editor-fields.ts";
+import { EditorFooter } from "./task-editor-footer.tsx";
+import {
+  drillInteraction,
+  editInteraction,
+} from "./task-editor-interactions.ts";
+import { EditorContext, LeadFields } from "./task-editor-lead.tsx";
+import {
+  type CloseTrigger,
+  type CompactField,
+  closeRequest,
+  drillReturnField,
+  type EditorAction,
+  type EditorDraft,
+  editorDirty,
+  editorReducer,
+  editorView,
+  escapeAction,
+  focusWithin,
+  footerState,
+  initialEditorState,
+  taskActionsState,
+} from "./task-editor-state.ts";
+import { copyFeedbackPlacement } from "./task-row-actions.tsx";
 import { taskInteraction, useTaskWrite } from "./task-write.ts";
 import "./task-editor.css";
 
@@ -39,17 +67,17 @@ export type TaskEditorHost = {
   pending: boolean;
   dismiss: (event: Event | undefined) => void;
 };
-export type EditorDraft = { base: Task; values: TaskDraft };
+export type { EditorDraft };
 
+const formId = "task-editor-form";
 const transitionLabels = {
   complete: "Complete task",
   cancel: "Cancel task",
   reopen: "Reopen task",
 } satisfies Record<Transition, string>;
 const compactQuery = `(width < ${wideWindowWidth}px)`;
-const leadFields = taskDisplayFields
-  .filter((field) => field.group === "Lead")
-  .sort((a, b) => a.order - b.order);
+
+const compactNow = () => matchMedia(compactQuery).matches;
 
 function subscribeToLayout(listener: () => void) {
   const media = matchMedia(compactQuery);
@@ -78,17 +106,45 @@ export function TaskEditor({
   initialDraft: EditorDraft | undefined;
   back: (event: Event, draft: EditorDraft | undefined) => void;
 }) {
-  const [draft, setDraft] = useState(initialDraft);
+  const [state, dispatch] = useReducer(
+    editorReducer,
+    initialDraft,
+    initialEditorState,
+  );
   const [attemptedTransition, setAttemptedTransition] = useState<Transition>();
   const write = useTaskWrite(session, task.profile_id, profiler);
-  const field = useRef<HTMLInputElement>(null);
   const form = useRef<HTMLFormElement>(null);
-  const [fieldName, setFieldName] = useState("title");
+  const [menuOpen, setMenuOpen] = useState(false);
+  const copyId = useCopyTaskId({
+    id: task.id,
+    copyText: bridge.copyText,
+    profiler,
+  });
+  const entering = useRef<CompactField | null>(null);
   const compact = useSyncExternalStore(
     subscribeToLayout,
-    () => matchMedia(compactQuery).matches,
+    compactNow,
+    compactNow,
   );
-  useLayoutEffect(() => field.current?.focus(), []);
+  const view = editorView(state, compact);
+  const activeField = view.kind === "field" ? view.field : null;
+
+  useLayoutEffect(() => {
+    write.surface.current?.focus();
+  }, [write.surface]);
+
+  useLayoutEffect(() => {
+    const field = entering.current;
+    entering.current = null;
+    if (field && form.current) focusField(form.current);
+    const opener = drillReturnField(state, compact);
+    if (!opener) return;
+    form.current
+      ?.querySelector<HTMLElement>(`[data-option="${opener}"]`)
+      ?.focus();
+    dispatch({ type: "focusReturned" });
+  });
+
   useShortcut(
     "mod+s",
     (event) => {
@@ -96,14 +152,23 @@ export function TaskEditor({
     },
     {
       allowInInput: true,
-      when: () => form.current?.contains(document.activeElement) ?? false,
+      when: () => focusWithin(write.surface.current, document.activeElement),
     },
   );
-  useShortcut("escape", (event) => dismiss(event), {
-    allowInInput: true,
-    when: () =>
-      !pending && form.current?.contains(document.activeElement) === true,
-  });
+  useShortcut(
+    "escape",
+    (event) => {
+      const action = escapeAction({ menuOpen, view });
+      if (action === "close-menu") setMenuOpen(false);
+      else if (action === "leave-field") leaveField(event);
+      else close("escape", event);
+    },
+    {
+      allowInInput: true,
+      when: () =>
+        !pending && focusWithin(write.surface.current, document.activeElement),
+    },
+  );
 
   const busy = pending || write.state.kind === "pending";
   const unknown =
@@ -114,42 +179,63 @@ export function TaskEditor({
     (task.version > refusal.current.version ? task : refusal.current);
   const locked =
     !canWrite || busy || unknown || Boolean(attemptedTransition && conflict);
+  const draft = state.draft;
   const values = draft?.values ?? task;
-  const dirty =
-    draft !== undefined &&
-    (values.title !== draft.base.title ||
-      values.description !== draft.base.description);
+  const dirty = editorDirty(draft);
   const actions: readonly Transition[] =
     task.status === "done" || task.status === "cancelled"
       ? ["reopen"]
       : ["complete", "cancel"];
+  const menu = taskActionsState({
+    busy,
+    unknown,
+    conflict: Boolean(conflict),
+    canWrite,
+    dirty,
+  });
+  const feedback = copyFeedbackPlacement(copyId.message, menuOpen);
+  const footer = footerState({
+    busy,
+    canWrite,
+    dirty,
+    version: task.version,
+  });
+  const saveLabel = conflict
+    ? attemptedTransition
+      ? "Resubmit transition"
+      : "Resubmit changes"
+    : "Save changes";
 
-  function change<K extends keyof TaskDraft>(
-    key: K,
-    value: TaskDraft[K],
+  function commit(interaction: ReturnType<typeof taskInteraction>) {
+    if (interaction)
+      write.receipt.current = { interaction, outcome: "completed" };
+  }
+
+  function change<Key extends keyof TaskDraft>(
+    key: Key,
+    value: TaskDraft[Key],
     event: Event | undefined,
   ) {
     setAttemptedTransition(undefined);
-    const interaction = taskInteraction(
-      profiler,
-      {
-        inventory_id: "I09",
-        subtype: key === "title" ? "editTitle" : "editDescription",
-      },
-      event,
-    );
-    if (interaction)
-      write.receipt.current = { interaction, outcome: "completed" };
-    setDraft((previous) => ({
-      base: previous?.base ?? task,
-      values: {
-        ...(previous?.values ?? {
-          title: task.title,
-          description: task.description,
-        }),
-        [key]: value,
-      },
-    }));
+    commit(taskInteraction(profiler, editInteraction[key], event));
+    dispatch({ type: "change", task, key, value } as EditorAction);
+  }
+
+  function close(trigger: CloseTrigger, event: Event) {
+    const request = closeRequest(trigger, draft, dirty);
+    if (request.via === "back") back(event, request.draft);
+    else dismiss(event);
+  }
+
+  function openField(field: CompactField, event: Event) {
+    commit(taskInteraction(profiler, drillInteraction.open, event));
+    entering.current = field;
+    dispatch({ type: state.field === null ? "open" : "next", field });
+  }
+
+  function leaveField(event: Event) {
+    commit(taskInteraction(profiler, drillInteraction.back, event));
+    dispatch({ type: "back" });
   }
 
   function save(event: Event) {
@@ -174,7 +260,7 @@ export function TaskEditor({
           ? { inventory_id: "I16", subtype: "saveResolution" }
           : { inventory_id: "I12", subtype: "save" },
         event,
-        () => setDraft(undefined),
+        () => dispatch({ type: "saved" }),
       );
     }
   }
@@ -190,189 +276,202 @@ export function TaskEditor({
     );
   }
 
-  function editorField({ key, label }: (typeof leadFields)[number]) {
-    return (
-      <Field key={key} name={key} className="task-field">
-        <FieldLabel className={compact ? "sr-only" : undefined}>
-          {label}
-        </FieldLabel>
-        {key === "title" ? (
-          <Input
-            ref={field}
-            value={values.title}
-            required
-            readOnly={locked}
-            onValueChange={(value, details) =>
-              change(key, value, details.event)
-            }
-          />
-        ) : (
-          <Textarea
-            rows={4}
-            value={values.description ?? ""}
-            readOnly={locked}
-            onValueChange={(value, details) =>
-              change(key, value === "" ? null : value, details.event)
-            }
-          />
-        )}
-      </Field>
-    );
-  }
+  const projectName =
+    task.project_id === null
+      ? "No Project"
+      : (catalog.projects.find(({ id }) => id === task.project_id)?.name ??
+        task.project_id);
 
   return (
     <section
       className="task-editor"
       ref={write.surface}
       aria-labelledby="task-editor-title"
+      data-view={view.kind}
+      tabIndex={-1}
     >
-      <header>
-        <div className="task-editor-heading">
-          <div className="task-editor-heading-title">
-            <Button
-              className="shell-control"
-              aria-label="Back to tasks"
-              disabled={busy || unknown}
-              onClick={(event) =>
-                back(event.nativeEvent, dirty ? draft : undefined)
-              }
-            >
-              <Icon name="back" />
-            </Button>
-            <h2 id="task-editor-title">Edit task</h2>
-          </div>
-          <Menu>
-            <MenuTrigger
-              className="shell-control"
-              disabled={
-                !canWrite || busy || dirty || unknown || Boolean(conflict)
-              }
-            >
-              Task actions
-            </MenuTrigger>
-            <MenuContent className="shell-menu" align="end">
+      <header className="task-editor-heading">
+        <Button
+          className="shell-control"
+          aria-label="Back to tasks"
+          disabled={busy || unknown}
+          onClick={(event) => close("back", event.nativeEvent)}
+        >
+          <Icon name={compact ? "back" : "close"} />
+        </Button>
+        <h2 id="task-editor-title" className="sr-only">
+          Edit task
+        </h2>
+        <p className="task-version">
+          <span className="sr-only">{task.status} · </span>Version{" "}
+          {task.version}
+        </p>
+        <Menu open={menuOpen} onOpenChange={setMenuOpen}>
+          <MenuTrigger
+            className="shell-control"
+            aria-label="Task actions"
+            disabled={menu.triggerDisabled}
+          >
+            <Icon name="more" />
+          </MenuTrigger>
+          <MenuContent className="shell-menu" align="end">
+            <MenuGroup>
+              {compact && (
+                <MenuGroupLabel>Version {task.version}</MenuGroupLabel>
+              )}
               {actions.map((action) => (
                 <MenuItem
                   key={action}
                   value={action}
+                  disabled={menu.transitionsDisabled}
                   onSelect={(event) => transition(action, event)}
                 >
                   {transitionLabels[action]}
                 </MenuItem>
               ))}
-            </MenuContent>
-          </Menu>
-        </div>
-        <TaskIdentity
-          id={task.id}
-          copyText={bridge.copyText}
-          profiler={profiler}
-        />
-        <p className="task-version">
-          {task.status} · Version {task.version}
-        </p>
-        <p className="task-version">Profile · {catalog.profile.name}</p>
-      </header>
-      <form
-        ref={form}
-        onSubmit={(event: FormEvent<HTMLFormElement>) => {
-          event.preventDefault();
-          save(event.nativeEvent);
-        }}
-        aria-busy={busy}
-      >
-        {compact ? (
-          <Tabs
-            value={fieldName}
-            onValueChange={(next) => {
-              if (next) setFieldName(next);
-            }}
-          >
-            <TabsList className="task-field-tabs" aria-label="Task fields">
-              {leadFields.map(({ key, label }) => (
-                <TabsTab key={key} value={key}>
-                  {label}
-                </TabsTab>
-              ))}
-            </TabsList>
-            {leadFields.map((descriptor) => (
-              <TabsPanel
-                key={descriptor.key}
-                value={descriptor.key}
-                keepMounted
+              <MenuItem
+                value="copy-id"
+                closeOnSelect={false}
+                onSelect={(event) => {
+                  void copyId.copy(event);
+                }}
               >
-                {editorField(descriptor)}
-              </TabsPanel>
-            ))}
-          </Tabs>
-        ) : (
-          leadFields.map(editorField)
-        )}
-        {dirty && !conflict && draft?.base.version !== task.version && (
-          <p role="status">
-            The Task changed while you were editing Version{" "}
-            {draft?.base.version}.
-          </p>
-        )}
-        {conflict && (
-          <section className="task-conflict" aria-label="Current Task">
-            <h3>Current Task</h3>
-            <p role="alert">{refusal?.reason}</p>
-            <dl>
-              <dt>Title</dt>
-              <dd>{conflict.title}</dd>
-              <dt>Status</dt>
-              <dd>{conflict.status}</dd>
-              <dt>Version</dt>
-              <dd>{conflict.version}</dd>
-              <dt>Priority</dt>
-              <dd>{conflict.priority}</dd>
-            </dl>
-            {conflict.description && (
-              <HiddenValue
-                label="Current description"
-                value={conflict.description}
-                profiler={profiler}
+                Copy Task id
+                <span className="task-editor-menu-status" aria-hidden="true">
+                  {feedback.menu}
+                </span>
+              </MenuItem>
+              {menu.canDiscard && (
+                <MenuItem
+                  value="discard"
+                  data-destructive=""
+                  onSelect={(event) => close("discard", event)}
+                >
+                  Discard changes
+                </MenuItem>
+              )}
+            </MenuGroup>
+          </MenuContent>
+        </Menu>
+      </header>
+      <div className="task-editor-body">
+        <form
+          id={formId}
+          ref={form}
+          onSubmit={(event: FormEvent<HTMLFormElement>) => {
+            event.preventDefault();
+            save(event.nativeEvent);
+          }}
+          aria-busy={busy}
+        >
+          <div className="task-editor-lead">
+            <EditorContext
+              profile={catalog.profile.name}
+              project={projectName}
+              status={task.status}
+            />
+            {view.kind === "overview" && (
+              <CompactOverview
+                task={task}
+                values={values}
+                catalog={catalog}
+                onOpen={openField}
               />
             )}
-          </section>
-        )}
-        <WriteFeedback state={write.state} pending={busy} />
-        <footer>
-          <Button
-            type="button"
-            className="access-secondary"
-            disabled={busy}
-            onClick={(event) => dismiss(event.nativeEvent)}
-          >
-            Cancel
-          </Button>
-          <Button
-            type="submit"
-            data-variant="solid"
-            disabled={
-              !canWrite ||
-              busy ||
-              unknown ||
-              (!dirty && !(attemptedTransition && conflict))
-            }
-            onClick={(event) => {
-              event.preventDefault();
-              if (form.current?.reportValidity()) save(event.nativeEvent);
-            }}
-          >
-            {conflict
-              ? attemptedTransition
-                ? "Resubmit transition"
-                : "Resubmit changes"
-              : "Save changes"}
-          </Button>
-        </footer>
-      </form>
-      {connection}
-      <TaskDetails task={task} catalog={catalog} profiler={profiler} />
+            {view.kind === "field" && (
+              <CompactNav
+                task={task}
+                field={view.field}
+                onField={openField}
+                onBack={leaveField}
+              />
+            )}
+            <LeadFields
+              values={values}
+              locked={locked}
+              active={activeField}
+              onChange={change}
+            />
+          </div>
+          <TaskDetails
+            task={task}
+            values={values}
+            catalog={catalog}
+            profiler={profiler}
+            onEdit={change}
+            locked={locked}
+            activeField={activeField}
+          />
+          {view.kind === "field" && !writableFields.has(view.field) && (
+            <p className="task-editor-readonly">Read only here</p>
+          )}
+          {dirty && !conflict && draft?.base.version !== task.version && (
+            <p role="status">
+              The Task changed while you were editing Version{" "}
+              {draft?.base.version}.
+            </p>
+          )}
+          {conflict && (
+            <section className="task-conflict" aria-label="Current Task">
+              <h3>Current Task</h3>
+              <p role="alert">{refusal?.reason}</p>
+              <dl>
+                <dt>Title</dt>
+                <dd>{conflict.title}</dd>
+                <dt>Status</dt>
+                <dd>{conflict.status}</dd>
+                <dt>Version</dt>
+                <dd>{conflict.version}</dd>
+                <dt>Priority</dt>
+                <dd>{conflict.priority}</dd>
+              </dl>
+              {conflict.description && (
+                <HiddenValue
+                  label="Current description"
+                  value={conflict.description}
+                  profiler={profiler}
+                />
+              )}
+            </section>
+          )}
+          <WriteAlerts state={write.state} />
+        </form>
+        {connection}
+        <div className="task-editor-record">
+          <TaskIdRecord
+            id={task.id}
+            copy={copyId.copy}
+            message={feedback.announce}
+            status={copyId.status}
+            covered={feedback.menu !== undefined}
+          />
+        </div>
+      </div>
+      <EditorFooter
+        state={footer}
+        form={formId}
+        canSave={
+          canWrite &&
+          !busy &&
+          !unknown &&
+          (dirty || Boolean(attemptedTransition && conflict))
+        }
+        unavailable={!canWrite || busy || unknown}
+        label={saveLabel}
+        onSave={(event) => {
+          if (form.current?.reportValidity()) save(event);
+        }}
+      />
     </section>
   );
+}
+
+function focusField(form: HTMLFormElement) {
+  const target =
+    form.querySelector<HTMLElement>(
+      '[data-active] :is(textarea, [role="radio"][aria-checked="true"], [role="radio"]:not([aria-disabled="true"]), button:not(:disabled))',
+    ) ?? form.querySelector<HTMLElement>("[data-active]");
+  target?.focus();
 }
 
 export function WriteFeedback({
@@ -383,9 +482,17 @@ export function WriteFeedback({
   pending: boolean;
 }) {
   if (pending) return <p role="status">Pending…</p>;
+  if (state.kind === "settled") return <p role="status">Saved</p>;
+  return <WriteAlerts state={state} />;
+}
+
+// The editor's footer says saved, pending and offline. The form adds alerts only.
+function WriteAlerts({
+  state,
+}: {
+  state: ReturnType<typeof useTaskWrite>["state"];
+}) {
   switch (state.kind) {
-    case "settled":
-      return <p role="status">Saved</p>;
     case "refused":
       return state.current ? null : <p role="alert">{state.reason}</p>;
     case "failed":

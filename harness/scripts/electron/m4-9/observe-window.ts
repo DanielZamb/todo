@@ -167,7 +167,7 @@ export const editorExpression = `(() => {
   const version = editor.querySelector(".task-version").textContent.split(" · Version ");
   return {
     id: editor.querySelector(".task-identity code").textContent,
-    title: editor.querySelector("input[name=title]").value,
+    title: editor.querySelector("[name=title]").value,
     version: Number(version[1]),
     status: version[0],
     formBusy: editor.querySelector("form").getAttribute("aria-busy"),

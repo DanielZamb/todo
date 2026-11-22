@@ -79,6 +79,8 @@ export const diagnosticSubtypeLabels = {
   toggleCompact: "Switch Compact mode",
   toggleGroup: "Toggle group",
   toggleMetadata: "Toggle metadata",
+  openField: "Open a field",
+  fieldBack: "Return to the fields",
   editTitle: "Type in the title",
   editDescription: "Type in the description",
   editPriority: "Change draft priority",

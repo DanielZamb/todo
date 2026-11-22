@@ -151,7 +151,7 @@ export async function probeHistoryNavigation({
     await win.key(mode === "full" ? "Space" : "Enter");
     assert.equal(
       await win.evaluate(
-        'document.querySelector(".task-editor input[name=title]")?.value',
+        'document.querySelector(".task-editor [name=title]")?.value',
       ),
       draft,
       `${mode} preserves the dirty editor draft`,

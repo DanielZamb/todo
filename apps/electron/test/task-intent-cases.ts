@@ -31,7 +31,12 @@ export async function taskIntentOrder(mode: "response-first" | "patch-first") {
       work.id,
       editTask(
         base,
-        { title: "Attempted desktop title", description: null },
+        {
+          title: "Attempted desktop title",
+          description: null,
+          priority: base.priority,
+          energy: base.energy,
+        },
         base.version,
       ),
       { task: target },
@@ -118,7 +123,16 @@ export async function taskIntentRefusal(mode: "conflict" | "lost" | "invalid") {
     assert.ok(base);
     const intent = model.submitTaskIntent(
       work.id,
-      editTask(base, { title: "Kept draft", description: null }, base.version),
+      editTask(
+        base,
+        {
+          title: "Kept draft",
+          description: null,
+          priority: base.priority,
+          energy: base.energy,
+        },
+        base.version,
+      ),
       { task: target },
     );
     assert.ok(intent);
