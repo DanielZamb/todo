@@ -182,7 +182,9 @@ it("checks the writer against issuance and reconstructs the stamp for the actual
     name: "batch-read-write",
   };
   const observed = {
+    status: 200,
     body: {
+      unchanged: false,
       profiles: [
         {
           id: "work",
@@ -216,7 +218,7 @@ it("checks the writer against issuance and reconstructs the stamp for the actual
   ).toBe(false);
   expect(
     registeredCapture(batch.id, before, "/body/stamp", "rewrite", ctx)?.(v7),
-  ).toBe(false);
+  ).toBe(true);
   const migrated = { ...ctx, session: { ...ctx.session, storeUserVersion: 8 } };
   expect(
     registeredCapture(
@@ -226,6 +228,19 @@ it("checks the writer against issuance and reconstructs the stamp for the actual
       "rewrite",
       migrated,
     )?.(v8),
+  ).toBe(true);
+  expect(
+    registeredCapture(batch.id, before, "/body/stamp", "rewrite", {
+      ...migrated,
+      session: { ...migrated.session, storeUserVersion: 9 },
+    })?.(v8),
+  ).toBe(false);
+  expect(
+    registeredCapture(batch.id, history, "/body/0/actor", "rewrite", {
+      ...ctx,
+      input: history.input,
+      session: { ...ctx.session, storeUserVersion: 9 },
+    })?.(writer.id),
   ).toBe(true);
 });
 
