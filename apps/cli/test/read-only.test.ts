@@ -1,0 +1,181 @@
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
+import { expect, it } from "@effect/vitest";
+import { createScratchDirectory } from "../../../scripts/scratch-directory.ts";
+import { prepareArgv } from "../src/argv.ts";
+import { firstRun, firstRunNotice } from "../src/first-run.ts";
+import { manualPage } from "../src/reference.ts";
+
+// P1 f9e70b82. A read-only invocation writes nothing under the Todo home (L3, decisions.md 2026-11-22 04:06),
+// so the first-run marker and the notice belong to the commands that would show the notice. This file tests the
+// two pure pieces: which argv is read-only, and what `firstRun` writes into a directory the test made itself.
+// It never calls `runCli` and never touches `homedir()`: the proof that the compiled CLI leaves a fresh HOME
+// empty is the packaged test `read-only-home.test.ts`.
+
+const readOnly = (argv: readonly string[]) => prepareArgv(argv).readOnly;
+
+it("treats exactly the commands that print text or read local metadata as read-only", () => {
+  const read = [
+    // The L3's four: help, version, schema and the man page.
+    [],
+    ["--help"],
+    ["-h"],
+    ["help"],
+    ["help", "list"],
+    ["help", "config", "get"],
+    ["list", "--help"],
+    ["add", "-h"],
+    ["review", "daily", "--help"],
+    ["init", "--help"],
+    ["config", "set", "--help"],
+    ["add", "--title", "x", "--help"],
+    ["--version"],
+    ["-v"],
+    ["schema"],
+    ["schema", "--list"],
+    ["schema", "add"],
+    ["man"],
+    ["man", "list"],
+    ["--format", "json", "man"],
+    // Onboarding text and local metadata: the brief's "anything else that only reads local metadata".
+    ["--help-human-flag"],
+    ["list", "--help-human-flag"],
+    ["config", "show"],
+    ["config", "get", "db.path"],
+    ["config", "show", "--format", "json"],
+    ["--format", "json", "config", "show"],
+    ["--profile", "work", "config", "get", "write-mode"],
+  ];
+  for (const argv of read) expect(readOnly(argv), argv.join(" ")).toBe(true);
+});
+
+it("leaves every command that can write, and every argv it cannot place, not read-only", () => {
+  const write = [
+    ["init"],
+    ["init", "--password-stdin"],
+    ["login"],
+    ["logout"],
+    ["list"],
+    ["list", "--format", "json"],
+    ["add", "--title", "x"],
+    ["review", "daily"],
+    ["sync", "obsidian"],
+    ["config"],
+    ["config", "set", "write-mode", "direct"],
+    // `schema`, `man` and `config show` only read when they are the command, not when a command precedes them.
+    ["list", "schema"],
+    ["list", "man"],
+    ["list", "config", "get"],
+    ["manual"],
+    ["schemas"],
+    // `--version` and `-v` count only alone, as the runner treats them.
+    ["--version", "list"],
+    ["list", "--version"],
+    ["-v", "list"],
+    // `--` ends the options: what follows is a value, not a flag.
+    ["list", "--", "--help"],
+    ["add", "--", "-h"],
+    ["config", "set", "db.path", "--", "--help"],
+    // A value that looks like a flag is a value.
+    ["add", "--title", "-h"],
+    ["add", "--title=-h"],
+    ["add", "--title=--help"],
+    // No command, only options.
+    ["--format", "json"],
+    ["--direct", "list"],
+  ];
+  for (const argv of write) expect(readOnly(argv), argv.join(" ")).toBe(false);
+});
+
+it("is read-only for the manual's commands exactly where the set says, so a new command starts as a writer", () => {
+  const index = manualPage("index") ?? "";
+  const names = [...index.matchAll(/^- todo man '?([^'\n]+)'?$/gmu)].map(
+    (match) => match[1] as string,
+  );
+  expect(names).toEqual([
+    "init",
+    "login",
+    "logout",
+    "add",
+    "list",
+    "show",
+    "edit",
+    "done",
+    "cancel",
+    "reopen",
+    "rm",
+    "move",
+    "copy",
+    "revert",
+    "history",
+    "review",
+    "review daily",
+    "review weekly",
+    "export",
+    "sync",
+    "sync obsidian",
+    "config",
+    "config show",
+    "config get",
+    "config set",
+    "man",
+    "schema",
+  ]);
+  const reads = names.filter((name) => readOnly(name.split(" "))).sort();
+  expect(reads).toEqual(["config get", "config show", "man", "schema"]);
+});
+
+it("keeps the command name the trace uses: no subcommand is added for config", () => {
+  expect(prepareArgv(["config", "show"]).command).toBe("config");
+  expect(prepareArgv(["config", "set", "write-mode", "direct"]).command).toBe(
+    "config",
+  );
+  expect(prepareArgv(["review", "daily"]).command).toBe("review.daily");
+  expect(prepareArgv(["sync", "obsidian"]).command).toBe("sync.obsidian");
+  expect(prepareArgv(["help", "list"]).command).toBe("list");
+});
+
+// Every entry under `directory`, with its kind, mode and size, so a test sees a changed byte and a changed mode.
+const listing = (directory: string, base = directory): string[] =>
+  readdirSync(directory)
+    .sort()
+    .flatMap((name) => {
+      const path = join(directory, name);
+      const info = statSync(path);
+      const entry = `${path.slice(base.length)} ${info.isDirectory() ? "dir" : "file"} ${(info.mode & 0o777).toString(8)} ${info.isDirectory() ? 0 : info.size}`;
+      return info.isDirectory() ? [entry, ...listing(path, base)] : [entry];
+    });
+
+it("shows the notice once and writes exactly the marker into a directory it creates", () => {
+  const scratch = createScratchDirectory("todo-first-run-");
+  try {
+    const directory = join(scratch.path, ".todo");
+    const notices: string[] = [];
+    expect(listing(scratch.path)).toEqual([]);
+
+    expect(firstRun(directory, (text) => notices.push(text))).toBe(true);
+    expect(notices).toEqual([firstRunNotice]);
+    const marker = readFileSync(
+      join(directory, ".first_run_disclaimer_seen"),
+      "utf8",
+    );
+    expect(marker).toMatch(
+      /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/u,
+    );
+    expect(listing(scratch.path)).toEqual([
+      "/.todo dir 700 0",
+      `/.todo/.first_run_disclaimer_seen file 600 ${marker.length}`,
+    ]);
+
+    // The second call shows nothing and leaves every byte and mode as it was.
+    const before = listing(scratch.path);
+    expect(firstRun(directory, (text) => notices.push(text))).toBe(false);
+    expect(notices).toEqual([firstRunNotice]);
+    expect(listing(scratch.path)).toEqual(before);
+    expect(
+      readFileSync(join(directory, ".first_run_disclaimer_seen"), "utf8"),
+    ).toBe(marker);
+  } finally {
+    scratch.remove();
+  }
+});

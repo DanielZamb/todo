@@ -1560,5 +1560,17 @@
       "kind": "differential",
       "result": "green"
     }
+  },
+  "cli.argv.read-only-writes-nothing": {
+    "candidate": {
+      "scenario": "cli-read-only-home",
+      "citation": "docs/units/P1-f9e70b82.md#candidate-15-arm, compiled candidate 15 d9a9ef9a on 2026-11-22 under the section 5 profile, a fresh scratch HOME per call: 20 read-only calls and 3 no-command usage errors each created .todo-cli and a 25-byte first_run_disclaimer_seen and printed the notice; a lone --version and -v wrote nothing."
+    },
+    "rewrite": {
+      "scenario": "cli-read-only-home",
+      "citation": "docs/units/P1-f9e70b82.md#proof-levels, the packaged test apps/cli/test/read-only-home.test.ts under the section 5 profile: red on the base d7cb8e0e (21 of 25), green on the change (25 of 25), and 15 of 15 mutants red.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
   }
 }
