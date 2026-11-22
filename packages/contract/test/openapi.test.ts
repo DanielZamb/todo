@@ -197,19 +197,50 @@ const operations = Object.entries(document.paths).flatMap(([path, methods]) =>
 
 it("pins the published OpenAPI bytes and contract ID", () => {
   const generated = `${JSON.stringify(OpenApi.fromApi(TodoApi), null, 2)}\n`;
-  expect(Buffer.byteLength(generated)).toBe(1_946_717);
+  expect(Buffer.byteLength(generated)).toBe(1_948_050);
   expect(createHash("sha256").update(generated).digest("hex")).toBe(
-    "84081bf49b4323e051181527fd8a956a654f509fb66a2edfc0f01bfe49dcbd42",
+    "d7a9c76b850c425cd02cff71e42d0fc19356fc7a6d374b028aff4055e31328ea",
   );
   expect(CONTRACT_ID).toBe(
-    "edfd144720c5fbc266d146390ec24e99d611395d5ce46b8bc5694a7ba96c0a84",
+    "4a8ff0fb094d04c75941a91565eb531e9d73a43643545527f56f725784252a16",
+  );
+});
+
+// Purge's refusal of a stored Snapshot added the PurgeStoppedBySnapshot schema
+// and one more 422 alternative (with its description) on POST .../purge, and
+// moved nothing else.
+function beforePurgeSnapshotRefusal() {
+  const previous = structuredClone(document);
+  const refusal =
+    previous.paths["/profiles/{profile}/tasks/{task}/purge"].post.responses[
+      "422"
+    ];
+  const { schema } = refusal.content["application/json"];
+  expect(schema.anyOf).toHaveLength(3);
+  Reflect.set(
+    schema,
+    "anyOf",
+    schema.anyOf.filter(
+      ({ $ref }) => $ref !== "#/components/schemas/PurgeStoppedBySnapshot",
+    ),
+  );
+  Reflect.set(refusal, "description", "PurgeRequiresDelete | InvalidTaskInput");
+  Reflect.deleteProperty(previous.components.schemas, "PurgeStoppedBySnapshot");
+  return previous;
+}
+
+it("preserves every previous OpenAPI byte after removing the Purge Snapshot refusal", () => {
+  const previous = `${JSON.stringify(beforePurgeSnapshotRefusal(), null, 2)}\n`;
+  expect(Buffer.byteLength(previous)).toBe(1_946_717);
+  expect(createHash("sha256").update(previous).digest("hex")).toBe(
+    "84081bf49b4323e051181527fd8a956a654f509fb66a2edfc0f01bfe49dcbd42",
   );
 });
 
 // The Move and Copy preview added the optional dry_run to both payloads and the
 // two optional managed-image leaves to TaskWrite, and moved nothing else.
 function beforeTransferPreview() {
-  const previous = structuredClone(document);
+  const previous = beforePurgeSnapshotRefusal();
   for (const { post } of [
     previous.paths["/profiles/{profile}/tasks/{task}/move"],
     previous.paths["/profiles/{profile}/tasks/{task}/copy"],

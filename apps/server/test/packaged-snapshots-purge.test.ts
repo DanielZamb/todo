@@ -47,6 +47,14 @@ const storageFailure = {
   _tag: "InternalError",
   message: "Storage operation failed",
 };
+const stoppedBy = (snapshot: string) => ({
+  _tag: "InvalidTask",
+  exit_code: 2,
+  exit_meaning: "validation or usage",
+  message: `Snapshot ${snapshot} checksum mismatch; Purge stopped`,
+  code: "invalid_snapshot",
+  details: { snapshot_id: snapshot },
+});
 
 async function deletedTarget(http: Http, label = "target") {
   const target = await http.write("POST", at("work"), {
@@ -433,13 +441,13 @@ describe.skipIf(!binary)(
         ).body as Manifest;
         // A stored Snapshot that fails its checksum stops the Purge after
         // its pre-purge Snapshot was taken, before anything commits.
-        plant(snapshots, early, "tampered", undefined, {
+        const tampered = plant(snapshots, early, "tampered", undefined, {
           sha256: "0".repeat(64),
         });
         const second = await deletedTarget(http, "second");
         const folder = readdirSync(snapshots).sort();
-        expect((await purgeRequest(http, second, 500)).body).toMatchObject(
-          storageFailure,
+        expect((await purgeRequest(http, second, 422)).body).toEqual(
+          stoppedBy(tampered.id),
         );
         expect(readFileSync(journalOf(snapshots)).equals(before)).toBe(true);
         expect(readJournal(snapshots)).toEqual([first.target.id]);

@@ -164,8 +164,15 @@ describe.skipIf(!binary || !isolation)("packaged Purged-id journal", () => {
 
   it("leaves the journal byte for byte as it was when a Purge refuses after its pre-purge Snapshot", () => {
     inScratch((directory) => {
-      observed(run(directory, "rollback")).toMatchObject({
-        refusal: "Snapshot checksum or identity mismatch; Purge stopped",
+      const result = run(directory, "rollback");
+      // The refusal names the stored Snapshot, as its own field and in c15's text.
+      expect(result.refusal, JSON.stringify(result)).toEqual({
+        kind: "snapshot_refused",
+        code: "invalid_snapshot",
+        snapshot_id: result.corrupt,
+        message: `Snapshot ${result.corrupt} checksum mismatch; Purge stopped`,
+      });
+      observed(result).toMatchObject({
         unchanged: true,
         journal: ["gone-a"],
         purged: [{ id: "gone-a" }],
