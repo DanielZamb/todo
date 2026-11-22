@@ -182,6 +182,82 @@ describe.skipIf(!binary || !isolation)("packaged Purged-id journal", () => {
     });
   });
 
+  // The Owner can repair the folder or a manifest, so these are refusals that
+  // name the Snapshot when there is one (candidate 15: exit 2 invalid_snapshot).
+  it.each([
+    [
+      "the folder is a symlink",
+      "symlink",
+      "Snapshot directory must be a private directory",
+      false,
+    ],
+    [
+      "the folder is a file",
+      "file",
+      "Snapshot directory must be a private directory",
+      false,
+    ],
+    [
+      "a manifest is a directory",
+      "directory-manifest",
+      "Snapshot must be a regular file",
+      true,
+    ],
+    [
+      "a manifest names another Snapshot than its file does",
+      "mismatch",
+      "Snapshot manifest ID does not match",
+      true,
+    ],
+  ])(
+    "refuses a Purge, naming only the Snapshot there is, and changes nothing when %s",
+    (_name, fault, text, names) => {
+      inScratch((directory) => {
+        const result = run(directory, "refuse", fault);
+        expect(result.refusal, JSON.stringify(result)).toStrictEqual({
+          kind: "snapshot_refused",
+          code: "invalid_snapshot",
+          message: text,
+          ...(names ? { snapshot_id: result.named } : {}),
+        });
+        observed(result).toMatchObject({
+          journalUnchanged: true,
+          folderUnchanged: true,
+          operationsUnchanged: true,
+          purged: [{ id: "gone-a" }],
+          second: [{ id: "gone-b", deleted: 1 }],
+        });
+      });
+    },
+  );
+
+  // A manifest that is not JSON and a sidecar are storage faults: the Purge
+  // throws, as Restore and candidate 15 do for the same input.
+  it.each([
+    ["a manifest is not JSON", "garbage", undefined],
+    [
+      "a stored Snapshot has an SQLite sidecar",
+      "sidecar",
+      "Snapshot has unexpected SQLite sidecars",
+    ],
+  ])(
+    "throws on a Purge, as a storage fault, and changes nothing when %s",
+    (_name, fault, text) => {
+      inScratch((directory) => {
+        const result = run(directory, "refuse", fault);
+        expect(typeof result.refusal, JSON.stringify(result)).toBe("string");
+        if (text !== undefined) expect(result.refusal).toBe(text);
+        observed(result).toMatchObject({
+          journalUnchanged: true,
+          folderUnchanged: true,
+          operationsUnchanged: true,
+          purged: [{ id: "gone-a" }],
+          second: [{ id: "gone-b", deleted: 1 }],
+        });
+      });
+    },
+  );
+
   it.each([
     ["zero", "yes"],
     ["torn", "yes"],

@@ -1,12 +1,17 @@
+import { randomUUID } from "node:crypto";
 import {
   copyFileSync,
   existsSync,
   mkdirSync,
   readdirSync,
   readFileSync,
+  renameSync,
   rmdirSync,
   rmSync,
   statSync,
+  symlinkSync,
+  unlinkSync,
+  writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
@@ -16,6 +21,7 @@ import {
   type Manifest,
   plant,
   snapshotFixture,
+  sqlite,
 } from "./fixtures/snapshot-http.ts";
 
 const MARKER = "M64_PRIVATE_PURGE_MARKER";
@@ -458,5 +464,197 @@ describe.skipIf(!binary)(
         ).toContain(MARKER);
       });
     });
+  },
+);
+
+// The faults of the Snapshots folder that a Purge meets before it commits. The
+// first group is the Owner's to repair, so it is a typed 422; the second is a
+// storage fault and stays a 500. Candidate 15 answers the first group with exit
+// 2 `invalid_snapshot` (packages/domain/src/store/snapshots.ts:145, 191, 208).
+const stoppedBecause = (message: string, snapshot?: string) => ({
+  _tag: "InvalidTask",
+  exit_code: 2,
+  exit_meaning: "validation or usage",
+  message,
+  code: "invalid_snapshot",
+  details: snapshot === undefined ? {} : { snapshot_id: snapshot },
+});
+
+type Fixture = Parameters<Parameters<typeof snapshotFixture>[0]>[0];
+type Planted = {
+  /** Where the Snapshots are while the fault stands. */
+  readonly folder: string;
+  readonly repair: () => void;
+  /** The 422 or 500 that the Purge answers. */
+  readonly status: 422 | 500;
+  readonly body: unknown;
+};
+type Fault = {
+  readonly name: string;
+  readonly plant: (at: { snapshots: string; early: Manifest }) => Planted;
+};
+
+/** The folder is a symlink, or a file, where a directory belongs. */
+const folderFault = (kind: "symlink" | "file"): Fault => ({
+  name: `the Snapshots folder is a ${kind}`,
+  plant: ({ snapshots }) => {
+    const real = `${snapshots}-real`;
+    renameSync(snapshots, real);
+    if (kind === "symlink") symlinkSync(real, snapshots);
+    else writeFileSync(snapshots, "", { mode: 0o600 });
+    return {
+      folder: real,
+      repair: () => {
+        unlinkSync(snapshots);
+        renameSync(real, snapshots);
+      },
+      status: 422,
+      body: stoppedBecause("Snapshot directory must be a private directory"),
+    };
+  },
+});
+
+const manifestFault = (
+  name: string,
+  write: (path: string, early: Manifest, snapshots: string) => void,
+  planted: (named: string) => Pick<Planted, "status" | "body">,
+): Fault => ({
+  name,
+  plant: ({ snapshots, early }) => {
+    const named = randomUUID();
+    const path = join(snapshots, `${named}.json`);
+    write(path, early, snapshots);
+    return {
+      folder: snapshots,
+      repair: () => rmSync(path, { recursive: true }),
+      ...planted(named),
+    };
+  },
+});
+
+const typedFaults: readonly Fault[] = [
+  folderFault("symlink"),
+  folderFault("file"),
+  manifestFault(
+    "a manifest is a directory",
+    (path) => mkdirSync(path, { mode: 0o700 }),
+    (named) => ({
+      status: 422,
+      body: stoppedBecause("Snapshot must be a regular file", named),
+    }),
+  ),
+  manifestFault(
+    "a manifest names another Snapshot than its file does",
+    (path, early, snapshots) =>
+      writeFileSync(path, readFileSync(join(snapshots, `${early.id}.json`)), {
+        mode: 0o600,
+      }),
+    (named) => ({
+      status: 422,
+      body: stoppedBecause("Snapshot manifest ID does not match", named),
+    }),
+  ),
+];
+
+const storageFaults: readonly Fault[] = [
+  // Restore answers 500 for a manifest that is not JSON, and so does candidate
+  // 15 (exit 1 `runtime_error`): Purge stays as strict as they are.
+  manifestFault(
+    "a manifest is not JSON",
+    (path) => writeFileSync(path, "not json {", { mode: 0o600 }),
+    () => ({ status: 500, body: storageFailure }),
+  ),
+  {
+    name: "a stored Snapshot has an SQLite sidecar",
+    plant: ({ early }) => {
+      const sidecar = `${early.path}-wal`;
+      writeFileSync(sidecar, "", { mode: 0o600 });
+      return {
+        folder: join(early.path, ".."),
+        repair: () => rmSync(sidecar),
+        status: 500,
+        body: storageFailure,
+      };
+    },
+  },
+];
+
+const operations = (database: string) => {
+  const db = sqlite(database);
+  try {
+    return db
+      .query("SELECT count(*) AS rows, max(seq) AS last FROM op_log")
+      .all();
+  } finally {
+    db.close(true);
+  }
+};
+
+/**
+ * Plants a fault in a Snapshots folder that already holds Snapshots and a
+ * journal, purges a deleted Task, and shows that the refusal changed nothing:
+ * not the folder, the journal's bytes, the Operation log or the Task's History.
+ * Once the fault is repaired the same Purge goes through.
+ */
+async function stoppedByFault(
+  { http, database, snapshots }: Fixture,
+  fault: Fault,
+) {
+  const first = await deletedTarget(http, "first");
+  await purgeRequest(http, first, 200);
+  const early = (
+    await http.call("POST", "/snapshots", 200, {
+      payload: { reason: "to be left alone" },
+    })
+  ).body as Manifest;
+  const planted = fault.plant({ snapshots, early });
+  const second = await deletedTarget(http, "second");
+  const unchanged = {
+    folder: readdirSync(planted.folder).sort(),
+    journal: readFileSync(journalOf(planted.folder)),
+    operations: operations(database),
+  };
+  const response = await purgeRequest(http, second, planted.status);
+  if (planted.status === 422) expect(response.body).toEqual(planted.body);
+  else expect(response.body).toMatchObject(planted.body as object);
+  expect(readdirSync(planted.folder).sort()).toEqual(unchanged.folder);
+  expect(
+    readFileSync(journalOf(planted.folder)).equals(unchanged.journal),
+  ).toBe(true);
+  expect(operations(database)).toEqual(unchanged.operations);
+  // Its History is whole: the Purge rolled back.
+  expect(JSON.stringify(await historyOf(http, second.target.id))).toContain(
+    MARKER,
+  );
+  planted.repair();
+  expect((await purgeRequest(http, second, 200)).body).toMatchObject({
+    status: "deleted",
+  });
+  expect(readJournal(snapshots)).toEqual(
+    [first.target.id, second.target.id].sort(),
+  );
+}
+
+describe.skipIf(!binary)(
+  "packaged Purge stopped by the Snapshots folder",
+  { timeout: 30_000 },
+  () => {
+    it.each(typedFaults.map(({ name }, index) => [name, index] as const))(
+      "answers a typed 422 invalid_snapshot and writes nothing when %s",
+      async (_name, index) => {
+        const fault = typedFaults[index];
+        if (!fault) throw new Error("Unknown fault");
+        await snapshotFixture((fixture) => stoppedByFault(fixture, fault));
+      },
+    );
+
+    it.each(storageFaults.map(({ name }, index) => [name, index] as const))(
+      "stays a 500 storage fault and writes nothing when %s",
+      async (_name, index) => {
+        const fault = storageFaults[index];
+        if (!fault) throw new Error("Unknown fault");
+        await snapshotFixture((fixture) => stoppedByFault(fixture, fault));
+      },
+    );
   },
 );
