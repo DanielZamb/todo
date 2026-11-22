@@ -4,7 +4,7 @@ The candidate reference is `1a4448eb` and the original shipping audit is `166e90
 
 The list and shell work use the existing Catalog query and Profile snapshot. Project navigation adds the Project predicate to that query. The sidebar uses the published open Task count for each Project. The header and footer report the visible result count. Order is available in All tasks and Project views, where the Catalog supports alternate order. Planning views retain their existing groups and order. The row check submits the existing Version-checked complete or reopen transition. Compact opens the selected Task in its editor, as before.
 
-The row exposes the Task id by hovering or focusing the trailing Copy control. The menu presents the same id and action. Both use the editor’s existing Copy bridge and status announcement. This is provisional option A, pending RW-4. A Closed Task retains its Energy weight when assigned and uses a muted strike-through. Candidate 16 computed 622 for the fixture’s Energy 4 Closed Task despite a less specific closed rule declaring 400.
+The row exposes the Task id by hovering or focusing the trailing Copy control. The menu presents the same id and action. Both use the editor’s existing Copy bridge and status announcement. The owner's RW-4 decision is final as option A. A Closed Task retains its Energy weight when assigned and uses a muted strike-through. Candidate 16 computed 622 for the fixture’s Energy 4 Closed Task despite a less specific closed rule declaring 400.
 
 ## Functional follow-through
 
