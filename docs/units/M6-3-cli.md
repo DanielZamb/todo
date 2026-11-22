@@ -15,7 +15,7 @@ message, because a report cannot cite the commit that holds it.
 | `--dry-run` on move and copy | Refused with `not_yet_available` before any request (ruling D1). The two steps stay `different`, so they are not in the Scenarios. |
 | The empty `attachments` key | An approved difference (the L3, 2026-11-22 02:58): row `cli.json.empty-attachments-key`, six witnessed steps. |
 | Credit proposal | Below: 21 rows, one commit. Nothing in the Ledger is edited until the L2 accepts the diff. |
-| The older-checksum arm and the Snapshot clauses of `http.tasks.purge` (item 3) | **Reached, not started.** It needs a Snapshot driver step (row counts of a Snapshot's database, a manifest edit) and its own cycle. |
+| The older-checksum arm and the Snapshot clauses of `http.tasks.purge` (item 3) | **Done: `cli-rm-force-snapshots` (21 steps) matched twice**, 0 unwitnessed, on harness `4848421e` ([M6-3-cli-snapshots.md](M6-3-cli-snapshots.md)). One temporary difference, the rewrite's HTTP 500 where candidate 15 says `invalid_snapshot` (the L3, 2026-11-22 03:35; retired by P2 `fc31e89c`). The credit of `http.tasks.purge` is a separate diff to the L2. |
 | Mutants | apps/cli 37 of 37 red; harness 40 of 40 red (20 of the classifier, witness and plan table, 19 of the stamp, the matcher and the witness locations, and the Project retie). |
 
 ## What changed
@@ -483,7 +483,7 @@ approved-difference · Scenario `cli-m63-transfer` · shown by: the six witnesse
 
 - `cli.command.move, cli.command.copy`: The synopsis ends `[--dry-run]`, which stays refused until PLATFORM's additive preview on `POST move` and `POST copy`. Everything else in both sentences is now shown: the external id kept (`show-moved-transfer`) and cleared (`show-copy-ext`), the provenance (`history-copy-ext`, `copied_from`), Project and Tags by name in the destination (`show-moved-transfer`, `show-copy-project`).
 - `cli.command.rm`: Plain `rm`, `--with-dependencies` and the Markdown confirmation are in neither Scenario.
-- `http.tasks.purge`: Everything but the Snapshot clauses is shown (`cli-rm-force`); it closes with item (3), the Snapshot arm, as the L2 ruled.
+- `http.tasks.purge`: Everything but the Snapshot clauses is shown in `cli-rm-force`; the three Snapshot clauses are shown in `cli-rm-force-snapshots` ([M6-3-cli-snapshots.md](M6-3-cli-snapshots.md)). The credit is one separate diff to the L2, with the Scenario cell staying `cli-rm-force`.
 - `cli.flag.move.dry-run, cli.flag.copy.dry-run`: Refused until the server previews (ruling A, D1).
 - `the other per-command flag rows of move, copy and revert (`--format`, `--profile`, `--credential-profile`, `--status`, `--today`, `--overdue`, `--inbox`, `--help`, `--version`, `--db` and the rest)`: Not claimed: no step shows their whole sentence.
 
