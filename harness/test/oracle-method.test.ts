@@ -1,3 +1,4 @@
+import { readdirSync, readFileSync } from "node:fs";
 import { expect, it } from "@effect/vitest";
 import type { Schema } from "effect";
 import {
@@ -481,4 +482,22 @@ it("runner: a position that must equal another observed position, and any non-po
   );
   expect(version.rewrite.result.kind).toBe("failed");
   expect(version.kind).toBe("incomplete");
+});
+
+it("opts in exactly one Scenario of the 31: http-m63-transfer; every other file keeps exact comparison until unit D", () => {
+  const directory = new URL("../scenarios/", import.meta.url);
+  const files = readdirSync(directory).filter((name) => name.endsWith(".json"));
+  expect(files).toHaveLength(31);
+  const header = files
+    .filter(
+      (name) =>
+        "parity" in JSON.parse(readFileSync(new URL(name, directory), "utf8")),
+    )
+    .sort();
+  expect(header).toEqual(["http-m63-transfer.json"]);
+  expect(
+    JSON.parse(
+      readFileSync(new URL("http-m63-transfer.json", directory), "utf8"),
+    ).parity,
+  ).toBe("outcome");
 });

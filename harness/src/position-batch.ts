@@ -10,6 +10,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { join, relative } from "node:path";
+import { type MethodCounts, methodClasses } from "./oracle.ts";
 import {
   type Command,
   commandFor,
@@ -51,6 +52,8 @@ export type UnitRecord = {
   }[];
   readonly stdoutSha256?: string;
   readonly stderrSha256?: string;
+  /** The `method` differences the unit's results record, by class (owner, 2026-11-22 12:30): shown, never a verdict. Absent when no result carries them. */
+  readonly methodCounts?: MethodCounts;
 };
 
 export type Exit = {
@@ -216,6 +219,50 @@ function groupAlive(pid: number | undefined) {
   }
 }
 
+/** The `methodCounts` an Oracle result carries, or undefined for a result that has none (another runner's file). */
+function readMethodCounts(path: string): MethodCounts | undefined {
+  try {
+    const counts = (
+      JSON.parse(readFileSync(path, "utf8")) as {
+        methodCounts?: unknown;
+      } | null
+    )?.methodCounts as { [name: string]: unknown } | undefined;
+    if (counts === undefined || counts === null || typeof counts !== "object")
+      return undefined;
+    const read = (name: string) =>
+      typeof counts[name] === "number" ? (counts[name] as number) : 0;
+    return {
+      "position-order": read("position-order"),
+      "refusal-row": read("refusal-row"),
+      "clock-tie": read("clock-tie"),
+    };
+  } catch {
+    return undefined;
+  }
+}
+
+/** The sum of the method counts of several results; undefined when none of them carries any. */
+export function sumMethodCounts(
+  all: readonly (MethodCounts | undefined)[],
+): MethodCounts | undefined {
+  const present = all.filter(
+    (each): each is MethodCounts => each !== undefined,
+  );
+  if (present.length === 0) return undefined;
+  const total = { "position-order": 0, "refusal-row": 0, "clock-tie": 0 };
+  for (const each of present)
+    for (const name of methodClasses) total[name] += each[name];
+  return total;
+}
+
+const methodText = (counts: MethodCounts | undefined) =>
+  counts === undefined
+    ? ""
+    : methodClasses
+        .filter((name) => counts[name] > 0)
+        .map((name) => `${name} ${counts[name]}`)
+        .join(", ");
+
 function readResultKind(path: string): string | undefined {
   try {
     const value: unknown = JSON.parse(readFileSync(path, "utf8"));
@@ -272,8 +319,9 @@ export async function runBatch(options: BatchOptions): Promise<Exit> {
   const write = (record: UnitRecord) => {
     records.push(record);
     appendFileSync(journal, `${JSON.stringify(record)}\n`, { mode: 0o600 });
+    const method = methodText(record.methodCounts);
     print(
-      `${record.verdict}\t${record.unit}\t${record.seconds === undefined ? "" : `${record.seconds}s`}`,
+      `${record.verdict}\t${record.unit}\t${record.seconds === undefined ? "" : `${record.seconds}s`}${method === "" ? "" : `\tmethod: ${method}`}`,
     );
   };
   const escaped = () =>
@@ -320,6 +368,7 @@ export async function runBatch(options: BatchOptions): Promise<Exit> {
         sha256: sha256(readFileSync(path)),
       }));
     const kinds = files.map((path) => readResultKind(path));
+    const methodCounts = sumMethodCounts(files.map(readMethodCounts));
     const stdout = existsSync(stdoutPath)
       ? readFileSync(stdoutPath)
       : Buffer.alloc(0);
@@ -355,6 +404,7 @@ export async function runBatch(options: BatchOptions): Promise<Exit> {
       verdict,
       ...(detail !== undefined && { detail }),
       results,
+      ...(methodCounts !== undefined && { methodCounts }),
       stdoutSha256: sha256(stdout),
       stderrSha256: sha256(
         existsSync(stderrPath) ? readFileSync(stderrPath) : Buffer.alloc(0),
@@ -383,12 +433,23 @@ export async function runBatch(options: BatchOptions): Promise<Exit> {
         runner.kind === "rewrite-oracle" ? "rewrite-oracle" : id,
       )
       .filter((unit) => !records.some((record) => record.unit === unit)),
-    records: records.map(({ unit, verdict, results, stdoutSha256 }) => ({
-      unit,
-      verdict,
-      results,
-      stdoutSha256,
-    })),
+    // The `method` differences of the whole batch, by class: how many leaves differ by method only, so they stay visible beside "matched".
+    methodCounts: sumMethodCounts(
+      records.map((record) => record.methodCounts),
+    ) ?? {
+      "position-order": 0,
+      "refusal-row": 0,
+      "clock-tie": 0,
+    },
+    records: records.map(
+      ({ unit, verdict, results, stdoutSha256, methodCounts }) => ({
+        unit,
+        verdict,
+        results,
+        ...(methodCounts !== undefined && { methodCounts }),
+        stdoutSha256,
+      }),
+    ),
   };
   writeFileSync(
     join(options.folder, "summary.json"),

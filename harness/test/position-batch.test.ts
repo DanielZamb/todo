@@ -313,6 +313,78 @@ it("refuses to start, before it makes a folder or runs a child, when a build fil
     expect(none.code).toBe(0);
   }));
 
+it("prints and journals the method counts a unit's result carries, and totals them in the summary; a result without them adds none", () =>
+  withScratch("position-batch", async (root) => {
+    const folder = join(root, "batch");
+    const printed: string[] = [];
+    const exit = await runBatch({
+      scenarios: names,
+      runners: small,
+      context,
+      exists: () => true,
+      folder,
+      allowMissing: true,
+      spawn: fakeSpawner(
+        (unit) =>
+          unit === "http-a"
+            ? { methodCounts: { "position-order": 3 } }
+            : unit === "http-c"
+              ? { methodCounts: { "position-order": 2, "clock-tie": 1 } }
+              : undefined,
+        [],
+      ),
+      now: clock(),
+      print: (line) => printed.push(line),
+    });
+    // A method difference never changes a verdict.
+    expect(exit.code).toBe(0);
+    expect(exit.records.map(({ verdict }) => verdict)).toEqual([
+      "matched",
+      "matched",
+      "matched",
+      "matched",
+      "no-runner",
+    ]);
+    expect(exit.records.map(({ methodCounts }) => methodCounts)).toEqual([
+      { "position-order": 3, "refusal-row": 0, "clock-tie": 0 },
+      undefined,
+      undefined,
+      { "position-order": 2, "refusal-row": 0, "clock-tie": 1 },
+      undefined,
+    ]);
+    expect(printed).toContain(
+      "matched\thttp-a\t12.3s\tmethod: position-order 3",
+    );
+    expect(printed).toContain(
+      "matched\thttp-c\t12.3s\tmethod: position-order 2, clock-tie 1",
+    );
+    expect(printed).toContain("matched\thttp-b\t12.3s");
+    const summary = JSON.parse(
+      readFileSync(join(folder, "summary.json"), "utf8"),
+    );
+    expect(summary.methodCounts).toEqual({
+      "position-order": 5,
+      "refusal-row": 0,
+      "clock-tie": 1,
+    });
+    expect(summary.records[0].methodCounts).toEqual({
+      "position-order": 3,
+      "refusal-row": 0,
+      "clock-tie": 0,
+    });
+    expect(summary.records[1].methodCounts).toBeUndefined();
+    const journal = readFileSync(join(folder, "position-batch.jsonl"), "utf8")
+      .trim()
+      .split("\n")
+      .map((line) => JSON.parse(line) as { methodCounts?: unknown });
+    expect(journal[0]?.methodCounts).toEqual({
+      "position-order": 3,
+      "refusal-row": 0,
+      "clock-tie": 0,
+    });
+    expect(journal[1]?.methodCounts).toBeUndefined();
+  }));
+
 it("reads the kind of the result a runner prints, in either of the two shapes", () => {
   const log = '{"role":"candidate","kind":"scratch-created"}\n';
   expect(
@@ -344,6 +416,8 @@ type Script = {
   readonly files?: readonly string[] | undefined;
   readonly stdout?: string | undefined;
   readonly leave?: string | undefined;
+  /** The `methodCounts` the unit's result files carry (an Oracle result under `parity: "outcome"`). */
+  readonly methodCounts?: { readonly [name: string]: number } | undefined;
 };
 function fakeSpawner(
   script: (unit: string) => Script | undefined,
@@ -369,7 +443,10 @@ function fakeSpawner(
     (plan.files ?? names.map(() => "matched")).forEach((kind, at) => {
       const name = names[at];
       if (kind !== "skip" && name !== undefined)
-        writeFileSync(join(evidence, name), `${JSON.stringify({ kind })}\n`);
+        writeFileSync(
+          join(evidence, name),
+          `${JSON.stringify({ kind, ...(plan.methodCounts && { methodCounts: plan.methodCounts }) })}\n`,
+        );
     });
     if (plan.leave) writeFileSync(plan.leave, "x");
     const result: SpawnResult = {
