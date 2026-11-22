@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from "node:util";
 import {
   type M63CliPlan,
   m63CliHttpPlans,
@@ -10,6 +11,16 @@ import {
   m63SnapshotHttpPlans,
 } from "./oracle-m63-snapshot-plans.ts";
 import { m63Plans } from "./oracle-m63-transfer-plans.ts";
+import { m65CutPlans } from "./oracle-m65-cut-plans.ts";
+import {
+  m65DeleteCliPlans,
+  m65DeletePlans,
+} from "./oracle-m65-delete-apply-plans.ts";
+import {
+  m65DeleteRulesCliPlans,
+  m65DeleteRulesPlans,
+} from "./oracle-m65-delete-plans.ts";
+import { m65LookupPlans } from "./oracle-m65-lookup-plans.ts";
 import { bindsSelector } from "./oracle-operation.ts";
 import {
   profileScopeCliPlans,
@@ -37,10 +48,18 @@ export const m63CliScenarios: readonly string[] = [
   "cli-rm-force-snapshots",
   profileScopeScenario,
 ];
+/** The HTTP Scenarios of M6-4 and M6-5: they run the same setup and share the classifier. */
+export const m6xScenarios: readonly string[] = [
+  "http-m65-lookup",
+  "http-m65-delete-rules",
+  "http-m65-delete",
+  "http-m65-delete-cut",
+];
 export const isM63Scenario = (id: string | undefined) =>
   id === m63Scenario ||
   id === m63ContractScenario ||
-  (id !== undefined && m63CliScenarios.includes(id));
+  (id !== undefined &&
+    (m63CliScenarios.includes(id) || m6xScenarios.includes(id)));
 
 const byId = new Map(
   [
@@ -48,14 +67,22 @@ const byId = new Map(
     ...m63ContractPlans,
     ...m63CliHttpPlans,
     ...m63SnapshotHttpPlans,
+    ...m65LookupPlans,
+    ...m65DeleteRulesPlans,
+    ...m65DeletePlans,
+    ...m65CutPlans,
     ...profileScopeHttpPlans,
   ].map((entry) => [entry.id, entry]),
 );
 export const m63Plan = (id: string) => byId.get(id);
 const cliById = new Map(
-  [...m63CliPlans, ...m63SnapshotCliPlans, ...profileScopeCliPlans].map(
-    (entry) => [entry.id, entry],
-  ),
+  [
+    ...m63CliPlans,
+    ...m63SnapshotCliPlans,
+    ...profileScopeCliPlans,
+    ...m65DeleteRulesCliPlans,
+    ...m65DeleteCliPlans,
+  ].map((entry) => [entry.id, entry]),
 );
 export const m63CliPlan = (id: string) => cliById.get(id);
 
@@ -77,13 +104,16 @@ export function matchesM63Step(step: ScenarioStep) {
   const { input } = step;
   if (
     !planned ||
-    step.surface !== "http" ||
+    (step.surface !== "http" && step.surface !== "sse") ||
     typeof input !== "object" ||
     input === null ||
     Array.isArray(input)
   )
     return false;
   const fields = input as { readonly [key: string]: unknown };
+  // A stream step (an open or a read) is planned as one and runs on the sse surface; no other step does.
+  const stream = planned.kind === "open" || planned.kind === "read";
+  if (stream !== (step.surface === "sse")) return false;
   if (
     fields.kind !== planned.kind ||
     fields.method !== planned.method ||
@@ -98,7 +128,40 @@ export function matchesM63Step(step: ScenarioStep) {
     same(
       fields.segments as readonly (string | null)[] | undefined,
       planned.segments,
-    ) && !bindsSelector(step, "/kind", "/method", "/bearer", "/mode", ...fixed)
+    ) &&
+    !bindsSelector(step, "/kind", "/method", "/bearer", "/mode", ...fixed) &&
+    matchesPins(step, planned, fields)
+  );
+}
+
+/**
+ * The input fields a plan pins: each must equal its pin, and a binding may reach
+ * one only through a pointer the plan names as free. The fields it names absent
+ * must not be carried at all, and no binding may fill one.
+ */
+function matchesPins(
+  step: ScenarioStep,
+  planned: M63Plan,
+  fields: { readonly [key: string]: unknown },
+) {
+  const pins = planned.pins ?? {};
+  const keys = Object.keys(pins);
+  const absent = planned.absent ?? [];
+  if (
+    keys.some((key) => !isDeepStrictEqual(fields[key], pins[key])) ||
+    absent.some((key) => fields[key] !== undefined)
+  )
+    return false;
+  const free = planned.free ?? [];
+  return !(step.bindings ?? []).some(
+    ({ inputPath }) =>
+      [...keys, ...absent].some(
+        (key) => inputPath === `/${key}` || inputPath.startsWith(`/${key}/`),
+      ) &&
+      !free.some(
+        (pointer) =>
+          inputPath === pointer || inputPath.startsWith(`${pointer}/`),
+      ),
   );
 }
 

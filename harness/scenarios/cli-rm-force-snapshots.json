@@ -2478,10 +2478,6 @@
       },
       "expect": [
         {
-          "path": "/files",
-          "value": 8
-        },
-        {
           "path": "/snapshots/0/seq",
           "value": 8
         },
@@ -3684,6 +3680,20 @@
       "rewrite": {
         "kind": "value",
         "value": 1
+      }
+    },
+    {
+      "row": "http.snapshots.purged-journal-at-purge",
+      "ruling": "decisions.md#2026-11-22 01:26 -05: purged-id journal also written at Purge (asked by PLATFORM)",
+      "step": "snap-files-purged",
+      "path": "/files",
+      "candidate": {
+        "kind": "value",
+        "value": 8
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 9
       }
     },
     {

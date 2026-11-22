@@ -27,6 +27,12 @@ import { Schema } from "effect";
  *   those filed under none; `bare` leaves out `seq`, so
  *   rows an earlier arm added do not move the position of this arm's rows; a Scenario then
  *   reads the arm's positions from the writes around it.
+ * - `rejections`: the refusals of the Operation log that are not authorization ones, one `kinds` list
+ *   of the event kinds to read (a closed set: `ProfileDeletionRejected`), oldest first, as `{ seq,
+ *   profile, outcome, reason, actor, ...every field the event stored }`. It is a sibling of
+ *   `auth-rejections`, which it leaves as it is: that kind still reads `AuthAttemptRejected` rows alone.
+ *   `since`, `profile` and `bare` mean what they mean there, and `actor` is `credential-N` in the order
+ *   the requested rows first name a credential. Only the event's own time (`occurred_at`) is left out, as the build's own.
  * - `audit-span`: the number of operations between two positions a Scenario read from two writes
  *   (`{ from, to }`, both bound), as `{ operations }`. It reads nothing: a Scenario compares an
  *   arm's positions by this count, so rows an earlier arm added do not move it.
@@ -40,6 +46,7 @@ export const auditKinds = [
   "auth-rejections",
   "auth-window",
   "audit-span",
+  "rejections",
 ] as const;
 export type AuditKind = (typeof auditKinds)[number];
 
@@ -57,6 +64,37 @@ const decodeRows = Schema.decodeUnknownSync(
     bare: Schema.optionalKey(Schema.Literal(true)),
   }),
   { onExcessProperty: "error" },
+);
+/** The refusal events a `rejections` step may read, with the fields each carries beside its time. */
+const refusalEvents = {
+  ProfileDeletionRejected: Schema.Struct({
+    code: Schema.String,
+    visible_task_count: Schema.Int,
+  }),
+} as const;
+export type RefusalKind = keyof typeof refusalEvents;
+const refusalKinds = Object.keys(refusalEvents) as RefusalKind[];
+const decodeRefusals = Schema.decodeUnknownSync(
+  Schema.Struct({
+    kind: Schema.Literal("rejections"),
+    kinds: Schema.NonEmptyArray(Schema.Literals(refusalKinds)),
+    since: Schema.optionalKey(
+      Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
+    ),
+    profile: Schema.optionalKey(Schema.NonEmptyString),
+    bare: Schema.optionalKey(Schema.Literal(true)),
+  }),
+  { onExcessProperty: "error" },
+);
+const decodeRefusalRow = Schema.decodeUnknownSync(
+  Schema.Struct({
+    seq: Schema.Int,
+    actor: Schema.String,
+    profile: Schema.NullOr(Schema.String),
+    outcome: Schema.NullOr(Schema.String),
+    reason: Schema.NullOr(Schema.String),
+    event: Schema.String,
+  }),
 );
 const decodeSpan = Schema.decodeUnknownSync(
   Schema.Struct({
@@ -179,6 +217,79 @@ export function authRejections(
 }
 
 /**
+ * The refusal rows of the requested kinds, in the shape `rejections` returns. Like `authRejections`, it
+ * reads the file with `mode=ro` and nothing else, and the credential labels count over every row of
+ * the requested kinds, whatever the filter.
+ */
+export type Refusal = {
+  readonly kind: RefusalKind;
+  readonly outcome: string | null;
+  readonly reason: string | null;
+  readonly actor: string;
+  readonly seq?: number;
+  readonly profile?: string | null;
+  readonly code: string;
+  readonly visible_task_count: number;
+  /** Every other field the event stored. */
+  readonly [field: string]: unknown;
+};
+export function refusals(
+  database: string,
+  kinds: readonly RefusalKind[],
+  filter: Omit<AuditFilter, "unnamed"> = {},
+): readonly Refusal[] {
+  const { since = 0, profile, bare } = filter;
+  const db = openAudit(database);
+  try {
+    const marks = kinds.map(() => "?").join(", ");
+    const stored = db
+      .query(
+        `SELECT seq, actor, profile, outcome, reason, event
+           FROM op_log
+          WHERE json_extract(event, '$.kind') IN (${marks})
+          ORDER BY seq`,
+      )
+      .all(...kinds)
+      .map((row) => decodeRefusalRow(row));
+    const labels = new Map<string, string>();
+    for (const { actor } of stored)
+      if (actor !== "anonymous" && !labels.has(actor))
+        labels.set(actor, `credential-${labels.size + 1}`);
+    return stored
+      .filter(
+        (row) =>
+          row.seq > since && (profile === undefined || row.profile === profile),
+      )
+      .map(({ actor, seq, profile: column, event, ...rest }): Refusal => {
+        const parsed = JSON.parse(event) as { kind: RefusalKind };
+        // The schema only checks that the fields a refusal of this kind must carry are there. Every field the
+        // build stored stays, so one the other build lacks shows as a difference; only the event's own time goes.
+        Schema.decodeUnknownSync(refusalEvents[parsed.kind], {
+          onExcessProperty: "ignore",
+        })(parsed);
+        const { occurred_at: _time, ...fields } = parsed as typeof parsed & {
+          occurred_at?: unknown;
+        };
+        // A field of the event named like a column of the row would be overwritten by the column and vanish: refuse it.
+        for (const column of ["seq", "profile", "outcome", "reason", "actor"])
+          if (column in fields)
+            throw new Error(
+              `A refusal event carries a field named like a column of its row: ${column}`,
+            );
+        return {
+          ...fields,
+          ...(bare ? {} : { seq }),
+          ...(profile === undefined ? { profile: column } : {}),
+          ...rest,
+          actor: labels.get(actor) ?? "anonymous",
+        } as Refusal;
+      });
+  } finally {
+    db.close();
+  }
+}
+
+/**
  * How long to wait for the UTC second to be below 45, from `now`: nothing when it already is,
  * otherwise until the next minute begins.
  */
@@ -238,6 +349,13 @@ export async function auditStep(
     if (to <= from)
       throw new Error("The later position must come after the earlier one");
     return { operations: to - from - 1 };
+  }
+  if (kind === "rejections") {
+    const { kind: _, kinds, ...filter } = decodeRefusals(input);
+    const { database } = decodeSession(session);
+    const rows = refusals(database, kinds, filter);
+    recordEvidence?.({ kind: "rejections", rows: rows.length });
+    return { rows } as unknown as Schema.Json;
   }
   const { kind: _, ...filter } = decodeRows(input);
   const { database } = decodeSession(session);
