@@ -18,7 +18,7 @@ const installed = {
   build: "abc123",
   contract: "7bb20faa",
   label: "com.todo.server",
-  path: "/home/u/Library/LaunchAgents/com.todo.server.plist",
+  path: "/srv/todo/Library/LaunchAgents/com.todo.server.plist",
   installed: true,
   loaded: true,
   configuration,
