@@ -12,6 +12,7 @@ export {
   CommittedOperation,
   OpLogEntry,
   RejectedOperation,
+  TaskAttemptRejected,
   TaskHistoryRedacted,
 } from "./entries.ts";
 export { Sequence } from "./sequence.ts";

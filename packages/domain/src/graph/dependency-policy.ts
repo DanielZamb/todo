@@ -9,6 +9,23 @@ import { checkDoneBlockers } from "./status.ts";
 import type { TaskGraph } from "./task-graph.ts";
 import { closedCycle, shortestPath } from "./traversal.ts";
 
+export function dependencyCycleRefusal(
+  { dependent_id, blocker_id }: DependencyEdge,
+  upstream: (
+    id: DependencyEdge["dependent_id"],
+  ) => readonly DependencyEdge["dependent_id"][],
+) {
+  const cycle = shortestPath(blocker_id, dependent_id, upstream);
+  return cycle
+    ? ({
+        ...validationExit,
+        code: "dependency_cycle",
+        message: "Remove a Dependency in this loop, then try again.",
+        details: { dependent_id, blocker_id, path: closedCycle(cycle) },
+      } as const)
+    : null;
+}
+
 export function checkDependencyChange(
   graph: TaskGraph,
   { action, dependent_id, blocker_id }: DependencyIntent,
@@ -37,19 +54,8 @@ export function checkDependencyChange(
   if ((action === "add") === exists) return { kind: "unchanged", warnings: [] };
   if (action === "remove") return { kind: "removed", edge, warnings: [] };
 
-  const upstream = (id: typeof dependent_id) => graph.blockers(id);
-  const cycle = shortestPath(blocker_id, dependent_id, upstream);
-  if (cycle) {
-    return {
-      kind: "refused",
-      error: {
-        ...validationExit,
-        code: "dependency_cycle",
-        message: "Remove a Dependency in this loop, then try again.",
-        details: { dependent_id, blocker_id, path: closedCycle(cycle) },
-      },
-    };
-  }
+  const cycle = dependencyCycleRefusal(edge, (id) => graph.blockers(id));
+  if (cycle) return { kind: "refused", error: cycle };
   const count = direct.length + 1;
   if (count > 13) {
     return {

@@ -24,6 +24,19 @@ export function readVisibleTask(
   return task?.deleted_at === null ? task : null;
 }
 
+export function readTaskByExternalId(
+  reader: ReadLease,
+  profile: ProfileId,
+  externalId: string,
+) {
+  const [row] = reader.all(
+    "SELECT payload FROM tasks WHERE profile_id = ? AND json_extract(payload, '$.external_id') = ?",
+    profile,
+    externalId,
+  );
+  return row === undefined ? null : taskRow(row).payload;
+}
+
 export function readProfileTasks(reader: ReadLease, profile: ProfileId) {
   return materializeTasks(
     reader.all("SELECT payload FROM tasks WHERE profile_id = ?", profile),

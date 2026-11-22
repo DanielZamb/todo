@@ -32,7 +32,9 @@ export type AttachmentOperation =
 type TaskOperation =
   | DependencyOperation
   | RecurrenceOperation
-  | AttachmentOperation;
+  | AttachmentOperation
+  | "tasks.batchEdit"
+  | "tasks.importTasks";
 
 type RequestTrace = {
   readonly joins: ReturnType<typeof readTraceJoins>;

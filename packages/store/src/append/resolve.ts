@@ -5,13 +5,12 @@ import {
   type EditSeriesCommand,
   type EditTaskCommand,
   type Instant,
+  initialTask,
   inputLimits,
   type ProfileId,
   type SetRecurrenceCommand,
   type Task,
-  Version,
 } from "@todo/domain";
-import { Schema } from "effect";
 import { seriesForTask } from "../projection/series.ts";
 import type { TaskDefinitions } from "../projection/task-definitions.ts";
 import {
@@ -49,9 +48,6 @@ import {
   startSeries,
 } from "./resolve-series.ts";
 import { advanceTask } from "./task-version.ts";
-
-const version = Schema.decodeUnknownSync(Version);
-const firstVersion = version(1);
 
 type GraphDecision = ReturnType<typeof resolveInitialDependencies>;
 const invalid = { kind: "refused", reason: "validation" } as const;
@@ -153,27 +149,10 @@ function create(
         "Invalid Attachment URI or file path. Check every Attachment and retry.",
     };
 
-  const candidate: Task = {
-    description: null,
-    priority: "P3",
-    scheduled_at: null,
-    due_at: null,
-    energy: null,
-    estimate_min: null,
-    source: "manual",
-    project_id: null,
-    tags: [],
+  const candidate = initialTask(profile, occurredAt, {
     ...details,
     ...(attachments === undefined ? {} : { attachments }),
-    profile_id: profile,
-    version: firstVersion,
-    status: "open",
-    occurrence: null,
-    created_at: occurredAt,
-    updated_at: occurredAt,
-    completed_at: null,
-    deleted_at: null,
-  };
+  });
   const metadata = resolveMetadata(reader, candidate, parsed.value, occurredAt);
   if (metadata.kind === "refused") return metadata;
   const { task: base, definitions, added } = metadata;

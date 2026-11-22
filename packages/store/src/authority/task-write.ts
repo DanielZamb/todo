@@ -21,7 +21,7 @@ export function taskWriteAuthority(
   );
   if (resolved.kind === "denied") return resolved;
   if (resolved.profile?.kind === "deleted")
-    return { kind: "profile_deleted" } as const;
+    return { kind: "profile_deleted", actor: resolved.credential.id } as const;
   if (resolved.profile?.kind !== "present")
     return { kind: "profile_absent" } as const;
   return {
