@@ -1,0 +1,63 @@
+.series-recurrence-value {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--near);
+}
+
+.series-recurrence-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--bound) var(--near);
+}
+
+.series-recurrence-summary span {
+  color: var(--muted-foreground);
+}
+
+.series-recurrence-dialog code {
+  font-family: var(--font-mono);
+  overflow-wrap: anywhere;
+}
+
+.series-recurrence-value [data-slot="dialog-trigger"] {
+  flex: none;
+}
+
+.series-recurrence-dialog {
+  inline-size: min(25rem, calc(100vw - 2 * var(--group)));
+  padding: var(--group);
+  background: var(--card);
+  color: var(--card-foreground);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+}
+
+.series-recurrence-dialog,
+.series-recurrence-dialog dl {
+  display: grid;
+  gap: var(--group);
+}
+
+.series-recurrence-dialog [data-slot="dialog-title"] {
+  font-weight: 650;
+}
+
+.series-recurrence-dialog [data-slot="dialog-description"],
+.series-recurrence-dialog dt,
+.series-recurrence-dialog h3 {
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+}
+
+.series-recurrence-rule {
+  padding: var(--near);
+  border-radius: var(--radius);
+  background: var(--surface-well);
+}
+
+.series-recurrence-dialog footer {
+  display: flex;
+  justify-content: flex-end;
+}

@@ -1,5 +1,5 @@
 import type { ProfileSnapshot } from "@todo/client-core";
-import type { Task, TaskDisplayField } from "@todo/contract";
+import type { SeriesRule, Task, TaskDisplayField } from "@todo/contract";
 import {
   SegmentedControl,
   SegmentedControlItem,
@@ -7,8 +7,9 @@ import {
 import { HiddenValue } from "../shell/hidden-value.tsx";
 import type { ShellProfiler } from "../shell/interaction.ts";
 import type { TaskDraft } from "./commands.ts";
+import { SeriesRecurrence } from "./series-recurrence.tsx";
 import { energyFromChange, energyFromClick } from "./task-editor-state.ts";
-import { timeLabel } from "./task-time.ts";
+import { TaskTimeValue } from "./task-time-value.tsx";
 
 type Context = Pick<ProfileSnapshot["catalog"], "projects" | "tags">;
 const missing = "—";
@@ -35,20 +36,6 @@ function TextValue({
   ) : (
     value
   );
-}
-
-function TimeValue({ value }: { value: Task["due_at"] }) {
-  if (!value) return missing;
-  return (
-    <time dateTime={value.kind === "date" ? value.date : value.utc}>
-      {timeLabel(value)}
-    </time>
-  );
-}
-
-function OccurrenceValue({ value }: { value: Task["occurrence"] }) {
-  if (!value) return "Once";
-  return <TimeValue value={value.time ?? { kind: "date", date: value.date }} />;
 }
 
 export type EditField = <Key extends "priority" | "energy">(
@@ -222,6 +209,8 @@ export function TaskDetailsValue({
   profiler,
   onEdit,
   locked = true,
+  seriesRule,
+  returnRecurrenceFocus,
 }: {
   field: TaskDisplayField;
   task: Task;
@@ -230,6 +219,8 @@ export function TaskDetailsValue({
   profiler?: ShellProfiler;
   onEdit?: EditField;
   locked?: boolean;
+  seriesRule?: SeriesRule;
+  returnRecurrenceFocus: () => HTMLElement | null;
 }) {
   switch (field.kind) {
     case "text":
@@ -242,9 +233,26 @@ export function TaskDetailsValue({
         />
       );
     case "time":
-      return <TimeValue value={task[field.key]} />;
-    case "occurrence":
-      return <OccurrenceValue value={task[field.key]} />;
+      return <TaskTimeValue value={task[field.key]} />;
+    case "occurrence": {
+      const occurrence = task[field.key];
+      return (
+        <SeriesRecurrence
+          date={
+            occurrence && (
+              <TaskTimeValue
+                value={
+                  occurrence.time ?? { kind: "date", date: occurrence.date }
+                }
+              />
+            )
+          }
+          rule={seriesRule}
+          returnFocus={returnRecurrenceFocus}
+          profiler={profiler}
+        />
+      );
+    }
     case "priority":
       return (
         <PriorityValue

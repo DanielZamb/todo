@@ -94,11 +94,13 @@ export function TaskEditor({
   canWrite,
   dismiss,
   catalog,
+  seriesRule,
   connection,
   initialDraft,
   back,
 }: TaskEditorHost & {
   task: Task;
+  seriesRule?: Parameters<typeof TaskDetails>[0]["seriesRule"];
   catalog: Parameters<typeof TaskDetails>[0]["catalog"] & {
     profile: { name: string };
   };
@@ -396,6 +398,7 @@ export function TaskEditor({
           <TaskDetails
             task={task}
             values={values}
+            seriesRule={seriesRule}
             catalog={catalog}
             profiler={profiler}
             onEdit={change}

@@ -1,5 +1,6 @@
 import { expect, it } from "@effect/vitest";
-import { Task } from "@todo/contract";
+import { seriesRuleForTask } from "@todo/client-core";
+import { SeriesRule, Task } from "@todo/contract";
 import { renderToStaticMarkup } from "react-dom/server";
 import { TaskDetails } from "./task-details.tsx";
 
@@ -30,8 +31,8 @@ it("renders the supported missing values alongside the Task's Priority", () => {
   const html = renderToStaticMarkup(
     <TaskDetails task={task} catalog={{ projects: [], tags: [] }} />,
   );
-  expect(html.match(/<h3>[^<]+<\/h3>/g)).toEqual([
-    "<h3>When</h3>",
+  expect(html.match(/<h3[^>]*>[^<]+<\/h3>/g)).toEqual([
+    '<h3 tabindex="-1">When</h3>',
     "<h3>Details</h3>",
     "<h3>Effort</h3>",
     "<h3>Attachments</h3>",
@@ -189,4 +190,40 @@ it("draws an External id only when it has a value, behind its reveal switch", ()
   expect(filled).toContain("<dt>External id</dt>");
   expect(filled).toContain('aria-label="Reveal External id"');
   expect(filled).not.toContain("private-fixture-id");
+});
+
+it("renders a legacy live rule only in the authorized Profile cut", () => {
+  const DateTime = SeriesRule.fields.recurrence.fields.dtstart.members[1];
+  const rule = SeriesRule.make({
+    id: SeriesRule.fields.id.make("legacy-series:task-1"),
+    recurrence: SeriesRule.fields.recurrence.make({
+      dtstart: DateTime.make({
+        kind: "date",
+        date: DateTime.fields.date.make("2026-11-24"),
+      }),
+      rrule: "FREQ=DAILY;COUNT=3",
+      exdate: [],
+    }),
+  });
+  const snapshot = {
+    profile_id: task.profile_id,
+    series: new Map([[rule.id, rule]]),
+  };
+  const renderIn = (cut: typeof snapshot) =>
+    renderToStaticMarkup(
+      <TaskDetails
+        task={task}
+        seriesRule={seriesRuleForTask(task, cut)}
+        catalog={{ projects: [], tags: [] }}
+      />,
+    );
+  expect(renderIn(snapshot)).toContain("<span>Custom rule</span>");
+  expect(renderIn(snapshot)).not.toContain("FREQ=DAILY;COUNT=3");
+  expect(renderIn(snapshot)).toContain('aria-label="Recurrence"');
+  expect(
+    renderIn({ ...snapshot, profile_id: Task.fields.profile_id.make("other") }),
+  ).toContain("<dt>Recurrence</dt><dd>Once</dd>");
+  expect(renderIn({ ...snapshot, series: new Map() })).toContain(
+    "<dt>Recurrence</dt><dd>Once</dd>",
+  );
 });

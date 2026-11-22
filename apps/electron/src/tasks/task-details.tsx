@@ -3,7 +3,7 @@ import {
   type TaskDisplayField,
   taskDisplayFields,
 } from "@todo/contract";
-import type { ComponentProps } from "react";
+import { type ComponentProps, useRef } from "react";
 import { TaskDetailsValue } from "./task-details-values.tsx";
 import { compactFieldOf } from "./task-editor-fields.ts";
 import type { CompactField } from "./task-editor-state.ts";
@@ -24,14 +24,24 @@ const emptyReveal = (field: TaskDisplayField, task: Task) =>
 export function TaskDetails({
   activeField,
   ...props
-}: Omit<ComponentProps<typeof TaskDetailsValue>, "field"> & {
+}: Omit<
+  ComponentProps<typeof TaskDetailsValue>,
+  "field" | "returnRecurrenceFocus"
+> & {
   activeField?: CompactField | null;
 }) {
+  const whenHeading = useRef<HTMLHeadingElement>(null);
   return (
     <div className="task-details">
       {Array.from(detailGroups, ([group, fields]) => (
         <section key={group} aria-label={group} data-group={group}>
-          <h3>{group}</h3>
+          {group === "When" ? (
+            <h3 ref={whenHeading} tabIndex={-1}>
+              {group}
+            </h3>
+          ) : (
+            <h3>{group}</h3>
+          )}
           <dl>
             {fields.map((field) => {
               if (emptyReveal(field, props.task)) return null;
@@ -57,7 +67,11 @@ export function TaskDetails({
                         : undefined
                     }
                   >
-                    <TaskDetailsValue field={field} {...props} />
+                    <TaskDetailsValue
+                      field={field}
+                      returnRecurrenceFocus={() => whenHeading.current}
+                      {...props}
+                    />
                   </dd>
                 </div>
               );
