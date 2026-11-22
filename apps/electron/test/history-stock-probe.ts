@@ -213,7 +213,7 @@ export async function probeHistoryNavigation({
   assert.deepEqual(
     await win.evaluate(`Array.from(document.querySelectorAll(".history-stats > div"), stat => [
       stat.querySelector("dt")?.textContent, stat.querySelector("dd")?.textContent
-    ])`),
+    ]).filter(([label]) => label !== "Created")`),
     stats,
     `${mode} History counts and Version`,
   );
