@@ -39,6 +39,8 @@ type TaskOperation =
   | "tasks.revert"
   | "tasks.batchEdit"
   | "tasks.importTasks"
+  | "profiles.lookup"
+  | "profiles.delete"
   | "snapshots";
 
 type RequestTrace = {

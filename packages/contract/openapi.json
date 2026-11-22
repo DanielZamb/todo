@@ -19483,6 +19483,477 @@
         }
       }
     },
+    "/tasks/lookup": {
+      "get": {
+        "tags": [
+          "reads"
+        ],
+        "operationId": "reads.lookup",
+        "parameters": [
+          {
+            "name": "prefix",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 36,
+              "pattern": "^[0-9A-Fa-f-]+$",
+              "description": "Case-insensitive literal Task id prefix. Hex digits and hyphens only."
+            },
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "profile": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "name": {
+                            "type": "string",
+                            "minLength": 1
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "task_id": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "title": {
+                        "type": "string"
+                      },
+                      "project": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "profile",
+                      "task_id",
+                      "title",
+                      "project"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              }
+            },
+            "headers": {
+              "X-Todo-Contract-Major": {
+                "required": true,
+                "description": "Major version of the Todo HTTP contract",
+                "schema": {
+                  "type": "string",
+                  "const": "1"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "QueryRejected | BadRequest",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/QueryRejected"
+                    },
+                    {
+                      "$ref": "#/components/schemas/BadRequestEncoded"
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Todo-Contract-Major": {
+                "required": true,
+                "description": "Major version of the Todo HTTP contract",
+                "schema": {
+                  "type": "string",
+                  "const": "1"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedEncoded"
+                }
+              }
+            },
+            "headers": {
+              "X-Todo-Contract-Major": {
+                "required": true,
+                "description": "Major version of the Todo HTTP contract",
+                "schema": {
+                  "type": "string",
+                  "const": "1"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "InternalError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InternalErrorEncoded"
+                }
+              }
+            },
+            "headers": {
+              "X-Todo-Contract-Major": {
+                "required": true,
+                "description": "Major version of the Todo HTTP contract",
+                "schema": {
+                  "type": "string",
+                  "const": "1"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/profiles/{profile}": {
+      "delete": {
+        "tags": [
+          "reads"
+        ],
+        "operationId": "reads.deleteProfile",
+        "parameters": [
+          {
+            "name": "profile",
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "operation_position": {
+                      "type": "object",
+                      "properties": {
+                        "generation": {
+                          "type": "string"
+                        },
+                        "seq": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "generation",
+                        "seq"
+                      ],
+                      "additionalProperties": false,
+                      "description": "Present: everything this request committed to History is at or below seq in generation (the generation that was current from the request's first commit until its reply). Compare it with a Catalog position or a stream id only when the generations are equal: then a Catalog whose position.seq is at least this seq reflects all of it. When the generations differ, or the field is absent, read to find out. Absence never means nothing changed; a dry run, a refusal, a concurrent Purge or restore, and History written outside the request (such as a sign-in) all leave it out."
+                    },
+                    "generated_at": {
+                      "type": "string"
+                    },
+                    "profile": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "name": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "created_at": {
+                          "type": "string"
+                        },
+                        "updated_at": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name",
+                        "created_at",
+                        "updated_at"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "dry_run": {
+                      "type": "boolean"
+                    },
+                    "tasks_affected": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "sessions_revoked": {
+                      "type": "number",
+                      "enum": [
+                        0
+                      ]
+                    },
+                    "access_tokens_revoked": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "generated_at",
+                    "profile",
+                    "dry_run",
+                    "tasks_affected",
+                    "sessions_revoked",
+                    "access_tokens_revoked"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "headers": {
+              "X-Todo-Contract-Major": {
+                "required": true,
+                "description": "Major version of the Todo HTTP contract",
+                "schema": {
+                  "type": "string",
+                  "const": "1"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "QueryRejected | BadRequest",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/QueryRejected"
+                    },
+                    {
+                      "$ref": "#/components/schemas/BadRequestEncoded"
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Todo-Contract-Major": {
+                "required": true,
+                "description": "Major version of the Todo HTTP contract",
+                "schema": {
+                  "type": "string",
+                  "const": "1"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedEncoded"
+                }
+              }
+            },
+            "headers": {
+              "X-Todo-Contract-Major": {
+                "required": true,
+                "description": "Major version of the Todo HTTP contract",
+                "schema": {
+                  "type": "string",
+                  "const": "1"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenEncoded"
+                }
+              }
+            },
+            "headers": {
+              "X-Todo-Contract-Major": {
+                "required": true,
+                "description": "Major version of the Todo HTTP contract",
+                "schema": {
+                  "type": "string",
+                  "const": "1"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "exit_code": {
+                      "type": "number",
+                      "enum": [
+                        3
+                      ]
+                    },
+                    "exit_meaning": {
+                      "type": "string",
+                      "enum": [
+                        "not found or auth missing"
+                      ]
+                    },
+                    "generated_at": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "not_found"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "exit_code",
+                    "exit_meaning",
+                    "generated_at",
+                    "code",
+                    "message"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "headers": {
+              "X-Todo-Contract-Major": {
+                "required": true,
+                "description": "Major version of the Todo HTTP contract",
+                "schema": {
+                  "type": "string",
+                  "const": "1"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "ProfileDeleteError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileDeleteError"
+                }
+              }
+            },
+            "headers": {
+              "X-Todo-Contract-Major": {
+                "required": true,
+                "description": "Major version of the Todo HTTP contract",
+                "schema": {
+                  "type": "string",
+                  "const": "1"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "InternalError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InternalErrorEncoded"
+                }
+              }
+            },
+            "headers": {
+              "X-Todo-Contract-Major": {
+                "required": true,
+                "description": "Major version of the Todo HTTP contract",
+                "schema": {
+                  "type": "string",
+                  "const": "1"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "with_tasks": {
+                    "type": "boolean"
+                  },
+                  "dry_run": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "with_tasks",
+                  "dry_run"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": true
+        }
+      }
+    },
     "/profiles/{profile}/projects": {
       "get": {
         "tags": [
@@ -33476,6 +33947,59 @@
           "counts",
           "view",
           "tasks"
+        ],
+        "additionalProperties": false
+      },
+      "ProfileDeleteError": {
+        "type": "object",
+        "properties": {
+          "exit_code": {
+            "type": "number",
+            "enum": [
+              2
+            ]
+          },
+          "exit_meaning": {
+            "type": "string",
+            "enum": [
+              "validation or usage"
+            ]
+          },
+          "generated_at": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string",
+            "enum": [
+              "last_profile",
+              "profile_not_empty"
+            ]
+          },
+          "message": {
+            "type": "string"
+          },
+          "details": {
+            "type": "object",
+            "properties": {
+              "visible_task_count": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "visible_task_count"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "exit_code",
+          "exit_meaning",
+          "generated_at",
+          "code",
+          "message",
+          "details"
         ],
         "additionalProperties": false
       },

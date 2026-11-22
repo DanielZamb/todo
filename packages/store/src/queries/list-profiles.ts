@@ -6,6 +6,7 @@ import {
   readProjectRows,
 } from "../projection/task-definitions.ts";
 import type { ReadLease } from "../sqlite/transactions.ts";
+import { compareDirectoryNames } from "./directory-order.ts";
 
 const count = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0));
 const decodeCounts = Schema.decodeUnknownSync(
@@ -19,11 +20,6 @@ const storageMetadata = {
   operation: "profiles",
   statement: "store.read",
 } as const;
-
-const compareCodeUnits = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
-type Named = { readonly name: string; readonly id: string };
-const compareDirectoryNames = (a: Named, b: Named) =>
-  compareCodeUnits(a.name, b.name) || compareCodeUnits(a.id, b.id);
 
 export function readProfileList(
   reader: ReadLease,

@@ -84,6 +84,13 @@ export {
 export { ProfileList, ProfileSummary } from "./http/profiles.ts";
 export { Health } from "./http/system.ts";
 export {
+  DeleteProfile,
+  LookupMatch,
+  LookupMatches,
+  ProfileDeleteError,
+  ProfileDeletionReport,
+} from "./profile/lifecycle.ts";
+export {
   CreateSnapshot,
   SnapshotDryRun,
   SnapshotList,
