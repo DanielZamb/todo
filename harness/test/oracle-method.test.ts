@@ -7,6 +7,8 @@ import {
   runOracle,
   type ScenarioDriver,
 } from "../src/index.ts";
+import { runners } from "../src/position-runners.ts";
+import { oneSided, positionSteps } from "../src/position-scenarios.ts";
 import { defersPosition } from "../src/scenario-runner.ts";
 
 /**
@@ -527,23 +529,79 @@ it("runner: a position that must equal another observed position, and any non-po
   expect(version.kind).toBe("incomplete");
 });
 
-it("opts in exactly two Scenarios of the 31: http-m63-transfer and http-m65-delete-cut; every other file keeps exact comparison until unit D", () => {
+/**
+ * The end state of the opt-in (the L2, 2026-11-22 16:36, option (b)): every Scenario that does NOT carry `"parity": "outcome"` is named here, by group and by why. A
+ * Scenario that gains the header leaves its group; a new Scenario file is in neither list until someone says where it belongs on purpose.
+ */
+const withoutHeader = {
+  "pending D1": ["cli-profile-scope"],
+  "pending D2": [
+    "http-m61-attachments",
+    "http-m62-import",
+    "http-m65-delete",
+    "http-m65-delete-rules",
+    "http-m65-lookup",
+    "http-m65-sse-revoke",
+  ],
+  "pending the daily-after-init retirement, with D2": [
+    "cli-rm-force-snapshots",
+  ],
+  // Their History holds rows with `outcome: "rejected"`, whose positions the rank rule leaves out of its domain (found while editing D3, 2026-11-22).
+  "pending the History refusal-row rule": [
+    "cli-m63-transfer",
+    "cli-rm-force",
+    "http-m62-batch-edit",
+    "m2-9-task-core",
+    "m7-9-missing-targets",
+    "m7-9-refused-delete",
+  ],
+  "waiting for a runner": [
+    "http-m51-catalog-views-ordinary",
+    "http-m55-dependencies",
+  ],
+  "no position leaf": [
+    "http-m53-quick-add",
+    "m2-9-scoped-token",
+    "m6-5-profile-list",
+  ],
+  "one-sided": [
+    "http-m54-catalog-stamp-upgrade",
+    "http-m63-catalog-stamp-upgrade",
+    "http-m63-purge-contract",
+    "m48-electron-task-history",
+  ],
+} as const;
+
+it("names every Scenario file that carries no header, by group; every other one carries `outcome`", () => {
   const directory = new URL("../scenarios/", import.meta.url);
   const files = readdirSync(directory).filter((name) => name.endsWith(".json"));
   expect(files).toHaveLength(31);
-  const header = files
-    .filter(
-      (name) =>
-        "parity" in JSON.parse(readFileSync(new URL(name, directory), "utf8")),
-    )
-    .sort();
-  expect(header).toEqual([
-    "http-m63-transfer.json",
-    "http-m65-delete-cut.json",
-  ]);
-  for (const name of header)
-    expect(
-      JSON.parse(readFileSync(new URL(name, directory), "utf8")).parity,
-      name,
-    ).toBe("outcome");
+  const documents = new Map(
+    files.map((name) => [
+      name.replace(/\.json$/u, ""),
+      JSON.parse(readFileSync(new URL(name, directory), "utf8")) as {
+        parity?: string;
+      },
+    ]),
+  );
+  const named = Object.values(withoutHeader).flat();
+  expect(new Set(named).size).toBe(named.length);
+  expect(named).toHaveLength(23);
+  for (const id of named) expect(documents.has(id), id).toBe(true);
+  for (const [id, document] of documents) {
+    if (named.includes(id as never))
+      expect(document.parity, id).toBeUndefined();
+    else expect(document.parity, id).toBe("outcome");
+  }
+  expect(
+    [...documents.keys()].filter((id) => !named.includes(id as never)).length,
+  ).toBe(8);
+  // The groups say something checkable: the one-sided ones are named so in the position list, the ones waiting for a runner have none, and the ones with no
+  // position leaf hold no step that compares a position.
+  for (const id of withoutHeader["one-sided"])
+    expect(oneSided.has(id), id).toBe(true);
+  for (const id of withoutHeader["waiting for a runner"])
+    expect(runners.get(id)?.kind ?? "none", id).toBe("none");
+  for (const id of withoutHeader["no position leaf"])
+    expect(positionSteps(documents.get(id) as never), id).toEqual([]);
 });
