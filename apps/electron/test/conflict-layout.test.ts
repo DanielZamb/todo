@@ -148,3 +148,26 @@ it("draws the conflict note's buttons as the footer's, so Review conflict reads 
   for (const gone of [".series-conflict-block h3", ".conflict-rows"])
     expect(normal(dialog)).not.toContain(gone);
 });
+
+it("draws Keep all mine, Keep all theirs and Not now as plain text buttons and Save resolution as the one filled button, grey while it is unavailable", () => {
+  const ghost = body(view, '.conflict-bulk [data-slot="button"]') ?? "";
+  expect(ghost).toContain("border-color: transparent");
+  expect(ghost).toContain("background: transparent");
+  expect(
+    body(
+      view,
+      '.conflict-foot [data-slot="button"]:not([data-variant="solid"])',
+    ),
+  ).toBe(ghost);
+  const rest =
+    body(
+      view,
+      '.conflict-foot [data-slot="button"][data-variant="solid"]:is( :disabled, [aria-disabled="true"], [data-disabled] )',
+    ) ?? "";
+  expect(rest).toContain("background: var(--muted)");
+  expect(rest).toContain("color: var(--muted-foreground)");
+  // The filled button has no ghost rule of its own: its resting look is ui-sdk's solid button.
+  expect(
+    body(view, '.conflict-foot [data-slot="button"][data-variant="solid"]'),
+  ).toBeUndefined();
+});

@@ -486,6 +486,31 @@
   color: var(--destructive);
 }
 
+/* Candidate 16 draws Keep all mine, Keep all theirs and Not now as plain text buttons: only Save resolution is filled, and
+   while it is not available it reads as the resting grey, not as a dimmed green. */
+.conflict-bulk [data-slot="button"],
+.conflict-foot [data-slot="button"]:not([data-variant="solid"]) {
+  border-color: transparent;
+  background: transparent;
+}
+
+.conflict-bulk [data-slot="button"]:hover:not([data-disabled]),
+.conflict-foot
+  [data-slot="button"]:not([data-variant="solid"]):hover:not([data-disabled]) {
+  background: var(--muted);
+}
+
+.conflict-foot
+  [data-slot="button"][data-variant="solid"]:is(
+    :disabled,
+    [aria-disabled="true"],
+    [data-disabled]
+  ) {
+  border-color: transparent;
+  background: var(--muted);
+  color: var(--muted-foreground);
+}
+
 .conflict-view[data-host="dialog"] {
   flex: 1;
   background: transparent;
