@@ -43,7 +43,10 @@ export const extraAliases = ["unscoped-read"] as const;
 export const scenarioExtraTokens: ReadonlyMap<
   string,
   readonly (typeof extraAliases)[number][]
-> = new Map([["http-m65-lookup", ["unscoped-read"]]]);
+> = new Map([
+  ["http-m65-lookup", ["unscoped-read"]],
+  ["http-m65-delete-rules", ["unscoped-read"]],
+]);
 const credentialField = Schema.decodeUnknownSync(
   Schema.Struct({ credential: Schema.NonEmptyString }),
 );

@@ -39,7 +39,8 @@ export const snapshotFault: WitnessSpec = {
 
 /**
  * The daily Snapshot's position, at its place in each listing of the files step
- * (newest first, so after every Snapshot the Scenario made). Candidate 15 takes
+ * (newest first, so after every Snapshot the Scenario made; `dr-files` of
+ * http-m65-delete-rules lists the daily one alone). Candidate 15 takes
  * its daily Snapshot when its server starts, which is before the session's first
  * `init` (seq 0); the rewrite takes it right after the first `init` commits
  * (seq 1): M6-4.md, "The first daily Snapshot follows the first `init`", L2 and L3,
@@ -50,6 +51,7 @@ export const dailySeqPaths = [
   ["snap-files-newer", "/snapshots/2/seq"],
   ["snap-files-fault", "/snapshots/2/seq"],
   ["snap-files-purged", "/snapshots/3/seq"],
+  ["dr-files", "/snapshots/0/seq"],
 ] as const;
 
 export const snapshotDailySeq: WitnessSpec = {
@@ -63,9 +65,31 @@ export const snapshotDailySeq: WitnessSpec = {
   })),
 };
 
+/**
+ * Since P1 7fd79a4f the rewrite also writes `snapshots/purged.json` at Purge, where
+ * candidate 15 writes it only at Restore (decisions.md, 2026-11-22 01:26: an approved
+ * erasure guarantee beyond parity). The Snapshot folder holds that file, so its entry
+ * count is one more on the rewrite in the one listing that follows the Purge. The file
+ * is not a manifest (a manifest is a lowercase UUID and `.json`), so no other leaf shows it.
+ */
+export const purgeJournalFilesPath = ["snap-files-purged", "/files"] as const;
+
+export const snapshotPurgeJournal: WitnessSpec = {
+  appliesTo: (step) =>
+    step.id === purgeJournalFilesPath[0] && matchesM63Step(step),
+  locations: [
+    {
+      path: purgeJournalFilesPath[1],
+      candidate: value(8),
+      rewrite: value(9),
+    },
+  ],
+};
+
 /** The Ledger rows of the M6-3 CLI Scenarios that carry a witness spec of their own. */
 export const m63CliSpecs: readonly (readonly [string, WitnessSpec])[] = [
   ["cli.json.empty-attachments-key", attachmentsKey],
   ["cli.error.rm-force.snapshot-checksum", snapshotFault],
   ["http.snapshots.daily-after-init", snapshotDailySeq],
+  ["http.snapshots.purged-journal-at-purge", snapshotPurgeJournal],
 ];

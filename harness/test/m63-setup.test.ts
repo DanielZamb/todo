@@ -252,9 +252,10 @@ it("issues an opt-in unscoped read-only Token after the four, and no Scenario of
         .filter(({ path }) => path === "/auth/tokens")
         .map(({ body }) => JSON.parse(body ?? "")),
     );
-    // Only the lookup Scenario opts in; the three M6-3 CLI Scenarios and the HTTP ones do not.
+    // Only the lookup and the Profile-deletion rules Scenarios opt in; the three M6-3 CLI Scenarios and the HTTP ones do not.
     expect([...scenarioExtraTokens]).toEqual([
       ["http-m65-lookup", ["unscoped-read"]],
+      ["http-m65-delete-rules", ["unscoped-read"]],
     ]);
     for (const id of [
       "cli-rm-force",

@@ -4,6 +4,7 @@ import { Schema } from "effect";
 import { witnessSpecProblem } from "../ledger/witness-specs.ts";
 import {
   dailySeqPaths,
+  purgeJournalFilesPath,
   snapshotFaultPaths,
   snapshotFaultStep,
 } from "../ledger/witness-specs-snapshots.ts";
@@ -374,13 +375,14 @@ it("names the Task that retires the temporary row, in full", () => {
   );
 });
 
-it("witnesses only the daily Snapshot's position, at its place in each of the four listings", () => {
+it("witnesses only the daily Snapshot's position, at its place in each of its five listings", () => {
   const row = "http.snapshots.daily-after-init";
   expect(dailySeqPaths).toEqual([
     ["snap-files-existing", "/snapshots/1/seq"],
     ["snap-files-newer", "/snapshots/2/seq"],
     ["snap-files-fault", "/snapshots/2/seq"],
     ["snap-files-purged", "/snapshots/3/seq"],
+    ["dr-files", "/snapshots/0/seq"],
   ]);
   const witness = (
     name: string,
@@ -419,4 +421,32 @@ it("witnesses only the daily Snapshot's position, at its place in each of the fo
   expect(
     witness("snap-history-before", "/snapshots/1/seq", 0, 1),
   ).toBeDefined();
+});
+
+it("witnesses the Purge journal only on the one listing after the Purge, at 8 and 9", () => {
+  const row = "http.snapshots.purged-journal-at-purge";
+  expect(purgeJournalFilesPath).toEqual(["snap-files-purged", "/files"]);
+  const witness = (
+    name: string,
+    path: string,
+    candidate: unknown,
+    rewrite: unknown,
+  ) =>
+    witnessSpecProblem(httpStep(name), {
+      row,
+      ruling: "x",
+      step: name,
+      path: pointer(path),
+      candidate: { kind: "value", value: candidate },
+      rewrite: { kind: "value", value: rewrite },
+    } as never);
+  expect(witness("snap-files-purged", "/files", 8, 9)).toBeUndefined();
+  // Not another literal, direction, step or field: the earlier listings keep their own counts.
+  expect(witness("snap-files-purged", "/files", 9, 8)).toBeDefined();
+  expect(witness("snap-files-purged", "/files", 8, 10)).toBeDefined();
+  expect(witness("snap-files-purged", "/files", 7, 9)).toBeDefined();
+  expect(witness("snap-files-fault", "/files", 8, 9)).toBeDefined();
+  expect(witness("snap-files-newer", "/files", 8, 9)).toBeDefined();
+  expect(witness("snap-files-purged", "/snapshots/0/seq", 8, 9)).toBeDefined();
+  expect(witness("snap-history-purged", "/files", 8, 9)).toBeDefined();
 });
