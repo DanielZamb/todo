@@ -106,6 +106,8 @@ export async function provePlanning(invoke: Invoke, database: string) {
     assert.equal(typeof id, "string");
     assert(typeof id === "string" && /^[0-9a-f-]{36}$/u.test(id));
     assert.equal(reply.value.task.version, 1);
+    // An Add receipt is the plain Task, even in a Profile with a Dependency.
+    assert.equal(Object.hasOwn(reply.value.task, "ready"), false);
     return id;
   };
   const late = await add(
@@ -152,10 +154,25 @@ export async function provePlanning(invoke: Invoke, database: string) {
   );
   const fresh = await add("Fresh Inbox", "P1", "--project", "Launch");
   const closed = await add("Closed due today", "P1", "--due", today);
-  assert.equal(
-    (await call(["done", closed, "--expected-version", "1"])).value.task
-      .version,
-    2,
+  const done = (await call(["done", closed, "--expected-version", "1"])).value
+    .task;
+  assert.equal(done.version, 2);
+  // Once the Profile has a Dependency, a Done receipt carries its graph facts.
+  assert.deepEqual(
+    {
+      depends_on: done.depends_on,
+      blocks: done.blocks,
+      ready: done.ready,
+      blocked: done.blocked,
+      remaining_energy: done.remaining_energy,
+    },
+    {
+      depends_on: [],
+      blocks: [],
+      ready: false,
+      blocked: false,
+      remaining_energy: { energy: 0, unweighted: 0 },
+    },
   );
   const deleted = await add("Deleted Task", "P1");
   await call(["rm", deleted, "--expected-version", "1"]);
