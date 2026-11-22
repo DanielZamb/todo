@@ -61,6 +61,7 @@ export function seriesController({
   alert,
   submit,
   saved,
+  dialog,
   openCreated,
 }: {
   task: Task;
@@ -79,6 +80,8 @@ export function seriesController({
   saved: () => void;
   // Open the Task Create Series made, once the snapshot holds it.
   openCreated: (created: Task["id"]) => void;
+  // Told when the dialog opens and closes (series-recurrence.tsx).
+  dialog?: (open: boolean) => void;
 }): SeriesController {
   const base = draft?.base ?? task;
   return {
@@ -86,6 +89,7 @@ export function seriesController({
     conflict,
     compact,
     names,
+    dialog,
     start: seriesStartFor(task, today),
     today,
     locked,

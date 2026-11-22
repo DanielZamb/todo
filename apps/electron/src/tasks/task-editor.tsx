@@ -33,6 +33,7 @@ import {
 } from "./commands.ts";
 import {
   conflictLatest,
+  conflictPanelShown,
   escapeIsBack,
   focusTarget,
   resolutionCall,
@@ -158,6 +159,7 @@ export function TaskEditor({
   const form = useRef<HTMLFormElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [seriesWriting, setSeriesWriting] = useState(false);
+  const [seriesOpen, setSeriesOpen] = useState(false);
   const copyId = useCopyTaskId({
     id: task.id,
     copyText: bridge.copyText,
@@ -413,13 +415,14 @@ export function TaskEditor({
 
   // Where the conflict is said: under the Task details in Wide, and first in Compact, where
   // the details are a drill-down and a panel at the end would sit below the fold.
-  const conflictPanel = conflict ? (
-    <TaskConflict
-      latest={conflict}
-      reviewRef={reviewButton}
-      onReview={() => openView(reviewButton.current)}
-    />
-  ) : null;
+  const conflictPanel =
+    conflict && conflictPanelShown(conflict, seriesOpen) ? (
+      <TaskConflict
+        latest={conflict}
+        reviewRef={reviewButton}
+        onReview={() => openView(reviewButton.current)}
+      />
+    ) : null;
   const draftTask = { ...(draft?.base ?? task), ...values };
   const writeError = writeErrorText(write.state);
   const resolution =
@@ -591,6 +594,7 @@ export function TaskEditor({
                 compact,
                 names: { projects: catalog.projects, tags: catalog.tags },
                 today: new Date().toLocaleDateString("en-CA"),
+                dialog: setSeriesOpen,
                 locked,
                 busy,
                 alert: seriesWriting ? seriesAlert(write.state) : undefined,

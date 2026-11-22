@@ -1,7 +1,7 @@
 import { presetNames, ruleDraft } from "@todo/client-core";
 import type { SeriesRule } from "@todo/contract";
 import { Dialog, DialogTrigger } from "@ui-sdk/react/dialog";
-import { type ReactNode, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import type { ShellProfiler } from "../shell/interaction.ts";
 import type {
   SeriesRecurrence as Recurrence,
@@ -45,6 +45,8 @@ export type SeriesController = {
   conflict?: SeriesConflict | undefined;
   // The names a Project or Tag card shows in the Conflict resolution view.
   names: Pick<TextContext, "projects" | "tags">;
+  // Told when the dialog opens and closes, so the editor behind it does not say the conflict a second time.
+  dialog?: (open: boolean) => void;
   create: (recurrence: Recurrence, event: Event, done: () => void) => void;
   // `openedAt`: the Version the dialog opened on, which Save Series and Skip Occurrence carry (series-controller.ts).
   save: (
@@ -115,6 +117,12 @@ export function SeriesRecurrence({
   const trigger = useRef<HTMLButtonElement>(null);
   const { surface, receipt } = useTaskReceipt<HTMLDivElement>();
   if (open !== null && open !== key) setOpen(null);
+  const { dialog } = controller;
+  const showing = open === key;
+  useEffect(() => {
+    dialog?.(showing);
+    return () => dialog?.(false);
+  }, [dialog, showing]);
 
   const label = rule && presetNames[ruleDraft(rule.recurrence.rrule).preset];
   const finish = (message: string) => {
@@ -127,7 +135,7 @@ export function SeriesRecurrence({
   return (
     <Dialog
       container={dialogContainer()}
-      open={open === key}
+      open={showing}
       onOpenChange={(next, details) => {
         if (!next && escapeGoesBack(resolving, details.reason)) {
           details.cancel();

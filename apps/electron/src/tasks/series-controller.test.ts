@@ -371,3 +371,15 @@ it("binds Save Series and Skip Occurrence to the Version the dialog opened on, r
     ["save", 7],
   ]);
 });
+
+it("passes the dialog's open and close report through to the dialog wrapper", () => {
+  const told: boolean[] = [];
+  const report = (open: boolean) => told.push(open);
+  const { controller } = harness({ dialog: report });
+  controller.dialog?.(true);
+  controller.dialog?.(false);
+  expect(controller.dialog).toBe(report);
+  expect(told).toEqual([true, false]);
+  // Without a report (nothing behind the dialog to tell) there is none.
+  expect(harness().controller.dialog).toBeUndefined();
+});

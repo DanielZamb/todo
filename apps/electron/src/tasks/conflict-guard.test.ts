@@ -3,6 +3,7 @@ import type { Transition } from "./commands.ts";
 import {
   conflictLatest,
   conflictNotice,
+  conflictPanelShown,
   escapeIsBack,
   focusTarget,
   resolutionCall,
@@ -154,4 +155,15 @@ it("keeps the conflict the person is choosing against while the answering write 
     expect(standingConflict(undefined, kept, state)).toBeUndefined();
   // Nothing kept, nothing to stand.
   expect(standingConflict(undefined, undefined, "pending")).toBeUndefined();
+});
+
+it("says the conflict once: the editor's note is not shown while the Series dialog, which owns the refusal, is open", () => {
+  const latest = fixtureTask({ version: 3 as never });
+  // The dialog is closed: the editor's own note is shown for a standing conflict.
+  expect(conflictPanelShown(latest, false)).toBe(true);
+  // The dialog is open: the dialog says it, and the editor behind the modal does not say it again.
+  expect(conflictPanelShown(latest, true)).toBe(false);
+  // No conflict, no note, with the dialog open or not.
+  expect(conflictPanelShown(undefined, false)).toBe(false);
+  expect(conflictPanelShown(undefined, true)).toBe(false);
 });

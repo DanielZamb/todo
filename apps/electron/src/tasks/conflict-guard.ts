@@ -91,6 +91,14 @@ export function conflictLatest(
   };
 }
 
+// The editor's own conflict note is said once. While the Series dialog is open it is the dialog that owns the refusal
+// (it shows the note and its Review conflict), and the editor behind the modal would offer a second, identical action for
+// the same conflict. The note returns when the dialog closes.
+export const conflictPanelShown = (
+  conflict: Task | undefined,
+  seriesOpen: boolean,
+): boolean => conflict !== undefined && !seriesOpen;
+
 export const newerNotice = "A newer Version arrived; saving will show it.";
 
 // The conflict the view and the Series dialog show. A refusal names it; while the write that answers it is in flight, or

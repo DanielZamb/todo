@@ -189,6 +189,11 @@ async function captureSeriesConflict() {
   await session.competeRule(title, "FREQ=WEEKLY;BYDAY=MO,WE,SU");
   await click("button", "Save Series");
   await find("button", "Review conflict");
+  // The conflict is said once: while the dialog is open the editor behind it does not offer a second Review conflict.
+  const said = (selector) => evaluate(`document.querySelectorAll(${JSON.stringify(selector)}).length`);
+  const once = { editorNotes: await said(".task-conflict"), dialogNotes: await said(".series-conflict-block") };
+  assert.deepEqual(once, { editorNotes: 0, dialogNotes: 1 }, "One Review conflict while the Series dialog is open");
+  report({ kind: "series-conflict-said-once", ...once });
   await shot("series-conflict", "note");
   await click("button", "Review conflict");
   await find("heading", "Resolve task conflict");
@@ -238,6 +243,26 @@ async function captureSeriesConflict() {
   await pause(350);
   report({ kind: "series-conflict-resolved", version });
   await shot("series-conflict", "resolved");
+  // A second stale Save Series, left unresolved: closing the dialog with Escape gives the editor's own note back, once.
+  if (!(await said(".series-recurrence-action"))) await click("button", /^Recurrence/);
+  await selectorClick(".series-recurrence-action", "Edit Series");
+  await find("dialog", "Series recurrence");
+  await click("button", "Tue");
+  await session.competeRule(title, "FREQ=WEEKLY;BYDAY=MO,WE,TH");
+  await click("button", "Save Series");
+  await find("button", "Review conflict");
+  assert.deepEqual(
+    { editorNotes: await said(".task-conflict"), dialogNotes: await said(".series-conflict-block") },
+    { editorNotes: 0, dialogNotes: 1 },
+    "One Review conflict while the Series dialog is open, the second time too",
+  );
+  await key("Escape", "Escape", 27);
+  const closeBy = Date.now() + 3000;
+  while ((await said(".series-dialog")) !== 0 && Date.now() < closeBy) await pause(80);
+  const closed = { dialogs: await said(".series-dialog"), editorNotes: await said(".task-conflict"), dialogNotes: await said(".series-conflict-block") };
+  assert.deepEqual(closed, { dialogs: 0, editorNotes: 1, dialogNotes: 0 }, "The editor's note returns, once, when the dialog closes");
+  report({ kind: "series-conflict-returned", ...closed });
+  await shot("series-conflict", "closed");
 }
 
 async function key(key, code, windowsVirtualKeyCode) {
