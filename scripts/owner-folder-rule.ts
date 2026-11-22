@@ -47,6 +47,7 @@ const ruleFiles: ReadonlySet<string> = new Set([
   "scripts/guard-bash.ts",
   "scripts/owner-folder-rule.ts",
   "harness/test/guard-bash.test.ts",
+  "harness/test/guard-tools.test.ts",
   "harness/test/owner-folder-rule.test.ts",
 ]);
 
