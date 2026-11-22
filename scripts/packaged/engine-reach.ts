@@ -14,8 +14,15 @@ const codeFile = /\.(ts|tsx|mts|cts|js|jsx|mjs|cjs)$/;
  */
 const statement =
   /^[ \t]*(?:import|export)\s+(type\s+)?(?:[^;"'`]*?\bfrom\s*)?(["'])([^"'\n]+)\2/gm;
-const literalCall = /\b(?:import|require)\s*\(\s*(["'`])([^"'`\n]+)\1\s*\)/g;
-const computedCall = /\b(?:import|require)\s*\(\s*([^"'`\s)][^)\n]*)\)/g;
+/**
+ * `import("x")` and `require("x")`. The argument must be one plain string: a
+ * template with `${…}`, a concatenation or any expression is a computed call,
+ * which no scan can follow, so it is reported rather than read as a specifier.
+ */
+const literalCall =
+  /\b(?:import|require)\s*\(\s*(?:"([^"\n]+)"|'([^'\n]+)'|`([^`$\n]+)`)\s*\)/g;
+const computedCall =
+  /\b(?:import|require)\s*\(\s*(?!(?:"[^"\n]*"|'[^'\n]*'|`[^`$\n]*`)\s*\))([^)]+)\)/g;
 
 type Node = {
   /** Resolved files this file imports, sorted. */
@@ -118,10 +125,10 @@ export function engineReach(root: string) {
       for (const match of text.matchAll(statement))
         if (!match[1]) specs.add(match[3] as string);
       for (const match of text.matchAll(literalCall))
-        specs.add(match[2] as string);
+        specs.add((match[1] ?? match[2] ?? match[3]) as string);
       for (const match of text.matchAll(computedCall))
         problems.push(
-          `${file}: a computed import or require (${(match[1] as string).trim()}) cannot be followed`,
+          `${file}: a computed import or require, ${JSON.stringify(match[0].replace(/\s+/g, " "))}, cannot be followed`,
         );
       for (const spec of [...specs].sort()) {
         const relative = spec.startsWith(".");
