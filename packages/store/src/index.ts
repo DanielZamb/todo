@@ -41,7 +41,7 @@ export { readTaskHistory } from "./queries/task-history.ts";
 export { nextScheduledWake } from "./scheduled/next-wake.ts";
 export { type DueWork, runDueWork } from "./scheduled/run-due.ts";
 export { runDailySnapshot } from "./snapshots/daily.ts";
-export { loadPackagedEngine } from "./sqlite/engine.ts";
+export { engineSidecarName, loadPackagedEngine } from "./sqlite/engine.ts";
 export type { EngineIdentity } from "./sqlite/engine-identity.ts";
 export {
   type PublicPosition,

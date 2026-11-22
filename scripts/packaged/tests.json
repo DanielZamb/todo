@@ -201,6 +201,11 @@
       "source": "apps/server/test/fixtures/daily-snapshots-runtime.ts",
       "output": "daily-snapshots"
     },
+    "lifecycle-runtime": {
+      "kind": "compile",
+      "source": "apps/server/test/fixtures/lifecycle-runtime.ts",
+      "output": "lifecycle-runtime"
+    },
     "reminders-job": {
       "kind": "compile",
       "source": "apps/server/test/fixtures/reminders-job.ts",
@@ -380,6 +385,11 @@
       "binDir": true,
       "requires": ["libtodo-sqlite3.dylib"]
     },
+    "TODO_LIFECYCLE_FIXTURE": {
+      "build": "lifecycle-runtime",
+      "binDir": true,
+      "requires": ["libtodo-sqlite3.dylib"]
+    },
     "TODO_LIST_TEST_BINARY": {
       "build": "task-list",
       "binDir": true,
@@ -547,6 +557,10 @@
     },
     "apps/server/test/feed-route-runtime.test.ts": {
       "id": "server-feed-route-runtime",
+      "mode": "outer"
+    },
+    "apps/server/test/lifecycle-runtime.test.ts": {
+      "id": "server-lifecycle-runtime",
       "mode": "outer"
     },
     "apps/server/test/packaged-attachments.test.ts": {
