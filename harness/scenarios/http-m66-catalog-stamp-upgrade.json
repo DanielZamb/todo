@@ -1,6 +1,6 @@
 {
   "id": "http-m66-catalog-stamp-upgrade",
-  "boundary": "Run on the same populated work database immediately after its v9-to-v10 migration, with the existing scoped reader and no intervening writes.",
+  "boundary": "Run on the same populated work database immediately after its v9-to-v10 migration, with the existing scoped reader and no intervening writes. The migration is 0010 of P2 d2546c83 (the Operation log records its actor's kind and a Token's name); the genuine v9 and v10 replies are PLATFORM's packet d2546c83-v9v10, manifest SHA-256 5a1296f65a3f7e5f3ab99529a84e44f917cac9d3caa67f3298040ee9408cdde3.",
   "steps": [
     {
       "id": "old-stamp",
