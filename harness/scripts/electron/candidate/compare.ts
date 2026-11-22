@@ -79,6 +79,28 @@ export function expectedProjection(
           successor: [],
         },
       };
+    case "conflict":
+      // The first pair (journey-084307): the person's title kept at Version 3, after another client's edit made
+      // Version 2 and the stale Save at Version 1 was rejected; both builds file the rejection in History.
+      return {
+        tasks: {
+          conflict: {
+            title: "Prepare launch notes for the pilot group",
+            status: "open",
+            version: 3,
+            occurrence: null,
+            rrule: null,
+          },
+        },
+        history: {
+          conflict: [
+            "TaskCreated none>1 committed",
+            "TaskEdited 1>2 committed",
+            "TaskEdited 2>3 committed",
+            "TaskAttemptRejected 1>none rejected",
+          ],
+        },
+      };
     case "complete":
       return {
         tasks: {

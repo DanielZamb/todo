@@ -138,3 +138,32 @@ it("has literals for Create, Save and Complete, and none for search", () => {
   ]);
   expect(expectedProjection("search")).toBeUndefined();
 });
+
+it("expects the conflict journey to leave the person's title at Version 3 with the other client's edit, the resolution and the rejected stale Save in History", () => {
+  const expected = expectedProjection("conflict");
+  expect(expected?.tasks.conflict).toEqual({
+    title: "Prepare launch notes for the pilot group",
+    status: "open",
+    version: 3,
+    occurrence: null,
+    rrule: null,
+  });
+  expect(expected?.history.conflict).toEqual([
+    "TaskCreated none>1 committed",
+    "TaskEdited 1>2 committed",
+    "TaskEdited 2>3 committed",
+    "TaskAttemptRejected 1>none rejected",
+  ]);
+  // An arm that kept the other writer's title, or filed no rejection, differs from the literal.
+  const arm = JSON.parse(JSON.stringify(expected));
+  expect(compareArms("conflict", arm, arm)).toEqual([]);
+  const kept = JSON.parse(JSON.stringify(expected));
+  kept.tasks.conflict.title = "Prepare release notes";
+  expect(compareArms("conflict", kept, kept).length).toBe(2);
+  const unrejected = JSON.parse(JSON.stringify(expected));
+  unrejected.history.conflict.pop();
+  expect(compareArms("conflict", unrejected, unrejected)).toEqual([
+    expect.stringContaining("history conflict"),
+    expect.stringContaining("history conflict"),
+  ]);
+});
