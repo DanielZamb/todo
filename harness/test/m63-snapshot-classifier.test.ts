@@ -375,7 +375,7 @@ it("names the Task that retires the temporary row, in full", () => {
   );
 });
 
-it("witnesses only the daily Snapshot's position, at its place in each of its five listings", () => {
+it("witnesses only the daily Snapshot's position, at its place in each of its twelve listings", () => {
   const row = "http.snapshots.daily-after-init";
   expect(dailySeqPaths).toEqual([
     ["snap-files-existing", "/snapshots/1/seq"],
@@ -383,6 +383,13 @@ it("witnesses only the daily Snapshot's position, at its place in each of its fi
     ["snap-files-fault", "/snapshots/2/seq"],
     ["snap-files-purged", "/snapshots/3/seq"],
     ["dr-files", "/snapshots/0/seq"],
+    ["dl-files-before", "/snapshots/0/seq"],
+    ["dl-files-dry", "/snapshots/0/seq"],
+    ["dl-files-after", "/snapshots/1/seq"],
+    ["dl-files-restored", "/snapshots/2/seq"],
+    ["dl-files-second", "/snapshots/3/seq"],
+    ["dl-files-end", "/snapshots/3/seq"],
+    ["dl-files-matrix", "/snapshots/3/seq"],
   ]);
   const witness = (
     name: string,

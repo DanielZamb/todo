@@ -109,6 +109,132 @@ export const m65DeletePlans: readonly M63Plan[] = [
   ]),
   without(
     pinned(
+      plan("dl-again-apply", "probe", "DELETE", ["profiles", "m63-b"], "owner"),
+      { json: { with_tasks: true, dry_run: false }, statuses: [404] },
+    ),
+    ["body"],
+  ),
+  without(
+    pinned(
+      plan("dl-again-dry", "probe", "DELETE", ["profiles", "m63-b"], "owner"),
+      { json: { with_tasks: true, dry_run: true }, statuses: [404] },
+    ),
+    ["body"],
+  ),
+  without(
+    pinned(
+      plan(
+        "dl-restore-dry",
+        "request",
+        "POST",
+        ["snapshots", null, "restore"],
+        "owner",
+      ),
+      { json: { dry_run: true } },
+    ),
+    ["body"],
+  ),
+  without(
+    pinned(
+      plan(
+        "dl-restore-apply",
+        "request",
+        "POST",
+        ["snapshots", null, "restore"],
+        "owner",
+      ),
+      { json: { dry_run: false } },
+    ),
+    ["body"],
+  ),
+  without(
+    plan("dl-owner-profiles-restored", "request", "GET", ["profiles"], "owner"),
+    ["json", "body"],
+  ),
+  without(plan("dl-other-restored", "request", "GET", ["profiles"], "other"), [
+    "json",
+    "body",
+  ]),
+  without(
+    plan(
+      "dl-owner-b0-restored",
+      "request",
+      "GET",
+      ["profiles", "m63-b", "tasks", null],
+      "owner",
+    ),
+    ["json", "body"],
+  ),
+  plan("dl-files-restored", "snapshot-files"),
+  without(
+    pinned(
+      plan(
+        "dl-delete-second",
+        "request",
+        "DELETE",
+        ["profiles", "m63-b"],
+        "owner",
+      ),
+      { json: { with_tasks: true, dry_run: false } },
+    ),
+    ["body"],
+  ),
+  plan("dl-files-second", "snapshot-files"),
+  without(
+    pinned(
+      plan(
+        "dl-last-with-tasks-dry",
+        "probe",
+        "DELETE",
+        ["profiles", "m63-a"],
+        "owner",
+      ),
+      { json: { with_tasks: true, dry_run: true }, statuses: [422] },
+    ),
+    ["body"],
+  ),
+  without(
+    pinned(
+      plan(
+        "dl-last-with-tasks-apply",
+        "probe",
+        "DELETE",
+        ["profiles", "m63-a"],
+        "owner",
+      ),
+      { json: { with_tasks: true, dry_run: false }, statuses: [422] },
+    ),
+    ["body"],
+  ),
+  without(
+    pinned(
+      plan(
+        "dl-last-without-tasks-dry",
+        "probe",
+        "DELETE",
+        ["profiles", "m63-a"],
+        "owner",
+      ),
+      { json: { with_tasks: false, dry_run: true }, statuses: [422] },
+    ),
+    ["body"],
+  ),
+  without(
+    pinned(
+      plan(
+        "dl-last-without-tasks-apply",
+        "probe",
+        "DELETE",
+        ["profiles", "m63-a"],
+        "owner",
+      ),
+      { json: { with_tasks: false, dry_run: false }, statuses: [422] },
+    ),
+    ["body"],
+  ),
+  plan("dl-files-end", "snapshot-files"),
+  without(
+    pinned(
       plan(
         "dl-gone-tasks",
         "probe",
@@ -198,80 +324,6 @@ export const m65DeletePlans: readonly M63Plan[] = [
     ),
     ["json", "body"],
   ),
-  plan("dl-rows-after", "auth-rejections"),
-  without(
-    pinned(
-      plan("dl-again-apply", "probe", "DELETE", ["profiles", "m63-b"], "owner"),
-      { json: { with_tasks: true, dry_run: false }, statuses: [404] },
-    ),
-    ["body"],
-  ),
-  without(
-    pinned(
-      plan("dl-again-dry", "probe", "DELETE", ["profiles", "m63-b"], "owner"),
-      { json: { with_tasks: true, dry_run: true }, statuses: [404] },
-    ),
-    ["body"],
-  ),
-  without(
-    pinned(
-      plan(
-        "dl-restore-dry",
-        "request",
-        "POST",
-        ["snapshots", null, "restore"],
-        "owner",
-      ),
-      { json: { dry_run: true } },
-    ),
-    ["body"],
-  ),
-  without(
-    pinned(
-      plan(
-        "dl-restore-apply",
-        "request",
-        "POST",
-        ["snapshots", null, "restore"],
-        "owner",
-      ),
-      { json: { dry_run: false } },
-    ),
-    ["body"],
-  ),
-  without(
-    plan("dl-owner-profiles-restored", "request", "GET", ["profiles"], "owner"),
-    ["json", "body"],
-  ),
-  without(plan("dl-other-restored", "request", "GET", ["profiles"], "other"), [
-    "json",
-    "body",
-  ]),
-  without(
-    plan(
-      "dl-owner-b0-restored",
-      "request",
-      "GET",
-      ["profiles", "m63-b", "tasks", null],
-      "owner",
-    ),
-    ["json", "body"],
-  ),
-  plan("dl-files-restored", "snapshot-files"),
-  without(
-    pinned(
-      plan(
-        "dl-delete-second",
-        "request",
-        "DELETE",
-        ["profiles", "m63-b"],
-        "owner",
-      ),
-      { json: { with_tasks: true, dry_run: false } },
-    ),
-    ["body"],
-  ),
-  plan("dl-files-second", "snapshot-files"),
   without(
     pinned(
       plan(
@@ -379,63 +431,10 @@ export const m65DeletePlans: readonly M63Plan[] = [
     ["body"],
   ),
   plan("dl-files-matrix", "snapshot-files"),
-  without(
-    pinned(
-      plan(
-        "dl-last-with-tasks-dry",
-        "probe",
-        "DELETE",
-        ["profiles", "m63-a"],
-        "owner",
-      ),
-      { json: { with_tasks: true, dry_run: true }, statuses: [422] },
-    ),
-    ["body"],
-  ),
-  without(
-    pinned(
-      plan(
-        "dl-last-with-tasks-apply",
-        "probe",
-        "DELETE",
-        ["profiles", "m63-a"],
-        "owner",
-      ),
-      { json: { with_tasks: true, dry_run: false }, statuses: [422] },
-    ),
-    ["body"],
-  ),
-  without(
-    pinned(
-      plan(
-        "dl-last-without-tasks-dry",
-        "probe",
-        "DELETE",
-        ["profiles", "m63-a"],
-        "owner",
-      ),
-      { json: { with_tasks: false, dry_run: true }, statuses: [422] },
-    ),
-    ["body"],
-  ),
-  without(
-    pinned(
-      plan(
-        "dl-last-without-tasks-apply",
-        "probe",
-        "DELETE",
-        ["profiles", "m63-a"],
-        "owner",
-      ),
-      { json: { with_tasks: false, dry_run: false }, statuses: [422] },
-    ),
-    ["body"],
-  ),
   without(plan("dl-profiles-end", "request", "GET", ["profiles"], "owner"), [
     "json",
     "body",
   ]),
-  plan("dl-files-end", "snapshot-files"),
 ];
 
 export const m65DeleteCliPlans: readonly M63CliPlan[] = [

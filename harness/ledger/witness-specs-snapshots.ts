@@ -40,7 +40,8 @@ export const snapshotFault: WitnessSpec = {
 /**
  * The daily Snapshot's position, at its place in each listing of the files step
  * (newest first, so after every Snapshot the Scenario made; `dr-files` of
- * http-m65-delete-rules lists the daily one alone). Candidate 15 takes
+ * http-m65-delete-rules lists the daily one alone, and the `dl-files-*` listings of http-m65-delete place it
+ * at the index each shows). Candidate 15 takes
  * its daily Snapshot when its server starts, which is before the session's first
  * `init` (seq 0); the rewrite takes it right after the first `init` commits
  * (seq 1): M6-4.md, "The first daily Snapshot follows the first `init`", L2 and L3,
@@ -52,6 +53,13 @@ export const dailySeqPaths = [
   ["snap-files-fault", "/snapshots/2/seq"],
   ["snap-files-purged", "/snapshots/3/seq"],
   ["dr-files", "/snapshots/0/seq"],
+  ["dl-files-before", "/snapshots/0/seq"],
+  ["dl-files-dry", "/snapshots/0/seq"],
+  ["dl-files-after", "/snapshots/1/seq"],
+  ["dl-files-restored", "/snapshots/2/seq"],
+  ["dl-files-second", "/snapshots/3/seq"],
+  ["dl-files-end", "/snapshots/3/seq"],
+  ["dl-files-matrix", "/snapshots/3/seq"],
 ] as const;
 
 export const snapshotDailySeq: WitnessSpec = {
