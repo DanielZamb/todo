@@ -10,6 +10,7 @@ import {
 import { readPurgedTaskIds } from "../projection/purged-tasks.ts";
 import { readTask } from "../projection/tasks.ts";
 import { catchUpJournal } from "../snapshots/journal.ts";
+import { PurgeStoppedBySnapshot } from "../snapshots/refusal.ts";
 import { generationOf, readPublicPosition } from "../sqlite/generation.ts";
 import { createOwnerSnapshot } from "../sqlite/owner-snapshot.ts";
 import { redactOwnerSnapshots } from "../sqlite/owner-snapshot-redaction.ts";
@@ -201,6 +202,15 @@ export async function appendPurge(
           );
         }
       }
+      // A stored Snapshot that fails its checksum is the Owner's to repair: a
+      // refusal that names it, after the Writer rolled back and the copy is gone.
+      if (cause instanceof PurgeStoppedBySnapshot)
+        return {
+          kind: "snapshot_refused",
+          code: cause.code,
+          snapshot_id: cause.snapshotId,
+          message: cause.message,
+        } as const;
       throw cause;
     } finally {
       spans.deliver();

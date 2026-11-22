@@ -1,4 +1,4 @@
-import { Instant, Task } from "@todo/domain";
+import { Instant, SnapshotId, Task } from "@todo/domain";
 import { Schema } from "effect";
 import { operationPositionField } from "../history/position.ts";
 import { InvalidTaskInput } from "../http/errors.ts";
@@ -21,3 +21,14 @@ export const PurgeRequiresDelete = Schema.Struct({
   message: Schema.Literal("validation"),
   latest: Task,
 }).annotate({ httpApiStatus: 422, identifier: "PurgeRequiresDelete" });
+
+/**
+ * A stored Snapshot fails its checksum, so Purge stopped before it committed.
+ * The Snapshot id is its own field, so a caller maps on `code` and never
+ * parses the message.
+ */
+export const PurgeStoppedBySnapshot = Schema.Struct({
+  ...InvalidTaskInput.fields,
+  code: Schema.Literal("invalid_snapshot"),
+  details: Schema.Struct({ snapshot_id: SnapshotId }),
+}).annotate({ httpApiStatus: 422, identifier: "PurgeStoppedBySnapshot" });
