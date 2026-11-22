@@ -21,7 +21,7 @@ import {
 import { Schema } from "effect";
 import { checksum, copiedFacts, syncFile } from "../sqlite/owner-snapshot.ts";
 import { privateFile, privatePath } from "../sqlite/paths.ts";
-import { SnapshotRefusal } from "./refusal.ts";
+import { SnapshotRefusal, snapshotDirectoryMessage } from "./refusal.ts";
 
 const manifestName = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\.json$/u;
 const databaseName = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\.sqlite$/u;
@@ -63,10 +63,7 @@ export function ensureSnapshotDirectory(databasePath: string) {
       throw error;
   }
   if (!lstatSync(directory).isDirectory())
-    throw new SnapshotRefusal(
-      "invalid_snapshot",
-      "Snapshot directory must be a private directory",
-    );
+    throw new SnapshotRefusal("invalid_snapshot", snapshotDirectoryMessage);
   privatePath(join(directory, "probe"));
   return directory;
 }
@@ -130,10 +127,13 @@ export function loadManifests(directory: string) {
     .filter((name) => manifestName.test(name))
     .map((name) => {
       const manifest = join(directory, name);
+      // The Snapshot a refusal names is the one the file name carries.
+      const named = name.slice(0, -".json".length);
       if (!lstatSync(manifest).isFile())
         throw new SnapshotRefusal(
           "invalid_snapshot",
           "Snapshot must be a regular file",
+          named,
         );
       if (!privateFile(manifest))
         throw new Error("Snapshot manifest disappeared");
@@ -142,6 +142,7 @@ export function loadManifests(directory: string) {
         throw new SnapshotRefusal(
           "invalid_snapshot",
           "Snapshot manifest ID does not match",
+          named,
         );
       return {
         manifest,
