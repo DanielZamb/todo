@@ -10,6 +10,7 @@ import {
   editorView,
   energyFromChange,
   energyFromClick,
+  escapeAction,
   focusWithin,
   footerState,
   initialEditorState,
@@ -236,4 +237,17 @@ it("has nothing to park when the editor is clean", () => {
     via: "back",
     draft: undefined,
   });
+});
+
+it("gives Escape to the open Task actions menu before the drill or the editor", () => {
+  const table = [
+    [true, { kind: "wide" }, "close-menu"],
+    [true, { kind: "overview" }, "close-menu"],
+    [true, { kind: "field", field: "title" }, "close-menu"],
+    [false, { kind: "wide" }, "close-editor"],
+    [false, { kind: "overview" }, "close-editor"],
+    [false, { kind: "field", field: "title" }, "leave-field"],
+  ] as const;
+  for (const [menuOpen, view, expected] of table)
+    expect(escapeAction({ menuOpen, view })).toBe(expected);
 });

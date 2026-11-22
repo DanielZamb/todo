@@ -205,6 +205,23 @@ export function parkedAfterClose(
   return next;
 }
 
+export type EscapeAction = "close-menu" | "leave-field" | "close-editor";
+
+// Escape belongs to the open Task actions menu first, whatever the timing: the
+// menu is part of the editor, so the editor's shortcut also hears the key while
+// focus is still on the trigger and the menu has not seen it. Only with the menu
+// closed does Escape leave a drilled field, or close the editor.
+export function escapeAction({
+  menuOpen,
+  view,
+}: {
+  menuOpen: boolean;
+  view: EditorView;
+}): EscapeAction {
+  if (menuOpen) return "close-menu";
+  return view.kind === "field" ? "leave-field" : "close-editor";
+}
+
 export type CloseTrigger = "back" | "escape" | "discard";
 export type CloseRequest =
   | { via: "back"; draft: EditorDraft | undefined }

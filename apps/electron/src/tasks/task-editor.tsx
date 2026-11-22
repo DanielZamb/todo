@@ -49,6 +49,7 @@ import {
   editorDirty,
   editorReducer,
   editorView,
+  escapeAction,
   focusWithin,
   footerState,
   initialEditorState,
@@ -156,8 +157,12 @@ export function TaskEditor({
   );
   useShortcut(
     "escape",
-    (event) =>
-      view.kind === "field" ? leaveField(event) : close("escape", event),
+    (event) => {
+      const action = escapeAction({ menuOpen, view });
+      if (action === "close-menu") setMenuOpen(false);
+      else if (action === "leave-field") leaveField(event);
+      else close("escape", event);
+    },
     {
       allowInInput: true,
       when: () =>
