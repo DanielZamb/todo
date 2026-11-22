@@ -2,12 +2,14 @@ import { Database } from "bun:sqlite";
 import {
   copyFileSync,
   existsSync,
+  lstatSync,
   mkdirSync,
   readdirSync,
   readFileSync,
   rmdirSync,
   rmSync,
   statSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
@@ -606,6 +608,114 @@ async function damaged() {
   return { case: "damaged", variant, purges, reopened };
 }
 
+// P2 8b18243a: the staged JSON files that a killed process leaves in the
+// snapshots folder. Nothing here imports a symbol that the base commit lacks.
+// The volume is case insensitive: UP is only ever planted in capitals, so no
+// name here equals another one with its case folded.
+const [U5, U6, U7, UP] = [
+  "abcdef01-2345-4678-89ab-cdef01234567",
+  "fedcba98-7654-4321-8abc-def012345678",
+  "0123abcd-ef01-4234-9567-89abcdef0123",
+  "deadbeef-dead-4bee-8fed-deadbeefdead",
+] as const;
+const dead = {
+  journal: `purged.json.${U5}.tmp`,
+  manifest: `${U6}.json.${U5}.tmp`,
+  staged: `${U7}.json.tmp`,
+} as const;
+const lookalikes = [
+  "notes.json.tmp",
+  "purged.json.tmp",
+  `notes.json.${U5}.tmp`,
+  `purged.json.${U5}.tmp.bak`,
+  `purged.json.${UP.toUpperCase()}.tmp`,
+  `${UP.toUpperCase()}.json.tmp`,
+  `${U6}.sqlite.json.tmp`,
+  `${U7}.json.tmp.${U5}`,
+  `${U7}.json.tmp.bak`,
+  `${U7}.sqlite.json.tmp`,
+] as const;
+const plantFile = (folder: string, name: string, text = "{") =>
+  writeFileSync(join(folder, name), text, { mode: 0o600 });
+
+// A killed process left all three kinds, with look-alikes among them: only the
+// three go, before the first write, and no row of the Operation log changes.
+async function sweepTemporaries() {
+  const base = await using(4 * 1024 * 1024, async (store) => {
+    const fixture = await setup(store);
+    await fixture.create("kept", "kept");
+    return createOwnerSnapshot(store, "base", now).id;
+  });
+  plantFile(snapshotsFolder, "purged.json", "[]");
+  for (const name of [...Object.values(dead), ...lookalikes])
+    plantFile(snapshotsFolder, name);
+  mkdirSync(join(snapshotsFolder, "nested"), { mode: 0o700 });
+  for (const name of Object.values(dead))
+    plantFile(join(snapshotsFolder, "nested"), name);
+  plantFile(scratch, dead.journal);
+  const before = readdirSync(snapshotsFolder).sort();
+  const seqBefore = read("SELECT max(seq) AS seq FROM op_log");
+  const opened = await using(4 * 1024 * 1024, async () =>
+    readdirSync(snapshotsFolder).sort(),
+  );
+  return {
+    case: "sweep-temporaries",
+    removed: before.filter((name) => !opened.includes(name)),
+    added: opened.filter((name) => !before.includes(name)),
+    kept: opened.filter((name) =>
+      (lookalikes as readonly string[]).includes(name),
+    ),
+    real: {
+      manifest: opened.includes(`${base}.json`),
+      copy: opened.includes(`${base}.sqlite`),
+      journal: readFileSync(journalFile, "utf8"),
+    },
+    nested: readdirSync(join(snapshotsFolder, "nested")).sort(),
+    beside: existsSync(join(scratch, dead.journal)),
+    seq: {
+      before: seqBefore,
+      after: read("SELECT max(seq) AS seq FROM op_log"),
+    },
+  };
+}
+
+// A snapshots folder that is a symlink: the sweep does not follow it.
+async function sweepSymlink() {
+  await using(4 * 1024 * 1024, async (store) => {
+    await setup(store);
+  });
+  const elsewhere = join(scratch, "elsewhere");
+  mkdirSync(elsewhere, { mode: 0o700 });
+  for (const name of Object.values(dead)) plantFile(elsewhere, name);
+  symlinkSync(elsewhere, snapshotsFolder);
+  const opened = await using(4 * 1024 * 1024, async () => ({
+    link: lstatSync(snapshotsFolder).isSymbolicLink(),
+    listing: readdirSync(elsewhere).sort(),
+  }));
+  return { case: "sweep-symlink", ...opened };
+}
+
+// A second Store is refused at the claim, and the sweep must come after it: the
+// first Store's files are never touched by a process that does not own them.
+async function sweepOwned() {
+  return using(4 * 1024 * 1024, async (store) => {
+    await setup(store);
+    mkdirSync(snapshotsFolder, { recursive: true, mode: 0o700 });
+    for (const name of [dead.journal, dead.staged])
+      plantFile(snapshotsFolder, name);
+    const second = refused(() =>
+      Effect.runSync(
+        Effect.scoped(openStore({ path, walByteLimit: 4 * 1024 * 1024 })),
+      ),
+    );
+    return {
+      case: "sweep-owned",
+      second,
+      kept: readdirSync(snapshotsFolder).sort(),
+    };
+  });
+}
+
 // An open with no journal, no migration and nothing Purged: the reads it makes.
 async function openReads() {
   const samples: StorageObservation[] = [];
@@ -688,6 +798,9 @@ const cases = {
   rollback,
   damaged,
   "open-reads": openReads,
+  "sweep-temporaries": sweepTemporaries,
+  "sweep-symlink": sweepSymlink,
+  "sweep-owned": sweepOwned,
   populate,
   "purge-cost": purgeCost,
   "open-cost": openCost,
