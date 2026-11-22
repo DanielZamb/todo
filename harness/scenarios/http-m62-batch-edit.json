@@ -1,0 +1,5028 @@
+{
+  "id": "http-m62-batch-edit",
+  "boundary": "Stock HTTP Batch Edit on a fresh default Profile. Separate Owner Session, read-write and read-only Tokens.",
+  "steps": [
+    {
+      "id": "add-accepted",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "POST",
+        "segments": ["profiles", "default", "tasks"],
+        "bearer": "writer",
+        "json": {
+          "title": "Accepted"
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/operation_position/generation",
+          "value": "initial"
+        },
+        {
+          "path": "/body/operation_position/seq",
+          "value": 5
+        },
+        {
+          "path": "/body/title",
+          "value": "Accepted"
+        },
+        {
+          "path": "/body/description",
+          "value": null
+        },
+        {
+          "path": "/body/project_id",
+          "value": null
+        },
+        {
+          "path": "/body/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/body/scheduled_at",
+          "value": null
+        },
+        {
+          "path": "/body/due_at",
+          "value": null
+        },
+        {
+          "path": "/body/energy",
+          "value": null
+        },
+        {
+          "path": "/body/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/body/source",
+          "value": "manual"
+        },
+        {
+          "path": "/body/tags",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/profile_id",
+          "value": "default"
+        },
+        {
+          "path": "/body/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/occurrence",
+          "value": null
+        },
+        {
+          "path": "/body/completed_at",
+          "value": null
+        },
+        {
+          "path": "/body/deleted_at",
+          "value": null
+        }
+      ],
+      "capture": ["/body/id", "/body/created_at"],
+      "equalsCapture": [
+        {
+          "path": "/body/updated_at",
+          "from": "/body/created_at"
+        }
+      ]
+    },
+    {
+      "id": "add-stale",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "POST",
+        "segments": ["profiles", "default", "tasks"],
+        "bearer": "writer",
+        "json": {
+          "title": "Stale"
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/operation_position/generation",
+          "value": "initial"
+        },
+        {
+          "path": "/body/operation_position/seq",
+          "value": 6
+        },
+        {
+          "path": "/body/title",
+          "value": "Stale"
+        },
+        {
+          "path": "/body/description",
+          "value": null
+        },
+        {
+          "path": "/body/project_id",
+          "value": null
+        },
+        {
+          "path": "/body/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/body/scheduled_at",
+          "value": null
+        },
+        {
+          "path": "/body/due_at",
+          "value": null
+        },
+        {
+          "path": "/body/energy",
+          "value": null
+        },
+        {
+          "path": "/body/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/body/source",
+          "value": "manual"
+        },
+        {
+          "path": "/body/tags",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/profile_id",
+          "value": "default"
+        },
+        {
+          "path": "/body/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/occurrence",
+          "value": null
+        },
+        {
+          "path": "/body/completed_at",
+          "value": null
+        },
+        {
+          "path": "/body/deleted_at",
+          "value": null
+        }
+      ],
+      "capture": ["/body/id", "/body/created_at"],
+      "equalsCapture": [
+        {
+          "path": "/body/updated_at",
+          "from": "/body/created_at"
+        }
+      ]
+    },
+    {
+      "id": "make-stale",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "POST",
+        "segments": ["profiles", "default", "batch-edit"],
+        "bearer": "writer",
+        "json": {
+          "items": [
+            {
+              "task_id": null,
+              "from_version": null
+            }
+          ],
+          "changes": {
+            "description": "changed first"
+          }
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/operation_position/generation",
+          "value": "initial"
+        },
+        {
+          "path": "/body/operation_position/seq",
+          "value": 7
+        },
+        {
+          "path": "/body/dry_run",
+          "value": false
+        },
+        {
+          "path": "/body/items",
+          "arrayLength": 1
+        },
+        {
+          "path": "/body/items/0/task_id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-stale",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/items/0/from_version",
+          "value": 1
+        },
+        {
+          "path": "/body/items/0/current_version",
+          "value": 2
+        },
+        {
+          "path": "/body/items/0/outcome",
+          "value": "updated"
+        },
+        {
+          "path": "/body/totals/updated",
+          "value": 1
+        },
+        {
+          "path": "/body/totals/rejected",
+          "value": 0
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/json/items/0/task_id",
+          "step": "add-stale",
+          "path": "/body/id"
+        },
+        {
+          "inputPath": "/json/items/0/from_version",
+          "step": "add-stale",
+          "path": "/body/row_version",
+          "versionRow": "http.task-version.tasks-create.200.body"
+        }
+      ]
+    },
+    {
+      "id": "no-auth",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "POST",
+        "segments": ["profiles", "default", "batch-edit"],
+        "json": {
+          "items": [
+            {
+              "task_id": null,
+              "from_version": null
+            },
+            {
+              "task_id": "m62-missing",
+              "from_version": 7
+            },
+            {
+              "task_id": null,
+              "from_version": null
+            }
+          ],
+          "changes": {
+            "priority": "P2"
+          }
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 401
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/_tag",
+          "value": "Unauthorized"
+        },
+        {
+          "path": "/body/message",
+          "value": "invalid_credential"
+        },
+        {
+          "path": "/body/exit_code",
+          "value": 3
+        },
+        {
+          "path": "/body/exit_meaning",
+          "value": "not found or auth missing"
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/json/items/0/task_id",
+          "step": "add-stale",
+          "path": "/body/id"
+        },
+        {
+          "inputPath": "/json/items/0/from_version",
+          "step": "add-stale",
+          "path": "/body/row_version",
+          "versionRow": "http.task-version.tasks-create.200.body"
+        },
+        {
+          "inputPath": "/json/items/2/task_id",
+          "step": "add-accepted",
+          "path": "/body/id"
+        },
+        {
+          "inputPath": "/json/items/2/from_version",
+          "step": "add-accepted",
+          "path": "/body/row_version",
+          "versionRow": "http.task-version.tasks-create.200.body"
+        }
+      ]
+    },
+    {
+      "id": "reader-preview",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "POST",
+        "segments": ["profiles", "default", "batch-edit"],
+        "bearer": "reader",
+        "json": {
+          "items": [
+            {
+              "task_id": null,
+              "from_version": null
+            },
+            {
+              "task_id": "m62-missing",
+              "from_version": 7
+            },
+            {
+              "task_id": null,
+              "from_version": null
+            }
+          ],
+          "changes": {
+            "priority": "P2"
+          },
+          "dry_run": true
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 403
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/_tag",
+          "value": "Forbidden"
+        },
+        {
+          "path": "/body/message",
+          "value": "write_scope"
+        },
+        {
+          "path": "/body/exit_code",
+          "value": 3
+        },
+        {
+          "path": "/body/exit_meaning",
+          "value": "not found or auth missing"
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/json/items/0/task_id",
+          "step": "add-stale",
+          "path": "/body/id"
+        },
+        {
+          "inputPath": "/json/items/0/from_version",
+          "step": "add-stale",
+          "path": "/body/row_version",
+          "versionRow": "http.task-version.tasks-create.200.body"
+        },
+        {
+          "inputPath": "/json/items/2/task_id",
+          "step": "add-accepted",
+          "path": "/body/id"
+        },
+        {
+          "inputPath": "/json/items/2/from_version",
+          "step": "add-accepted",
+          "path": "/body/row_version",
+          "versionRow": "http.task-version.tasks-create.200.body"
+        }
+      ]
+    },
+    {
+      "id": "absent-apply",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "POST",
+        "segments": ["profiles", "never-present", "batch-edit"],
+        "bearer": "owner",
+        "json": {
+          "items": [
+            {
+              "task_id": null,
+              "from_version": null
+            },
+            {
+              "task_id": "m62-missing",
+              "from_version": 7
+            },
+            {
+              "task_id": null,
+              "from_version": null
+            }
+          ],
+          "changes": {
+            "priority": "P2"
+          }
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 500
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/_tag",
+          "value": "InternalError"
+        },
+        {
+          "path": "/body/message",
+          "value": "Storage operation failed"
+        },
+        {
+          "path": "/body/exit_code",
+          "value": 1
+        },
+        {
+          "path": "/body/exit_meaning",
+          "value": "runtime failure"
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/json/items/0/task_id",
+          "step": "add-stale",
+          "path": "/body/id"
+        },
+        {
+          "inputPath": "/json/items/0/from_version",
+          "step": "add-stale",
+          "path": "/body/row_version",
+          "versionRow": "http.task-version.tasks-create.200.body"
+        },
+        {
+          "inputPath": "/json/items/2/task_id",
+          "step": "add-accepted",
+          "path": "/body/id"
+        },
+        {
+          "inputPath": "/json/items/2/from_version",
+          "step": "add-accepted",
+          "path": "/body/row_version",
+          "versionRow": "http.task-version.tasks-create.200.body"
+        }
+      ]
+    },
+    {
+      "id": "absent-preview",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "POST",
+        "segments": ["profiles", "never-present", "batch-edit"],
+        "bearer": "owner",
+        "json": {
+          "items": [
+            {
+              "task_id": null,
+              "from_version": null
+            },
+            {
+              "task_id": "m62-missing",
+              "from_version": 7
+            },
+            {
+              "task_id": null,
+              "from_version": null
+            }
+          ],
+          "changes": {
+            "priority": "P2"
+          },
+          "dry_run": true
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 500
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/_tag",
+          "value": "InternalError"
+        },
+        {
+          "path": "/body/message",
+          "value": "Storage operation failed"
+        },
+        {
+          "path": "/body/exit_code",
+          "value": 1
+        },
+        {
+          "path": "/body/exit_meaning",
+          "value": "runtime failure"
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/json/items/0/task_id",
+          "step": "add-stale",
+          "path": "/body/id"
+        },
+        {
+          "inputPath": "/json/items/0/from_version",
+          "step": "add-stale",
+          "path": "/body/row_version",
+          "versionRow": "http.task-version.tasks-create.200.body"
+        },
+        {
+          "inputPath": "/json/items/2/task_id",
+          "step": "add-accepted",
+          "path": "/body/id"
+        },
+        {
+          "inputPath": "/json/items/2/from_version",
+          "step": "add-accepted",
+          "path": "/body/row_version",
+          "versionRow": "http.task-version.tasks-create.200.body"
+        }
+      ]
+    },
+    {
+      "id": "invalid-empty",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "POST",
+        "segments": ["profiles", "default", "batch-edit"],
+        "bearer": "writer",
+        "json": {
+          "items": [],
+          "changes": {
+            "priority": "P2"
+          }
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 400
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/_tag",
+          "value": "BadRequest"
+        },
+        {
+          "path": "/body/message",
+          "value": "Invalid request payload; check the endpoint schema and retry."
+        },
+        {
+          "path": "/body/exit_code",
+          "value": 2
+        },
+        {
+          "path": "/body/exit_meaning",
+          "value": "validation or usage"
+        }
+      ]
+    },
+    {
+      "id": "invalid-duplicate",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "POST",
+        "segments": ["profiles", "default", "batch-edit"],
+        "bearer": "writer",
+        "json": {
+          "items": [
+            {
+              "task_id": null,
+              "from_version": null
+            },
+            {
+              "task_id": null,
+              "from_version": null
+            }
+          ],
+          "changes": {
+            "priority": "P2"
+          }
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 400
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/_tag",
+          "value": "BadRequest"
+        },
+        {
+          "path": "/body/message",
+          "value": "Invalid request payload; check the endpoint schema and retry."
+        },
+        {
+          "path": "/body/exit_code",
+          "value": 2
+        },
+        {
+          "path": "/body/exit_meaning",
+          "value": "validation or usage"
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/json/items/0/task_id",
+          "step": "add-stale",
+          "path": "/body/id"
+        },
+        {
+          "inputPath": "/json/items/0/from_version",
+          "step": "add-stale",
+          "path": "/body/row_version",
+          "versionRow": "http.task-version.tasks-create.200.body"
+        },
+        {
+          "inputPath": "/json/items/1/task_id",
+          "step": "add-stale",
+          "path": "/body/id"
+        },
+        {
+          "inputPath": "/json/items/1/from_version",
+          "step": "add-stale",
+          "path": "/body/row_version",
+          "versionRow": "http.task-version.tasks-create.200.body"
+        }
+      ]
+    },
+    {
+      "id": "invalid-fields",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "POST",
+        "segments": ["profiles", "default", "batch-edit"],
+        "bearer": "writer",
+        "json": {
+          "items": [
+            {
+              "task_id": null,
+              "from_version": null
+            },
+            {
+              "task_id": "m62-missing",
+              "from_version": 7
+            },
+            {
+              "task_id": null,
+              "from_version": null
+            }
+          ],
+          "changes": {
+            "priority": "P3",
+            "energy": 2
+          }
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 400
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/_tag",
+          "value": "BadRequest"
+        },
+        {
+          "path": "/body/message",
+          "value": "Invalid request payload; check the endpoint schema and retry."
+        },
+        {
+          "path": "/body/exit_code",
+          "value": 2
+        },
+        {
+          "path": "/body/exit_meaning",
+          "value": "validation or usage"
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/json/items/0/task_id",
+          "step": "add-stale",
+          "path": "/body/id"
+        },
+        {
+          "inputPath": "/json/items/0/from_version",
+          "step": "add-stale",
+          "path": "/body/row_version",
+          "versionRow": "http.task-version.tasks-create.200.body"
+        },
+        {
+          "inputPath": "/json/items/2/task_id",
+          "step": "add-accepted",
+          "path": "/body/id"
+        },
+        {
+          "inputPath": "/json/items/2/from_version",
+          "step": "add-accepted",
+          "path": "/body/row_version",
+          "versionRow": "http.task-version.tasks-create.200.body"
+        }
+      ]
+    },
+    {
+      "id": "invalid-auth-order",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "POST",
+        "segments": ["profiles", "default", "batch-edit"],
+        "bearer": "reader",
+        "json": {
+          "items": [],
+          "changes": {
+            "priority": "P2"
+          }
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 400
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/_tag",
+          "value": "BadRequest"
+        },
+        {
+          "path": "/body/message",
+          "value": "Invalid request payload; check the endpoint schema and retry."
+        },
+        {
+          "path": "/body/exit_code",
+          "value": 2
+        },
+        {
+          "path": "/body/exit_meaning",
+          "value": "validation or usage"
+        }
+      ]
+    },
+    {
+      "id": "before-cut",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "GET",
+        "segments": ["profiles", "default", "catalog"],
+        "bearer": "writer",
+        "query": {
+          "now": "2026-11-21T15:00:00.000Z",
+          "time_zone": "UTC"
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/unchanged",
+          "value": false
+        },
+        {
+          "path": "/body/position/generation",
+          "value": "initial"
+        },
+        {
+          "path": "/body/position/seq",
+          "value": 9
+        },
+        {
+          "path": "/body/day",
+          "value": "2026-11-21"
+        },
+        {
+          "path": "/body/now",
+          "value": "2026-11-21T15:00:00.000Z"
+        },
+        {
+          "path": "/body/profiles",
+          "arrayLength": 1
+        },
+        {
+          "path": "/body/profiles/0/id",
+          "value": "default"
+        },
+        {
+          "path": "/body/profiles/0/name",
+          "value": "default"
+        },
+        {
+          "path": "/body/profiles/0/open_task_count",
+          "value": 2
+        },
+        {
+          "path": "/body/profiles/0/inbox_task_count",
+          "value": 2
+        },
+        {
+          "path": "/body/profiles/0/visible_task_count",
+          "value": 2
+        },
+        {
+          "path": "/body/projects",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/tags",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/counts/all",
+          "value": 2
+        },
+        {
+          "path": "/body/counts/today",
+          "value": 0
+        },
+        {
+          "path": "/body/counts/overdue",
+          "value": 0
+        },
+        {
+          "path": "/body/counts/scheduled",
+          "value": 0
+        },
+        {
+          "path": "/body/counts/inbox",
+          "value": 2
+        },
+        {
+          "path": "/body/view/name",
+          "value": "all"
+        },
+        {
+          "path": "/body/view/groups",
+          "arrayLength": 4
+        },
+        {
+          "path": "/body/view/groups/0/name",
+          "value": "P1"
+        },
+        {
+          "path": "/body/view/groups/0/task_ids",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/view/groups/1/name",
+          "value": "P2"
+        },
+        {
+          "path": "/body/view/groups/1/task_ids",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/view/groups/2/name",
+          "value": "P3"
+        },
+        {
+          "path": "/body/view/groups/2/task_ids",
+          "arrayLength": 2
+        },
+        {
+          "path": "/body/view/groups/2/task_ids/0",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-accepted",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/view/groups/2/task_ids/1",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-stale",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/view/groups/3/name",
+          "value": "P4"
+        },
+        {
+          "path": "/body/view/groups/3/task_ids",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/tasks",
+          "arrayLength": 2
+        },
+        {
+          "path": "/body/tasks/0/title",
+          "value": "Accepted"
+        },
+        {
+          "path": "/body/tasks/0/description",
+          "value": null
+        },
+        {
+          "path": "/body/tasks/0/project_id",
+          "value": null
+        },
+        {
+          "path": "/body/tasks/0/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/body/tasks/0/scheduled_at",
+          "value": null
+        },
+        {
+          "path": "/body/tasks/0/due_at",
+          "value": null
+        },
+        {
+          "path": "/body/tasks/0/energy",
+          "value": null
+        },
+        {
+          "path": "/body/tasks/0/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/body/tasks/0/source",
+          "value": "manual"
+        },
+        {
+          "path": "/body/tasks/0/tags",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/tasks/0/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-accepted",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/tasks/0/profile_id",
+          "value": "default"
+        },
+        {
+          "path": "/body/tasks/0/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/tasks/0/occurrence",
+          "value": null
+        },
+        {
+          "path": "/body/tasks/0/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-accepted",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/tasks/0/updated_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-accepted",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/tasks/0/completed_at",
+          "value": null
+        },
+        {
+          "path": "/body/tasks/0/deleted_at",
+          "value": null
+        },
+        {
+          "path": "/body/tasks/1/title",
+          "value": "Stale"
+        },
+        {
+          "path": "/body/tasks/1/description",
+          "value": "changed first"
+        },
+        {
+          "path": "/body/tasks/1/project_id",
+          "value": null
+        },
+        {
+          "path": "/body/tasks/1/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/body/tasks/1/scheduled_at",
+          "value": null
+        },
+        {
+          "path": "/body/tasks/1/due_at",
+          "value": null
+        },
+        {
+          "path": "/body/tasks/1/energy",
+          "value": null
+        },
+        {
+          "path": "/body/tasks/1/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/body/tasks/1/source",
+          "value": "manual"
+        },
+        {
+          "path": "/body/tasks/1/tags",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/tasks/1/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-stale",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/tasks/1/profile_id",
+          "value": "default"
+        },
+        {
+          "path": "/body/tasks/1/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/tasks/1/occurrence",
+          "value": null
+        },
+        {
+          "path": "/body/tasks/1/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-stale",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/tasks/1/completed_at",
+          "value": null
+        },
+        {
+          "path": "/body/tasks/1/deleted_at",
+          "value": null
+        }
+      ],
+      "capture": [
+        "/body/stamp",
+        "/body/profiles/0/created_at",
+        "/body/tasks/1/updated_at"
+      ],
+      "equalsCapture": [
+        {
+          "path": "/body/profiles/0/updated_at",
+          "from": "/body/profiles/0/created_at"
+        }
+      ]
+    },
+    {
+      "id": "preview",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "POST",
+        "segments": ["profiles", "default", "batch-edit"],
+        "bearer": "writer",
+        "json": {
+          "items": [
+            {
+              "task_id": null,
+              "from_version": null
+            },
+            {
+              "task_id": null,
+              "from_version": null
+            },
+            {
+              "task_id": "m62-missing",
+              "from_version": 7
+            }
+          ],
+          "changes": {
+            "priority": "P2"
+          },
+          "dry_run": true
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/dry_run",
+          "value": true
+        },
+        {
+          "path": "/body/items",
+          "arrayLength": 3
+        },
+        {
+          "path": "/body/items/0/task_id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-accepted",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/items/0/from_version",
+          "value": 1
+        },
+        {
+          "path": "/body/items/0/current_version",
+          "value": 1
+        },
+        {
+          "path": "/body/items/0/outcome",
+          "value": "updated"
+        },
+        {
+          "path": "/body/items/1/task_id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-stale",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/items/1/from_version",
+          "value": 1
+        },
+        {
+          "path": "/body/items/1/current_version",
+          "value": 2
+        },
+        {
+          "path": "/body/items/1/outcome",
+          "value": "rejected"
+        },
+        {
+          "path": "/body/items/1/error/exit_code",
+          "value": 4
+        },
+        {
+          "path": "/body/items/1/error/exit_meaning",
+          "value": "Conflict"
+        },
+        {
+          "path": "/body/items/1/error/code",
+          "value": "occ_conflict"
+        },
+        {
+          "path": "/body/items/1/error/message",
+          "value": "Conflict. Reload Tasks, preview and apply with the current Version."
+        },
+        {
+          "path": "/body/items/1/error/details/current_version",
+          "value": 2
+        },
+        {
+          "path": "/body/items/2/task_id",
+          "value": "m62-missing"
+        },
+        {
+          "path": "/body/items/2/from_version",
+          "value": 7
+        },
+        {
+          "path": "/body/items/2/current_version",
+          "value": null
+        },
+        {
+          "path": "/body/items/2/outcome",
+          "value": "rejected"
+        },
+        {
+          "path": "/body/items/2/error/exit_code",
+          "value": 3
+        },
+        {
+          "path": "/body/items/2/error/exit_meaning",
+          "value": "not found or auth missing"
+        },
+        {
+          "path": "/body/items/2/error/code",
+          "value": "not_found"
+        },
+        {
+          "path": "/body/items/2/error/message",
+          "value": "Task not found in Profile default (default). Run todo list --profile default --prefix '<hex-prefix>' for this Profile, or todo lookup --prefix '<hex-prefix>' across Profiles this credential can access. HTTP: GET /profiles/default/tasks?prefix=<hex-prefix> or GET /tasks/lookup?prefix=<hex-prefix>. Mutations need the full Task id and an explicit Profile."
+        },
+        {
+          "path": "/body/items/2/error/details/current_version",
+          "value": null
+        },
+        {
+          "path": "/body/items/2/error/details/profile/id",
+          "value": "default"
+        },
+        {
+          "path": "/body/items/2/error/details/profile/name",
+          "value": "default"
+        },
+        {
+          "path": "/body/items/2/error/details/task_id",
+          "value": "m62-missing"
+        },
+        {
+          "path": "/body/items/2/error/details/recovery",
+          "value": "Run todo list --profile default --prefix '<hex-prefix>' for this Profile, or todo lookup --prefix '<hex-prefix>' across Profiles this credential can access. HTTP: GET /profiles/default/tasks?prefix=<hex-prefix> or GET /tasks/lookup?prefix=<hex-prefix>. Mutations need the full Task id and an explicit Profile."
+        },
+        {
+          "path": "/body/totals/updated",
+          "value": 1
+        },
+        {
+          "path": "/body/totals/rejected",
+          "value": 2
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/json/items/0/task_id",
+          "step": "add-accepted",
+          "path": "/body/id"
+        },
+        {
+          "inputPath": "/json/items/0/from_version",
+          "step": "add-accepted",
+          "path": "/body/row_version",
+          "versionRow": "http.task-version.tasks-create.200.body"
+        },
+        {
+          "inputPath": "/json/items/1/task_id",
+          "step": "add-stale",
+          "path": "/body/id"
+        },
+        {
+          "inputPath": "/json/items/1/from_version",
+          "step": "add-stale",
+          "path": "/body/row_version",
+          "versionRow": "http.task-version.tasks-create.200.body"
+        }
+      ],
+      "capture": ["/body/generated_at"],
+      "equalsCapture": [
+        {
+          "path": "/body/items/1/error/generated_at",
+          "from": "/body/generated_at"
+        },
+        {
+          "path": "/body/items/2/error/generated_at",
+          "from": "/body/generated_at"
+        }
+      ]
+    },
+    {
+      "id": "preview-accepted-show",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "GET",
+        "segments": ["profiles", "default", "tasks", null],
+        "bearer": "writer"
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/title",
+          "value": "Accepted"
+        },
+        {
+          "path": "/body/description",
+          "value": null
+        },
+        {
+          "path": "/body/project_id",
+          "value": null
+        },
+        {
+          "path": "/body/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/body/scheduled_at",
+          "value": null
+        },
+        {
+          "path": "/body/due_at",
+          "value": null
+        },
+        {
+          "path": "/body/energy",
+          "value": null
+        },
+        {
+          "path": "/body/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/body/source",
+          "value": "manual"
+        },
+        {
+          "path": "/body/tags",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-accepted",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/profile_id",
+          "value": "default"
+        },
+        {
+          "path": "/body/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/occurrence",
+          "value": null
+        },
+        {
+          "path": "/body/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-accepted",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/updated_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-accepted",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/completed_at",
+          "value": null
+        },
+        {
+          "path": "/body/deleted_at",
+          "value": null
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/segments/3",
+          "step": "add-accepted",
+          "path": "/body/id"
+        }
+      ]
+    },
+    {
+      "id": "preview-accepted-history",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "GET",
+        "segments": ["profiles", "default", "tasks", null, "history"],
+        "bearer": "writer"
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body",
+          "arrayLength": 1
+        },
+        {
+          "path": "/body/0/seq",
+          "value": 5
+        },
+        {
+          "path": "/body/0/profile",
+          "value": "default"
+        },
+        {
+          "path": "/body/0/from_version",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/body/0/event/occurred_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-accepted",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/0/event/kind",
+          "value": "TaskCreated"
+        },
+        {
+          "path": "/body/0/event/task/title",
+          "value": "Accepted"
+        },
+        {
+          "path": "/body/0/event/task/description",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/task/project_id",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/task/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/body/0/event/task/scheduled_at",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/task/due_at",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/task/energy",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/task/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/task/source",
+          "value": "manual"
+        },
+        {
+          "path": "/body/0/event/task/tags",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/0/event/task/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-accepted",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/0/event/task/profile_id",
+          "value": "default"
+        },
+        {
+          "path": "/body/0/event/task/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/body/0/event/task/row_version",
+          "value": 1
+        },
+        {
+          "path": "/body/0/event/task/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/0/event/task/occurrence",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/task/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-accepted",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/0/event/task/updated_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-accepted",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/0/event/task/completed_at",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/task/deleted_at",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/series",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/project",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/tags",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/0/to_version",
+          "value": 1
+        },
+        {
+          "path": "/body/0/outcome",
+          "value": "committed"
+        },
+        {
+          "path": "/body/0/reason",
+          "value": null
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/segments/3",
+          "step": "add-accepted",
+          "path": "/body/id"
+        }
+      ],
+      "capture": ["/body/0/actor"]
+    },
+    {
+      "id": "preview-stale-history",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "GET",
+        "segments": ["profiles", "default", "tasks", null, "history"],
+        "bearer": "writer"
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body",
+          "arrayLength": 2
+        },
+        {
+          "path": "/body/0/seq",
+          "value": 6
+        },
+        {
+          "path": "/body/0/actor",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "preview-accepted-history",
+              "path": "/body/0/actor"
+            }
+          ]
+        },
+        {
+          "path": "/body/0/profile",
+          "value": "default"
+        },
+        {
+          "path": "/body/0/from_version",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/body/0/event/occurred_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-stale",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/0/event/kind",
+          "value": "TaskCreated"
+        },
+        {
+          "path": "/body/0/event/task/title",
+          "value": "Stale"
+        },
+        {
+          "path": "/body/0/event/task/description",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/task/project_id",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/task/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/body/0/event/task/scheduled_at",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/task/due_at",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/task/energy",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/task/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/task/source",
+          "value": "manual"
+        },
+        {
+          "path": "/body/0/event/task/tags",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/0/event/task/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-stale",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/0/event/task/profile_id",
+          "value": "default"
+        },
+        {
+          "path": "/body/0/event/task/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/body/0/event/task/row_version",
+          "value": 1
+        },
+        {
+          "path": "/body/0/event/task/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/0/event/task/occurrence",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/task/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-stale",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/0/event/task/updated_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-stale",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/0/event/task/completed_at",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/task/deleted_at",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/series",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/project",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/tags",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/0/to_version",
+          "value": 1
+        },
+        {
+          "path": "/body/0/outcome",
+          "value": "committed"
+        },
+        {
+          "path": "/body/0/reason",
+          "value": null
+        },
+        {
+          "path": "/body/1/seq",
+          "value": 7
+        },
+        {
+          "path": "/body/1/actor",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "preview-accepted-history",
+              "path": "/body/0/actor"
+            }
+          ]
+        },
+        {
+          "path": "/body/1/profile",
+          "value": "default"
+        },
+        {
+          "path": "/body/1/from_version",
+          "value": 1
+        },
+        {
+          "path": "/body/1/event/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/body/1/event/occurred_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "before-cut",
+              "path": "/body/tasks/1/updated_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/1/event/kind",
+          "value": "TaskEdited"
+        },
+        {
+          "path": "/body/1/event/before/title",
+          "value": "Stale"
+        },
+        {
+          "path": "/body/1/event/before/description",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/before/project_id",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/before/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/body/1/event/before/scheduled_at",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/before/due_at",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/before/energy",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/before/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/before/source",
+          "value": "manual"
+        },
+        {
+          "path": "/body/1/event/before/tags",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/1/event/before/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-stale",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/1/event/before/profile_id",
+          "value": "default"
+        },
+        {
+          "path": "/body/1/event/before/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/body/1/event/before/row_version",
+          "value": 1
+        },
+        {
+          "path": "/body/1/event/before/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/1/event/before/occurrence",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/before/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-stale",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/1/event/before/updated_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-stale",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/1/event/before/completed_at",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/before/deleted_at",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/after/title",
+          "value": "Stale"
+        },
+        {
+          "path": "/body/1/event/after/description",
+          "value": "changed first"
+        },
+        {
+          "path": "/body/1/event/after/project_id",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/after/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/body/1/event/after/scheduled_at",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/after/due_at",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/after/energy",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/after/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/after/source",
+          "value": "manual"
+        },
+        {
+          "path": "/body/1/event/after/tags",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/1/event/after/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-stale",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/1/event/after/profile_id",
+          "value": "default"
+        },
+        {
+          "path": "/body/1/event/after/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/body/1/event/after/row_version",
+          "value": 2
+        },
+        {
+          "path": "/body/1/event/after/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/1/event/after/occurrence",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/after/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-stale",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/1/event/after/updated_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "before-cut",
+              "path": "/body/tasks/1/updated_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/1/event/after/completed_at",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/after/deleted_at",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/series_before",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/series_after",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/project_before",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/project_after",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/tags_before",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/1/event/tags_after",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/1/to_version",
+          "value": 2
+        },
+        {
+          "path": "/body/1/outcome",
+          "value": "committed"
+        },
+        {
+          "path": "/body/1/reason",
+          "value": null
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/segments/3",
+          "step": "add-stale",
+          "path": "/body/id"
+        }
+      ]
+    },
+    {
+      "id": "preview-cut",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "GET",
+        "segments": ["profiles", "default", "catalog"],
+        "bearer": "writer",
+        "query": {
+          "now": "2026-11-21T15:00:00.000Z",
+          "time_zone": "UTC"
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/unchanged",
+          "value": false
+        },
+        {
+          "path": "/body/position/generation",
+          "value": "initial"
+        },
+        {
+          "path": "/body/position/seq",
+          "value": 9
+        },
+        {
+          "path": "/body/day",
+          "value": "2026-11-21"
+        },
+        {
+          "path": "/body/stamp",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "before-cut",
+              "path": "/body/stamp"
+            }
+          ]
+        },
+        {
+          "path": "/body/now",
+          "value": "2026-11-21T15:00:00.000Z"
+        },
+        {
+          "path": "/body/profiles",
+          "arrayLength": 1
+        },
+        {
+          "path": "/body/profiles/0/id",
+          "value": "default"
+        },
+        {
+          "path": "/body/profiles/0/name",
+          "value": "default"
+        },
+        {
+          "path": "/body/profiles/0/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "before-cut",
+              "path": "/body/profiles/0/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/profiles/0/updated_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "before-cut",
+              "path": "/body/profiles/0/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/profiles/0/open_task_count",
+          "value": 2
+        },
+        {
+          "path": "/body/profiles/0/inbox_task_count",
+          "value": 2
+        },
+        {
+          "path": "/body/profiles/0/visible_task_count",
+          "value": 2
+        },
+        {
+          "path": "/body/projects",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/tags",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/counts/all",
+          "value": 2
+        },
+        {
+          "path": "/body/counts/today",
+          "value": 0
+        },
+        {
+          "path": "/body/counts/overdue",
+          "value": 0
+        },
+        {
+          "path": "/body/counts/scheduled",
+          "value": 0
+        },
+        {
+          "path": "/body/counts/inbox",
+          "value": 2
+        },
+        {
+          "path": "/body/view/name",
+          "value": "all"
+        },
+        {
+          "path": "/body/view/groups",
+          "arrayLength": 4
+        },
+        {
+          "path": "/body/view/groups/0/name",
+          "value": "P1"
+        },
+        {
+          "path": "/body/view/groups/0/task_ids",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/view/groups/1/name",
+          "value": "P2"
+        },
+        {
+          "path": "/body/view/groups/1/task_ids",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/view/groups/2/name",
+          "value": "P3"
+        },
+        {
+          "path": "/body/view/groups/2/task_ids",
+          "arrayLength": 2
+        },
+        {
+          "path": "/body/view/groups/2/task_ids/0",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-accepted",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/view/groups/2/task_ids/1",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-stale",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/view/groups/3/name",
+          "value": "P4"
+        },
+        {
+          "path": "/body/view/groups/3/task_ids",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/tasks",
+          "arrayLength": 2
+        },
+        {
+          "path": "/body/tasks/0/title",
+          "value": "Accepted"
+        },
+        {
+          "path": "/body/tasks/0/description",
+          "value": null
+        },
+        {
+          "path": "/body/tasks/0/project_id",
+          "value": null
+        },
+        {
+          "path": "/body/tasks/0/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/body/tasks/0/scheduled_at",
+          "value": null
+        },
+        {
+          "path": "/body/tasks/0/due_at",
+          "value": null
+        },
+        {
+          "path": "/body/tasks/0/energy",
+          "value": null
+        },
+        {
+          "path": "/body/tasks/0/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/body/tasks/0/source",
+          "value": "manual"
+        },
+        {
+          "path": "/body/tasks/0/tags",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/tasks/0/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-accepted",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/tasks/0/profile_id",
+          "value": "default"
+        },
+        {
+          "path": "/body/tasks/0/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/tasks/0/occurrence",
+          "value": null
+        },
+        {
+          "path": "/body/tasks/0/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-accepted",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/tasks/0/updated_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-accepted",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/tasks/0/completed_at",
+          "value": null
+        },
+        {
+          "path": "/body/tasks/0/deleted_at",
+          "value": null
+        },
+        {
+          "path": "/body/tasks/1/title",
+          "value": "Stale"
+        },
+        {
+          "path": "/body/tasks/1/description",
+          "value": "changed first"
+        },
+        {
+          "path": "/body/tasks/1/project_id",
+          "value": null
+        },
+        {
+          "path": "/body/tasks/1/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/body/tasks/1/scheduled_at",
+          "value": null
+        },
+        {
+          "path": "/body/tasks/1/due_at",
+          "value": null
+        },
+        {
+          "path": "/body/tasks/1/energy",
+          "value": null
+        },
+        {
+          "path": "/body/tasks/1/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/body/tasks/1/source",
+          "value": "manual"
+        },
+        {
+          "path": "/body/tasks/1/tags",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/tasks/1/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-stale",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/tasks/1/profile_id",
+          "value": "default"
+        },
+        {
+          "path": "/body/tasks/1/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/tasks/1/occurrence",
+          "value": null
+        },
+        {
+          "path": "/body/tasks/1/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-stale",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/tasks/1/updated_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "before-cut",
+              "path": "/body/tasks/1/updated_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/tasks/1/completed_at",
+          "value": null
+        },
+        {
+          "path": "/body/tasks/1/deleted_at",
+          "value": null
+        }
+      ]
+    },
+    {
+      "id": "apply",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "POST",
+        "segments": ["profiles", "default", "batch-edit"],
+        "bearer": "writer",
+        "json": {
+          "items": [
+            {
+              "task_id": null,
+              "from_version": null
+            },
+            {
+              "task_id": null,
+              "from_version": null
+            },
+            {
+              "task_id": "m62-missing",
+              "from_version": 7
+            }
+          ],
+          "changes": {
+            "priority": "P2"
+          },
+          "dry_run": false
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/operation_position/generation",
+          "value": "initial"
+        },
+        {
+          "path": "/body/operation_position/seq",
+          "value": 10
+        },
+        {
+          "path": "/body/dry_run",
+          "value": false
+        },
+        {
+          "path": "/body/items",
+          "arrayLength": 3
+        },
+        {
+          "path": "/body/items/0/task_id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-accepted",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/items/0/from_version",
+          "value": 1
+        },
+        {
+          "path": "/body/items/0/current_version",
+          "value": 2
+        },
+        {
+          "path": "/body/items/0/outcome",
+          "value": "updated"
+        },
+        {
+          "path": "/body/items/1/task_id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-stale",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/items/1/from_version",
+          "value": 1
+        },
+        {
+          "path": "/body/items/1/current_version",
+          "value": 2
+        },
+        {
+          "path": "/body/items/1/outcome",
+          "value": "rejected"
+        },
+        {
+          "path": "/body/items/1/error/exit_code",
+          "value": 4
+        },
+        {
+          "path": "/body/items/1/error/exit_meaning",
+          "value": "Conflict"
+        },
+        {
+          "path": "/body/items/1/error/code",
+          "value": "occ_conflict"
+        },
+        {
+          "path": "/body/items/1/error/message",
+          "value": "Conflict. Reload Tasks, preview and apply with the current Version."
+        },
+        {
+          "path": "/body/items/1/error/details/current_version",
+          "value": 2
+        },
+        {
+          "path": "/body/items/2/task_id",
+          "value": "m62-missing"
+        },
+        {
+          "path": "/body/items/2/from_version",
+          "value": 7
+        },
+        {
+          "path": "/body/items/2/current_version",
+          "value": null
+        },
+        {
+          "path": "/body/items/2/outcome",
+          "value": "rejected"
+        },
+        {
+          "path": "/body/items/2/error/exit_code",
+          "value": 3
+        },
+        {
+          "path": "/body/items/2/error/exit_meaning",
+          "value": "not found or auth missing"
+        },
+        {
+          "path": "/body/items/2/error/code",
+          "value": "not_found"
+        },
+        {
+          "path": "/body/items/2/error/message",
+          "value": "Task not found in Profile default (default). Run todo list --profile default --prefix '<hex-prefix>' for this Profile, or todo lookup --prefix '<hex-prefix>' across Profiles this credential can access. HTTP: GET /profiles/default/tasks?prefix=<hex-prefix> or GET /tasks/lookup?prefix=<hex-prefix>. Mutations need the full Task id and an explicit Profile."
+        },
+        {
+          "path": "/body/items/2/error/details/current_version",
+          "value": null
+        },
+        {
+          "path": "/body/items/2/error/details/profile/id",
+          "value": "default"
+        },
+        {
+          "path": "/body/items/2/error/details/profile/name",
+          "value": "default"
+        },
+        {
+          "path": "/body/items/2/error/details/task_id",
+          "value": "m62-missing"
+        },
+        {
+          "path": "/body/items/2/error/details/recovery",
+          "value": "Run todo list --profile default --prefix '<hex-prefix>' for this Profile, or todo lookup --prefix '<hex-prefix>' across Profiles this credential can access. HTTP: GET /profiles/default/tasks?prefix=<hex-prefix> or GET /tasks/lookup?prefix=<hex-prefix>. Mutations need the full Task id and an explicit Profile."
+        },
+        {
+          "path": "/body/totals/updated",
+          "value": 1
+        },
+        {
+          "path": "/body/totals/rejected",
+          "value": 2
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/json/items/0/task_id",
+          "step": "add-accepted",
+          "path": "/body/id"
+        },
+        {
+          "inputPath": "/json/items/0/from_version",
+          "step": "add-accepted",
+          "path": "/body/row_version",
+          "versionRow": "http.task-version.tasks-create.200.body"
+        },
+        {
+          "inputPath": "/json/items/1/task_id",
+          "step": "add-stale",
+          "path": "/body/id"
+        },
+        {
+          "inputPath": "/json/items/1/from_version",
+          "step": "add-stale",
+          "path": "/body/row_version",
+          "versionRow": "http.task-version.tasks-create.200.body"
+        }
+      ],
+      "capture": ["/body/generated_at"],
+      "equalsCapture": [
+        {
+          "path": "/body/items/1/error/generated_at",
+          "from": "/body/generated_at"
+        },
+        {
+          "path": "/body/items/2/error/generated_at",
+          "from": "/body/generated_at"
+        }
+      ]
+    },
+    {
+      "id": "apply-accepted-show",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "GET",
+        "segments": ["profiles", "default", "tasks", null],
+        "bearer": "writer"
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/title",
+          "value": "Accepted"
+        },
+        {
+          "path": "/body/description",
+          "value": null
+        },
+        {
+          "path": "/body/project_id",
+          "value": null
+        },
+        {
+          "path": "/body/priority",
+          "value": "P2"
+        },
+        {
+          "path": "/body/scheduled_at",
+          "value": null
+        },
+        {
+          "path": "/body/due_at",
+          "value": null
+        },
+        {
+          "path": "/body/energy",
+          "value": null
+        },
+        {
+          "path": "/body/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/body/source",
+          "value": "manual"
+        },
+        {
+          "path": "/body/tags",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-accepted",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/profile_id",
+          "value": "default"
+        },
+        {
+          "path": "/body/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/occurrence",
+          "value": null
+        },
+        {
+          "path": "/body/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-accepted",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/completed_at",
+          "value": null
+        },
+        {
+          "path": "/body/deleted_at",
+          "value": null
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/segments/3",
+          "step": "add-accepted",
+          "path": "/body/id"
+        }
+      ],
+      "capture": ["/body/updated_at"]
+    },
+    {
+      "id": "apply-accepted-history",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "GET",
+        "segments": ["profiles", "default", "tasks", null, "history"],
+        "bearer": "writer"
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body",
+          "arrayLength": 2
+        },
+        {
+          "path": "/body/0/seq",
+          "value": 5
+        },
+        {
+          "path": "/body/0/actor",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "preview-accepted-history",
+              "path": "/body/0/actor"
+            }
+          ]
+        },
+        {
+          "path": "/body/0/profile",
+          "value": "default"
+        },
+        {
+          "path": "/body/0/from_version",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/body/0/event/occurred_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-accepted",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/0/event/kind",
+          "value": "TaskCreated"
+        },
+        {
+          "path": "/body/0/event/task/title",
+          "value": "Accepted"
+        },
+        {
+          "path": "/body/0/event/task/description",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/task/project_id",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/task/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/body/0/event/task/scheduled_at",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/task/due_at",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/task/energy",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/task/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/task/source",
+          "value": "manual"
+        },
+        {
+          "path": "/body/0/event/task/tags",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/0/event/task/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-accepted",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/0/event/task/profile_id",
+          "value": "default"
+        },
+        {
+          "path": "/body/0/event/task/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/body/0/event/task/row_version",
+          "value": 1
+        },
+        {
+          "path": "/body/0/event/task/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/0/event/task/occurrence",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/task/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-accepted",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/0/event/task/updated_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-accepted",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/0/event/task/completed_at",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/task/deleted_at",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/series",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/project",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/tags",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/0/to_version",
+          "value": 1
+        },
+        {
+          "path": "/body/0/outcome",
+          "value": "committed"
+        },
+        {
+          "path": "/body/0/reason",
+          "value": null
+        },
+        {
+          "path": "/body/1/seq",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "apply",
+              "path": "/body/operation_position/seq"
+            }
+          ]
+        },
+        {
+          "path": "/body/1/actor",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "preview-accepted-history",
+              "path": "/body/0/actor"
+            }
+          ]
+        },
+        {
+          "path": "/body/1/profile",
+          "value": "default"
+        },
+        {
+          "path": "/body/1/from_version",
+          "value": 1
+        },
+        {
+          "path": "/body/1/event/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/body/1/event/occurred_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "apply-accepted-show",
+              "path": "/body/updated_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/1/event/kind",
+          "value": "TaskEdited"
+        },
+        {
+          "path": "/body/1/event/before/title",
+          "value": "Accepted"
+        },
+        {
+          "path": "/body/1/event/before/description",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/before/project_id",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/before/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/body/1/event/before/scheduled_at",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/before/due_at",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/before/energy",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/before/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/before/source",
+          "value": "manual"
+        },
+        {
+          "path": "/body/1/event/before/tags",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/1/event/before/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-accepted",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/1/event/before/profile_id",
+          "value": "default"
+        },
+        {
+          "path": "/body/1/event/before/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/body/1/event/before/row_version",
+          "value": 1
+        },
+        {
+          "path": "/body/1/event/before/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/1/event/before/occurrence",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/before/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-accepted",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/1/event/before/updated_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-accepted",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/1/event/before/completed_at",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/before/deleted_at",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/after/title",
+          "value": "Accepted"
+        },
+        {
+          "path": "/body/1/event/after/description",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/after/project_id",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/after/priority",
+          "value": "P2"
+        },
+        {
+          "path": "/body/1/event/after/scheduled_at",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/after/due_at",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/after/energy",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/after/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/after/source",
+          "value": "manual"
+        },
+        {
+          "path": "/body/1/event/after/tags",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/1/event/after/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-accepted",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/1/event/after/profile_id",
+          "value": "default"
+        },
+        {
+          "path": "/body/1/event/after/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/body/1/event/after/row_version",
+          "value": 2
+        },
+        {
+          "path": "/body/1/event/after/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/1/event/after/occurrence",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/after/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-accepted",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/1/event/after/updated_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "apply-accepted-show",
+              "path": "/body/updated_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/1/event/after/completed_at",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/after/deleted_at",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/series_before",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/series_after",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/project_before",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/project_after",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/tags_before",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/1/event/tags_after",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/1/to_version",
+          "value": 2
+        },
+        {
+          "path": "/body/1/outcome",
+          "value": "committed"
+        },
+        {
+          "path": "/body/1/reason",
+          "value": null
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/segments/3",
+          "step": "add-accepted",
+          "path": "/body/id"
+        }
+      ]
+    },
+    {
+      "id": "apply-stale-history",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "GET",
+        "segments": ["profiles", "default", "tasks", null, "history"],
+        "bearer": "writer"
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body",
+          "arrayLength": 3
+        },
+        {
+          "path": "/body/0/seq",
+          "value": 6
+        },
+        {
+          "path": "/body/0/actor",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "preview-accepted-history",
+              "path": "/body/0/actor"
+            }
+          ]
+        },
+        {
+          "path": "/body/0/profile",
+          "value": "default"
+        },
+        {
+          "path": "/body/0/from_version",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/body/0/event/occurred_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-stale",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/0/event/kind",
+          "value": "TaskCreated"
+        },
+        {
+          "path": "/body/0/event/task/title",
+          "value": "Stale"
+        },
+        {
+          "path": "/body/0/event/task/description",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/task/project_id",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/task/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/body/0/event/task/scheduled_at",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/task/due_at",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/task/energy",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/task/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/task/source",
+          "value": "manual"
+        },
+        {
+          "path": "/body/0/event/task/tags",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/0/event/task/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-stale",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/0/event/task/profile_id",
+          "value": "default"
+        },
+        {
+          "path": "/body/0/event/task/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/body/0/event/task/row_version",
+          "value": 1
+        },
+        {
+          "path": "/body/0/event/task/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/0/event/task/occurrence",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/task/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-stale",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/0/event/task/updated_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-stale",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/0/event/task/completed_at",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/task/deleted_at",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/series",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/project",
+          "value": null
+        },
+        {
+          "path": "/body/0/event/tags",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/0/to_version",
+          "value": 1
+        },
+        {
+          "path": "/body/0/outcome",
+          "value": "committed"
+        },
+        {
+          "path": "/body/0/reason",
+          "value": null
+        },
+        {
+          "path": "/body/1/seq",
+          "value": 7
+        },
+        {
+          "path": "/body/1/actor",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "preview-accepted-history",
+              "path": "/body/0/actor"
+            }
+          ]
+        },
+        {
+          "path": "/body/1/profile",
+          "value": "default"
+        },
+        {
+          "path": "/body/1/from_version",
+          "value": 1
+        },
+        {
+          "path": "/body/1/event/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/body/1/event/occurred_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "before-cut",
+              "path": "/body/tasks/1/updated_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/1/event/kind",
+          "value": "TaskEdited"
+        },
+        {
+          "path": "/body/1/event/before/title",
+          "value": "Stale"
+        },
+        {
+          "path": "/body/1/event/before/description",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/before/project_id",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/before/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/body/1/event/before/scheduled_at",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/before/due_at",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/before/energy",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/before/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/before/source",
+          "value": "manual"
+        },
+        {
+          "path": "/body/1/event/before/tags",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/1/event/before/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-stale",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/1/event/before/profile_id",
+          "value": "default"
+        },
+        {
+          "path": "/body/1/event/before/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/body/1/event/before/row_version",
+          "value": 1
+        },
+        {
+          "path": "/body/1/event/before/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/1/event/before/occurrence",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/before/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-stale",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/1/event/before/updated_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-stale",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/1/event/before/completed_at",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/before/deleted_at",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/after/title",
+          "value": "Stale"
+        },
+        {
+          "path": "/body/1/event/after/description",
+          "value": "changed first"
+        },
+        {
+          "path": "/body/1/event/after/project_id",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/after/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/body/1/event/after/scheduled_at",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/after/due_at",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/after/energy",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/after/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/after/source",
+          "value": "manual"
+        },
+        {
+          "path": "/body/1/event/after/tags",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/1/event/after/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-stale",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/1/event/after/profile_id",
+          "value": "default"
+        },
+        {
+          "path": "/body/1/event/after/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/body/1/event/after/row_version",
+          "value": 2
+        },
+        {
+          "path": "/body/1/event/after/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/1/event/after/occurrence",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/after/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-stale",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/1/event/after/updated_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "before-cut",
+              "path": "/body/tasks/1/updated_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/1/event/after/completed_at",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/after/deleted_at",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/series_before",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/series_after",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/project_before",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/project_after",
+          "value": null
+        },
+        {
+          "path": "/body/1/event/tags_before",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/1/event/tags_after",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/1/to_version",
+          "value": 2
+        },
+        {
+          "path": "/body/1/outcome",
+          "value": "committed"
+        },
+        {
+          "path": "/body/1/reason",
+          "value": null
+        },
+        {
+          "path": "/body/2/seq",
+          "value": 11
+        },
+        {
+          "path": "/body/2/actor",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "preview-accepted-history",
+              "path": "/body/0/actor"
+            }
+          ]
+        },
+        {
+          "path": "/body/2/profile",
+          "value": "default"
+        },
+        {
+          "path": "/body/2/from_version",
+          "value": 1
+        },
+        {
+          "path": "/body/2/event/entity_version",
+          "value": 1
+        },
+        {
+          "path": "/body/2/event/kind",
+          "value": "TaskAttemptRejected"
+        },
+        {
+          "path": "/body/2/event/attempted_kind",
+          "value": "TaskEdited"
+        },
+        {
+          "path": "/body/2/event/task_id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-stale",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/2/event/violations",
+          "arrayLength": 1
+        },
+        {
+          "path": "/body/2/event/violations/0/field",
+          "value": "event"
+        },
+        {
+          "path": "/body/2/event/violations/0/received/kind",
+          "value": "TaskEdited"
+        },
+        {
+          "path": "/body/2/event/violations/0/received/task_id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-stale",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/2/event/violations/0/received/from_version",
+          "value": 1
+        },
+        {
+          "path": "/body/2/event/violations/0/received/changes/priority",
+          "value": "P2"
+        },
+        {
+          "path": "/body/2/event/violations/0/code",
+          "value": "conflict"
+        },
+        {
+          "path": "/body/2/to_version",
+          "value": null
+        },
+        {
+          "path": "/body/2/outcome",
+          "value": "rejected"
+        },
+        {
+          "path": "/body/2/reason",
+          "value": "conflict"
+        }
+      ],
+      "bindings": [
+        {
+          "inputPath": "/segments/3",
+          "step": "add-stale",
+          "path": "/body/id"
+        }
+      ],
+      "capture": ["/body/2/event/occurred_at"],
+      "equalsCapture": [
+        {
+          "path": "/body/2/event/violations/0/received/occurred_at",
+          "from": "/body/2/event/occurred_at"
+        }
+      ]
+    },
+    {
+      "id": "apply-cut",
+      "surface": "http",
+      "input": {
+        "kind": "request",
+        "method": "GET",
+        "segments": ["profiles", "default", "catalog"],
+        "bearer": "writer",
+        "query": {
+          "now": "2026-11-21T15:00:00.000Z",
+          "time_zone": "UTC"
+        }
+      },
+      "expect": [
+        {
+          "path": "/status",
+          "value": 200
+        },
+        {
+          "path": "/contentType",
+          "value": "application/json"
+        },
+        {
+          "path": "/body/unchanged",
+          "value": false
+        },
+        {
+          "path": "/body/position/generation",
+          "value": "initial"
+        },
+        {
+          "path": "/body/position/seq",
+          "value": 12
+        },
+        {
+          "path": "/body/day",
+          "value": "2026-11-21"
+        },
+        {
+          "path": "/body/stamp",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "before-cut",
+              "path": "/body/stamp"
+            }
+          ]
+        },
+        {
+          "path": "/body/now",
+          "value": "2026-11-21T15:00:00.000Z"
+        },
+        {
+          "path": "/body/profiles",
+          "arrayLength": 1
+        },
+        {
+          "path": "/body/profiles/0/id",
+          "value": "default"
+        },
+        {
+          "path": "/body/profiles/0/name",
+          "value": "default"
+        },
+        {
+          "path": "/body/profiles/0/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "before-cut",
+              "path": "/body/profiles/0/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/profiles/0/updated_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "before-cut",
+              "path": "/body/profiles/0/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/profiles/0/open_task_count",
+          "value": 2
+        },
+        {
+          "path": "/body/profiles/0/inbox_task_count",
+          "value": 2
+        },
+        {
+          "path": "/body/profiles/0/visible_task_count",
+          "value": 2
+        },
+        {
+          "path": "/body/projects",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/tags",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/counts/all",
+          "value": 2
+        },
+        {
+          "path": "/body/counts/today",
+          "value": 0
+        },
+        {
+          "path": "/body/counts/overdue",
+          "value": 0
+        },
+        {
+          "path": "/body/counts/scheduled",
+          "value": 0
+        },
+        {
+          "path": "/body/counts/inbox",
+          "value": 2
+        },
+        {
+          "path": "/body/view/name",
+          "value": "all"
+        },
+        {
+          "path": "/body/view/groups",
+          "arrayLength": 4
+        },
+        {
+          "path": "/body/view/groups/0/name",
+          "value": "P1"
+        },
+        {
+          "path": "/body/view/groups/0/task_ids",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/view/groups/1/name",
+          "value": "P2"
+        },
+        {
+          "path": "/body/view/groups/1/task_ids",
+          "arrayLength": 1
+        },
+        {
+          "path": "/body/view/groups/1/task_ids/0",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-accepted",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/view/groups/2/name",
+          "value": "P3"
+        },
+        {
+          "path": "/body/view/groups/2/task_ids",
+          "arrayLength": 1
+        },
+        {
+          "path": "/body/view/groups/2/task_ids/0",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-stale",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/view/groups/3/name",
+          "value": "P4"
+        },
+        {
+          "path": "/body/view/groups/3/task_ids",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/tasks",
+          "arrayLength": 2
+        },
+        {
+          "path": "/body/tasks/0/title",
+          "value": "Accepted"
+        },
+        {
+          "path": "/body/tasks/0/description",
+          "value": null
+        },
+        {
+          "path": "/body/tasks/0/project_id",
+          "value": null
+        },
+        {
+          "path": "/body/tasks/0/priority",
+          "value": "P2"
+        },
+        {
+          "path": "/body/tasks/0/scheduled_at",
+          "value": null
+        },
+        {
+          "path": "/body/tasks/0/due_at",
+          "value": null
+        },
+        {
+          "path": "/body/tasks/0/energy",
+          "value": null
+        },
+        {
+          "path": "/body/tasks/0/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/body/tasks/0/source",
+          "value": "manual"
+        },
+        {
+          "path": "/body/tasks/0/tags",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/tasks/0/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-accepted",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/tasks/0/profile_id",
+          "value": "default"
+        },
+        {
+          "path": "/body/tasks/0/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/tasks/0/occurrence",
+          "value": null
+        },
+        {
+          "path": "/body/tasks/0/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-accepted",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/tasks/0/updated_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "apply-accepted-show",
+              "path": "/body/updated_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/tasks/0/completed_at",
+          "value": null
+        },
+        {
+          "path": "/body/tasks/0/deleted_at",
+          "value": null
+        },
+        {
+          "path": "/body/tasks/1/title",
+          "value": "Stale"
+        },
+        {
+          "path": "/body/tasks/1/description",
+          "value": "changed first"
+        },
+        {
+          "path": "/body/tasks/1/project_id",
+          "value": null
+        },
+        {
+          "path": "/body/tasks/1/priority",
+          "value": "P3"
+        },
+        {
+          "path": "/body/tasks/1/scheduled_at",
+          "value": null
+        },
+        {
+          "path": "/body/tasks/1/due_at",
+          "value": null
+        },
+        {
+          "path": "/body/tasks/1/energy",
+          "value": null
+        },
+        {
+          "path": "/body/tasks/1/estimate_min",
+          "value": null
+        },
+        {
+          "path": "/body/tasks/1/source",
+          "value": "manual"
+        },
+        {
+          "path": "/body/tasks/1/tags",
+          "arrayLength": 0
+        },
+        {
+          "path": "/body/tasks/1/id",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-stale",
+              "path": "/body/id"
+            }
+          ]
+        },
+        {
+          "path": "/body/tasks/1/profile_id",
+          "value": "default"
+        },
+        {
+          "path": "/body/tasks/1/status",
+          "value": "open"
+        },
+        {
+          "path": "/body/tasks/1/occurrence",
+          "value": null
+        },
+        {
+          "path": "/body/tasks/1/created_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "add-stale",
+              "path": "/body/created_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/tasks/1/updated_at",
+          "value": null,
+          "bindings": [
+            {
+              "valuePath": "",
+              "step": "before-cut",
+              "path": "/body/tasks/1/updated_at"
+            }
+          ]
+        },
+        {
+          "path": "/body/tasks/1/completed_at",
+          "value": null
+        },
+        {
+          "path": "/body/tasks/1/deleted_at",
+          "value": null
+        }
+      ]
+    }
+  ],
+  "normalize": [
+    {
+      "step": "make-stale",
+      "path": "/body/generated_at"
+    }
+  ],
+  "differences": [
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "add-accepted",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-create.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "add-accepted",
+      "path": "/body/entity_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-create.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "add-accepted",
+      "path": "/body/row_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-create.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "add-accepted",
+      "path": "/body/version",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 1
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "add-stale",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-create.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "add-stale",
+      "path": "/body/entity_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-create.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "add-stale",
+      "path": "/body/row_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-create.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "add-stale",
+      "path": "/body/version",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 1
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "make-stale",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "no-auth",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "reader-preview",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "absent-apply",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "absent-preview",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "invalid-empty",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "invalid-duplicate",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "invalid-fields",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "invalid-auth-order",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "before-cut",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.task-version.reads-catalog.200.tasks.item",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "before-cut",
+      "path": "/body/tasks/0/entity_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.reads-catalog.200.tasks.item",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "before-cut",
+      "path": "/body/tasks/0/row_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.reads-catalog.200.tasks.item",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "before-cut",
+      "path": "/body/tasks/0/version",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 1
+      }
+    },
+    {
+      "row": "http.task-version.reads-catalog.200.tasks.item",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "before-cut",
+      "path": "/body/tasks/1/entity_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.reads-catalog.200.tasks.item",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "before-cut",
+      "path": "/body/tasks/1/row_version",
+      "candidate": {
+        "kind": "value",
+        "value": 2
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.reads-catalog.200.tasks.item",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "before-cut",
+      "path": "/body/tasks/1/version",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 2
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "preview",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "preview-accepted-show",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-show.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "preview-accepted-show",
+      "path": "/body/entity_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-show.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "preview-accepted-show",
+      "path": "/body/row_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-show.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "preview-accepted-show",
+      "path": "/body/version",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 1
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "preview-accepted-history",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "preview-stale-history",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "preview-cut",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.task-version.reads-catalog.200.tasks.item",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "preview-cut",
+      "path": "/body/tasks/0/entity_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.reads-catalog.200.tasks.item",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "preview-cut",
+      "path": "/body/tasks/0/row_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.reads-catalog.200.tasks.item",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "preview-cut",
+      "path": "/body/tasks/0/version",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 1
+      }
+    },
+    {
+      "row": "http.task-version.reads-catalog.200.tasks.item",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "preview-cut",
+      "path": "/body/tasks/1/entity_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.reads-catalog.200.tasks.item",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "preview-cut",
+      "path": "/body/tasks/1/row_version",
+      "candidate": {
+        "kind": "value",
+        "value": 2
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.reads-catalog.200.tasks.item",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "preview-cut",
+      "path": "/body/tasks/1/version",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 2
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "apply",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "apply-accepted-show",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-show.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "apply-accepted-show",
+      "path": "/body/entity_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-show.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "apply-accepted-show",
+      "path": "/body/row_version",
+      "candidate": {
+        "kind": "value",
+        "value": 2
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.tasks-show.200.body",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "apply-accepted-show",
+      "path": "/body/version",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 2
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "apply-accepted-history",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "apply-stale-history",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.header.contract-major",
+      "ruling": "decisions.md#contract major-version names",
+      "step": "apply-cut",
+      "path": "/headers/x-todo-contract-major",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": "1"
+      }
+    },
+    {
+      "row": "http.task-version.reads-catalog.200.tasks.item",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "apply-cut",
+      "path": "/body/tasks/0/entity_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.reads-catalog.200.tasks.item",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "apply-cut",
+      "path": "/body/tasks/0/row_version",
+      "candidate": {
+        "kind": "value",
+        "value": 2
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.reads-catalog.200.tasks.item",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "apply-cut",
+      "path": "/body/tasks/0/version",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 2
+      }
+    },
+    {
+      "row": "http.task-version.reads-catalog.200.tasks.item",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "apply-cut",
+      "path": "/body/tasks/1/entity_version",
+      "candidate": {
+        "kind": "value",
+        "value": 1
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.reads-catalog.200.tasks.item",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "apply-cut",
+      "path": "/body/tasks/1/row_version",
+      "candidate": {
+        "kind": "value",
+        "value": 2
+      },
+      "rewrite": {
+        "kind": "missing"
+      }
+    },
+    {
+      "row": "http.task-version.reads-catalog.200.tasks.item",
+      "ruling": "decisions.md#one Task Version on the wire",
+      "step": "apply-cut",
+      "path": "/body/tasks/1/version",
+      "candidate": {
+        "kind": "missing"
+      },
+      "rewrite": {
+        "kind": "value",
+        "value": 2
+      }
+    }
+  ]
+}
