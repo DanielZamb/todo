@@ -164,24 +164,30 @@ async function cleanup() {
   return using(4 * 1024 * 1024, async (store) => {
     const fixture = await setup(store);
     await fixture.create("kept", "kept");
-    const base = createOwnerSnapshot(store, "base", now);
     const purged = "purged-task";
     const stray = "unpurged-task";
     const root = join(scratch, "attachments", hexKey("work"));
+    const queue = (id: string) =>
+      withWriter(store, (writer) =>
+        writer.run(
+          "INSERT INTO attachment_cleanup (profile_key, task_key) VALUES (?, ?)",
+          hexKey("work"),
+          hexKey(id),
+        ),
+      );
     for (const id of [purged, stray]) {
       const dir = join(root, hexKey(id));
       mkdirSync(dir, { recursive: true, mode: 0o700 });
       writeFileSync(join(dir, "image.png"), "x", { mode: 0o600 });
     }
-    withWriter(store, (writer) => {
-      writer.run("INSERT INTO purged_tasks (id) VALUES (?)", purged);
-      for (const id of [purged, stray])
-        writer.run(
-          "INSERT INTO attachment_cleanup (profile_key, task_key) VALUES (?, ?)",
-          hexKey("work"),
-          hexKey(id),
-        );
-    });
+    // The Snapshot itself holds a stray queue row, for an id that is not Purged.
+    queue(stray);
+    const base = createOwnerSnapshot(store, "base", now);
+    // The live database then queues the erasure of a Purged id.
+    withWriter(store, (writer) =>
+      writer.run("INSERT INTO purged_tasks (id) VALUES (?)", purged),
+    );
+    queue(purged);
     restoreSnapshot(store, base.id, { dryRun: false, now });
     return {
       case: "cleanup",
