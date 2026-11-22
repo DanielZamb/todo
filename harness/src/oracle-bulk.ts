@@ -1,9 +1,8 @@
-import { createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import { Schema } from "effect";
+import { matchesCatalogStamp, storeUserVersion } from "./oracle-catalog.ts";
 import { bindsSelector, matchesHttpOperation } from "./oracle-operation.ts";
 import type { ScenarioStep } from "./scenario.ts";
-import type { BuildRole } from "./scenario-task-bindings.ts";
 
 export const batchEditScenario = "http-m62-batch-edit";
 export const importScenario = "http-m62-import";
@@ -432,7 +431,7 @@ export function bulkCapture(
 
 const setup = Schema.decodeUnknownOption(
   Schema.Struct({
-    storeUserVersion: Schema.Literals([7, 8]),
+    storeUserVersion,
     bulkWriter: Schema.Struct({
       id: Schema.String.check(Schema.isPattern(/^[a-f0-9]{32}$/u)),
       kind: Schema.Literal("token"),
@@ -442,57 +441,25 @@ const setup = Schema.decodeUnknownOption(
     }),
   }),
 );
-const profileTuples = Schema.decodeUnknownOption(
-  Schema.Struct({
-    body: Schema.Struct({
-      profiles: Schema.Array(
-        Schema.Struct({
-          id: Schema.String,
-          name: Schema.String,
-          created_at: Schema.String,
-          updated_at: Schema.String,
-        }),
-      ),
-    }),
-  }),
-);
 
 export function matchesBulkSetup(
   scenario: string,
   kind: "stamp" | "writer",
   value: unknown,
-  role: BuildRole | undefined,
   context?: { readonly session: unknown; readonly observed: Schema.Json },
 ) {
   if (!context) return false;
   const session = setup(context.session);
-  if (
-    session._tag === "None" ||
-    (role === "candidate" && session.value.storeUserVersion !== 7) ||
-    (role === "rewrite" && session.value.storeUserVersion !== 8)
-  )
-    return false;
+  if (session._tag === "None") return false;
   const writer = session.value.bulkWriter;
   if (
     writer.name !==
     (scenario === batchEditScenario ? "batch-read-write" : "import-read-write")
   )
     return false;
-  if (kind === "writer") return value === writer.id;
-  const view = profileTuples(context.observed);
-  if (view._tag === "None") return false;
-  const tuples = view.value.body.profiles.map((p) => [
-    p.id,
-    p.name,
-    p.created_at,
-    p.updated_at,
-  ]);
-  return (
-    value ===
-    createHash("sha256")
-      .update(JSON.stringify([session.value.storeUserVersion, tuples]))
-      .digest("hex")
-  );
+  return kind === "writer"
+    ? value === writer.id
+    : matchesCatalogStamp(value, context);
 }
 
 export function bulkVersionInput(
