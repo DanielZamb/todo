@@ -30878,6 +30878,800 @@
         },
         "description": "The data event set is closed within this major: bootstrap, patch, and reset. Comments are ignorable. Omit Last-Event-ID for a Bootstrap, or send its exact opaque Cursor to resume. Bootstrap and Patch ids equal the Cursor. Reset has no id and ends the stream."
       }
+    },
+    "/snapshots": {
+      "get": {
+        "tags": [
+          "snapshots"
+        ],
+        "operationId": "snapshots.list",
+        "parameters": [],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "SnapshotList",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SnapshotList"
+                }
+              }
+            },
+            "headers": {
+              "X-Todo-Contract-Major": {
+                "required": true,
+                "description": "Major version of the Todo HTTP contract",
+                "schema": {
+                  "type": "string",
+                  "const": "1"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "QueryRejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QueryRejected"
+                }
+              }
+            },
+            "headers": {
+              "X-Todo-Contract-Major": {
+                "required": true,
+                "description": "Major version of the Todo HTTP contract",
+                "schema": {
+                  "type": "string",
+                  "const": "1"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedEncoded"
+                }
+              }
+            },
+            "headers": {
+              "X-Todo-Contract-Major": {
+                "required": true,
+                "description": "Major version of the Todo HTTP contract",
+                "schema": {
+                  "type": "string",
+                  "const": "1"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenEncoded"
+                }
+              }
+            },
+            "headers": {
+              "X-Todo-Contract-Major": {
+                "required": true,
+                "description": "Major version of the Todo HTTP contract",
+                "schema": {
+                  "type": "string",
+                  "const": "1"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "InvalidTaskInput",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidTaskInput"
+                }
+              }
+            },
+            "headers": {
+              "X-Todo-Contract-Major": {
+                "required": true,
+                "description": "Major version of the Todo HTTP contract",
+                "schema": {
+                  "type": "string",
+                  "const": "1"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "InternalError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InternalErrorEncoded"
+                }
+              }
+            },
+            "headers": {
+              "X-Todo-Contract-Major": {
+                "required": true,
+                "description": "Major version of the Todo HTTP contract",
+                "schema": {
+                  "type": "string",
+                  "const": "1"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "snapshots"
+        ],
+        "operationId": "snapshots.create",
+        "parameters": [],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "SnapshotManifest",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SnapshotManifest"
+                }
+              }
+            },
+            "headers": {
+              "X-Todo-Contract-Major": {
+                "required": true,
+                "description": "Major version of the Todo HTTP contract",
+                "schema": {
+                  "type": "string",
+                  "const": "1"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "QueryRejected | BadRequest",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/QueryRejected"
+                    },
+                    {
+                      "$ref": "#/components/schemas/BadRequestEncoded"
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Todo-Contract-Major": {
+                "required": true,
+                "description": "Major version of the Todo HTTP contract",
+                "schema": {
+                  "type": "string",
+                  "const": "1"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedEncoded"
+                }
+              }
+            },
+            "headers": {
+              "X-Todo-Contract-Major": {
+                "required": true,
+                "description": "Major version of the Todo HTTP contract",
+                "schema": {
+                  "type": "string",
+                  "const": "1"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenEncoded"
+                }
+              }
+            },
+            "headers": {
+              "X-Todo-Contract-Major": {
+                "required": true,
+                "description": "Major version of the Todo HTTP contract",
+                "schema": {
+                  "type": "string",
+                  "const": "1"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "InvalidTaskInput",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidTaskInput"
+                }
+              }
+            },
+            "headers": {
+              "X-Todo-Contract-Major": {
+                "required": true,
+                "description": "Major version of the Todo HTTP contract",
+                "schema": {
+                  "type": "string",
+                  "const": "1"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "InternalError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InternalErrorEncoded"
+                }
+              }
+            },
+            "headers": {
+              "X-Todo-Contract-Major": {
+                "required": true,
+                "description": "Major version of the Todo HTTP contract",
+                "schema": {
+                  "type": "string",
+                  "const": "1"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateSnapshot"
+              }
+            }
+          },
+          "required": true
+        }
+      }
+    },
+    "/snapshots/{snapshot}": {
+      "get": {
+        "tags": [
+          "snapshots"
+        ],
+        "operationId": "snapshots.show",
+        "parameters": [
+          {
+            "name": "snapshot",
+            "in": "path",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "SnapshotManifest",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SnapshotManifest"
+                }
+              }
+            },
+            "headers": {
+              "X-Todo-Contract-Major": {
+                "required": true,
+                "description": "Major version of the Todo HTTP contract",
+                "schema": {
+                  "type": "string",
+                  "const": "1"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "QueryRejected | BadRequest",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/QueryRejected"
+                    },
+                    {
+                      "$ref": "#/components/schemas/BadRequestEncoded"
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Todo-Contract-Major": {
+                "required": true,
+                "description": "Major version of the Todo HTTP contract",
+                "schema": {
+                  "type": "string",
+                  "const": "1"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedEncoded"
+                }
+              }
+            },
+            "headers": {
+              "X-Todo-Contract-Major": {
+                "required": true,
+                "description": "Major version of the Todo HTTP contract",
+                "schema": {
+                  "type": "string",
+                  "const": "1"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenEncoded"
+                }
+              }
+            },
+            "headers": {
+              "X-Todo-Contract-Major": {
+                "required": true,
+                "description": "Major version of the Todo HTTP contract",
+                "schema": {
+                  "type": "string",
+                  "const": "1"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NotFound",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundEncoded"
+                }
+              }
+            },
+            "headers": {
+              "X-Todo-Contract-Major": {
+                "required": true,
+                "description": "Major version of the Todo HTTP contract",
+                "schema": {
+                  "type": "string",
+                  "const": "1"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "InvalidTaskInput",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidTaskInput"
+                }
+              }
+            },
+            "headers": {
+              "X-Todo-Contract-Major": {
+                "required": true,
+                "description": "Major version of the Todo HTTP contract",
+                "schema": {
+                  "type": "string",
+                  "const": "1"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "InternalError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InternalErrorEncoded"
+                }
+              }
+            },
+            "headers": {
+              "X-Todo-Contract-Major": {
+                "required": true,
+                "description": "Major version of the Todo HTTP contract",
+                "schema": {
+                  "type": "string",
+                  "const": "1"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/snapshots/{snapshot}/restore": {
+      "post": {
+        "tags": [
+          "snapshots"
+        ],
+        "operationId": "snapshots.restore",
+        "parameters": [
+          {
+            "name": "snapshot",
+            "in": "path",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "SnapshotRestoreReport",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SnapshotRestoreReport"
+                }
+              }
+            },
+            "headers": {
+              "X-Todo-Contract-Major": {
+                "required": true,
+                "description": "Major version of the Todo HTTP contract",
+                "schema": {
+                  "type": "string",
+                  "const": "1"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "QueryRejected | BadRequest",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/QueryRejected"
+                    },
+                    {
+                      "$ref": "#/components/schemas/BadRequestEncoded"
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Todo-Contract-Major": {
+                "required": true,
+                "description": "Major version of the Todo HTTP contract",
+                "schema": {
+                  "type": "string",
+                  "const": "1"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedEncoded"
+                }
+              }
+            },
+            "headers": {
+              "X-Todo-Contract-Major": {
+                "required": true,
+                "description": "Major version of the Todo HTTP contract",
+                "schema": {
+                  "type": "string",
+                  "const": "1"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenEncoded"
+                }
+              }
+            },
+            "headers": {
+              "X-Todo-Contract-Major": {
+                "required": true,
+                "description": "Major version of the Todo HTTP contract",
+                "schema": {
+                  "type": "string",
+                  "const": "1"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NotFound",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundEncoded"
+                }
+              }
+            },
+            "headers": {
+              "X-Todo-Contract-Major": {
+                "required": true,
+                "description": "Major version of the Todo HTTP contract",
+                "schema": {
+                  "type": "string",
+                  "const": "1"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "InvalidTaskInput",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidTaskInput"
+                }
+              }
+            },
+            "headers": {
+              "X-Todo-Contract-Major": {
+                "required": true,
+                "description": "Major version of the Todo HTTP contract",
+                "schema": {
+                  "type": "string",
+                  "const": "1"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "InternalError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InternalErrorEncoded"
+                }
+              }
+            },
+            "headers": {
+              "X-Todo-Contract-Major": {
+                "required": true,
+                "description": "Major version of the Todo HTTP contract",
+                "schema": {
+                  "type": "string",
+                  "const": "1"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SnapshotDryRun"
+              }
+            }
+          },
+          "required": true
+        }
+      }
+    },
+    "/snapshots/prune": {
+      "post": {
+        "tags": [
+          "snapshots"
+        ],
+        "operationId": "snapshots.prune",
+        "parameters": [],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "SnapshotPruneReport",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SnapshotPruneReport"
+                }
+              }
+            },
+            "headers": {
+              "X-Todo-Contract-Major": {
+                "required": true,
+                "description": "Major version of the Todo HTTP contract",
+                "schema": {
+                  "type": "string",
+                  "const": "1"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "QueryRejected | BadRequest",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/QueryRejected"
+                    },
+                    {
+                      "$ref": "#/components/schemas/BadRequestEncoded"
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Todo-Contract-Major": {
+                "required": true,
+                "description": "Major version of the Todo HTTP contract",
+                "schema": {
+                  "type": "string",
+                  "const": "1"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedEncoded"
+                }
+              }
+            },
+            "headers": {
+              "X-Todo-Contract-Major": {
+                "required": true,
+                "description": "Major version of the Todo HTTP contract",
+                "schema": {
+                  "type": "string",
+                  "const": "1"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenEncoded"
+                }
+              }
+            },
+            "headers": {
+              "X-Todo-Contract-Major": {
+                "required": true,
+                "description": "Major version of the Todo HTTP contract",
+                "schema": {
+                  "type": "string",
+                  "const": "1"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "InvalidTaskInput",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidTaskInput"
+                }
+              }
+            },
+            "headers": {
+              "X-Todo-Contract-Major": {
+                "required": true,
+                "description": "Major version of the Todo HTTP contract",
+                "schema": {
+                  "type": "string",
+                  "const": "1"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "InternalError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InternalErrorEncoded"
+                }
+              }
+            },
+            "headers": {
+              "X-Todo-Contract-Major": {
+                "required": true,
+                "description": "Major version of the Todo HTTP contract",
+                "schema": {
+                  "type": "string",
+                  "const": "1"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SnapshotDryRun"
+              }
+            }
+          },
+          "required": true
+        }
+      }
     }
   },
   "components": {
@@ -30945,6 +31739,39 @@
           "message",
           "exit_code",
           "exit_meaning"
+        ],
+        "additionalProperties": false
+      },
+      "InvalidTaskInput": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": [
+              "InvalidTask"
+            ]
+          },
+          "exit_code": {
+            "type": "number",
+            "enum": [
+              2
+            ]
+          },
+          "exit_meaning": {
+            "type": "string",
+            "enum": [
+              "validation or usage"
+            ]
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "_tag",
+          "exit_code",
+          "exit_meaning",
+          "message"
         ],
         "additionalProperties": false
       },
@@ -31077,6 +31904,323 @@
             "additionalProperties": false
           }
         ]
+      },
+      "SnapshotPruneReport": {
+        "type": "object",
+        "properties": {
+          "dry_run": {
+            "type": "boolean"
+          },
+          "removed": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SnapshotManifest"
+            }
+          },
+          "retained": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "dry_run",
+          "removed",
+          "retained"
+        ],
+        "additionalProperties": false
+      },
+      "SnapshotManifest": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string"
+          },
+          "schema_version": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "seq": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "task_counts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "profile": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "count": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "profile",
+                "name",
+                "count"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "id",
+          "created_at",
+          "schema_version",
+          "seq",
+          "size",
+          "reason",
+          "sha256",
+          "path",
+          "task_counts"
+        ],
+        "additionalProperties": false
+      },
+      "SnapshotDryRun": {
+        "type": "object",
+        "properties": {
+          "dry_run": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "dry_run"
+        ],
+        "additionalProperties": false
+      },
+      "NotFoundEncoded": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": [
+              "NotFound"
+            ]
+          },
+          "message": {
+            "type": "string"
+          },
+          "details": {
+            "type": "object",
+            "properties": {
+              "profile": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "name"
+                ],
+                "additionalProperties": false
+              },
+              "task_id": {
+                "type": "string"
+              },
+              "recovery": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "profile",
+              "task_id",
+              "recovery"
+            ],
+            "additionalProperties": false
+          },
+          "exit_code": {
+            "type": "number",
+            "enum": [
+              3
+            ]
+          },
+          "exit_meaning": {
+            "type": "string",
+            "enum": [
+              "not found or auth missing"
+            ]
+          }
+        },
+        "required": [
+          "_tag",
+          "message",
+          "exit_code",
+          "exit_meaning"
+        ],
+        "additionalProperties": false
+      },
+      "SnapshotRestoreReport": {
+        "type": "object",
+        "properties": {
+          "operation_position": {
+            "type": "object",
+            "properties": {
+              "generation": {
+                "type": "string"
+              },
+              "seq": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "generation",
+              "seq"
+            ],
+            "additionalProperties": false,
+            "description": "Present: everything this request committed to History is at or below seq in generation (the generation that was current from the request's first commit until its reply). Compare it with a Catalog position or a stream id only when the generations are equal: then a Catalog whose position.seq is at least this seq reflects all of it. When the generations differ, or the field is absent, read to find out. Absence never means nothing changed; a dry run, a refusal, a concurrent Purge or restore, and History written outside the request (such as a sign-in) all leave it out."
+          },
+          "id": {
+            "type": "string"
+          },
+          "dry_run": {
+            "type": "boolean"
+          },
+          "seq_before": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "seq_after": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "seq_delta": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "task_counts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "profile": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "before": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "after": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "profile",
+                "name",
+                "before",
+                "after"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "safety_snapshot": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SnapshotManifest"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "generation": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "dry_run",
+          "seq_before",
+          "seq_after",
+          "seq_delta",
+          "task_counts",
+          "safety_snapshot",
+          "generation"
+        ],
+        "additionalProperties": false
+      },
+      "CreateSnapshot": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "additionalProperties": false
+      },
+      "SnapshotList": {
+        "type": "object",
+        "properties": {
+          "snapshots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SnapshotManifest"
+            }
+          },
+          "last_snapshot_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "snapshots",
+          "last_snapshot_at"
+        ],
+        "additionalProperties": false
       },
       "Attachment": {
         "anyOf": [
@@ -31542,39 +32686,6 @@
           "deleted_at",
           "entity_version",
           "row_version"
-        ],
-        "additionalProperties": false
-      },
-      "InvalidTaskInput": {
-        "type": "object",
-        "properties": {
-          "_tag": {
-            "type": "string",
-            "enum": [
-              "InvalidTask"
-            ]
-          },
-          "exit_code": {
-            "type": "number",
-            "enum": [
-              2
-            ]
-          },
-          "exit_meaning": {
-            "type": "string",
-            "enum": [
-              "validation or usage"
-            ]
-          },
-          "message": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "_tag",
-          "exit_code",
-          "exit_meaning",
-          "message"
         ],
         "additionalProperties": false
       },
@@ -40522,73 +41633,6 @@
           }
         ]
       },
-      "NotFoundEncoded": {
-        "type": "object",
-        "properties": {
-          "_tag": {
-            "type": "string",
-            "enum": [
-              "NotFound"
-            ]
-          },
-          "message": {
-            "type": "string"
-          },
-          "details": {
-            "type": "object",
-            "properties": {
-              "profile": {
-                "type": "object",
-                "properties": {
-                  "id": {
-                    "type": "string",
-                    "minLength": 1
-                  },
-                  "name": {
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "id",
-                  "name"
-                ],
-                "additionalProperties": false
-              },
-              "task_id": {
-                "type": "string"
-              },
-              "recovery": {
-                "type": "string"
-              }
-            },
-            "required": [
-              "profile",
-              "task_id",
-              "recovery"
-            ],
-            "additionalProperties": false
-          },
-          "exit_code": {
-            "type": "number",
-            "enum": [
-              3
-            ]
-          },
-          "exit_meaning": {
-            "type": "string",
-            "enum": [
-              "not found or auth missing"
-            ]
-          }
-        },
-        "required": [
-          "_tag",
-          "message",
-          "exit_code",
-          "exit_meaning"
-        ],
-        "additionalProperties": false
-      },
       "TaskConflict": {
         "type": "object",
         "properties": {
@@ -42479,6 +43523,9 @@
     },
     {
       "name": "patches"
+    },
+    {
+      "name": "snapshots"
     }
   ]
 }

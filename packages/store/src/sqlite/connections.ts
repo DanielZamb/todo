@@ -28,6 +28,7 @@ export function connectStorePreview(
       reader: db,
       check() {},
       close: () => db.close(true),
+      migrated: false,
     };
   } catch (error) {
     db.close(true);
@@ -51,6 +52,7 @@ export function connect(
   databasePath: string,
   domainWriteAllowed: () => boolean,
   purgeHistoryAllowed: () => boolean = () => false,
+  beforeMigration?: (path: string, version: number) => void,
 ) {
   const engine = loadPackagedEngine();
   const path = privatePath(databasePath, true);
@@ -93,6 +95,9 @@ export function connect(
       Number(purgeHistoryAllowed()),
     );
     try {
+      // An existing database with an older schema is copied before it changes.
+      if (pending !== undefined && pending > 0)
+        beforeMigration?.(path, pending);
       if (pending !== undefined) migrate(writer, pending);
     } finally {
       migrating = false;
@@ -102,7 +107,15 @@ export function connect(
     configure(reader, "reader");
     requireWal(reader);
     check();
-    return { engine, path, writer, reader, check, close };
+    return {
+      engine,
+      path,
+      writer,
+      reader,
+      check,
+      close,
+      migrated: pending !== undefined && pending > 0,
+    };
   } catch (error) {
     close();
     throw error;

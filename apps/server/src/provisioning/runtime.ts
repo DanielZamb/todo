@@ -14,13 +14,18 @@ export function openProvisioning(
   store: Store,
   now?: AuthorityOptions["now"],
   endpoint?: () => Promise<ProvisioningEndpoint | undefined>,
+  afterInitialized?: () => void,
 ) {
   return Effect.acquireRelease(
     Effect.tryPromise({
       try: () =>
         listenForProvisioning(
           store,
-          (request) => initializeOwnerAndProfile(store, request, now),
+          async (request) => {
+            const result = await initializeOwnerAndProfile(store, request, now);
+            if (result.kind === "initialized") afterInitialized?.();
+            return result;
+          },
           endpoint,
         ),
       catch: (cause) => cause,

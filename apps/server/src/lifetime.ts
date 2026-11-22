@@ -3,6 +3,7 @@ import type { ProvisioningEndpoint } from "@todo/contract/provisioning";
 import { createAuthority, FeedWake, openStore } from "@todo/store";
 import { Effect } from "effect";
 import type { serverConfig } from "./config.ts";
+import { dailySnapshots } from "./daily-snapshots.ts";
 import { replayCoverage } from "./feed/coverage.ts";
 import { createCursorCodec } from "./feed/cursor.ts";
 import { loadCursorKey } from "./feed/key.ts";
@@ -64,6 +65,8 @@ export function serveTodo(
           }),
       );
       recorder = recording?.recorder;
+      const daily = dailySnapshots(store, spans.observe);
+      yield* Effect.forkScoped(daily.follow(daily.tick()));
       const feeds = new AbortController();
       const handle = yield* webHandler({
         authority: createAuthority(store, { observe: spans.observe }),
@@ -88,7 +91,12 @@ export function serveTodo(
       yield* Effect.addFinalizer(() =>
         Effect.sync(() => endpoint.resolve(undefined)),
       );
-      yield* openProvisioning(store, undefined, () => endpoint.promise);
+      yield* openProvisioning(
+        store,
+        undefined,
+        () => endpoint.promise,
+        () => daily.tick(),
+      );
 
       const active = new Set<Promise<Response>>();
       const server = yield* Effect.acquireRelease(
