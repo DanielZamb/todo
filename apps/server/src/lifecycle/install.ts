@@ -46,7 +46,10 @@ function writePlist(service: Service, config: ManagedServerConfiguration) {
 // launchd answers 5 while a service it is still tearing down is being
 // replaced: look again (50 looks, 100 ms apart) before giving up.
 const bootstrap = (service: Service) =>
-  service.run(["bootstrap", service.domain, service.path]).pipe(
+  // Suspended, so each look is a new launchctl call whatever the runner is.
+  Effect.suspend(() =>
+    service.run(["bootstrap", service.domain, service.path]),
+  ).pipe(
     Effect.flatMap((result) =>
       result.code === 0 ? Effect.void : Effect.fail(result),
     ),

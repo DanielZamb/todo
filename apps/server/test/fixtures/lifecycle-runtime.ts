@@ -135,6 +135,9 @@ const outcome = <A>(effect: Effect.Effect<A, Error>) =>
     ),
   );
 
+// A copy of the calls so far: a later step clears the live list.
+const snapshot = (list: string[][]) => list.map((call) => [...call]);
+
 const thrown = (run: () => unknown) => {
   try {
     run();
@@ -191,7 +194,7 @@ const first = managed("install");
   const reported = await outcome(install(first.service, config));
   result.install = {
     reported,
-    calls: first.calls,
+    calls: snapshot(first.calls),
     plist: readFileSync(first.service.path, "utf8"),
     plistMode: mode(first.service.path),
     agentsMode: mode(first.service.directory),
@@ -209,7 +212,7 @@ const first = managed("install");
   const reported = await outcome(install(first.service, config));
   result.reinstall = {
     reported,
-    calls: first.calls,
+    calls: snapshot(first.calls),
     agents: names(first.service.directory),
   };
 }
@@ -272,7 +275,7 @@ const first = managed("install");
     database: readFileSync(join(first.home, "data", "todo.db"), "utf8"),
     log: readFileSync(join(first.service.logs, "stdout.log"), "utf8"),
     again,
-    againCalls: first.calls,
+    againCalls: snapshot(first.calls),
   };
 }
 
