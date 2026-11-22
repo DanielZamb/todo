@@ -225,7 +225,7 @@
   align-items: center;
   justify-content: flex-end;
   gap: 8px;
-  padding-block: 8px 0;
+  padding-block: 8px;
 }
 
 .dependency-dialog footer button {
