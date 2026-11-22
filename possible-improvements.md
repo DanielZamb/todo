@@ -66,7 +66,7 @@ The scratch candidate 15 probe repeated the second-Profile `todo init --profile 
 
 ## 2026-11-21, progress visual (L3 coordinator)
 
-20. **`todo list --status all` is rejected though help says "(default all)".** `todo list --status all` returned exit 2 `invalid_args` ("Expected open | done | cancelled | snoozed | closed"). The help for `--status` lists `(default all)`. The workaround was to omit the flag. Fix: accept `all` as an explicit value, or drop "all" from the help text.
+20a. **`todo list --status all` is rejected though help says "(default all)".** `todo list --status all` returned exit 2 `invalid_args` ("Expected open | done | cancelled | snoozed | closed"). The help for `--status` lists `(default all)`. The workaround was to omit the flag. Fix: accept `all` as an explicit value, or drop "all" from the help text.
 
 ## 2026-11-21, recording owner answer RW-1 in the plan (L3 coordinator)
 
