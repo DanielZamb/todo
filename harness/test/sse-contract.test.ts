@@ -6,6 +6,7 @@ import { vi } from "vitest";
 import { withCleanup } from "../src/cleanup-error.mjs";
 import { runScenario, type ScenarioResult, sseDriver } from "../src/index.ts";
 import { loopbackPort } from "../src/listener.ts";
+import { resultDetail } from "./result-detail.ts";
 import { type Fixture, withFixture } from "./sse-owned-fixture.ts";
 
 type Variant = "candidate" | "rewrite";
@@ -165,7 +166,7 @@ it("fails a completed Scenario on a failed cleanup census", async () => {
 
 it("rejects ready object through the served rewrite schema, and through the candidate Scenario literal", async () => {
   const rewrite = await publish("rewrite", "ready-object", [[]]);
-  expect(rewrite).toMatchObject({
+  expect(rewrite, resultDetail(rewrite)).toMatchObject({
     kind: "failed",
     failure: {
       kind: "driver",
@@ -174,7 +175,7 @@ it("rejects ready object through the served rewrite schema, and through the cand
     },
   });
   const candidate = await publish("candidate", "ready-object", [literalReady]);
-  expect(candidate).toMatchObject({
+  expect(candidate, resultDetail(candidate)).toMatchObject({
     kind: "failed",
     failure: {
       kind: "assertion",
