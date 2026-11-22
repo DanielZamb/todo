@@ -29,7 +29,7 @@ it("runs the planned steps in order, each exactly as planned, and every rule it 
   expect(scenario.steps.map(({ id }) => id)).toEqual(
     m63Plans.map(({ id }) => id),
   );
-  expect(scenario.steps).toHaveLength(54);
+  expect(scenario.steps).toHaveLength(53);
   for (const each of scenario.steps) {
     expect(matchesM63Step(each)).toBe(true);
     for (const path of each.capture ?? [])
@@ -114,36 +114,41 @@ it("pins each Version witness to the operation it covers", () => {
         ).toHaveLength(3);
 });
 
-it("starts its authorization refusals inside one UTC minute: tr-window comes right before the first one", () => {
+it("needs no window: its four authorization refusals are four distinct keys, so a minute that rolls over adds no row on either build", () => {
+  // `tr-window` once held the arm inside one UTC minute, because both builds suppress a repeated refusal of one actor, Profile, action and detail
+  // inside a UTC minute, and an arm that straddled a minute would write one more row on the build that crossed it. The Scenario states the outcome now
+  // (P1 79f92716, D2: a build's rows and positions are its own), and it repeats no key, so there is nothing a minute could add.
   const ids = scenario.steps.map(({ id }) => id);
-  const window = ids.indexOf("tr-window");
-  expect(window).toBeGreaterThan(0);
-  expect(step("tr-window").surface).toBe("http");
-  expect(step("tr-window").input).toEqual({ kind: "auth-window" });
-  expect(step("tr-window").expect).toEqual([{ path: "/ready", value: true }]);
-  expect(m63Plans.map(({ id }) => id).indexOf("tr-window")).toBe(window);
-  expect(m63Plans[window]).toEqual({ id: "tr-window", kind: "auth-window" });
-  // Candidate 15 and the rewrite both suppress a repeated refusal of one actor, Profile, action and detail inside a UTC
-  // minute, so a refusal arm that straddles a minute writes one more row on the build that crossed it.
-  const refused = scenario.steps
-    .map((each, at) => [each, at] as const)
-    .filter(([each]) =>
-      each.expect.some(
-        (entry) =>
-          entry.path === "/status" &&
-          "value" in entry &&
-          (entry.value === 401 || entry.value === 403),
-      ),
-    )
-    .map(([each, at]) => [each.id, at] as const);
-  expect(refused.map(([name]) => name)).toEqual([
+  expect(ids).not.toContain("tr-window");
+  expect(m63Plans.map(({ id }) => id)).not.toContain("tr-window");
+  for (const each of scenario.steps)
+    expect((each.input as { kind?: string }).kind).not.toBe("auth-window");
+  expect(scenario.parity).toBe("outcome");
+  const keys = new Map<string, string[]>();
+  for (const each of scenario.steps) {
+    const status = value(each.id, "/status");
+    if (status !== 401 && status !== 403) continue;
+    const input = each.input as {
+      method?: string;
+      bearer?: string;
+      segments?: string[];
+    };
+    const key = [
+      input.bearer,
+      input.segments?.[0] === "profiles" ? input.segments[1] : undefined,
+      input.method === "GET" ? "read" : "mutate",
+      status,
+      value(each.id, "/body/message"),
+    ].join("|");
+    keys.set(key, [...(keys.get(key) ?? []), each.id]);
+  }
+  expect([...keys.values()].flat()).toEqual([
     "move-source-scoped",
     "copy-destination-scoped",
     "revert-move-denied",
     "history-deleted-foreign",
   ]);
-  for (const [, at] of refused) expect(at).toBeGreaterThan(window);
-  expect(refused[0]?.[1]).toBe(window + 1);
+  for (const names of keys.values()) expect(names).toHaveLength(1);
 });
 
 it("pins the status and error of every refusal arm and the Version it leaves", () => {

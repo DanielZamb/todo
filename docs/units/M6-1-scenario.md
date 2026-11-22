@@ -6,6 +6,8 @@ The canonical data is 393,349 bytes, SHA-256 `f79058314f5517e86a08b2f97983810f08
 
 **Later change (P1 21b3086e):** one `auth-window` step, `at-window`, now sits immediately before `scope-mismatch-attach`, because the refusal keys of the `m61-absent` and `invalid-credential` arms repeat inside one run and the two builds dedupe a repeated refusal inside a UTC minute. The file is 393,566 bytes, SHA-256 `fd358c7120b76598c8b66e62c7eb19b7f932ab7f6189143995de7597f3778d6f`; the 67 requests, 88 bindings, 38 captures and 115 witnesses are unchanged, and the figures above are those of the file as first reviewed.
 
+**Later change (P1 79f92716, D2):** `at-window` is retired and the Scenario carries `"parity": "outcome"`: rows and positions are each build's own, so a refusal key that repeats across a UTC minute adds a gap and a record, not a failure. It has 67 steps again.
+
 ## Managed files and writer identity
 
 Each build supplies its configured database pathname and its named writer entry from the Owner’s public Token list on the Driver session. The first upload path is constructed from the database’s lexical parent, the managed attachments directory, and the UTF-8 hex of the Profile, Task and Attachment IDs. The input and returned Attachment fix the three identifiers and the PNG extension. The later stale reply and the two A History reads compare every path echo to this first observation. Machine paths stay in private raw receipts. The first History actor must equal the public ID of the read-write writer Token scoped to the same Profile. The other 42 actor occurrences bind to that observation. [Capture checks](../../harness/src/oracle-attachments.ts)

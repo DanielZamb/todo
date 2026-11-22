@@ -1126,19 +1126,6 @@
       ]
     },
     {
-      "id": "tr-window",
-      "surface": "http",
-      "input": {
-        "kind": "auth-window"
-      },
-      "expect": [
-        {
-          "path": "/ready",
-          "value": true
-        }
-      ]
-    },
-    {
       "id": "move-source-scoped",
       "surface": "http",
       "input": {

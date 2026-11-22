@@ -49,8 +49,8 @@ const bound = (inputPath: string) => ({
 });
 
 it("plans every step of http-m65-lookup once, in the shared registry, and each matches the step as authored", () => {
-  expect(m65LookupPlans).toHaveLength(81);
-  expect(new Set(m65LookupPlans.map(({ id }) => id)).size).toBe(81);
+  expect(m65LookupPlans).toHaveLength(80);
+  expect(new Set(m65LookupPlans.map(({ id }) => id)).size).toBe(80);
   expect(m65LookupPlans.every(({ id }) => id.startsWith("lk-"))).toBe(true);
   for (const each of m65LookupPlans) {
     expect(m63Plan(each.id)).toBe(each);
@@ -62,7 +62,6 @@ it("plans every step of http-m65-lookup once, in the shared registry, and each m
     request: 66,
     probe: 6,
     "m65-lookup-model": 7,
-    "auth-window": 1,
     "auth-rejections": 1,
   });
 });
@@ -265,11 +264,9 @@ it("plans the six probe arms with their statuses and route fixed, and gives only
 });
 
 it("plans the audit steps with nothing to change", () => {
-  for (const id of ["lk-window", "lk-rows"]) {
-    const each = plan(id);
-    expect(each.pins).toBeUndefined();
-    expect(matchesM63Step(stepOf(each))).toBe(true);
-  }
+  const each = plan("lk-rows");
+  expect(each.pins).toBeUndefined();
+  expect(matchesM63Step(stepOf(each))).toBe(true);
   expect(matchesM63Step(stepOf(plan("lk-rows"), { kind: "auth-window" }))).toBe(
     false,
   );
