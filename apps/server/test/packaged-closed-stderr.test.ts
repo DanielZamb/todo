@@ -13,8 +13,9 @@ const tasks = "/profiles/work/tasks";
 
 // P1 8d9ecfdd. The CLI starts the server detached and destroys its end of the
 // server's stderr once the server is up, so every later stderr write is an EPIPE.
-// Bun raises that as an unhandled `error` event on process.stderr, which ends the
-// process with exit 1 within milliseconds. The server must keep serving.
+// Bun raises that as an unhandled `error` event on process.stderr; the process
+// exits 1 at its next exit, and may stop at once. The server must keep serving
+// and exit 0 on a normal shutdown.
 describe.skipIf(!binary)("packaged server whose stderr reader is gone", () => {
   it("keeps serving after a serve-time stderr line, and exits 0 on SIGTERM", {
     timeout: 30_000,
