@@ -392,6 +392,14 @@ require("./dist/desktop/main.cjs");
       shown,
       versionKey,
       recurrence ? String(recurrence.rrule) : null,
+      journey === "dependency"
+        ? ((shown.depends_on ?? []) as readonly string[]).map(
+            (id) =>
+              (after.find((each) => each.id === id)?.title as
+                | string
+                | undefined) ?? id,
+          )
+        : undefined,
     );
     const entries = await history(String(task.id));
     arm.history[role] = [
@@ -440,6 +448,15 @@ require("./dist/desktop/main.cjs");
       "saved",
       only(byTitle("Parity save"), "Task titled Parity save"),
     );
+  } else if (journey === "dependency") {
+    // The Task the dialog was opened on keeps its two edits and the one Dependency; the other two are untouched, and the one the
+    // loop was refused on has its rejection in History.
+    for (const [role, title] of [
+      ["dependent", "Prepare launch notes"],
+      ["blocker", "Write the release checklist"],
+      ["other", "Publish the launch post"],
+    ] as const)
+      await record(role, only(byTitle(title), `Task titled ${title}`));
   } else if (journey === "conflict" || journey === "conflict-series") {
     // The Task keeps its id; its title (or its rule) is whichever side the person kept.
     await record(

@@ -1,3 +1,4 @@
+import type { ProfileSnapshot } from "@todo/client-core";
 import { Button } from "@ui-sdk/react/button";
 import {
   Menu,
@@ -44,6 +45,7 @@ import {
 import { type MergeValues, valuesOf } from "./conflict-merge.ts";
 import { ConflictResolution } from "./conflict-resolution.tsx";
 import { type Resolution, resolvedShown } from "./conflict-view-model.ts";
+import type { DependencyEditing } from "./dependency-dialog.tsx";
 import {
   type DependencyLists,
   type RelationRow,
@@ -151,6 +153,7 @@ export function TaskEditor({
   connection,
   relations,
   history,
+  snapshot,
   initialDraft,
   back,
 }: TaskEditorHost & {
@@ -163,6 +166,8 @@ export function TaskEditor({
   ) => void;
   // The Task's direct Dependencies, read from the snapshot, and what the History tab and the full view need.
   relations: DependencyLists;
+  // The Profile as the list draws it: the Dependency dialog lists its Tasks and edges. Without it there is no dialog.
+  snapshot?: ProfileSnapshot;
   history: HistoryTab & {
     watch: (event: Event | undefined) => void;
     release: () => void;
@@ -297,6 +302,22 @@ export function TaskEditor({
     canWrite,
     dirty,
   });
+  // The Dependency dialog writes on this Task at the Version it drew, so it opens only on a Task with no unsaved change, no
+  // standing Conflict and no write in flight: the Task the dialog starts from is the Task the person sees. `busy` goes to the dialog
+  // apart from `canWrite`: its own write makes the Task busy, which holds its rows but does not make the Task read-only.
+  const dependencyEditing: DependencyEditing | undefined = snapshot && {
+    session,
+    snapshot,
+    task,
+    canWrite: canWrite && !dirty && !conflict && !unknown,
+    busy,
+    reason: !canWrite
+      ? "Dependencies are read-only while offline or writes are unavailable."
+      : busy
+        ? "A change is still being saved."
+        : "Save or discard your changes first.",
+    profiler,
+  };
   const feedback = copyFeedbackPlacement(copyId.message, menuOpen);
   const footer = footerState({
     busy,
@@ -748,6 +769,7 @@ export function TaskEditor({
               }
               copyText={bridge.copyText}
               profiler={profiler}
+              dependencyEditing={dependencyEditing}
             />
           )}
           {compact && activeField === "dependencies" && (
@@ -759,6 +781,7 @@ export function TaskEditor({
                 }
                 copyText={bridge.copyText}
                 profiler={profiler}
+                editing={dependencyEditing}
               />
             </section>
           )}
