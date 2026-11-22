@@ -7,8 +7,7 @@
 
 .task-editor[data-view="field"] [data-field]:not([data-active]),
 .task-editor[data-view="field"] .task-details section:not(:has([data-active])),
-.task-editor[data-view="field"] .task-details h3,
-.task-editor[data-view="field"] .task-history-trigger[data-slot] {
+.task-editor[data-view="field"] .task-details h3 {
   display: none;
 }
 
@@ -187,4 +186,9 @@
 .task-editor-nav-item[aria-current] {
   background: var(--foreground);
   color: var(--background);
+}
+
+/* A section of the detail panel drilled into on its own (Dependencies): it is shown alone, as a field is. */
+.task-editor-section {
+  margin-block-start: var(--bound);
 }

@@ -3,7 +3,10 @@ import { taskDisplayFields } from "@todo/contract";
 import {
   compactFieldOf,
   compactOptions,
+  compactOptionsFor,
   compactSummary,
+  opensHistoryView,
+  sectionFields,
   writableFields,
 } from "./task-editor-fields.ts";
 import { compactFieldKeys } from "./task-editor-state.ts";
@@ -45,6 +48,9 @@ it("maps every contract descriptor to a Compact option", () => {
     "estimate",
     "attachments",
   ]);
+  // Dependencies and History are sections of the panel, not descriptors of the Task.
+  expect(compactFieldOf.get("dependencies")).toBeUndefined();
+  expect(compactFieldOf.get("history")).toBeUndefined();
   expect(compactOptions.map(({ key }) => key)).toEqual([...compactFieldKeys]);
 });
 
@@ -61,7 +67,23 @@ it("labels the options from the descriptors, with Dates for the pair", () => {
     "Estimate",
     "External id",
     "Attachments",
+    "Dependencies",
+    "History",
   ]);
+});
+
+it("draws Dependencies and History as the last rows of More about this Task, with Attachments before them", () => {
+  expect(
+    compactOptionsFor({ external_id: null })
+      .map(({ key }) => key)
+      .slice(-3),
+  ).toEqual(["attachments", "dependencies", "history"]);
+  expect(
+    compactOptionsFor({ external_id: "x" })
+      .map(({ key }) => key)
+      .slice(-4),
+  ).toEqual(["external_id", "attachments", "dependencies", "history"]);
+  expect([...sectionFields]).toEqual(["dependencies", "history"]);
 });
 
 it("makes only Title, Description, Recurrence, Priority and Energy writable", () => {
@@ -86,6 +108,14 @@ it("shows each field's current value in the question", () => {
   expect(summary("when")).toBe("No dates");
   expect(summary("external_id")).toBe("None");
   expect(summary("attachments")).toBe("None");
+});
+
+it("counts the relations on the Dependencies row and says nothing on History's", () => {
+  const relations = (count: number) =>
+    compactSummary("dependencies", fixtureTask(), values, catalog, {}, count);
+  expect(relations(0)).toBe("None");
+  expect(relations(3)).toBe("3");
+  expect(summary("history")).toBe("");
 });
 
 it("shows the draft's values, not the saved ones", () => {
@@ -115,4 +145,8 @@ it("reads real dates, Project, Tags and counts without revealing hidden values",
   expect(summary("external_id", { external_id: "private-fixture-id" })).toBe(
     "Hidden",
   );
+});
+
+it("sends only History to its own view; every other row is a view of the editor", () => {
+  expect(compactFieldKeys.filter(opensHistoryView)).toEqual(["history"]);
 });

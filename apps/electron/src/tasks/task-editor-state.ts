@@ -28,6 +28,8 @@ export const compactFieldKeys = [
   "estimate",
   "external_id",
   "attachments",
+  "dependencies",
+  "history",
 ] as const;
 export type CompactField = (typeof compactFieldKeys)[number];
 

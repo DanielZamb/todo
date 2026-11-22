@@ -18,19 +18,29 @@ type Catalog = Pick<ProfileSnapshot["catalog"], "projects" | "tags">;
 const asked = (options: readonly Option[]) => options.slice(0, 9);
 const more = (options: readonly Option[]) => options.slice(9);
 
+// A row opens its field, or its section, from the button the person pressed: History returns focus to it.
+export type OpenField = (
+  field: CompactField,
+  event: Event,
+  trigger: HTMLElement,
+) => void;
+
 export function CompactOverview({
   task,
   values,
   catalog,
+  relations,
   onOpen,
 }: {
   task: Task;
   values: TaskDraft;
   catalog: Catalog;
-  onOpen: (field: CompactField, event: Event) => void;
+  // How many Dependencies the Task has: the Dependencies row says it.
+  relations: number;
+  onOpen: OpenField;
 }) {
   const summary = (option: Option) =>
-    compactSummary(option.key, task, values, catalog);
+    compactSummary(option.key, task, values, catalog, {}, relations);
   const id = useId();
   return (
     <div className="task-editor-ask">
@@ -45,7 +55,9 @@ export function CompactOverview({
               data-option={option.key}
               aria-label={option.label}
               aria-describedby={`${id}-${option.key}`}
-              onClick={(event) => onOpen(option.key, event.nativeEvent)}
+              onClick={(event) =>
+                onOpen(option.key, event.nativeEvent, event.currentTarget)
+              }
             >
               <Icon name={option.icon} />
               <span>{option.label}</span>
@@ -63,7 +75,9 @@ export function CompactOverview({
               data-option={option.key}
               aria-label={option.label}
               aria-describedby={`${id}-${option.key}`}
-              onClick={(event) => onOpen(option.key, event.nativeEvent)}
+              onClick={(event) =>
+                onOpen(option.key, event.nativeEvent, event.currentTarget)
+              }
             >
               <Icon name={option.icon} />
               <span>{option.label}</span>
@@ -85,7 +99,7 @@ export function CompactNav({
 }: {
   task: Pick<Task, "external_id">;
   field: CompactField;
-  onField: (field: CompactField, event: Event) => void;
+  onField: OpenField;
   onBack: (event: Event) => void;
 }) {
   const nav = useRef<HTMLDivElement>(null);
@@ -109,7 +123,8 @@ export function CompactNav({
           className="task-editor-nav-item"
           aria-current={option.key === field || undefined}
           onClick={(event) => {
-            if (option.key !== field) onField(option.key, event.nativeEvent);
+            if (option.key !== field)
+              onField(option.key, event.nativeEvent, event.currentTarget);
           }}
         >
           <Icon name={option.icon} />

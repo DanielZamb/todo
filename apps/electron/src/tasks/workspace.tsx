@@ -6,7 +6,13 @@ import {
   MenuSeparator,
   MenuTrigger,
 } from "@ui-sdk/react/menu";
-import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import {
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { type DesktopBridge, wideWindowWidth } from "../../desktop/bridge.ts";
 import type { DesktopSession } from "../App.tsx";
 import { TaskSearch } from "../search/task-search.tsx";
@@ -16,7 +22,8 @@ import { type ShellAction, ShellActions } from "../shell/navigation.tsx";
 import { Shell } from "../shell/shell.tsx";
 import { AddTask } from "./add-task.tsx";
 import type { Task } from "./commands.ts";
-import { HistoryEntry, HistoryView } from "./history-view.tsx";
+import { dependencyLists, type RelationRow } from "./dependency-lists.ts";
+import { HistoryView } from "./history-view.tsx";
 import { viewDate } from "./list-signals.ts";
 import { useTaskReceipt } from "./receipt.ts";
 import { type EditorDraft, TaskEditor } from "./task-editor.tsx";
@@ -56,7 +63,8 @@ function subscribeToLayout(listener: () => void) {
 
 type TaskOpener = {
   id: Task["id"];
-  button: HTMLElement;
+  // The control that opened the Task; none when a Dependency row did, whose row is gone with the editor it was in.
+  button?: HTMLElement;
   group: string | null | undefined;
 };
 
@@ -122,6 +130,11 @@ export function TaskWorkspace({
     target: historyTask,
   });
   const compact = useSyncExternalStore(subscribeToLayout, compactNow);
+  // The selected Task's Dependencies come from the same snapshot as the list's rows, so a patch redraws both.
+  const relations = useMemo(
+    () => (task ? dependencyLists(snapshot, task.id) : undefined),
+    [snapshot, task],
+  );
   const pending = new Set(state.pending.map(({ task }) => task));
   const canWrite = state.canWrite && !state.reconnecting && !state.signingOut;
   const keyboard = (event: Event | undefined, compact: boolean) => ({
@@ -180,6 +193,31 @@ export function TaskWorkspace({
     setAnnouncement(message);
     setDeleted(false);
     setSelected(created);
+  }
+
+  // A Dependency row opens the Task it names, from the Task's own editor: the draft is parked as for Create Series, and
+  // the opening is a selection like any other (I07). Back later returns to that Task's row in the list.
+  function openNeighbour(
+    row: RelationRow,
+    draft: EditorDraft | undefined,
+    event: Event,
+  ) {
+    if (!row.task || quickOpen) return;
+    const observation = taskInteraction(
+      profiler,
+      {
+        inventory_id: "I07",
+        subtype:
+          inputKind(event) === "keyboard"
+            ? "task.selection.keyboard"
+            : "task.selection.pointer",
+      },
+      event,
+    );
+    if (observation)
+      receipt.current = { interaction: observation, outcome: "completed" };
+    returnTo.current = { id: row.id, group: undefined };
+    openCreated(row.id, draft, `Opened ${row.title}`);
   }
 
   function back(event: Event, draft: EditorDraft | undefined) {
@@ -263,13 +301,6 @@ export function TaskWorkspace({
           {announcement}
         </p>
       )}
-      {historyTask && (
-        <HistoryEntry
-          disabled={!history.allowed}
-          drill={compact && Boolean(selected)}
-          open={history.open}
-        />
-      )}
     </div>
   );
   const host = {
@@ -306,13 +337,23 @@ export function TaskWorkspace({
       {!compact && "Quick add"}
     </Button>
   );
-  const panel = task && (
+  const panel = task && relations && (
     <TaskEditor
       key={task.id}
       task={task}
       seriesRule={seriesRuleForTask(task, snapshot)}
       catalog={snapshot.catalog}
       connection={connection}
+      relations={relations}
+      history={{
+        allowed: history.allowed,
+        entries: history.tab,
+        result: history.tabResult,
+        open: history.open,
+        watch: history.watch,
+        release: history.release,
+      }}
+      openNeighbour={openNeighbour}
       initialDraft={parked.get(task.id)}
       back={back}
       pending={pending.has(task.id)}

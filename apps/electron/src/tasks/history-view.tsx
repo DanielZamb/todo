@@ -9,37 +9,24 @@ import { HistoryRecord } from "./history-record.tsx";
 import type { History } from "./use-task-history.ts";
 import "./history-view.css";
 
-export function HistoryEntry({
-  disabled,
-  drill,
-  open,
+// The entries of a loaded History, newest first, one card each. The full view and the detail panel's History tab draw
+// the same list; it keeps its own minute clock for the relative times.
+export function HistoryEntries({
+  entries,
 }: {
-  disabled: boolean;
-  drill: boolean;
-  open: (event: Event, trigger: HTMLElement) => void;
+  entries: Extract<History, { kind: "loaded" }>["entries"];
 }) {
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 60_000);
+    return () => clearInterval(timer);
+  }, []);
   return (
-    <Button
-      className="shell-control task-history-trigger"
-      data-drill={drill || undefined}
-      disabled={disabled}
-      onClick={(event) => open(event.nativeEvent, event.currentTarget)}
-    >
-      {drill ? (
-        <>
-          <span className="history-drill-label">
-            <Icon name="history" />
-            History
-          </span>
-          <Icon name="forward" />
-        </>
-      ) : (
-        <>
-          Open History
-          <Icon name="open" />
-        </>
-      )}
-    </Button>
+    <ol className="history-records" aria-label="History entries">
+      {entries.toReversed().map((entry) => (
+        <HistoryRecord key={entry.seq} entry={entry} now={now} />
+      ))}
+    </ol>
   );
 }
 
@@ -66,11 +53,6 @@ export function HistoryView({
 }) {
   const backButton = useRef<HTMLButtonElement>(null);
   useLayoutEffect(() => backButton.current?.focus(), []);
-  const [now, setNow] = useState(Date.now);
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 60_000);
-    return () => clearInterval(timer);
-  }, []);
   const entries = history.kind === "loaded" ? history.entries : undefined;
   const rejected = entries?.filter(
     ({ outcome }) => outcome === "rejected",
@@ -122,13 +104,7 @@ export function HistoryView({
       {history.kind === "loading" && <p role="status">Loading History…</p>}
       {history.kind === "failed" && <p role="alert">Could not load History.</p>}
       {entries?.length === 0 && <p role="status">No History entries.</p>}
-      {entries && entries.length > 0 && (
-        <ol className="history-records" aria-label="History entries">
-          {entries.toReversed().map((entry) => (
-            <HistoryRecord key={entry.seq} entry={entry} now={now} />
-          ))}
-        </ol>
-      )}
+      {entries && entries.length > 0 && <HistoryEntries entries={entries} />}
     </main>
   );
 }

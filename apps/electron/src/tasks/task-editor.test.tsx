@@ -7,6 +7,7 @@ import { fixtureTask } from "./task-fixture.ts";
 
 const task = fixtureTask();
 const catalog = { projects: [], tags: [], profile: { name: "Work" } } as never;
+const relations = { state: "free", dependsOn: [], blocks: [] } as const;
 
 function render({
   compact = false,
@@ -34,6 +35,16 @@ function render({
       canWrite={canWrite}
       dismiss={() => {}}
       openCreated={() => {}}
+      openNeighbour={() => {}}
+      relations={relations}
+      history={{
+        allowed: true,
+        entries: undefined,
+        result: { current: null },
+        open: () => {},
+        watch: () => {},
+        release: () => {},
+      }}
       conflictHost={null}
       onConflictView={() => {}}
       catalog={catalog}
@@ -66,7 +77,7 @@ it("leads with the headline and its context, then When, Details, Effort and the 
     'aria-label="When"',
     'aria-label="Details"',
     'aria-label="Effort"',
-    'aria-label="Attachments"',
+    'class="task-detail-tabs"',
     'class="task-editor-record"',
     '<footer class="task-editor-foot"',
   ].map((text) => at(html, text));
@@ -169,6 +180,8 @@ it("asks what to change in Compact, with every field's value and the id still sh
     "energy",
     "estimate",
     "attachments",
+    "dependencies",
+    "history",
   ]);
   expect(html).toMatch(
     /aria-label="Dates" aria-describedby="([^"]+)"[^>]*>.*?<small id="\1">No dates<\/small>/s,
@@ -214,8 +227,8 @@ it("offers the External id row in Compact only when the Task has one", () => {
   expect(
     [...html.matchAll(/data-option="([a-z_]+)"/g)]
       .map(([, key]) => key)
-      .slice(-2),
-  ).toEqual(["external_id", "attachments"]);
+      .slice(-4),
+  ).toEqual(["external_id", "attachments", "dependencies", "history"]);
   expect(html).not.toContain("private-fixture-id");
 });
 
@@ -260,4 +273,26 @@ it("draws the Compact record once, at the end of the overview after every option
   for (const option of ["title", "energy", "estimate", "attachments"])
     expect(at(html, `data-option="${option}"`)).toBeLessThan(record);
   expect(record).toBeLessThan(at(html, '<footer class="task-editor-foot"'));
+});
+
+it("draws Attachments as a tab in Wide and as a Details group, drilled into, in Compact", () => {
+  const wide = render();
+  expect(wide).toContain('class="task-detail-tabs"');
+  expect(wide).not.toContain('data-group="Attachments"');
+  expect(wide).not.toContain("Open History</button>");
+  const compact = render({ compact: true });
+  expect(compact).not.toContain("task-detail-tabs");
+  expect(compact).toContain('data-group="Attachments"');
+});
+
+it("has no standalone History button: it is a tab in Wide and a row of More about this Task in Compact", () => {
+  expect(render()).not.toContain("task-history-trigger");
+  const compact = render({ compact: true });
+  expect(compact).not.toContain("task-history-trigger");
+  expect(compact).toMatch(
+    /<button[^>]*data-option="history"[^>]*>[\s\S]*?<span>History<\/span>/,
+  );
+  expect(compact).toMatch(
+    /<button[^>]*data-option="dependencies"[^>]*>[\s\S]*?<span>Dependencies<\/span>/,
+  );
 });

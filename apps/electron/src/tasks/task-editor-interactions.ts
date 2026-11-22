@@ -9,6 +9,12 @@ export const drillInteraction = {
   back: { inventory_id: "I08", subtype: "fieldBack" },
 } as const satisfies Record<string, InteractionCategory>;
 
+// The detail panel's tabs: choosing one is a change of view (I04), as the History view's Back is.
+export const tabInteraction = {
+  inventory_id: "I04",
+  subtype: "viewSwitch",
+} as const satisfies InteractionCategory;
+
 export const editInteraction = {
   title: { inventory_id: "I09", subtype: "editTitle" },
   description: { inventory_id: "I09", subtype: "editDescription" },
