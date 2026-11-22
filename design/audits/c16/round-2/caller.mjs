@@ -394,24 +394,51 @@ export async function captureRoundTwo({
             inEditor: Boolean(editor?.contains(focus)), inMenu: Boolean(focus.closest('[role="menu"]')) },
         };
       })()`);
-      await click("button", "Task actions");
-      await find("menuitem", "Discard changes");
-      const menuBefore = await menuSnapshot();
-      report({ kind: "escape-in-menu-before", compact, ...menuBefore });
-      assert.equal(menuBefore.trigger?.expanded, "true", "The editor's own trigger is expanded while its menu is open");
-      assert.ok(menuBefore.menus.some((menu) => menu.own && menu.shown), "The editor's own menu is open and drawn");
-      await press("Escape");
-      let menuAfter;
-      try {
-        menuAfter = await until("Menu closed", menuSnapshot, (state) => state.trigger?.expanded === "false" && !state.menus.some((menu) => menu.shown && (menu.inEditor || menu.own)));
-      } catch (error) {
-        report({ kind: "escape-in-menu-after", compact, closed: false, ...(await menuSnapshot()) });
-        throw error;
-      }
-      report({ kind: "escape-in-menu-after", compact, closed: true, ...menuAfter });
-      assert.equal(menuAfter.view, menuBefore.view, "One Escape closes the menu only: the drill stays where it was");
-      assert.equal(menuAfter.editorOpen, true, "Escape in the menu closes the menu only");
-      report({ kind: "escape-in-menu", editorStillOpen: menuAfter.editorOpen, viewBefore: menuBefore.view, viewAfter: menuAfter.view });
+      // One Escape closes the open menu and nothing behind it: not the drilled
+      // field, not the editor. It is sent three ways, because the editor's own
+      // Escape shortcut also hears the key while focus is still on the trigger:
+      //   immediate  the moment the trigger reports the menu open (the window a
+      //              real run can hit; `windowHit` records whether it did),
+      //   trigger    focus put back on the trigger while the menu is open, which
+      //              is the window held open on purpose (skipped, and said so, if
+      //              the menu closes by itself on that focus change),
+      //   focused    after focus has reached the menu, the way a person does it.
+      const menuIsOpen = (state) => state.trigger?.expanded === "true" && state.menus.some((menu) => menu.own && menu.shown);
+      const escapeInMenu = async (variant) => {
+        const { view: viewBefore } = await menuSnapshot();
+        await click("button", "Task actions");
+        let before = await until(`Menu open (${variant})`, menuSnapshot, variant === "focused" ? (state) => menuIsOpen(state) && state.active.inMenu : menuIsOpen);
+        if (variant === "trigger") {
+          await focusNode('.task-editor-heading [data-slot="menu-trigger"]');
+          before = await menuSnapshot();
+          if (!menuIsOpen(before) || before.active.inMenu) {
+            report({ kind: "escape-in-menu-skipped", variant, compact, ...before });
+            // Nothing is pressed when the menu already closed: an Escape then would act on the drill.
+            if (before.menus.some((menu) => menu.shown)) {
+              await press("Escape");
+              await until("Menu closed (skipped trigger variant)", menuSnapshot, (state) => !state.menus.some((menu) => menu.shown));
+            }
+            return;
+          }
+        }
+        await press("Escape");
+        report({ kind: "escape-in-menu-before", variant, compact, windowHit: !before.active.inMenu, viewBefore, ...before });
+        assert.equal(before.trigger?.expanded, "true", `${variant}: the editor's own trigger is expanded while its menu is open`);
+        let after;
+        try {
+          after = await until(`Menu closed (${variant})`, menuSnapshot, (state) => state.trigger?.expanded === "false" && !state.menus.some((menu) => menu.shown && (menu.inEditor || menu.own)));
+        } catch (error) {
+          report({ kind: "escape-in-menu-after", variant, compact, closed: false, ...(await menuSnapshot()) });
+          throw error;
+        }
+        report({ kind: "escape-in-menu-after", variant, compact, closed: true, ...after });
+        assert.equal(after.view, viewBefore, `${variant}: one Escape closes the menu only, the view stays where it was`);
+        assert.equal(after.editorOpen, true, `${variant}: Escape in the menu does not close the editor`);
+        report({ kind: "escape-in-menu", variant, editorStillOpen: after.editorOpen, viewBefore, viewAfter: after.view, windowHit: !before.active.inMenu });
+      };
+      await escapeInMenu("immediate");
+      await escapeInMenu("trigger");
+      await escapeInMenu("focused");
       // Discard changes is the one explicit drop; Copy Task id shares one confirmation path.
       await click("button", "Task actions");
       await find("menuitem", "Discard changes");
