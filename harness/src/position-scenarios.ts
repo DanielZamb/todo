@@ -53,6 +53,10 @@ export const oneSided: ReadonlyMap<string, string> = new Map([
     "Reads the catalog on one populated work database right after its v8-to-v9 migration: there is no candidate 15 database to compare.",
   ],
   [
+    "http-m66-catalog-stamp-upgrade",
+    "Reads the catalog on one populated work database right after its v9-to-v10 migration: there is no candidate 15 database to compare.",
+  ],
+  [
     "m48-electron-task-history",
     "The rewrite's Electron harness test mode, stock main, preload and renderer: a one-build journey, not an opposed pair.",
   ],
