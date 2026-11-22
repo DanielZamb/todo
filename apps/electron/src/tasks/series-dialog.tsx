@@ -199,41 +199,49 @@ function PatternDetails({
     return (
       <div className="recurrence-position">
         <span className="recurrence-position-label">On the</span>
-        <select
-          aria-label="Position in month"
-          value={rule.position}
-          disabled={disabled}
-          onChange={(event) => {
-            onEdit("editRule", event.nativeEvent);
-            dispatch({
-              type: "position",
-              position: Number(event.target.value) as Position,
-            });
-          }}
-        >
-          {positionNames.map(([value, name]) => (
-            <option key={value} value={value}>
-              {name}
-            </option>
-          ))}
-        </select>
-        <select
-          aria-label="Day of week"
-          value={rule.weekday}
-          disabled={disabled}
-          onChange={(event) => {
-            const weekday = weekdays.find((day) => day === event.target.value);
-            if (!weekday) return;
-            onEdit("editRule", event.nativeEvent);
-            dispatch({ type: "weekday", weekday });
-          }}
-        >
-          {weekdays.map((day) => (
-            <option key={day} value={day}>
-              {weekdayName(day)}
-            </option>
-          ))}
-        </select>
+        <span className="series-select">
+          <select
+            aria-label="Position in month"
+            value={rule.position}
+            disabled={disabled}
+            onChange={(event) => {
+              onEdit("editRule", event.nativeEvent);
+              dispatch({
+                type: "position",
+                position: Number(event.target.value) as Position,
+              });
+            }}
+          >
+            {positionNames.map(([value, name]) => (
+              <option key={value} value={value}>
+                {name}
+              </option>
+            ))}
+          </select>
+          <Icon name="chevronDown" />
+        </span>
+        <span className="series-select">
+          <select
+            aria-label="Day of week"
+            value={rule.weekday}
+            disabled={disabled}
+            onChange={(event) => {
+              const weekday = weekdays.find(
+                (day) => day === event.target.value,
+              );
+              if (!weekday) return;
+              onEdit("editRule", event.nativeEvent);
+              dispatch({ type: "weekday", weekday });
+            }}
+          >
+            {weekdays.map((day) => (
+              <option key={day} value={day}>
+                {weekdayName(day)}
+              </option>
+            ))}
+          </select>
+          <Icon name="chevronDown" />
+        </span>
       </div>
     );
   return null;
@@ -258,7 +266,7 @@ function StartPicker({
           aria-label="Series start"
           disabled={disabled}
         >
-          <Icon name="dates" />
+          <Icon name="calendarDays" />
           <span>{start ? timeLabel(start) : "Choose a start"}</span>
         </PopoverTrigger>
         <PopoverContent className="series-start-calendar">
@@ -383,7 +391,7 @@ export function SeriesDialogBody({
   const rule = custom ? (stored?.recurrence.rrule ?? "") : ruleText(draft.rule);
   return (
     <>
-      <DialogBackdrop />
+      <DialogBackdrop className="series-backdrop" />
       <DialogContent
         className="series-dialog"
         initialFocus="content"

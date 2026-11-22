@@ -87,6 +87,20 @@ it("draws Create Series as the locked design: five cards, a start, the rhythm an
   expect(button(html, "Create Series")).not.toContain("aria-disabled");
 });
 
+it("draws the parts the pixel comparison with the originals measures: c16's backdrop, the CalendarDays glyph and a chevron in each select", () => {
+  const create = render({});
+  expect(create).toMatch(/class="[^"]*series-backdrop[^"]*"/);
+  expect(button(create, "November 18 at 10:00 AM")).toMatch(
+    /<svg[^>]*>.*M8 14h\.01/s,
+  );
+  const position = render({ stored: stored("FREQ=MONTHLY;BYDAY=-1FR") });
+  expect(
+    position.match(
+      /<span class="series-select"><select[\s\S]*?<\/select><svg/g,
+    ),
+  ).toHaveLength(2);
+});
+
 it("draws Depends on with Add… disabled for the reason, on Create only", () => {
   const html = render({});
   expect(text(html)).toContain("Depends on");

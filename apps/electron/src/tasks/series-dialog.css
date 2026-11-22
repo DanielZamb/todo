@@ -13,10 +13,18 @@
   column-gap: var(--region);
   row-gap: 0;
   padding: 32px 36px 24px;
+  font-size: 14px;
+  line-height: 1.4286;
   border: 1px solid var(--border);
   border-radius: var(--series-panel-radius);
   background: var(--card);
   color: var(--card-foreground);
+}
+
+/* c16 DialogOverlay: black at 30% with a 4px blur (components/ui/dialog.tsx). */
+.series-backdrop {
+  background: rgb(0 0 0 / 0.3);
+  backdrop-filter: blur(4px);
 }
 
 .series-dialog:focus,
@@ -36,6 +44,8 @@
 }
 
 .series-dialog [data-slot="dialog-description"] {
+  font-size: 14px;
+  line-height: 18.5px;
   max-inline-size: 60ch;
   margin: 6px 0 var(--apart);
   color: var(--muted-foreground);
@@ -62,22 +72,32 @@
   flex-direction: column;
   gap: 28px;
   margin: -4px;
-  padding: 4px;
+  padding: 4px 11px 4px 4px;
 }
 
+/* c16 Field: a label and its control 12px apart (field.tsx, gap-3). A fieldset's legend is
+   not a flex item, so the Days legend takes c16's margin instead (.weekdays legend). */
 .series-controls > section,
 .series-controls > fieldset {
   display: flex;
   flex-direction: column;
-  gap: var(--near);
+  gap: 12px;
   margin: 0;
   padding: 0;
   border: 0;
 }
 
-.series-controls h3,
-.series-controls legend {
+/* c16 FieldLabel: the text-sm size at medium weight; the Days legend keeps c16's own 13px/600. */
+.series-controls h3 {
   margin: 0;
+  padding: 0;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.375;
+}
+
+.series-controls legend {
+  margin: 0 0 var(--near);
   padding: 0;
   font-size: 13px;
   font-weight: 600;
@@ -174,13 +194,16 @@
   background: var(--primary);
 }
 
+/* ui-sdk's toggle group overlaps its buttons by 1px and pads its start; c16's .weekdays is a plain 6px gap. */
 .weekdays {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+  padding-inline-start: 0;
 }
 
 .weekdays > [data-slot="toggle"] {
+  margin-inline-start: 0;
   inline-size: 40px;
   block-size: 40px;
   display: grid;
@@ -207,14 +230,15 @@
 
 .series-day-of-month input {
   inline-size: 100%;
-  block-size: 40px;
-  padding-inline: var(--near);
+  block-size: 32px;
+  padding-inline: 10px;
   border: 0;
-  border-radius: var(--radius);
+  border-radius: var(--radius-xl);
   background: var(--surface-well);
   box-shadow: inset 0 0 0 1px var(--border);
   color: var(--foreground);
   font: inherit;
+  font-size: 14px;
 }
 
 .recurrence-position {
@@ -228,25 +252,46 @@
   font-weight: 600;
 }
 
-.recurrence-position select {
-  block-size: 40px;
-  padding-inline: var(--near);
+/* c16 NativeSelect: 32px, rounded-2xl, text-sm, a muted 16px chevron 10px from the end. */
+.series-select {
+  position: relative;
+  display: inline-flex;
+  inline-size: fit-content;
+}
+
+.series-select select {
+  block-size: 32px;
+  padding: 4px 32px 4px 10px;
   border: 0;
-  border-radius: 9999px;
+  border-radius: var(--radius-xl);
   background: var(--surface-well);
   color: var(--foreground);
   font: inherit;
+  font-size: 14px;
+  appearance: none;
+}
+
+.series-select svg {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-end: 10px;
+  translate: 0 -50%;
+  color: var(--muted-foreground);
+  pointer-events: none;
 }
 
 .series-start {
   inline-size: 100%;
-  block-size: 40px;
+  block-size: 32px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: var(--near);
+  gap: 6px;
+  padding-inline: 12px;
   border: 0;
-  border-radius: 9999px;
+  border-radius: var(--radius-xl);
+  font-size: 14px;
+  font-weight: 500;
   background: var(--background);
   box-shadow: inset 0 0 0 1px var(--border);
   color: var(--foreground);
@@ -262,12 +307,16 @@
   align-items: center;
   gap: var(--near);
   color: var(--muted-foreground);
+  font-size: 14px;
 }
 
 .series-depends [data-slot="button"] {
-  block-size: 36px;
+  block-size: 32px;
+  padding-inline: 12px;
   border: 0;
-  border-radius: 9999px;
+  border-radius: var(--radius-xl);
+  font-size: 14px;
+  font-weight: 500;
   background: var(--background);
   box-shadow: inset 0 0 0 1px var(--border);
   color: var(--foreground);
@@ -554,9 +603,12 @@
 }
 
 .series-footer [data-slot="button"] {
-  block-size: 40px;
+  block-size: 32px;
+  padding-inline: 12px;
   border: 0;
-  border-radius: 9999px;
+  border-radius: var(--radius-xl);
+  font-size: 14px;
+  font-weight: 500;
   background: var(--background);
   box-shadow: inset 0 0 0 1px var(--border);
   color: var(--foreground);
@@ -586,6 +638,10 @@
   .series-controls,
   .series-side {
     overflow: visible;
+  }
+
+  .series-controls {
+    padding-inline-end: 4px;
   }
 
   .series-side {
