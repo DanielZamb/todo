@@ -43,10 +43,18 @@ const outFixture = join(out, "fixture.json");
 let seed = input("seed.mjs").replaceAll(JSON.stringify(join(audit, "fixture.json")), JSON.stringify(outFixture));
 seed = replaceOnce(seed, "    if (entry.series) assert.equal(task.occurrence?.date?.date ?? task.occurrence?.date, onDay(day, 1));",
   "    if (entry.series && !entry.extra) assert.equal(task.occurrence?.date?.date ?? task.occurrence?.date, onDay(day, 1));\n    if (entry.extra) assert.ok(task.occurrence, `Series Task has an Occurrence: ${entry.title}`);");
-// createSeries normalises DTSTART to whole seconds, so the Task of an extra Series reads
-// back "...:00Z" where the seed wrote "...:00.000Z"; the readback compares that form.
+// An extra Series Task is created with DTSTART on Wed Nov 18 at 10:00, but the Task's own
+// scheduled_at is the first Occurrence at or after DTSTART, in whole seconds (createSeries
+// normalises ...:00.000Z to ...:00Z): the 31st reads back as Dec 31 and the last Friday as
+// Nov 27. The readback checks the kind, the zone, the same time of day and "not before DTSTART".
 seed = replaceOnce(seed, "    assert.deepEqual(task.scheduled_at, expected.scheduled_at ?? null);",
-  "    assert.deepEqual(task.scheduled_at, entry.extra && expected.scheduled_at?.utc ? { ...expected.scheduled_at, utc: expected.scheduled_at.utc.replace(\".000Z\", \"Z\") } : expected.scheduled_at ?? null);");
+  `    if (entry.extra) {
+      const dtstart = expected.scheduled_at.utc.replace(".000Z", "Z");
+      assert.equal(task.scheduled_at.kind, "instant");
+      assert.equal(task.scheduled_at.time_zone, expected.scheduled_at.time_zone);
+      assert.ok(task.scheduled_at.utc >= dtstart, \`Occurrence is not before DTSTART: \${task.scheduled_at.utc}\`);
+      assert.equal(task.scheduled_at.utc.slice(10), dtstart.slice(10));
+    } else assert.deepEqual(task.scheduled_at, expected.scheduled_at ?? null);`);
 seed = replaceOnce(seed, "  return {\n    publicState: {", `  return {
     async taskFields() {
       const target = taskPath(ids.get(fixture.conflict.task));
