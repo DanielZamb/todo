@@ -75,18 +75,30 @@ if (import.meta.main) {
     tree = root,
     id = buildId(),
   } = parseProbeArguments(process.argv.slice(2));
-  const { plugin, changes } = bypassPlugin(tree);
   const entry = join(resolve(tree), "apps/cli/src/main.ts");
   const outfile = resolve(output);
+  const define = { TODO_BUILD_ID: JSON.stringify(id) };
+  // A bundle first, in memory: if the swap does not happen exactly once (no command imports the check yet, or the tree is not the
+  // tree it claims to be) nothing is compiled and nothing is left behind.
+  const dry = bypassPlugin(tree);
+  const bundled = await Bun.build({
+    entrypoints: [entry],
+    target: "bun",
+    define,
+    plugins: [dry.plugin],
+  });
+  assert.equal(bundled.success, true, bundled.logs.map(String).join("\n"));
+  assert.equal(dry.changes(), 1, "the probe must swap exactly one module");
   // Bun leaves a temporary copy of its runtime in the working directory while it compiles: candidate 15's compile.ts runs in the
   // output's directory for the same reason, so the source tree stays clean.
   mkdirSync(dirname(outfile), { recursive: true });
   process.chdir(dirname(outfile));
+  const { plugin, changes } = bypassPlugin(tree);
   const result = await Bun.build({
     entrypoints: [entry],
     target: "bun",
     compile: { outfile },
-    define: { TODO_BUILD_ID: JSON.stringify(id) },
+    define,
     plugins: [plugin],
   });
   assert.equal(result.success, true, result.logs.map(String).join("\n"));
