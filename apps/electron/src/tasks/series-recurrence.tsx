@@ -1,18 +1,33 @@
 import { presetNames, ruleDraft } from "@todo/client-core";
 import type { SeriesRule } from "@todo/contract";
 import { Dialog, DialogTrigger } from "@ui-sdk/react/dialog";
-import { type ReactNode, useRef, useState } from "react";
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import type { ShellProfiler } from "../shell/interaction.ts";
-import type { SeriesRecurrence as Recurrence } from "./commands.ts";
 import type {
-  ConflictField,
-  ConflictReference,
-  ConflictRule,
-} from "./conflict-guard.ts";
+  SeriesRecurrence as Recurrence,
+  Task,
+  TaskDraft,
+} from "./commands.ts";
+import type { MergeValues, TextContext } from "./conflict-merge.ts";
+import type { Resolution } from "./conflict-view-model.ts";
 import { useTaskReceipt } from "./receipt.ts";
+import { atOpened } from "./series-controller.ts";
 import { SeriesDialogBody } from "./series-dialog.tsx";
-import type { SeriesStart } from "./series-dialog-state.ts";
+import {
+  closeDecision,
+  conflictBase,
+  escapeGoesBack,
+  type SeriesDraft,
+  type SeriesStart,
+} from "./series-dialog-state.ts";
 import { seriesInteraction } from "./task-editor-interactions.ts";
+import type { ParkedRule } from "./task-editor-state.ts";
 import { taskInteraction } from "./task-write.ts";
 import "./series-recurrence.css";
 
@@ -20,31 +35,54 @@ import "./series-recurrence.css";
 // editor's own write, so Version, pending, Conflict and recovery behave as they
 // do for every other edit; `done` closes the dialog once the write settled.
 // A refusal named a newer accepted Version: the dialog keeps its draft, sends nothing
-// and offers Review conflict, which shows the latest accepted rule and the fields Save
-// would carry beside the draft. Once reviewed, Start from Version N makes that Version
-// the base of the form (the rule is the dialog's own, so it hands over the earlier one).
+// and offers Review conflict, which opens the Conflict resolution view in the dialog.
+// `latest` is the newest accepted Version, `base` the one the field draft started from and
+// `values` the field draft; `action` is what was refused, and a Skip has no draft to merge.
 export type SeriesConflict = {
-  version: number;
-  reviewed: boolean;
-  review: () => void;
-  startFrom: (rule?: ConflictRule) => void;
-  fields: readonly ConflictField[];
+  latest: Task;
+  base: Task;
+  values: TaskDraft;
+  // A newer Version reached the snapshot after the refusal named `latest` (conflict-guard.ts).
+  newer: boolean;
+  action: "save" | "skip";
 };
 
 export type SeriesController = {
+  // What the dialog opens on: the Task as a parked field draft started from it, else the Task as it is.
+  opened: Task;
+  // A rule draft parked with the Task, which the dialog opens on, and how to park or take one away.
+  parked?: ParkedRule | undefined;
+  park: (rule: ParkedRule | undefined) => void;
+  // Counts the editor's requests to open the dialog on that draft (its Save and Review conflict).
+  request: number;
   start: SeriesStart;
   today: string;
   locked: boolean;
   busy: boolean;
+  compact: boolean;
   alert?: string;
   conflict?: SeriesConflict | undefined;
-  // After Start from Version N: the earlier draft, read only, until the next Save.
-  reference?: ConflictReference | undefined;
-  // The editor's field draft differs from its base.
-  dirty: boolean;
+  // The names a Project or Tag card shows in the Conflict resolution view.
+  names: Pick<TextContext, "projects" | "tags">;
+  // Told when the dialog opens and closes, so the editor behind it does not say the conflict a second time.
+  dialog?: (open: boolean) => void;
   create: (recurrence: Recurrence, event: Event, done: () => void) => void;
-  save: (recurrence: Recurrence, event: Event, done: () => void) => void;
-  skip: (event: Event, done: () => void) => void;
+  // `openedAt`: the Version the dialog opened on, which Save Series and Skip Occurrence carry (series-controller.ts).
+  save: (
+    recurrence: Recurrence,
+    event: Event,
+    done: () => void,
+    openedAt?: Task["version"],
+  ) => void;
+  skip: (event: Event, done: () => void, openedAt?: Task["version"]) => void;
+  // Save resolution (or Retry action for a Skip): written at the latest accepted Version.
+  resolve: (
+    recurrence: Recurrence,
+    merged: MergeValues,
+    event: Event,
+    done: () => void,
+    resolution?: Resolution,
+  ) => void;
 };
 
 const localToday = () => new Date().toLocaleDateString("en-CA");
@@ -57,14 +95,19 @@ export const dialogContainer = () =>
 
 // Without an editor (nothing to write through) the dialog opens read only.
 const readOnlySeries = (): SeriesController => ({
+  opened: { version: 0 } as Task,
+  park: () => {},
+  request: 0,
   start: { kind: "date", date: localToday() } as SeriesStart,
   today: localToday(),
   locked: true,
   busy: false,
-  dirty: false,
+  compact: false,
+  names: { projects: [], tags: [] },
   create: () => {},
   save: () => {},
   skip: () => {},
+  resolve: () => {},
 });
 
 // The Recurrence row. A Series shows its preset or "Custom rule" with the
@@ -87,14 +130,65 @@ export function SeriesRecurrence({
   const controller = series ?? readOnlySeries();
   const key = rule?.id ?? "new";
   const [open, setOpen] = useState<string | null>(null);
+  // The Conflict resolution view stands in place of the controls; Escape goes back to them.
+  const [resolving, setResolving] = useState(false);
+  // The Task the dialog opened on: a Save Series or a Skip Occurrence is a change to that Version, whatever the Task has become
+  // since. The rule it started from and the draft as it stands go with it, so a close on a conflict can park them.
+  const openedTask = useRef(controller.opened);
+  const openedOn = useRef(rule?.recurrence);
+  const fromParked = useRef(false);
+  const draftNow = useRef<SeriesDraft | undefined>(undefined);
+  const track = useCallback((draft: SeriesDraft) => {
+    draftNow.current = draft;
+  }, []);
+  const opened = atOpened(controller, openedTask);
+  function begin() {
+    openedTask.current = controller.opened;
+    fromParked.current = controller.parked !== undefined;
+    openedOn.current = controller.parked
+      ? controller.parked.openedOn
+      : rule?.recurrence;
+    draftNow.current = undefined;
+  }
+  // The dialog closes without a settled write: a draft the conflict refused is parked with the Task, not lost.
+  function leave() {
+    const decision = closeDecision({
+      draft: draftNow.current,
+      openedOn: openedOn.current,
+      base: openedTask.current,
+      start: controller.start,
+      conflict: controller.conflict !== undefined,
+      fromParked: fromParked.current,
+    });
+    if (decision.kind === "park") controller.park(decision.rule);
+    else if (decision.kind === "clear") controller.park(undefined);
+  }
   const [announcement, setAnnouncement] = useState("");
   const trigger = useRef<HTMLButtonElement>(null);
   const { surface, receipt } = useTaskReceipt<HTMLDivElement>();
   if (open !== null && open !== key) setOpen(null);
+  const { dialog } = controller;
+  const showing = open === key;
+  useEffect(() => {
+    dialog?.(showing);
+    return () => dialog?.(false);
+  }, [dialog, showing]);
+  // The editor asks for the dialog on its parked draft (its Save, or Review conflict): straight into the view when a
+  // conflict stands.
+  const handled = useRef(controller.request);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only a new request opens the dialog
+  useEffect(() => {
+    if (controller.request === handled.current) return;
+    handled.current = controller.request;
+    if (!showing) begin();
+    setOpen(key);
+    setResolving(controller.conflict !== undefined);
+  }, [controller.request]);
 
   const label = rule && presetNames[ruleDraft(rule.recurrence.rrule).preset];
   const finish = (message: string) => {
     setOpen(null);
+    setResolving(false);
     setAnnouncement(message);
   };
   // An Occurrence with no rule in the snapshot has nothing to edit or create.
@@ -102,8 +196,17 @@ export function SeriesRecurrence({
   return (
     <Dialog
       container={dialogContainer()}
-      open={open === key}
+      open={showing}
       onOpenChange={(next, details) => {
+        if (!next && escapeGoesBack(resolving, details.reason)) {
+          details.cancel();
+          setResolving(false);
+          return;
+        }
+        if (!next) {
+          leave();
+          setResolving(false);
+        } else begin();
         const interaction = taskInteraction(
           profiler,
           next ? seriesInteraction.open : seriesInteraction.close,
@@ -146,20 +249,41 @@ export function SeriesRecurrence({
           today={controller.today}
           locked={controller.locked}
           busy={controller.busy}
+          compact={controller.compact}
           alert={controller.alert}
-          conflict={controller.conflict}
-          reference={controller.reference}
-          dirty={controller.dirty}
+          conflict={
+            controller.conflict &&
+            conflictBase(openedTask.current, controller.conflict)
+          }
+          names={controller.names}
+          resolving={resolving}
+          onResolving={setResolving}
+          parked={controller.parked}
+          onDraft={track}
           profiler={profiler}
           finalFocus={() => trigger.current ?? returnFocus()}
           onCreate={(recurrence, event) =>
             controller.create(recurrence, event, () => finish("Series created"))
           }
           onSave={(recurrence, event) =>
-            controller.save(recurrence, event, () => finish("Series saved"))
+            opened.save(recurrence, event, () => finish("Series saved"))
           }
           onSkip={(event) =>
-            controller.skip(event, () => finish("Occurrence skipped"))
+            opened.skip(event, () => finish("Occurrence skipped"))
+          }
+          onResolve={(recurrence, merged, event, resolution) =>
+            controller.resolve(
+              recurrence,
+              merged,
+              event,
+              () =>
+                finish(
+                  controller.conflict?.action === "skip"
+                    ? "Occurrence skipped"
+                    : "Series saved",
+                ),
+              resolution,
+            )
           }
         />
       )}

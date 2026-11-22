@@ -62,6 +62,7 @@ export async function seed({ origin, passphrase, day, candidate, signal }) {
   const path = `/profiles/${encodeURIComponent(work.id)}`;
   const ids = new Map();
   const expectedFields = new Map();
+  const seriesStarts = new Map();
   const version = (task) => candidate ? task.row_version : task.version;
   const taskPath = (id) => `${path}/tasks/${encodeURIComponent(id)}`;
   for (const entry of fixture.tasks) {
@@ -95,6 +96,7 @@ export async function seed({ origin, passphrase, day, candidate, signal }) {
     assert.equal(task.title, entry.title);
     assert.equal(version(task), 1);
     ids.set(entry.title, task.id);
+    if (entry.series) seriesStarts.set(entry.title, fields.scheduled_at);
     expectedFields.set(entry.title, fields);
     if (entry.title === fixture.history.task) {
       await call(taskPath(task.id), "PATCH", {
@@ -191,6 +193,19 @@ export async function seed({ origin, passphrase, day, candidate, signal }) {
       const rejected = history.filter(({ outcome }) => outcome === "rejected").length;
       assert.equal(rejected, 1);
       return { title: saved.title, version: version(saved), rejected };
+    },
+    // Another client sets a Series' rule through the public API (a second writer for the Series conflict).
+    async competeRule(title, rrule) {
+      const target = taskPath(ids.get(title));
+      const base = await call(target);
+      await call(`${target}/series`, "PATCH", {
+        from_version: version(base), changes: {},
+        recurrence: { dtstart: seriesStarts.get(title), rrule, exdate: [] },
+      });
+      return version(await call(target));
+    },
+    async taskVersion(title) {
+      return version(await call(taskPath(ids.get(title))));
     },
     async compete(title) {
       const target = taskPath(ids.get(fixture.conflict.task));

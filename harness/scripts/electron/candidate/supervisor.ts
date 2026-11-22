@@ -21,6 +21,7 @@ import { withRewriteSession } from "../../../src/rewrite/session.ts";
 import { protectScratch, withScratch } from "../../../src/scratch.ts";
 import { openControlLease, waitFor } from "../control-lease.ts";
 import { readProcessTable, watchMatches } from "../keychain-attribution.ts";
+import { cliDone, newRequests, withTask } from "./cli-requests.ts";
 import {
   type Journey,
   journeys,
@@ -53,6 +54,10 @@ const [side, root, buildPath, output, retained, journey] = process.argv.slice(
 ) as [Side, string, string, string, string, Journey];
 assert.ok(side === "candidate" || side === "rewrite");
 assert.ok(journeys.includes(journey));
+assert.ok(
+  !(side === "candidate" && journey === "conflict-series"),
+  "The Series conflict journey has no candidate 15 arm",
+);
 // The journey client runs in the app's scratch directory: every path it is given must be absolute.
 for (const path of [root, buildPath, output, retained])
   assert.ok(isAbsolute(path), `Pass absolute paths, not ${path}`);
@@ -314,11 +319,33 @@ require("./dist/desktop/main.cjs");
               child.stdinStream,
               "The journey client has no go-ahead pipe",
             );
-            child.stdinStream.end("go\n");
-            await waitFor(
-              ended,
-              AbortSignal.any([signal, AbortSignal.timeout(68_000)]),
-            );
+            const stdin = child.stdinStream;
+            stdin.write("go\n");
+            // The client may ask for a public CLI call between two of its steps (journeys.ts, Segment): run
+            // it here, where the Store is, and answer. A failed call fails the arm as the caller's.
+            const served = new Set<number>();
+            const answer = async () => {
+              for (const request of newRequests(child.stdout, served)) {
+                served.add(request.n);
+                report({
+                  kind: "cli-served",
+                  n: request.n,
+                  argv: request.argv,
+                });
+                await call(withTask(request.argv, seedId));
+                stdin.write(`${cliDone(request.n)}\n`);
+              }
+            };
+            const until = AbortSignal.any([
+              signal,
+              AbortSignal.timeout(68_000),
+            ]);
+            while (!ended()) {
+              until.throwIfAborted();
+              await answer();
+              await new Promise((resolve) => setTimeout(resolve, 25));
+            }
+            stdin.end();
             assert.equal(voided(), false);
             const driven = await untilAborted(
               AbortSignal.timeout(5000),
@@ -412,6 +439,15 @@ require("./dist/desktop/main.cjs");
     await record(
       "saved",
       only(byTitle("Parity save"), "Task titled Parity save"),
+    );
+  } else if (journey === "conflict" || journey === "conflict-series") {
+    // The Task keeps its id; its title (or its rule) is whichever side the person kept.
+    await record(
+      "conflict",
+      only(
+        after.filter((task) => task.id === seedId),
+        "Task the conflict was resolved on",
+      ),
     );
   } else if (journey === "series-skip") {
     const same = byTitle("Parity skip");
