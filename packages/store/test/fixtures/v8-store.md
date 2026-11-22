@@ -58,6 +58,13 @@ manifest ends in a newline because Biome formats tracked JSON.
 The files hold an Argon2 hash of a random passphrase that the recipe discards, a
 random cursor key, and no credential. Nothing in them opens any real data.
 
+`todo.db.cursor-key` is 32 bytes of scratch test data that the recipe's server
+generated for its throwaway database, not a real secret. `todo.db.owner` is an
+empty marker file. Both stay because the packaged test copies the four names
+`todo.db`, `todo.db.owner`, `todo.db.cursor-key` and `snapshots` explicitly
+(`copyOld` in `snapshot-runtime.test.ts`), so the copy fails if either is missing,
+whether or not the Store would recreate it.
+
 ## Using it
 
 Git keeps no owner-only modes, and the Store refuses a Snapshot file that is not
