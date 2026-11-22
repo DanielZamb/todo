@@ -184,9 +184,10 @@ async function captureSeriesConflict() {
   if (compact) await click("button", /^Recurrence/);
   await selectorClick(".series-recurrence-action", "Edit Series");
   await find("dialog", "Series recurrence");
+  const openedVersion = await session.taskVersion(title);
   await click("button", "Tue");
   await shot("series-conflict", "draft");
-  await session.competeRule(title, "FREQ=WEEKLY;BYDAY=MO,WE,SU");
+  const latestVersion = await session.competeRule(title, "FREQ=WEEKLY;BYDAY=MO,WE,SU");
   await click("button", "Save Series");
   await find("button", "Review conflict");
   // The conflict is said once: while the dialog is open the editor behind it does not offer a second Review conflict.
@@ -194,22 +195,52 @@ async function captureSeriesConflict() {
   const once = { editorNotes: await said(".task-conflict"), dialogNotes: await said(".series-conflict-block") };
   assert.deepEqual(once, { editorNotes: 0, dialogNotes: 1 }, "One Review conflict while the Series dialog is open");
   report({ kind: "series-conflict-said-once", ...once });
+  // S5: while the conflict stands Save Series and Skip Occurrence look unavailable (aria-disabled, dimmed).
+  const held = await evaluate(`[...document.querySelectorAll(".series-dialog .series-footer button")].map((button) => [button.textContent.trim(), button.getAttribute("aria-disabled")])`);
+  assert.deepEqual(held, [["Skip Occurrence", "true"], ["Save Series", "true"]], "Save Series and Skip Occurrence are held while the conflict stands");
+  report({ kind: "series-conflict-held-ui", held });
   await shot("series-conflict", "note");
   await click("button", "Review conflict");
   await find("heading", "Resolve task conflict");
   await shot("series-conflict", "open");
   const words = await evaluate(`({
     rows: [...document.querySelectorAll(".conflict-changes li")].map((row) => row.textContent),
-    mineMarks: document.querySelectorAll('.series-dialog .resolution-option[data-choice="mine"] mark').length,
-    latestMarks: document.querySelectorAll('.series-dialog .resolution-option[data-choice="latest"] mark').length,
+    mineMarks: [...document.querySelectorAll('.series-dialog .resolution-option[data-choice="mine"] .rule-card mark')].map((mark) => mark.textContent),
+    latestMarks: [...document.querySelectorAll('.series-dialog .resolution-option[data-choice="latest"] .rule-card mark')].map((mark) => mark.textContent),
+    glyphs: document.querySelectorAll('.series-dialog .resolution-option .rule-card .preset-glyph').length,
+    diffSlots: document.querySelectorAll('.series-dialog .resolution-option[data-choice="mine"] .rule-card .preset-glyph i[data-diff]').length,
     mine: document.querySelector('.series-dialog .resolution-option[data-choice="mine"] .resolution-value')?.textContent,
     latest: document.querySelector('.series-dialog .resolution-option[data-choice="latest"] .resolution-value')?.textContent,
+    fork: document.querySelector(".series-dialog .conflict-fork")?.textContent,
+    steps: [...document.querySelectorAll(".series-dialog .conflict-step h2")].map((heading) => heading.textContent),
+    foot: document.querySelector(".series-dialog .conflict-foot")?.textContent,
+    footAlerts: document.querySelectorAll('.series-dialog .conflict-foot [role="alert"]').length,
+    footClear: (() => {
+      const foot = document.querySelector(".series-dialog .conflict-foot");
+      const text = foot.firstElementChild.getBoundingClientRect();
+      const button = foot.querySelector("button").getBoundingClientRect();
+      return text.right <= button.left + 1;
+    })(),
   })`);
   // The rule is a choice, each card with its differing words marked (G2a).
   assert.ok(words.rows.some((row) => row.startsWith("Rule")), "The rule is a row of the conflict");
-  assert.ok(words.mineMarks > 0 && words.latestMarks > 0, "Each rule card marks its differing words");
-  assert.match(words.mine, /^Weekly on chosen days Mon Tue Wed Fri Sun \(FREQ=WEEKLY;BYDAY=MO,TU,WE,FR,SU\)$/u);
-  assert.match(words.latest, /^Weekly on chosen days Mon Wed Sun \(FREQ=WEEKLY;BYDAY=MO,WE,SU\)$/u);
+  // S3: day by day and by RRULE entry: yours marks Tue and Fri, theirs marks nothing; each side is the dialog's own glyph.
+  assert.deepEqual(words.mineMarks, ["Tue", "Fri", "TU", "FR"], "Yours marks the days it has that the latest lacks, one by one");
+  assert.deepEqual(words.latestMarks, [], "The latest marks nothing: it only lost days");
+  assert.equal(words.glyphs, 2, "Each side is drawn as the dialog's glyph");
+  assert.equal(words.diffSlots, 2, "The glyph marks Tue and Fri on yours");
+  assert.match(words.mine, /^Weekly on chosen days Mon Tue Wed Fri SunFREQ=WEEKLY;BYDAY=MO,TU,WE,FR,SU$/u);
+  assert.match(words.latest, /^Weekly on chosen days Mon Wed SunFREQ=WEEKLY;BYDAY=MO,WE,SU$/u);
+  // S2: the base card names the Version the dialog opened on, never the latest.
+  assert.ok(words.fork.includes(`Version ${openedVersion}You started here`), "The base is the Version the dialog opened on");
+  assert.ok(words.fork.includes(`Version ${latestVersion}Saved elsewhere`), "The latest is the Version the refusal named");
+  assert.ok(openedVersion < latestVersion, "The base is older than the latest");
+  assert.ok(words.steps.some((step) => step.includes("Choose the rule to keep")), "The step is the rule to keep");
+  // S4: the footer is the Task view's: the count, no stale-Version text, and nothing wrapped into the buttons.
+  assert.ok(words.foot.includes("1 choice left"), "The footer counts the choices left");
+  assert.equal(words.footAlerts, 0, "The footer has no red error line for a refusal");
+  assert.ok(!words.foot.includes("stale"), "No stale-Version text in the footer");
+  assert.ok(words.footClear, "The footer's words stay clear of its buttons");
   report({ kind: "series-conflict-rule-ui", ...words });
   if (!compact) {
     // One Wide frame scrolled mid-dialog: the dialog body is one scroll region and the footer stays pinned under it.
@@ -242,13 +273,19 @@ async function captureSeriesConflict() {
   assert.equal(version, 3, "The resolution is accepted as Version 3");
   await pause(350);
   report({ kind: "series-conflict-resolved", version });
+  // L1: the Task's banner says it, as the Task conflict's does.
+  const banner = await evaluate('document.querySelector(".task-resolved-live")?.textContent ?? null');
+  assert.match(banner, /^Conflict resolved\. Saved as Version 3, /u, "The Series resolution says it was resolved");
+  report({ kind: "series-conflict-banner-ui", banner });
   await shot("series-conflict", "resolved");
-  // A second stale Save Series, left unresolved: closing the dialog with Escape gives the editor's own note back, once.
+  // A second stale Save Series, left unresolved: closing the dialog with Escape gives the editor's own note back, once, and
+  // parks the draft with the Task (S1): the Task says Unsaved changes, and Edit Series… opens on the draft, at its base.
   if (!(await said(".series-recurrence-action"))) await click("button", /^Recurrence/);
   await selectorClick(".series-recurrence-action", "Edit Series");
   await find("dialog", "Series recurrence");
+  const openedAgain = await session.taskVersion(title);
   await click("button", "Tue");
-  await session.competeRule(title, "FREQ=WEEKLY;BYDAY=MO,WE,TH");
+  const latestAgain = await session.competeRule(title, "FREQ=WEEKLY;BYDAY=MO,WE,TH");
   await click("button", "Save Series");
   await find("button", "Review conflict");
   assert.deepEqual(
@@ -263,6 +300,32 @@ async function captureSeriesConflict() {
   assert.deepEqual(closed, { dialogs: 0, editorNotes: 1, dialogNotes: 0 }, "The editor's note returns, once, when the dialog closes");
   report({ kind: "series-conflict-returned", ...closed });
   await shot("series-conflict", "closed");
+  // S1: parked, not discarded: the Task is unsaved, never "Saved", while the draft waits.
+  const parked = await evaluate('(() => { const state = document.querySelector(".task-editor-state"); return state ? { text: state.textContent, state: state.getAttribute("data-state") } : null; })()');
+  assert.ok(parked && parked.state === "dirty" && parked.text.startsWith("Unsaved changes"), "The Task says Unsaved changes while the rule draft is parked");
+  report({ kind: "series-conflict-parked-ui", ...parked });
+  // Edit Series… restores the draft at its base: the rule preview is the draft's (Tue taken out), not the latest stored rule.
+  if (!(await said(".series-recurrence-action"))) await click("button", /^Recurrence/);
+  await selectorClick(".series-recurrence-action", "Edit Series");
+  await find("dialog", "Series recurrence");
+  await find("button", "Review conflict");
+  const restored = await evaluate(`({
+    preview: document.querySelector(".series-dialog .rule-preview code")?.textContent,
+    editorNotes: document.querySelectorAll(".task-conflict").length,
+    dialogNotes: document.querySelectorAll(".series-conflict-block").length,
+    held: [...document.querySelectorAll(".series-dialog .series-footer button")].map((button) => button.getAttribute("aria-disabled")),
+  })`);
+  assert.equal(restored.preview, "FREQ=WEEKLY;BYDAY=MO,WE,FR,SU", "The dialog opens on the parked draft, not on the latest stored rule");
+  assert.deepEqual({ editorNotes: restored.editorNotes, dialogNotes: restored.dialogNotes }, { editorNotes: 0, dialogNotes: 1 }, "One Review conflict again, in the dialog");
+  assert.deepEqual(restored.held, ["true", "true"], "Save Series and Skip Occurrence are held again");
+  report({ kind: "series-conflict-restored-ui", ...restored });
+  await shot("series-conflict", "restored");
+  // The restored draft reviews against the Version it opened on.
+  await click("button", "Review conflict");
+  await find("heading", "Resolve task conflict");
+  const fork = await evaluate('document.querySelector(".series-dialog .conflict-fork")?.textContent');
+  assert.ok(fork.includes(`Version ${openedAgain}You started here`) && fork.includes(`Version ${latestAgain}Saved elsewhere`), "The restored draft is based on the Version the dialog first opened on");
+  report({ kind: "series-conflict-restored-base-ui", fork });
 }
 
 async function key(key, code, windowsVirtualKeyCode) {
