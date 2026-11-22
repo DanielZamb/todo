@@ -1,7 +1,15 @@
 import { isDeepStrictEqual } from "node:util";
 import { Schema } from "effect";
 import { attachmentOperations } from "../src/oracle-attachments.ts";
-import { importBlocker, mixedImport } from "../src/oracle-bulk.ts";
+import {
+  adoptionBlockers,
+  adoptionReport,
+  capGraphRead,
+  capHistory,
+  capReport,
+  importBlocker,
+  mixedImport,
+} from "../src/oracle-bulk.ts";
 import {
   bindsSelector,
   isResponseStep,
@@ -18,6 +26,7 @@ import type { ScenarioResult } from "../src/scenario-runner.ts";
 type Witness = NonNullable<Scenario["differences"]>[number];
 type Location = {
   readonly path: string;
+  readonly appliesTo?: (step: ScenarioStep) => boolean;
   readonly candidate?: Witness["candidate"];
   readonly rewrite?: Witness["rewrite"];
 };
@@ -143,6 +152,34 @@ const taskVersionCli = (
     status,
   );
 
+function versionCases(...cases: WitnessSpec[]): WitnessSpec {
+  return {
+    appliesTo: (step) => cases.some((spec) => spec.appliesTo(step)),
+    taskVersions: cases.flatMap((spec) => spec.taskVersions ?? []),
+    locations: cases.flatMap((spec) =>
+      spec.locations.map((location) => ({
+        ...location,
+        appliesTo: spec.appliesTo,
+      })),
+    ),
+  };
+}
+
+const advicePrefix =
+  "This Task depends on 14 Tasks. That's a lot for one Task. It might be a whole Project, or it might be clearer ";
+const adviceLiterals = {
+  candidate: {
+    kind: "value",
+    value: advicePrefix + "split under a few more parent Tasks.",
+  },
+  rewrite: {
+    kind: "value",
+    value:
+      advicePrefix +
+      "to add a few intermediate Tasks that each depend on part of this work.",
+  },
+} as const;
+
 const specs: ReadonlyMap<string, WitnessSpec> = new Map<string, WitnessSpec>([
   ...attachmentOperations.flatMap(([operation, suffix]) => {
     const route = [...taskDetail, "attachments", ...suffix];
@@ -168,11 +205,27 @@ const specs: ReadonlyMap<string, WitnessSpec> = new Map<string, WitnessSpec>([
   ]),
   [
     "http.task-version.tasks-graph.200.nodes.item.task",
-    taskVersionHttp("GET", [...taskDetail, "graph"], 200, [
-      "/body/nodes/0/task",
-      "/body/nodes/1/task",
-      "/body/nodes/2/task",
-    ]),
+    versionCases(
+      taskVersionHttp("GET", [...taskDetail, "graph"], 200, [
+        "/body/nodes/0/task",
+        "/body/nodes/1/task",
+        "/body/nodes/2/task",
+      ]),
+      taskVersionSpec(
+        (step) =>
+          step.id === "cap-apply-graph" &&
+          capGraphRead(step) &&
+          step.expect.some(
+            (e) =>
+              e.path === "/body/nodes" &&
+              "arrayLength" in e &&
+              e.arrayLength === 14,
+          ),
+        Array.from({ length: 11 }, (_, i) => `/body/nodes/${i + 3}/task`),
+        "/status",
+        200,
+      ),
+    ),
   ],
   [
     "http.task-version.tasks-depend.409.latest",
@@ -192,7 +245,33 @@ const specs: ReadonlyMap<string, WitnessSpec> = new Map<string, WitnessSpec>([
   ],
   [
     "http.task-version.tasks-importtasks.200.items.item.error.details.dependency-error.details.blockers.item",
-    taskVersionSpec(mixedImport, importBlocker, "/status", 200),
+    versionCases(
+      taskVersionSpec(mixedImport, importBlocker, "/status", 200),
+      taskVersionSpec(adoptionReport, adoptionBlockers, "/status", 200),
+    ),
+  ],
+  [
+    "http.import.dependency-advice-wording",
+    {
+      appliesTo: (step) => capReport(step) || capHistory(step),
+      locations: [
+        ...[
+          "/body/items/0/error/message",
+          "/body/items/0/error/details/dependency_error/message",
+        ].map((path) => ({ path, appliesTo: capReport, ...adviceLiterals })),
+        {
+          path: "/body/1/event/details/witness/message",
+          appliesTo: capHistory,
+          ...adviceLiterals,
+        },
+        {
+          path: "/body/1/event/details/total",
+          appliesTo: capHistory,
+          candidate: { kind: "value", value: 372 },
+          rewrite: { kind: "value", value: 406 },
+        },
+      ],
+    },
   ],
   [
     "http.task-version.reads-view.200.groups.item.tasks.item",
@@ -291,7 +370,11 @@ export function witnessSpecProblem(step: ScenarioStep, witness: Witness) {
   const spec = specs.get(witness.row);
   if (!spec) return "row has no witness spec";
   const location = spec.locations.find(({ path }) => path === witness.path);
-  if (!location || !spec.appliesTo(step))
+  if (
+    !location ||
+    !spec.appliesTo(step) ||
+    (location.appliesTo && !location.appliesTo(step))
+  )
     return "witness is outside the Ledger operation or pointer";
   if (
     (location.candidate &&
@@ -347,6 +430,24 @@ export function witnessHasEvidence(
   candidate: ScenarioResult,
   rewrite: ScenarioResult,
 ) {
+  if (
+    witness.row === "http.import.dependency-advice-wording" &&
+    witness.path === "/body/1/event/details/total"
+  ) {
+    return [candidate, rewrite].every((run) => {
+      const history = run.steps.find(({ id }) => id === witness.step);
+      if (!history) return false;
+      const detail = readPointer(
+        history.observed,
+        pointer("/body/1/event/details/witness"),
+      );
+      return (
+        detail != null &&
+        Buffer.byteLength(JSON.stringify(detail), "utf8") ===
+          readPointer(history.observed, witness.path)
+      );
+    });
+  }
   const spec = specs.get(witness.row);
   if (spec?.taskVersions) {
     const version = spec.taskVersions.find(
