@@ -46,14 +46,16 @@ describe.skipIf(!binary)(
         await http.call("DELETE", "/profiles/work", 200, {
           payload: { with_tasks: true, dry_run: false },
         });
-        const rows = rowsAfter(database, cut);
-        // By kind: three Task Deletes, the tombstone, and the audit of the cut stream.
+        // By kind: three Task Deletes and the tombstone. The audit rows of the cut streams
+        // are written as each stream is cut, so they are read below once every stream ended.
+        const rows = rowsAfter(database, cut).filter(
+          ({ kind }) => kind !== "AuthAttemptRejected",
+        );
         expect(rows.map(({ kind }) => kind)).toEqual([
           "TaskDeleted",
           "TaskDeleted",
           "TaskDeleted",
           "ProfileDeleted",
-          "AuthAttemptRejected",
         ]);
         const deletedSeq = rows[3]?.seq ?? 0;
         const committedWork = query<{ seq: number; kind: string }>(
@@ -138,26 +140,39 @@ describe.skipIf(!binary)(
           ),
         ).toBe(true);
 
-        // Cutting the scoped stream audited the revoked Token once (candidate 15: authenticate).
-        expect(
-          rowsAfter(database, deletedSeq).map(
-            ({ kind, actor, profile, action, detail }) => ({
-              kind,
-              actor,
-              profile,
-              action,
-              detail,
-            }),
-          ),
-        ).toEqual([
-          {
-            kind: "AuthAttemptRejected",
-            actor: scoped.id,
-            profile: "work",
-            action: "authenticate",
-            detail: "revoked",
-          },
-        ]);
+        // Every stream the deletion cut is audited once, as candidate 15's authenticate: the
+        // revoked Token as revoked, the Owner's and the unscoped Token's streams as
+        // profile_deleted, each under its own credential. The unrelated Profile's stream
+        // is not cut and writes nothing. The two profile_deleted rows come in either order.
+        const cutRows = rowsAfter(database, deletedSeq).map(
+          ({ kind, actor, profile, action, detail }) => ({
+            kind,
+            actor,
+            profile,
+            action,
+            detail,
+          }),
+        );
+        const ownerSession = query<{ id: string }>(
+          database,
+          "SELECT id FROM credentials WHERE kind = 'session'",
+        )[0]?.id;
+        expect(ownerSession).toBeDefined();
+        const cutBy = (actor: string | undefined, detail: string) => ({
+          kind: "AuthAttemptRejected",
+          actor,
+          profile: "work",
+          action: "authenticate",
+          detail,
+        });
+        expect(cutRows).toHaveLength(3);
+        expect(cutRows).toEqual(
+          expect.arrayContaining([
+            cutBy(scoped.id, "revoked"),
+            cutBy(ownerSession, "profile_deleted"),
+            cutBy(all.id, "profile_deleted"),
+          ]),
+        );
 
         // Reconnecting later, from any position, is a 404 or a 401, and never a frame.
         for (const lastEventId of [0, cut, deletedSeq, deletedSeq + 5]) {
