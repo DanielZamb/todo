@@ -154,8 +154,8 @@ const utcDay = (date: string) => Date.parse(`${date}T00:00:00Z`);
 const iso = (time: number) => new Date(time).toISOString().slice(0, 10);
 const weekdayOf = (time: number) => (new Date(time).getUTCDay() + 6) % 7;
 
-// The calendar date an Occurrence falls on, in its own time zone.
-function dateOf(time: TaskTime): string {
+// The calendar date a time falls on, in its own time zone (YYYY-MM-DD).
+export function calendarDateOf(time: TaskTime): string {
   if (time.kind === "date") return time.date;
   const part = new Map(
     new Intl.DateTimeFormat("en-US", {
@@ -183,7 +183,7 @@ export function upcomingDates(
     for (let index = 0; index < limit; index++) {
       const next: TaskTime | null = nextOccurrenceTime(recurrence, after);
       if (!next) break;
-      const date = dateOf(next);
+      const date = calendarDateOf(next);
       if (utcDay(date) > until) break;
       dates.push(date);
       after = next;
@@ -405,7 +405,7 @@ export function rhythmOf(
           ? "Pick at least one day to see the rhythm."
           : "Choose a start date to see the rhythm.",
     };
-  const start = utcDay(dateOf(recurrence.dtstart));
+  const start = utcDay(calendarDateOf(recurrence.dtstart));
   const monthly =
     draft.preset.startsWith("monthly") ||
     /FREQ=(MONTHLY|YEARLY)/u.test(recurrence.rrule);
@@ -448,4 +448,46 @@ export function rhythmOf(
     columns: weekColumns(start, dates, today),
     next,
   };
+}
+
+// The same time of day, in the same zone, on another calendar date. A date-only
+// start simply takes the date. The zone's offset on that day is found from the
+// zone's own clock, so a start that crosses a daylight-saving change keeps its
+// local time.
+export function startOnDate(start: TaskTime, date: string): TaskTime {
+  if (start.kind === "date") return { ...start, date } as TaskTime;
+  const wall = (ms: number) => {
+    const part = new Map(
+      new Intl.DateTimeFormat("en-US", {
+        timeZone: start.time_zone,
+        hourCycle: "h23",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+      })
+        .formatToParts(new Date(ms))
+        .map(({ type, value }) => [type, value]),
+    );
+    return Date.UTC(
+      Number(part.get("year")),
+      Number(part.get("month")) - 1,
+      Number(part.get("day")),
+      Number(part.get("hour")),
+      Number(part.get("minute")),
+      Number(part.get("second")),
+    );
+  };
+  const original = Date.parse(start.utc);
+  const timeOfDay =
+    wall(original) - Date.parse(`${calendarDateOf(start)}T00:00:00Z`);
+  const target = Date.parse(`${date}T00:00:00Z`) + timeOfDay;
+  let utc = target;
+  for (let pass = 0; pass < 2; pass++) utc = target - (wall(utc) - utc);
+  return {
+    ...start,
+    utc: new Date(utc).toISOString().replace(".000Z", "Z"),
+  } as TaskTime;
 }

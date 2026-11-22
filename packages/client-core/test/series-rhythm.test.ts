@@ -2,6 +2,7 @@ import { expect, it } from "@effect/vitest";
 import { Recurrence } from "@todo/domain";
 import { Schema } from "effect";
 import {
+  calendarDateOf,
   defaultRuleDraft,
   glyphSlots,
   type Rhythm,
@@ -9,6 +10,7 @@ import {
   rhythmOf,
   ruleDraft,
   ruleText,
+  startOnDate,
   upcomingDates,
 } from "../src/index.ts";
 
@@ -396,4 +398,38 @@ it("counts weeks of gap as weeks only below four weeks", () => {
     "Mon, Nov 30 +1w",
     "Mon, Dec 7 +1w",
   ]);
+});
+
+it("moves a start to another date and keeps its time of day in its own zone", () => {
+  expect(startOnDate(start as never, "2026-11-20")).toEqual({
+    kind: "instant",
+    utc: "2026-11-20T15:00:00Z",
+    time_zone: "America/Bogota",
+  });
+  expect(
+    startOnDate({ kind: "date", date: "2026-11-18" } as never, "2026-12-01"),
+  ).toEqual({
+    kind: "date",
+    date: "2026-12-01",
+  });
+  expect(calendarDateOf(startOnDate(start as never, "2027-02-28"))).toBe("2027-02-28");
+});
+
+it("keeps the local time of a start across a daylight-saving change", () => {
+  const newYork = {
+    kind: "instant",
+    utc: "2026-10-30T14:00:00Z",
+    time_zone: "America/New_York",
+  } as never;
+  expect(startOnDate(newYork, "2026-10-31")).toEqual({
+    kind: "instant",
+    utc: "2026-10-31T14:00:00Z",
+    time_zone: "America/New_York",
+  });
+  expect(startOnDate(newYork, "2026-11-02")).toEqual({
+    kind: "instant",
+    utc: "2026-11-02T15:00:00Z",
+    time_zone: "America/New_York",
+  });
+  expect(calendarDateOf(newYork)).toBe("2026-10-30");
 });

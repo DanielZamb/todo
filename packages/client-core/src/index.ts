@@ -64,6 +64,7 @@ export type {
   TaskQueryRow,
 } from "./query/types.ts";
 export {
+  calendarDateOf,
   defaultRuleDraft,
   editablePresets,
   glyphSlots,
@@ -78,6 +79,7 @@ export {
   ruleDraft,
   ruleText,
   type SeriesPreset,
+  startOnDate,
   upcomingDates,
   type WeekCell,
   type WeekColumn,
