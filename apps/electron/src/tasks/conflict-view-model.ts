@@ -137,3 +137,17 @@ export const resolvedTail = (version: number, kind: Resolution) =>
 // The confirmation shows until it is dismissed or the person edits again.
 export const resolvedShown = (kind: Resolution | undefined, dirty: boolean) =>
   kind !== undefined && !dirty;
+
+// Said when a refused Save resolution (or Retry action) named a newer Version than the one the view first showed: the view
+// refreshed and the choices started over, and the person should know why. It stands until they choose again.
+export function refreshedNotice(
+  mode: "edit" | "retry",
+  firstVersion: number,
+  latestVersion: number,
+  chosen: number,
+): string | undefined {
+  if (latestVersion === firstVersion || chosen > 0) return undefined;
+  return mode === "retry"
+    ? `Version ${latestVersion} was accepted before your retry. Review it and retry.`
+    : `Version ${latestVersion} was accepted before your save. Choose again.`;
+}

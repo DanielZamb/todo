@@ -83,6 +83,13 @@
   line-height: 24px;
 }
 
+.conflict-refreshed {
+  margin-block-start: var(--near);
+  color: var(--warning);
+  font-size: 14px;
+  font-weight: 650;
+}
+
 .conflict-newer {
   margin-block-start: var(--near);
   color: var(--muted-foreground);

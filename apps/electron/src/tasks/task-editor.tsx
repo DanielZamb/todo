@@ -153,6 +153,7 @@ export function TaskEditor({
   const [seriesAttempt, setSeriesAttempt] = useState<string>();
   // What the last settled resolution kept, said in the Task details until dismissed or the next edit.
   const [resolved, setResolved] = useState<Resolution>();
+  const body = useRef<HTMLDivElement>(null);
   const write = useTaskWrite(session, task.profile_id, profiler);
   const form = useRef<HTMLFormElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -273,6 +274,11 @@ export function TaskEditor({
   useEffect(() => {
     if (viewOpen && !standing) closeView();
   });
+  // After a resolution the details open at their top, under the confirmation: the note that brought the person
+  // here had scrolled them down, and the breadcrumb and the headline must not stay above the fold.
+  useEffect(() => {
+    if (resolved !== undefined) body.current?.scrollTo({ top: 0 });
+  }, [resolved]);
   // The next edit ends the confirmation of the last resolution.
   useEffect(() => {
     if (dirty) setResolved(undefined);
@@ -525,7 +531,7 @@ export function TaskEditor({
           kind={resolvedShown(resolved, dirty) ? resolved : undefined}
           onDismiss={() => setResolved(undefined)}
         />
-        <div className="task-editor-body">
+        <div className="task-editor-body" ref={body}>
           <form
             id={formId}
             ref={form}

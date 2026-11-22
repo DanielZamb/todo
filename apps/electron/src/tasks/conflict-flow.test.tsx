@@ -6,6 +6,7 @@ import {
   choicesAt,
   conflictRows,
   overlapping,
+  refreshedNotice,
   resultRows,
 } from "./conflict-view-model.ts";
 import { route } from "./task-call-route.ts";
@@ -159,4 +160,21 @@ it("an event while choosing changes no choice and keeps the Version being chosen
   expect(refusal.latest?.version).toBe(6);
   expect(refusal.newer).toBe(false);
   expect(choicesAt(made, refusal.latest?.version ?? 0)).toEqual({});
+});
+
+it("says why the view refreshed after a refused Save resolution, until the person chooses again", () => {
+  // Version 5 was the first one shown; the refusal named Version 6.
+  expect(refreshedNotice("edit", 5, 6, 0)).toBe(
+    "Version 6 was accepted before your save. Choose again.",
+  );
+  expect(refreshedNotice("retry", 5, 9, 0)).toBe(
+    "Version 9 was accepted before your retry. Review it and retry.",
+  );
+  // Nothing refreshed yet, or the person has chosen again: nothing to say.
+  expect(refreshedNotice("edit", 5, 5, 0)).toBeUndefined();
+  expect(refreshedNotice("edit", 5, 6, 1)).toBeUndefined();
+  // A third refusal names the newest Version, still against the first one shown.
+  expect(refreshedNotice("edit", 5, 7, 0)).toBe(
+    "Version 7 was accepted before your save. Choose again.",
+  );
 });

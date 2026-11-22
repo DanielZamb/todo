@@ -146,6 +146,7 @@ export function ConflictView({
   error,
   hold,
   newer,
+  refreshed,
   headingRef,
   onBack,
   onSave,
@@ -169,6 +170,8 @@ export function ConflictView({
   hold?: string | undefined;
   // A newer Version reached the snapshot after the refusal: said plainly, nothing is reset (conflict-guard.ts).
   newer?: boolean;
+  // Why the view refreshed after a refused save, in the conflict's own colour, until the person chooses again.
+  refreshed?: string | undefined;
   headingRef: Ref<HTMLHeadingElement>;
   onBack: (event: Event) => void;
   onSave: (event: Event) => void;
@@ -213,6 +216,11 @@ export function ConflictView({
               ? "The server rejected this action with conflict. Review the latest accepted Version and retry."
               : "Another client changed this task while you were editing."}
           </p>
+          {refreshed && (
+            <p className="conflict-refreshed" role="status">
+              {refreshed}
+            </p>
+          )}
           {newer && (
             <p className="conflict-newer" role="status">
               {newerNotice}

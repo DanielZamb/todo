@@ -1,4 +1,4 @@
-import { type Ref, useState } from "react";
+import { type Ref, useRef, useState } from "react";
 import type { ShellProfiler } from "../shell/interaction.ts";
 import {
   allChosen,
@@ -13,6 +13,7 @@ import {
   type MadeChoices,
   overlapping,
   type Resolution,
+  refreshedNotice,
   resolutionKind,
   resultRows,
 } from "./conflict-view-model.ts";
@@ -57,6 +58,8 @@ export function ConflictResolution({
     choices: {},
   });
   const choices = choicesAt(made, latestVersion);
+  // The Version the view first showed: a later one means a refused save refreshed it.
+  const first = useRef(latestVersion);
   const sides = { draft, base, latest, context };
   const rows = view.mode === "retry" ? [] : conflictRows(sides);
   const owed = overlapping(rows);
@@ -67,6 +70,12 @@ export function ConflictResolution({
       rows={rows}
       result={view.mode === "retry" ? [] : resultRows(sides, choices)}
       choices={choices}
+      refreshed={refreshedNotice(
+        view.mode,
+        first.current,
+        latestVersion,
+        Object.keys(choices).length,
+      )}
       onChoose={(next) => setMade({ version: latestVersion, choices: next })}
       onSave={(event) => {
         if (view.hold !== undefined || !allChosen(owed, choices)) return;

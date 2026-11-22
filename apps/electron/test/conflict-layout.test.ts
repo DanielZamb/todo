@@ -100,6 +100,7 @@ it("pins the Conflict resolution view's footer under its one scroll region, in t
 it("uses amber only for what a standing conflict says: the eyebrow, the badge of an overlap, the differing words and the choice owed", () => {
   const allowed = [
     ".conflict-eyebrow",
+    ".conflict-refreshed",
     '.conflict-changes li[data-status="conflict"]',
     '.conflict-changes li[data-status="conflict"] .change-badge',
     ".resolution-value mark",

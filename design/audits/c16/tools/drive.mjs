@@ -389,6 +389,15 @@ await withCleanup(async () => {
         }
         assert.deepEqual(shown, expected);
         report({ kind: "conflict-second-ui", ...shown });
+        if (!candidate) {
+          // The refused save says why the choice is gone, and the choice is gone.
+          const reason = await evaluate(`({
+            said: document.querySelector(".conflict-refreshed")?.textContent,
+            chosen: document.querySelector('.resolution-option[data-choice="mine"]')?.getAttribute("aria-checked"),
+          })`);
+          assert.deepEqual(reason, { said: "Version 4 was accepted before your save. Choose again.", chosen: "false" });
+          report({ kind: "conflict-refreshed-ui", ...reason });
+        }
         await shot("conflict", "second-refusal");
         await selectorClick('.resolution-option[data-choice="mine"]', "Your change");
         await click("button", "Save resolution");
@@ -424,11 +433,13 @@ await withCleanup(async () => {
       assert.equal(said, `${sentence}Dismiss`);
       report({ kind: "conflict-resolved-ui", said });
       if (!compact) {
-        // Focus went back to the editor: the Task's title must still be in view, not scrolled out.
+        // The details open at their top under the confirmation: nothing scrolled, and the Task's title sits below the banner.
         const titleInView = await evaluate(`(() => {
           const field = [...document.querySelectorAll("input, textarea")].find((element) => element.labels?.[0]?.textContent.trim() === "Title");
           const box = field?.getBoundingClientRect();
-          return box ? box.top >= 0 && box.bottom <= innerHeight : null;
+          const banner = document.querySelector(".task-resolved")?.getBoundingClientRect();
+          const body = document.querySelector(".task-editor-body");
+          return box && banner && body ? body.scrollTop === 0 && box.top >= banner.bottom && box.bottom <= innerHeight : null;
         })()`);
         assert.equal(titleInView, true);
         report({ kind: "conflict-title-in-view", titleInView });

@@ -330,3 +330,16 @@ it("says a newer Version arrived in one plain line under the lede, and nothing e
   expect(text(html)).toContain("Ready to save");
   expect(view(chosen)).not.toContain("conflict-newer");
 });
+
+it("says why the view refreshed in one status line under the lede, in the conflict's colour class, and nothing when it did not", () => {
+  const html = view({
+    refreshed: "Version 4 was accepted before your save. Choose again.",
+  });
+  expect(html).toContain(
+    '<p class="conflict-refreshed" role="status">Version 4 was accepted before your save. Choose again.</p>',
+  );
+  expect(text(html)).toContain(
+    "Another client changed this task while you were editing. Version 4 was accepted before your save. Choose again.",
+  );
+  expect(view()).not.toContain("conflict-refreshed");
+});
