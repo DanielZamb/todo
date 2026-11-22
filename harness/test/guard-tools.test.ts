@@ -163,7 +163,8 @@ it.each(readAllowed)("allows a Read of %s", (_row, path, cwd) => {
 });
 
 // Glob: the pattern resolves against `path`; a root that is a home or an ancestor reaches the folders without naming them.
-type Search = readonly [string, Record<string, string>, string?];
+// A mutable tuple, so `it.each` types each position on its own (a readonly one makes every argument a union).
+type Search = [string, Record<string, string>, string?];
 // One more alternative than the rule expands (32).
 const manyAlternatives = Array.from({ length: 33 }, (_, i) => `a${i}`).join(
   ",",
