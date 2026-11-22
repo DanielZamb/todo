@@ -839,8 +839,7 @@
           "step": "create-transfer",
           "path": "/body/id"
         }
-      ],
-      "capture": ["/body/generated_at"]
+      ]
     },
     {
       "id": "copy-source-cli",
@@ -2700,28 +2699,6 @@
           "value": "m63-shared"
         },
         {
-          "path": "/body/0/event/project/created_at",
-          "value": null,
-          "bindings": [
-            {
-              "valuePath": "",
-              "step": "create-transfer",
-              "path": "/body/created_at"
-            }
-          ]
-        },
-        {
-          "path": "/body/0/event/project/updated_at",
-          "value": null,
-          "bindings": [
-            {
-              "valuePath": "",
-              "step": "create-transfer",
-              "path": "/body/created_at"
-            }
-          ]
-        },
-        {
           "path": "/body/0/event/tags/0/id",
           "value": null,
           "bindings": [
@@ -3554,17 +3531,6 @@
         {
           "path": "/body/3/event/entity_version",
           "value": 1
-        },
-        {
-          "path": "/body/3/event/occurred_at",
-          "value": null,
-          "bindings": [
-            {
-              "valuePath": "",
-              "step": "depend-inbound",
-              "path": "/body/generated_at"
-            }
-          ]
         },
         {
           "path": "/body/3/event/dependent_id",
@@ -4470,6 +4436,9 @@
       ],
       "capture": [
         "/body/0/actor",
+        "/body/0/event/project/created_at",
+        "/body/0/event/project/updated_at",
+        "/body/3/event/occurred_at",
         "/body/4/event/occurred_at",
         "/body/5/event/occurred_at",
         "/body/6/event/occurred_at"
@@ -5448,8 +5417,8 @@
           "bindings": [
             {
               "valuePath": "",
-              "step": "create-transfer",
-              "path": "/body/created_at"
+              "step": "history-deleted",
+              "path": "/body/0/event/project/created_at"
             }
           ]
         },
@@ -5459,8 +5428,8 @@
           "bindings": [
             {
               "valuePath": "",
-              "step": "create-transfer",
-              "path": "/body/created_at"
+              "step": "history-deleted",
+              "path": "/body/0/event/project/updated_at"
             }
           ]
         },
@@ -6337,8 +6306,8 @@
           "bindings": [
             {
               "valuePath": "",
-              "step": "depend-inbound",
-              "path": "/body/generated_at"
+              "step": "history-deleted",
+              "path": "/body/3/event/occurred_at"
             }
           ]
         },
@@ -7690,8 +7659,8 @@
           "bindings": [
             {
               "valuePath": "",
-              "step": "create-transfer",
-              "path": "/body/created_at"
+              "step": "history-deleted",
+              "path": "/body/0/event/project/created_at"
             }
           ]
         },
@@ -7701,8 +7670,8 @@
           "bindings": [
             {
               "valuePath": "",
-              "step": "create-transfer",
-              "path": "/body/created_at"
+              "step": "history-deleted",
+              "path": "/body/0/event/project/updated_at"
             }
           ]
         },
@@ -7961,8 +7930,8 @@
           "bindings": [
             {
               "valuePath": "",
-              "step": "depend-inbound",
-              "path": "/body/generated_at"
+              "step": "history-deleted",
+              "path": "/body/3/event/occurred_at"
             }
           ]
         },
@@ -8040,8 +8009,8 @@
           "bindings": [
             {
               "valuePath": "",
-              "step": "depend-inbound",
-              "path": "/body/generated_at"
+              "step": "history-deleted",
+              "path": "/body/3/event/occurred_at"
             }
           ]
         },
@@ -10996,6 +10965,10 @@
     {
       "step": "create-anchor",
       "path": "/body/id"
+    },
+    {
+      "step": "depend-inbound",
+      "path": "/body/generated_at"
     },
     {
       "step": "copy-source-cli",

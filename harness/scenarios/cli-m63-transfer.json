@@ -839,8 +839,7 @@
           "step": "create-transfer",
           "path": "/body/id"
         }
-      ],
-      "capture": ["/body/generated_at"]
+      ]
     },
     {
       "id": "create-mover",
@@ -2212,17 +2211,6 @@
           ]
         },
         {
-          "path": "/output/value/details/latest/updated_at",
-          "value": null,
-          "bindings": [
-            {
-              "valuePath": "",
-              "step": "depend-inbound",
-              "path": "/body/generated_at"
-            }
-          ]
-        },
-        {
           "path": "/output/value/details/latest/tags/0",
           "value": "m63-shared"
         },
@@ -2249,7 +2237,8 @@
           "step": "create-related",
           "path": "/body/id"
         }
-      ]
+      ],
+      "capture": ["/output/value/details/latest/updated_at"]
     },
     {
       "id": "copy-stale-md",
@@ -2449,8 +2438,8 @@
           "bindings": [
             {
               "valuePath": "",
-              "step": "depend-inbound",
-              "path": "/body/generated_at"
+              "step": "move-stale",
+              "path": "/output/value/details/latest/updated_at"
             }
           ]
         },
@@ -14302,6 +14291,10 @@
     }
   ],
   "normalize": [
+    {
+      "step": "depend-inbound",
+      "path": "/body/generated_at"
+    },
     {
       "step": "move-mover",
       "path": "/output/value/generated_at"

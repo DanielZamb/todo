@@ -73,16 +73,16 @@ it("states what each rule covers", () => {
     expectations: sum(scenario.steps, (s) => s.expect.length),
   });
   expect(counts(rm)).toEqual({
-    captures: 35,
+    captures: 37,
     ties: 21,
-    normalizations: 25,
-    expectations: 1756,
+    normalizations: 26,
+    expectations: 1753,
   });
   expect(counts(transfer)).toEqual({
     captures: 81,
     ties: 36,
-    normalizations: 99,
-    expectations: 2370,
+    normalizations: 100,
+    expectations: 2369,
   });
   const texts = (scenario: typeof rm) =>
     scenario.steps.flatMap((each) =>
@@ -510,4 +510,59 @@ it("pins what candidate 15 printed for the arms that close the Ledger sentences"
     step: "revert-restore-md",
     path: "/m63/stamp",
   });
+});
+
+it("stands a Project's instants on their own, tied only to the same Project's, and never to a Task's or to a clock", () => {
+  const ownEntity =
+    /\/(?:project|projects\/\d+|tags\/\d+|series\/\d+)\/(?:created_at|updated_at|deleted_at)$/u;
+  for (const scenario of [rm, transfer]) {
+    for (const each of scenario.steps) {
+      for (const entry of each.expect) {
+        if (!("bindings" in entry) || !entry.bindings) continue;
+        for (const binding of entry.bindings) {
+          const mine = ownEntity.test(entry.path);
+          const theirs = ownEntity.test(binding.path);
+          // A Project's instant binds to a Project's, and nothing else binds to one.
+          expect([each.id, entry.path, mine]).toEqual([
+            each.id,
+            entry.path,
+            theirs,
+          ]);
+          // No instant binds to a response clock.
+          expect(/(?:^|\/)generated_at$/u.test(binding.path)).toBe(false);
+        }
+      }
+    }
+  }
+  // The first observation of the Project's two instants is the capture; the later rows bind to it.
+  const captured = (name: string) => find(rm.steps, name).capture ?? [];
+  expect(captured("history-deleted")).toEqual(
+    expect.arrayContaining([
+      "/body/0/event/project/created_at",
+      "/body/0/event/project/updated_at",
+    ]),
+  );
+  for (const [name, path] of [
+    ["history-after-preview", "/body/0/event/project/created_at"],
+    ["history-after-preview", "/body/0/event/project/updated_at"],
+    ["history-purged-cli", "/body/0/event/replay/projects/0/created_at"],
+    ["history-purged-cli", "/body/0/event/replay/projects/0/updated_at"],
+  ] as const) {
+    const entry = find(rm.steps, name).expect.find((e) => e.path === path);
+    expect(entry && "bindings" in entry ? entry.bindings : undefined).toEqual([
+      {
+        valuePath: "",
+        step: "history-deleted",
+        path: path.includes("replay")
+          ? path.replace("replay/projects/0/", "project/")
+          : path,
+      },
+    ]);
+  }
+  // A response's own clock is normalized, not captured, and read by no one.
+  expect(rm.normalize).toContainEqual({
+    step: "depend-inbound",
+    path: "/body/generated_at",
+  });
+  expect(captured("depend-inbound")).not.toContain("/body/generated_at");
 });
