@@ -5,13 +5,14 @@ import {
   taskWithGraphFacts,
 } from "@todo/client-core";
 import {
-  OpLogEntry,
+  type OpLogEntry,
   SeriesRule,
   Task,
   TaskRead,
   TaskWrite,
 } from "@todo/contract";
 import { Schema, Struct } from "effect";
+import { OpLogEntry15 } from "./history-shape.ts";
 import { type Format, generatedAt, iso, json, printJson } from "./output.ts";
 import {
   AttachmentView15,
@@ -84,7 +85,7 @@ export const ListResponse = Schema.Struct({
 });
 export const HistoryResponse = Schema.Struct({
   ...generated,
-  entries: Schema.Array(OpLogEntry),
+  entries: Schema.Array(OpLogEntry15),
 });
 export const RemoveResponse = Schema.Struct({
   ...generated,
@@ -307,7 +308,8 @@ export function renderHistory(
   entries: readonly (typeof OpLogEntry.Type)[],
   format: Format,
 ) {
-  if (format === "json") return json({ generated_at: generatedAt(), entries });
+  if (format === "json")
+    return printJson(HistoryResponse, { generated_at: generatedAt(), entries });
   const rows = entries.map(
     ({ seq, event, outcome, from_version, to_version, reason }) => {
       const kind =

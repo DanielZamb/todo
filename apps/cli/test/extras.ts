@@ -3,7 +3,7 @@
 // raw prints it. A Map keeps its keys and gets the key on its values; an array keeps its order; a primitive is itself.
 export const extra = "zz_extra";
 
-export const withExtras = <T>(value: T): T => {
+export const withExtras = <T>(value: T, injected: string = extra): T => {
   const walk = (node: unknown): unknown => {
     if (Array.isArray(node)) return node.map(walk);
     if (node instanceof Map)
@@ -13,7 +13,7 @@ export const withExtras = <T>(value: T): T => {
         ...Object.fromEntries(
           Object.entries(node).map(([key, each]) => [key, walk(each)]),
         ),
-        [extra]: "must not be printed",
+        [injected]: "must not be printed",
       };
     return node;
   };
