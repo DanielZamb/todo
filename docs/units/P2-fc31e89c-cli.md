@@ -65,4 +65,29 @@ result should show `ledger` 20 (the five fault witnesses are gone), the other fo
 
 ## The pairs
 
-*(The window results are added by a follow-up docs-only commit, after the L2's lease.)*
+One lease, 2026-11-22 12:11:14 to 12:16:41, `run-fc31e89c.sh` (sha256 `ba1478d7d4ca9fa311cf53baf9941a0e77ffcfb9069fde9d2401af386ac043c0`) on this branch at `9213cd93975484ff56d0377e783f7c26707f0f91`
+(the code head is `d769f6d3f3af2caa3eebcda959baf509896df004`; the report commit above it changes no apps, packages, harness or scripts file, which the script checks). Candidate 15 `d9a9ef9a`
+compiled, against the rewrite built offline from a fresh clone of `d769f6d3` (contract `4a8ff0fb094d04c75941a91565eb531e9d73a43643545527f56f725784252a16`, `todo`
+`83e79b2b76ffcb1e98b86a56e05e64b855648b2019190cd4175dd0f6cc2f31bd`, `todo-server` `5dbe153e972716fde7f33da023c1a2001fa6bb0f13d60e8a442202a0e2c40270`). Script exit 0, no stop.
+
+| Step | Exit | Verdict | Result sha256 |
+| --- | ---: | --- | --- |
+| the whole harness suite | 0 | 88 files, 767 tests passed | |
+| pair 1, `cli-rm-force-snapshots` | 0 | **matched**, 141 differences, 0 unwitnessed | `654bf6b44e8b224c1ad762e27d6c2888523dfb3583444bed03dfc08238ca6644` |
+| pair 2, `cli-rm-force` | 0 | **matched**, 530 differences, 0 unwitnessed | `3398f3fbbedfc68276bbccfac1c163dda00d62bd0ce5f014e55208923dc890df` |
+| pair 3, `http-m63-purge-contract` (the rewrite alone) | 0 | **passed**, 30 of 30 | `b80410baeb126bb43ff522ad5074cf238a8bea4ce70d44140190bf760dcdf248` |
+| the position batch of 22 (the 09:15 rule) | 0 | **21 matched**, 2 no-runner (`http-m51-catalog-views-ordinary`, `http-m55-dependencies`), 0 not run | summary `f2c62b4fb70728a3589cc81e86db520a1cfb4c68e96cac221e000f5ffbd07eb5`, journal `7bfec6192ce10c8ff0767766737ba872b4996e3faf8ec1b6b8abcfd3c4bbe9ed` |
+
+**Pair 1, the differences by kind:** `binding` 77, `normalization` 30, `ledger` 20, `capture` 10, `bytes` 4. Against the 11:23 matched result on main 4b159167 (146 differences) only `ledger` moved, 25 to 20: the five
+fault witnesses are gone, as predicted. The four `bytes` are the same four at the same steps and paths (`snap-force-again` `/output/value/message` and `/output/value/details/recovery`, `snap-show-purged`
+`/body/message` and `/body/details/recovery`). **At `snap-force-fault` the only difference is the `generated_at` normalization**; the step's nine expectations, five of them the retired witness's paths, held on both
+builds. So the step is pure parity.
+
+**Pair 2:** `binding` 362, `ledger` 76, `capture` 37, `bytes` 29, `normalization` 26. `snap-force-fault` is not a step of that Scenario.
+
+**The first attempt (12:09:55 to 12:10:09) stopped before any pair.** My first script passed the Scenario files to `m63-oracle.ts` as repository-relative paths, and that script asserts every path is absolute (`m63-oracle.ts:32-33`).
+The suite had passed (88 files, 767 tests); no server, Electron or pair started. The L2 ruled the corrected script (the four substitutions and a guard that stops the dry form on a relative Scenario path) a first run, not a rerun, since
+the stop came from the caller's arguments before a verdict. Friction entry 83.
+
+**What the pairs do not show.** They show the CLI prints candidate 15's row for this refusal and that no other pair of the position batch moved. They do not show the Purge route under a load of Snapshots, and no UI ran in this window (the
+Electron client is not part of these pairs).
