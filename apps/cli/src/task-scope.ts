@@ -11,6 +11,7 @@ import {
   InvalidTaskInput,
   NotFound,
   type ProfileSummary,
+  PurgeRequiresDelete,
   SearchTooBroadResponse,
   Task,
   TaskConflict,
@@ -166,6 +167,15 @@ export async function taskFailure(
         4,
         "occ_conflict",
         "stale Version; read the Task and pass --expected-version",
+      );
+    const live = Schema.decodeUnknownOption(PurgeRequiresDelete)(error.body);
+    if (Option.isSome(live))
+      return withCurrent(
+        2,
+        "update_failed",
+        live.value.message,
+        live.value.latest,
+        await writeReceiptCut(host, scope),
       );
     const missing = Schema.decodeUnknownOption(NotFound)(error.body);
     if (Option.isSome(missing)) {

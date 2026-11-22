@@ -1,0 +1,145 @@
+import { expect, it } from "@effect/vitest";
+import { HttpRefusal } from "@todo/client-core";
+import type { OpLogEntry } from "@todo/contract";
+import { Task } from "@todo/contract";
+import { Effect, Schema } from "effect";
+import { now, task } from "../../../packages/client-core/test/sync-fixture.ts";
+import { CliFailure } from "../src/output.ts";
+import { currentFromHistory, renderPurge } from "../src/task-purge.ts";
+import { taskFailure } from "../src/task-scope.ts";
+
+const generated = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?Z$/u;
+
+it("prints candidate 15's Purge JSON and text, stamped by the CLI's own clock", () => {
+  const preview = JSON.parse(
+    renderPurge(
+      { generated_at: now, status: "would_purge", dry_run: true } as never,
+      "json",
+    ),
+  );
+  expect(Object.keys(preview)).toEqual(["dry_run", "generated_at", "status"]);
+  expect(preview).toMatchObject({ dry_run: true, status: "would_purge" });
+  expect(preview.generated_at).toMatch(generated);
+  expect(preview.generated_at).not.toBe(now);
+  const applied = JSON.parse(
+    renderPurge({ generated_at: now, status: "deleted" } as never, "json"),
+  );
+  expect(Object.keys(applied)).toEqual(["generated_at", "status"]);
+  expect(applied.status).toBe("deleted");
+  for (const format of ["md", "table"] as const) {
+    expect(
+      renderPurge(
+        { generated_at: now, status: "would_purge", dry_run: true } as never,
+        format,
+      ),
+    ).toBe("Dry run: would Purge Task\n");
+    expect(
+      renderPurge({ generated_at: now, status: "deleted" } as never, format),
+    ).toBe("deleted\n");
+  }
+  expect(
+    renderPurge({ generated_at: now, status: "deleted" } as never, "json"),
+  ).toBe(
+    `{\n  "generated_at": "${applied.generated_at}",\n  "status": "deleted"\n}\n`,
+  );
+});
+
+const historical = (id: string, version: number, deleted: boolean) => {
+  const { version: _, ...rest } = Schema.encodeSync(Task)(
+    task(id, undefined, deleted ? { deleted_at: now as never } : {}),
+  );
+  return { ...rest, entity_version: 1, row_version: version };
+};
+// Only the fields currentFromHistory reads; the packaged tests carry the real rows.
+const row = (
+  seq: number,
+  kind: string,
+  outcome: "committed" | "rejected",
+  to_version: number | null,
+  after: object | null,
+) =>
+  ({
+    seq,
+    outcome,
+    to_version,
+    event:
+      outcome === "rejected"
+        ? { kind: "TaskAttemptRejected" }
+        : { kind, after },
+  }) as unknown as typeof OpLogEntry.Type;
+
+it("reads a deleted Task's current Version and latest record from the last committed History row", () => {
+  const entries = [
+    row(1, "TaskCreated", "committed", 1, historical("t", 1, false)),
+    row(2, "TaskAttemptRejected", "rejected", null, null),
+    row(3, "TaskDeleted", "committed", 4, historical("t", 4, true)),
+    row(4, "TaskAttemptRejected", "rejected", null, null),
+  ];
+  const current = currentFromHistory(entries, "t");
+  expect(current?.version).toBe(4);
+  expect(current?.latest).toMatchObject({ id: "t", version: 4 });
+  expect(current?.latest.deleted_at).toBe(now);
+  expect(Object.keys(current?.latest ?? {})).not.toContain("row_version");
+  expect(Object.keys(current?.latest ?? {})).not.toContain("entity_version");
+  // A row about another Task, or no committed row at all, gives nothing.
+  expect(currentFromHistory(entries, "other")).toBeUndefined();
+  expect(currentFromHistory([entries[1] as never], "t")).toBeUndefined();
+  expect(currentFromHistory([], "t")).toBeUndefined();
+});
+
+const host = {
+  trace: { request: () => ({}) },
+  write: () => Effect.void,
+} as never;
+const scope = {
+  patches: () => ({
+    next: async () => {
+      throw new Error("no cut");
+    },
+    return: async () => ({ done: true, value: undefined }),
+  }),
+} as never;
+const cfg = {
+  db: { _tag: "None" },
+  profile: "work",
+  credentialProfile: { _tag: "None" },
+} as never;
+
+it("maps a live Task's Purge refusal to exit 2 update_failed with the Task's current Version", async () => {
+  const live = Schema.encodeSync(Task)(
+    task("t", undefined, { version: 4 as never }),
+  );
+  const failure = await taskFailure(
+    host,
+    cfg,
+    scope,
+    new HttpRefusal(422, {
+      _tag: "InvalidTask",
+      exit_code: 2,
+      exit_meaning: "validation or usage",
+      message: "validation",
+      latest: live,
+    }),
+  );
+  expect(failure).toBeInstanceOf(CliFailure);
+  expect(failure).toMatchObject({
+    exitCode: 2,
+    code: "update_failed",
+    message: "validation",
+    details: { current_version: 4, latest: { id: "t", version: 4 } },
+  });
+  // The ordinary validation refusal still carries no Task.
+  const plain = await taskFailure(
+    host,
+    cfg,
+    scope,
+    new HttpRefusal(422, {
+      _tag: "InvalidTask",
+      exit_code: 2,
+      exit_meaning: "validation or usage",
+      message: "validation",
+    }),
+  );
+  expect(plain).toMatchObject({ exitCode: 2, code: "update_failed" });
+  expect((plain as CliFailure).details).toBeUndefined();
+});
