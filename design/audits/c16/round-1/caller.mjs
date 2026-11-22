@@ -29,7 +29,16 @@ export function roundOneKeys(key) {
   ];
 }
 
-export async function captureRoundOne({ compact, theme, page, signal, session, evaluate, find, click, fill, pause, preferences, report, selectorNode, shot, clipboard, menuOnly }) {
+export function firstPlanningMembership(groups) {
+  const seen = new Set();
+  return groups.map(({ name, tasks }) => ({ name, tasks: tasks.filter(({ id }) => {
+    if (seen.has(id)) return false;
+    seen.add(id);
+    return true;
+  }) }));
+}
+
+export async function captureRoundOne({ compact, theme, page, signal, session, evaluate, find, click, fill, pause, preferences, report, selectorNode, shot, clipboard, menuOnly, planningOnly }) {
   const title = (task) => `.task-row:has(.task-open[aria-label=${JSON.stringify(`Open ${task}`)}])`;
   const ev = (method, args = {}) => page.command(method, args, signal);
   const press = async (key) => {
@@ -137,6 +146,12 @@ export async function captureRoundOne({ compact, theme, page, signal, session, e
     report({ kind: "wide-more-contrast", ...current });
   }
   report({ kind: "row-list-measurement", ...signals });
+
+  if (planningOnly) {
+    await capturePlanning("today", "Today");
+    await finishShell();
+    return;
+  }
 
   for (const selector of [".task-search-field [contenteditable]", ".task-search-toolbar [aria-label='Filters']", ".quick-add-trigger", ...(compact ? [".shell-compact-title"] : [".task-search-toolbar [aria-label='Task order']", ".shell-actions [aria-label='More actions']"])]) {
     const hit = await evaluate(`(() => {
@@ -309,43 +324,68 @@ export async function captureRoundOne({ compact, theme, page, signal, session, e
   report({ kind: "row-transitions", task: launch, versions: [original.version, completed.version, reopened.version] });
 
   for (const [view, name] of [["overdue", "Overdue"], ["today", "Today"]]) {
+    await capturePlanning(view, name);
+  }
+  await finishShell();
+
+  async function capturePlanning(view, name) {
+    const { publicView, catalog } = await session.planningReadback(view);
+    const expected = firstPlanningMembership(publicView).filter(({ tasks }) => tasks.length > 0);
+    assert.deepEqual(catalog.filter(({ task_ids }) => task_ids.length > 0).map(({ name, task_ids }) => ({ name, ids: [...task_ids].sort() })),
+      expected.map(({ name, tasks }) => ({ name, ids: tasks.map(({ id }) => id).sort() })));
+    if (view === "today") {
+      assert.equal(publicView.flatMap(({ tasks }) => tasks).length, 13);
+      assert.equal(expected.flatMap(({ tasks }) => tasks).length, 12);
+      assert.equal(expected.find(({ tasks }) => tasks.some(({ title }) => title === launch))?.name, "Due today");
+    }
     await chooseView(name);
-    await render(session.publicState.planning[view].flatMap(({ tasks }) => tasks));
+    await render(expected.flatMap(({ tasks }) => tasks.map(({ title }) => title)));
+    const observed = await evaluate(`Array.from(document.querySelectorAll('.task-group'), group => ({
+      name: group.getAttribute('aria-label'), tasks: Array.from(group.querySelectorAll('.task-row'), row => ({
+        id: row.dataset.taskId, title: row.querySelector('.task-title').textContent
+      }))
+    }))`);
+    assert.deepEqual(observed.map(({ name, tasks }) => ({ name, task_ids: tasks.map(({ id }) => id) })), catalog.filter(({ task_ids }) => task_ids.length > 0));
+    report({ kind: "planning-membership-order", view, publicMembers: publicView.flatMap(({ tasks }) => tasks).length, uniqueMembers: observed.flatMap(({ tasks }) => tasks).length, agreesWithCatalogIdsInOrder: true,
+      groups: observed.map(({ name, tasks }) => ({ name, titleOrder: tasks.map(({ title }) => title) })) });
     await idlePointer();
     await shot("list", view, true);
   }
-  await chooseView("All tasks");
-  await render(all);
 
-  if (compact) {
-    await pressAt(".shell-compact-title", true);
-    await pressAt(".shell-compact-menu [aria-label='Website']", true);
-  } else await click("button", "Website 6");
-  await find("heading", "Website");
-  await render(session.publicState.tasks.filter((task) => task.project === "Website").map(({ title }) => title));
-  await shot("list", "project", true);
+  async function finishShell() {
+    await chooseView("All tasks");
+    await render(all);
 
-  await pressAt(".quick-add-trigger", true);
-  await find("dialog", "Add task");
-  await press("Escape");
-  await find("button", "Quick add");
-  await until("Quick add focus returned", () => evaluate("document.activeElement?.matches('.quick-add-trigger')"), (value) => value === true);
-  await ev("Emulation.clearDeviceMetricsOverride");
-  if (compact) {
-    // The ordinary capture viewport is emulated. Set the real native size before checking Expand.
-    await evaluate("window.todo.setCompact(true)");
-    await until("Native Compact width", () => evaluate("innerWidth"), (width) => width === 393);
-    await pressAt(".shell-compact-title", true);
-    await find("menuitem", "Expand window");
-    await pressAt(".shell-compact-menu [aria-label='Expand window']", true);
-    await until("Expanded native width", () => evaluate("innerWidth"), (width) => width > 393);
-  } else {
-    await pressAt(".shell-actions [aria-label='Compact mode']", true);
-    await until("Native Compact width", () => evaluate("innerWidth"), (width) => width === 393);
-    assert.equal(await activeLabel(), "Navigate tasks");
+    if (compact) {
+      await pressAt(".shell-compact-title", true);
+      await pressAt(".shell-compact-menu [aria-label='Website']", true);
+    } else await click("button", "Website 6");
+    await find("heading", "Website");
+    await render(session.publicState.tasks.filter((task) => task.project === "Website").map(({ title }) => title));
+    await shot("list", "project", true);
+
+    await pressAt(".quick-add-trigger", true);
+    await find("dialog", "Add task");
+    await press("Escape");
+    await find("button", "Quick add");
+    await until("Quick add focus returned", () => evaluate("document.activeElement?.matches('.quick-add-trigger')"), (value) => value === true);
+    await ev("Emulation.clearDeviceMetricsOverride");
+    if (compact) {
+      // The ordinary capture viewport is emulated. Set the real native size before checking Expand.
+      await evaluate("window.todo.setCompact(true)");
+      await until("Native Compact width", () => evaluate("innerWidth"), (width) => width === 393);
+      await pressAt(".shell-compact-title", true);
+      await find("menuitem", "Expand window");
+      await pressAt(".shell-compact-menu [aria-label='Expand window']", true);
+      await until("Expanded native width", () => evaluate("innerWidth"), (width) => width > 393);
+    } else {
+      await pressAt(".shell-actions [aria-label='Compact mode']", true);
+      await until("Native Compact width", () => evaluate("innerWidth"), (width) => width === 393);
+      assert.equal(await activeLabel(), "Navigate tasks");
+    }
+    report({ kind: "shell-actions", quickAddFocusReturned: true, modeWidth: await evaluate("innerWidth") });
+    await preferences(compact ? 393 : 1280, compact ? 426 : 927);
   }
-  report({ kind: "shell-actions", quickAddFocusReturned: true, modeWidth: await evaluate("innerWidth") });
-  await preferences(compact ? 393 : 1280, compact ? 426 : 927);
 
   async function chooseView(name) {
     if (compact) {
