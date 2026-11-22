@@ -18,6 +18,7 @@ import {
   spawnToFiles,
   stdoutKind,
 } from "../src/position-batch.ts";
+import { recipes } from "../src/position-recipes.ts";
 import {
   commandFor,
   type RunContext,
@@ -39,10 +40,14 @@ const context: RunContext = {
 };
 const sha = (bytes: string) => createHash("sha256").update(bytes).digest("hex");
 
+/** Seeded data the harness cannot put into a fresh Store yet (P1 21b3086e, Tier B). */
 const withoutRunner = [
   "http-m51-catalog-views-ordinary",
-  "http-m54-series-occurrences",
   "http-m55-dependencies",
+];
+/** Tokens alone: a provisioning recipe and the generic recipe runner. */
+const withRecipe = [
+  "http-m54-series-occurrences",
   "http-m61-attachments",
   "http-m62-batch-edit",
   "http-m62-import",
@@ -72,10 +77,20 @@ it("has a runner entry for every Scenario of the position list, and only for tho
     "m54-pair": 1,
     "m56-pair": 1,
     "m63-oracle": 10,
-    none: 8,
+    none: 2,
+    "recipe-oracle": 6,
     "rewrite-oracle": 2,
     "search-oracle": 1,
   });
+});
+
+it("maps a Scenario to the recipe runner exactly when it has a recipe", () => {
+  const mapped = [...runners]
+    .filter(([, runner]) => runner.kind === "recipe-oracle")
+    .map(([id]) => id)
+    .sort();
+  expect(mapped).toEqual(withRecipe);
+  expect([...recipes.keys()].sort()).toEqual(withRecipe);
 });
 
 it("builds each runner's command line as that runner takes it", () => {

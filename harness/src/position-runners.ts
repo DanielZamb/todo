@@ -22,8 +22,8 @@ export type Runner =
   | { readonly kind: RunnerKind }
   | { readonly kind: "none"; readonly reason: string };
 
-const noLiveRunner =
-  "No live candidate 15 against rewrite runner exists in the repository: this Scenario was run with a hand-built setup (Profile, Tokens, seeded data) per unit, and the setup was never committed.";
+const needsSeed =
+  "No live runner yet: this Scenario starts from seeded data (fixed Task ids and timestamps, Profile facts) that the harness cannot put into a fresh Store of either build. The seeds are in the preserved platform archive, and a seed step needs a tool outside harness/ (ADR-0010). P1 21b3086e, Tier B.";
 
 /** Scenario id to runner. The ids are the Scenarios of the position list (`position-scenarios.test.ts` pins them). */
 export const runners: ReadonlyMap<string, Runner> = new Map<string, Runner>([
@@ -34,12 +34,12 @@ export const runners: ReadonlyMap<string, Runner> = new Map<string, Runner>([
   ["cli-profile-scope", { kind: "m63-oracle" }],
   ["cli-rm-force", { kind: "m63-oracle" }],
   ["cli-rm-force-snapshots", { kind: "m63-oracle" }],
-  ["http-m51-catalog-views-ordinary", { kind: "none", reason: noLiveRunner }],
-  ["http-m54-series-occurrences", { kind: "none", reason: noLiveRunner }],
-  ["http-m55-dependencies", { kind: "none", reason: noLiveRunner }],
-  ["http-m61-attachments", { kind: "none", reason: noLiveRunner }],
-  ["http-m62-batch-edit", { kind: "none", reason: noLiveRunner }],
-  ["http-m62-import", { kind: "none", reason: noLiveRunner }],
+  ["http-m51-catalog-views-ordinary", { kind: "none", reason: needsSeed }],
+  ["http-m54-series-occurrences", { kind: "recipe-oracle" }],
+  ["http-m55-dependencies", { kind: "none", reason: needsSeed }],
+  ["http-m61-attachments", { kind: "recipe-oracle" }],
+  ["http-m62-batch-edit", { kind: "recipe-oracle" }],
+  ["http-m62-import", { kind: "recipe-oracle" }],
   ["http-m63-transfer", { kind: "m63-oracle" }],
   ["http-m65-delete", { kind: "m63-oracle" }],
   ["http-m65-delete-cut", { kind: "m63-oracle" }],
@@ -49,8 +49,8 @@ export const runners: ReadonlyMap<string, Runner> = new Map<string, Runner>([
   ["m2-9-task-core", { kind: "rewrite-oracle" }],
   ["m4-2-cli-task-versions", { kind: "rewrite-oracle" }],
   ["m52-cli-legacy-search", { kind: "search-oracle" }],
-  ["m7-9-missing-targets", { kind: "none", reason: noLiveRunner }],
-  ["m7-9-refused-delete", { kind: "none", reason: noLiveRunner }],
+  ["m7-9-missing-targets", { kind: "recipe-oracle" }],
+  ["m7-9-refused-delete", { kind: "recipe-oracle" }],
 ]);
 
 /** The one invocation of `rewrite-oracle.ts` runs both of these, in this order, and cannot run one alone. */
