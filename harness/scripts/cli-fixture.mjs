@@ -10,6 +10,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { createServer } from "node:http";
+import { createServer as createNetServer } from "node:net";
 import { dirname, join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 
@@ -17,7 +18,9 @@ const [command, ...args] = process.argv.slice(2);
 const credential = join(process.env.HOME, "fixture-session");
 const credentialValue = "fixture-only";
 const launchFd = 3;
-assert.equal(fstatSync(launchFd).isFile(), true);
+// A quiet server, like the product's, inherits no launch file.
+const quiet = command === "server" && args.includes("socket");
+if (!quiet) assert.equal(fstatSync(launchFd).isFile(), true);
 const root = dirname(process.env.TODO_DB);
 const receipt = (id) => join(root, `server-${id}.json`);
 
@@ -33,6 +36,8 @@ if (command === "server") {
   const server = createServer((_request, response) =>
     response.end('{"service":"cli-fixture"}'),
   );
+  // The product's server publishes its endpoint as a Unix socket beside the database.
+  if (quiet) createNetServer().listen(`${process.env.TODO_DB}.sock`);
   server.listen(0, "127.0.0.1", async () => {
     const { port } = server.address();
     assert.notEqual(port, 4310);
@@ -78,6 +83,21 @@ if (command === "server") {
   }
   if (args[0] === "crash") process.kill(process.pid, "SIGKILL");
   if (args[0] === "hold") await delay(10_000);
+  process.stdout.write('{"status":"ready"}\n');
+} else if (command === "start-quiet") {
+  writeFileSync(join(root, "cli-pid"), String(process.pid));
+  writeFileSync(credential, credentialValue, { mode: 0o600 });
+  for (const id of ["one", "two"]) {
+    spawn(process.execPath, [import.meta.filename, "server", id, "socket"], {
+      detached: true,
+      stdio: ["ignore", "ignore", "ignore"],
+    }).unref();
+  }
+  const deadline = performance.now() + 2500;
+  while (!["one", "two"].every((id) => existsSync(receipt(id)))) {
+    assert.ok(performance.now() < deadline, "fixture failed to start");
+    await delay(10);
+  }
   process.stdout.write('{"status":"ready"}\n');
 } else if (command === "argv" || command === "argv-quiet") {
   assert.equal(readFileSync(0, "utf8"), "fixture-only\n");
