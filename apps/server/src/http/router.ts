@@ -33,7 +33,11 @@ import { quickAddHandler } from "./quick-add.ts";
 import { snapshotHandlers } from "./snapshots.ts";
 import { graphHandler } from "./task-graph.ts";
 import { taskLookupHandler } from "./task-lookup.ts";
-import { historyHandler, taskReadHandlers } from "./task-reads.ts";
+import {
+  historyHandler,
+  historyWithActorsHandler,
+  taskReadHandlers,
+} from "./task-reads.ts";
 import { taskWriteHandlers } from "./task-writes.ts";
 import type { HttpSpans } from "./tracing.ts";
 import { transferHandlers } from "./transfer.ts";
@@ -92,6 +96,7 @@ export function todoRoutes({
   const reads = HttpApiBuilder.group(TodoApi, "reads", (handlers) =>
     handlers.handleAll({
       history: historyHandler(authority, spans),
+      historyWithActors: historyWithActorsHandler(authority, spans),
       profiles: profileListHandler(authority, spans),
       lookup: taskLookupHandler(authority, spans),
       deleteProfile: profileDeleteHandler({

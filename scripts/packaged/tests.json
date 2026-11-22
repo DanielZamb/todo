@@ -553,6 +553,10 @@
       "id": "server-packaged-feed",
       "mode": "outer"
     },
+    "apps/server/test/packaged-history-actors.test.ts": {
+      "id": "server-packaged-history-actors",
+      "mode": "outer"
+    },
     "apps/server/test/packaged-http.test.ts": {
       "id": "server-packaged-http",
       "mode": "outer"
