@@ -11,6 +11,7 @@ import {
   m63SnapshotHttpPlans,
 } from "./oracle-m63-snapshot-plans.ts";
 import { m63Plans } from "./oracle-m63-transfer-plans.ts";
+import { m65CutPlans } from "./oracle-m65-cut-plans.ts";
 import {
   m65DeleteCliPlans,
   m65DeletePlans,
@@ -52,6 +53,7 @@ export const m6xScenarios: readonly string[] = [
   "http-m65-lookup",
   "http-m65-delete-rules",
   "http-m65-delete",
+  "http-m65-delete-cut",
 ];
 export const isM63Scenario = (id: string | undefined) =>
   id === m63Scenario ||
@@ -68,6 +70,7 @@ const byId = new Map(
     ...m65LookupPlans,
     ...m65DeleteRulesPlans,
     ...m65DeletePlans,
+    ...m65CutPlans,
     ...profileScopeHttpPlans,
   ].map((entry) => [entry.id, entry]),
 );
@@ -101,13 +104,16 @@ export function matchesM63Step(step: ScenarioStep) {
   const { input } = step;
   if (
     !planned ||
-    step.surface !== "http" ||
+    (step.surface !== "http" && step.surface !== "sse") ||
     typeof input !== "object" ||
     input === null ||
     Array.isArray(input)
   )
     return false;
   const fields = input as { readonly [key: string]: unknown };
+  // A stream step (an open or a read) is planned as one and runs on the sse surface; no other step does.
+  const stream = planned.kind === "open" || planned.kind === "read";
+  if (stream !== (step.surface === "sse")) return false;
   if (
     fields.kind !== planned.kind ||
     fields.method !== planned.method ||

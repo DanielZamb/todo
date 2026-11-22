@@ -8,7 +8,10 @@ export type Kind =
   | "snapshot-manifest"
   | "m65-lookup-model"
   | "auth-rejections"
-  | "auth-window";
+  | "auth-window"
+  | "rejections"
+  | "open"
+  | "read";
 type Json =
   | null
   | boolean

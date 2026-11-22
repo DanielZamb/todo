@@ -12,7 +12,12 @@ import {
   runOracle,
   withCandidate15Runner,
 } from "../src/index.ts";
-import { type M63Session, m63CliDriver, m63Driver } from "../src/m63-driver.ts";
+import {
+  type M63Session,
+  m63CliDriver,
+  m63Driver,
+  m63SseDriver,
+} from "../src/m63-driver.ts";
 import { provisionM63, scenarioExtraTokens } from "../src/m63-setup.ts";
 import { readRewriteBuild } from "../src/rewrite/build.ts";
 import { requireReleasedListener } from "../src/rewrite/process-evidence.ts";
@@ -104,7 +109,11 @@ const result = await withCandidate15Runner(
       signal,
       candidate: {
         identity: { kind: "compiled", ...candidate.identity },
-        drivers: { http: m63Driver(), cli: m63CliDriver(cliDriver()) },
+        drivers: {
+          http: m63Driver(),
+          cli: m63CliDriver(cliDriver()),
+          sse: m63SseDriver(),
+        },
         withSession: (use) =>
           candidate.withSession(async (session) =>
             use(await prepareCandidate(session)),
@@ -117,7 +126,11 @@ const result = await withCandidate15Runner(
           sha256: { cli: build.sha256.cli, server: build.sha256.server },
           version,
         },
-        drivers: { http: m63Driver(), cli: m63CliDriver(cliDriver()) },
+        drivers: {
+          http: m63Driver(),
+          cli: m63CliDriver(cliDriver()),
+          sse: m63SseDriver(),
+        },
         withSession: (use, active) =>
           withRewriteSession(
             { build, profileName: profile, passphrase, signal: active, report },
