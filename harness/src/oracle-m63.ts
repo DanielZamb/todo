@@ -102,6 +102,25 @@ function snapshotFilesKind(path: string): M63Kind | undefined {
         : undefined;
 }
 
+/**
+ * The leaves of a stream frame that a build allocates: the Actor of an operation, the credential ids
+ * of an authorization event, ids and instants. A frame's own kind, its order, its positions and the
+ * codes of a failure frame stay literal.
+ */
+function frameLeafKind(path: string): M63Kind | undefined {
+  const tokens = path.split("/").slice(1);
+  if (tokens[0] !== "frame" || tokens[1] !== "data") return undefined;
+  const last = tokens.at(-1);
+  const parent = tokens.at(-2);
+  if (last === undefined) return undefined;
+  if (last === "actor" || last === "credential_id") return "actor";
+  if (parent === "access_token_ids" && index.test(last)) return "actor";
+  if (instants.has(last)) return "instant";
+  if (ids.has(last)) return "uuid";
+  if (parent === "task_ids" && index.test(last)) return "uuid";
+  return undefined;
+}
+
 function leafKind(step: ScenarioStep, path: string): M63Kind | undefined {
   if (isProfileScopePosition(step.id, path)) return "position";
   // A CLI step and an HTTP step may share an id (move-mover is both): the surface says which plan.
@@ -114,7 +133,11 @@ function leafKind(step: ScenarioStep, path: string): M63Kind | undefined {
   if (planned.kind === "m63-purge")
     return path === "/reply/generated_at" ? "instant" : undefined;
   if (planned.kind === "snapshot-files") return snapshotFilesKind(path);
-  if (planned.kind !== "request") return undefined;
+  if (planned.kind === "read") return frameLeafKind(path);
+  // A probe that names its statuses (the HTTP Driver's `statuses`) has a body read as a request's is.
+  const named =
+    planned.kind === "probe" && planned.pins?.statuses !== undefined;
+  if (planned.kind !== "request" && !named) return undefined;
   const tokens = path.split("/").slice(1);
   const [root, ...rest] = tokens;
   const last = tokens.at(-1);
@@ -126,6 +149,19 @@ function leafKind(step: ScenarioStep, path: string): M63Kind | undefined {
     if (last === "size") return "bytes";
     if (last === "path") return "copy";
     if (last === "schema_version") return "schema";
+  }
+  // A Restore's report: the generation it started (shown twice) and the safety Snapshot it took beside it.
+  if (
+    planned.segments?.[0] === "snapshots" &&
+    planned.segments?.[2] === "restore"
+  ) {
+    if (last === "generation") return "uuid";
+    if (parent === "safety_snapshot") {
+      if (last === "sha256") return "digest";
+      if (last === "size") return "bytes";
+      if (last === "path") return "copy";
+      if (last === "schema_version") return "schema";
+    }
   }
   if (deletes.has(step.id) && path === "/body/dependency_fingerprint")
     return "fingerprint";

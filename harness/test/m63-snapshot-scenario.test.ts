@@ -1,6 +1,7 @@
 import { expect, it } from "@effect/vitest";
 import {
   dailySeqPaths,
+  purgeJournalFilesPath,
   snapshotFaultPaths,
 } from "../ledger/witness-specs-snapshots.ts";
 import {
@@ -75,7 +76,7 @@ it("plans the 21 steps exactly, and every rule it uses is registered", () => {
     expect(
       registeredNormalization(find(name), path, scenario.id),
     ).toBeDefined();
-  expect(oracleRules(scenario).witnesses).toHaveLength(24);
+  expect(oracleRules(scenario).witnesses).toHaveLength(25);
 });
 
 it("states what each rule covers", () => {
@@ -84,7 +85,7 @@ it("states what each rule covers", () => {
     ties: sum((s) => (s.equalsCapture ?? []).length),
     normalizations: scenario.normalize.length,
     expectations: sum((s) => s.expect.length),
-  }).toEqual({ captures: 10, ties: 3, normalizations: 30, expectations: 551 });
+  }).toEqual({ captures: 10, ties: 3, normalizations: 30, expectations: 550 });
   // What each normalization is, by the kind of value it reads.
   const kinds: Record<string, number> = {};
   for (const { step: name, path } of scenario.normalize) {
@@ -146,8 +147,11 @@ it("shows what each listing of the Snapshot folder holds, on both builds, step b
     ["daily", 0, true, undefined],
   ]);
   // After the apply: no copy holds the Task, every manifest is true again, and a
-  // pre-purge copy stands at the Delete's position.
-  expect(value("snap-files-purged", "/files")).toBe(8);
+  // pre-purge copy stands at the Delete's position. The entry count carries no expectation: its witness holds both
+  // builds' literals, 8 and 9, since the rewrite also keeps snapshots/purged.json after a Purge.
+  expect(
+    find("snap-files-purged").expect.some(({ path }) => path === "/files"),
+  ).toBe(false);
   expect(listing("snap-files-purged", 4)).toEqual([
     ["pre-purge", 0, true, 8],
     ["m63-newer", 0, true, 8],
@@ -206,7 +210,7 @@ it("runs the Purge arms as candidate 15 does, and leaves the fault's own bytes t
   ]);
 });
 
-it("witnesses the temporary Snapshot refusal on one step and the daily position on four, with fixed literals", () => {
+it("witnesses the temporary Snapshot refusal on one step, the daily position on four and the Purge journal on one, with fixed literals", () => {
   const rows = new Map<string, number>();
   for (const { row, step, path, candidate, rewrite } of scenario.differences ??
     []) {
@@ -225,10 +229,17 @@ it("witnesses the temporary Snapshot refusal on one step and the daily position 
       expect(candidate).toEqual({ kind: "value", value: 0 });
       expect(rewrite).toEqual({ kind: "value", value: 1 });
     }
+    // P1 7fd79a4f: the rewrite also writes snapshots/purged.json at Purge, so the one listing after it counts one entry more.
+    if (row === "http.snapshots.purged-journal-at-purge") {
+      expect([step, path]).toEqual([...purgeJournalFilesPath]);
+      expect(candidate).toEqual({ kind: "value", value: 8 });
+      expect(rewrite).toEqual({ kind: "value", value: 9 });
+    }
   }
   expect(Object.fromEntries(rows)).toEqual({
     "cli.error.rm-force.snapshot-checksum": 5,
     "http.snapshots.daily-after-init": 4,
+    "http.snapshots.purged-journal-at-purge": 1,
     "http.header.contract-major": 9,
     "http.task-version.tasks-create.200.body": 3,
     "http.task-version.tasks-delete.200.body": 3,

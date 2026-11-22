@@ -37,6 +37,9 @@ export function authorizeTaskWriter(
   profile: ProfileId,
   time: number,
   observe: ((sample: AuthObservation) => void) | undefined,
+  // Candidate 15 records a Task write refused at the door as `mutate`, and a
+  // move or copy, which authenticates its source and destination, as `authenticate`.
+  action: "mutate" | "authenticate" = "mutate",
 ) {
   const authority = taskWriteAuthority(
     writer,
@@ -49,7 +52,7 @@ export function authorizeTaskWriter(
   authRejected(
     writer,
     {
-      action: "mutate",
+      action,
       actor: authority.actor,
       profile: hasProfileId(writer, profile) ? profile : null,
       time,

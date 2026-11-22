@@ -162,8 +162,21 @@ export function feedReads(
           );
           return value.refusal;
         }
-        if (value.profile?.kind === "deleted")
+        if (value.profile?.kind === "deleted") {
+          // Candidate 15's stream open is perform("authenticate") around
+          // credentialCheck, which throws profile_deleted for any credential.
+          auditReadRefusal(
+            store,
+            {
+              action: "authenticate",
+              actor: value.credential.id,
+              profile: access.profile,
+              time,
+            },
+            refused("profile_deleted"),
+          );
           return { kind: "profile_deleted" } as const;
+        }
         if (signal?.aborted) return { kind: "closed" } as const;
         const grant = grants.issue(access.profile, value.credential.id);
         const close = () => {
