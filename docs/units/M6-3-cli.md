@@ -531,7 +531,7 @@ needs the same care.
 
 ## Friction log
 
-Entries 34 to 40 of `possible-improvements.md` (this unit): the unleased full
+Entries 36 to 42 of `possible-improvements.md` (this unit): the unleased full
 `pnpm check`; wrong timestamps in my messages; `git checkout <file>` that
 reverted an uncommitted fix while a mutant was being undone; a deletion chained
 with a command (three times); and, at the end, the generator's equal-string

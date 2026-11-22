@@ -136,7 +136,7 @@ bindings to the reply that made each Snapshot, by its id.
 | Probe (harness `fe4a3f4b` and the then uncommitted change, both builds) | 03:55:07 | Both `passed` 22 steps; `different` with no expectations; 0 unwitnessed; `c5236534344c068bae30f74f9e1c30f94e773e637ef9d772c9204445378767e3` |
 | Window 1 (first) | 03:53:32 | Stopped at the suite: two of my own tests failed (the uppercase UUID), fixed before the rerun |
 | Offline replay of both builds' recorded observations | 04:05:40 | `matched`, 0 unwitnessed |
-| Window A (first) | 04:22:06 | Stopped at the suite: `sse-contract.test.ts`, a teardown failure outside this change; kept in `snap-pairs-failed1`; friction entry 41; the L2 filed P2 `b681d7f9` |
+| Window A (first) | 04:22:06 | Stopped at the suite: `sse-contract.test.ts`, a teardown failure outside this change; kept in `snap-pairs-failed1`; friction entry 43; the L2 filed P2 `b681d7f9` |
 | Window A (rerun), suite | 04:23:16 | 60 of 60 files, 548 of 548 tests |
 | Pair 1 | 04:23:25 | `matched`, 0 unwitnessed, 21 steps each, `85c8af6ab9e7a6ca2cc81be06cd5b05075a94f320d69b8528d0f193a9ec7541c` |
 | Pair 2 | 04:23:34 | `matched`, 0 unwitnessed, 21 steps each, `d4cc728afd1730e33b4e5cfccbb3f2ac2c49e89c9a770dce801e2c961ac69b8c` |
@@ -223,9 +223,9 @@ lines), and `scripts/m63-oracle.ts` and `m63-contract.ts` (they pass the databas
 
 ## Friction and slips
 
-Entries 41 to 44 of `possible-improvements.md`: the SSE teardown failure of the first window A (41), the
-witness limit that made the mask necessary (42), my Biome and `tsc` run before the end of a no-compute window
-(43), and the compound `rm -rf` the guard refused (44).
+Entries 43 to 46 of `possible-improvements.md`: the SSE teardown failure of the first window A (43), the
+witness limit that made the mask necessary (44), my Biome and `tsc` run before the end of a no-compute window
+(45), and the compound `rm -rf` the guard refused (46).
 
 ## Cleanup
 

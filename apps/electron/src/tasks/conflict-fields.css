@@ -1,0 +1,52 @@
+/* The rows of a conflict review, in the Series dialog and in the editor's Current Task panel.
+   Plain text on a well: no highlight, no choice, nothing that writes. Tokens only. */
+
+.conflict-rows {
+  display: grid;
+  gap: var(--bound);
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.conflict-rows dt {
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.conflict-rows dd {
+  margin: 0;
+}
+
+.conflict-rule {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--near);
+  margin-block-end: var(--near);
+}
+
+.conflict-rule code {
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.conflict-field {
+  display: grid;
+  gap: 2px;
+  margin-block-end: var(--near);
+}
+
+.conflict-field dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--near);
+}
+
+.conflict-side {
+  min-inline-size: 5.5rem;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-weight: 600;
+}

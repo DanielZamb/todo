@@ -19,12 +19,8 @@ export function createTask(title: string): TaskCall {
     api.tasks.create({ params: { profile }, payload: { title } });
 }
 
-export function editTask(
-  base: Task,
-  draft: TaskDraft,
-  version: Task["version"],
-): TaskCall {
-  const changes = {
+function changedFields(base: Task, draft: TaskDraft) {
+  return {
     ...(base.title === draft.title ? {} : { title: draft.title }),
     ...(base.description === draft.description
       ? {}
@@ -32,10 +28,74 @@ export function editTask(
     ...(base.priority === draft.priority ? {} : { priority: draft.priority }),
     ...(base.energy === draft.energy ? {} : { energy: draft.energy }),
   };
+}
+
+export function editTask(
+  base: Task,
+  draft: TaskDraft,
+  version: Task["version"],
+): TaskCall {
+  const changes = changedFields(base, draft);
   return (api, profile) =>
     api.tasks.edit({
       params: { profile, task: base.id },
       payload: { from_version: version, changes },
+    });
+}
+
+export type SeriesRecurrence = Parameters<
+  TodoHttpApi["tasks"]["createSeries"]
+>[0]["payload"]["recurrence"];
+
+// Create Series makes a NEW Task from the editor's current details and the
+// recurrence; the Task being edited stays where it is (candidate 15,
+// renderer.tsx:1359-1374; candidate 16, renderer.tsx:1395-1435). It carries no
+// id, no Version, no External id and no Dependencies.
+export function createSeries(
+  base: Task,
+  draft: TaskDraft,
+  recurrence: SeriesRecurrence,
+): TaskCall {
+  const task = {
+    title: draft.title,
+    description: draft.description || null,
+    priority: draft.priority,
+    energy: draft.energy,
+    project_id: base.project_id,
+    estimate_min: base.estimate_min,
+    tags: base.tags,
+    scheduled_at: base.scheduled_at,
+    due_at: base.due_at,
+    source: "manual" as const,
+  };
+  return (api, profile) =>
+    api.tasks.createSeries({
+      params: { profile },
+      payload: { task, recurrence },
+    });
+}
+
+// Save Series carries the editor's changed fields with the recurrence, at the
+// Version the editor is on (candidate 16, renderer.tsx:1259-1268).
+export function editSeries(
+  base: Task,
+  draft: TaskDraft,
+  version: Task["version"],
+  recurrence: SeriesRecurrence,
+): TaskCall {
+  const changes = changedFields(base, draft);
+  return (api, profile) =>
+    api.tasks.editSeries({
+      params: { profile, task: base.id },
+      payload: { from_version: version, changes, recurrence },
+    });
+}
+
+export function skipOccurrence(task: Task, version: Task["version"]): TaskCall {
+  return (api, profile) =>
+    api.tasks.skipOccurrence({
+      params: { profile, task: task.id },
+      payload: { from_version: version },
     });
 }
 
