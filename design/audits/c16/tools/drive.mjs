@@ -12,7 +12,9 @@ import { chromiumWindow } from "../../../../harness/src/electron/chromium.ts";
 import { chromiumPipe } from "../../../../harness/src/electron/pipe.ts";
 import { untilAborted } from "../../../../harness/src/process-group.ts";
 import fixture from "./fixture.json" with { type: "json" };
+import { captureHistoryStates } from "./history-states.mjs";
 import { observe } from "./observe.mjs";
+import { capturePlanning } from "./planning.mjs";
 import { seed } from "./seed.mjs";
 
 const [side, runtime, app, out, day, layout, theme, scene] = process.argv.slice(2);
@@ -289,11 +291,19 @@ await withCleanup(async () => {
     await find("heading", /^All Tasks$/i);
   }
   await find("heading", ["Prepare launch notes", "Today", "Tasks", "All Tasks"], false);
+  if (scene === "history-state") {
+    await captureHistoryStates({ candidate, compact, page, signal, open, find, click, fill, pause, evaluate, report, shot });
+    return;
+  }
+  if (scene === "planning") {
+    await capturePlanning({ candidate, compact, state: session.publicState, click, evaluate, pause, report, scrollIntoView, shot });
+    return;
+  }
   if (candidate && scene === "series") {
     await captureCandidateSeries();
     return;
   }
-  if (scene !== "conflict" && !held) {
+  if (!["conflict", "secondary"].includes(scene) && !held) {
     await shot("list", "ready", true);
     const nav = compact ? ["Navigate tasks", "Open navigation"] : [/^Profile(?:: Work)?$/i];
     await click("button", nav);
@@ -309,7 +319,7 @@ await withCleanup(async () => {
     await pause(400);
   }
   await open(held ? "Review the release metrics" : fixture.history.task);
-  if (scene === "conflict") {
+  if (scene === "conflict" || scene === "secondary") {
     if (candidate && compact) await click("button", /^Title/);
     await fill("textbox", /^Title$/i, fixture.conflict.draft);
     await shot("editor", "draft", true);
@@ -318,6 +328,75 @@ await withCleanup(async () => {
     await click("button", /^Save changes$/i);
     await find(candidate ? "heading" : "region", candidate ? "Resolve task conflict" : "Current Task");
     await shot("conflict", "open");
+    if (scene === "secondary") {
+      const first = await session.mutationState();
+      assert.equal(first.version, 3);
+      assert.deepEqual(first.refusals.map(({ fromVersion }) => fromVersion), [2]);
+      report({ kind: "conflict-first-public", ...first });
+      if (candidate) await selectorClick('.resolution-option[data-choice="mine"]', "Your change");
+      await session.compete("Prepare final release notes");
+      if (!candidate) {
+        const deadline = Date.now() + 3500;
+        while (!await evaluate('document.querySelector(".task-conflict")?.innerText.includes("Prepare final release notes")') && Date.now() < deadline) {
+          await pause(80);
+        }
+        const field = await find("textbox", /^Title$/i);
+        assert.equal(await page.readText(field.node, signal), fixture.conflict.draft);
+      }
+      await shot("conflict", "competing-again");
+      await click("button", candidate ? "Save resolution" : "Resubmit changes");
+      const deadline = Date.now() + 4000;
+      let actual = await session.mutationState();
+      while (actual.version === 4 && actual.refusals.length === 1 && Date.now() < deadline) {
+        await pause(100);
+        actual = await session.mutationState();
+      }
+      report({ kind: "conflict-retry-public", ...actual });
+      if (actual.version === 4) {
+        assert.deepEqual(actual.refusals.map(({ fromVersion }) => fromVersion), [2, 3]);
+        assert.equal(actual.title, "Prepare final release notes");
+        const expression = candidate
+          ? `({
+            version: document.querySelector('.conflict-fork [data-node="theirs"] span')?.textContent,
+            latest: document.querySelector('.resolution-option[data-choice="latest"] .resolution-value')?.textContent,
+            mine: document.querySelector('.resolution-option[data-choice="mine"] .resolution-value')?.textContent,
+          })`
+          : `({
+            version: document.querySelector('.task-conflict dl > dd:nth-of-type(3)')?.textContent,
+            latest: document.querySelector('.task-conflict dl > dd:first-of-type')?.textContent,
+            mine: document.querySelector('.task-editor input')?.value,
+          })`;
+        const expected = {
+          version: candidate ? "Version 4" : "4",
+          latest: "Prepare final release notes", mine: fixture.conflict.draft,
+        };
+        const repaintBy = Date.now() + 4500;
+        let shown = await evaluate(expression);
+        while (JSON.stringify(shown) !== JSON.stringify(expected) && Date.now() < repaintBy) {
+          await pause(80);
+          shown = await evaluate(expression);
+        }
+        assert.deepEqual(shown, expected);
+        report({ kind: "conflict-second-ui", ...shown });
+        await shot("conflict", "second-refusal");
+        if (candidate) await selectorClick('.resolution-option[data-choice="mine"]', "Your change");
+        await click("button", candidate ? "Save resolution" : "Resubmit changes");
+      } else {
+        assert.equal(candidate, false);
+        assert.deepEqual(actual.refusals.map(({ fromVersion }) => fromVersion), [2]);
+      }
+      const settled = Date.now() + 4000;
+      while (actual.version !== 5 && Date.now() < settled) {
+        await pause(100);
+        actual = await session.mutationState();
+      }
+      assert.equal(actual.version, 5);
+      assert.equal(actual.title, fixture.conflict.draft);
+      assert.deepEqual(actual.committedEdits.at(-1), { fromVersion: 4, toVersion: 5 });
+      report({ kind: "conflict-secondary-resolved", ...actual });
+      await shot("conflict", "secondary-resolved");
+      return;
+    }
     if (candidate) {
       await selectorClick('.resolution-option[data-choice="mine"]', "Your change");
       await shot("conflict", "choice");

@@ -169,6 +169,19 @@ export async function seed({ origin, passphrase, day, candidate, signal }) {
       planning, catalogDay: catalog.view_clock?.today ?? catalog.clock?.today,
       historyEntries: history.length, emptyCount: empty.length,
     },
+    async mutationState() {
+      const target = taskPath(ids.get(fixture.conflict.task));
+      const task = await call(target);
+      const history = await call(`${target}/history`);
+      return { title: task.title, version: version(task),
+        committedEdits: history.filter((entry) => entry.outcome === "committed" && entry.event.kind === "TaskEdited")
+          .map((entry) => ({fromVersion: entry.from_version, toVersion: entry.to_version}))
+          .sort((a, b) => a.toVersion - b.toVersion),
+        refusals: history.filter(({ outcome }) => outcome === "rejected").map((entry) => ({
+          fromVersion: entry.from_version, reason: entry.reason, event: entry.event.kind,
+        })).sort((a, b) => a.fromVersion - b.fromVersion),
+      };
+    },
     async resolvedConflict() {
       const target = taskPath(ids.get(fixture.conflict.task));
       const saved = await call(target);

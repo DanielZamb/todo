@@ -16,18 +16,20 @@ import { sandboxExec } from "../../../../harness/src/isolation.ts";
 import { loopbackPort } from "../../../../harness/src/listener.ts";
 import { runGroup, startGroup, stopGroup, untilAborted } from "../../../../harness/src/process-group.ts";
 import { digest } from "../../../../harness/src/rewrite/build.ts";
+import { decodeControls } from "../../../../harness/src/rewrite/launcher.ts";
 import { processText, requireEmptyGroup, requireReleasedListener } from "../../../../harness/src/rewrite/process-evidence.ts";
 import { protectScratch, withScratch } from "../../../../harness/src/scratch.ts";
+import { historyServiceControl } from "./service-control.ts";
 
-const [side, runtimeArg, dist, cli, server, driver, evidence, day, ...appearances] = process.argv.slice(2);
+const [side = "", runtimeArg = "", dist = "", cli = "", server = "", driver = "", evidence = "", day = "", ...appearances] = process.argv.slice(2);
 assert.ok(side === "candidate" || side === "rewrite" || side === "held");
 assert.ok(runtimeArg && dist && cli && server && driver && evidence && day);
 assert.ok([runtimeArg, dist, cli, server, driver, evidence].every(isAbsolute));
 assert.ok(/^\d{4}-\d\d-\d\d$/u.test(day));
-assert.ok(appearances.length > 0 && appearances.every((key) => /^(wide|compact)-(light|dark)(-(conflict|series))?$/u.test(key)));
+assert.ok(appearances.length > 0 && appearances.every((key) => /^(wide|compact)-(light|dark)(-(conflict|series|planning|secondary|history-state))?$/u.test(key)));
 const candidate = side === "candidate";
 const runtime = realpathSync(runtimeArg);
-const node = Bun.which("node");
+const node = Bun.which("node") ?? "";
 assert.ok(node);
 const workspace = realpathSync(process.cwd());
 assert.equal(lstatSync(evidence).mode & 0o077, 0);
@@ -53,6 +55,7 @@ const frozen = {
   kind: "build",
   side, build, runtimeHash, browserVersion: "44.9.3",
   cli: digest(cli), server: digest(server), driver: digest(driver),
+  supervisor: digest(import.meta.path),
   fixture: digest(join(import.meta.dir, "fixture.json")), dist: packageFiles(dist),
   ...(candidate ? {} : { engine: digest(join(server, "../libtodo-sqlite3.dylib")) }),
 };
@@ -107,8 +110,9 @@ async function appearance(key: string) {
     const sandbox = [sandboxExec, "-f", lease.profile] as const;
     let service: ReturnType<typeof startGroup> | undefined;
     let caller: ReturnType<typeof startGroup> | undefined;
+    let stateControl: ReturnType<typeof historyServiceControl> | undefined;
     await withCleanup(async () => {
-      const control = JSON.parse(lease.config);
+      const control = decodeControls(JSON.parse(lease.config));
       const results = await runGroup([...sandbox, control.command, ...control.args], {
         cwd: root, env, signal, timeoutMs: 15_000, evidence: groupEvidence,
       });
@@ -164,7 +168,8 @@ require("./dist/desktop/main.cjs");`;
       const entry = candidate ? "scratch.mjs" : "scratch.cjs";
       writeFileSync(join(app, entry), stub, { mode: 0o600 });
       writeFileSync(join(app, "package.json"), JSON.stringify({ name: "todo-audit-scratch", main: entry }), { mode: 0o600 });
-      const [layout, theme, scene = "ordinary"] = key.split("-");
+      const [layout, theme, ...sceneParts] = key.split("-");
+      const scene = sceneParts.join("-") || "ordinary";
       assert.ok(!voided());
       assert.equal(quiet(`before-${key}`), before);
       const started = startGroup(
@@ -192,6 +197,10 @@ require("./dist/desktop/main.cjs");`;
       assert.equal(processText(native.nativePid, "comm="), runtime);
       assert.match(native.controls, /inherited: all four controls reproduced/u);
       report({ kind: "outside-control", key, ...(await lease.close()) });
+      if (scene === "history-state") {
+        stateControl = historyServiceControl({ root, port, server, service, caller: started, signal, voided, report });
+        await stateControl.drive();
+      }
       await waitFor(() => !started.running || voided(), signal);
       assert.ok(!voided());
       const outcome = await untilAborted(signal, () => started.exited);
@@ -212,6 +221,7 @@ ${started.stderr}`);
       }
     }, async () => {
       if (service) {
+        stateControl?.resumeForCleanup();
         await protectScratch(root, () => stopGroup(service?.pgid, groupEvidence));
         const exit = await service.exited;
         report({ kind: "server-drain", key, ...exit });

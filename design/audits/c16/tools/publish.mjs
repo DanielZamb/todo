@@ -13,8 +13,16 @@ import { fileURLToPath } from "node:url";
 
 const workspace = fileURLToPath(new URL("../../../../", import.meta.url));
 const scratch = realpathSync(join(workspace, ".scratch/evidence/P1-electron-design-fidelity"));
-const manifestPath = join(workspace, "design/audits/c16/capture-manifest.json");
-const destinations = {
+const args = process.argv.slice(2);
+const supplement = args[0] === "--supplement";
+if (supplement) args.shift();
+const manifestPath = join(workspace, supplement
+  ? "design/audits/c16/state-supplement/state-manifest.json"
+  : "design/audits/c16/capture-manifest.json");
+const destinations = supplement ? {
+  candidate: "design/audits/c16/state-supplement/candidate",
+  rewrite: "design/audits/c16/state-supplement/rewrite",
+} : {
   candidate: "design/reference/c16",
   rewrite: "design/audits/c16/rewrite",
   held: "design/audits/c16/held-recurrence",
@@ -59,7 +67,7 @@ function normalized(state) {
   };
 }
 
-for (const argument of process.argv.slice(2)) {
+for (const argument of args) {
   const packet = realpathSync(resolve(scratch, argument));
   assert.equal(dirname(packet), scratch);
   const supervisor = readRecords(join(packet, "supervisor.jsonl"));
@@ -84,6 +92,11 @@ for (const argument of process.argv.slice(2)) {
     const conflict = records.find(({ kind }) => kind === "conflict-readback");
     const target = records.find(({ kind }) => kind === "target-activation");
     const navigation = records.filter(({ kind }) => kind === "target-navigation");
+    const stateEvidence = supplement ? records.filter(({ kind }) => [
+      "planning-readback", "conflict-first-public", "conflict-retry-public",
+      "conflict-secondary-resolved", "conflict-second-ui", "history-navigation-readback",
+      "history-transport-readback", "disconnected-draft-readback",
+    ].includes(kind)) : [];
     assert.ok(state);
     const verified = normalized(state);
     const fixtureId = sha256(JSON.stringify({ fixture, state: verified }));
@@ -93,6 +106,11 @@ for (const argument of process.argv.slice(2)) {
       ...verified,
       independentValues: ["Task ids", "event times", "Profile display casing"],
     };
+    const evidenceId = sha256(JSON.stringify({ buildId, key, stateEvidence }));
+    if (stateEvidence.length) {
+      manifest.stateEvidence ??= {};
+      manifest.stateEvidence[evidenceId] = stateEvidence;
+    }
     for (const capture of records.filter(({ kind }) => kind === "capture")) {
       const { path, view, themeMatches, ...details } = capture;
       if (!themeMatches) continue;
@@ -103,6 +121,7 @@ for (const argument of process.argv.slice(2)) {
       assert.equal(sha256(data), capture.sha256);
       const row = {
         ...details, view, buildId, fixtureId, path: relative(workspace, destinationFile),
+        ...(stateEvidence.length && { evidenceId }),
         ...(capture.state === "resolved" && conflict && { publicOutcome: conflict }),
         ...(target && ["selected", "details-ready", "open"].includes(capture.state) && { target }),
         ...(navigation.length && ["editor", "dependencies"].includes(capture.screen) && { navigation }),
@@ -123,17 +142,19 @@ for (const argument of process.argv.slice(2)) {
     }
   }
 }
-const locked = join(workspace, "design/reference/c16/locked-series");
-manifest.lockedOriginals = readdirSync(locked).sort().map((file) => {
-  const path = join(locked, file);
-  return {
-    side: "candidate",
-    commit: "1a4448eb9838989ac479eebe89021cf29548bdf0",
-    upstream: `design/electron/reference/series/${file}`,
-    path: relative(workspace, path),
-    sha256: sha256(readFileSync(path)),
-  };
-});
+if (!supplement) {
+  const locked = join(workspace, "design/reference/c16/locked-series");
+  manifest.lockedOriginals = readdirSync(locked).sort().map((file) => {
+    const path = join(locked, file);
+    return {
+      side: "candidate",
+      commit: "1a4448eb9838989ac479eebe89021cf29548bdf0",
+      upstream: `design/electron/reference/series/${file}`,
+      path: relative(workspace, path),
+      sha256: sha256(readFileSync(path)),
+    };
+  });
+}
 for (const capture of manifest.captures) {
   if (!capture.rows) continue;
   for (const row of capture.rows) {
