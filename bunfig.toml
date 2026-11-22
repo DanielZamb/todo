@@ -1,0 +1,6 @@
+# STANDING-ORDERS section 6 (P2 026f04a4): Bun auto-installs a bare import it cannot find, and that is a request to the package
+# registry. With auto-install disabled such an import is an error. The setting is read from the working directory only, so it
+# covers a run that starts at the repository root; scripts/guard-bash.ts refuses a script outside the repository without
+# --no-install for the rest. harness/test/guard-bun.test.ts fails if this file stops saying so.
+[install]
+auto = "disable"
