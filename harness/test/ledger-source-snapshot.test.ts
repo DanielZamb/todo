@@ -13,7 +13,6 @@ import {
   inRanges,
   lineRanges,
   parseSnapshot,
-  type Snapshot,
   SnapshotError,
   serializeSnapshot,
   snapshotFile,
@@ -470,5 +469,3 @@ it("exits 2, never 0, when --verify or --regenerate has no candidate repository 
     audit("--verify", new URL("..", import.meta.url).pathname).status,
   ).toBe(2);
 });
-
-export type { Snapshot };
