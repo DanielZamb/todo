@@ -1,6 +1,10 @@
 import { expect, it } from "@effect/vitest";
 import type { TaskCall, TaskDraft } from "./commands.ts";
-import { saveVersion, seriesController } from "./series-controller.ts";
+import {
+  atOpened,
+  dialogVersion,
+  seriesController,
+} from "./series-controller.ts";
 import { draftValues, type EditorDraft } from "./task-editor-state.ts";
 import { fixtureTask } from "./task-fixture.ts";
 import type { Settled } from "./task-write.ts";
@@ -297,10 +301,10 @@ it("sends the Version the dialog opened on, not the live one: a Save Series is a
 });
 
 it("sends the older of the dialog's Version and a field draft's base, and never a newer one", () => {
-  expect(saveVersion(5 as never, undefined)).toBe(5);
-  expect(saveVersion(5 as never, 3 as never)).toBe(3);
-  expect(saveVersion(3 as never, 5 as never)).toBe(3);
-  expect(saveVersion(4 as never, 4 as never)).toBe(4);
+  expect(dialogVersion(5 as never, undefined)).toBe(5);
+  expect(dialogVersion(5 as never, 3 as never)).toBe(3);
+  expect(dialogVersion(3 as never, 5 as never)).toBe(3);
+  expect(dialogVersion(4 as never, 4 as never)).toBe(4);
   const base = fixtureTask({ version: 3 as never });
   const draft: EditorDraft = { base, values: draftValues(base) };
   const { controller, writes } = harness({ draft, values: draft.values });
@@ -313,4 +317,57 @@ it("sends the older of the dialog's Version and a field draft's base, and never 
 
 it("exposes the Task's live Version for the dialog to remember when it opens", () => {
   expect(harness().controller.version).toBe(5);
+});
+
+it("skips at the Version the dialog opened on, not the live one: a Skip Occurrence is a change to that Version", () => {
+  // The dialog opened at Version 3 on this Occurrence; the Task is at Version 5 now (another client skipped it, or moved it).
+  const stale = harness();
+  stale.controller.skip(event, () => {}, 3 as never);
+  const [[name, input]] = route(stale.writes[0]?.call as TaskCall);
+  expect(name).toBe("skipOccurrence");
+  expect((input as { payload: unknown }).payload).toEqual({ from_version: 3 });
+  // A field draft that started older than the dialog holds it back to its own Version, never forward.
+  const base = fixtureTask({ version: 2 as never });
+  const draft: EditorDraft = { base, values: draftValues(base) };
+  const drafted = harness({ draft, values: draft.values });
+  drafted.controller.skip(event, () => {}, 4 as never);
+  const [[, draftedInput]] = route(drafted.writes[0]?.call as TaskCall);
+  expect((draftedInput as { payload: unknown }).payload).toEqual({
+    from_version: 2,
+  });
+  // A draft newer than the dialog does not move it forward.
+  const newer = fixtureTask({ version: 5 as never });
+  const ahead = harness({
+    draft: { base: newer, values: draftValues(newer) },
+  });
+  ahead.controller.skip(event, () => {}, 4 as never);
+  const [[, aheadInput]] = route(ahead.writes[0]?.call as TaskCall);
+  expect((aheadInput as { payload: unknown }).payload).toEqual({
+    from_version: 4,
+  });
+});
+
+it("binds Save Series and Skip Occurrence to the Version the dialog opened on, read when the person presses", () => {
+  const calls: [string, unknown][] = [];
+  const opened = { current: 3 as never };
+  const bound = atOpened(
+    {
+      save: (_recurrence, _event, _done, openedAt) =>
+        calls.push(["save", openedAt]),
+      skip: (_event, _done, openedAt) => calls.push(["skip", openedAt]),
+    },
+    opened,
+  );
+  bound.save(recurrence, event, () => {});
+  bound.skip(event, () => {});
+  // The dialog opens again at Version 7: the next press carries it.
+  opened.current = 7 as never;
+  bound.skip(event, () => {});
+  bound.save(recurrence, event, () => {});
+  expect(calls).toEqual([
+    ["save", 3],
+    ["skip", 3],
+    ["skip", 7],
+    ["save", 7],
+  ]);
 });

@@ -2,6 +2,7 @@ import type { InteractionCategory } from "@todo/profiler";
 import {
   createSeries,
   editSeries,
+  type SeriesRecurrence,
   skipOccurrence,
   type Task,
   type TaskCall,
@@ -22,14 +23,27 @@ type Submit = (
   complete?: (outcome: Settled) => void,
 ) => void;
 
-// The Version a Save Series carries: the one the dialog opened on, or an older one a field draft started from, never the
-// live Version at the moment of the click. A rule edited against Version N is a change to Version N: when another client
-// has moved on to N+1 meanwhile, the write must be refused, not accepted over their rule unseen.
-export const saveVersion = (
+// The Version a Save Series or a Skip Occurrence carries: the one the dialog opened on, or an older one a field draft
+// started from, never the live Version at the moment of the click (candidate 15 sends the editor's base, renderer.tsx:1203).
+// A rule edited, or an Occurrence skipped, against Version N is a change to Version N: when another client has moved on to
+// N+1 meanwhile, the write must be refused, not accepted over their rule or on a different Occurrence unseen.
+export const dialogVersion = (
   openedAt: Task["version"],
   draftBase: Task["version"] | undefined,
 ): Task["version"] =>
   draftBase !== undefined && draftBase < openedAt ? draftBase : openedAt;
+
+// The two writes that act on the dialog's own Version, bound to the Version the dialog opened on (read when the person
+// presses, so a dialog that opens again carries the new one).
+export const atOpened = (
+  controller: Pick<SeriesController, "save" | "skip">,
+  opened: { readonly current: Task["version"] },
+) => ({
+  save: (recurrence: SeriesRecurrence, event: Event, done: () => void) =>
+    controller.save(recurrence, event, done, opened.current),
+  skip: (event: Event, done: () => void) =>
+    controller.skip(event, done, opened.current),
+});
 
 // The Series dialog writes through the editor's own write, so a refusal, an
 // unknown outcome or a stale scope leaves the dialog open and every draft where
@@ -93,7 +107,7 @@ export function seriesController({
         editSeries(
           base,
           values,
-          saveVersion(openedAt, draft?.base.version),
+          dialogVersion(openedAt, draft?.base.version),
           recurrence,
         ),
         task.id,
@@ -104,10 +118,10 @@ export function seriesController({
           done();
         },
       ),
-    // Skip carries no draft: it goes against the newest Version known.
-    skip: (event, done) =>
+    // Skip carries no draft, but it skips the Occurrence the dialog opened on: at that Version, as Save Series.
+    skip: (event, done, openedAt = task.version) =>
       submit(
-        skipOccurrence(task, task.version),
+        skipOccurrence(task, dialogVersion(openedAt, draft?.base.version)),
         task.id,
         seriesInteraction.skip,
         event,

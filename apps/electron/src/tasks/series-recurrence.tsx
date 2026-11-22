@@ -10,6 +10,7 @@ import type {
 } from "./commands.ts";
 import type { MergeValues, TextContext } from "./conflict-merge.ts";
 import { useTaskReceipt } from "./receipt.ts";
+import { atOpened } from "./series-controller.ts";
 import { SeriesDialogBody } from "./series-dialog.tsx";
 import { escapeGoesBack, type SeriesStart } from "./series-dialog-state.ts";
 import { seriesInteraction } from "./task-editor-interactions.ts";
@@ -45,14 +46,14 @@ export type SeriesController = {
   // The names a Project or Tag card shows in the Conflict resolution view.
   names: Pick<TextContext, "projects" | "tags">;
   create: (recurrence: Recurrence, event: Event, done: () => void) => void;
-  // `openedAt`: the Version the dialog opened on, which Save Series carries (series-controller.ts).
+  // `openedAt`: the Version the dialog opened on, which Save Series and Skip Occurrence carry (series-controller.ts).
   save: (
     recurrence: Recurrence,
     event: Event,
     done: () => void,
     openedAt?: Task["version"],
   ) => void;
-  skip: (event: Event, done: () => void) => void;
+  skip: (event: Event, done: () => void, openedAt?: Task["version"]) => void;
   // Save resolution (or Retry action for a Skip): written at the latest accepted Version.
   resolve: (
     recurrence: Recurrence,
@@ -107,8 +108,9 @@ export function SeriesRecurrence({
   const [open, setOpen] = useState<string | null>(null);
   // The Conflict resolution view stands in place of the controls; Escape goes back to them.
   const [resolving, setResolving] = useState(false);
-  // The Version the dialog opened on: a Save Series is a change to that Version, whatever the Task has become since.
+  // The Version the dialog opened on: a Save Series or a Skip Occurrence is a change to that Version, whatever the Task has become since.
   const openedAt = useRef(controller.version);
+  const opened = atOpened(controller, openedAt);
   const [announcement, setAnnouncement] = useState("");
   const trigger = useRef<HTMLButtonElement>(null);
   const { surface, receipt } = useTaskReceipt<HTMLDivElement>();
@@ -188,15 +190,10 @@ export function SeriesRecurrence({
             controller.create(recurrence, event, () => finish("Series created"))
           }
           onSave={(recurrence, event) =>
-            controller.save(
-              recurrence,
-              event,
-              () => finish("Series saved"),
-              openedAt.current,
-            )
+            opened.save(recurrence, event, () => finish("Series saved"))
           }
           onSkip={(event) =>
-            controller.skip(event, () => finish("Occurrence skipped"))
+            opened.skip(event, () => finish("Occurrence skipped"))
           }
           onResolve={(recurrence, merged, event) =>
             controller.resolve(recurrence, merged, event, () =>
