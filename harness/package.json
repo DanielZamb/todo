@@ -8,7 +8,8 @@
   },
   "scripts": {
     "typecheck": "bun --bun ../node_modules/typescript/bin/tsc --noEmit -p .",
-    "test": "bun --bun ./node_modules/vitest/vitest.mjs run --passWithNoTests"
+    "test": "bun --bun ./node_modules/vitest/vitest.mjs run --passWithNoTests",
+    "test:port-free": "bun --bun ./node_modules/vitest/vitest.mjs run --project port-free"
   },
   "dependencies": {
     "effect": "4.1.4"
