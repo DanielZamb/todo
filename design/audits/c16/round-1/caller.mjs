@@ -16,10 +16,22 @@ const energyExamples = [
   [closed, 622],
 ];
 
-export async function captureRoundOne({ compact, theme, page, signal, session, evaluate, find, click, fill, key, pause, preferences, report, selectorNode, shot, clipboard }) {
+export function roundOneKeys(key) {
+  const keys = { Enter: 13, Escape: 27, ArrowDown: 40, End: 35, Tab: 9 };
+  assert.ok(keys[key], `Unknown Round 1 key ${key}`);
+  const fields = { key, code: key, windowsVirtualKeyCode: keys[key] };
+  return [
+    key === "Enter" ? { ...fields, type: "keyDown", text: "\r" } : { ...fields, type: "rawKeyDown" },
+    { ...fields, type: "keyUp" },
+  ];
+}
+
+export async function captureRoundOne({ compact, theme, page, signal, session, evaluate, find, click, fill, pause, preferences, report, selectorNode, shot, clipboard, menuOnly }) {
   const title = (task) => `.task-row:has(.task-open[aria-label=${JSON.stringify(`Open ${task}`)}])`;
-  const press = (value, code = value, keyCode = { Enter: 13, Escape: 27, ArrowDown: 40, End: 35, Tab: 9 }[value]) => key(value, code, keyCode);
   const ev = (method, args = {}) => page.command(method, args, signal);
+  const press = async (key) => {
+    for (const command of roundOneKeys(key)) await ev("Input.dispatchKeyEvent", command);
+  };
   const focus = (selector) => selectorNode(selector, selector).then((backendNodeId) => ev("DOM.focus", { backendNodeId }));
   const staticText = (text) => find("StaticText", text);
   const listed = () => evaluate(`Array.from(document.querySelectorAll('.task-row .task-title'), node => node.textContent)`);
@@ -84,19 +96,61 @@ export async function captureRoundOne({ compact, theme, page, signal, session, e
       const el = document.querySelector(${JSON.stringify(selector)});
       if (!el) return null;
       const {left, right, top, bottom, width, height} = el.getBoundingClientRect();
-      return {left, right, top, bottom, width, height, hit: el.contains(document.elementFromPoint((left+right)/2, (top+bottom)/2))};
+      return {left, right, top, bottom, width, height, textFits: el.scrollWidth <= el.clientWidth + 1, hit: el.contains(document.elementFromPoint((left+right)/2, (top+bottom)/2))};
     })()`);
-    assert.ok(hit?.hit && hit.left >= 0 && hit.top >= 0 && hit.right <= (compact ? 393 : 1280) && hit.bottom <= (compact ? 426 : 927), selector);
+    assert.ok(hit?.hit && hit.textFits && hit.left >= 0 && hit.top >= 0 && hit.right <= (compact ? 393 : 1280) && hit.bottom <= (compact ? 426 : 927), `${selector} ${JSON.stringify(hit)}`);
     report({ kind: "toolbar-bounds", selector, ...hit });
   }
 
-  await pressAt(".shell-actions [aria-label='More actions']", true);
+  const more = ".shell-actions [aria-label='More actions']";
+  await focus(more);
+  await menuEvidence("before-enter");
+  await evaluate(`(() => {
+    const trigger = document.querySelector(${JSON.stringify(more)});
+    globalThis.roundOneMenuEvents = [];
+    for (const name of ['keydown', 'click']) trigger.addEventListener(name, event => {
+      roundOneMenuEvents.push({ type: event.type, key: event.key, detail: event.detail, trusted: event.isTrusted });
+    }, { once: true });
+  })()`);
+  await pressAt(more, true);
+  try {
+    await until("More expanded and focused after Enter", () => evaluate(`document.querySelector(${JSON.stringify(more)}).getAttribute('aria-expanded') === 'true' && Boolean(document.activeElement?.closest('.shell-more-menu'))`), (value) => value === true);
+  } finally {
+    await menuEvidence("after-enter");
+  }
   await find("menuitem", "Edit Tasks…");
   await find("menuitem", "Import…");
   assert.deepEqual(await evaluate(`Array.from(document.querySelectorAll('.shell-more-menu [role=menuitem]'), el => [el.textContent.trim(), el.matches(':disabled,[aria-disabled=true]')])`), [["Edit Tasks…", true], ["Import…", true], ["Reconnect", false]]);
+  assert.equal(await evaluate(`document.activeElement?.closest('.shell-more-menu') !== null`), true);
+  for (const name of ["Edit Tasks…", "Import…"]) {
+    const { node: backendNodeId } = await find("menuitem", name);
+    await ev("DOM.focus", { backendNodeId });
+    assert.equal(await evaluate(`document.activeElement.textContent.trim()`), name);
+    await press("Enter");
+    assert.equal(await evaluate(`document.querySelector(${JSON.stringify(more)}).getAttribute('aria-expanded')`), "true");
+    assert.equal(await evaluate(`document.querySelector('[role=dialog]') === null`), true);
+    await menuEvidence(`disabled-${name}`);
+  }
   await shot("list", "more", false);
   await press("Escape");
-  assert.equal(await activeLabel(), "More actions");
+  await until("More focus returned", activeLabel, (value) => value === "More actions");
+  await menuEvidence("after-escape");
+  if (menuOnly) return;
+
+  async function menuEvidence(stage) {
+    const dom = await evaluate(`(() => ({
+      expanded: document.querySelector(${JSON.stringify(more)}).getAttribute('aria-expanded'),
+      focus: { tag: document.activeElement.tagName, role: document.activeElement.getAttribute('role'), name: document.activeElement.getAttribute('aria-label') || document.activeElement.textContent.trim().slice(0, 40) },
+      menu: Boolean(document.querySelector('.shell-more-menu:not([hidden])')),
+      events: globalThis.roundOneMenuEvents ?? []
+    }))()`);
+    const { nodes } = await ev("Accessibility.getFullAXTree");
+    const ax = nodes.filter(({ ignored, role, name }) => !ignored && ["More actions", "Edit Tasks…", "Import…", "Reconnect"].includes(name?.value) && ["button", "menu", "menuitem"].includes(role?.value)).map(({ role, name, properties }) => ({
+      role: role.value, name: name.value,
+      ...Object.fromEntries((properties ?? []).filter(({ name }) => ["expanded", "disabled", "focused"].includes(name)).map(({ name, value }) => [name, value.value])),
+    }));
+    report({ kind: "more-keyboard", stage, dom, ax });
+  }
 
   const launchRow = title(launch);
   const launchId = await evaluate(`document.querySelector(${JSON.stringify(launchRow)}).getAttribute('data-task-id')`);

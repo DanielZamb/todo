@@ -29,6 +29,7 @@
 
 [data-layout="compact"] .task-search-result {
   max-height: calc(3 * var(--row-height) + 2 * 10px + 28px);
+  scroll-padding-block-start: var(--bound);
   scroll-snap-type: y proximity;
   overscroll-behavior: contain;
 }
@@ -41,6 +42,7 @@
 
 .task-search-field > svg {
   position: absolute;
+  z-index: 1;
   inset: 10px auto auto 10px;
   color: var(--muted-foreground);
   pointer-events: none;
@@ -71,6 +73,11 @@
 .task-toolbar-control[data-slot] {
   min-height: 36px;
   flex: none;
+}
+.task-toolbar-control[data-slot="popover-trigger"] {
+  display: inline-flex;
+  width: max-content;
+  min-width: max-content;
 }
 .task-filter-count {
   min-width: 20px;

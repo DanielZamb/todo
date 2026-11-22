@@ -1,3 +1,7 @@
+.task-group {
+  scroll-snap-align: start;
+}
+
 .task-group + .task-group {
   margin-block-start: var(--apart);
 }

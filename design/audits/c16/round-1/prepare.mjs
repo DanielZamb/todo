@@ -22,8 +22,8 @@ const drive = input("drive.mjs");
 const withCopy = replaceOnce(drive, "const main = new Set();", "const main = new Set();\nconst copies = [];");
 const withRecord = replaceOnce(withCopy, "main.add(record.kind);", `main.add(record.kind);
   if (record.kind === "scratch-clipboard") copies.push(record.sha256);`);
-const withJourney = replaceOnce(withRecord, '  if (scene === "planning") {', `  if (scene === "round1") {
-    await captureRoundOne({ compact, theme, page, signal, session, evaluate, find, click, fill, key, pause, preferences, report, selectorNode, shot, clipboard: () => copies });
+const withJourney = replaceOnce(withRecord, '  if (scene === "planning") {', `  if (scene === "round1" || scene === "round1-menu") {
+    await captureRoundOne({ compact, theme, page, signal, session, evaluate, find, click, fill, pause, preferences, report, selectorNode, shot, clipboard: () => copies, menuOnly: scene === "round1-menu" });
     return;
   }
   if (scene === "planning") {`);
@@ -31,7 +31,7 @@ save("drive.mjs", `import { captureRoundOne } from ${JSON.stringify(caller)};\n$
 
 const runner = input("run.ts");
 const withSource = replaceOnce(runner, "166e900ae7624f2c4c62d16f265e3cf2f9588323", source);
-const withRange = replaceOnce(withSource, "conflict|series|planning|secondary|history-state", "conflict|series|planning|secondary|history-state|round1");
+const withRange = replaceOnce(withSource, "conflict|series|planning|secondary|history-state", "conflict|series|planning|secondary|history-state|round1(?:-menu)?");
 save("run.ts", replaceOnce(withRange,
   'const {BrowserWindow} = require("electron");',
   `const {app, BrowserWindow} = require("electron");
