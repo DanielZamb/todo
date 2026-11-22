@@ -11,7 +11,8 @@ import {
 import type { Task, TaskCall } from "./commands.ts";
 import { useTaskReceipt } from "./receipt.ts";
 
-type WriteState = { kind: "idle" } | { kind: "pending" } | IntentOutcome;
+export type Settled = Extract<IntentOutcome, { kind: "settled" }>;
+export type WriteState = { kind: "idle" } | { kind: "pending" } | IntentOutcome;
 
 export function taskInteraction(
   profiler: ShellProfiler | undefined,
@@ -49,7 +50,7 @@ export function useTaskWrite<Element extends HTMLElement = HTMLElement>(
     task: Task["id"] | undefined,
     category: InteractionCategory,
     event: Event,
-    complete?: () => void,
+    complete?: (outcome: Settled) => void,
   ) {
     if (
       inFlight.current ||
@@ -78,7 +79,7 @@ export function useTaskWrite<Element extends HTMLElement = HTMLElement>(
           interaction,
           outcome: outcome.kind === "settled" ? "completed" : "failed",
         };
-      if (outcome.kind === "settled") complete?.();
+      if (outcome.kind === "settled") complete?.(outcome);
       setState(outcome);
     });
   }

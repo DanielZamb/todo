@@ -11,6 +11,7 @@ import { useShortcut } from "@ui-sdk/react/shortcuts";
 import {
   type FormEvent,
   type ReactNode,
+  useEffect,
   useLayoutEffect,
   useReducer,
   useRef,
@@ -19,7 +20,6 @@ import {
 } from "react";
 import { type DesktopBridge, wideWindowWidth } from "../../desktop/bridge.ts";
 import type { DesktopSession } from "../App.tsx";
-import { HiddenValue } from "../shell/hidden-value.tsx";
 import { Icon } from "../shell/icons.tsx";
 import type { ShellProfiler } from "../shell/interaction.ts";
 import { TaskIdRecord, useCopyTaskId } from "../shell/task-id.tsx";
@@ -30,6 +30,15 @@ import {
   type Transition,
   transitionTask,
 } from "./commands.ts";
+import {
+  type ConflictRule,
+  conflictFields,
+  saveGate,
+  savePlan,
+} from "./conflict-guard.ts";
+import { seriesController } from "./series-controller.ts";
+import { seriesAlert } from "./series-dialog-state.ts";
+import { TaskConflict, TaskReference } from "./task-conflict.tsx";
 import { TaskDetails } from "./task-details.tsx";
 import { CompactNav, CompactOverview } from "./task-editor-compact.tsx";
 import { writableFields } from "./task-editor-fields.ts";
@@ -53,6 +62,7 @@ import {
   focusWithin,
   footerState,
   initialEditorState,
+  restartAction,
   taskActionsState,
 } from "./task-editor-state.ts";
 import { copyFeedbackPlacement } from "./task-row-actions.tsx";
@@ -66,6 +76,13 @@ export type TaskEditorHost = {
   canWrite: boolean;
   pending: boolean;
   dismiss: (event: Event | undefined) => void;
+  // Create Series makes a new Task and the editor opens it, as candidates 15
+  // and 16 do; the Task being left keeps its draft parked.
+  openCreated: (
+    created: Task["id"],
+    draft: EditorDraft | undefined,
+    announcement: string,
+  ) => void;
 };
 export type { EditorDraft };
 
@@ -93,12 +110,15 @@ export function TaskEditor({
   pending,
   canWrite,
   dismiss,
+  openCreated,
   catalog,
+  seriesRule,
   connection,
   initialDraft,
   back,
 }: TaskEditorHost & {
   task: Task;
+  seriesRule?: Parameters<typeof TaskDetails>[0]["seriesRule"];
   catalog: Parameters<typeof TaskDetails>[0]["catalog"] & {
     profile: { name: string };
   };
@@ -112,9 +132,13 @@ export function TaskEditor({
     initialEditorState,
   );
   const [attemptedTransition, setAttemptedTransition] = useState<Transition>();
+  // The Version of the latest accepted Task the person has opened for review.
+  const [reviewed, setReviewed] = useState<number>();
+  const conflictHeading = useRef<HTMLHeadingElement>(null);
   const write = useTaskWrite(session, task.profile_id, profiler);
   const form = useRef<HTMLFormElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [seriesWriting, setSeriesWriting] = useState(false);
   const copyId = useCopyTaskId({
     id: task.id,
     copyText: bridge.copyText,
@@ -200,11 +224,46 @@ export function TaskEditor({
     dirty,
     version: task.version,
   });
-  const saveLabel = conflict
-    ? attemptedTransition
-      ? "Resubmit transition"
-      : "Resubmit changes"
-    : "Save changes";
+  const gate = saveGate({
+    canWrite,
+    busy,
+    unknown,
+    dirty,
+    conflict: Boolean(conflict),
+    attemptedTransition: Boolean(attemptedTransition),
+  });
+  // A draft is never resent against a Task that moved on (conflict-guard.ts); only a
+  // transition retried after a conflict keeps its Resubmit.
+  const saveLabel =
+    conflict && attemptedTransition ? "Resubmit transition" : "Save changes";
+  const seen = conflict ? reviewed === conflict.version : false;
+  const reference = conflict ? undefined : state.reference;
+  // What Save would carry that the latest accepted Task holds differently: the review's rows.
+  const fields = conflict
+    ? conflictFields(draft?.base ?? task, values, conflict)
+    : [];
+  useEffect(() => {
+    if (seen || reference) conflictHeading.current?.focus();
+  }, [seen, reference]);
+
+  // Start from Version N: the latest accepted Task becomes the form's base and values, the
+  // earlier draft stays on screen read only, and nothing is sent. Save is then an ordinary
+  // Save against that Version, so a second conflict repeats the whole flow.
+  function startFrom(rule?: ConflictRule) {
+    if (!conflict) return;
+    write.reset();
+    setSeriesWriting(false);
+    setReviewed(undefined);
+    setAttemptedTransition(undefined);
+    dispatch(
+      restartAction({
+        latest: conflict,
+        earlier: draft?.base ?? task,
+        values,
+        rule,
+      }),
+    );
+  }
 
   function commit(interaction: ReturnType<typeof taskInteraction>) {
     if (interaction)
@@ -239,8 +298,17 @@ export function TaskEditor({
   }
 
   function save(event: Event) {
-    if (!canWrite || busy || unknown) return;
-    if (conflict && attemptedTransition) {
+    const plan = savePlan({
+      canWrite,
+      busy,
+      unknown,
+      dirty,
+      conflict: Boolean(conflict),
+      attemptedTransition: Boolean(attemptedTransition),
+    });
+    if (plan === "none") return;
+    setSeriesWriting(false);
+    if (plan === "transition" && conflict && attemptedTransition) {
       write.submit(
         transitionTask(conflict, attemptedTransition),
         task.id,
@@ -248,17 +316,11 @@ export function TaskEditor({
         event,
         () => setAttemptedTransition(undefined),
       );
-    } else if (dirty && draft) {
+    } else if (plan === "edit" && draft) {
       write.submit(
-        editTask(
-          draft.base,
-          draft.values,
-          conflict?.version ?? draft.base.version,
-        ),
+        editTask(draft.base, draft.values, draft.base.version),
         task.id,
-        conflict
-          ? { inventory_id: "I16", subtype: "saveResolution" }
-          : { inventory_id: "I12", subtype: "save" },
+        { inventory_id: "I12", subtype: "save" },
         event,
         () => dispatch({ type: "saved" }),
       );
@@ -266,6 +328,7 @@ export function TaskEditor({
   }
 
   function transition(action: Transition, event: Event) {
+    setSeriesWriting(false);
     setAttemptedTransition(action);
     write.submit(
       transitionTask(task, action),
@@ -281,6 +344,26 @@ export function TaskEditor({
       ? "No Project"
       : (catalog.projects.find(({ id }) => id === task.project_id)?.name ??
         task.project_id);
+
+  // Where the conflict is said: under the Task details in Wide, and first in Compact, where
+  // the details are a drill-down and a panel at the end would sit below the fold.
+  const conflictPanel = conflict ? (
+    <TaskConflict
+      latest={conflict}
+      fields={fields}
+      seen={seen}
+      headingRef={conflictHeading}
+      onReview={() => setReviewed(conflict.version)}
+      onStart={() => startFrom()}
+      profiler={profiler}
+    />
+  ) : reference ? (
+    <TaskReference
+      reference={reference}
+      headingRef={conflictHeading}
+      profiler={profiler}
+    />
+  ) : null;
 
   return (
     <section
@@ -370,6 +453,7 @@ export function TaskEditor({
               project={projectName}
               status={task.status}
             />
+            {compact && conflictPanel}
             {view.kind === "overview" && (
               <CompactOverview
                 task={task}
@@ -396,6 +480,34 @@ export function TaskEditor({
           <TaskDetails
             task={task}
             values={values}
+            seriesRule={seriesRule}
+            series={seriesController({
+              task,
+              draft,
+              values,
+              conflict: conflict
+                ? {
+                    version: conflict.version,
+                    reviewed: seen,
+                    review: () => setReviewed(conflict.version),
+                    startFrom,
+                    fields,
+                  }
+                : undefined,
+              reference,
+              dirty,
+              today: new Date().toLocaleDateString("en-CA"),
+              locked,
+              busy,
+              alert: seriesWriting ? seriesAlert(write.state) : undefined,
+              submit: (call, id, category, event, complete) => {
+                setSeriesWriting(true);
+                write.submit(call, id, category, event, complete);
+              },
+              saved: () => dispatch({ type: "saved" }),
+              openCreated: (created) =>
+                openCreated(created, draft, "Series created"),
+            })}
             catalog={catalog}
             profiler={profiler}
             onEdit={change}
@@ -411,29 +523,7 @@ export function TaskEditor({
               {draft?.base.version}.
             </p>
           )}
-          {conflict && (
-            <section className="task-conflict" aria-label="Current Task">
-              <h3>Current Task</h3>
-              <p role="alert">{refusal?.reason}</p>
-              <dl>
-                <dt>Title</dt>
-                <dd>{conflict.title}</dd>
-                <dt>Status</dt>
-                <dd>{conflict.status}</dd>
-                <dt>Version</dt>
-                <dd>{conflict.version}</dd>
-                <dt>Priority</dt>
-                <dd>{conflict.priority}</dd>
-              </dl>
-              {conflict.description && (
-                <HiddenValue
-                  label="Current description"
-                  value={conflict.description}
-                  profiler={profiler}
-                />
-              )}
-            </section>
-          )}
+          {!compact && conflictPanel}
           <WriteAlerts state={write.state} />
         </form>
         {connection}
@@ -450,13 +540,10 @@ export function TaskEditor({
       <EditorFooter
         state={footer}
         form={formId}
-        canSave={
-          canWrite &&
-          !busy &&
-          !unknown &&
-          (dirty || Boolean(attemptedTransition && conflict))
-        }
+        canSave={gate.canSave}
         unavailable={!canWrite || busy || unknown}
+        blocked={gate.blockedByConflict}
+        reason={gate.blockedByConflict ? "task-conflict-reason" : undefined}
         label={saveLabel}
         onSave={(event) => {
           if (form.current?.reportValidity()) save(event);

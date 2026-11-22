@@ -3,6 +3,7 @@ import { interactionBudgets } from "@todo/profiler";
 import {
   drillInteraction,
   editInteraction,
+  seriesInteraction,
 } from "./task-editor-interactions.ts";
 
 const budget = (inventory_id: string, subtype: string) => ({
@@ -48,4 +49,35 @@ it("has a 20 ms median and 300 ms p99 Budget row at the rendered result for each
     budget("I09", "editPriority"),
     budget("I09", "editEnergy"),
   ]);
+});
+
+it("starts the Series dialog's Interactions as I17, each with a Budget row", () => {
+  expect(
+    Object.values(seriesInteraction).map(({ subtype }) => subtype),
+  ).toEqual([
+    "openSeries",
+    "closeSeries",
+    "editRule",
+    "editWeekdays",
+    "createSeries",
+    "saveSeries",
+    "skipOccurrence",
+  ]);
+  expect(
+    Object.values(seriesInteraction).map(({ inventory_id, subtype }) =>
+      interactionBudgets.find(
+        (row) => row.inventory_id === inventory_id && row.subtype === subtype,
+      ),
+    ),
+  ).toEqual(
+    [
+      "openSeries",
+      "closeSeries",
+      "editRule",
+      "editWeekdays",
+      "createSeries",
+      "saveSeries",
+      "skipOccurrence",
+    ].map((subtype) => budget("I17", subtype)),
+  );
 });

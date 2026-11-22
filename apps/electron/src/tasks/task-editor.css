@@ -260,6 +260,12 @@
   cursor: default;
 }
 
+/* A conflict blocks the draft's Save: the primary stays, dimmed as the Series dialog's Save Series is. */
+.task-editor-foot [data-slot="button"][data-blocked] {
+  opacity: 0.6;
+  cursor: default;
+}
+
 .task-conflict {
   padding: var(--group);
   border-radius: var(--radius);
@@ -310,4 +316,16 @@
 .task-conflict dt {
   font-size: 12px;
   font-weight: 650;
+}
+
+.task-conflict-actions {
+  display: flex;
+  gap: var(--near);
+  margin-block: var(--near);
+}
+
+.task-conflict dl.conflict-rows {
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  margin-block: var(--group) 0;
 }
