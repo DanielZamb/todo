@@ -8,12 +8,16 @@ import { isIsolation, MANIFEST_PATH, type Manifest } from "./manifest.ts";
 const codeFile = /\.(ts|tsx|mts|cts|js|jsx|mjs|cjs)$/;
 const relativeImport = /(?:from|import)\s*\(?\s*["'](\.{1,2}\/[^"']+)["']/g;
 
-/** Tracked source files under the manifest's roots that mention `skipIf`. */
+/** Tracked source files under the manifest's roots that mention `skipIf` or `runIf`. */
 export function gatedFiles(root: string, roots: ReadonlyArray<string>) {
-  const grep = spawnSync("git", ["grep", "-l", "skipIf", "--", ...roots], {
-    cwd: root,
-    encoding: "utf8",
-  });
+  const grep = spawnSync(
+    "git",
+    ["grep", "-l", "-E", "skipIf|runIf", "--", ...roots],
+    {
+      cwd: root,
+      encoding: "utf8",
+    },
+  );
   if (grep.status !== 0 && grep.status !== 1)
     throw new Error(`git grep exited ${grep.status}: ${grep.stderr}`);
   return grep.stdout
@@ -86,7 +90,10 @@ export function checkManifest(root: string, manifest: Manifest) {
   const derived = gatedFiles(root, manifest.roots);
   for (const file of derived)
     if (!(file in manifest.files))
-      fail("file-list", `${file} uses skipIf and is not in ${MANIFEST_PATH}`);
+      fail(
+        "file-list",
+        `${file} uses skipIf or runIf and is not in ${MANIFEST_PATH}`,
+      );
   const ids = new Map<string, string>();
   for (const [file, entry] of Object.entries(manifest.files)) {
     if (!existsSync(join(root, file)))
@@ -97,7 +104,7 @@ export function checkManifest(root: string, manifest: Manifest) {
     else if (!derived.includes(file))
       fail(
         "file-not-gated",
-        `${MANIFEST_PATH} names ${file}, which no longer uses skipIf`,
+        `${MANIFEST_PATH} names ${file}, which no longer uses skipIf or runIf`,
       );
     const other = ids.get(entry.id);
     if (other) fail("file-id", `${file} and ${other} share id ${entry.id}`);

@@ -18,7 +18,7 @@ import { contextFor, Exit } from "./context.ts";
 import { missingArtifacts, resolveEnvironment } from "./env.ts";
 import { renderProfile } from "./isolation.ts";
 import { loadManifest, MANIFEST_PATH } from "./manifest.ts";
-import { census, childEnvironment, runGroup } from "./process.ts";
+import { census, childEnvironment, runGroup, startedAny } from "./process.ts";
 import { runFiles } from "./run.ts";
 import { summarize } from "./summary.ts";
 
@@ -39,8 +39,17 @@ if (!stage || !stages.includes(stage) || !rootArg) {
 const root = resolve(rootArg);
 const say = (text: string) => console.log(`packaged: ${text}`);
 
+function leftovers() {
+  const left = census();
+  const lines = [...left.groups, ...left.listeners];
+  for (const line of lines) say(`left behind: ${line}`);
+  return lines.length;
+}
+
 function stop(code: number, text: string): never {
   say(`${text}`);
+  // A red run must still report what it left behind; the exit code stays code.
+  if (code !== Exit.census && startedAny()) leftovers();
   process.exit(code);
 }
 
@@ -144,10 +153,7 @@ async function run() {
 }
 
 function afterwards() {
-  const left = census();
-  for (const line of [...left.groups, ...left.listeners])
-    say(`left behind: ${line}`);
-  if (left.groups.length + left.listeners.length > 0)
+  if (leftovers() > 0)
     stop(Exit.census, "census FAILED: a process group or listener survived");
   say("census clean: no process group or listener left");
 }

@@ -27,6 +27,9 @@
 #   13  a test failed, was skipped or left no report
 #   14  a process group or listener survived the run
 #   130 interrupted, 143 terminated (the clone is still removed)
+#
+# To stop a gate, signal its process group. A TERM sent only to this shell waits for
+# the lock-held body to end, because sh defers a trap while a foreground child runs.
 set -u
 commit=${1:?usage: gate-clean-clone.sh <commit>}
 repo=$(git rev-parse --show-toplevel) || exit 2

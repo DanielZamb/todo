@@ -151,3 +151,6 @@ export function census(): Census {
   }
   return { groups, listeners };
 }
+
+/** True once this driver has started any process group. */
+export const startedAny = () => started.size > 0;
