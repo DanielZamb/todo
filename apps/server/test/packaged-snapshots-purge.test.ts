@@ -1,9 +1,12 @@
 import {
   copyFileSync,
   existsSync,
+  mkdirSync,
   readdirSync,
   readFileSync,
+  rmdirSync,
   rmSync,
+  statSync,
 } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
@@ -11,6 +14,7 @@ import {
   binary,
   type Http,
   type Manifest,
+  plant,
   snapshotFixture,
 } from "./fixtures/snapshot-http.ts";
 
@@ -35,6 +39,59 @@ const purged = {
   createDependingOnIt: [422, "dependency_profile_mismatch"],
   purgeAgain: notFound,
 };
+
+const journalOf = (snapshots: string) => join(snapshots, "purged.json");
+const readJournal = (snapshots: string) =>
+  JSON.parse(readFileSync(journalOf(snapshots), "utf8"));
+const storageFailure = {
+  _tag: "InternalError",
+  message: "Storage operation failed",
+};
+
+async function deletedTarget(http: Http, label = "target") {
+  const target = await http.write("POST", at("work"), {
+    title: `${label} ${MARKER}`,
+    description: `${MARKER} description`,
+    tag_names: [`tag ${MARKER}`],
+  });
+  const deleted = await http.write(
+    "DELETE",
+    `${at("work", target.id)}?from_version=1`,
+  );
+  return { target, deleted };
+}
+
+const purgeRequest = (
+  http: Http,
+  { target, deleted }: Awaited<ReturnType<typeof deletedTarget>>,
+  status: number,
+) =>
+  http.call("POST", `${at("work", target.id)}/purge`, status, {
+    payload: { from_version: deleted.version },
+  });
+
+async function historyOf(http: Http, id: string) {
+  return (await http.call("GET", `${at("work", id)}/history`, 200)).body as {
+    seq: number;
+    event: { kind: string };
+  }[];
+}
+
+function holders(snapshots: string, database: string) {
+  const holds = (...files: string[]) =>
+    files.filter(
+      (file) => existsSync(file) && readFileSync(file).includes(MARKER),
+    );
+  return {
+    holds,
+    marked: () => [
+      ...holds(database, `${database}-wal`),
+      ...readdirSync(snapshots)
+        .filter((name) => name.endsWith(".sqlite"))
+        .flatMap((name) => holds(join(snapshots, name))),
+    ],
+  };
+}
 
 describe.skipIf(!binary)(
   "packaged Purge with Snapshots and Restore",
@@ -180,7 +237,11 @@ describe.skipIf(!binary)(
         // Purge redacts the live database, its WAL and every stored Snapshot.
         expect(marked()).toEqual([]);
         expect(await probes(http)).toEqual(purged);
-        expect(existsSync(join(snapshots, "purged.json"))).toBe(false);
+        // Approved difference from candidate 15, which writes the journal only
+        // at Restore: the Purge writes it too (P1 7fd79a4f, ADR-0018 addendum).
+        expect(
+          JSON.parse(readFileSync(join(snapshots, "purged.json"), "utf8")),
+        ).toEqual([target.id]);
 
         // 1. The redacted copy taken before the Purge.
         await http.call("POST", `/snapshots/${pre.id}/restore`, 200, {
@@ -229,6 +290,164 @@ describe.skipIf(!binary)(
         });
         expect(await probes(again.http)).toEqual(purged);
         expect(marked()).toEqual([]);
+      });
+    });
+
+    it("redacts a Purged Task's History when an older database and WAL are swapped in, with no Restore", async () => {
+      await snapshotFixture(async ({ http, database, snapshots, restart }) => {
+        const { holds, marked } = holders(snapshots, database);
+        const created = await deletedTarget(http);
+        const older = join(snapshots, "..", "older.sqlite");
+        copyFileSync(database, older);
+        copyFileSync(`${database}-wal`, `${older}-wal`);
+        expect(holds(older, `${older}-wal`)).not.toEqual([]);
+
+        await purgeRequest(http, created, 200);
+        // The Purge wrote the journal; nothing has been restored.
+        expect(readJournal(snapshots)).toEqual([created.target.id]);
+        expect(marked()).toEqual([]);
+
+        let swapped: string[] = [];
+        const again = await restart(() => {
+          rmSync(`${database}-wal`, { force: true });
+          rmSync(`${database}-shm`, { force: true });
+          copyFileSync(older, database);
+          copyFileSync(`${older}-wal`, `${database}-wal`);
+          swapped = holds(database, `${database}-wal`);
+        });
+        // The older copy brought the text back, and it was gone before the
+        // server's first response (restart's login): the open applied the journal.
+        expect(swapped).not.toEqual([]);
+        expect(marked()).toEqual([]);
+        const rows = await historyOf(again.http, created.target.id);
+        expect(JSON.stringify(rows)).not.toContain(MARKER);
+        expect(
+          rows.filter(({ event }) => event.kind === "TaskHistoryRedacted"),
+        ).toHaveLength(2);
+        await again.http.call("GET", at("work", created.target.id), 404);
+        expect(readJournal(snapshots)).toEqual([created.target.id]);
+      });
+    });
+
+    it("answers a Purge whose journal write failed with success, refuses writes meanwhile, heals the journal at the next open, and then restores a pre-Purge Snapshot redacted", async () => {
+      await snapshotFixture(async ({ http, database, snapshots, restart }) => {
+        const { marked } = holders(snapshots, database);
+        const created = await deletedTarget(http);
+        const pre = (
+          await http.call("POST", "/snapshots", 200, {
+            payload: { reason: "before purge" },
+          })
+        ).body as Manifest;
+        const backup = {
+          sqlite: join(snapshots, "..", "backup.sqlite"),
+          manifest: join(snapshots, "..", "backup.json"),
+        };
+        copyFileSync(pre.path, backup.sqlite);
+        copyFileSync(join(snapshots, `${pre.id}.json`), backup.manifest);
+
+        // The fault: a directory where the journal belongs. The Purge commits
+        // and its journal write cannot happen, as after a crash between them.
+        mkdirSync(journalOf(snapshots));
+        expect((await purgeRequest(http, created, 200)).body).toMatchObject({
+          status: "deleted",
+        });
+        expect(statSync(journalOf(snapshots)).isDirectory()).toBe(true);
+        await http.call("GET", at("work", created.target.id), 404);
+        // Reads answer; the next write is refused like a full WAL refuses it.
+        await http.call("GET", at("work"), 200);
+        expect(
+          (
+            await http.call("POST", at("work"), 500, {
+              payload: { title: "refused" },
+            })
+          ).body,
+        ).toMatchObject(storageFailure);
+
+        // Stopped with the journal still missing, then started: the open writes
+        // it from purged_tasks before the server serves, so before any Restore.
+        const again = await restart(() => rmdirSync(journalOf(snapshots)));
+        expect(again.stopped).toContain(
+          "todo-store: error: Purge committed, purged-id journal pending",
+        );
+        expect(readJournal(snapshots)).toEqual([created.target.id]);
+        expect(marked()).toEqual([]);
+
+        // A Restore of the unredacted pre-Purge copy comes back redacted.
+        copyFileSync(backup.sqlite, pre.path);
+        copyFileSync(backup.manifest, join(snapshots, `${pre.id}.json`));
+        expect(marked()).toEqual([pre.path]);
+        await again.http.call("POST", `/snapshots/${pre.id}/restore`, 200, {
+          payload: { dry_run: false },
+        });
+        expect(marked()).toEqual([]);
+        expect(
+          JSON.stringify(await historyOf(again.http, created.target.id)),
+        ).not.toContain(MARKER);
+        await again.http.call("GET", at("work", created.target.id), 404);
+        expect(readJournal(snapshots)).toEqual([created.target.id]);
+      });
+    });
+
+    it("heals a journal that a Purge could not write before the next write, once the fault clears", async () => {
+      await snapshotFixture(async ({ http, database, snapshots }) => {
+        const { marked } = holders(snapshots, database);
+        const created = await deletedTarget(http);
+        mkdirSync(journalOf(snapshots));
+        await purgeRequest(http, created, 200);
+        expect(
+          (
+            await http.call("POST", at("work"), 500, {
+              payload: { title: "refused" },
+            })
+          ).body,
+        ).toMatchObject(storageFailure);
+        // Still refused while the fault stays, and the Task was not created.
+        await http.call("POST", at("work"), 500, {
+          payload: { title: "refused again" },
+        });
+        rmdirSync(journalOf(snapshots));
+        const next = await http.write("POST", at("work"), {
+          title: "admitted",
+        });
+        expect(next.title).toBe("admitted");
+        expect(readJournal(snapshots)).toEqual([created.target.id]);
+        expect(marked()).toEqual([]);
+        const titles = (
+          (await http.call("GET", at("work"), 200)).body as {
+            title: string;
+          }[]
+        ).map(({ title }) => title);
+        expect(titles).toEqual(["admitted"]);
+      });
+    });
+
+    it("leaves the journal byte for byte as it was when a Purge refuses after its pre-purge Snapshot", async () => {
+      await snapshotFixture(async ({ http, snapshots }) => {
+        const first = await deletedTarget(http, "first");
+        await purgeRequest(http, first, 200);
+        const before = readFileSync(journalOf(snapshots));
+        const early = (
+          await http.call("POST", "/snapshots", 200, {
+            payload: { reason: "to be tampered with" },
+          })
+        ).body as Manifest;
+        // A stored Snapshot that fails its checksum stops the Purge after
+        // its pre-purge Snapshot was taken, before anything commits.
+        plant(snapshots, early, "tampered", undefined, {
+          sha256: "0".repeat(64),
+        });
+        const second = await deletedTarget(http, "second");
+        const folder = readdirSync(snapshots).sort();
+        expect((await purgeRequest(http, second, 500)).body).toMatchObject(
+          storageFailure,
+        );
+        expect(readFileSync(journalOf(snapshots)).equals(before)).toBe(true);
+        expect(readJournal(snapshots)).toEqual([first.target.id]);
+        expect(readdirSync(snapshots).sort()).toEqual(folder);
+        // Its History is whole: the Purge rolled back.
+        expect(
+          JSON.stringify(await historyOf(http, second.target.id)),
+        ).toContain(MARKER);
       });
     });
   },
