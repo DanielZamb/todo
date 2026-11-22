@@ -2,6 +2,7 @@ import {
   Bootstrap,
   Patch,
   type ResetReason,
+  type SeriesRule,
   Task,
   ViewClock,
 } from "@todo/contract";
@@ -89,6 +90,7 @@ export function full({
   generation = "initial",
   seq = 7,
   view_clock = beforeClock,
+  series = [],
 }: Partial<{
   tasks: readonly Task[];
   dependencies: readonly DependencyEdge[];
@@ -97,6 +99,7 @@ export function full({
   generation: string;
   seq: number;
   view_clock: ViewClock;
+  series: readonly SeriesRule[];
 }> = {}) {
   const projection = deriveProfile({
     profile,
@@ -105,7 +108,7 @@ export function full({
     view_clock,
     projects: [],
     tags: [],
-    series: [],
+    series,
   });
   return Schema.decodeUnknownSync(Bootstrap)({
     kind: "bootstrap",

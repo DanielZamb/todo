@@ -106,10 +106,10 @@ const rules = {
     "? prepare(await quickDraft(host, scope, source.payload))",
     "? (taskChanges(input), prepare(await quickDraft(host, scope, source.payload)))",
   ],
-  "quick-add-recurrence-preflight": [
+  "quick-add-recurrence-precedence": [
     "task-writes",
-    '              preflight();\n            return { kind: "parse", payload: parsed.value } as const;',
-    '              void 0;\n            return { kind: "parse", payload: parsed.value } as const;',
+    '            return { kind: "parse", payload: parsed.value } as const;',
+    '            if (Option.isSome(input.recurrence)) prepare({ title: "Fixture", due_at: null, scheduled_at: null, priority: "P3", tags: [], project: null });\n            return { kind: "parse", payload: parsed.value } as const;',
   ],
   "quick-add-422": [
     "task-writes",
@@ -123,8 +123,8 @@ const rules = {
   ],
   "quick-add-create-retry": [
     "task-writes",
-    "              );\n              const catalog = await taskCatalog(host, scope, [result]);",
-    "              ).catch(() => scope.request((api, profile) => api.tasks.create({ params: { profile }, payload }), host.trace.request()));\n              const catalog = await taskCatalog(host, scope, [result]);",
+    "              );\n              return renderTask(",
+    "              ).catch(() => scope.request((api, profile) => api.tasks.create({ params: { profile }, payload: task }), host.trace.request()));\n              return renderTask(",
   ],
   "quick-add-clock": [
     "task-writes",
@@ -136,9 +136,29 @@ const rules = {
     "time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,",
     'time_zone: "UTC",',
   ],
-  "recurrence-deferred": [
-    "task-input",
-    'if (isEdit || recurrence.value !== "") throw unavailable("recurrence");',
+  "recurrence-detach-route": [
+    "task-writes",
+    "return command.recurrence === undefined",
+    "return command.recurrence == null",
+  ],
+  "enrichment-masks-receipt": [
+    "task-scope",
+    "status = httpFailureStatus(error) ?? status;",
+    "throw error;",
+  ],
+  "enrichment-attempt-limit": [
+    "task-scope",
+    "attempt < 2 && !signal.aborted",
+    "attempt < 3 && !signal.aborted",
+  ],
+  "enrichment-shared-deadline": [
+    "task-scope",
+    "...host.trace.request(signal),",
+    "...host.trace.request(AbortSignal.timeout(1_000)),",
+  ],
+  "enrichment-pooled-connection": [
+    "task-scope",
+    "        freshConnection: true,\n",
     "",
   ],
   "purge-deferred": [

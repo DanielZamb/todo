@@ -22,6 +22,7 @@ import { proveCredentials } from "./task-cli-credentials.ts";
 import { proveDeferred } from "./task-cli-deferred.ts";
 import { proveLifecycle } from "./task-cli-lifecycle.ts";
 import { proveQuickAddTransport, quickAddZone } from "./task-cli-quick-add.ts";
+import { proveRecurrence } from "./task-cli-recurrence.ts";
 import { proveSearch } from "./task-cli-search.ts";
 import { proveTerminal } from "./task-cli-terminal.ts";
 import type { Invoke } from "./task-cli-types.ts";
@@ -206,6 +207,20 @@ try {
       const bearer = readFileSync(file, "utf8");
       assert.match(bearer, /^\S+$/u);
       assert(!bearer.includes(secret));
+      if (selection === "recurrence") {
+        const ready = JSON.parse(servers[0]?.stdout.split("\n")[0] ?? "{}");
+        assert.equal(typeof ready.build, "string");
+        await proveRecurrence({
+          invoke,
+          database: a,
+          proxied: b,
+          sessionPath: sessionPath(b, "default"),
+          port,
+          build: ready.build,
+          bearer,
+        });
+        return;
+      }
       if (selection === "quick-add-transport") {
         const ready = JSON.parse(servers[0]?.stdout.split("\n")[0] ?? "{}");
         assert.equal(typeof ready.build, "string");
@@ -308,6 +323,8 @@ try {
         await protectScratch(root, () => stopGroup(server.pgid, group));
         assert(server.pgid);
         assert.equal(loopbackPort(server.pgid), undefined);
+        if (selection === "recurrence")
+          console.log(JSON.stringify({ serverExit: await server.exited }));
       }
     }
   });
