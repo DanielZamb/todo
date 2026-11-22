@@ -401,6 +401,40 @@ it("answers an absent Profile the same way, from the server's 404, in every form
     });
 });
 
+// An Owner's credential reaches every Profile there is, so an absent Profile is answered by the server's
+// 404 on the Task route, which carries no Profile detail: the answer is still candidate 15's Profile text.
+const absent = () =>
+  new HttpRefusal(404, {
+    _tag: "NotFound",
+    message: "Task not found",
+    exit_code: 3,
+    exit_meaning: "not found or auth missing",
+  });
+for (const command of commands.filter(({ route }) =>
+  route.startsWith("tasks."),
+))
+  for (const format of formats)
+    it(`${command.name} on a Profile that is not there: the Profile text, not the Task's (${format})`, async () => {
+      await withCredential(async (database) => {
+        const world = standIn({ reachable: [], refuse: absent });
+        const result = await run(
+          [
+            ...command.argv,
+            "--profile",
+            "nowhere",
+            "--credential-profile",
+            "tok",
+            "--format",
+            format,
+          ],
+          world,
+          database,
+        );
+        expect(result.exitCode).toBe(3);
+        expect(text(format, result.text)).toEqual(rendered[format]);
+      });
+    });
+
 it("keeps every other refusal as it was: a 403 that is not profile_scope, a 401 and a 404 on a Task", async () => {
   await withCredential(async (database) => {
     const answer = async (refuse: () => unknown) =>

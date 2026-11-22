@@ -18,7 +18,7 @@ import {
 } from "@todo/contract";
 import { Effect, Option, Schema } from "effect";
 import { type CommandHost, selectedSession } from "./command-context.ts";
-import { asCliFailure, CliFailure } from "./output.ts";
+import { asCliFailure, CliFailure, profileNotFound } from "./output.ts";
 import { dueDay, renderTask, taskView } from "./task-output.ts";
 
 export type TaskSettings = {
@@ -186,7 +186,9 @@ export async function taskFailure(
     const missing = Schema.decodeUnknownOption(NotFound)(error.body);
     if (Option.isSome(missing)) {
       const detail = missing.value.details;
-      if (!detail) return new CliFailure(3, "not_found", missing.value.message);
+      // The server names a Task only inside a Profile it found. A Task-level 404 without that detail
+      // says the Profile itself is not there for this credential, which candidate 15 answers by name.
+      if (!detail) return profileNotFound();
       return taskNotFound(cfg, detail.profile, detail.task_id);
     }
     const dependency = Schema.decodeUnknownOption(DependencyRejected)(

@@ -82,7 +82,12 @@ const currentTask = (
       host.trace.request(),
     )
     .catch((error: unknown) => {
-      if (error instanceof HttpRefusal && Schema.is(NotFound)(error.body))
+      // A missing Task is the answer; a 404 that names no Profile is a missing Profile, which ends the command.
+      if (
+        error instanceof HttpRefusal &&
+        Schema.is(NotFound)(error.body) &&
+        error.body.details !== undefined
+      )
         return undefined;
       throw error;
     });
