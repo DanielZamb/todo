@@ -2,7 +2,7 @@
 
 Branch `surfaces/m64-m65-scenarios`, from `line/surfaces` `fb22829c`; the commits of this stage are listed under
 [Commits](#commits). The comparison target is candidate 15 at `d9a9ef9a`, compiled. The rewrite under test is built offline
-from a fresh clone of this repository at the head named in each run (`2f99201c` for the gated runs, with this branch's harness at the commit each `window.log` names). The head SHA of this
+from a fresh clone of this repository at the head named in each run (`2f99201c` for the first gated runs, and `9b5d48ca`, the merge of main `53219baf` with P1 f9e70b82, for the final ones, with this branch's harness at the commit each `window.log` names). The head SHA of this
 report's own commit is in the hand-off message, because a report cannot cite the commit that holds it.
 
 Stage 1 is the M6-5 half and the repair of one M6-3 Scenario: four new Scenario files, one repaired file, and the step kinds
@@ -255,33 +255,48 @@ Nothing is skipped silently.
 
 | Scenario | Level 1: literal tests | Level 2: offline replay | Level 3: opposed pairs (this stage) |
 | --- | --- | --- | --- |
-| `http-m65-lookup` | 23 tests in `m65-lookup-scenario.test.ts`, `m65-lookup-plans.test.ts`, `lookup-steps.test.ts`, with its mutants | matched against the recorded probe of both builds, with the counts of its pairs | 4 pairs, 4 matched, 1 on the gated head |
-| `http-m65-delete-rules` | 12 tests in `m65-delete-rules-scenario.test.ts`, `m65-delete-plans.test.ts`, with its mutants | matched against the recorded probe of both builds, with the counts of its pairs | 3 pairs, 3 matched, 1 on the gated head |
-| `http-m65-delete` | 14 tests in `m65-delete-scenario.test.ts`, `m65-delete-apply-plans.test.ts`, `m65-restore-generation.test.ts`, with its mutants | matched against the recorded probe of both builds, with the counts of its pairs | 2 pairs, 2 matched, 2 on the gated head |
-| `http-m65-delete-cut` | 13 tests in `m65-delete-cut-scenario.test.ts`, `m65-cut-plans.test.ts`, `m65-sse-rules.test.ts`, with its mutants | matched against the recorded probe of both builds, with the counts of its pairs | 2 pairs, 2 matched, 2 on the gated head |
-| `cli-rm-force-snapshots` | 16 tests in `m63-snapshot-scenario.test.ts`, `m63-snapshot-classifier.test.ts`, with its mutants | matched against the recorded probe of both builds, with the counts of its pairs | 3 pairs, 3 matched, 1 on the gated head |
+| `http-m65-lookup` | 23 tests in `m65-lookup-scenario.test.ts`, `m65-lookup-plans.test.ts`, `lookup-steps.test.ts`, with its mutants | matched against the recorded probe of both builds, with the counts of its pairs | 5 pairs, 5 matched, 2 on a gated head |
+| `http-m65-delete-rules` | 12 tests in `m65-delete-rules-scenario.test.ts`, `m65-delete-plans.test.ts`, with its mutants | matched against the recorded probe of both builds, with the counts of its pairs | 4 pairs, 4 matched, 2 on a gated head |
+| `http-m65-delete` | 14 tests in `m65-delete-scenario.test.ts`, `m65-delete-apply-plans.test.ts`, `m65-restore-generation.test.ts`, with its mutants | matched against the recorded probe of both builds, with the counts of its pairs | 3 pairs, 3 matched, 3 on a gated head |
+| `http-m65-delete-cut` | 13 tests in `m65-delete-cut-scenario.test.ts`, `m65-cut-plans.test.ts`, `m65-sse-rules.test.ts`, with its mutants | matched against the recorded probe of both builds, with the counts of its pairs | 3 pairs, 3 matched, 3 on a gated head |
+| `cli-rm-force-snapshots` | 16 tests in `m63-snapshot-scenario.test.ts`, `m63-snapshot-classifier.test.ts`, with its mutants | matched against the recorded probe of both builds, with the counts of its pairs | 4 pairs, 4 matched, 2 on a gated head |
 
 ## Evidence
+
+**The compiled server's hash moves with every commit, and that is expected.** The rewrite is rebuilt offline from a fresh clone at each
+head, and its `todo-server` file embeds the commit it was built from (`strings` finds the 40-hexadecimal SHA of its own commit in it once, and
+not the earlier build's). Building the same SHA twice gave byte-identical `todo`, `todo-server` and `libtodo-sqlite3.dylib`
+(checked on the merged head, `builds-9b5d48c` and a second build of the same commit). The contract id and the served OpenAPI hash are the same
+in the builds at `2f99201c` and `9b5d48ca` (contract `c1905f207caa4743…`, OpenAPI `f9b36d11…`), so a new hash for the server file is a new commit, not a
+new behavior. The merged head `9b5d48ca` (main `53219baf`, P1 f9e70b82, whose change is in `apps/cli` only) was rebuilt and every Stage 1 Scenario
+matched on it once; the earlier pairs on `2f99201c` stay as the second proof.
 
 | Run | Verdict | Steps (candidate, rewrite) | Unwitnessed | Result sha256 |
 | --- | --- | --- | --- | --- |
 | `http-m65-lookup` on the rewrite built at gated head 2f99201c | matched | 81 and 81 | 0 | `dbad8d9003edd37fa75a1044f7c0cad2e768a26011cfc38d12170dfb77e6d101` |
 | `http-m65-lookup` on the rewrite built at fb22829c | matched | 81 and 81 | 0 | `0a0c795b0ad9313619dc92bc130e52cb77174a63129554551f57ea09e0564f23` |
 | `http-m65-lookup` on the rewrite built at fb22829c | matched | 81 and 81 | 0 | `7196cb3f29636757761ae0ca915662d2ab12134c9c465eccbd65b668f7a21956` |
+| `http-m65-lookup` on the rewrite built at merged head 9b5d48ca | matched | 81 and 81 | 0 | `2ecb90f38a69f40a6f6836fe8470095b62582d98e93eab150d6c5979bbe4877f` |
 | `http-m65-lookup` on the rewrite built at 1b22fe00 | matched | 81 and 81 | 0 | `26837a94061993401b7d5fd5010b7375b15147264493bac5be79ec7efb5e7111` |
 | `http-m65-delete-rules` on the rewrite built at gated head 2f99201c | matched | 49 and 49 | 0 | `0613c24f317ac3660acb2930622bab658ae271bf233eb6b926afd808ec148aeb` |
 | `http-m65-delete-rules` on the rewrite built at 1b22fe00 | matched | 49 and 49 | 0 | `2dd9b6c230cd79c5d54bed27fb3c9fdfef9707a1bf23910952c816c282c2b4a2` |
 | `http-m65-delete-rules` on the rewrite built at 1b22fe00 | matched | 49 and 49 | 0 | `57bc454ad6ba71dceeaeccbb6a9d21bccad80e85fdc01ab79b973e35c3a3eb44` |
+| `http-m65-delete-rules` on the rewrite built at merged head 9b5d48ca | matched | 49 and 49 | 0 | `f77b415eefa3f8532e5c92e58bbe3a76a757eadb0c3bf97d0c14433f9098343c` |
 | `http-m65-delete` on the rewrite built at gated head 2f99201c | matched | 47 and 47 | 0 | `fd835fda428a4eefc93854688768c424a78972c6cdcdafdb500d7e87b2e432af` |
 | `http-m65-delete` on the rewrite built at gated head 2f99201c | matched | 47 and 47 | 0 | `d0a21a086e85ca0b74e12f5e41efa7f8120952a29083f404fba02b6b6897b990` |
+| `http-m65-delete` on the rewrite built at merged head 9b5d48ca | matched | 47 and 47 | 0 | `cf1f9275008488267bc582bb8057e44ecd1ff4701b41f1c8cd66d9ff4e9be237` |
 | `http-m65-delete-cut` on the rewrite built at gated head 2f99201c | matched | 25 and 25 | 0 | `c16c304229b7c7bc32e78e8a0348e2372bb24630e2bd60185d364241d8f1480b` |
 | `http-m65-delete-cut` on the rewrite built at gated head 2f99201c | matched | 25 and 25 | 0 | `1a1d94f5162dde7e94c3e61bfd4053bacc4736d38b434be7c92651581970034f` |
+| `http-m65-delete-cut` on the rewrite built at merged head 9b5d48ca | matched | 25 and 25 | 0 | `8dc3ba172af7eb8fd79b8b95c93ecf0945007d7709022d3bb82c924f827664a7` |
 | `cli-rm-force-snapshots` on the rewrite built at gated head 2f99201c | matched | 21 and 21 | 0 | `29a62bd6d4d2153b15ac7adce1dddbcc87b1400f3d2c13d3d7283f2ee7abf92b` |
 | `cli-rm-force-snapshots` on the rewrite built at 1b22fe00 | matched | 21 and 21 | 0 | `fbd659f5e913dbdf8839aa133587f5df8db4d3a0d2619aebe5a458d7464c940c` |
 | `cli-rm-force-snapshots` on the rewrite built at 1b22fe00 | matched | 21 and 21 | 0 | `6f974d5edf5ac41421b296c9c7e2a7471a16a8b3d6b03b93f8e63ca3d6123acb` |
+| `cli-rm-force-snapshots` on the rewrite built at merged head 9b5d48ca | matched | 21 and 21 | 0 | `27386cda69d8e180694c65e3f9f5f634c12af9573e2fca48b82e762fa4d7d1fc` |
 
 ## Commits
 
+- `9b5d48ca7409cadfa72250e995ea3c7275c53ba6` Merge line/surfaces ff9031bc (main 53219baf, P1 f9e70b82) into the M6-4 and M6-5 Scenarios
+- `fced43f911e5522c100ca7f916528ad26e60e272` Update the Stage 1 report of the M6-4 and M6-5 Scenarios for the stream cut and the SSE credit
 - `f4818bcc8da02c96751c1d30c69d132be86a7eb3` Credit the SSE Ledger rows that http-m65-delete-cut shows
 - `7edc00b1579c162bd0b9b468ca07a0afdf28748c` Add the HTTP Scenario http-m65-delete-cut: the stream cut by a Profile deletion
 - `32ace26134311ba3afa9d36a48b3ac67a5b2d77a` Delete the second Task of http-m65-delete-cut before the streams open
