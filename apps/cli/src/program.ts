@@ -19,7 +19,6 @@ import {
   terminalSafe,
 } from "./output.ts";
 import { readPassphrase } from "./passphrase.ts";
-import { planningCommands } from "./planning-commands.ts";
 import {
   ConfigResponse,
   InitResponse,
@@ -30,10 +29,7 @@ import {
   withGuide,
 } from "./reference.ts";
 import { sessionCommands } from "./session-commands.ts";
-import { taskReads } from "./task-reads.ts";
-import { taskRevert } from "./task-revert.ts";
-import { taskTransfers } from "./task-transfer.ts";
-import { taskWrites } from "./task-writes.ts";
+import { taskCommands } from "./task-commands.ts";
 import { cliTrace } from "./trace.ts";
 
 const firstRunNotice =
@@ -235,11 +231,7 @@ export async function runCli(input: readonly string[], build: string) {
     Command.withSubcommands([
       init,
       ...sessionCommands(host),
-      ...taskWrites(host),
-      ...taskTransfers(host),
-      taskRevert(host),
-      ...taskReads(host),
-      ...planningCommands(host),
+      ...taskCommands(host),
       config,
       manual,
       schema,
