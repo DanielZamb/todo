@@ -218,6 +218,9 @@
     "TODO_BULK_TEST_BINARY": {
       "build": "store-bulk"
     },
+    "TODO_CLI_TEST_BINARY": {
+      "build": "cli"
+    },
     "TODO_COMMAND_TEST_BINARY": {
       "build": "store-command"
     },
@@ -362,6 +365,10 @@
     }
   },
   "files": {
+    "apps/cli/test/read-only-home.test.ts": {
+      "id": "cli-read-only-home",
+      "mode": "outer"
+    },
     "apps/server/test/authority-runtime.test.ts": {
       "id": "server-authority-runtime",
       "mode": "outer"
