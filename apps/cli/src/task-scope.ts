@@ -106,9 +106,10 @@ export function withCurrent(
   message: string,
   task?: Task,
   cut?: Awaited<ReturnType<typeof taskCut>>,
+  attachmentMode?: Parameters<typeof taskView>[2],
 ) {
   if (!task) return new CliFailure(exit, code, message);
-  const latest = taskView(task, cut);
+  const latest = taskView(task, cut, attachmentMode);
   return new CliFailure(
     exit,
     code,

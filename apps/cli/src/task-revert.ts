@@ -20,19 +20,6 @@ const unknownOperation =
 const refused =
   "Revert refused. Read the current Task and its History before retrying.";
 
-/**
- * Candidate 15 prints the Task a Revert returns as its store holds it, which
- * has no attachments list; the receipt and the conflict's latest never show one.
- */
-export const withoutAttachments = <
-  T extends { readonly attachments?: unknown },
->(
-  task: T,
-) => {
-  const { attachments: _, ...plain } = task;
-  return plain;
-};
-
 const positive = (value: number) => Number.isSafeInteger(value) && value > 0;
 
 /** Candidate 15's Revert refusals, which are not the other writes': the Task is named only by the operation. */
@@ -92,8 +79,9 @@ export function taskRevert(host: CommandHost) {
                 );
                 return renderTask(
                   receiptView(
-                    withoutAttachments(result),
+                    result,
                     await writeReceiptCut(host, scope),
+                    "sparse",
                   ),
                   cfg.format,
                   dueDay(result.due_at),
@@ -109,8 +97,9 @@ export function taskRevert(host: CommandHost) {
                     4,
                     "occ_conflict",
                     refused,
-                    latest && withoutAttachments(latest),
+                    latest,
                     cut,
+                    "sparse",
                   ),
                 );
                 if (failure) throw failure;

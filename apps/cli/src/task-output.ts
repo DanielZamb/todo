@@ -96,10 +96,17 @@ export const RemoveResponse = Schema.Struct({
 const timestamp = (time: NonNullable<TaskRead["due_at"]>) =>
   time.kind === "date" ? time.date : iso(time.utc);
 
+/**
+ * Attachment modes: `record` always lists them (an empty list too), `inspect`
+ * also checks the files, `list` lists them only when the row has the field, and
+ * `sparse` only when there is at least one, as candidate 15 prints a Task it
+ * read from its store without hydrating the list (a Revert's Task, the latest
+ * of a refused move, copy or Revert).
+ */
 export function taskView(
   task: TaskRead,
   cut?: TaskCut,
-  attachmentMode: "record" | "inspect" | "list" = "record",
+  attachmentMode: "record" | "inspect" | "list" | "sparse" = "record",
 ): TaskView {
   const {
     attachments,
@@ -130,7 +137,9 @@ export function taskView(
     ...(blocked !== undefined && { blocked }),
     ...(remaining_energy !== undefined && { remaining_energy }),
     ...(search_matches !== undefined && { search_matches }),
-    ...((attachments !== undefined || attachmentMode !== "list") && {
+    ...((attachmentMode === "sparse"
+      ? (attachments?.length ?? 0) > 0
+      : attachments !== undefined || attachmentMode !== "list") && {
       attachments: (attachments ?? []).map((attachment) => ({
         ...attachment,
         exists:
@@ -191,10 +200,15 @@ function reflects(cut: ProfileSnapshot, task: Written) {
  * when the receipt's cut holds the write. Without a cut, or with an older or
  * newer one, it stays plain.
  */
-export function receiptView(task: Written, cut?: ProfileSnapshot): TaskView {
+export function receiptView(
+  task: Written,
+  cut?: ProfileSnapshot,
+  attachmentMode?: Parameters<typeof taskView>[2],
+): TaskView {
   return taskView(
     cut && reflects(cut, task) ? taskWithGraphFacts(cut, task) : task,
     cut,
+    attachmentMode,
   );
 }
 

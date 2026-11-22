@@ -71,6 +71,10 @@ export const higherPosition = (
   committed: Position | undefined,
 ) => (committed && (!held || committed.seq > held.seq) ? committed : held);
 
+/** The Version a move or copy sends: the caller's `--expected-version`, else the Task's in the cut. */
+export const sentVersion = (expected: number | undefined, cut: number) =>
+  expected ?? cut;
+
 const done = new Set(["moved", "copied", "dry-run"]);
 const exitFor = (results: readonly TransferResult[]): 2 | 3 | 4 =>
   results.some(({ outcome }) => outcome === "conflict")
@@ -149,8 +153,8 @@ export function refusedResult(
   id: string,
   occurrence: boolean,
   notFound: () => CliFailure,
-  /** The Task's Version in the cut the command read; the 422 body carries no Task. */
-  current: number,
+  /** The Version the command sent as `from_version`; the 422 body carries no Task. */
+  sent: number,
 ): TransferResult | undefined {
   const base = {
     source_id: id,
@@ -188,7 +192,7 @@ export function refusedResult(
     return {
       ...base,
       outcome: reason,
-      current_version: current,
+      current_version: sent,
       ...(message && message !== reason && { message }),
       ...(details && { details }),
     };
@@ -370,7 +374,9 @@ async function run(
       }
       const occurrence =
         task.occurrence !== null && task.occurrence !== undefined;
-      const from_version = Task.fields.version.make(expected ?? task.version);
+      const from_version = Task.fields.version.make(
+        sentVersion(expected, task.version),
+      );
       try {
         const result = await scope.request((api, scoped) => {
           const params = { profile: scoped, task: Task.fields.id.make(id) };
@@ -398,7 +404,7 @@ async function run(
       } catch (error) {
         const refused =
           error instanceof HttpRefusal
-            ? refusedResult(error, id, occurrence, lookup, task.version)
+            ? refusedResult(error, id, occurrence, lookup, from_version)
             : undefined;
         if (!refused) throw error;
         results.push(refused);
@@ -411,7 +417,7 @@ async function run(
         if (latest && !conflict)
           conflict = {
             current_version: latest.version,
-            latest: taskView(latest, await taskCut(host, scope)),
+            latest: taskView(latest, await taskCut(host, scope), "sparse"),
           };
       }
     }

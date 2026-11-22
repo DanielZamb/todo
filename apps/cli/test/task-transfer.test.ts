@@ -7,6 +7,7 @@ import { CliFailure } from "../src/output.ts";
 import {
   higherPosition,
   refusedResult,
+  sentVersion,
   type TransferResult,
   transferProblem,
   transferReport,
@@ -399,4 +400,10 @@ it("keeps the highest committed position of a batch", () => {
   expect(higherPosition(at(5), at(9))).toEqual(at(9));
   expect(higherPosition(at(9), at(5))).toEqual(at(9));
   expect(higherPosition(at(7), at(7))).toEqual(at(7));
+});
+
+it("rows a refusal with the Version the command sent, never a fresh one", () => {
+  expect(sentVersion(undefined, 6)).toBe(6);
+  expect(sentVersion(3, 6)).toBe(3);
+  expect(sentVersion(1, 6)).toBe(1);
 });
