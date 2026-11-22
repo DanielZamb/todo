@@ -57,6 +57,15 @@ describe.skipIf(!binary || !profile)("packaged Attachment Store", () => {
     });
   });
 
+  it("reads one instant for an uploaded image's added_at, updated_at and History event", () => {
+    expect(run("upload-instant")).toEqual({
+      reads: 1,
+      added_at: "2026-11-21T12:00:00.000Z",
+      updated_at: "2026-11-21T12:00:00.000Z",
+      occurred_at: "2026-11-21T12:00:00.000Z",
+    });
+  });
+
   it("rolls back a managed file and an entire failed group, then withholds a batch position after Generation change", () => {
     expect(run("rollback")).toMatchObject({
       engine: { version: "3.54.1" },
