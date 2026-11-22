@@ -108,13 +108,31 @@ describe.skipIf(!binary)("packaged Move and Copy preview", () => {
       await http.call("GET", at("destination", task.id), 404);
       expect((await http.call("GET", at("destination"), 200)).body).toEqual([]);
 
-      // Asking again is the same answer: the first preview left no trace to change it.
+      // Asking again is the same answer: the first preview left no trace to change it. The
+      // destination has no Project or Tag of these names, so each preview mints its own ids for
+      // them (as the real Move does) and neither is kept: those two fields are the only difference.
       const again = await http.call("POST", `${path}/move`, 200, {
         payload: { ...payloadFor(1), dry_run: true },
       });
-      expect(withoutTime(again.body as Record<string, unknown>)).toEqual(
-        withoutTime(preview.body as Record<string, unknown>),
-      );
+      const answer = (body: unknown) => body as Record<string, unknown>;
+      const {
+        project_id: _a,
+        tags: _b,
+        ...first
+      } = withoutTime(answer(preview.body));
+      const {
+        project_id: _c,
+        tags: _d,
+        ...repeated
+      } = withoutTime(answer(again.body));
+      expect(Object.keys(repeated)).toEqual(Object.keys(first));
+      for (const [field, value] of Object.entries(first))
+        expect(repeated[field], field).toEqual(value);
+      for (const body of [preview.body, again.body])
+        expect(body, "minted ids").toMatchObject({
+          project_id: expect.any(String),
+          tags: [expect.any(String)],
+        });
       expect(stored(database)).toEqual(before);
 
       // The real Move, which dry_run false names, is the result the preview promised.
