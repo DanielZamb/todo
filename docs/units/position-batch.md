@@ -43,6 +43,18 @@ The test has 14 tests. **33 mutants**, one per rule and per place a pointer is r
 step binding), the one-sided entries and the filters, are red (`mutants/out-position-20261122-093950.jsonl`); a first run left two green
 (a tie's `path` side and an expectation binding's `valuePath`), now asserted.
 
+### Later change: the `literal-position` rule (2026-11-22, L2 12:17)
+
+The Oracle compares every leaf of a step's observed output (`harness/src/oracle.ts:98` `visit`: equal leaves leave no record, a differing leaf without a rule is
+`unexpected`), so a position that no pointer names is still compared. The one place the list could not see it was an expected literal: a step that writes a whole
+reply out as `value` holds `operation_position` or `seq` where no pointer, binding, capture or tie names it. The ninth rule, `literal-position`, matches an
+expectation whose `value` holds a position key at any depth (the same keys `pointerRules` reads: `operation_position`, a `seq` segment, `position`, `known_generation`,
+`lastEventId`), **when that expectation's own pointer names none** (a pointer that already names a position is that other rule's). It adds 8 steps in 6 Scenarios, all already
+listed: `cli-m54-set-recurrence` `history`, `http-m61-attachments` `history-a-repeat` and `http-m62-import` `close-conflict-history-repeat` are new to the list, and
+`http-m51-catalog-views-ordinary` `unchanged`, `http-m62-import` `cap-apply-history-repeat` and `m7-9-missing-targets` / `m7-9-refused-delete` `history-literals` and `history` gain the
+rule name. **The list is still 24 Scenarios; it is now 435 steps; the rerun set does not change.** Measured at the same time: of the 31 Scenario files, 24 are listed, 4 are one-sided and 3 are
+position-free, and those three expect each reply's whole `/body` as a literal with no position key. `harness/fixtures/position-scenarios/list.txt` and `why.txt` are regenerated.
+
 ## The runner map
 
 `harness/src/position-runners.ts` is data: Scenario id to runner, and the command line each runner takes. The set of Scenarios always
