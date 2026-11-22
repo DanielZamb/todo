@@ -49,11 +49,25 @@ it("renders the supported missing values alongside the Task's Priority", () => {
     '<dt>Priority</dt><dd><span class="task-detail-priority" data-priority="P3">P3</span></dd>',
   );
   expect(html).toContain(
-    '<dt>Recurrence</dt><dd><div class="series-recurrence-value"><div class="series-recurrence-summary">Once</div><button type="button" class="series-recurrence-action" aria-label="Recurrence"',
+    'Recurrence</dt><dd><div class="series-recurrence-value"><div class="series-recurrence-summary">Once</div><button type="button" class="series-recurrence-action" aria-label="Recurrence"',
   );
   expect(html).toContain("Create Series…");
   expect(html).toContain(
     '<dt class="sr-only">Attachments</dt><dd class="task-detail-attachments">None</dd>',
+  );
+});
+
+it("draws the Repeat glyph before the Recurrence label and on no other label", () => {
+  const html = renderToStaticMarkup(
+    <TaskDetails task={task} catalog={{ projects: [], tags: [] }} />,
+  );
+  const labels = [...html.matchAll(/<dt[^>]*>(.*?)<\/dt>/g)].map(
+    (match) => match[1] ?? "",
+  );
+  const drawn = labels.filter((label) => label.includes("<svg"));
+  expect(drawn).toHaveLength(1);
+  expect(drawn[0]).toMatch(
+    /^<svg aria-hidden="true"[^>]*>.*<\/svg>Recurrence$/,
   );
 });
 
@@ -108,7 +122,7 @@ it("renders an Occurrence date and conceals file and image targets", () => {
     />,
   );
   expect(html).toContain(
-    `<dt>Recurrence</dt><dd><div class="series-recurrence-value"><div class="series-recurrence-summary"><time dateTime="${year}-11-25">November 25</time></div><span class="sr-only" role="status"></span></div></dd>`,
+    `Recurrence</dt><dd><div class="series-recurrence-value"><div class="series-recurrence-summary"><time dateTime="${year}-11-25">November 25</time></div><span class="sr-only" role="status"></span></div></dd>`,
   );
   expect(html).toContain('aria-label="Reveal Agenda"');
   expect(html).toContain('aria-label="Reveal Planning sketch"');

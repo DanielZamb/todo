@@ -126,11 +126,21 @@
   justify-self: end;
 }
 
+/* c16 .when-repeat > label: the Repeat glyph, 14px, 6px before the label. */
 .task-details section[data-group="When"] dl > [data-field="recurrence"] dt {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   font-size: 13px;
   font-weight: 500;
   letter-spacing: 0;
   text-transform: none;
+}
+
+.task-details [data-field="recurrence"] dt svg {
+  inline-size: 14px;
+  block-size: 14px;
+  flex: none;
 }
 
 .task-details section[data-group="When"] dl > [data-field="recurrence"] dd {

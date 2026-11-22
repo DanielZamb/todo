@@ -4,6 +4,7 @@ import {
   taskDisplayFields,
 } from "@todo/contract";
 import { type ComponentProps, useRef } from "react";
+import { Icon } from "../shell/icons.tsx";
 import { TaskDetailsValue } from "./task-details-values.tsx";
 import { compactFieldOf } from "./task-editor-fields.ts";
 import type { CompactField } from "./task-editor-state.ts";
@@ -58,6 +59,9 @@ export function TaskDetails({
                       field.kind === "attachments" ? "sr-only" : undefined
                     }
                   >
+                    {compact === "recurrence" ? (
+                      <Icon name="recurrence" />
+                    ) : null}
                     {field.label}
                   </dt>
                   <dd
