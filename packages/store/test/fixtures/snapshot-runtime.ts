@@ -6,6 +6,7 @@ import {
   mkdirSync,
   readdirSync,
   readFileSync,
+  renameSync,
   rmdirSync,
   rmSync,
   statSync,
@@ -583,6 +584,63 @@ async function rollback() {
   });
 }
 
+// A Purge that a fault of the Snapshots folder stops, before anything commits:
+// the typed refusal or the storage fault, and the folder, the journal and the
+// Operation log stay as they were.
+async function refuse() {
+  const [fault = "symlink"] = extra;
+  const named = "01234567-89ab-4cde-8f01-23456789abcd";
+  return using(4 * 1024 * 1024, async (store) => {
+    const fixture = await setup(store);
+    for (const id of ["gone-a", "gone-b"]) {
+      await fixture.create(id, `title ${erased}`);
+      await fixture.remove(id);
+    }
+    await fixture.purge("gone-a");
+    const base = createOwnerSnapshot(store, "base", now);
+    let folder = snapshotsFolder;
+    const manifestOf = (id: string) => join(snapshotsFolder, `${id}.json`);
+    if (fault === "symlink" || fault === "file") {
+      folder = `${snapshotsFolder}-real`;
+      renameSync(snapshotsFolder, folder);
+      if (fault === "symlink") symlinkSync(folder, snapshotsFolder);
+      else writeFileSync(snapshotsFolder, "", { mode: 0o600 });
+    } else if (fault === "directory-manifest")
+      mkdirSync(manifestOf(named), { mode: 0o700 });
+    else if (fault === "mismatch")
+      copyFileSync(manifestOf(base.id), manifestOf(named));
+    else if (fault === "garbage")
+      writeFileSync(manifestOf(named), "not json {", { mode: 0o600 });
+    else if (fault === "sidecar")
+      writeFileSync(`${base.path}-wal`, "", { mode: 0o600 });
+    else throw new Error(`Unknown fault ${fault}`);
+    const journal = readFileSync(join(folder, "purged.json"));
+    const listing = readdirSync(folder).sort();
+    const operations = () =>
+      read("SELECT count(*) AS rows, max(seq) AS last FROM op_log");
+    const before = operations();
+    const refusal = await fixture
+      .purge("gone-b")
+      .then(({ result }) => result, message);
+    return {
+      case: "refuse",
+      fault,
+      named,
+      refusal,
+      journalUnchanged: journal.equals(
+        readFileSync(join(folder, "purged.json")),
+      ),
+      folderUnchanged: readdirSync(folder).sort().join() === listing.join(),
+      operationsUnchanged:
+        JSON.stringify(operations()) === JSON.stringify(before),
+      purged: read("SELECT id FROM purged_tasks ORDER BY id"),
+      second: read(
+        "SELECT id, json_extract(payload, '$.deleted_at') IS NOT NULL AS deleted FROM tasks WHERE id = 'gone-b'",
+      ),
+    };
+  });
+}
+
 // A damaged journal is rewritten from the Purged Tasks at open, never read as [].
 async function damaged() {
   const [variant = "zero", purges = "yes"] = extra;
@@ -799,6 +857,7 @@ const cases = {
   "purge-fault": purgeFault,
   "crash-reopen": crashReopen,
   rollback,
+  refuse,
   damaged,
   "open-reads": openReads,
   "sweep-temporaries": sweepTemporaries,
