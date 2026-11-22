@@ -300,6 +300,20 @@ describe.skipIf(!binary || !isolation)("packaged Store point reads", () => {
     });
   });
 
+  it("keeps the legacy Series of the surviving origin Task when it purges one of its occurrences", () => {
+    expect(run("purge-legacy-series")).toEqual({
+      before: [{ id: "legacy-series:origin" }],
+      changed: true,
+      after: [{ id: "legacy-series:origin" }],
+      purged: [{ id: "occurrence" }],
+      tasks: [{ id: "origin" }],
+      events: [
+        { seq: 1, kind: "TaskCreated", series: "legacy-series:origin" },
+        { seq: 2, kind: "TaskHistoryRedacted", series: null },
+      ],
+    });
+  });
+
   it("indexes mixed imported events with literal relevance and no duplicate or foreign keys", () => {
     const result = Schema.decodeUnknownSync(
       Schema.Struct({
