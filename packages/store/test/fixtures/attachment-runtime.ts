@@ -4,6 +4,8 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { Instant, ProfileId, TaskId, Version } from "@todo/domain";
 import { Effect } from "effect";
+import { profileGrants } from "../../src/authority/profile-grants.ts";
+import { profileReads } from "../../src/authority/reads.ts";
 import {
   createAuthority,
   initializeOwnerAndProfile,
@@ -11,7 +13,7 @@ import {
   openStore,
   type Store,
 } from "../../src/index.ts";
-import { withWriter } from "../../src/sqlite/store.ts";
+import { attachmentFilesOf, withWriter } from "../../src/sqlite/store.ts";
 
 const [mode, path] = process.argv.slice(2);
 if (!path) throw new Error("Expected a scratch database path");
@@ -201,6 +203,48 @@ async function rollback() {
     seq: null,
   });
   return owner.credential;
+}
+
+async function readOrdering() {
+  return useStore(async (store) => {
+    const { authority, owner, target } = await setup(store);
+    const reply = await authority.appendAttachment(target, upload(1));
+    if (reply.kind !== "committed")
+      throw new Error("Fixture upload was refused");
+    const image = reply.task.attachments?.[0];
+    if (image?.kind !== "image")
+      throw new Error("Fixture has no Attachment image");
+    const files = attachmentFilesOf(store);
+    const cuts: { generation: number; seq: number }[] = [];
+    const reads = profileReads(store, Date.now, profileGrants(), {
+      read(attachment, task) {
+        // A nested read cut fails if the authorized selector still owns the reader.
+        cuts.push(store.readCut(() => null).marker);
+        return files.read(attachment, task);
+      },
+    });
+    const visible = reads.attachmentImage(owner, taskId, image.id);
+    assert.equal(visible.kind, "read");
+    if (visible.kind !== "read") throw new Error("The image read was refused");
+    assert.deepEqual(visible.value, {
+      kind: "image",
+      image: { mime_type, data },
+    });
+    const missing = reads.attachmentImage(owner, other, image.id);
+    assert.equal(missing.kind, "read");
+    if (missing.kind !== "read") throw new Error("Expected visible Task");
+    assert.deepEqual(missing.value, { kind: "missing_image" });
+    return {
+      cuts,
+      selection: visible.marker,
+      bytes: Buffer.from(data, "base64").length,
+    };
+  });
+}
+
+if (mode === "read-order") {
+  console.log(JSON.stringify(await readOrdering()));
+  process.exit(0);
 }
 
 const result = await (mode === "publication"

@@ -12,7 +12,7 @@ import {
 } from "@todo/domain";
 import type { ManagedAttachments } from "../attachments/managed-files.ts";
 import { readVisibleTaskRows } from "../projection/tasks.ts";
-import { readAttachmentImage } from "../queries/attachment-image.ts";
+import { selectAttachmentImage } from "../queries/attachment-image.ts";
 import { type CatalogKnown, readCatalog } from "../queries/catalog.ts";
 import {
   readProjectSummaries,
@@ -40,7 +40,7 @@ export function profileReads(
   store: Store,
   now: () => number,
   grants: ProfileGrants,
-  files: ManagedAttachments,
+  files: Pick<ManagedAttachments, "read">,
   observe?: (sample: AuthObservation) => void,
 ) {
   function read<A>(
@@ -185,9 +185,20 @@ export function profileReads(
       task: TaskId,
       attachment: AttachmentId,
     ) {
-      return read(access, "read", (reader, profile) =>
-        readAttachmentImage(reader, profile, task, attachment, files),
+      const result = read(access, "read", (reader, profile) =>
+        selectAttachmentImage(reader, profile, task, attachment),
       );
+      if (result.kind !== "read") return result;
+      const { value: selection, ...cut } = result;
+      if (selection.kind !== "selected") return { ...cut, value: selection };
+      const image = files.read(selection.attachment, selection.task);
+      return {
+        ...cut,
+        value:
+          image === null
+            ? ({ kind: "missing_image" } as const)
+            : ({ kind: "image", image } as const),
+      };
     },
     authenticateProfile(access: ProfileAccess) {
       return read(access, "authenticate", () => undefined);

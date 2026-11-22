@@ -49,6 +49,14 @@ describe.skipIf(!binary || !profile)("packaged Attachment Store", () => {
     });
   });
 
+  it("releases the authorized read cut before the selected image is read", () => {
+    expect(run("read-order")).toEqual({
+      cuts: [{ generation: 1, seq: 5 }],
+      selection: { generation: 1, seq: 5 },
+      bytes: 68,
+    });
+  });
+
   it("rolls back a managed file and an entire failed group, then withholds a batch position after Generation change", () => {
     expect(run("rollback")).toMatchObject({
       engine: { version: "3.54.1" },
