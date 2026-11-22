@@ -528,6 +528,7 @@ and the foreground app (pid 897) unchanged in every one.
 | N1 | 02:49:13–02:49:47 | After `a6f85ab1` frames ×4 | exit 1, a **product defect the native ring audit caught**: the Starts calendar is a top-layer popover outside `.series-dialog`, so a ring custom property defined on the dialog was undefined there and a focused day drew no ring; writes not started; not published |
 | O1 / O2 | 02:53:31–02:54:47 | After `ef89e9b9` frames ×4, writes ×10 | all 14 callers exit 0, but **superseded for the ring**: the recipe (shadcn's `ring-3 ring-ring/50`) did not match the original's pixels (below) |
 | P1 / P2 | 02:59:56–03:01:12 | After `5a1cf321` frames ×4, writes ×10 | all 14 callers exit 0, A.6 clean with no matches; **published** (132 After frames) |
+| S1 / S2 | 03:43:26–03:44:20 | After `33797876` (freeze-r3-15): frames ×2 (Wide Light, Wide Dark), then the Series and editor conflict journeys ×4 (Wide Light, Compact Light) | all six callers exit 0 on the first run, A.6 clean (0 matches, 0 voids), 14310 empty after, no process or scratch root left, foreground pid 897; **published** (56 frames: 44 and 12) |
 
 A.6 voidCount was 0 in every interval above; matchCount was 0 except O1 and O2, whose 4 and 2 matches were all lines of the macOS system process `Keychain Circle Notification` (pid 8492, parent 1, outside every group of the run), excluded by the supervisor's own rule (verdict clean), the same signature as round 2's H1. Every frozen hash (dist,
 server, CLI, Engine, runtime, Driver, supervisor, seed, fixture, caller) is in
@@ -806,6 +807,49 @@ click cannot be simulated; the journeys assert the History length is unchanged),
 scroll and focus on a refusal, and the dim on the real button. The stock probe
 `task-stock-probe.ts` still expects “Resubmit changes”; it was already not runnable
 at the base (known gap 6) and is unchanged.
+
+**Native proof (interval S, build `33797876`, one lease window; all six callers exit
+0 on the first run).** The conflict journeys of both surfaces now run: refused,
+reviewed, Start from Version N (sends nothing: the History length is unchanged), a
+bare Save writes nothing, a second competing edit repeats the whole flow from the new
+Version, and the re-applied Save goes through (the Task at Version 4; `TaskEdited`
+1→2 and 2→3 are the two competing edits and 3→4 the Save from Version 3; exactly two
+`TaskAttemptRejected`; the stale title never reaches the Task in the dialog journey,
+and the re-applied title is written once in the editor's). Measured in the real
+window, the **y of the conflict's action row** (Review conflict, then Start from
+Version N) against the window's height, with no scrolling by the caller:
+
+| Surface and layout | Refused | Reviewed | Window |
+| --- | --- | --- | --- |
+| Series dialog, Compact | 101–133 (the refusal scrolled the block into view; Review conflict has focus) | 139.5–171.5 | 426 px |
+| Series dialog, Wide | 217.2–249.2 | 197.5–229.5 | 927 px |
+| Editor's Current Task, Compact | 199–231 | 173–205 | 426 px |
+| Editor's Current Task, Wide | 794.8–826.8 | 578.8–610.8 | 927 px |
+
+Before this round the Series dialog's Review conflict was in the footer, below the
+Compact fold (the frame shows no footer; the old caller did not measure it). A refused
+Save Series and Skip Occurrence read opacity 0.6 and the editor's Save changes reads
+opacity 0.6 with `data-blocked` and the solid fill (G1); after Start from Version N the
+editor's Save is the resting secondary at opacity 1 and the footer reads “Saved ·
+Version 2”.
+
+**The dialog grid, measured.** The five locked originals, measured from this build's
+Wide frames, are **identical to the `5a1cf321` measurement, entry for entry** (every
+landmark, the Rhythm panel, the footer rule and the primary button, each within the
+same 0.5–1.5px; fills equal in all five; the focused Day of month column still reads W
+R W R F R W R W), and the six comparisons with Candidate 16's frames are unchanged (its
+Daily and Weekdays Dark frames still differ by one card-sized tint each, as listed). So
+the explicit row placement moves nothing when the content fits; with a conflict
+standing, the Wide reviewed frame now shows Skip Occurrence and Save Series at the
+bottom with the two columns scrolling inside their row.
+
+**Published:** 186 frames (50 Before, 136 After); the 56 new ones are 44 from
+`frames` (Wide Light, Wide Dark) and 12 from the conflict journeys (refused, reviewed
+and started, in Wide and Compact, for the Series dialog and the editor). The manifest
+names the build of every frame. **Skips:** none in this round's tests; the gate the
+L2 ran as the non-author on `33797876` (`pnpm check` exit 0, check-structure ok, 1966
+tracked files) skipped 217 tests, all in PLATFORM's packaged and lease suites
+(profiler 17, store 87, contract 1, server 112).
 
 ### Not done in this round
 

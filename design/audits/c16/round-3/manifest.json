@@ -9,8 +9,18 @@
     "tree": "5887b4eef095d0242cecd876a33e96a910bc65dd"
   },
   "after": {
-    "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
-    "tree": "a524bd9c648d7e8951f022cbd5cba312453a9c57"
+    "commit": "33797876605a9af3deeffb1a9deaebada9c5101e",
+    "tree": "11a31be628e198e9cb1c07fecc7c2e896a12d929",
+    "builds": [
+      {
+        "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
+        "tree": "a524bd9c648d7e8951f022cbd5cba312453a9c57"
+      },
+      {
+        "commit": "33797876605a9af3deeffb1a9deaebada9c5101e",
+        "tree": "11a31be628e198e9cb1c07fecc7c2e896a12d929"
+      }
+    ]
   },
   "sources": [
     {
@@ -61,6 +71,27 @@
       "tree": "a524bd9c648d7e8951f022cbd5cba312453a9c57",
       "day": "2026-11-22",
       "scene": "editorconflict"
+    },
+    {
+      "side": "after",
+      "commit": "33797876605a9af3deeffb1a9deaebada9c5101e",
+      "tree": "11a31be628e198e9cb1c07fecc7c2e896a12d929",
+      "day": "2026-11-22",
+      "scene": "frames"
+    },
+    {
+      "side": "after",
+      "commit": "33797876605a9af3deeffb1a9deaebada9c5101e",
+      "tree": "11a31be628e198e9cb1c07fecc7c2e896a12d929",
+      "day": "2026-11-22",
+      "scene": "conflict"
+    },
+    {
+      "side": "after",
+      "commit": "33797876605a9af3deeffb1a9deaebada9c5101e",
+      "tree": "11a31be628e198e9cb1c07fecc7c2e896a12d929",
+      "day": "2026-11-22",
+      "scene": "editorconflict"
     }
   ],
   "frames": [
@@ -97,9 +128,9 @@
       "appearance": "compact-light",
       "scene": "editorconflict",
       "path": "frames/after/editor/journey-editor-conflict-refused--compact-light.png",
-      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
+      "commit": "33797876605a9af3deeffb1a9deaebada9c5101e",
       "day": "2026-11-22",
-      "sha256": "647eac9962de7e692c5784d2a0a88ea56d4b36868cf804abdafa3351a3c2a1a6",
+      "sha256": "50c30ede213746000798b956c8acb6d68b086f2c18eb40b2a865330c9d7861ba",
       "width": 786,
       "height": 852
     },
@@ -110,9 +141,9 @@
       "appearance": "wide-light",
       "scene": "editorconflict",
       "path": "frames/after/editor/journey-editor-conflict-refused--wide-light.png",
-      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
+      "commit": "33797876605a9af3deeffb1a9deaebada9c5101e",
       "day": "2026-11-22",
-      "sha256": "94112a4a8fab40bd4821e3d771c445bb5877ea2189cdc3f95c9dc1cd598ed789",
+      "sha256": "d86aac191518bd580a8910f4ed082d852c876fb2ca3d661fc4184fd1170d2b01",
       "width": 2560,
       "height": 1854
     },
@@ -123,9 +154,9 @@
       "appearance": "compact-light",
       "scene": "editorconflict",
       "path": "frames/after/editor/journey-editor-conflict-reviewed--compact-light.png",
-      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
+      "commit": "33797876605a9af3deeffb1a9deaebada9c5101e",
       "day": "2026-11-22",
-      "sha256": "ec8d0e76e2b2877aa7c1928992782ad4215c51702231166b5f1007598123f4f6",
+      "sha256": "aad5cd4b7694f520175a6c4f838a1077ac1e54bf26862d017a53f40f2980ca70",
       "width": 786,
       "height": 852
     },
@@ -136,9 +167,35 @@
       "appearance": "wide-light",
       "scene": "editorconflict",
       "path": "frames/after/editor/journey-editor-conflict-reviewed--wide-light.png",
-      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
+      "commit": "33797876605a9af3deeffb1a9deaebada9c5101e",
       "day": "2026-11-22",
-      "sha256": "d8e9fec5f1766f6b67c7383eba1ed86a57d0337903cd8afbef66ca0ecbbfa832",
+      "sha256": "4656e48e2a847503c65f3385884b6840b1b336e8201cc7c5a4be94941eb59755",
+      "width": 2560,
+      "height": 1854
+    },
+    {
+      "side": "after",
+      "screen": "editor",
+      "state": "journey-editor-conflict-started",
+      "appearance": "compact-light",
+      "scene": "editorconflict",
+      "path": "frames/after/editor/journey-editor-conflict-started--compact-light.png",
+      "commit": "33797876605a9af3deeffb1a9deaebada9c5101e",
+      "day": "2026-11-22",
+      "sha256": "f96008f2730d95e43f5bb3eb822a185520c10173d0820fbb1141f35849b7632b",
+      "width": 786,
+      "height": 852
+    },
+    {
+      "side": "after",
+      "screen": "editor",
+      "state": "journey-editor-conflict-started",
+      "appearance": "wide-light",
+      "scene": "editorconflict",
+      "path": "frames/after/editor/journey-editor-conflict-started--wide-light.png",
+      "commit": "33797876605a9af3deeffb1a9deaebada9c5101e",
+      "day": "2026-11-22",
+      "sha256": "9a7a268c2e2b56605bff9c040d3b1edd63f83b7ac3525b8e9710f880e7c5732b",
       "width": 2560,
       "height": 1854
     },
@@ -227,9 +284,9 @@
       "appearance": "wide-dark",
       "scene": "frames",
       "path": "frames/after/editor/recurrence-custom--wide-dark.png",
-      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
+      "commit": "33797876605a9af3deeffb1a9deaebada9c5101e",
       "day": "2026-11-22",
-      "sha256": "e46e17cf31d34e53c47344c8b67fca767f11ae5a31e1c98c5eaae8f8c063d195",
+      "sha256": "332ab58a27bc7e684b989a0e3f2186c846f08f71b6cc43ab7388a82a24a191e4",
       "width": 2560,
       "height": 1854
     },
@@ -240,9 +297,9 @@
       "appearance": "wide-light",
       "scene": "frames",
       "path": "frames/after/editor/recurrence-custom--wide-light.png",
-      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
+      "commit": "33797876605a9af3deeffb1a9deaebada9c5101e",
       "day": "2026-11-22",
-      "sha256": "4f239589d61138a1f0eee7953feffbfac42c119500ed2e9d51276ddeca14abc2",
+      "sha256": "013243cfbb405d241bb2bb8a8498b3a182918393111da8a6bf60a22c14ef49b8",
       "width": 2560,
       "height": 1854
     },
@@ -279,9 +336,9 @@
       "appearance": "wide-dark",
       "scene": "frames",
       "path": "frames/after/editor/recurrence-daily--wide-dark.png",
-      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
+      "commit": "33797876605a9af3deeffb1a9deaebada9c5101e",
       "day": "2026-11-22",
-      "sha256": "fa09b770994900985526e1cea7c427c0ec3b39555aa90a5dac999d3e1b47818e",
+      "sha256": "ac0b842152ffc6aafa7daf03953e0232b85fca5195af93b5b1234453c819a7ab",
       "width": 2560,
       "height": 1854
     },
@@ -292,9 +349,9 @@
       "appearance": "wide-light",
       "scene": "frames",
       "path": "frames/after/editor/recurrence-daily--wide-light.png",
-      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
+      "commit": "33797876605a9af3deeffb1a9deaebada9c5101e",
       "day": "2026-11-22",
-      "sha256": "aba7da668d69d2ce3f9dd42b9e555b60097c046ef82ab5c979fa150cbcad78ca",
+      "sha256": "bd55af2ae897bf99851677f667d01ee555f7f786125513b9ac2eac06d48ef238",
       "width": 2560,
       "height": 1854
     },
@@ -331,9 +388,9 @@
       "appearance": "wide-dark",
       "scene": "frames",
       "path": "frames/after/editor/recurrence-monthly-date--wide-dark.png",
-      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
+      "commit": "33797876605a9af3deeffb1a9deaebada9c5101e",
       "day": "2026-11-22",
-      "sha256": "a713018e331a86558156e2d1ce78d54ccd7bc681f48d3c9ac6c209b664d044d4",
+      "sha256": "e455f52346074ef3401ee7c274abd21043bf2cfb824cfa35c0a49e2f06e61ca2",
       "width": 2560,
       "height": 1854
     },
@@ -344,9 +401,9 @@
       "appearance": "wide-light",
       "scene": "frames",
       "path": "frames/after/editor/recurrence-monthly-date--wide-light.png",
-      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
+      "commit": "33797876605a9af3deeffb1a9deaebada9c5101e",
       "day": "2026-11-22",
-      "sha256": "77565580df811b88e7665a474df5e75574d576ab60b32a76ebc8044595b3fb3b",
+      "sha256": "02f1193519985a2ead602298f5cd844ffb9bb335eba7cd262c5812867809de33",
       "width": 2560,
       "height": 1854
     },
@@ -383,9 +440,9 @@
       "appearance": "wide-dark",
       "scene": "frames",
       "path": "frames/after/editor/recurrence-monthly-position--wide-dark.png",
-      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
+      "commit": "33797876605a9af3deeffb1a9deaebada9c5101e",
       "day": "2026-11-22",
-      "sha256": "8a5bbcaacc461b22185753d6551666af6d4bfae279f74c77a219ddce39c5df73",
+      "sha256": "a386eddfd3937b38f9769e1e7d6e7e0a2f5fbbcac83a512a4b53f39ed218f5ea",
       "width": 2560,
       "height": 1854
     },
@@ -396,9 +453,9 @@
       "appearance": "wide-light",
       "scene": "frames",
       "path": "frames/after/editor/recurrence-monthly-position--wide-light.png",
-      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
+      "commit": "33797876605a9af3deeffb1a9deaebada9c5101e",
       "day": "2026-11-22",
-      "sha256": "74cb14f424f0ef571561c8eabbc59378f9b520311a529f3e11c1a7a7dc0366b2",
+      "sha256": "5f07b3e923eaf3abe13f4d1624a926b2b7fc04416714911af023589560edc873",
       "width": 2560,
       "height": 1854
     },
@@ -435,9 +492,9 @@
       "appearance": "wide-dark",
       "scene": "frames",
       "path": "frames/after/editor/recurrence-weekdays--wide-dark.png",
-      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
+      "commit": "33797876605a9af3deeffb1a9deaebada9c5101e",
       "day": "2026-11-22",
-      "sha256": "25046ef290fd2f349500f784e72211393904b2928854573d24d32401dab9c68e",
+      "sha256": "3da22e02e4ba7d1c023c35e71555f91a7039e6ba15878e4caf53312d96e877f6",
       "width": 2560,
       "height": 1854
     },
@@ -448,9 +505,9 @@
       "appearance": "wide-light",
       "scene": "frames",
       "path": "frames/after/editor/recurrence-weekdays--wide-light.png",
-      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
+      "commit": "33797876605a9af3deeffb1a9deaebada9c5101e",
       "day": "2026-11-22",
-      "sha256": "a2798cedf92172d598af31bf087be711d4048a7bc72799d1df2f6e1deef5d212",
+      "sha256": "7e0e9d3294bfd767207adc6b43e8a60fca535e8fd47f5960dec773a84305f013",
       "width": 2560,
       "height": 1854
     },
@@ -487,9 +544,9 @@
       "appearance": "wide-dark",
       "scene": "frames",
       "path": "frames/after/editor/recurrence-weekly--wide-dark.png",
-      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
+      "commit": "33797876605a9af3deeffb1a9deaebada9c5101e",
       "day": "2026-11-22",
-      "sha256": "c40db438dc6931d64b737e3be797b9872f0502650d7619b2f3ed6f2f41fa29b1",
+      "sha256": "78d0d24755ac7d3d3d5cb7521970d8ed21b3df16c38703a140570da62446187a",
       "width": 2560,
       "height": 1854
     },
@@ -500,9 +557,9 @@
       "appearance": "wide-light",
       "scene": "frames",
       "path": "frames/after/editor/recurrence-weekly--wide-light.png",
-      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
+      "commit": "33797876605a9af3deeffb1a9deaebada9c5101e",
       "day": "2026-11-22",
-      "sha256": "ad9b6ddd69ed6d5ed43dfd4a45343cf30e57a6940410cdcfa93f704c86646dbc",
+      "sha256": "047ed91fb3424c58eddaddc1a13829ba57bde37fa562f4781f63fb230dd5210f",
       "width": 2560,
       "height": 1854
     },
@@ -539,9 +596,9 @@
       "appearance": "wide-dark",
       "scene": "frames",
       "path": "frames/after/series/create-daily--wide-dark.png",
-      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
+      "commit": "33797876605a9af3deeffb1a9deaebada9c5101e",
       "day": "2026-11-22",
-      "sha256": "874b5eeeb225855e0e09987c919c46df7321a19174dc9fff96bf2efbe5336566",
+      "sha256": "8949a98616e836576a5a180803819c0e87d591eb8915888edff8b20ef5ce612f",
       "width": 2560,
       "height": 1854
     },
@@ -552,9 +609,9 @@
       "appearance": "wide-light",
       "scene": "frames",
       "path": "frames/after/series/create-daily--wide-light.png",
-      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
+      "commit": "33797876605a9af3deeffb1a9deaebada9c5101e",
       "day": "2026-11-22",
-      "sha256": "29c5d1ab0d662ee94678923f16045054136b8eab884223104187d511a6ea9960",
+      "sha256": "1398d4b6656d0ad68df0692577595d1c8d750a021eb7cd699981714fb75f8e5d",
       "width": 2560,
       "height": 1854
     },
@@ -591,9 +648,9 @@
       "appearance": "wide-dark",
       "scene": "frames",
       "path": "frames/after/series/create-daily-nov18--wide-dark.png",
-      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
+      "commit": "33797876605a9af3deeffb1a9deaebada9c5101e",
       "day": "2026-11-22",
-      "sha256": "5d5a4be736125b4e3b9d85588180ea78dad59825118af13169b741ad2f943695",
+      "sha256": "61b27d14ea10413332cc08044cd842669cb424075863cf7a17b2cde4e85eb4fe",
       "width": 2560,
       "height": 1854
     },
@@ -604,9 +661,9 @@
       "appearance": "wide-light",
       "scene": "frames",
       "path": "frames/after/series/create-daily-nov18--wide-light.png",
-      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
+      "commit": "33797876605a9af3deeffb1a9deaebada9c5101e",
       "day": "2026-11-22",
-      "sha256": "0efc18c749c115d091f8d2ef2f94dc8a85f06a9570b0d7aee73a2aade2384ea0",
+      "sha256": "b5b07732244d991d068537e1baf5055c837f8719d76bb7ad650674d24570a017",
       "width": 2560,
       "height": 1854
     },
@@ -669,9 +726,9 @@
       "appearance": "wide-dark",
       "scene": "frames",
       "path": "frames/after/series/create-monthly-date--wide-dark.png",
-      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
+      "commit": "33797876605a9af3deeffb1a9deaebada9c5101e",
       "day": "2026-11-22",
-      "sha256": "202dfe14b6cf637a3937f66b4b3ba1eb208f8e057fe0aafe03c334a08e917e58",
+      "sha256": "b842f76fb2676b143f74219d5a88f46f05fe0bd9fa89771a97339da4b2ed94fa",
       "width": 2560,
       "height": 1854
     },
@@ -682,9 +739,9 @@
       "appearance": "wide-light",
       "scene": "frames",
       "path": "frames/after/series/create-monthly-date--wide-light.png",
-      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
+      "commit": "33797876605a9af3deeffb1a9deaebada9c5101e",
       "day": "2026-11-22",
-      "sha256": "41b4f77d624f2234daf056c0428feac004cf4eb4b0b50dfae00fab4a86df064b",
+      "sha256": "e6b44edaaa09c8ee1bae098749e040d48dad55ef9f1aceda7f2800f47febb9c0",
       "width": 2560,
       "height": 1854
     },
@@ -747,9 +804,9 @@
       "appearance": "wide-dark",
       "scene": "frames",
       "path": "frames/after/series/create-monthly-position--wide-dark.png",
-      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
+      "commit": "33797876605a9af3deeffb1a9deaebada9c5101e",
       "day": "2026-11-22",
-      "sha256": "3fcd34f9fbc47785fbb9e04c7be6bffd1af1b91edbf018d0cf23a5d3cfb5a59f",
+      "sha256": "2184f8a4ece9ae92b46ebd074429efa8756ad76f1928277b66029546cc26d175",
       "width": 2560,
       "height": 1854
     },
@@ -760,9 +817,9 @@
       "appearance": "wide-light",
       "scene": "frames",
       "path": "frames/after/series/create-monthly-position--wide-light.png",
-      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
+      "commit": "33797876605a9af3deeffb1a9deaebada9c5101e",
       "day": "2026-11-22",
-      "sha256": "e2bb93c1ae4e958572fed9691a8009a1ec152a7c2d71056b2cb60a7289e467d2",
+      "sha256": "b032d7d09cf535cd4dfa7b5b3281ae87986fa8b6eb7e598d445a2e0a92e6f270",
       "width": 2560,
       "height": 1854
     },
@@ -825,9 +882,9 @@
       "appearance": "wide-dark",
       "scene": "frames",
       "path": "frames/after/series/create-weekdays--wide-dark.png",
-      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
+      "commit": "33797876605a9af3deeffb1a9deaebada9c5101e",
       "day": "2026-11-22",
-      "sha256": "48ce18b6f0c84615c9673afb507faeb87208e2a800afa1359b8b2e27ba8d704d",
+      "sha256": "0624f0ebf7a63083ff4b7737151c57015b4053d4e83076fe3a7cf62e00127766",
       "width": 2560,
       "height": 1854
     },
@@ -838,9 +895,9 @@
       "appearance": "wide-light",
       "scene": "frames",
       "path": "frames/after/series/create-weekdays--wide-light.png",
-      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
+      "commit": "33797876605a9af3deeffb1a9deaebada9c5101e",
       "day": "2026-11-22",
-      "sha256": "f4cb5805cc2208cb67b469c9174171d6933142239cc642067dd8f6b793321d72",
+      "sha256": "ecec685c7a635ec5df9e7b5d00e841c4611d63b4d749cdd0546efe3c888d84f8",
       "width": 2560,
       "height": 1854
     },
@@ -903,9 +960,9 @@
       "appearance": "wide-dark",
       "scene": "frames",
       "path": "frames/after/series/create-weekly--wide-dark.png",
-      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
+      "commit": "33797876605a9af3deeffb1a9deaebada9c5101e",
       "day": "2026-11-22",
-      "sha256": "e0675953dc32b2e133d3102589f3fe1e9a007d181bc31933bc0bac3b2bbf04de",
+      "sha256": "b2fc9e1be5d3ca00d79430643c4f97421979b7409644a0e9c9e182837189463e",
       "width": 2560,
       "height": 1854
     },
@@ -916,9 +973,9 @@
       "appearance": "wide-light",
       "scene": "frames",
       "path": "frames/after/series/create-weekly--wide-light.png",
-      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
+      "commit": "33797876605a9af3deeffb1a9deaebada9c5101e",
       "day": "2026-11-22",
-      "sha256": "97e55ccdf1f4582f3784c4fa4f06201a46ad56306a5540168fbbb187a4187358",
+      "sha256": "af162f994cde792d149d35b52919352cb76b9c4a67443d6a8268c053f79118f1",
       "width": 2560,
       "height": 1854
     },
@@ -981,9 +1038,9 @@
       "appearance": "wide-dark",
       "scene": "frames",
       "path": "frames/after/series/focus-card--wide-dark.png",
-      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
+      "commit": "33797876605a9af3deeffb1a9deaebada9c5101e",
       "day": "2026-11-22",
-      "sha256": "92a119283d740e67ddb479422ed9f70e9fae4604c7bea74451e580fd412bbdbe",
+      "sha256": "90806877e918290bd6936aeef1e747f2a55b85c75eca6968f6ef5d0e4632dcc9",
       "width": 2560,
       "height": 1854
     },
@@ -994,9 +1051,9 @@
       "appearance": "wide-light",
       "scene": "frames",
       "path": "frames/after/series/focus-card--wide-light.png",
-      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
+      "commit": "33797876605a9af3deeffb1a9deaebada9c5101e",
       "day": "2026-11-22",
-      "sha256": "ad2eb6a38e95bc22a3dcf299fd333b21f86b7ef5340852cc18c19453b6eaa489",
+      "sha256": "3e84a40bab34810f16c672aec54bacbe3917d7d6adee087c6b63d66708764d56",
       "width": 2560,
       "height": 1854
     },
@@ -1033,9 +1090,9 @@
       "appearance": "wide-dark",
       "scene": "frames",
       "path": "frames/after/series/focus-create--wide-dark.png",
-      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
+      "commit": "33797876605a9af3deeffb1a9deaebada9c5101e",
       "day": "2026-11-22",
-      "sha256": "8479f7a88e4d92f6242509f50b9b8faf88aab71c3a018fa9817f6be296d24d18",
+      "sha256": "419c81fd57f88e39055382e35d5a121202729589ddbf086c564531c6986518fc",
       "width": 2560,
       "height": 1854
     },
@@ -1046,9 +1103,9 @@
       "appearance": "wide-light",
       "scene": "frames",
       "path": "frames/after/series/focus-create--wide-light.png",
-      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
+      "commit": "33797876605a9af3deeffb1a9deaebada9c5101e",
       "day": "2026-11-22",
-      "sha256": "2d78e88ebcd74022f70756007285ccd2f54ee80df6539b794be20972499eb05b",
+      "sha256": "cd07762c5cdabc9b5d804fba0c6f199d0e42da40b0536f6888cff236164b3d15",
       "width": 2560,
       "height": 1854
     },
@@ -1085,9 +1142,9 @@
       "appearance": "wide-dark",
       "scene": "frames",
       "path": "frames/after/series/focus-toggle--wide-dark.png",
-      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
+      "commit": "33797876605a9af3deeffb1a9deaebada9c5101e",
       "day": "2026-11-22",
-      "sha256": "f18c46149a4ea5d8bf8d4bf02c970b82ee809021a9bdae40323cf2045e9b14bb",
+      "sha256": "26a416c4814c7be626e5b7f6f6ac8045909f16c78ec04db7bda7221071b6d18d",
       "width": 2560,
       "height": 1854
     },
@@ -1098,9 +1155,9 @@
       "appearance": "wide-light",
       "scene": "frames",
       "path": "frames/after/series/focus-toggle--wide-light.png",
-      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
+      "commit": "33797876605a9af3deeffb1a9deaebada9c5101e",
       "day": "2026-11-22",
-      "sha256": "74f74da6420498bc6bcf678a8fd2c3ca28abbe4c8704eb813ee28c0221284240",
+      "sha256": "312b196c6dbf8e7afcfb24ee5e5796d38b135aac842e60fd36d0813381c61bde",
       "width": 2560,
       "height": 1854
     },
@@ -1111,9 +1168,9 @@
       "appearance": "compact-light",
       "scene": "editorconflict",
       "path": "frames/after/series/journey-conflict-refused--compact-light.png",
-      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
+      "commit": "33797876605a9af3deeffb1a9deaebada9c5101e",
       "day": "2026-11-22",
-      "sha256": "927dbd1881f60992d3c28521336bd13bbe93ab23bc6718a244a09aee4e72a9b5",
+      "sha256": "8ca0c2ed6b69d92fa622a31cda2702bd4c12a922df9b2286abc668cb27aab31c",
       "width": 786,
       "height": 852
     },
@@ -1124,9 +1181,9 @@
       "appearance": "wide-light",
       "scene": "editorconflict",
       "path": "frames/after/series/journey-conflict-refused--wide-light.png",
-      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
+      "commit": "33797876605a9af3deeffb1a9deaebada9c5101e",
       "day": "2026-11-22",
-      "sha256": "32798bcfeed42773eb7e31598e1a09b05977ea94fa7d999180dddf9333c030a4",
+      "sha256": "48f0b862f83042845d63d28b2fc1a124a6a9aeb4a3e7bf5a39003ad3f8c9c164",
       "width": 2560,
       "height": 1854
     },
@@ -1137,9 +1194,9 @@
       "appearance": "compact-light",
       "scene": "editorconflict",
       "path": "frames/after/series/journey-conflict-reviewed--compact-light.png",
-      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
+      "commit": "33797876605a9af3deeffb1a9deaebada9c5101e",
       "day": "2026-11-22",
-      "sha256": "b1515610ac03d230e126eb489870006ccb68cc21515afbd532511b696dc60ac6",
+      "sha256": "51f476653ea8d373111c7afe66bad73aa12b07e96896ba3058c4748f068486db",
       "width": 786,
       "height": 852
     },
@@ -1150,9 +1207,35 @@
       "appearance": "wide-light",
       "scene": "editorconflict",
       "path": "frames/after/series/journey-conflict-reviewed--wide-light.png",
-      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
+      "commit": "33797876605a9af3deeffb1a9deaebada9c5101e",
       "day": "2026-11-22",
-      "sha256": "457a1d48f5d649ef0978a15655e63463e26adf5bca03c993b510f8539d100c46",
+      "sha256": "e23a7d945cd8bc478ddcd96afa788c093f509dd2238939577adb83eaee022f03",
+      "width": 2560,
+      "height": 1854
+    },
+    {
+      "side": "after",
+      "screen": "series",
+      "state": "journey-conflict-started",
+      "appearance": "compact-light",
+      "scene": "editorconflict",
+      "path": "frames/after/series/journey-conflict-started--compact-light.png",
+      "commit": "33797876605a9af3deeffb1a9deaebada9c5101e",
+      "day": "2026-11-22",
+      "sha256": "d486c9c22ed8cf36a3b60536a5ca7f5bae083c7823d8346f5f69f380585b6b8b",
+      "width": 786,
+      "height": 852
+    },
+    {
+      "side": "after",
+      "screen": "series",
+      "state": "journey-conflict-started",
+      "appearance": "wide-light",
+      "scene": "editorconflict",
+      "path": "frames/after/series/journey-conflict-started--wide-light.png",
+      "commit": "33797876605a9af3deeffb1a9deaebada9c5101e",
+      "day": "2026-11-22",
+      "sha256": "705573f83ebe3f3fbb87d42210d95133d9ed6a95a74db32fc119500e7d84c2a5",
       "width": 2560,
       "height": 1854
     },
@@ -1293,9 +1376,9 @@
       "appearance": "wide-dark",
       "scene": "frames",
       "path": "frames/after/series/starts-open--wide-dark.png",
-      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
+      "commit": "33797876605a9af3deeffb1a9deaebada9c5101e",
       "day": "2026-11-22",
-      "sha256": "a0fcc07c726a8c16e9445085daccf34b226a24a91647df15f30f7d540164c2bd",
+      "sha256": "bb8b3106889363d7223898e064144b980c50dac77b06d49fdf9c912665abdb0c",
       "width": 2560,
       "height": 1854
     },
@@ -1306,9 +1389,9 @@
       "appearance": "wide-light",
       "scene": "frames",
       "path": "frames/after/series/starts-open--wide-light.png",
-      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
+      "commit": "33797876605a9af3deeffb1a9deaebada9c5101e",
       "day": "2026-11-22",
-      "sha256": "8000cb3c4b9c77156fdcd5bb8158fd03142aee99a679f0187f925ea32f7e87ba",
+      "sha256": "c7c7664061aff942945ee232eeba384b7dbf907d0b4a4a1840dafead70fd6bbd",
       "width": 2560,
       "height": 1854
     },
@@ -1345,9 +1428,9 @@
       "appearance": "wide-dark",
       "scene": "frames",
       "path": "frames/after/series/stored-custom--wide-dark.png",
-      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
+      "commit": "33797876605a9af3deeffb1a9deaebada9c5101e",
       "day": "2026-11-22",
-      "sha256": "ac27060e69efbfdcfbe69f86a900194fc65003cccba4e92e355f02dcfbd93fe2",
+      "sha256": "b2a72ba24b2513fd478e1dc983df47d087e3255f4a8d42c7348648e0b541f70c",
       "width": 2560,
       "height": 1854
     },
@@ -1358,9 +1441,9 @@
       "appearance": "wide-light",
       "scene": "frames",
       "path": "frames/after/series/stored-custom--wide-light.png",
-      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
+      "commit": "33797876605a9af3deeffb1a9deaebada9c5101e",
       "day": "2026-11-22",
-      "sha256": "f8852672da6669477bfe36149b64996648c444f7007558b0829c799482f6e292",
+      "sha256": "a95f800f4e6b68f4f175642c2f35ce0ee792c69fad100bf810132e05cb85389e",
       "width": 2560,
       "height": 1854
     },
@@ -1423,9 +1506,9 @@
       "appearance": "wide-dark",
       "scene": "frames",
       "path": "frames/after/series/stored-daily--wide-dark.png",
-      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
+      "commit": "33797876605a9af3deeffb1a9deaebada9c5101e",
       "day": "2026-11-22",
-      "sha256": "afb5763518622b934fc364b9e8efb44977d05662b61d2742d778a172ed93ce10",
+      "sha256": "0c1aa0d8fdb15ef54061c3db70355f51763593c65a34c2873c23708505634390",
       "width": 2560,
       "height": 1854
     },
@@ -1436,9 +1519,9 @@
       "appearance": "wide-light",
       "scene": "frames",
       "path": "frames/after/series/stored-daily--wide-light.png",
-      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
+      "commit": "33797876605a9af3deeffb1a9deaebada9c5101e",
       "day": "2026-11-22",
-      "sha256": "b6f83c53a4a8aca875733475fad3c758cd98a94f33f666f31542f7b5123b678b",
+      "sha256": "fca472102d9c628e0368bc5daa268bc77ddc97f10f0bf5d98807ba7a69f8bf5b",
       "width": 2560,
       "height": 1854
     },
@@ -1501,9 +1584,9 @@
       "appearance": "wide-dark",
       "scene": "frames",
       "path": "frames/after/series/stored-monthly-date--wide-dark.png",
-      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
+      "commit": "33797876605a9af3deeffb1a9deaebada9c5101e",
       "day": "2026-11-22",
-      "sha256": "0889fa38b2f6b762abf42b85b832f303797afd54faf90751a529b3ab4d8545e9",
+      "sha256": "db9f30babd8b9710eb2cf7ad468feb950812788d35c8c473c6cc4e721ffcb9d3",
       "width": 2560,
       "height": 1854
     },
@@ -1514,9 +1597,9 @@
       "appearance": "wide-light",
       "scene": "frames",
       "path": "frames/after/series/stored-monthly-date--wide-light.png",
-      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
+      "commit": "33797876605a9af3deeffb1a9deaebada9c5101e",
       "day": "2026-11-22",
-      "sha256": "ee70f3e315c175d1fc72ffb2d54d93f2e4f2cfcbe97d56ea1def436460da7c61",
+      "sha256": "d90ae7243ba2e432ef6ed7f886e0926a7cb8e3f5d0e53d5fd1e84c5befce9830",
       "width": 2560,
       "height": 1854
     },
@@ -1579,9 +1662,9 @@
       "appearance": "wide-dark",
       "scene": "frames",
       "path": "frames/after/series/stored-monthly-position--wide-dark.png",
-      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
+      "commit": "33797876605a9af3deeffb1a9deaebada9c5101e",
       "day": "2026-11-22",
-      "sha256": "c7cc26f82b35c286082e9194f204da7fb29459e8b413aaf06f569abbf3226e9b",
+      "sha256": "1b7f5c98a4550043adfdedd5bdacdad89a62ce97dcbf31cadab151862f1b3ee4",
       "width": 2560,
       "height": 1854
     },
@@ -1592,9 +1675,9 @@
       "appearance": "wide-light",
       "scene": "frames",
       "path": "frames/after/series/stored-monthly-position--wide-light.png",
-      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
+      "commit": "33797876605a9af3deeffb1a9deaebada9c5101e",
       "day": "2026-11-22",
-      "sha256": "6baf8f3c6cc362428bc7c51487ead9beb689f1620df21e358b6a978dea310d9d",
+      "sha256": "7db8fa639ea87425b1c36a63c22e3affd5fee79bb866a8fca4037d46349a083d",
       "width": 2560,
       "height": 1854
     },
@@ -1657,9 +1740,9 @@
       "appearance": "wide-dark",
       "scene": "frames",
       "path": "frames/after/series/stored-weekdays--wide-dark.png",
-      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
+      "commit": "33797876605a9af3deeffb1a9deaebada9c5101e",
       "day": "2026-11-22",
-      "sha256": "9717f455659e302ce7700f2137098c9d467fba229310fd679c94f4e5dc94885f",
+      "sha256": "cd111e54889146e5d146b7fda25407684f53e90f1f88ba2a349777b29d4bee25",
       "width": 2560,
       "height": 1854
     },
@@ -1670,9 +1753,9 @@
       "appearance": "wide-light",
       "scene": "frames",
       "path": "frames/after/series/stored-weekdays--wide-light.png",
-      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
+      "commit": "33797876605a9af3deeffb1a9deaebada9c5101e",
       "day": "2026-11-22",
-      "sha256": "c7f9dc924e0f16c175f29d81147b8f5163b833bfb5081fe95a78ca889123a7ae",
+      "sha256": "763aa05610f133bafc4982a7483955e4e0621ceb1b4e6a954c05abe23b4b1c99",
       "width": 2560,
       "height": 1854
     },
@@ -1735,9 +1818,9 @@
       "appearance": "wide-dark",
       "scene": "frames",
       "path": "frames/after/series/stored-weekly--wide-dark.png",
-      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
+      "commit": "33797876605a9af3deeffb1a9deaebada9c5101e",
       "day": "2026-11-22",
-      "sha256": "935bb7e5907d5d0a66c539f07121b8fc650e48e9147fd57f220ebe0c60e933ba",
+      "sha256": "f5698b5342abb617706b8e58f6cc77200d2d293c1cb82cd5192f7fc7a83d95e5",
       "width": 2560,
       "height": 1854
     },
@@ -1748,9 +1831,9 @@
       "appearance": "wide-light",
       "scene": "frames",
       "path": "frames/after/series/stored-weekly--wide-light.png",
-      "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
+      "commit": "33797876605a9af3deeffb1a9deaebada9c5101e",
       "day": "2026-11-22",
-      "sha256": "1b57d6e8646537aa2e838fb9a96811a80c34c62942dee7957fca65f23a1afd19",
+      "sha256": "8ba2139c18c3fe5f8cbf309089aa24978b35fb39cdc7ba87638972c3cf1673a3",
       "width": 2560,
       "height": 1854
     },
@@ -8026,10 +8109,10 @@
                   ]
                 },
                 "depends": {
-                  "text": "Depends onAdd…Dependencies arrive with round 4.",
+                  "text": "Depends onAdd…Not available yet",
                   "add": {
                     "disabled": "true",
-                    "title": "Dependencies arrive with round 4"
+                    "title": "Not available yet"
                   }
                 },
                 "scroll": {
@@ -8246,10 +8329,10 @@
                   ]
                 },
                 "depends": {
-                  "text": "Depends onAdd…Dependencies arrive with round 4.",
+                  "text": "Depends onAdd…Not available yet",
                   "add": {
                     "disabled": "true",
-                    "title": "Dependencies arrive with round 4"
+                    "title": "Not available yet"
                   }
                 },
                 "scroll": {
@@ -8537,10 +8620,10 @@
                   ]
                 },
                 "depends": {
-                  "text": "Depends onAdd…Dependencies arrive with round 4.",
+                  "text": "Depends onAdd…Not available yet",
                   "add": {
                     "disabled": "true",
-                    "title": "Dependencies arrive with round 4"
+                    "title": "Not available yet"
                   }
                 },
                 "scroll": {
@@ -8757,10 +8840,10 @@
                   ]
                 },
                 "depends": {
-                  "text": "Depends onAdd…Dependencies arrive with round 4.",
+                  "text": "Depends onAdd…Not available yet",
                   "add": {
                     "disabled": "true",
-                    "title": "Dependencies arrive with round 4"
+                    "title": "Not available yet"
                   }
                 },
                 "scroll": {
@@ -8972,10 +9055,10 @@
                   ]
                 },
                 "depends": {
-                  "text": "Depends onAdd…Dependencies arrive with round 4.",
+                  "text": "Depends onAdd…Not available yet",
                   "add": {
                     "disabled": "true",
-                    "title": "Dependencies arrive with round 4"
+                    "title": "Not available yet"
                   }
                 },
                 "scroll": {
@@ -9187,10 +9270,10 @@
                   ]
                 },
                 "depends": {
-                  "text": "Depends onAdd…Dependencies arrive with round 4.",
+                  "text": "Depends onAdd…Not available yet",
                   "add": {
                     "disabled": "true",
-                    "title": "Dependencies arrive with round 4"
+                    "title": "Not available yet"
                   }
                 },
                 "scroll": {
@@ -9465,7 +9548,7 @@
               }
             ]
           },
-          "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
+          "commit": "33797876605a9af3deeffb1a9deaebada9c5101e",
           "day": "2026-11-22"
         },
         "wide-dark": {
@@ -11550,10 +11633,10 @@
                   ]
                 },
                 "depends": {
-                  "text": "Depends onAdd…Dependencies arrive with round 4.",
+                  "text": "Depends onAdd…Not available yet",
                   "add": {
                     "disabled": "true",
-                    "title": "Dependencies arrive with round 4"
+                    "title": "Not available yet"
                   }
                 },
                 "scroll": {
@@ -11770,10 +11853,10 @@
                   ]
                 },
                 "depends": {
-                  "text": "Depends onAdd…Dependencies arrive with round 4.",
+                  "text": "Depends onAdd…Not available yet",
                   "add": {
                     "disabled": "true",
-                    "title": "Dependencies arrive with round 4"
+                    "title": "Not available yet"
                   }
                 },
                 "scroll": {
@@ -12061,10 +12144,10 @@
                   ]
                 },
                 "depends": {
-                  "text": "Depends onAdd…Dependencies arrive with round 4.",
+                  "text": "Depends onAdd…Not available yet",
                   "add": {
                     "disabled": "true",
-                    "title": "Dependencies arrive with round 4"
+                    "title": "Not available yet"
                   }
                 },
                 "scroll": {
@@ -12281,10 +12364,10 @@
                   ]
                 },
                 "depends": {
-                  "text": "Depends onAdd…Dependencies arrive with round 4.",
+                  "text": "Depends onAdd…Not available yet",
                   "add": {
                     "disabled": "true",
-                    "title": "Dependencies arrive with round 4"
+                    "title": "Not available yet"
                   }
                 },
                 "scroll": {
@@ -12496,10 +12579,10 @@
                   ]
                 },
                 "depends": {
-                  "text": "Depends onAdd…Dependencies arrive with round 4.",
+                  "text": "Depends onAdd…Not available yet",
                   "add": {
                     "disabled": "true",
-                    "title": "Dependencies arrive with round 4"
+                    "title": "Not available yet"
                   }
                 },
                 "scroll": {
@@ -12711,10 +12794,10 @@
                   ]
                 },
                 "depends": {
-                  "text": "Depends onAdd…Dependencies arrive with round 4.",
+                  "text": "Depends onAdd…Not available yet",
                   "add": {
                     "disabled": "true",
-                    "title": "Dependencies arrive with round 4"
+                    "title": "Not available yet"
                   }
                 },
                 "scroll": {
@@ -12989,7 +13072,7 @@
               }
             ]
           },
-          "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
+          "commit": "33797876605a9af3deeffb1a9deaebada9c5101e",
           "day": "2026-11-22"
         },
         "compact-light": {
@@ -25878,12 +25961,19 @@
                 "insideDetails": false,
                 "insideEditor": false,
                 "parent": "BODY"
+              },
+              {
+                "compact": false,
+                "theme": "light",
+                "insideDetails": false,
+                "insideEditor": false,
+                "parent": "BODY"
               }
             ],
             "journey-conflict-refused": [
               {
                 "compact": false,
-                "alert": "The Task Version is stale. Review the current Task before making another edit. Version 2 was accepted since you opened this Task. Your changes are kept and not sent. Review the conflict first.",
+                "alert": "Version 2 was accepted since you opened this Task. Your changes are kept and not sent. Review the conflict first.",
                 "dialogOpen": true,
                 "pressed": [
                   "Mon",
@@ -25893,42 +25983,86 @@
                   "Sun"
                 ],
                 "title": "Reviewed metrics",
-                "conflictSection": true,
+                "note": "Version 2 was accepted since you opened this Task. Your changes are kept and not sent. Review the conflict first.",
+                "block": true,
                 "comparison": null,
-                "editorComparison": null,
+                "fieldRows": [],
+                "reference": null,
                 "save": {
                   "aria": "true",
                   "describedby": "series-conflict-reason",
-                  "disabledAttr": false
+                  "disabledAttr": false,
+                  "blocked": false,
+                  "solid": true,
+                  "opacity": "0.6"
                 },
                 "skip": {
                   "aria": "true",
                   "describedby": "series-conflict-reason",
-                  "disabledAttr": false
+                  "disabledAttr": false,
+                  "blocked": false,
+                  "solid": false,
+                  "opacity": "0.6"
                 },
                 "review": {
                   "aria": null,
                   "describedby": null,
-                  "disabledAttr": false
+                  "disabledAttr": false,
+                  "blocked": false,
+                  "solid": false,
+                  "opacity": "1"
                 },
+                "start": null,
+                "actions": {
+                  "top": 217.2,
+                  "bottom": 249.2,
+                  "windowHeight": 927,
+                  "visible": true
+                },
+                "scrollTop": 0,
+                "focused": "Review conflict",
                 "sentence": "5 days a week, 2 free."
               }
             ],
             "journey-conflict-reviewed": [
               {
                 "compact": false,
-                "comparison": "Your ruleWeekly on chosen daysFREQ=WEEKLY;BYDAY=MO,TU,WE,FR,SULatest accepted · Version 2Weekly on chosen daysFREQ=WEEKLY;BYDAY=MO,WE,FR,SU",
+                "comparison": "Your ruleWeekly on chosen daysFREQ=WEEKLY;BYDAY=MO,TU,WE,FR,SULatest accepted · Version 2Weekly on chosen daysFREQ=WEEKLY;BYDAY=MO,WE,FR,SUTitleYoursReviewed metricsVersion 2Review the release metrics",
+                "note": "Version 2 was accepted since you opened this Task. Your changes are kept and not sent. Start from Version 2 to apply your changes again.",
+                "fieldRows": [
+                  "title"
+                ],
                 "save": {
                   "aria": "true",
                   "describedby": "series-conflict-reason",
-                  "disabledAttr": false
+                  "disabledAttr": false,
+                  "blocked": false,
+                  "solid": true,
+                  "opacity": "0.6"
                 },
                 "skip": {
                   "aria": "true",
                   "describedby": "series-conflict-reason",
-                  "disabledAttr": false
+                  "disabledAttr": false,
+                  "blocked": false,
+                  "solid": false,
+                  "opacity": "0.6"
                 },
                 "review": null,
+                "start": {
+                  "aria": null,
+                  "describedby": null,
+                  "disabledAttr": false,
+                  "blocked": false,
+                  "solid": true,
+                  "opacity": "1"
+                },
+                "actions": {
+                  "top": 197.5,
+                  "bottom": 229.5,
+                  "windowHeight": 927,
+                  "visible": true
+                },
                 "pressed": [
                   "Mon",
                   "Tue",
@@ -25939,23 +26073,47 @@
                 "title": "Reviewed metrics"
               }
             ],
-            "series-focus-return": [
+            "journey-conflict-started": [
               {
                 "compact": false,
-                "focus": {
-                  "tag": "button",
-                  "name": "Recurrence",
-                  "focusVisible": true
-                }
+                "reference": "Started from Version 2The form now holds Version 2. Your earlier changes stay here for reference and are not sent.Your earlier ruleWeekly on chosen daysFREQ=WEEKLY;BYDAY=MO,TU,WE,FR,SULatest accepted · Version 2Weekly on chosen daysFREQ=WEEKLY;BYDAY=MO,WE,FR,SUTitleYour earlierReviewed metricsVersion 2Review the release metrics",
+                "pressed": [
+                  "Mon",
+                  "Wed",
+                  "Fri",
+                  "Sun"
+                ],
+                "title": "Review the release metrics",
+                "save": {
+                  "aria": "true",
+                  "describedby": null,
+                  "disabledAttr": false,
+                  "blocked": false,
+                  "solid": true,
+                  "opacity": "0.6"
+                },
+                "skip": {
+                  "aria": null,
+                  "describedby": null,
+                  "disabledAttr": false,
+                  "blocked": false,
+                  "solid": false,
+                  "opacity": "1"
+                },
+                "actions": null,
+                "note": null
               }
             ],
             "journey-conflict-public": [
               {
                 "compact": false,
                 "before": 1,
-                "competing": 2,
+                "competing": [
+                  2,
+                  3
+                ],
                 "after": {
-                  "version": 2,
+                  "version": 4,
                   "title": "Review the release metrics"
                 },
                 "history": [
@@ -25985,12 +26143,49 @@
                     "from": 1,
                     "to": null,
                     "reason": "conflict"
+                  },
+                  {
+                    "outcome": "committed",
+                    "kind": "TaskEdited",
+                    "own": true,
+                    "names": true,
+                    "from": 2,
+                    "to": 3,
+                    "reason": null
+                  },
+                  {
+                    "outcome": "rejected",
+                    "kind": "TaskAttemptRejected",
+                    "own": true,
+                    "names": true,
+                    "from": 2,
+                    "to": null,
+                    "reason": "conflict"
+                  },
+                  {
+                    "outcome": "committed",
+                    "kind": "TaskEdited",
+                    "own": true,
+                    "names": true,
+                    "from": 3,
+                    "to": 4,
+                    "reason": null
                   }
                 ]
               }
+            ],
+            "series-focus-return": [
+              {
+                "compact": false,
+                "focus": {
+                  "tag": "button",
+                  "name": "Recurrence",
+                  "focusVisible": true
+                }
+              }
             ]
           },
-          "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
+          "commit": "33797876605a9af3deeffb1a9deaebada9c5101e",
           "day": "2026-11-22"
         },
         "compact-light": {
@@ -26009,12 +26204,19 @@
                 "insideDetails": false,
                 "insideEditor": false,
                 "parent": "BODY"
+              },
+              {
+                "compact": true,
+                "theme": "light",
+                "insideDetails": false,
+                "insideEditor": false,
+                "parent": "BODY"
               }
             ],
             "journey-conflict-refused": [
               {
                 "compact": true,
-                "alert": "The Task Version is stale. Review the current Task before making another edit. Version 2 was accepted since you opened this Task. Your changes are kept and not sent. Review the conflict first.",
+                "alert": "Version 2 was accepted since you opened this Task. Your changes are kept and not sent. Review the conflict first.",
                 "dialogOpen": true,
                 "pressed": [
                   "Mon",
@@ -26024,42 +26226,86 @@
                   "Sun"
                 ],
                 "title": "Reviewed metrics",
-                "conflictSection": true,
+                "note": "Version 2 was accepted since you opened this Task. Your changes are kept and not sent. Review the conflict first.",
+                "block": true,
                 "comparison": null,
-                "editorComparison": null,
+                "fieldRows": [],
+                "reference": null,
                 "save": {
                   "aria": "true",
                   "describedby": "series-conflict-reason",
-                  "disabledAttr": false
+                  "disabledAttr": false,
+                  "blocked": false,
+                  "solid": true,
+                  "opacity": "0.6"
                 },
                 "skip": {
                   "aria": "true",
                   "describedby": "series-conflict-reason",
-                  "disabledAttr": false
+                  "disabledAttr": false,
+                  "blocked": false,
+                  "solid": false,
+                  "opacity": "0.6"
                 },
                 "review": {
                   "aria": null,
                   "describedby": null,
-                  "disabledAttr": false
+                  "disabledAttr": false,
+                  "blocked": false,
+                  "solid": false,
+                  "opacity": "1"
                 },
+                "start": null,
+                "actions": {
+                  "top": 101,
+                  "bottom": 133,
+                  "windowHeight": 426,
+                  "visible": true
+                },
+                "scrollTop": 107,
+                "focused": "Review conflict",
                 "sentence": "5 days a week, 2 free."
               }
             ],
             "journey-conflict-reviewed": [
               {
                 "compact": true,
-                "comparison": "Your ruleWeekly on chosen daysFREQ=WEEKLY;BYDAY=MO,TU,WE,FR,SULatest accepted · Version 2Weekly on chosen daysFREQ=WEEKLY;BYDAY=MO,WE,FR,SU",
+                "comparison": "Your ruleWeekly on chosen daysFREQ=WEEKLY;BYDAY=MO,TU,WE,FR,SULatest accepted · Version 2Weekly on chosen daysFREQ=WEEKLY;BYDAY=MO,WE,FR,SUTitleYoursReviewed metricsVersion 2Review the release metrics",
+                "note": "Version 2 was accepted since you opened this Task. Your changes are kept and not sent. Start from Version 2 to apply your changes again.",
+                "fieldRows": [
+                  "title"
+                ],
                 "save": {
                   "aria": "true",
                   "describedby": "series-conflict-reason",
-                  "disabledAttr": false
+                  "disabledAttr": false,
+                  "blocked": false,
+                  "solid": true,
+                  "opacity": "0.6"
                 },
                 "skip": {
                   "aria": "true",
                   "describedby": "series-conflict-reason",
-                  "disabledAttr": false
+                  "disabledAttr": false,
+                  "blocked": false,
+                  "solid": false,
+                  "opacity": "0.6"
                 },
                 "review": null,
+                "start": {
+                  "aria": null,
+                  "describedby": null,
+                  "disabledAttr": false,
+                  "blocked": false,
+                  "solid": true,
+                  "opacity": "1"
+                },
+                "actions": {
+                  "top": 139.5,
+                  "bottom": 171.5,
+                  "windowHeight": 426,
+                  "visible": true
+                },
                 "pressed": [
                   "Mon",
                   "Tue",
@@ -26070,23 +26316,47 @@
                 "title": "Reviewed metrics"
               }
             ],
-            "series-focus-return": [
+            "journey-conflict-started": [
               {
                 "compact": true,
-                "focus": {
-                  "tag": "button",
-                  "name": "Recurrence",
-                  "focusVisible": true
-                }
+                "reference": "Started from Version 2The form now holds Version 2. Your earlier changes stay here for reference and are not sent.Your earlier ruleWeekly on chosen daysFREQ=WEEKLY;BYDAY=MO,TU,WE,FR,SULatest accepted · Version 2Weekly on chosen daysFREQ=WEEKLY;BYDAY=MO,WE,FR,SUTitleYour earlierReviewed metricsVersion 2Review the release metrics",
+                "pressed": [
+                  "Mon",
+                  "Wed",
+                  "Fri",
+                  "Sun"
+                ],
+                "title": "Review the release metrics",
+                "save": {
+                  "aria": "true",
+                  "describedby": null,
+                  "disabledAttr": false,
+                  "blocked": false,
+                  "solid": true,
+                  "opacity": "0.6"
+                },
+                "skip": {
+                  "aria": null,
+                  "describedby": null,
+                  "disabledAttr": false,
+                  "blocked": false,
+                  "solid": false,
+                  "opacity": "1"
+                },
+                "actions": null,
+                "note": null
               }
             ],
             "journey-conflict-public": [
               {
                 "compact": true,
                 "before": 1,
-                "competing": 2,
+                "competing": [
+                  2,
+                  3
+                ],
                 "after": {
-                  "version": 2,
+                  "version": 4,
                   "title": "Review the release metrics"
                 },
                 "history": [
@@ -26116,12 +26386,49 @@
                     "from": 1,
                     "to": null,
                     "reason": "conflict"
+                  },
+                  {
+                    "outcome": "committed",
+                    "kind": "TaskEdited",
+                    "own": true,
+                    "names": true,
+                    "from": 2,
+                    "to": 3,
+                    "reason": null
+                  },
+                  {
+                    "outcome": "rejected",
+                    "kind": "TaskAttemptRejected",
+                    "own": true,
+                    "names": true,
+                    "from": 2,
+                    "to": null,
+                    "reason": "conflict"
+                  },
+                  {
+                    "outcome": "committed",
+                    "kind": "TaskEdited",
+                    "own": true,
+                    "names": true,
+                    "from": 3,
+                    "to": 4,
+                    "reason": null
                   }
                 ]
               }
+            ],
+            "series-focus-return": [
+              {
+                "compact": true,
+                "focus": {
+                  "tag": "button",
+                  "name": "Recurrence",
+                  "focusVisible": true
+                }
+              }
             ]
           },
-          "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
+          "commit": "33797876605a9af3deeffb1a9deaebada9c5101e",
           "day": "2026-11-22"
         }
       },
@@ -26138,15 +26445,36 @@
             "journey-editor-conflict-refused": [
               {
                 "compact": false,
-                "alert": "The Task Version is stale. Review the current Task before making another edit. Version 2 was accepted since you opened this Task. Your changes are kept and not sent. Review the conflict first.",
+                "alert": "Version 2 was accepted since you opened this Task. Your changes are kept and not sent. Review the conflict first.",
                 "save": {
-                  "label": "Save changes",
                   "aria": "true",
                   "describedby": "task-conflict-reason",
-                  "disabledAttr": false
+                  "disabledAttr": false,
+                  "blocked": true,
+                  "solid": true,
+                  "opacity": "0.6"
                 },
-                "review": true,
+                "resubmit": null,
+                "review": {
+                  "aria": null,
+                  "describedby": null,
+                  "disabledAttr": false,
+                  "blocked": false,
+                  "solid": false,
+                  "opacity": "1"
+                },
+                "start": null,
+                "note": "Version 2 was accepted since you opened this Task. Your changes are kept and not sent. Review the conflict first.",
                 "comparison": null,
+                "fieldRows": [],
+                "latestValues": null,
+                "reference": null,
+                "actions": {
+                  "top": 794.8,
+                  "bottom": 826.8,
+                  "windowHeight": 927,
+                  "visible": true
+                },
                 "title": "Reviewed metrics",
                 "footer": "Unsaved changes · ⌘S"
               }
@@ -26154,25 +26482,66 @@
             "journey-editor-conflict-reviewed": [
               {
                 "compact": false,
-                "comparison": "TitleReview the release metricsStatusopenVersion2PriorityP3",
+                "comparison": "TitleYoursReviewed metricsVersion 2Review the release metrics",
+                "note": "Version 2 was accepted since you opened this Task. Your changes are kept and not sent. Start from Version 2 to apply your changes again.",
+                "fieldRows": [
+                  "title"
+                ],
+                "latestValues": "TitleReview the release metricsStatusopenVersion2PriorityP3",
                 "save": {
-                  "label": "Save changes",
                   "aria": "true",
                   "describedby": "task-conflict-reason",
-                  "disabledAttr": false
+                  "disabledAttr": false,
+                  "blocked": true,
+                  "solid": true,
+                  "opacity": "0.6"
                 },
-                "review": false,
+                "review": null,
+                "start": {
+                  "aria": null,
+                  "describedby": null,
+                  "disabledAttr": false,
+                  "blocked": false,
+                  "solid": true,
+                  "opacity": "1"
+                },
+                "actions": {
+                  "top": 578.8,
+                  "bottom": 610.8,
+                  "windowHeight": 927,
+                  "visible": true
+                },
                 "title": "Reviewed metrics"
+              }
+            ],
+            "journey-editor-conflict-started": [
+              {
+                "compact": false,
+                "reference": "Started from Version 2The form now holds Version 2. Your earlier changes stay here for reference and are not sent.TitleYour earlierReviewed metricsVersion 2Review the release metrics",
+                "save": {
+                  "aria": "true",
+                  "describedby": null,
+                  "disabledAttr": false,
+                  "blocked": false,
+                  "solid": false,
+                  "opacity": "1"
+                },
+                "title": "Review the release metrics",
+                "footer": "Saved · Version 2",
+                "actions": null
               }
             ],
             "journey-editor-conflict-public": [
               {
                 "compact": false,
                 "before": 1,
-                "competing": 2,
+                "competing": [
+                  2,
+                  3
+                ],
                 "after": {
-                  "version": 2,
-                  "title": "Review the release metrics"
+                  "version": 4,
+                  "title": "Reviewed metrics"
                 },
                 "history": [
                   {
@@ -26201,12 +26570,39 @@
                     "from": 1,
                     "to": null,
                     "reason": "conflict"
+                  },
+                  {
+                    "outcome": "committed",
+                    "kind": "TaskEdited",
+                    "own": true,
+                    "names": true,
+                    "from": 2,
+                    "to": 3,
+                    "reason": null
+                  },
+                  {
+                    "outcome": "rejected",
+                    "kind": "TaskAttemptRejected",
+                    "own": true,
+                    "names": true,
+                    "from": 2,
+                    "to": null,
+                    "reason": "conflict"
+                  },
+                  {
+                    "outcome": "committed",
+                    "kind": "TaskEdited",
+                    "own": true,
+                    "names": true,
+                    "from": 3,
+                    "to": 4,
+                    "reason": null
                   }
                 ]
               }
             ]
           },
-          "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
+          "commit": "33797876605a9af3deeffb1a9deaebada9c5101e",
           "day": "2026-11-22"
         },
         "compact-light": {
@@ -26221,15 +26617,36 @@
             "journey-editor-conflict-refused": [
               {
                 "compact": true,
-                "alert": "The Task Version is stale. Review the current Task before making another edit. Version 2 was accepted since you opened this Task. Your changes are kept and not sent. Review the conflict first.",
+                "alert": "Version 2 was accepted since you opened this Task. Your changes are kept and not sent. Review the conflict first.",
                 "save": {
-                  "label": "Save changes",
                   "aria": "true",
                   "describedby": "task-conflict-reason",
-                  "disabledAttr": false
+                  "disabledAttr": false,
+                  "blocked": true,
+                  "solid": true,
+                  "opacity": "0.6"
                 },
-                "review": true,
+                "resubmit": null,
+                "review": {
+                  "aria": null,
+                  "describedby": null,
+                  "disabledAttr": false,
+                  "blocked": false,
+                  "solid": false,
+                  "opacity": "1"
+                },
+                "start": null,
+                "note": "Version 2 was accepted since you opened this Task. Your changes are kept and not sent. Review the conflict first.",
                 "comparison": null,
+                "fieldRows": [],
+                "latestValues": null,
+                "reference": null,
+                "actions": {
+                  "top": 199,
+                  "bottom": 231,
+                  "windowHeight": 426,
+                  "visible": true
+                },
                 "title": "Reviewed metrics",
                 "footer": "Unsaved changes · ⌘S"
               }
@@ -26237,25 +26654,66 @@
             "journey-editor-conflict-reviewed": [
               {
                 "compact": true,
-                "comparison": "TitleReview the release metricsStatusopenVersion2PriorityP3",
+                "comparison": "TitleYoursReviewed metricsVersion 2Review the release metrics",
+                "note": "Version 2 was accepted since you opened this Task. Your changes are kept and not sent. Start from Version 2 to apply your changes again.",
+                "fieldRows": [
+                  "title"
+                ],
+                "latestValues": "TitleReview the release metricsStatusopenVersion2PriorityP3",
                 "save": {
-                  "label": "Save changes",
                   "aria": "true",
                   "describedby": "task-conflict-reason",
-                  "disabledAttr": false
+                  "disabledAttr": false,
+                  "blocked": true,
+                  "solid": true,
+                  "opacity": "0.6"
                 },
-                "review": false,
+                "review": null,
+                "start": {
+                  "aria": null,
+                  "describedby": null,
+                  "disabledAttr": false,
+                  "blocked": false,
+                  "solid": true,
+                  "opacity": "1"
+                },
+                "actions": {
+                  "top": 173,
+                  "bottom": 205,
+                  "windowHeight": 426,
+                  "visible": true
+                },
                 "title": "Reviewed metrics"
+              }
+            ],
+            "journey-editor-conflict-started": [
+              {
+                "compact": true,
+                "reference": "Started from Version 2The form now holds Version 2. Your earlier changes stay here for reference and are not sent.TitleYour earlierReviewed metricsVersion 2Review the release metrics",
+                "save": {
+                  "aria": "true",
+                  "describedby": null,
+                  "disabledAttr": false,
+                  "blocked": false,
+                  "solid": false,
+                  "opacity": "1"
+                },
+                "title": "Review the release metrics",
+                "footer": "Saved · Version 2",
+                "actions": null
               }
             ],
             "journey-editor-conflict-public": [
               {
                 "compact": true,
                 "before": 1,
-                "competing": 2,
+                "competing": [
+                  2,
+                  3
+                ],
                 "after": {
-                  "version": 2,
-                  "title": "Review the release metrics"
+                  "version": 4,
+                  "title": "Reviewed metrics"
                 },
                 "history": [
                   {
@@ -26284,12 +26742,39 @@
                     "from": 1,
                     "to": null,
                     "reason": "conflict"
+                  },
+                  {
+                    "outcome": "committed",
+                    "kind": "TaskEdited",
+                    "own": true,
+                    "names": true,
+                    "from": 2,
+                    "to": 3,
+                    "reason": null
+                  },
+                  {
+                    "outcome": "rejected",
+                    "kind": "TaskAttemptRejected",
+                    "own": true,
+                    "names": true,
+                    "from": 2,
+                    "to": null,
+                    "reason": "conflict"
+                  },
+                  {
+                    "outcome": "committed",
+                    "kind": "TaskEdited",
+                    "own": true,
+                    "names": true,
+                    "from": 3,
+                    "to": 4,
+                    "reason": null
                   }
                 ]
               }
             ]
           },
-          "commit": "5a1cf3210785cadad23fe89b0288d8df2c100bfc",
+          "commit": "33797876605a9af3deeffb1a9deaebada9c5101e",
           "day": "2026-11-22"
         }
       }

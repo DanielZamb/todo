@@ -5,9 +5,12 @@ Series and Skip Occurrence, the Recurrence row of the When well, and a refusal
 that keeps the dialog and its drafts. The reference is the five locked originals
 in `design/reference/c16/locked-series/` (Candidate 16 at `1a4448eb` where the
 originals have no frame for an appearance). The Before build is `d293d62b`
-(round 2 plus the held read-only M5-4 dialog) and the After build is
-`5a1cf321` (tree `a524bd9c`), after review fix round 1. The [boards](index.html) put the three side by
-side at the same fixture, viewport and appearance. The
+(round 2 plus the held read-only M5-4 dialog). The After frames come from two
+builds, and the manifest names the build of every frame: `33797876` (tree
+`11a31be6`, after review fix round 2) for the Wide Light and Wide Dark frames and
+the Series and editor conflict journeys, and `5a1cf321` (tree `a524bd9c`, after
+fix round 1) for the other appearances and the Create, Save and Skip journeys. The
+[boards](index.html) put the three side by side at the same fixture, viewport and appearance. The
 [unit report](../../../../docs/units/P1-electron-design-fidelity.md#round-3-the-locked-series-editor)
 holds the checklist, findings, tests, mutants and skips, and
 [M5-7 Series](../../../../docs/units/M5-7.md) names the journeys proved.
@@ -37,8 +40,12 @@ node design/audits/c16/round-3/boards.mjs
 ```
 
 Every published frame, Before and After, is from one clean interval on
-2026-11-22: the frames and the ten write journeys on the final After build,
-the frames on the Before rebuild. Earlier runs, including the iteration frames
+2026-11-22: the frames and the ten write journeys of fix round 1 (`5a1cf321`),
+the frames on the Before rebuild, and, after fix round 2, six keys on
+`33797876` (Wide Light and Wide Dark `frames`; `conflict` and `editorconflict`
+in Wide Light and Compact Light, each now in three states: refused, reviewed and
+started from the latest Version). A later source replaces the frames and
+receipts of the same scene and appearance. Earlier runs, including the iteration frames
 used to tune the dialog against the originals, are drafting aids and published
 nothing; the unit report lists each interval.
 

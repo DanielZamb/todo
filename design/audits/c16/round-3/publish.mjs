@@ -73,10 +73,13 @@ for (const { side, packet, commit, tree, day, scene } of specs) {
   }
 }
 const first = (side) => sources.find((source) => source.side === side);
+// The build a side is reported as is its latest source; every build that contributed frames is listed, in order.
+const latest = (side) => sources.filter((source) => source.side === side).at(-1);
+const builds = (side) => [...new Map(sources.filter((source) => source.side === side).map(({ commit, tree }) => [commit, { commit, tree }])).values()];
 const manifest = {
   reference: { commit: "1a4448eb9838989ac479eebe89021cf29548bdf0", frames: "design/reference/c16", locked: "design/reference/c16/locked-series" },
-  before: { commit: first("before")?.commit ?? null, tree: first("before")?.tree ?? null },
-  after: { commit: first("after")?.commit ?? null, tree: first("after")?.tree ?? null },
+  before: { commit: latest("before")?.commit ?? null, tree: latest("before")?.tree ?? null },
+  after: { commit: latest("after")?.commit ?? null, tree: latest("after")?.tree ?? null, builds: builds("after") },
   sources,
   frames: [...frames.values()].sort((a, b) => a.path.localeCompare(b.path)),
   receipts: receiptsBySide,
