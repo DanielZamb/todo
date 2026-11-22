@@ -20,8 +20,12 @@ import { Schema } from "effect";
  *   detail, outcome, reason, actor }`. `profile` is the stored column (a Profile id, or null when
  *   the refused name was no Profile's id). `actor` is `anonymous` for a request with no valid
  *   credential, else `credential-N`, N counting the credentials in the order the rows first
- *   name them: a build's own credential id is random, so a Scenario can only say which rows
- *   one credential wrote, and which another. `since` keeps the rows after that position.
+ *   name them over the whole log (so a label means the same credential in every step): a
+ *   build's own credential id is random, so a Scenario can only say which rows one credential
+ *   wrote, and which another. `since` keeps the rows after that position; `profile` keeps the rows
+ *   filed under one Profile and `unnamed` those filed under none; `relative` (with `since`) gives
+ *   each row's distance from `since` as `offset` in place of `seq`, so rows an earlier arm added
+ *   do not move it.
  * - `auth-window`: waits, bounded, until the UTC second is below 45, then answers `{ ready: true }`
  *   and records how long it waited. Both builds suppress a repeated refusal of one actor, Profile,
  *   action and detail inside one UTC minute (candidate 15 `rejection-history.ts`, the rewrite
@@ -40,6 +44,9 @@ const decodeRows = Schema.decodeUnknownSync(
     since: Schema.optionalKey(
       Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
     ),
+    profile: Schema.optionalKey(Schema.NonEmptyString),
+    unnamed: Schema.optionalKey(Schema.Literal(true)),
+    relative: Schema.optionalKey(Schema.Literal(true)),
   }),
   { onExcessProperty: "error" },
 );
@@ -78,8 +85,47 @@ export function openAudit(database: string) {
   return new Database(database, { readonly: true });
 }
 
-/** The rejected-authorization rows of one database, in the shape `auth-rejections` returns. */
-export function authRejections(database: string, since = 0) {
+export type AuditFilter = {
+  /** Only the rows after this position. */
+  readonly since?: number;
+  /** Only the rows filed under this Profile column. */
+  readonly profile?: string;
+  /** Only the rows with no Profile (the refused name was no Profile's id). */
+  readonly unnamed?: true;
+  /** Give each row's position as its distance from `since`, so an earlier arm's extra rows do not move it. */
+  readonly relative?: true;
+};
+
+/**
+ * The rejected-authorization rows of one database, in the shape `auth-rejections` returns. The
+ * credential labels count over the whole log, so `credential-2` names the same credential in every
+ * step of a Scenario, whatever the filter.
+ */
+type Rejection = {
+  readonly profile: string | null;
+  readonly action: string;
+  readonly detail: string;
+  readonly outcome: string | null;
+  readonly reason: string | null;
+  readonly actor: string;
+};
+export function authRejections(
+  database: string,
+  filter: AuditFilter & { readonly relative: true },
+): readonly (Rejection & { readonly offset: number })[];
+export function authRejections(
+  database: string,
+  filter?: Omit<AuditFilter, "relative">,
+): readonly (Rejection & { readonly seq: number })[];
+export function authRejections(
+  database: string,
+  filter: AuditFilter = {},
+): readonly (Rejection & { seq?: number; offset?: number })[] {
+  const { since = 0, profile, unnamed, relative } = filter;
+  if (profile !== undefined && unnamed)
+    throw new Error("An audit read names a Profile or none, not both");
+  if (relative && filter.since === undefined)
+    throw new Error("A relative audit read needs `since`");
   const db = openAudit(database);
   try {
     const stored = db
@@ -89,17 +135,26 @@ export function authRejections(database: string, since = 0) {
                 json_extract(event, '$.detail') AS detail
            FROM op_log
           WHERE json_extract(event, '$.kind') = 'AuthAttemptRejected'
-            AND seq > ?
           ORDER BY seq`,
       )
-      .all(since);
+      .all()
+      .map((row) => decodeRow(row));
     const labels = new Map<string, string>();
-    return stored.map((row) => {
-      const { actor, ...rest } = decodeRow(row);
+    for (const { actor } of stored)
       if (actor !== "anonymous" && !labels.has(actor))
         labels.set(actor, `credential-${labels.size + 1}`);
-      return { ...rest, actor: labels.get(actor) ?? "anonymous" };
-    });
+    return stored
+      .filter(
+        (row) =>
+          row.seq > since &&
+          (profile === undefined || row.profile === profile) &&
+          (!unnamed || row.profile === null),
+      )
+      .map(({ actor, seq, ...rest }) => ({
+        ...(relative ? { offset: seq - since } : { seq }),
+        ...rest,
+        actor: labels.get(actor) ?? "anonymous",
+      }));
   } finally {
     db.close();
   }
@@ -160,9 +215,9 @@ export async function auditStep(
     });
     return { ready: true };
   }
-  const { since } = decodeRows(input);
+  const { kind: _, ...filter } = decodeRows(input);
   const { database } = decodeSession(session);
-  const rows = authRejections(database, since);
+  const rows = authRejections(database, filter);
   recordEvidence?.({ kind: "auth-rejections", rows: rows.length });
   return { rows };
 }

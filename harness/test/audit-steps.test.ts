@@ -117,9 +117,112 @@ it("returns the rejected-authorization rows, oldest first, with the credentials 
           actor: "credential-1",
         },
       ]);
-      expect(authRejections(path, 5).map(({ seq }) => seq)).toEqual([6, 7]);
+      expect(authRejections(path, { since: 5 }).map(({ seq }) => seq)).toEqual([
+        6, 7,
+      ]);
       // The rows are in the WAL: the main file holds nothing a checkpoint-blind reader could count.
       expect(statSync(`${path}-wal`).size).toBeGreaterThan(0);
+    } finally {
+      writer.close();
+    }
+  });
+});
+
+it("filters by Profile or by none, keeps one label per credential across filters, and counts positions from `since` when asked", async () => {
+  await withScratch("audit-filter", async (root) => {
+    const { path, writer, refuse } = liveDatabase(root);
+    refuse("first-credential", "m63-a", "read", "profile_scope");
+    refuse("second-credential", "m63-b", "mutate", "profile_scope");
+    refuse("second-credential", null, "authenticate", "profile_scope");
+    refuse("first-credential", "m63-b", "read", "profile_scope");
+    try {
+      // The label of a credential is the same in every filtered view of the log.
+      expect(
+        authRejections(path, { profile: "m63-b" }).map(
+          ({ seq, action, actor }) => [seq, action, actor],
+        ),
+      ).toEqual([
+        [2, "mutate", "credential-2"],
+        [4, "read", "credential-1"],
+      ]);
+      expect(
+        authRejections(path, { unnamed: true }).map(
+          ({ seq, profile, actor }) => [seq, profile, actor],
+        ),
+      ).toEqual([[3, null, "credential-2"]]);
+      expect(authRejections(path, { profile: "elsewhere" })).toEqual([]);
+      // `relative` replaces the position by its distance from `since`.
+      expect(
+        authRejections(path, { since: 1, relative: true }).map(
+          (row) => row as Record<string, unknown>,
+        ),
+      ).toEqual([
+        {
+          offset: 1,
+          profile: "m63-b",
+          action: "mutate",
+          detail: "profile_scope",
+          outcome: "rejected",
+          reason: "auth",
+          actor: "credential-2",
+        },
+        {
+          offset: 2,
+          profile: null,
+          action: "authenticate",
+          detail: "profile_scope",
+          outcome: "rejected",
+          reason: "auth",
+          actor: "credential-2",
+        },
+        {
+          offset: 3,
+          profile: "m63-b",
+          action: "read",
+          detail: "profile_scope",
+          outcome: "rejected",
+          reason: "auth",
+          actor: "credential-1",
+        },
+      ]);
+      expect(() =>
+        authRejections(path, { profile: "m63-a", unnamed: true }),
+      ).toThrow("a Profile or none");
+      expect(() => authRejections(path, { relative: true })).toThrow(
+        "needs `since`",
+      );
+      const answer = await auditStep(
+        { database: path },
+        { kind: "auth-rejections", profile: "m63-a" },
+        new AbortController().signal,
+      );
+      expect(answer).toEqual({
+        rows: [
+          {
+            seq: 1,
+            profile: "m63-a",
+            action: "read",
+            detail: "profile_scope",
+            outcome: "rejected",
+            reason: "auth",
+            actor: "credential-1",
+          },
+        ],
+      });
+      await expect(
+        auditStep(
+          { database: path },
+          { kind: "auth-rejections", profile: "" },
+          new AbortController().signal,
+        ),
+      ).rejects.toThrow();
+      await expect(
+        auditStep(
+          { database: path },
+          { kind: "auth-rejections", unnamed: false },
+          new AbortController().signal,
+        ),
+      ).rejects.toThrow();
     } finally {
       writer.close();
     }
