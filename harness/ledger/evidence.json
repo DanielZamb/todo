@@ -1379,6 +1379,12 @@
     "candidate": {
       "scenario": "m1-9-http-task-core",
       "citation": "docs/units/M1-9.md#http-and-stream, complete, reopen and cancel at Versions 3, 4 and 5 with entity_version 1 and refreshable row_version"
+    },
+    "rewrite": {
+      "scenario": "http-m65-lookup",
+      "citation": "docs/units/M6-4-M6-5-scenarios.md#http-m65-lookup, lk-complete-a-01 and lk-complete-b-01 return one `version` at the Task's concurrency Version and neither candidate field; candidate 15 returns `entity_version` 1 and `row_version` 2. Candidate 15 d9a9ef9a compiled, against the rewrite built offline from a fresh clone of this repository at 2f99201c (main 881598fb): http-m65-lookup matched on the gated head 2f99201c: Oracle result dbad8d9003edd37fa75a1044f7c0cad2e768a26011cfc38d12170dfb77e6d101; earlier on the rewrite built at 1b22fe00 (fb22829c for the lookup): 0a0c795b0ad9313619dc92bc130e52cb77174a63129554551f57ea09e0564f23 and 7196cb3f29636757761ae0ca915662d2ab12134c9c465eccbd65b668f7a21956",
+      "kind": "approved-difference",
+      "result": "green"
     }
   },
   "http.task-version.tasks-uploadattachment.200.body": {
@@ -1467,14 +1473,26 @@
   },
   "sse.frame.operation": {
     "candidate": {
-      "scenario": "m1-9-http-task-core",
-      "citation": "docs/units/M1-9.md#http-and-stream, created through deleted, event operation and a decimal id bound to each write receipt"
+      "scenario": "http-m65-delete-cut",
+      "citation": "docs/units/M6-4-M6-5-scenarios.md#http-m65-delete-cut, backlog replay, not live delivery: the operation frames of dc-back-other-2 and 3 and dc-back-owner-2 and 3 for the two created Tasks, which a stream opened after the creations replays: id equal to the decimal seq (7 and 8), outcome committed, profile m63-b and a typed TaskCreated payload bound to the creating reply. Candidate 15 d9a9ef9a compiled, against the rewrite built offline from a fresh clone of this repository at 2f99201c (main 881598fb): http-m65-delete-cut matched on the gated head 2f99201c: Oracle results c16c304229b7c7bc32e78e8a0348e2372bb24630e2bd60185d364241d8f1480b and 1a1d94f5162dde7e94c3e61bfd4053bacc4736d38b434be7c92651581970034f; the earlier candidate-only evidence, m1-9-http-task-core: docs/units/M1-9.md#http-and-stream, created through deleted, event operation and a decimal id bound to each write receipt"
+    },
+    "rewrite": {
+      "scenario": "http-m65-delete-cut",
+      "citation": "docs/units/M6-4-M6-5-scenarios.md#http-m65-delete-cut, backlog replay, not live delivery: the operation frames of dc-back-other-2 and 3 and dc-back-owner-2 and 3 for the two created Tasks, which a stream opened after the creations replays: id equal to the decimal seq (7 and 8), outcome committed, profile m63-b and a typed TaskCreated payload bound to the creating reply. Candidate 15 d9a9ef9a compiled, against the rewrite built offline from a fresh clone of this repository at 2f99201c (main 881598fb): http-m65-delete-cut matched on the gated head 2f99201c: Oracle results c16c304229b7c7bc32e78e8a0348e2372bb24630e2bd60185d364241d8f1480b and 1a1d94f5162dde7e94c3e61bfd4053bacc4736d38b434be7c92651581970034f",
+      "kind": "differential",
+      "result": "green"
     }
   },
   "sse.frame.ready": {
     "candidate": {
-      "scenario": "m1-9-http-task-core",
-      "citation": "docs/units/M1-9.md#http-and-stream, ready, authenticated event ready with null data"
+      "scenario": "http-m65-delete-cut",
+      "citation": "docs/units/M6-4-M6-5-scenarios.md#http-m65-delete-cut, dc-open-other and dc-open-owner establish the streams and dc-ready-other and dc-ready-owner are the first frame of each: event ready, null data and no authored id (lastEventId empty), before the replayed operation frames. Candidate 15 d9a9ef9a compiled, against the rewrite built offline from a fresh clone of this repository at 2f99201c (main 881598fb): http-m65-delete-cut matched on the gated head 2f99201c: Oracle results c16c304229b7c7bc32e78e8a0348e2372bb24630e2bd60185d364241d8f1480b and 1a1d94f5162dde7e94c3e61bfd4053bacc4736d38b434be7c92651581970034f; the earlier candidate-only evidence, m1-9-http-task-core: docs/units/M1-9.md#http-and-stream, ready, authenticated event ready with null data"
+    },
+    "rewrite": {
+      "scenario": "http-m65-delete-cut",
+      "citation": "docs/units/M6-4-M6-5-scenarios.md#http-m65-delete-cut, dc-open-other and dc-open-owner establish the streams and dc-ready-other and dc-ready-owner are the first frame of each: event ready, null data and no authored id (lastEventId empty), before the replayed operation frames. Candidate 15 d9a9ef9a compiled, against the rewrite built offline from a fresh clone of this repository at 2f99201c (main 881598fb): http-m65-delete-cut matched on the gated head 2f99201c: Oracle results c16c304229b7c7bc32e78e8a0348e2372bb24630e2bd60185d364241d8f1480b and 1a1d94f5162dde7e94c3e61bfd4053bacc4736d38b434be7c92651581970034f",
+      "kind": "differential",
+      "result": "green"
     }
   },
   "sse.raw-task-version": {
@@ -1557,6 +1575,66 @@
     "rewrite": {
       "scenario": "cli-profile-scope",
       "citation": "docs/units/P1-886e3d5a.md#oracle-runs, the opposed Oracle of cli-profile-scope on candidate 15 d9a9ef9a and the rewrite compiled at c87cf16a, matched in both runs (142 of 142 steps, 90 witnesses, 0 unwitnessed), results 6a85a028d08897cad7d8220e2224fcececead92f54c1d43d435dd02b9780d392 and 4e212afe3a6af7ccc08064241e49045c16dc4bc1f8f440df61d6b5c086228808. Arms A to G in JSON, ps-h-show-md in Markdown, ps-h-show-table in a table, and arm D for every Profile-scoped command: the same text and exit code 3 on both builds.",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "http.operation.reads.lookup": {
+    "candidate": {
+      "scenario": "http-m65-lookup",
+      "citation": "docs/units/M6-4-M6-5-scenarios.md#http-m65-lookup, the matrix of six callers over a full id, the prefix grammar bounded at 1 to 36 characters of hex and hyphen, the visible set (a Token of the other Profile gets 200 []), and the model arms; candidate 15 packages/domain/src/discovery.ts:60-97 has no result cap either. Candidate 15 d9a9ef9a compiled, against the rewrite built offline from a fresh clone of this repository at 2f99201c (main 881598fb): http-m65-lookup matched on the gated head 2f99201c: Oracle result dbad8d9003edd37fa75a1044f7c0cad2e768a26011cfc38d12170dfb77e6d101; earlier on the rewrite built at 1b22fe00 (fb22829c for the lookup): 0a0c795b0ad9313619dc92bc130e52cb77174a63129554551f57ea09e0564f23 and 7196cb3f29636757761ae0ca915662d2ab12134c9c465eccbd65b668f7a21956"
+    },
+    "rewrite": {
+      "scenario": "http-m65-lookup",
+      "citation": "docs/units/M6-4-M6-5-scenarios.md#http-m65-lookup, the matrix of six callers over a full id, the prefix grammar bounded at 1 to 36 characters of hex and hyphen, the visible set (a Token of the other Profile gets 200 []), and the model arms; candidate 15 packages/domain/src/discovery.ts:60-97 has no result cap either. Candidate 15 d9a9ef9a compiled, against the rewrite built offline from a fresh clone of this repository at 2f99201c (main 881598fb): http-m65-lookup matched on the gated head 2f99201c: Oracle result dbad8d9003edd37fa75a1044f7c0cad2e768a26011cfc38d12170dfb77e6d101; earlier on the rewrite built at 1b22fe00 (fb22829c for the lookup): 0a0c795b0ad9313619dc92bc130e52cb77174a63129554551f57ea09e0564f23 and 7196cb3f29636757761ae0ca915662d2ab12134c9c465eccbd65b668f7a21956",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "http.operation.reads.deleteprofile": {
+    "candidate": {
+      "scenario": "http-m65-delete",
+      "citation": "docs/units/M6-4-M6-5-scenarios.md#http-m65-delete, preview (dl-dry), perform (dl-apply, dl-delete-second), the last-Profile refusal (dl-last-*), the not-empty refusal (dr-notempty-* of http-m65-delete-rules), the Task deletions (dl-apply, dl-files-after, dl-owner-b0-restored) and the Access Token revocation (dl-apply, dl-other-after, dl-other-restored). Candidate 15 d9a9ef9a compiled, against the rewrite built offline from a fresh clone of this repository at 2f99201c (main 881598fb): http-m65-delete matched on the gated head 2f99201c: Oracle results fd835fda428a4eefc93854688768c424a78972c6cdcdafdb500d7e87b2e432af and d0a21a086e85ca0b74e12f5e41efa7f8120952a29083f404fba02b6b6897b990; and http-m65-delete-rules matched on the gated head 2f99201c: Oracle result 0613c24f317ac3660acb2930622bab658ae271bf233eb6b926afd808ec148aeb; earlier on the rewrite built at 1b22fe00 (fb22829c for the lookup): 2dd9b6c230cd79c5d54bed27fb3c9fdfef9707a1bf23910952c816c282c2b4a2 and 57bc454ad6ba71dceeaeccbb6a9d21bccad80e85fdc01ab79b973e35c3a3eb44"
+    },
+    "rewrite": {
+      "scenario": "http-m65-delete",
+      "citation": "docs/units/M6-4-M6-5-scenarios.md#http-m65-delete, preview (dl-dry), perform (dl-apply, dl-delete-second), the last-Profile refusal (dl-last-*), the not-empty refusal (dr-notempty-* of http-m65-delete-rules), the Task deletions (dl-apply, dl-files-after, dl-owner-b0-restored) and the Access Token revocation (dl-apply, dl-other-after, dl-other-restored). Candidate 15 d9a9ef9a compiled, against the rewrite built offline from a fresh clone of this repository at 2f99201c (main 881598fb): http-m65-delete matched on the gated head 2f99201c: Oracle results fd835fda428a4eefc93854688768c424a78972c6cdcdafdb500d7e87b2e432af and d0a21a086e85ca0b74e12f5e41efa7f8120952a29083f404fba02b6b6897b990; and http-m65-delete-rules matched on the gated head 2f99201c: Oracle result 0613c24f317ac3660acb2930622bab658ae271bf233eb6b926afd808ec148aeb; earlier on the rewrite built at 1b22fe00 (fb22829c for the lookup): 2dd9b6c230cd79c5d54bed27fb3c9fdfef9707a1bf23910952c816c282c2b4a2 and 57bc454ad6ba71dceeaeccbb6a9d21bccad80e85fdc01ab79b973e35c3a3eb44",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "http.snapshots.purged-journal-at-purge": {
+    "candidate": {
+      "scenario": "cli-rm-force-snapshots",
+      "citation": "docs/units/M6-4-M6-5-scenarios.md#cli-rm-force-snapshots, snap-files-purged /files is 8 on candidate 15 and 9 on the rewrite, which also writes snapshots/purged.json at Purge (P1 7fd79a4f, decisions.md 2026-11-22 01:26); the refused Purge (snap-files-fault) writes none. Candidate 15 d9a9ef9a compiled, against the rewrite built offline from a fresh clone of this repository at 2f99201c (main 881598fb): cli-rm-force-snapshots matched on the gated head 2f99201c: Oracle result 29a62bd6d4d2153b15ac7adce1dddbcc87b1400f3d2c13d3d7283f2ee7abf92b; earlier on the rewrite built at 1b22fe00 (fb22829c for the lookup): fbd659f5e913dbdf8839aa133587f5df8db4d3a0d2619aebe5a458d7464c940c and 6f974d5edf5ac41421b296c9c7e2a7471a16a8b3d6b03b93f8e63ca3d6123acb"
+    },
+    "rewrite": {
+      "scenario": "cli-rm-force-snapshots",
+      "citation": "docs/units/M6-4-M6-5-scenarios.md#cli-rm-force-snapshots, snap-files-purged /files is 8 on candidate 15 and 9 on the rewrite, which also writes snapshots/purged.json at Purge (P1 7fd79a4f, decisions.md 2026-11-22 01:26); the refused Purge (snap-files-fault) writes none. Candidate 15 d9a9ef9a compiled, against the rewrite built offline from a fresh clone of this repository at 2f99201c (main 881598fb): cli-rm-force-snapshots matched on the gated head 2f99201c: Oracle result 29a62bd6d4d2153b15ac7adce1dddbcc87b1400f3d2c13d3d7283f2ee7abf92b; earlier on the rewrite built at 1b22fe00 (fb22829c for the lookup): fbd659f5e913dbdf8839aa133587f5df8db4d3a0d2619aebe5a458d7464c940c and 6f974d5edf5ac41421b296c9c7e2a7471a16a8b3d6b03b93f8e63ca3d6123acb",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.snapshots.daily-after-init": {
+    "candidate": {
+      "scenario": "cli-rm-force-snapshots",
+      "citation": "docs/units/M6-4-M6-5-scenarios.md#cli-rm-force-snapshots, the daily Snapshot's seq is 0 on candidate 15 and 1 on the rewrite at 12 listings: four of cli-rm-force-snapshots, one of http-m65-delete-rules and seven of http-m65-delete (the row names them by step and index). Candidate 15 d9a9ef9a compiled, against the rewrite built offline from a fresh clone of this repository at 2f99201c (main 881598fb): cli-rm-force-snapshots matched on the gated head 2f99201c: Oracle result 29a62bd6d4d2153b15ac7adce1dddbcc87b1400f3d2c13d3d7283f2ee7abf92b; earlier on the rewrite built at 1b22fe00 (fb22829c for the lookup): fbd659f5e913dbdf8839aa133587f5df8db4d3a0d2619aebe5a458d7464c940c and 6f974d5edf5ac41421b296c9c7e2a7471a16a8b3d6b03b93f8e63ca3d6123acb; and http-m65-delete-rules matched on the gated head 2f99201c: Oracle result 0613c24f317ac3660acb2930622bab658ae271bf233eb6b926afd808ec148aeb; earlier on the rewrite built at 1b22fe00 (fb22829c for the lookup): 2dd9b6c230cd79c5d54bed27fb3c9fdfef9707a1bf23910952c816c282c2b4a2 and 57bc454ad6ba71dceeaeccbb6a9d21bccad80e85fdc01ab79b973e35c3a3eb44; and http-m65-delete matched on the gated head 2f99201c: Oracle results fd835fda428a4eefc93854688768c424a78972c6cdcdafdb500d7e87b2e432af and d0a21a086e85ca0b74e12f5e41efa7f8120952a29083f404fba02b6b6897b990"
+    },
+    "rewrite": {
+      "scenario": "cli-rm-force-snapshots",
+      "citation": "docs/units/M6-4-M6-5-scenarios.md#cli-rm-force-snapshots, the daily Snapshot's seq is 0 on candidate 15 and 1 on the rewrite at 12 listings: four of cli-rm-force-snapshots, one of http-m65-delete-rules and seven of http-m65-delete (the row names them by step and index). Candidate 15 d9a9ef9a compiled, against the rewrite built offline from a fresh clone of this repository at 2f99201c (main 881598fb): cli-rm-force-snapshots matched on the gated head 2f99201c: Oracle result 29a62bd6d4d2153b15ac7adce1dddbcc87b1400f3d2c13d3d7283f2ee7abf92b; earlier on the rewrite built at 1b22fe00 (fb22829c for the lookup): fbd659f5e913dbdf8839aa133587f5df8db4d3a0d2619aebe5a458d7464c940c and 6f974d5edf5ac41421b296c9c7e2a7471a16a8b3d6b03b93f8e63ca3d6123acb; and http-m65-delete-rules matched on the gated head 2f99201c: Oracle result 0613c24f317ac3660acb2930622bab658ae271bf233eb6b926afd808ec148aeb; earlier on the rewrite built at 1b22fe00 (fb22829c for the lookup): 2dd9b6c230cd79c5d54bed27fb3c9fdfef9707a1bf23910952c816c282c2b4a2 and 57bc454ad6ba71dceeaeccbb6a9d21bccad80e85fdc01ab79b973e35c3a3eb44; and http-m65-delete matched on the gated head 2f99201c: Oracle results fd835fda428a4eefc93854688768c424a78972c6cdcdafdb500d7e87b2e432af and d0a21a086e85ca0b74e12f5e41efa7f8120952a29083f404fba02b6b6897b990",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "sse.event.profiledeleted": {
+    "candidate": {
+      "scenario": "http-m65-delete-cut",
+      "citation": "docs/units/M6-4-M6-5-scenarios.md#http-m65-delete-cut, the Owner's stream of m63-b is open and ready (dc-open-owner, dc-ready-owner) and has read its backlog (dc-back-owner-1 to 4); dc-apply deletes the Profile (position 11); the stream then delivers only committed entries through the ProfileDeleted sequence, id 10 TaskDeleted (dc-after-owner-1) and id 11 ProfileDeleted (dc-after-owner-2, seq 11, lastEventId 11), and the rejected rows at 12 to 14 (dc-rows) are never delivered; the terminal not_found failure (dc-after-owner-3) closes the stream (dc-after-owner-4). Candidate 15 d9a9ef9a compiled, against the rewrite built offline from a fresh clone of this repository at 2f99201c (main 881598fb): http-m65-delete-cut matched on the gated head 2f99201c: Oracle results c16c304229b7c7bc32e78e8a0348e2372bb24630e2bd60185d364241d8f1480b and 1a1d94f5162dde7e94c3e61bfd4053bacc4736d38b434be7c92651581970034f"
+    },
+    "rewrite": {
+      "scenario": "http-m65-delete-cut",
+      "citation": "docs/units/M6-4-M6-5-scenarios.md#http-m65-delete-cut, the Owner's stream of m63-b is open and ready (dc-open-owner, dc-ready-owner) and has read its backlog (dc-back-owner-1 to 4); dc-apply deletes the Profile (position 11); the stream then delivers only committed entries through the ProfileDeleted sequence, id 10 TaskDeleted (dc-after-owner-1) and id 11 ProfileDeleted (dc-after-owner-2, seq 11, lastEventId 11), and the rejected rows at 12 to 14 (dc-rows) are never delivered; the terminal not_found failure (dc-after-owner-3) closes the stream (dc-after-owner-4). Candidate 15 d9a9ef9a compiled, against the rewrite built offline from a fresh clone of this repository at 2f99201c (main 881598fb): http-m65-delete-cut matched on the gated head 2f99201c: Oracle results c16c304229b7c7bc32e78e8a0348e2372bb24630e2bd60185d364241d8f1480b and 1a1d94f5162dde7e94c3e61bfd4053bacc4736d38b434be7c92651581970034f",
       "kind": "differential",
       "result": "green"
     }

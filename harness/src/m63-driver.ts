@@ -4,8 +4,34 @@ import { Schema } from "effect";
 import { auditStep, isAuditKind } from "./audit-steps.ts";
 import type { CliSession } from "./cli/driver.ts";
 import { type HttpSession, httpDriver } from "./http/driver.ts";
+import { isLookupKind, lookupStep } from "./lookup-steps.ts";
 import type { ScenarioDriver } from "./scenario-runner.ts";
 import { isSnapshotKind, snapshotStep } from "./snapshot-steps.ts";
+import { type SseSession, sseDriver } from "./sse/driver.ts";
+
+/**
+ * The SSE driver of an M6-3 session. An `open` step names its credential by alias, as every other step
+ * does, and the Token stays in memory; a `read` or a `close` passes through. The session must be able to
+ * open a stream (`openSse`), which both builds' sessions are.
+ */
+export function m63SseDriver(): ScenarioDriver<M63Session> {
+  const inner = sseDriver();
+  return (context) => {
+    const session = context.session as M63Session & SseSession;
+    const input = context.input as { kind?: unknown; bearer?: unknown } | null;
+    if (input?.kind === "open" && typeof input.bearer === "string") {
+      const token = session.m63.credentials.get(input.bearer);
+      if (token === undefined)
+        throw new Error(`Unknown credential alias "${input.bearer}"`);
+      return inner({
+        ...context,
+        session,
+        input: { ...input, bearer: token } as never,
+      });
+    }
+    return inner({ ...context, session });
+  };
+}
 
 /** What the reference file holds. Purge must leave it untouched. */
 export const referenceText = "ordinary file survives purge";
@@ -118,6 +144,16 @@ export function m63Driver(): ScenarioDriver<M63Session> {
     if (isSnapshotKind(name)) return snapshotStep(session.m63.snapshots, input);
     if (isAuditKind(name))
       return auditStep(session, input, signal, recordEvidence);
+    if (isLookupKind(name))
+      return lookupStep(
+        {
+          session,
+          credentials: session.m63.credentials,
+          signal,
+          recordEvidence,
+        },
+        input,
+      );
     if (name === "m63-purge") {
       const step = decodePurge(input);
       const reply = await session.m63.purge({

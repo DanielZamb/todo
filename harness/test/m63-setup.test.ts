@@ -9,7 +9,7 @@ import {
 import { join } from "node:path";
 import { expect, it } from "@effect/vitest";
 import type { Schema } from "effect";
-import { provisionM63 } from "../src/m63-setup.ts";
+import { provisionM63, scenarioExtraTokens } from "../src/m63-setup.ts";
 import { withScratch } from "../src/scratch.ts";
 
 const signal = new AbortController().signal;
@@ -202,6 +202,69 @@ it("names the Snapshot folder beside each build's database, and beside the root 
       { root, home: second },
     );
     expect(bare.m63.snapshots).toBe(join(root, "snapshots"));
+  }));
+
+it("issues an opt-in unscoped read-only Token after the four, and no Scenario of M6-3 opts in, so its positions do not move", () =>
+  withScratch("m63-setup", async (root) => {
+    // The default: four Tokens, in this order, and nothing else.
+    const plain = fake();
+    const first = await provisionM63(
+      plain.session,
+      { ...options, role: "rewrite" },
+      { root, database: join(root, "home", "t.db") },
+    );
+    expect([...first.m63.credentials.keys()]).toEqual([
+      "owner",
+      "writer",
+      "reader",
+      "other",
+      "unscoped",
+    ]);
+    expect(
+      plain.calls.filter(({ path }) => path === "/auth/tokens"),
+    ).toHaveLength(4);
+    // Opting in adds one more, last: unscoped, read only.
+    const extra = fake();
+    const second = await provisionM63(
+      extra.session,
+      { ...options, role: "rewrite", extraTokens: ["unscoped-read"] },
+      { root, database: join(root, "home", "t2.db") },
+    );
+    expect([...second.m63.credentials.keys()]).toEqual([
+      "owner",
+      "writer",
+      "reader",
+      "other",
+      "unscoped",
+      "unscoped-read",
+    ]);
+    const bodies = extra.calls
+      .filter(({ path }) => path === "/auth/tokens")
+      .map(({ body }) => JSON.parse(body ?? ""));
+    expect(bodies).toHaveLength(5);
+    expect(bodies[4]).toEqual({
+      name: "m63-unscoped-read",
+      profile: null,
+      scope: "read-only",
+    });
+    expect(bodies.slice(0, 4)).toEqual(
+      plain.calls
+        .filter(({ path }) => path === "/auth/tokens")
+        .map(({ body }) => JSON.parse(body ?? "")),
+    );
+    // Only the lookup and the Profile-deletion rules Scenarios opt in; the three M6-3 CLI Scenarios and the HTTP ones do not.
+    expect([...scenarioExtraTokens]).toEqual([
+      ["http-m65-lookup", ["unscoped-read"]],
+      ["http-m65-delete-rules", ["unscoped-read"]],
+    ]);
+    for (const id of [
+      "cli-rm-force",
+      "cli-m63-transfer",
+      "cli-rm-force-snapshots",
+      "http-m63-transfer",
+      "http-m63-purge-contract",
+    ])
+      expect(scenarioExtraTokens.has(id)).toBe(false);
   }));
 
 it("writes the candidate's CLI credentials under its own HOME and purges with rm --force", () =>

@@ -95,9 +95,10 @@ export const httpDriver: ScenarioDriver<HttpSession> = async ({
       method: step.method,
       signal,
     });
-    if (response.status !== 404)
+    const allowed = (step.kind === "probe" && step.statuses) || [404];
+    if (!allowed.includes(response.status))
       throw new Error(
-        `${request} HTTP ${response.status}: expected 404 for absent operation`,
+        `${request} HTTP ${response.status}: expected ${allowed.join(" or ")} for absent operation`,
       );
     const observation = {
       status: response.status,
@@ -121,6 +122,18 @@ export const httpDriver: ScenarioDriver<HttpSession> = async ({
     method: step.method,
     signal,
   });
+  // A probe that names the statuses it may see takes one of them as it is, declared or not.
+  if (step.kind === "probe" && step.statuses?.includes(response.status)) {
+    const type = contentType(response);
+    const body = await responseBody(response, type);
+    recordProbe(response.status, true);
+    return {
+      status: response.status,
+      contentType: type,
+      headers: observedContractHeaders(response),
+      body,
+    };
+  }
   const context = `${request}${pathname === route.template ? "" : ` (${route.template})`} HTTP ${response.status}`;
   try {
     const { plan, type, schema } = matchResponse(operation, response);
