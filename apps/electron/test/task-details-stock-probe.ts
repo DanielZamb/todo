@@ -37,12 +37,23 @@ function controlMetrics(contrast: ReturnType<typeof createContrast>) {
     )
       return [];
     const css = getComputedStyle(button);
-    let parent: Element | null = button;
-    let fill = css.backgroundColor;
-    while (parent && fill === "rgba(0, 0, 0, 0)") {
-      parent = parent.parentElement;
-      if (parent) fill = getComputedStyle(parent).backgroundColor;
+    // The fill the text sits on: every layer from the page down to the control painted over the one above, because a
+    // control can carry a translucent tint (the Compact History row's well) that contrast cannot be computed from alone.
+    const layers: string[] = [];
+    for (let node: Element | null = button; node; node = node.parentElement)
+      layers.unshift(getComputedStyle(node).backgroundColor);
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 1;
+    const paint = canvas.getContext("2d", { willReadFrequently: true });
+    if (!paint) throw new Error("Missing color conversion.");
+    paint.fillStyle = "rgb(255, 255, 255)";
+    paint.fillRect(0, 0, 1, 1);
+    for (const layer of layers) {
+      paint.fillStyle = layer;
+      paint.fillRect(0, 0, 1, 1);
     }
+    const [red, green, blue] = paint.getImageData(0, 0, 1, 1).data;
+    const fill = `rgb(${red}, ${green}, ${blue})`;
     const disabled = button.matches(":disabled,[aria-disabled=true]");
     return [
       {
