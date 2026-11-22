@@ -54,6 +54,13 @@ export type UnitRecord = {
   readonly stderrSha256?: string;
   /** The `method` differences the unit's results record, by class (owner, 2026-11-22 12:30): shown, never a verdict. Absent when no result carries them. */
   readonly methodCounts?: MethodCounts;
+  /** Refusals no audit read of the run could judge, per build (unit B, P1 b601c5b4): a note, never a verdict. Present when a result of the unit has audit reads; 0 is a count. */
+  readonly unjudgedRefusals?: RefusalNotes;
+};
+
+export type RefusalNotes = {
+  readonly candidate: number;
+  readonly rewrite: number;
 };
 
 export type Exit = {
@@ -241,6 +248,42 @@ function readMethodCounts(path: string): MethodCounts | undefined {
   }
 }
 
+/** The refusals no audit read could judge, per build, in an Oracle result that has audit reads on either build; undefined for any other result. */
+function readRefusalNotes(path: string): RefusalNotes | undefined {
+  try {
+    const result = JSON.parse(readFileSync(path, "utf8")) as {
+      candidate?: {
+        result?: { auditReads?: unknown; unjudgedRefusals?: unknown };
+      };
+      rewrite?: {
+        result?: { auditReads?: unknown; unjudgedRefusals?: unknown };
+      };
+    } | null;
+    const sides = [result?.candidate?.result, result?.rewrite?.result];
+    if (!sides.some((side) => Array.isArray(side?.auditReads)))
+      return undefined;
+    const unjudged = (side: (typeof sides)[number]) =>
+      Array.isArray(side?.unjudgedRefusals) ? side.unjudgedRefusals.length : 0;
+    return { candidate: unjudged(sides[0]), rewrite: unjudged(sides[1]) };
+  } catch {
+    return undefined;
+  }
+}
+
+/** The sum of the refusal notes of several results; undefined when none of them carries any. */
+export function sumRefusalNotes(
+  all: readonly (RefusalNotes | undefined)[],
+): RefusalNotes | undefined {
+  const present = all.filter(
+    (each): each is RefusalNotes => each !== undefined,
+  );
+  if (present.length === 0) return undefined;
+  return {
+    candidate: present.reduce((n, each) => n + each.candidate, 0),
+    rewrite: present.reduce((n, each) => n + each.rewrite, 0),
+  };
+}
+
 /** The sum of the method counts of several results; undefined when none of them carries any. */
 export function sumMethodCounts(
   all: readonly (MethodCounts | undefined)[],
@@ -320,8 +363,9 @@ export async function runBatch(options: BatchOptions): Promise<Exit> {
     records.push(record);
     appendFileSync(journal, `${JSON.stringify(record)}\n`, { mode: 0o600 });
     const method = methodText(record.methodCounts);
+    const notes = record.unjudgedRefusals;
     print(
-      `${record.verdict}\t${record.unit}\t${record.seconds === undefined ? "" : `${record.seconds}s`}${method === "" ? "" : `\tmethod: ${method}`}`,
+      `${record.verdict}\t${record.unit}\t${record.seconds === undefined ? "" : `${record.seconds}s`}${method === "" ? "" : `\tmethod: ${method}`}${notes === undefined ? "" : `\tunjudged refusals: candidate ${notes.candidate}, rewrite ${notes.rewrite}`}`,
     );
   };
   const escaped = () =>
@@ -369,6 +413,7 @@ export async function runBatch(options: BatchOptions): Promise<Exit> {
       }));
     const kinds = files.map((path) => readResultKind(path));
     const methodCounts = sumMethodCounts(files.map(readMethodCounts));
+    const unjudgedRefusals = sumRefusalNotes(files.map(readRefusalNotes));
     const stdout = existsSync(stdoutPath)
       ? readFileSync(stdoutPath)
       : Buffer.alloc(0);
@@ -405,6 +450,7 @@ export async function runBatch(options: BatchOptions): Promise<Exit> {
       ...(detail !== undefined && { detail }),
       results,
       ...(methodCounts !== undefined && { methodCounts }),
+      ...(unjudgedRefusals !== undefined && { unjudgedRefusals }),
       stdoutSha256: sha256(stdout),
       stderrSha256: sha256(
         existsSync(stderrPath) ? readFileSync(stderrPath) : Buffer.alloc(0),
@@ -441,12 +487,24 @@ export async function runBatch(options: BatchOptions): Promise<Exit> {
       "refusal-row": 0,
       "clock-tie": 0,
     },
+    // The refusals no audit read could judge, on each build, over the whole batch.
+    unjudgedRefusals: sumRefusalNotes(
+      records.map((record) => record.unjudgedRefusals),
+    ) ?? { candidate: 0, rewrite: 0 },
     records: records.map(
-      ({ unit, verdict, results, stdoutSha256, methodCounts }) => ({
+      ({
+        unit,
+        verdict,
+        results,
+        stdoutSha256,
+        methodCounts,
+        unjudgedRefusals,
+      }) => ({
         unit,
         verdict,
         results,
         ...(methodCounts !== undefined && { methodCounts }),
+        ...(unjudgedRefusals !== undefined && { unjudgedRefusals }),
         stdoutSha256,
       }),
     ),

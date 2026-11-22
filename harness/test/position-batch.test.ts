@@ -385,6 +385,85 @@ it("prints and journals the method counts a unit's result carries, and totals th
     expect(journal[1]?.methodCounts).toBeUndefined();
   }));
 
+it("prints, journals and totals the refusals no audit read could judge, 0 included for a result with audit reads, and nothing for a result without", () =>
+  withScratch("position-batch", async (root) => {
+    const folder = join(root, "batch");
+    const printed: string[] = [];
+    const exit = await runBatch({
+      scenarios: names,
+      runners: small,
+      context,
+      exists: () => true,
+      folder,
+      allowMissing: true,
+      spawn: fakeSpawner(
+        (unit) =>
+          unit === "http-a"
+            ? { unjudged: { candidate: 2, rewrite: 1 } }
+            : unit === "http-c"
+              ? { unjudged: { candidate: 0, rewrite: 0 } }
+              : undefined,
+        [],
+      ),
+      now: clock(),
+      print: (line) => printed.push(line),
+    });
+    // A refusal no read could judge never changes a verdict.
+    expect(exit.code).toBe(0);
+    expect(
+      exit.records.map(({ unjudgedRefusals }) => unjudgedRefusals),
+    ).toEqual([
+      { candidate: 2, rewrite: 1 },
+      undefined,
+      undefined,
+      { candidate: 0, rewrite: 0 },
+      undefined,
+    ]);
+    expect(printed).toContain(
+      "matched\thttp-a\t12.3s\tunjudged refusals: candidate 2, rewrite 1",
+    );
+    expect(printed).toContain(
+      "matched\thttp-c\t12.3s\tunjudged refusals: candidate 0, rewrite 0",
+    );
+    expect(printed).toContain("matched\thttp-b\t12.3s");
+    const summary = JSON.parse(
+      readFileSync(join(folder, "summary.json"), "utf8"),
+    );
+    expect(summary.unjudgedRefusals).toEqual({ candidate: 2, rewrite: 1 });
+    expect(summary.records[0].unjudgedRefusals).toEqual({
+      candidate: 2,
+      rewrite: 1,
+    });
+    expect(summary.records[1].unjudgedRefusals).toBeUndefined();
+    const journal = readFileSync(join(folder, "position-batch.jsonl"), "utf8")
+      .trim()
+      .split("\n")
+      .map((line) => JSON.parse(line) as { unjudgedRefusals?: unknown });
+    expect(journal[0]?.unjudgedRefusals).toEqual({ candidate: 2, rewrite: 1 });
+    expect(journal[1]?.unjudgedRefusals).toBeUndefined();
+  }));
+
+it("totals no unjudged refusals as 0 on each build when no result has audit reads", () =>
+  withScratch("position-batch", async (root) => {
+    const folder = join(root, "batch");
+    const exit = await runBatch({
+      scenarios: names,
+      runners: small,
+      context,
+      exists: () => true,
+      folder,
+      allowMissing: true,
+      spawn: fakeSpawner(() => undefined, []),
+      now: clock(),
+      print: () => undefined,
+    });
+    expect(exit.code).toBe(0);
+    const summary = JSON.parse(
+      readFileSync(join(folder, "summary.json"), "utf8"),
+    );
+    expect(summary.unjudgedRefusals).toEqual({ candidate: 0, rewrite: 0 });
+  }));
+
 it("reads the kind of the result a runner prints, in either of the two shapes", () => {
   const log = '{"role":"candidate","kind":"scratch-created"}\n';
   expect(
@@ -418,6 +497,10 @@ type Script = {
   readonly leave?: string | undefined;
   /** The `methodCounts` the unit's result files carry (an Oracle result under `parity: "outcome"`). */
   readonly methodCounts?: { readonly [name: string]: number } | undefined;
+  /** The refusals no audit read could judge on each build, as the unit's Oracle result carries them (one entry per refusal). */
+  readonly unjudged?:
+    | { readonly candidate: number; readonly rewrite: number }
+    | undefined;
 };
 function fakeSpawner(
   script: (unit: string) => Script | undefined,
@@ -445,7 +528,30 @@ function fakeSpawner(
       if (kind !== "skip" && name !== undefined)
         writeFileSync(
           join(evidence, name),
-          `${JSON.stringify({ kind, ...(plan.methodCounts && { methodCounts: plan.methodCounts }) })}\n`,
+          `${JSON.stringify({
+            kind,
+            ...(plan.methodCounts && { methodCounts: plan.methodCounts }),
+            ...(plan.unjudged && {
+              candidate: {
+                result: {
+                  auditReads: [],
+                  unjudgedRefusals: Array.from(
+                    { length: plan.unjudged.candidate },
+                    () => ({}),
+                  ),
+                },
+              },
+              rewrite: {
+                result: {
+                  auditReads: [],
+                  unjudgedRefusals: Array.from(
+                    { length: plan.unjudged.rewrite },
+                    () => ({}),
+                  ),
+                },
+              },
+            }),
+          })}\n`,
         );
     });
     if (plan.leave) writeFileSync(plan.leave, "x");
