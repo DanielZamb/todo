@@ -1,3 +1,4 @@
+import { seriesRuleForTask } from "@todo/client-core";
 import { Button } from "@ui-sdk/react/button";
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { type DesktopBridge, wideWindowWidth } from "../../desktop/bridge.ts";
@@ -233,6 +234,7 @@ export function TaskWorkspace({
     <TaskEditor
       key={task.id}
       task={task}
+      seriesRule={seriesRuleForTask(task, snapshot)}
       catalog={snapshot.catalog}
       connection={connection}
       initialDraft={parked.get(task.id)}

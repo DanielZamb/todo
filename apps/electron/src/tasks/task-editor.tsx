@@ -59,6 +59,7 @@ function subscribeToLayout(listener: () => void) {
 
 export function TaskEditor({
   task,
+  seriesRule,
   session,
   bridge,
   profiler,
@@ -71,6 +72,7 @@ export function TaskEditor({
   back,
 }: TaskEditorHost & {
   task: Task;
+  seriesRule?: Parameters<typeof TaskDetails>[0]["seriesRule"];
   catalog: Parameters<typeof TaskDetails>[0]["catalog"] & {
     profile: { name: string };
   };
@@ -370,7 +372,12 @@ export function TaskEditor({
         </footer>
       </form>
       {connection}
-      <TaskDetails task={task} catalog={catalog} profiler={profiler} />
+      <TaskDetails
+        task={task}
+        seriesRule={seriesRule}
+        catalog={catalog}
+        profiler={profiler}
+      />
     </section>
   );
 }

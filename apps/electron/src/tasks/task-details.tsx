@@ -1,5 +1,5 @@
 import { type TaskDisplayField, taskDisplayFields } from "@todo/contract";
-import type { ComponentProps } from "react";
+import { type ComponentProps, useRef } from "react";
 import { TaskDetailsValue } from "./task-details-values.tsx";
 import "./task-details.css";
 
@@ -12,13 +12,23 @@ for (const field of taskDisplayFields.toSorted((a, b) => a.order - b.order)) {
 }
 
 export function TaskDetails(
-  props: Omit<ComponentProps<typeof TaskDetailsValue>, "field">,
+  props: Omit<
+    ComponentProps<typeof TaskDetailsValue>,
+    "field" | "returnRecurrenceFocus"
+  >,
 ) {
+  const whenHeading = useRef<HTMLHeadingElement>(null);
   return (
     <div className="task-details">
       {Array.from(detailGroups, ([group, fields]) => (
         <section key={group} aria-label={group}>
-          <h3>{group}</h3>
+          {group === "When" ? (
+            <h3 ref={whenHeading} tabIndex={-1}>
+              {group}
+            </h3>
+          ) : (
+            <h3>{group}</h3>
+          )}
           <dl>
             {fields.map((field) => (
               <div key={field.key}>
@@ -37,7 +47,11 @@ export function TaskDetails(
                       : undefined
                   }
                 >
-                  <TaskDetailsValue field={field} {...props} />
+                  <TaskDetailsValue
+                    field={field}
+                    returnRecurrenceFocus={() => whenHeading.current}
+                    {...props}
+                  />
                 </dd>
               </div>
             ))}
