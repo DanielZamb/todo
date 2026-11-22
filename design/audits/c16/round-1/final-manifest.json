@@ -1,0 +1,5588 @@
+{
+  "full": {
+    "build": {
+      "source": "13e41851d0531e8094a00a33823fd4b80eca4c45",
+      "renderer": {
+        "desktop/main.cjs": "cc4efdb3a06672f0504cc34deec75c73af25eadfcd483ebe6c09bb5f76280a15",
+        "desktop/preload.cjs": "4e9f243aa76a2ac0ae0ce6b7ac142664957334e430c6df87f21c16a4be1f6fe9",
+        "renderer/assets/geist-cyrillic-ext-wght-normal-DjL33-gN.woff2": "2317fa4bb293c9c0b110e18315d529235c47a0ddd3338cea3d8c7955e927899e",
+        "renderer/assets/geist-cyrillic-wght-normal-BEAKL7Jp.woff2": "6894439694946a589d157ece003086960a6a4013d74a813dab7602efdb3d8c09",
+        "renderer/assets/geist-latin-ext-wght-normal-DC-KSUi6.woff2": "824f485b5d26e2f2da3c2b236132ece1bc8e4e43373452950bb0e40548b4313f",
+        "renderer/assets/geist-latin-wght-normal-BgDaEnEv.woff2": "19f9c92546aa300c312235e3125af1b81394d8db9a4bc4a425cd5b641d2d54e1",
+        "renderer/assets/geist-mono-cyrillic-ext-wght-normal-X_5orZeX.woff2": "cd8800999070b729e1cc0bf7a48da6c3ac096a044251171b9a7574b56d96d4b4",
+        "renderer/assets/geist-mono-cyrillic-wght-normal-DiZS0aHC.woff2": "4866787fc952dbdbd591d6923d67bc21c2d894b93f34ab69d0cdf25d47bfb2df",
+        "renderer/assets/geist-mono-latin-ext-wght-normal-Bwz-egvJ.woff2": "1a189eb997c3e2ece68373e387afaec9e8617424186c4b1ab3cff7c54ba6223b",
+        "renderer/assets/geist-mono-latin-wght-normal-XN7g48iV.woff2": "684ad5b531f81d43c1e8c7038262d5db7cdc1f68006e04d6c7769efa8d33c8cc",
+        "renderer/assets/geist-mono-symbols2-wght-normal-CO5SzqOn.woff2": "5bb66d8319ba1602bb2eb67dce8d79c2b4687be8ce183a0574433e949b3c60ad",
+        "renderer/assets/geist-mono-vietnamese-wght-normal-DadHysG0.woff2": "d39b60889a94a527a7f73c7988a2d6efb6c081614aef683b0b386c02d74c2175",
+        "renderer/assets/geist-vietnamese-wght-normal-6IgcOCM7.woff2": "8fa40e5d248247735eb97a0bd593b8852440430600d6ba01364c31fe0abc1fe1",
+        "renderer/assets/index-BKGKuiMB.css": "e429dc6d53688460c91e382f45b9c29604e04b5bbf02e8dbc7447b7fa963fd60",
+        "renderer/assets/index-WNA_5QT4.js": "039d56d94fbf0de49b6be52c9fecffe3248de62578d6b97001b0e9a7f6c7bc87",
+        "renderer/assets/sheet-presentation-CLqrwJyf.js": "a9d7353971eb91b3472a46c533b12bada90c28666d1dae00aa7bb31597f46de3",
+        "renderer/index.html": "daa9cf84c8fd94e3794e1673ff5a4d916f06eb62b58a38b3eec32a9e7a9a14bf"
+      },
+      "server": "10b63abc4d41f6a6eef5b3a2c230ac9963bd65745604e05bd25b5ed91e0fe61f",
+      "driver": "d780c5ca7fcfb4f3eccdc003518bcca3275548f5e3c26aeb23c7b3cd173c73c2",
+      "supervisor": "c7b02f5acf3b399f0df3fb2955fabc528b50319ce169535943cdd8739aee25f9",
+      "fixture": "0ad7d05199b8619505d9fc071adc6b9fd807765fa83560bc75934b6764403161",
+      "runtime": "113960c9bbaeb4c45e9d7080b2f94135a4b3c2cc285de312fb337fb834e3c34c"
+    },
+    "native": {
+      "interval": [
+        "2026-11-21T21:30:26-05:00",
+        "2026-11-21T21:30:57-05:00"
+      ],
+      "drainedGroups": 25,
+      "closedListeners": 4,
+      "removedStores": 4,
+      "watch": "clean",
+      "voids": 0
+    },
+    "appearances": [
+      {
+        "appearance": "wide-light",
+        "layout": "wide",
+        "theme": "light",
+        "captures": [
+          {
+            "state": "ready",
+            "path": "final/list/ready--wide-light.png",
+            "sha256": "db015dbe970781b0b33e8f0698c9d679aaebf32b49396486adcd24979b749d1f",
+            "viewport": {
+              "width": 1280,
+              "height": 927,
+              "dpr": 2,
+              "theme": "light",
+              "colorScheme": "light",
+              "calendarDay": "2026-11-21"
+            },
+            "ax": [
+              {
+                "role": "heading",
+                "name": "PROJECTS"
+              },
+              {
+                "role": "heading",
+                "name": "All tasks"
+              },
+              {
+                "role": "heading",
+                "name": "P1"
+              },
+              {
+                "role": "heading",
+                "name": "P2"
+              },
+              {
+                "role": "heading",
+                "name": "P3"
+              },
+              {
+                "role": "heading",
+                "name": "P4"
+              },
+              {
+                "role": "heading",
+                "name": "Renew SSL certificate"
+              },
+              {
+                "role": "heading",
+                "name": "Fix broken footer links"
+              },
+              {
+                "role": "heading",
+                "name": "Prepare launch notes"
+              },
+              {
+                "role": "heading",
+                "name": "Ship the 2.3 hotfix"
+              },
+              {
+                "role": "heading",
+                "name": "Review homepage hero copy"
+              },
+              {
+                "role": "heading",
+                "name": "Write the release checklist"
+              },
+              {
+                "role": "heading",
+                "name": "Publish the launch post"
+              },
+              {
+                "role": "heading",
+                "name": "Draft onboarding email sequence"
+              },
+              {
+                "role": "heading",
+                "name": "Refactor auth middleware"
+              },
+              {
+                "role": "heading",
+                "name": "Collect beta feedback"
+              },
+              {
+                "role": "heading",
+                "name": "Sync with design on the icon set"
+              },
+              {
+                "role": "heading",
+                "name": "Audit color contrast in Settings"
+              },
+              {
+                "role": "heading",
+                "name": "Plan the Q1 roadmap"
+              },
+              {
+                "role": "heading",
+                "name": "Review the release metrics"
+              },
+              {
+                "role": "heading",
+                "name": "Archive old feature flags"
+              },
+              {
+                "role": "heading",
+                "name": "Update pricing page screenshots"
+              },
+              {
+                "role": "heading",
+                "name": "Clean up analytics events"
+              }
+            ],
+            "status": []
+          },
+          {
+            "state": "more",
+            "path": "final/list/more--wide-light.png",
+            "sha256": "b0b5c828a79fcf94cc21ac9234fc8a1bb894b4a7d094fda46b0081e8e94a3acd",
+            "viewport": {
+              "width": 1280,
+              "height": 927,
+              "dpr": 2,
+              "theme": "light",
+              "colorScheme": "light",
+              "calendarDay": "2026-11-21"
+            },
+            "ax": [
+              {
+                "role": "heading",
+                "name": "PROJECTS"
+              },
+              {
+                "role": "heading",
+                "name": "All tasks"
+              },
+              {
+                "role": "menu",
+                "name": "More actions"
+              },
+              {
+                "role": "heading",
+                "name": "P1"
+              },
+              {
+                "role": "heading",
+                "name": "P2"
+              },
+              {
+                "role": "heading",
+                "name": "P3"
+              },
+              {
+                "role": "heading",
+                "name": "P4"
+              },
+              {
+                "role": "heading",
+                "name": "Renew SSL certificate"
+              },
+              {
+                "role": "heading",
+                "name": "Fix broken footer links"
+              },
+              {
+                "role": "heading",
+                "name": "Prepare launch notes"
+              },
+              {
+                "role": "heading",
+                "name": "Ship the 2.3 hotfix"
+              },
+              {
+                "role": "heading",
+                "name": "Review homepage hero copy"
+              },
+              {
+                "role": "heading",
+                "name": "Write the release checklist"
+              },
+              {
+                "role": "heading",
+                "name": "Publish the launch post"
+              },
+              {
+                "role": "heading",
+                "name": "Draft onboarding email sequence"
+              },
+              {
+                "role": "heading",
+                "name": "Refactor auth middleware"
+              },
+              {
+                "role": "heading",
+                "name": "Collect beta feedback"
+              },
+              {
+                "role": "heading",
+                "name": "Sync with design on the icon set"
+              },
+              {
+                "role": "heading",
+                "name": "Audit color contrast in Settings"
+              },
+              {
+                "role": "heading",
+                "name": "Plan the Q1 roadmap"
+              },
+              {
+                "role": "heading",
+                "name": "Review the release metrics"
+              },
+              {
+                "role": "heading",
+                "name": "Archive old feature flags"
+              },
+              {
+                "role": "heading",
+                "name": "Update pricing page screenshots"
+              },
+              {
+                "role": "heading",
+                "name": "Clean up analytics events"
+              }
+            ],
+            "status": []
+          },
+          {
+            "state": "task-menu",
+            "path": "final/list/task-menu--wide-light.png",
+            "sha256": "da071e9053dcc568ecf54ce2ccb45cc27520b270ed80ea17b3b9269295b8283f",
+            "viewport": {
+              "width": 1280,
+              "height": 927,
+              "dpr": 2,
+              "theme": "light",
+              "colorScheme": "light",
+              "calendarDay": "2026-11-21"
+            },
+            "ax": [
+              {
+                "role": "heading",
+                "name": "PROJECTS"
+              },
+              {
+                "role": "heading",
+                "name": "All tasks"
+              },
+              {
+                "role": "heading",
+                "name": "P1"
+              },
+              {
+                "role": "heading",
+                "name": "P2"
+              },
+              {
+                "role": "heading",
+                "name": "P3"
+              },
+              {
+                "role": "heading",
+                "name": "P4"
+              },
+              {
+                "role": "heading",
+                "name": "Renew SSL certificate"
+              },
+              {
+                "role": "heading",
+                "name": "Fix broken footer links"
+              },
+              {
+                "role": "heading",
+                "name": "Prepare launch notes"
+              },
+              {
+                "role": "heading",
+                "name": "Ship the 2.3 hotfix"
+              },
+              {
+                "role": "heading",
+                "name": "Review homepage hero copy"
+              },
+              {
+                "role": "heading",
+                "name": "Write the release checklist"
+              },
+              {
+                "role": "heading",
+                "name": "Publish the launch post"
+              },
+              {
+                "role": "heading",
+                "name": "Draft onboarding email sequence"
+              },
+              {
+                "role": "heading",
+                "name": "Refactor auth middleware"
+              },
+              {
+                "role": "heading",
+                "name": "Collect beta feedback"
+              },
+              {
+                "role": "heading",
+                "name": "Sync with design on the icon set"
+              },
+              {
+                "role": "heading",
+                "name": "Audit color contrast in Settings"
+              },
+              {
+                "role": "heading",
+                "name": "Plan the Q1 roadmap"
+              },
+              {
+                "role": "heading",
+                "name": "Review the release metrics"
+              },
+              {
+                "role": "heading",
+                "name": "Archive old feature flags"
+              },
+              {
+                "role": "heading",
+                "name": "Update pricing page screenshots"
+              },
+              {
+                "role": "heading",
+                "name": "Clean up analytics events"
+              },
+              {
+                "role": "menu",
+                "name": "Task actions for Prepare launch notes"
+              }
+            ],
+            "status": [
+              "Task id copied"
+            ]
+          },
+          {
+            "state": "selected",
+            "path": "final/list/selected--wide-light.png",
+            "sha256": "cbc540a0a5cd2314cddb4c30062aad721f272395b5c4942ff0696dc302392492",
+            "viewport": {
+              "width": 1280,
+              "height": 927,
+              "dpr": 2,
+              "theme": "light",
+              "colorScheme": "light",
+              "profile": "open · Version 2",
+              "calendarDay": "2026-11-21"
+            },
+            "ax": [
+              {
+                "role": "heading",
+                "name": "All tasks"
+              },
+              {
+                "role": "heading",
+                "name": "P1"
+              },
+              {
+                "role": "heading",
+                "name": "P2"
+              },
+              {
+                "role": "heading",
+                "name": "P3"
+              },
+              {
+                "role": "heading",
+                "name": "P4"
+              },
+              {
+                "role": "heading",
+                "name": "Edit task"
+              },
+              {
+                "role": "heading",
+                "name": "WHEN"
+              },
+              {
+                "role": "heading",
+                "name": "DETAILS"
+              },
+              {
+                "role": "heading",
+                "name": "EFFORT"
+              },
+              {
+                "role": "heading",
+                "name": "ATTACHMENTS"
+              },
+              {
+                "role": "heading",
+                "name": "Renew SSL certificate"
+              },
+              {
+                "role": "heading",
+                "name": "Fix broken footer links"
+              },
+              {
+                "role": "heading",
+                "name": "Prepare launch notes"
+              },
+              {
+                "role": "heading",
+                "name": "Ship the 2.3 hotfix"
+              },
+              {
+                "role": "heading",
+                "name": "Review homepage hero copy"
+              },
+              {
+                "role": "heading",
+                "name": "Write the release checklist"
+              },
+              {
+                "role": "heading",
+                "name": "Publish the launch post"
+              },
+              {
+                "role": "heading",
+                "name": "Draft onboarding email sequence"
+              },
+              {
+                "role": "heading",
+                "name": "Refactor auth middleware"
+              },
+              {
+                "role": "heading",
+                "name": "Collect beta feedback"
+              },
+              {
+                "role": "heading",
+                "name": "Sync with design on the icon set"
+              },
+              {
+                "role": "heading",
+                "name": "Audit color contrast in Settings"
+              },
+              {
+                "role": "heading",
+                "name": "Plan the Q1 roadmap"
+              },
+              {
+                "role": "heading",
+                "name": "Review the release metrics"
+              },
+              {
+                "role": "heading",
+                "name": "Archive old feature flags"
+              },
+              {
+                "role": "heading",
+                "name": "Update pricing page screenshots"
+              },
+              {
+                "role": "heading",
+                "name": "Clean up analytics events"
+              }
+            ],
+            "status": []
+          },
+          {
+            "state": "overdue-task",
+            "path": "final/list/overdue-task--wide-light.png",
+            "sha256": "0b0a5300093b565c9b792d4887d2fde50eb8c0e405e5a9b754a46f64786a6b6f",
+            "viewport": {
+              "width": 1280,
+              "height": 927,
+              "dpr": 2,
+              "theme": "light",
+              "colorScheme": "light",
+              "calendarDay": "2026-11-21"
+            },
+            "ax": [
+              {
+                "role": "heading",
+                "name": "PROJECTS"
+              },
+              {
+                "role": "heading",
+                "name": "All tasks"
+              },
+              {
+                "role": "heading",
+                "name": "P1"
+              },
+              {
+                "role": "heading",
+                "name": "Fix broken footer links"
+              }
+            ],
+            "status": []
+          },
+          {
+            "state": "filters",
+            "path": "final/list/filters--wide-light.png",
+            "sha256": "a63ea45bfc1519c65cee7e8809163ad28d125701b54e260a0c5f172d3df77350",
+            "viewport": {
+              "width": 1280,
+              "height": 927,
+              "dpr": 2,
+              "theme": "light",
+              "colorScheme": "light",
+              "calendarDay": "2026-11-21"
+            },
+            "ax": [
+              {
+                "role": "dialog",
+                "name": "Filter tasks"
+              },
+              {
+                "role": "heading",
+                "name": "PROJECTS"
+              },
+              {
+                "role": "heading",
+                "name": "All tasks"
+              },
+              {
+                "role": "heading",
+                "name": "Filter tasks"
+              },
+              {
+                "role": "heading",
+                "name": "P2"
+              },
+              {
+                "role": "heading",
+                "name": "P3"
+              },
+              {
+                "role": "heading",
+                "name": "Write the release checklist"
+              },
+              {
+                "role": "heading",
+                "name": "Review the release metrics"
+              }
+            ],
+            "status": []
+          },
+          {
+            "state": "closed",
+            "path": "final/list/closed--wide-light.png",
+            "sha256": "7fe808e9c0086ba512b503adc20b1fd7fe2861bcc0836966ffa1719fdcbdc067",
+            "viewport": {
+              "width": 1280,
+              "height": 927,
+              "dpr": 2,
+              "theme": "light",
+              "colorScheme": "light",
+              "calendarDay": "2026-11-21"
+            },
+            "ax": [
+              {
+                "role": "heading",
+                "name": "PROJECTS"
+              },
+              {
+                "role": "heading",
+                "name": "All tasks"
+              },
+              {
+                "role": "heading",
+                "name": "P1"
+              },
+              {
+                "role": "heading",
+                "name": "Ship the 2.3 hotfix"
+              }
+            ],
+            "status": []
+          },
+          {
+            "state": "blocked",
+            "path": "final/list/blocked--wide-light.png",
+            "sha256": "52e8d7ebbfef5b6344a4e71559d49875c22c28f848b72c6b9292ea19252f77e2",
+            "viewport": {
+              "width": 1280,
+              "height": 927,
+              "dpr": 2,
+              "theme": "light",
+              "colorScheme": "light",
+              "calendarDay": "2026-11-21"
+            },
+            "ax": [
+              {
+                "role": "heading",
+                "name": "PROJECTS"
+              },
+              {
+                "role": "heading",
+                "name": "All tasks"
+              },
+              {
+                "role": "heading",
+                "name": "P2"
+              },
+              {
+                "role": "heading",
+                "name": "Publish the launch post"
+              }
+            ],
+            "status": [
+              "Removed filter s:closed"
+            ]
+          },
+          {
+            "state": "dependency-order",
+            "path": "final/list/dependency-order--wide-light.png",
+            "sha256": "af0dd310c3fb8a42814b72483e7d2b91abdc06f541f84678ccfd404b6bbd383b",
+            "viewport": {
+              "width": 1280,
+              "height": 927,
+              "dpr": 2,
+              "theme": "light",
+              "colorScheme": "light",
+              "calendarDay": "2026-11-21"
+            },
+            "ax": [
+              {
+                "role": "heading",
+                "name": "PROJECTS"
+              },
+              {
+                "role": "heading",
+                "name": "All tasks"
+              },
+              {
+                "role": "heading",
+                "name": "Dependency order"
+              },
+              {
+                "role": "heading",
+                "name": "Renew SSL certificate"
+              },
+              {
+                "role": "heading",
+                "name": "Fix broken footer links"
+              },
+              {
+                "role": "heading",
+                "name": "Prepare launch notes"
+              },
+              {
+                "role": "heading",
+                "name": "Ship the 2.3 hotfix"
+              },
+              {
+                "role": "heading",
+                "name": "Review homepage hero copy"
+              },
+              {
+                "role": "heading",
+                "name": "Write the release checklist"
+              },
+              {
+                "role": "heading",
+                "name": "Publish the launch post"
+              },
+              {
+                "role": "heading",
+                "name": "Draft onboarding email sequence"
+              },
+              {
+                "role": "heading",
+                "name": "Refactor auth middleware"
+              },
+              {
+                "role": "heading",
+                "name": "Collect beta feedback"
+              },
+              {
+                "role": "heading",
+                "name": "Sync with design on the icon set"
+              },
+              {
+                "role": "heading",
+                "name": "Audit color contrast in Settings"
+              },
+              {
+                "role": "heading",
+                "name": "Plan the Q1 roadmap"
+              },
+              {
+                "role": "heading",
+                "name": "Review the release metrics"
+              },
+              {
+                "role": "heading",
+                "name": "Archive old feature flags"
+              },
+              {
+                "role": "heading",
+                "name": "Update pricing page screenshots"
+              },
+              {
+                "role": "heading",
+                "name": "Clean up analytics events"
+              }
+            ],
+            "status": [
+              "Removed filter s:closed"
+            ]
+          },
+          {
+            "state": "project",
+            "path": "final/list/project--wide-light.png",
+            "sha256": "18f1a9e7dded4ddbb169a23243b62e4c01e4d760b669ed8ebafc3b115382f4a6",
+            "viewport": {
+              "width": 1280,
+              "height": 927,
+              "dpr": 2,
+              "theme": "light",
+              "colorScheme": "light",
+              "calendarDay": "2026-11-21"
+            },
+            "ax": [
+              {
+                "role": "heading",
+                "name": "PROJECTS"
+              },
+              {
+                "role": "heading",
+                "name": "Website"
+              },
+              {
+                "role": "heading",
+                "name": "P1"
+              },
+              {
+                "role": "heading",
+                "name": "P2"
+              },
+              {
+                "role": "heading",
+                "name": "P4"
+              },
+              {
+                "role": "heading",
+                "name": "Renew SSL certificate"
+              },
+              {
+                "role": "heading",
+                "name": "Fix broken footer links"
+              },
+              {
+                "role": "heading",
+                "name": "Review homepage hero copy"
+              },
+              {
+                "role": "heading",
+                "name": "Archive old feature flags"
+              },
+              {
+                "role": "heading",
+                "name": "Update pricing page screenshots"
+              },
+              {
+                "role": "heading",
+                "name": "Clean up analytics events"
+              }
+            ],
+            "status": [
+              "Removed filter s:closed"
+            ]
+          }
+        ],
+        "header": {
+          "tag": "div",
+          "label": null,
+          "className": "task-group-heading",
+          "children": 2,
+          "x": 307.1953125,
+          "y": 230.5,
+          "width": 921.609375,
+          "height": 19.5
+        },
+        "namedRows": {
+          "kind": "row-list-measurement",
+          "rows": {
+            "Renew SSL certificate": {
+              "height": 58,
+              "gutter": 10,
+              "weight": "526",
+              "selector": ".task-title",
+              "decoration": "none",
+              "outline": "none",
+              "shadow": "oklch(0.577 0.245 27.325 / 0.6) 0px 0px 0px 1.5px inset",
+              "urgency": "overdue",
+              "check": "oklch(0.496 0.265 301.924)",
+              "overflow": false,
+              "titleEllipsis": false,
+              "clipped": false,
+              "metaCount": 5,
+              "metadata": "P1|25m|Overdue · Nov 18|Website|#ops",
+              "filledBars": 2
+            },
+            "Fix broken footer links": {
+              "height": 58,
+              "gutter": 10,
+              "weight": "478",
+              "selector": ".task-title",
+              "decoration": "none",
+              "outline": "none",
+              "shadow": "oklch(0.577 0.245 27.325 / 0.6) 0px 0px 0px 1.5px inset",
+              "urgency": "overdue",
+              "check": "oklch(0.496 0.265 301.924)",
+              "overflow": false,
+              "titleEllipsis": false,
+              "clipped": false,
+              "metaCount": 5,
+              "metadata": "P1|15m|Overdue · Nov 19|Website|#ops",
+              "filledBars": 1
+            },
+            "Prepare launch notes": {
+              "height": 58,
+              "gutter": 10,
+              "weight": "700",
+              "selector": ".task-title",
+              "decoration": "none",
+              "outline": "none",
+              "shadow": "oklch(0.558 0.288 302.321 / 0.6) 0px 0px 0px 1.5px inset",
+              "urgency": "today",
+              "check": "oklch(0.496 0.265 301.924)",
+              "overflow": false,
+              "titleEllipsis": false,
+              "clipped": false,
+              "metaCount": 5,
+              "metadata": "P1|90m|Due today|Launch|Unblocks 2",
+              "filledBars": 4
+            },
+            "Ship the 2.3 hotfix": {
+              "height": 58,
+              "gutter": null,
+              "weight": "622",
+              "selector": ".task-title",
+              "decoration": "line-through",
+              "outline": "none",
+              "shadow": "none",
+              "check": "oklch(0.542 0.034 322.5)",
+              "overflow": false,
+              "titleEllipsis": false,
+              "clipped": false,
+              "metaCount": 3,
+              "metadata": "P1|60m|Launch",
+              "filledBars": 4
+            },
+            "Review homepage hero copy": {
+              "height": 58,
+              "gutter": 10,
+              "weight": "526",
+              "selector": ".task-title",
+              "decoration": "none",
+              "outline": "none",
+              "shadow": "none",
+              "urgency": "today",
+              "check": "oklch(0.555 0.163 48.998)",
+              "overflow": false,
+              "titleEllipsis": false,
+              "clipped": false,
+              "metaCount": 5,
+              "metadata": "P2|20m|Due today|Website|#review",
+              "filledBars": 2
+            },
+            "Write the release checklist": {
+              "height": 58,
+              "gutter": 10,
+              "weight": "700",
+              "selector": ".task-title",
+              "decoration": "none",
+              "outline": "dashed",
+              "shadow": "none",
+              "urgency": "today",
+              "check": "oklch(0.555 0.163 48.998)",
+              "overflow": false,
+              "titleEllipsis": false,
+              "clipped": false,
+              "metaCount": 5,
+              "metadata": "P2|45m|Due today|Launch|Unblocks 1",
+              "filledBars": 3
+            },
+            "Publish the launch post": {
+              "height": 58,
+              "gutter": 10,
+              "weight": "526",
+              "selector": ".task-title",
+              "decoration": "none",
+              "outline": "dashed",
+              "shadow": "none",
+              "urgency": "today",
+              "check": "oklch(0.555 0.163 48.998)",
+              "overflow": false,
+              "titleEllipsis": false,
+              "clipped": false,
+              "metaCount": 5,
+              "metadata": "P2|20m|Due today|Launch|Blocked · 2",
+              "filledBars": 2
+            },
+            "Draft onboarding email sequence": {
+              "height": 58,
+              "gutter": 10,
+              "weight": "670",
+              "selector": ".task-title",
+              "decoration": "none",
+              "outline": "none",
+              "shadow": "none",
+              "check": "oklch(0.555 0.163 48.998)",
+              "overflow": false,
+              "titleEllipsis": false,
+              "clipped": false,
+              "metaCount": 5,
+              "metadata": "P2|180m|Nov 21|Launch|#writing",
+              "filledBars": 5
+            },
+            "Refactor auth middleware": {
+              "height": 58,
+              "gutter": null,
+              "weight": "622",
+              "selector": ".task-title",
+              "decoration": "none",
+              "outline": "none",
+              "shadow": "none",
+              "check": "oklch(0.555 0.163 48.998)",
+              "overflow": false,
+              "titleEllipsis": false,
+              "clipped": false,
+              "metaCount": 5,
+              "metadata": "P2|120m|1:30 PM|Mobile app|#focus",
+              "filledBars": 4
+            },
+            "Collect beta feedback": {
+              "height": 58,
+              "gutter": 10,
+              "weight": "526",
+              "selector": ".task-title",
+              "decoration": "none",
+              "outline": "none",
+              "shadow": "oklch(0.577 0.245 27.325 / 0.6) 0px 0px 0px 1.5px inset",
+              "urgency": "overdue",
+              "check": "oklch(0.542 0.034 322.5)",
+              "overflow": false,
+              "titleEllipsis": false,
+              "clipped": true,
+              "metaCount": 5,
+              "metadata": "P3|30m|Overdue · Nov 20|Mobile app|#review",
+              "filledBars": 2
+            },
+            "Sync with design on the icon set": {
+              "height": 58,
+              "gutter": 10,
+              "weight": "478",
+              "selector": ".task-title",
+              "decoration": "none",
+              "outline": "none",
+              "shadow": "none",
+              "check": "oklch(0.542 0.034 322.5)",
+              "overflow": false,
+              "titleEllipsis": false,
+              "clipped": true,
+              "metaCount": 5,
+              "metadata": "P3|30m|3:00 PM|Mobile app|#design",
+              "filledBars": 1
+            },
+            "Audit color contrast in Settings": {
+              "height": 58,
+              "gutter": 10,
+              "weight": "574",
+              "selector": ".task-title",
+              "decoration": "none",
+              "outline": "none",
+              "shadow": "none",
+              "check": "oklch(0.542 0.034 322.5)",
+              "overflow": false,
+              "titleEllipsis": false,
+              "clipped": true,
+              "metaCount": 5,
+              "metadata": "P3|50m|4:30 PM|Mobile app|#design",
+              "filledBars": 3
+            },
+            "Plan the Q1 roadmap": {
+              "height": 58,
+              "gutter": 10,
+              "weight": "670",
+              "selector": ".task-title",
+              "decoration": "none",
+              "outline": "none",
+              "shadow": "none",
+              "check": "oklch(0.542 0.034 322.5)",
+              "overflow": false,
+              "titleEllipsis": false,
+              "clipped": true,
+              "metaCount": 3,
+              "metadata": "P3|240m|Launch",
+              "filledBars": 5
+            },
+            "Review the release metrics": {
+              "height": 58,
+              "gutter": null,
+              "weight": "574",
+              "selector": ".task-title",
+              "decoration": "none",
+              "outline": "none",
+              "shadow": "none",
+              "check": "oklch(0.542 0.034 322.5)",
+              "overflow": false,
+              "titleEllipsis": false,
+              "clipped": true,
+              "metaCount": 4,
+              "metadata": "P3|45m|Nov 22|Launch",
+              "filledBars": 3
+            },
+            "Archive old feature flags": {
+              "height": 58,
+              "gutter": 10,
+              "weight": "574",
+              "selector": ".task-title",
+              "decoration": "none",
+              "outline": "none",
+              "shadow": "oklch(0.577 0.245 27.325 / 0.6) 0px 0px 0px 1.5px inset",
+              "urgency": "overdue",
+              "check": "oklch(0.542 0.034 322.5)",
+              "overflow": false,
+              "titleEllipsis": false,
+              "clipped": true,
+              "metaCount": 4,
+              "metadata": "P4|50m|Overdue · Nov 17|Website",
+              "filledBars": 3
+            },
+            "Update pricing page screenshots": {
+              "height": 58,
+              "gutter": 10,
+              "weight": "478",
+              "selector": ".task-title",
+              "decoration": "none",
+              "outline": "none",
+              "shadow": "none",
+              "check": "oklch(0.542 0.034 322.5)",
+              "overflow": false,
+              "titleEllipsis": false,
+              "clipped": true,
+              "metaCount": 3,
+              "metadata": "P4|20m|Website",
+              "filledBars": 1
+            },
+            "Clean up analytics events": {
+              "height": 58,
+              "gutter": null,
+              "weight": "526",
+              "selector": ".task-title",
+              "decoration": "none",
+              "outline": "none",
+              "shadow": "none",
+              "check": "oklch(0.542 0.034 322.5)",
+              "overflow": false,
+              "titleEllipsis": false,
+              "clipped": true,
+              "metaCount": 4,
+              "metadata": "P4|35m|Website|#ops",
+              "filledBars": 2
+            }
+          },
+          "groups": [
+            "P1|4 tasks",
+            "P2|5 tasks",
+            "P3|5 tasks",
+            "P4|3 tasks"
+          ],
+          "total": "17 tasks total",
+          "here": "17 tasks here"
+        },
+        "toolbar": [
+          {
+            "kind": "toolbar-bounds",
+            "selector": ".task-search-field [contenteditable]",
+            "left": 307.1953125,
+            "right": 1061.2578125,
+            "top": 174.5,
+            "bottom": 210.5,
+            "width": 754.0625,
+            "height": 36,
+            "textFits": true,
+            "hit": true
+          },
+          {
+            "kind": "toolbar-bounds",
+            "selector": ".task-search-toolbar [aria-label='Filters']",
+            "left": 1069.2578125,
+            "right": 1147.09375,
+            "top": 176.5,
+            "bottom": 208.5,
+            "width": 77.8359375,
+            "height": 32,
+            "textFits": true,
+            "hit": true
+          },
+          {
+            "kind": "toolbar-bounds",
+            "selector": ".task-search-toolbar [aria-label='Task order']",
+            "left": 1155.09375,
+            "right": 1228.8046875,
+            "top": 176.5,
+            "bottom": 208.5,
+            "width": 73.7109375,
+            "height": 32,
+            "textFits": true,
+            "hit": true
+          },
+          {
+            "kind": "toolbar-bounds",
+            "selector": ".shell-actions [aria-label='More actions']",
+            "left": 1079.265625,
+            "right": 1111.265625,
+            "top": 44,
+            "bottom": 76,
+            "width": 32,
+            "height": 32,
+            "textFits": true,
+            "hit": true
+          },
+          {
+            "kind": "toolbar-bounds",
+            "selector": ".quick-add-trigger",
+            "left": 1119.265625,
+            "right": 1228.8046875,
+            "top": 44,
+            "bottom": 76,
+            "width": 109.5390625,
+            "height": 32,
+            "textFits": true,
+            "hit": true
+          }
+        ],
+        "more": [
+          {
+            "stage": "before-enter",
+            "dom": {
+              "expanded": "false",
+              "focus": {
+                "tag": "BUTTON",
+                "role": null,
+                "name": "More actions"
+              },
+              "menu": false,
+              "events": []
+            },
+            "ax": [
+              {
+                "role": "button",
+                "name": "More actions",
+                "focused": true,
+                "expanded": false
+              }
+            ]
+          },
+          {
+            "stage": "after-enter",
+            "dom": {
+              "expanded": "true",
+              "focus": {
+                "tag": "DIV",
+                "role": "menuitem",
+                "name": "Edit Tasks…"
+              },
+              "menu": true,
+              "events": [
+                {
+                  "type": "keydown",
+                  "key": "Enter",
+                  "detail": 0,
+                  "trusted": true
+                },
+                {
+                  "type": "click",
+                  "detail": 0,
+                  "trusted": true
+                }
+              ]
+            },
+            "ax": [
+              {
+                "role": "button",
+                "name": "More actions",
+                "expanded": true
+              },
+              {
+                "role": "menu",
+                "name": "More actions"
+              },
+              {
+                "role": "menuitem",
+                "name": "Edit Tasks…",
+                "disabled": true,
+                "focused": true
+              },
+              {
+                "role": "menuitem",
+                "name": "Import…",
+                "disabled": true
+              },
+              {
+                "role": "menuitem",
+                "name": "Reconnect"
+              }
+            ]
+          },
+          {
+            "stage": "disabled-Edit Tasks…",
+            "dom": {
+              "expanded": "true",
+              "focus": {
+                "tag": "DIV",
+                "role": "menuitem",
+                "name": "Edit Tasks…"
+              },
+              "menu": true,
+              "events": [
+                {
+                  "type": "keydown",
+                  "key": "Enter",
+                  "detail": 0,
+                  "trusted": true
+                },
+                {
+                  "type": "click",
+                  "detail": 0,
+                  "trusted": true
+                }
+              ]
+            },
+            "ax": [
+              {
+                "role": "button",
+                "name": "More actions",
+                "expanded": true
+              },
+              {
+                "role": "menu",
+                "name": "More actions"
+              },
+              {
+                "role": "menuitem",
+                "name": "Edit Tasks…",
+                "disabled": true,
+                "focused": true
+              },
+              {
+                "role": "menuitem",
+                "name": "Import…",
+                "disabled": true
+              },
+              {
+                "role": "menuitem",
+                "name": "Reconnect"
+              }
+            ]
+          },
+          {
+            "stage": "disabled-Import…",
+            "dom": {
+              "expanded": "true",
+              "focus": {
+                "tag": "DIV",
+                "role": "menuitem",
+                "name": "Import…"
+              },
+              "menu": true,
+              "events": [
+                {
+                  "type": "keydown",
+                  "key": "Enter",
+                  "detail": 0,
+                  "trusted": true
+                },
+                {
+                  "type": "click",
+                  "detail": 0,
+                  "trusted": true
+                }
+              ]
+            },
+            "ax": [
+              {
+                "role": "button",
+                "name": "More actions",
+                "expanded": true
+              },
+              {
+                "role": "menu",
+                "name": "More actions"
+              },
+              {
+                "role": "menuitem",
+                "name": "Edit Tasks…",
+                "disabled": true
+              },
+              {
+                "role": "menuitem",
+                "name": "Import…",
+                "disabled": true,
+                "focused": true
+              },
+              {
+                "role": "menuitem",
+                "name": "Reconnect"
+              }
+            ]
+          },
+          {
+            "stage": "after-escape",
+            "dom": {
+              "expanded": "false",
+              "focus": {
+                "tag": "BUTTON",
+                "role": null,
+                "name": "More actions"
+              },
+              "menu": false,
+              "events": [
+                {
+                  "type": "keydown",
+                  "key": "Enter",
+                  "detail": 0,
+                  "trusted": true
+                },
+                {
+                  "type": "click",
+                  "detail": 0,
+                  "trusted": true
+                }
+              ]
+            },
+            "ax": [
+              {
+                "role": "button",
+                "name": "More actions",
+                "focused": true,
+                "expanded": false
+              }
+            ]
+          }
+        ],
+        "selected": {
+          "rows": [
+            {
+              "title": "Prepare launch notes",
+              "x": 51.1953125,
+              "y": 432,
+              "width": 757.609375,
+              "height": 58,
+              "gutter": 10,
+              "titleSelector": ".task-title",
+              "fontWeight": "700",
+              "outerHeadingWeight": "400",
+              "textDecoration": "none",
+              "selected": "true",
+              "group": "P1",
+              "boxShadow": "oklch(0.558 0.288 302.321 / 0.6) 0px 0px 0px 1.5px inset",
+              "beforeShadow": "none",
+              "outline": "oklch(0.145 0.008 326) none 3px",
+              "border": "0px solid oklch(0.145 0.008 326)",
+              "overflowX": false,
+              "titleOverflowX": false,
+              "clippedByScroller": false,
+              "children": [
+                {
+                  "tag": "button",
+                  "label": "Complete Prepare launch notes",
+                  "className": "task-check",
+                  "children": 1,
+                  "x": 57.1953125,
+                  "y": 443,
+                  "width": 36,
+                  "height": 36
+                },
+                {
+                  "tag": "div",
+                  "label": null,
+                  "className": "task-row-content",
+                  "children": 2,
+                  "x": 95.1953125,
+                  "y": 432,
+                  "width": 709.609375,
+                  "height": 58
+                },
+                {
+                  "tag": "div",
+                  "label": null,
+                  "className": "task-row-actions",
+                  "children": 3,
+                  "x": 746.8046875,
+                  "y": 438,
+                  "width": 56,
+                  "height": 26
+                }
+              ]
+            }
+          ],
+          "ax": [
+            {
+              "role": "heading",
+              "name": "All tasks"
+            },
+            {
+              "role": "heading",
+              "name": "P1"
+            },
+            {
+              "role": "heading",
+              "name": "P2"
+            },
+            {
+              "role": "heading",
+              "name": "P3"
+            },
+            {
+              "role": "heading",
+              "name": "P4"
+            },
+            {
+              "role": "heading",
+              "name": "Edit task"
+            },
+            {
+              "role": "heading",
+              "name": "WHEN"
+            },
+            {
+              "role": "heading",
+              "name": "DETAILS"
+            },
+            {
+              "role": "heading",
+              "name": "EFFORT"
+            },
+            {
+              "role": "heading",
+              "name": "ATTACHMENTS"
+            },
+            {
+              "role": "heading",
+              "name": "Renew SSL certificate"
+            },
+            {
+              "role": "heading",
+              "name": "Fix broken footer links"
+            },
+            {
+              "role": "heading",
+              "name": "Prepare launch notes"
+            },
+            {
+              "role": "heading",
+              "name": "Ship the 2.3 hotfix"
+            },
+            {
+              "role": "heading",
+              "name": "Review homepage hero copy"
+            },
+            {
+              "role": "heading",
+              "name": "Write the release checklist"
+            },
+            {
+              "role": "heading",
+              "name": "Publish the launch post"
+            },
+            {
+              "role": "heading",
+              "name": "Draft onboarding email sequence"
+            },
+            {
+              "role": "heading",
+              "name": "Refactor auth middleware"
+            },
+            {
+              "role": "heading",
+              "name": "Collect beta feedback"
+            },
+            {
+              "role": "heading",
+              "name": "Sync with design on the icon set"
+            },
+            {
+              "role": "heading",
+              "name": "Audit color contrast in Settings"
+            },
+            {
+              "role": "heading",
+              "name": "Plan the Q1 roadmap"
+            },
+            {
+              "role": "heading",
+              "name": "Review the release metrics"
+            },
+            {
+              "role": "heading",
+              "name": "Archive old feature flags"
+            },
+            {
+              "role": "heading",
+              "name": "Update pricing page screenshots"
+            },
+            {
+              "role": "heading",
+              "name": "Clean up analytics events"
+            }
+          ]
+        },
+        "actions": [
+          {
+            "kind": "keyboard-copy",
+            "task": "Prepare launch notes",
+            "actions": [
+              "trailing",
+              "menu"
+            ],
+            "payloadMatchesTask": true,
+            "menuIdVisibleDuringReceipt": true,
+            "focusReturned": true
+          },
+          {
+            "kind": "row-transitions",
+            "task": "Prepare launch notes",
+            "versions": [
+              2,
+              3,
+              4
+            ]
+          },
+          {
+            "kind": "shell-actions",
+            "quickAddFocusReturned": true,
+            "modeWidth": 393
+          }
+        ]
+      },
+      {
+        "appearance": "wide-dark",
+        "layout": "wide",
+        "theme": "dark",
+        "captures": [
+          {
+            "state": "ready",
+            "path": "final/list/ready--wide-dark.png",
+            "sha256": "73b568898e365f93f97caadc5097e151fd25ca3986f54b8aabb414676f1cee45",
+            "viewport": {
+              "width": 1280,
+              "height": 927,
+              "dpr": 2,
+              "theme": "dark",
+              "colorScheme": "dark",
+              "calendarDay": "2026-11-21"
+            },
+            "ax": [
+              {
+                "role": "heading",
+                "name": "PROJECTS"
+              },
+              {
+                "role": "heading",
+                "name": "All tasks"
+              },
+              {
+                "role": "heading",
+                "name": "P1"
+              },
+              {
+                "role": "heading",
+                "name": "P2"
+              },
+              {
+                "role": "heading",
+                "name": "P3"
+              },
+              {
+                "role": "heading",
+                "name": "P4"
+              },
+              {
+                "role": "heading",
+                "name": "Renew SSL certificate"
+              },
+              {
+                "role": "heading",
+                "name": "Fix broken footer links"
+              },
+              {
+                "role": "heading",
+                "name": "Prepare launch notes"
+              },
+              {
+                "role": "heading",
+                "name": "Ship the 2.3 hotfix"
+              },
+              {
+                "role": "heading",
+                "name": "Review homepage hero copy"
+              },
+              {
+                "role": "heading",
+                "name": "Write the release checklist"
+              },
+              {
+                "role": "heading",
+                "name": "Publish the launch post"
+              },
+              {
+                "role": "heading",
+                "name": "Draft onboarding email sequence"
+              },
+              {
+                "role": "heading",
+                "name": "Refactor auth middleware"
+              },
+              {
+                "role": "heading",
+                "name": "Collect beta feedback"
+              },
+              {
+                "role": "heading",
+                "name": "Sync with design on the icon set"
+              },
+              {
+                "role": "heading",
+                "name": "Audit color contrast in Settings"
+              },
+              {
+                "role": "heading",
+                "name": "Plan the Q1 roadmap"
+              },
+              {
+                "role": "heading",
+                "name": "Review the release metrics"
+              },
+              {
+                "role": "heading",
+                "name": "Archive old feature flags"
+              },
+              {
+                "role": "heading",
+                "name": "Update pricing page screenshots"
+              },
+              {
+                "role": "heading",
+                "name": "Clean up analytics events"
+              }
+            ],
+            "status": []
+          },
+          {
+            "state": "more",
+            "path": "final/list/more--wide-dark.png",
+            "sha256": "68e7817aa4ce287c6ef55f9fb97ab151c1b7dab7f99c7cd1967f6d3a4c8c4b13",
+            "viewport": {
+              "width": 1280,
+              "height": 927,
+              "dpr": 2,
+              "theme": "dark",
+              "colorScheme": "dark",
+              "calendarDay": "2026-11-21"
+            },
+            "ax": [
+              {
+                "role": "heading",
+                "name": "PROJECTS"
+              },
+              {
+                "role": "heading",
+                "name": "All tasks"
+              },
+              {
+                "role": "menu",
+                "name": "More actions"
+              },
+              {
+                "role": "heading",
+                "name": "P1"
+              },
+              {
+                "role": "heading",
+                "name": "P2"
+              },
+              {
+                "role": "heading",
+                "name": "P3"
+              },
+              {
+                "role": "heading",
+                "name": "P4"
+              },
+              {
+                "role": "heading",
+                "name": "Renew SSL certificate"
+              },
+              {
+                "role": "heading",
+                "name": "Fix broken footer links"
+              },
+              {
+                "role": "heading",
+                "name": "Prepare launch notes"
+              },
+              {
+                "role": "heading",
+                "name": "Ship the 2.3 hotfix"
+              },
+              {
+                "role": "heading",
+                "name": "Review homepage hero copy"
+              },
+              {
+                "role": "heading",
+                "name": "Write the release checklist"
+              },
+              {
+                "role": "heading",
+                "name": "Publish the launch post"
+              },
+              {
+                "role": "heading",
+                "name": "Draft onboarding email sequence"
+              },
+              {
+                "role": "heading",
+                "name": "Refactor auth middleware"
+              },
+              {
+                "role": "heading",
+                "name": "Collect beta feedback"
+              },
+              {
+                "role": "heading",
+                "name": "Sync with design on the icon set"
+              },
+              {
+                "role": "heading",
+                "name": "Audit color contrast in Settings"
+              },
+              {
+                "role": "heading",
+                "name": "Plan the Q1 roadmap"
+              },
+              {
+                "role": "heading",
+                "name": "Review the release metrics"
+              },
+              {
+                "role": "heading",
+                "name": "Archive old feature flags"
+              },
+              {
+                "role": "heading",
+                "name": "Update pricing page screenshots"
+              },
+              {
+                "role": "heading",
+                "name": "Clean up analytics events"
+              }
+            ],
+            "status": []
+          },
+          {
+            "state": "task-menu",
+            "path": "final/list/task-menu--wide-dark.png",
+            "sha256": "a05c0b468e6caed3c997e00ec34d00f3ed5c2b9386503e7ac887dd4af4297407",
+            "viewport": {
+              "width": 1280,
+              "height": 927,
+              "dpr": 2,
+              "theme": "dark",
+              "colorScheme": "dark",
+              "calendarDay": "2026-11-21"
+            },
+            "ax": [
+              {
+                "role": "heading",
+                "name": "PROJECTS"
+              },
+              {
+                "role": "heading",
+                "name": "All tasks"
+              },
+              {
+                "role": "heading",
+                "name": "P1"
+              },
+              {
+                "role": "heading",
+                "name": "P2"
+              },
+              {
+                "role": "heading",
+                "name": "P3"
+              },
+              {
+                "role": "heading",
+                "name": "P4"
+              },
+              {
+                "role": "heading",
+                "name": "Renew SSL certificate"
+              },
+              {
+                "role": "heading",
+                "name": "Fix broken footer links"
+              },
+              {
+                "role": "heading",
+                "name": "Prepare launch notes"
+              },
+              {
+                "role": "heading",
+                "name": "Ship the 2.3 hotfix"
+              },
+              {
+                "role": "heading",
+                "name": "Review homepage hero copy"
+              },
+              {
+                "role": "heading",
+                "name": "Write the release checklist"
+              },
+              {
+                "role": "heading",
+                "name": "Publish the launch post"
+              },
+              {
+                "role": "heading",
+                "name": "Draft onboarding email sequence"
+              },
+              {
+                "role": "heading",
+                "name": "Refactor auth middleware"
+              },
+              {
+                "role": "heading",
+                "name": "Collect beta feedback"
+              },
+              {
+                "role": "heading",
+                "name": "Sync with design on the icon set"
+              },
+              {
+                "role": "heading",
+                "name": "Audit color contrast in Settings"
+              },
+              {
+                "role": "heading",
+                "name": "Plan the Q1 roadmap"
+              },
+              {
+                "role": "heading",
+                "name": "Review the release metrics"
+              },
+              {
+                "role": "heading",
+                "name": "Archive old feature flags"
+              },
+              {
+                "role": "heading",
+                "name": "Update pricing page screenshots"
+              },
+              {
+                "role": "heading",
+                "name": "Clean up analytics events"
+              },
+              {
+                "role": "menu",
+                "name": "Task actions for Prepare launch notes"
+              }
+            ],
+            "status": [
+              "Task id copied"
+            ]
+          },
+          {
+            "state": "selected",
+            "path": "final/list/selected--wide-dark.png",
+            "sha256": "7a6bd2c26d54c3778c63c4a078ce3f1354b547c5a315aeb207d948b1e92afe2b",
+            "viewport": {
+              "width": 1280,
+              "height": 927,
+              "dpr": 2,
+              "theme": "dark",
+              "colorScheme": "dark",
+              "profile": "open · Version 2",
+              "calendarDay": "2026-11-21"
+            },
+            "ax": [
+              {
+                "role": "heading",
+                "name": "All tasks"
+              },
+              {
+                "role": "heading",
+                "name": "P1"
+              },
+              {
+                "role": "heading",
+                "name": "P2"
+              },
+              {
+                "role": "heading",
+                "name": "P3"
+              },
+              {
+                "role": "heading",
+                "name": "P4"
+              },
+              {
+                "role": "heading",
+                "name": "Edit task"
+              },
+              {
+                "role": "heading",
+                "name": "WHEN"
+              },
+              {
+                "role": "heading",
+                "name": "DETAILS"
+              },
+              {
+                "role": "heading",
+                "name": "EFFORT"
+              },
+              {
+                "role": "heading",
+                "name": "ATTACHMENTS"
+              },
+              {
+                "role": "heading",
+                "name": "Renew SSL certificate"
+              },
+              {
+                "role": "heading",
+                "name": "Fix broken footer links"
+              },
+              {
+                "role": "heading",
+                "name": "Prepare launch notes"
+              },
+              {
+                "role": "heading",
+                "name": "Ship the 2.3 hotfix"
+              },
+              {
+                "role": "heading",
+                "name": "Review homepage hero copy"
+              },
+              {
+                "role": "heading",
+                "name": "Write the release checklist"
+              },
+              {
+                "role": "heading",
+                "name": "Publish the launch post"
+              },
+              {
+                "role": "heading",
+                "name": "Draft onboarding email sequence"
+              },
+              {
+                "role": "heading",
+                "name": "Refactor auth middleware"
+              },
+              {
+                "role": "heading",
+                "name": "Collect beta feedback"
+              },
+              {
+                "role": "heading",
+                "name": "Sync with design on the icon set"
+              },
+              {
+                "role": "heading",
+                "name": "Audit color contrast in Settings"
+              },
+              {
+                "role": "heading",
+                "name": "Plan the Q1 roadmap"
+              },
+              {
+                "role": "heading",
+                "name": "Review the release metrics"
+              },
+              {
+                "role": "heading",
+                "name": "Archive old feature flags"
+              },
+              {
+                "role": "heading",
+                "name": "Update pricing page screenshots"
+              },
+              {
+                "role": "heading",
+                "name": "Clean up analytics events"
+              }
+            ],
+            "status": []
+          },
+          {
+            "state": "overdue-task",
+            "path": "final/list/overdue-task--wide-dark.png",
+            "sha256": "707b12322374c694237f32b7aafdaa1e7d796d9637608940ea652c98d7c6be90",
+            "viewport": {
+              "width": 1280,
+              "height": 927,
+              "dpr": 2,
+              "theme": "dark",
+              "colorScheme": "dark",
+              "calendarDay": "2026-11-21"
+            },
+            "ax": [
+              {
+                "role": "heading",
+                "name": "PROJECTS"
+              },
+              {
+                "role": "heading",
+                "name": "All tasks"
+              },
+              {
+                "role": "heading",
+                "name": "P1"
+              },
+              {
+                "role": "heading",
+                "name": "Fix broken footer links"
+              }
+            ],
+            "status": []
+          },
+          {
+            "state": "filters",
+            "path": "final/list/filters--wide-dark.png",
+            "sha256": "b137327628319b932b501ec1782bd80044d08e31039a6ebd8307707b7efefc44",
+            "viewport": {
+              "width": 1280,
+              "height": 927,
+              "dpr": 2,
+              "theme": "dark",
+              "colorScheme": "dark",
+              "calendarDay": "2026-11-21"
+            },
+            "ax": [
+              {
+                "role": "dialog",
+                "name": "Filter tasks"
+              },
+              {
+                "role": "heading",
+                "name": "PROJECTS"
+              },
+              {
+                "role": "heading",
+                "name": "All tasks"
+              },
+              {
+                "role": "heading",
+                "name": "Filter tasks"
+              },
+              {
+                "role": "heading",
+                "name": "P2"
+              },
+              {
+                "role": "heading",
+                "name": "P3"
+              },
+              {
+                "role": "heading",
+                "name": "Write the release checklist"
+              },
+              {
+                "role": "heading",
+                "name": "Review the release metrics"
+              }
+            ],
+            "status": []
+          },
+          {
+            "state": "closed",
+            "path": "final/list/closed--wide-dark.png",
+            "sha256": "8cd0d18662a2d543bcffcac0ae91bc30148a9b60f44f8a14f7703d69905fa0d1",
+            "viewport": {
+              "width": 1280,
+              "height": 927,
+              "dpr": 2,
+              "theme": "dark",
+              "colorScheme": "dark",
+              "calendarDay": "2026-11-21"
+            },
+            "ax": [
+              {
+                "role": "heading",
+                "name": "PROJECTS"
+              },
+              {
+                "role": "heading",
+                "name": "All tasks"
+              },
+              {
+                "role": "heading",
+                "name": "P1"
+              },
+              {
+                "role": "heading",
+                "name": "Ship the 2.3 hotfix"
+              }
+            ],
+            "status": []
+          },
+          {
+            "state": "blocked",
+            "path": "final/list/blocked--wide-dark.png",
+            "sha256": "657f49c65be799abe912f2bb1799ad2ce88207ca200a6a4ef01882e72331c1d4",
+            "viewport": {
+              "width": 1280,
+              "height": 927,
+              "dpr": 2,
+              "theme": "dark",
+              "colorScheme": "dark",
+              "calendarDay": "2026-11-21"
+            },
+            "ax": [
+              {
+                "role": "heading",
+                "name": "PROJECTS"
+              },
+              {
+                "role": "heading",
+                "name": "All tasks"
+              },
+              {
+                "role": "heading",
+                "name": "P2"
+              },
+              {
+                "role": "heading",
+                "name": "Publish the launch post"
+              }
+            ],
+            "status": [
+              "Removed filter s:closed"
+            ]
+          },
+          {
+            "state": "dependency-order",
+            "path": "final/list/dependency-order--wide-dark.png",
+            "sha256": "a85919ba1387989f593bfff5ff6a2be4f8e261d5cbade80531caccad38c6a747",
+            "viewport": {
+              "width": 1280,
+              "height": 927,
+              "dpr": 2,
+              "theme": "dark",
+              "colorScheme": "dark",
+              "calendarDay": "2026-11-21"
+            },
+            "ax": [
+              {
+                "role": "heading",
+                "name": "PROJECTS"
+              },
+              {
+                "role": "heading",
+                "name": "All tasks"
+              },
+              {
+                "role": "heading",
+                "name": "Dependency order"
+              },
+              {
+                "role": "heading",
+                "name": "Renew SSL certificate"
+              },
+              {
+                "role": "heading",
+                "name": "Fix broken footer links"
+              },
+              {
+                "role": "heading",
+                "name": "Prepare launch notes"
+              },
+              {
+                "role": "heading",
+                "name": "Ship the 2.3 hotfix"
+              },
+              {
+                "role": "heading",
+                "name": "Review homepage hero copy"
+              },
+              {
+                "role": "heading",
+                "name": "Write the release checklist"
+              },
+              {
+                "role": "heading",
+                "name": "Publish the launch post"
+              },
+              {
+                "role": "heading",
+                "name": "Draft onboarding email sequence"
+              },
+              {
+                "role": "heading",
+                "name": "Refactor auth middleware"
+              },
+              {
+                "role": "heading",
+                "name": "Collect beta feedback"
+              },
+              {
+                "role": "heading",
+                "name": "Sync with design on the icon set"
+              },
+              {
+                "role": "heading",
+                "name": "Audit color contrast in Settings"
+              },
+              {
+                "role": "heading",
+                "name": "Plan the Q1 roadmap"
+              },
+              {
+                "role": "heading",
+                "name": "Review the release metrics"
+              },
+              {
+                "role": "heading",
+                "name": "Archive old feature flags"
+              },
+              {
+                "role": "heading",
+                "name": "Update pricing page screenshots"
+              },
+              {
+                "role": "heading",
+                "name": "Clean up analytics events"
+              }
+            ],
+            "status": [
+              "Removed filter s:closed"
+            ]
+          },
+          {
+            "state": "project",
+            "path": "final/list/project--wide-dark.png",
+            "sha256": "d73ee6d12a675e4ea0b52c62c3e43904e601a45bef4f71e234a7202a41ad11a0",
+            "viewport": {
+              "width": 1280,
+              "height": 927,
+              "dpr": 2,
+              "theme": "dark",
+              "colorScheme": "dark",
+              "calendarDay": "2026-11-21"
+            },
+            "ax": [
+              {
+                "role": "heading",
+                "name": "PROJECTS"
+              },
+              {
+                "role": "heading",
+                "name": "Website"
+              },
+              {
+                "role": "heading",
+                "name": "P1"
+              },
+              {
+                "role": "heading",
+                "name": "P2"
+              },
+              {
+                "role": "heading",
+                "name": "P4"
+              },
+              {
+                "role": "heading",
+                "name": "Renew SSL certificate"
+              },
+              {
+                "role": "heading",
+                "name": "Fix broken footer links"
+              },
+              {
+                "role": "heading",
+                "name": "Review homepage hero copy"
+              },
+              {
+                "role": "heading",
+                "name": "Archive old feature flags"
+              },
+              {
+                "role": "heading",
+                "name": "Update pricing page screenshots"
+              },
+              {
+                "role": "heading",
+                "name": "Clean up analytics events"
+              }
+            ],
+            "status": [
+              "Removed filter s:closed"
+            ]
+          }
+        ],
+        "header": {
+          "tag": "div",
+          "label": null,
+          "className": "task-group-heading",
+          "children": 2,
+          "x": 307.1953125,
+          "y": 230.5,
+          "width": 921.609375,
+          "height": 19.5
+        },
+        "namedRows": {
+          "kind": "row-list-measurement",
+          "rows": {
+            "Renew SSL certificate": {
+              "height": 58,
+              "gutter": 10,
+              "weight": "526",
+              "selector": ".task-title",
+              "decoration": "none",
+              "outline": "none",
+              "shadow": "oklch(0.704 0.191 22.216 / 0.6) 0px 0px 0px 1.5px inset",
+              "urgency": "overdue",
+              "check": "oklch(0.827 0.119 306.383)",
+              "overflow": false,
+              "titleEllipsis": false,
+              "clipped": false,
+              "metaCount": 5,
+              "metadata": "P1|25m|Overdue · Nov 18|Website|#ops",
+              "filledBars": 2
+            },
+            "Fix broken footer links": {
+              "height": 58,
+              "gutter": 10,
+              "weight": "478",
+              "selector": ".task-title",
+              "decoration": "none",
+              "outline": "none",
+              "shadow": "oklch(0.704 0.191 22.216 / 0.6) 0px 0px 0px 1.5px inset",
+              "urgency": "overdue",
+              "check": "oklch(0.827 0.119 306.383)",
+              "overflow": false,
+              "titleEllipsis": false,
+              "clipped": false,
+              "metaCount": 5,
+              "metadata": "P1|15m|Overdue · Nov 19|Website|#ops",
+              "filledBars": 1
+            },
+            "Prepare launch notes": {
+              "height": 58,
+              "gutter": 10,
+              "weight": "700",
+              "selector": ".task-title",
+              "decoration": "none",
+              "outline": "none",
+              "shadow": "oklch(0.627 0.265 303.9 / 0.6) 0px 0px 0px 1.5px inset",
+              "urgency": "today",
+              "check": "oklch(0.827 0.119 306.383)",
+              "overflow": false,
+              "titleEllipsis": false,
+              "clipped": false,
+              "metaCount": 5,
+              "metadata": "P1|90m|Due today|Launch|Unblocks 2",
+              "filledBars": 4
+            },
+            "Ship the 2.3 hotfix": {
+              "height": 58,
+              "gutter": null,
+              "weight": "622",
+              "selector": ".task-title",
+              "decoration": "line-through",
+              "outline": "none",
+              "shadow": "none",
+              "check": "oklch(0.711 0.019 323.02)",
+              "overflow": false,
+              "titleEllipsis": false,
+              "clipped": false,
+              "metaCount": 3,
+              "metadata": "P1|60m|Launch",
+              "filledBars": 4
+            },
+            "Review homepage hero copy": {
+              "height": 58,
+              "gutter": 10,
+              "weight": "526",
+              "selector": ".task-title",
+              "decoration": "none",
+              "outline": "none",
+              "shadow": "none",
+              "urgency": "today",
+              "check": "oklch(0.828 0.189 84.429)",
+              "overflow": false,
+              "titleEllipsis": false,
+              "clipped": false,
+              "metaCount": 5,
+              "metadata": "P2|20m|Due today|Website|#review",
+              "filledBars": 2
+            },
+            "Write the release checklist": {
+              "height": 58,
+              "gutter": 10,
+              "weight": "700",
+              "selector": ".task-title",
+              "decoration": "none",
+              "outline": "dashed",
+              "shadow": "none",
+              "urgency": "today",
+              "check": "oklch(0.828 0.189 84.429)",
+              "overflow": false,
+              "titleEllipsis": false,
+              "clipped": false,
+              "metaCount": 5,
+              "metadata": "P2|45m|Due today|Launch|Unblocks 1",
+              "filledBars": 3
+            },
+            "Publish the launch post": {
+              "height": 58,
+              "gutter": 10,
+              "weight": "526",
+              "selector": ".task-title",
+              "decoration": "none",
+              "outline": "dashed",
+              "shadow": "none",
+              "urgency": "today",
+              "check": "oklch(0.828 0.189 84.429)",
+              "overflow": false,
+              "titleEllipsis": false,
+              "clipped": false,
+              "metaCount": 5,
+              "metadata": "P2|20m|Due today|Launch|Blocked · 2",
+              "filledBars": 2
+            },
+            "Draft onboarding email sequence": {
+              "height": 58,
+              "gutter": 10,
+              "weight": "670",
+              "selector": ".task-title",
+              "decoration": "none",
+              "outline": "none",
+              "shadow": "none",
+              "check": "oklch(0.828 0.189 84.429)",
+              "overflow": false,
+              "titleEllipsis": false,
+              "clipped": false,
+              "metaCount": 5,
+              "metadata": "P2|180m|Nov 21|Launch|#writing",
+              "filledBars": 5
+            },
+            "Refactor auth middleware": {
+              "height": 58,
+              "gutter": null,
+              "weight": "622",
+              "selector": ".task-title",
+              "decoration": "none",
+              "outline": "none",
+              "shadow": "none",
+              "check": "oklch(0.828 0.189 84.429)",
+              "overflow": false,
+              "titleEllipsis": false,
+              "clipped": false,
+              "metaCount": 5,
+              "metadata": "P2|120m|1:30 PM|Mobile app|#focus",
+              "filledBars": 4
+            },
+            "Collect beta feedback": {
+              "height": 58,
+              "gutter": 10,
+              "weight": "526",
+              "selector": ".task-title",
+              "decoration": "none",
+              "outline": "none",
+              "shadow": "oklch(0.704 0.191 22.216 / 0.6) 0px 0px 0px 1.5px inset",
+              "urgency": "overdue",
+              "check": "oklch(0.711 0.019 323.02)",
+              "overflow": false,
+              "titleEllipsis": false,
+              "clipped": true,
+              "metaCount": 5,
+              "metadata": "P3|30m|Overdue · Nov 20|Mobile app|#review",
+              "filledBars": 2
+            },
+            "Sync with design on the icon set": {
+              "height": 58,
+              "gutter": 10,
+              "weight": "478",
+              "selector": ".task-title",
+              "decoration": "none",
+              "outline": "none",
+              "shadow": "none",
+              "check": "oklch(0.711 0.019 323.02)",
+              "overflow": false,
+              "titleEllipsis": false,
+              "clipped": true,
+              "metaCount": 5,
+              "metadata": "P3|30m|3:00 PM|Mobile app|#design",
+              "filledBars": 1
+            },
+            "Audit color contrast in Settings": {
+              "height": 58,
+              "gutter": 10,
+              "weight": "574",
+              "selector": ".task-title",
+              "decoration": "none",
+              "outline": "none",
+              "shadow": "none",
+              "check": "oklch(0.711 0.019 323.02)",
+              "overflow": false,
+              "titleEllipsis": false,
+              "clipped": true,
+              "metaCount": 5,
+              "metadata": "P3|50m|4:30 PM|Mobile app|#design",
+              "filledBars": 3
+            },
+            "Plan the Q1 roadmap": {
+              "height": 58,
+              "gutter": 10,
+              "weight": "670",
+              "selector": ".task-title",
+              "decoration": "none",
+              "outline": "none",
+              "shadow": "none",
+              "check": "oklch(0.711 0.019 323.02)",
+              "overflow": false,
+              "titleEllipsis": false,
+              "clipped": true,
+              "metaCount": 3,
+              "metadata": "P3|240m|Launch",
+              "filledBars": 5
+            },
+            "Review the release metrics": {
+              "height": 58,
+              "gutter": null,
+              "weight": "574",
+              "selector": ".task-title",
+              "decoration": "none",
+              "outline": "none",
+              "shadow": "none",
+              "check": "oklch(0.711 0.019 323.02)",
+              "overflow": false,
+              "titleEllipsis": false,
+              "clipped": true,
+              "metaCount": 4,
+              "metadata": "P3|45m|Nov 22|Launch",
+              "filledBars": 3
+            },
+            "Archive old feature flags": {
+              "height": 58,
+              "gutter": 10,
+              "weight": "574",
+              "selector": ".task-title",
+              "decoration": "none",
+              "outline": "none",
+              "shadow": "oklch(0.704 0.191 22.216 / 0.6) 0px 0px 0px 1.5px inset",
+              "urgency": "overdue",
+              "check": "oklch(0.711 0.019 323.02)",
+              "overflow": false,
+              "titleEllipsis": false,
+              "clipped": true,
+              "metaCount": 4,
+              "metadata": "P4|50m|Overdue · Nov 17|Website",
+              "filledBars": 3
+            },
+            "Update pricing page screenshots": {
+              "height": 58,
+              "gutter": 10,
+              "weight": "478",
+              "selector": ".task-title",
+              "decoration": "none",
+              "outline": "none",
+              "shadow": "none",
+              "check": "oklch(0.711 0.019 323.02)",
+              "overflow": false,
+              "titleEllipsis": false,
+              "clipped": true,
+              "metaCount": 3,
+              "metadata": "P4|20m|Website",
+              "filledBars": 1
+            },
+            "Clean up analytics events": {
+              "height": 58,
+              "gutter": null,
+              "weight": "526",
+              "selector": ".task-title",
+              "decoration": "none",
+              "outline": "none",
+              "shadow": "none",
+              "check": "oklch(0.711 0.019 323.02)",
+              "overflow": false,
+              "titleEllipsis": false,
+              "clipped": true,
+              "metaCount": 4,
+              "metadata": "P4|35m|Website|#ops",
+              "filledBars": 2
+            }
+          },
+          "groups": [
+            "P1|4 tasks",
+            "P2|5 tasks",
+            "P3|5 tasks",
+            "P4|3 tasks"
+          ],
+          "total": "17 tasks total",
+          "here": "17 tasks here"
+        },
+        "toolbar": [
+          {
+            "kind": "toolbar-bounds",
+            "selector": ".task-search-field [contenteditable]",
+            "left": 307.1953125,
+            "right": 1061.2578125,
+            "top": 174.5,
+            "bottom": 210.5,
+            "width": 754.0625,
+            "height": 36,
+            "textFits": true,
+            "hit": true
+          },
+          {
+            "kind": "toolbar-bounds",
+            "selector": ".task-search-toolbar [aria-label='Filters']",
+            "left": 1069.2578125,
+            "right": 1147.09375,
+            "top": 176.5,
+            "bottom": 208.5,
+            "width": 77.8359375,
+            "height": 32,
+            "textFits": true,
+            "hit": true
+          },
+          {
+            "kind": "toolbar-bounds",
+            "selector": ".task-search-toolbar [aria-label='Task order']",
+            "left": 1155.09375,
+            "right": 1228.8046875,
+            "top": 176.5,
+            "bottom": 208.5,
+            "width": 73.7109375,
+            "height": 32,
+            "textFits": true,
+            "hit": true
+          },
+          {
+            "kind": "toolbar-bounds",
+            "selector": ".shell-actions [aria-label='More actions']",
+            "left": 1079.265625,
+            "right": 1111.265625,
+            "top": 44,
+            "bottom": 76,
+            "width": 32,
+            "height": 32,
+            "textFits": true,
+            "hit": true
+          },
+          {
+            "kind": "toolbar-bounds",
+            "selector": ".quick-add-trigger",
+            "left": 1119.265625,
+            "right": 1228.8046875,
+            "top": 44,
+            "bottom": 76,
+            "width": 109.5390625,
+            "height": 32,
+            "textFits": true,
+            "hit": true
+          }
+        ],
+        "more": [
+          {
+            "stage": "before-enter",
+            "dom": {
+              "expanded": "false",
+              "focus": {
+                "tag": "BUTTON",
+                "role": null,
+                "name": "More actions"
+              },
+              "menu": false,
+              "events": []
+            },
+            "ax": [
+              {
+                "role": "button",
+                "name": "More actions",
+                "focused": true,
+                "expanded": false
+              }
+            ]
+          },
+          {
+            "stage": "after-enter",
+            "dom": {
+              "expanded": "true",
+              "focus": {
+                "tag": "DIV",
+                "role": "menuitem",
+                "name": "Edit Tasks…"
+              },
+              "menu": true,
+              "events": [
+                {
+                  "type": "keydown",
+                  "key": "Enter",
+                  "detail": 0,
+                  "trusted": true
+                },
+                {
+                  "type": "click",
+                  "detail": 0,
+                  "trusted": true
+                }
+              ]
+            },
+            "ax": [
+              {
+                "role": "button",
+                "name": "More actions",
+                "expanded": true
+              },
+              {
+                "role": "menu",
+                "name": "More actions"
+              },
+              {
+                "role": "menuitem",
+                "name": "Edit Tasks…",
+                "disabled": true,
+                "focused": true
+              },
+              {
+                "role": "menuitem",
+                "name": "Import…",
+                "disabled": true
+              },
+              {
+                "role": "menuitem",
+                "name": "Reconnect"
+              }
+            ]
+          },
+          {
+            "stage": "disabled-Edit Tasks…",
+            "dom": {
+              "expanded": "true",
+              "focus": {
+                "tag": "DIV",
+                "role": "menuitem",
+                "name": "Edit Tasks…"
+              },
+              "menu": true,
+              "events": [
+                {
+                  "type": "keydown",
+                  "key": "Enter",
+                  "detail": 0,
+                  "trusted": true
+                },
+                {
+                  "type": "click",
+                  "detail": 0,
+                  "trusted": true
+                }
+              ]
+            },
+            "ax": [
+              {
+                "role": "button",
+                "name": "More actions",
+                "expanded": true
+              },
+              {
+                "role": "menu",
+                "name": "More actions"
+              },
+              {
+                "role": "menuitem",
+                "name": "Edit Tasks…",
+                "disabled": true,
+                "focused": true
+              },
+              {
+                "role": "menuitem",
+                "name": "Import…",
+                "disabled": true
+              },
+              {
+                "role": "menuitem",
+                "name": "Reconnect"
+              }
+            ]
+          },
+          {
+            "stage": "disabled-Import…",
+            "dom": {
+              "expanded": "true",
+              "focus": {
+                "tag": "DIV",
+                "role": "menuitem",
+                "name": "Import…"
+              },
+              "menu": true,
+              "events": [
+                {
+                  "type": "keydown",
+                  "key": "Enter",
+                  "detail": 0,
+                  "trusted": true
+                },
+                {
+                  "type": "click",
+                  "detail": 0,
+                  "trusted": true
+                }
+              ]
+            },
+            "ax": [
+              {
+                "role": "button",
+                "name": "More actions",
+                "expanded": true
+              },
+              {
+                "role": "menu",
+                "name": "More actions"
+              },
+              {
+                "role": "menuitem",
+                "name": "Edit Tasks…",
+                "disabled": true
+              },
+              {
+                "role": "menuitem",
+                "name": "Import…",
+                "disabled": true,
+                "focused": true
+              },
+              {
+                "role": "menuitem",
+                "name": "Reconnect"
+              }
+            ]
+          },
+          {
+            "stage": "after-escape",
+            "dom": {
+              "expanded": "false",
+              "focus": {
+                "tag": "BUTTON",
+                "role": null,
+                "name": "More actions"
+              },
+              "menu": false,
+              "events": [
+                {
+                  "type": "keydown",
+                  "key": "Enter",
+                  "detail": 0,
+                  "trusted": true
+                },
+                {
+                  "type": "click",
+                  "detail": 0,
+                  "trusted": true
+                }
+              ]
+            },
+            "ax": [
+              {
+                "role": "button",
+                "name": "More actions",
+                "focused": true,
+                "expanded": false
+              }
+            ]
+          }
+        ],
+        "selected": {
+          "rows": [
+            {
+              "title": "Prepare launch notes",
+              "x": 51.1953125,
+              "y": 432,
+              "width": 757.609375,
+              "height": 58,
+              "gutter": 10,
+              "titleSelector": ".task-title",
+              "fontWeight": "700",
+              "outerHeadingWeight": "400",
+              "textDecoration": "none",
+              "selected": "true",
+              "group": "P1",
+              "boxShadow": "oklch(0.627 0.265 303.9 / 0.6) 0px 0px 0px 1.5px inset",
+              "beforeShadow": "none",
+              "outline": "oklch(0.985 0 0) none 3px",
+              "border": "0px solid oklch(0.985 0 0)",
+              "overflowX": false,
+              "titleOverflowX": false,
+              "clippedByScroller": false,
+              "children": [
+                {
+                  "tag": "button",
+                  "label": "Complete Prepare launch notes",
+                  "className": "task-check",
+                  "children": 1,
+                  "x": 57.1953125,
+                  "y": 443,
+                  "width": 36,
+                  "height": 36
+                },
+                {
+                  "tag": "div",
+                  "label": null,
+                  "className": "task-row-content",
+                  "children": 2,
+                  "x": 95.1953125,
+                  "y": 432,
+                  "width": 709.609375,
+                  "height": 58
+                },
+                {
+                  "tag": "div",
+                  "label": null,
+                  "className": "task-row-actions",
+                  "children": 3,
+                  "x": 746.8046875,
+                  "y": 438,
+                  "width": 56,
+                  "height": 26
+                }
+              ]
+            }
+          ],
+          "ax": [
+            {
+              "role": "heading",
+              "name": "All tasks"
+            },
+            {
+              "role": "heading",
+              "name": "P1"
+            },
+            {
+              "role": "heading",
+              "name": "P2"
+            },
+            {
+              "role": "heading",
+              "name": "P3"
+            },
+            {
+              "role": "heading",
+              "name": "P4"
+            },
+            {
+              "role": "heading",
+              "name": "Edit task"
+            },
+            {
+              "role": "heading",
+              "name": "WHEN"
+            },
+            {
+              "role": "heading",
+              "name": "DETAILS"
+            },
+            {
+              "role": "heading",
+              "name": "EFFORT"
+            },
+            {
+              "role": "heading",
+              "name": "ATTACHMENTS"
+            },
+            {
+              "role": "heading",
+              "name": "Renew SSL certificate"
+            },
+            {
+              "role": "heading",
+              "name": "Fix broken footer links"
+            },
+            {
+              "role": "heading",
+              "name": "Prepare launch notes"
+            },
+            {
+              "role": "heading",
+              "name": "Ship the 2.3 hotfix"
+            },
+            {
+              "role": "heading",
+              "name": "Review homepage hero copy"
+            },
+            {
+              "role": "heading",
+              "name": "Write the release checklist"
+            },
+            {
+              "role": "heading",
+              "name": "Publish the launch post"
+            },
+            {
+              "role": "heading",
+              "name": "Draft onboarding email sequence"
+            },
+            {
+              "role": "heading",
+              "name": "Refactor auth middleware"
+            },
+            {
+              "role": "heading",
+              "name": "Collect beta feedback"
+            },
+            {
+              "role": "heading",
+              "name": "Sync with design on the icon set"
+            },
+            {
+              "role": "heading",
+              "name": "Audit color contrast in Settings"
+            },
+            {
+              "role": "heading",
+              "name": "Plan the Q1 roadmap"
+            },
+            {
+              "role": "heading",
+              "name": "Review the release metrics"
+            },
+            {
+              "role": "heading",
+              "name": "Archive old feature flags"
+            },
+            {
+              "role": "heading",
+              "name": "Update pricing page screenshots"
+            },
+            {
+              "role": "heading",
+              "name": "Clean up analytics events"
+            }
+          ]
+        },
+        "actions": [
+          {
+            "kind": "keyboard-copy",
+            "task": "Prepare launch notes",
+            "actions": [
+              "trailing",
+              "menu"
+            ],
+            "payloadMatchesTask": true,
+            "menuIdVisibleDuringReceipt": true,
+            "focusReturned": true
+          },
+          {
+            "kind": "row-transitions",
+            "task": "Prepare launch notes",
+            "versions": [
+              2,
+              3,
+              4
+            ]
+          },
+          {
+            "kind": "shell-actions",
+            "quickAddFocusReturned": true,
+            "modeWidth": 393
+          }
+        ]
+      },
+      {
+        "appearance": "compact-light",
+        "layout": "compact",
+        "theme": "light",
+        "captures": [
+          {
+            "state": "ready",
+            "path": "final/list/ready--compact-light.png",
+            "sha256": "f516e32843fdb233cc84619f58f6576d8f44bcb81897ae1fc46166fdb08585cb",
+            "viewport": {
+              "width": 393,
+              "height": 426,
+              "dpr": 2,
+              "theme": "light",
+              "colorScheme": "light",
+              "calendarDay": "2026-11-21"
+            },
+            "ax": [
+              {
+                "role": "heading",
+                "name": "All tasks"
+              },
+              {
+                "role": "heading",
+                "name": "P1"
+              },
+              {
+                "role": "heading",
+                "name": "P2"
+              },
+              {
+                "role": "heading",
+                "name": "P3"
+              },
+              {
+                "role": "heading",
+                "name": "P4"
+              },
+              {
+                "role": "heading",
+                "name": "Renew SSL certificate"
+              },
+              {
+                "role": "heading",
+                "name": "Fix broken footer links"
+              },
+              {
+                "role": "heading",
+                "name": "Prepare launch notes"
+              },
+              {
+                "role": "heading",
+                "name": "Ship the 2.3 hotfix"
+              },
+              {
+                "role": "heading",
+                "name": "Review homepage hero copy"
+              },
+              {
+                "role": "heading",
+                "name": "Write the release checklist"
+              },
+              {
+                "role": "heading",
+                "name": "Publish the launch post"
+              },
+              {
+                "role": "heading",
+                "name": "Draft onboarding email sequence"
+              },
+              {
+                "role": "heading",
+                "name": "Refactor auth middleware"
+              },
+              {
+                "role": "heading",
+                "name": "Collect beta feedback"
+              },
+              {
+                "role": "heading",
+                "name": "Sync with design on the icon set"
+              },
+              {
+                "role": "heading",
+                "name": "Audit color contrast in Settings"
+              },
+              {
+                "role": "heading",
+                "name": "Plan the Q1 roadmap"
+              },
+              {
+                "role": "heading",
+                "name": "Review the release metrics"
+              },
+              {
+                "role": "heading",
+                "name": "Archive old feature flags"
+              },
+              {
+                "role": "heading",
+                "name": "Update pricing page screenshots"
+              },
+              {
+                "role": "heading",
+                "name": "Clean up analytics events"
+              }
+            ],
+            "status": []
+          },
+          {
+            "state": "more",
+            "path": "final/list/more--compact-light.png",
+            "sha256": "444ea4901868f35d7a7ffaf72250655d527d5771b14516632d731be8ab318ac5",
+            "viewport": {
+              "width": 393,
+              "height": 426,
+              "dpr": 2,
+              "theme": "light",
+              "colorScheme": "light",
+              "calendarDay": "2026-11-21"
+            },
+            "ax": [
+              {
+                "role": "heading",
+                "name": "All tasks"
+              },
+              {
+                "role": "menu",
+                "name": "More actions"
+              },
+              {
+                "role": "heading",
+                "name": "P1"
+              },
+              {
+                "role": "heading",
+                "name": "P2"
+              },
+              {
+                "role": "heading",
+                "name": "P3"
+              },
+              {
+                "role": "heading",
+                "name": "P4"
+              },
+              {
+                "role": "heading",
+                "name": "Renew SSL certificate"
+              },
+              {
+                "role": "heading",
+                "name": "Fix broken footer links"
+              },
+              {
+                "role": "heading",
+                "name": "Prepare launch notes"
+              },
+              {
+                "role": "heading",
+                "name": "Ship the 2.3 hotfix"
+              },
+              {
+                "role": "heading",
+                "name": "Review homepage hero copy"
+              },
+              {
+                "role": "heading",
+                "name": "Write the release checklist"
+              },
+              {
+                "role": "heading",
+                "name": "Publish the launch post"
+              },
+              {
+                "role": "heading",
+                "name": "Draft onboarding email sequence"
+              },
+              {
+                "role": "heading",
+                "name": "Refactor auth middleware"
+              },
+              {
+                "role": "heading",
+                "name": "Collect beta feedback"
+              },
+              {
+                "role": "heading",
+                "name": "Sync with design on the icon set"
+              },
+              {
+                "role": "heading",
+                "name": "Audit color contrast in Settings"
+              },
+              {
+                "role": "heading",
+                "name": "Plan the Q1 roadmap"
+              },
+              {
+                "role": "heading",
+                "name": "Review the release metrics"
+              },
+              {
+                "role": "heading",
+                "name": "Archive old feature flags"
+              },
+              {
+                "role": "heading",
+                "name": "Update pricing page screenshots"
+              },
+              {
+                "role": "heading",
+                "name": "Clean up analytics events"
+              }
+            ],
+            "status": []
+          },
+          {
+            "state": "task-menu",
+            "path": "final/list/task-menu--compact-light.png",
+            "sha256": "21d8b3441fd6b37e863677913aa81a064a41fdeaceff8fde85478994ef642e0b",
+            "viewport": {
+              "width": 393,
+              "height": 426,
+              "dpr": 2,
+              "theme": "light",
+              "colorScheme": "light",
+              "calendarDay": "2026-11-21"
+            },
+            "ax": [
+              {
+                "role": "heading",
+                "name": "All tasks"
+              },
+              {
+                "role": "heading",
+                "name": "P1"
+              },
+              {
+                "role": "heading",
+                "name": "P2"
+              },
+              {
+                "role": "heading",
+                "name": "P3"
+              },
+              {
+                "role": "heading",
+                "name": "P4"
+              },
+              {
+                "role": "heading",
+                "name": "Renew SSL certificate"
+              },
+              {
+                "role": "heading",
+                "name": "Fix broken footer links"
+              },
+              {
+                "role": "heading",
+                "name": "Prepare launch notes"
+              },
+              {
+                "role": "heading",
+                "name": "Ship the 2.3 hotfix"
+              },
+              {
+                "role": "heading",
+                "name": "Review homepage hero copy"
+              },
+              {
+                "role": "heading",
+                "name": "Write the release checklist"
+              },
+              {
+                "role": "heading",
+                "name": "Publish the launch post"
+              },
+              {
+                "role": "heading",
+                "name": "Draft onboarding email sequence"
+              },
+              {
+                "role": "heading",
+                "name": "Refactor auth middleware"
+              },
+              {
+                "role": "heading",
+                "name": "Collect beta feedback"
+              },
+              {
+                "role": "heading",
+                "name": "Sync with design on the icon set"
+              },
+              {
+                "role": "heading",
+                "name": "Audit color contrast in Settings"
+              },
+              {
+                "role": "heading",
+                "name": "Plan the Q1 roadmap"
+              },
+              {
+                "role": "heading",
+                "name": "Review the release metrics"
+              },
+              {
+                "role": "heading",
+                "name": "Archive old feature flags"
+              },
+              {
+                "role": "heading",
+                "name": "Update pricing page screenshots"
+              },
+              {
+                "role": "heading",
+                "name": "Clean up analytics events"
+              },
+              {
+                "role": "menu",
+                "name": "Task actions for Prepare launch notes"
+              }
+            ],
+            "status": [
+              "Task id copied"
+            ]
+          },
+          {
+            "state": "selected",
+            "path": "final/list/selected--compact-light.png",
+            "sha256": "ba12bd686bbbd031c760ed9f8d5c8f0394df053514389d4dd6da43bb8e716e64",
+            "viewport": {
+              "width": 393,
+              "height": 426,
+              "dpr": 2,
+              "theme": "light",
+              "colorScheme": "light",
+              "profile": "open · Version 2",
+              "calendarDay": "2026-11-21"
+            },
+            "ax": [
+              {
+                "role": "heading",
+                "name": "Edit task"
+              },
+              {
+                "role": "heading",
+                "name": "WHEN"
+              },
+              {
+                "role": "heading",
+                "name": "DETAILS"
+              },
+              {
+                "role": "heading",
+                "name": "EFFORT"
+              },
+              {
+                "role": "heading",
+                "name": "ATTACHMENTS"
+              },
+              {
+                "role": "tab",
+                "name": "Title"
+              },
+              {
+                "role": "tab",
+                "name": "Description"
+              }
+            ],
+            "status": []
+          },
+          {
+            "state": "overdue-task",
+            "path": "final/list/overdue-task--compact-light.png",
+            "sha256": "82d7e757f53526b0a022a42c698c2b109b8fbe4bd111d9e5733d2b6fa51b2887",
+            "viewport": {
+              "width": 393,
+              "height": 426,
+              "dpr": 2,
+              "theme": "light",
+              "colorScheme": "light",
+              "calendarDay": "2026-11-21"
+            },
+            "ax": [
+              {
+                "role": "heading",
+                "name": "All tasks"
+              },
+              {
+                "role": "heading",
+                "name": "P1"
+              },
+              {
+                "role": "heading",
+                "name": "Fix broken footer links"
+              }
+            ],
+            "status": []
+          },
+          {
+            "state": "filters",
+            "path": "final/list/filters--compact-light.png",
+            "sha256": "3804def43053a4b5cb7742d09962ed16adbe188d2e1a448ec48f46240455932e",
+            "viewport": {
+              "width": 393,
+              "height": 426,
+              "dpr": 2,
+              "theme": "light",
+              "colorScheme": "light",
+              "calendarDay": "2026-11-21"
+            },
+            "ax": [
+              {
+                "role": "dialog",
+                "name": "Filter tasks"
+              },
+              {
+                "role": "heading",
+                "name": "All tasks"
+              },
+              {
+                "role": "heading",
+                "name": "Filter tasks"
+              },
+              {
+                "role": "heading",
+                "name": "P2"
+              },
+              {
+                "role": "heading",
+                "name": "P3"
+              },
+              {
+                "role": "heading",
+                "name": "Write the release checklist"
+              },
+              {
+                "role": "heading",
+                "name": "Review the release metrics"
+              }
+            ],
+            "status": []
+          },
+          {
+            "state": "closed",
+            "path": "final/list/closed--compact-light.png",
+            "sha256": "382e77bdaf9a71ed35259318e03001e16dd22587b383f8e0ee5f602cb73375cc",
+            "viewport": {
+              "width": 393,
+              "height": 426,
+              "dpr": 2,
+              "theme": "light",
+              "colorScheme": "light",
+              "calendarDay": "2026-11-21"
+            },
+            "ax": [
+              {
+                "role": "heading",
+                "name": "All tasks"
+              },
+              {
+                "role": "heading",
+                "name": "P1"
+              },
+              {
+                "role": "heading",
+                "name": "Ship the 2.3 hotfix"
+              }
+            ],
+            "status": []
+          },
+          {
+            "state": "blocked",
+            "path": "final/list/blocked--compact-light.png",
+            "sha256": "d0b6700aeb48f669d1b4d4457158c13e781fddfb4a01031e0e06e5e3f2050b51",
+            "viewport": {
+              "width": 393,
+              "height": 426,
+              "dpr": 2,
+              "theme": "light",
+              "colorScheme": "light",
+              "calendarDay": "2026-11-21"
+            },
+            "ax": [
+              {
+                "role": "heading",
+                "name": "All tasks"
+              },
+              {
+                "role": "heading",
+                "name": "P2"
+              },
+              {
+                "role": "heading",
+                "name": "Publish the launch post"
+              }
+            ],
+            "status": [
+              "Removed filter s:closed"
+            ]
+          },
+          {
+            "state": "dependency-order",
+            "path": "final/list/dependency-order--compact-light.png",
+            "sha256": "1a7c1bec90694219b31d886f73493ec6979c55b396da63525437b87c409e7582",
+            "viewport": {
+              "width": 393,
+              "height": 426,
+              "dpr": 2,
+              "theme": "light",
+              "colorScheme": "light",
+              "calendarDay": "2026-11-21"
+            },
+            "ax": [
+              {
+                "role": "heading",
+                "name": "All tasks"
+              },
+              {
+                "role": "heading",
+                "name": "Dependency order"
+              },
+              {
+                "role": "heading",
+                "name": "Renew SSL certificate"
+              },
+              {
+                "role": "heading",
+                "name": "Fix broken footer links"
+              },
+              {
+                "role": "heading",
+                "name": "Prepare launch notes"
+              },
+              {
+                "role": "heading",
+                "name": "Ship the 2.3 hotfix"
+              },
+              {
+                "role": "heading",
+                "name": "Review homepage hero copy"
+              },
+              {
+                "role": "heading",
+                "name": "Write the release checklist"
+              },
+              {
+                "role": "heading",
+                "name": "Publish the launch post"
+              },
+              {
+                "role": "heading",
+                "name": "Draft onboarding email sequence"
+              },
+              {
+                "role": "heading",
+                "name": "Refactor auth middleware"
+              },
+              {
+                "role": "heading",
+                "name": "Collect beta feedback"
+              },
+              {
+                "role": "heading",
+                "name": "Sync with design on the icon set"
+              },
+              {
+                "role": "heading",
+                "name": "Audit color contrast in Settings"
+              },
+              {
+                "role": "heading",
+                "name": "Plan the Q1 roadmap"
+              },
+              {
+                "role": "heading",
+                "name": "Review the release metrics"
+              },
+              {
+                "role": "heading",
+                "name": "Archive old feature flags"
+              },
+              {
+                "role": "heading",
+                "name": "Update pricing page screenshots"
+              },
+              {
+                "role": "heading",
+                "name": "Clean up analytics events"
+              }
+            ],
+            "status": [
+              "Removed filter s:closed"
+            ]
+          }
+        ],
+        "header": {
+          "tag": "div",
+          "label": null,
+          "className": "task-group-heading",
+          "children": 2,
+          "x": 12,
+          "y": 118,
+          "width": 369,
+          "height": 19.5
+        },
+        "namedRows": {
+          "kind": "row-list-measurement",
+          "rows": {
+            "Renew SSL certificate": {
+              "height": 58,
+              "gutter": 10,
+              "weight": "526",
+              "selector": ".task-title",
+              "decoration": "none",
+              "outline": "none",
+              "shadow": "oklch(0.577 0.245 27.325 / 0.6) 0px 0px 0px 1.5px inset",
+              "urgency": "overdue",
+              "check": "oklch(0.496 0.265 301.924)",
+              "overflow": false,
+              "titleEllipsis": false,
+              "clipped": false,
+              "metaCount": 5,
+              "metadata": "P1|25m|Overdue · Nov 18|Website|#ops",
+              "filledBars": 2
+            },
+            "Fix broken footer links": {
+              "height": 58,
+              "gutter": 10,
+              "weight": "478",
+              "selector": ".task-title",
+              "decoration": "none",
+              "outline": "none",
+              "shadow": "oklch(0.577 0.245 27.325 / 0.6) 0px 0px 0px 1.5px inset",
+              "urgency": "overdue",
+              "check": "oklch(0.496 0.265 301.924)",
+              "overflow": false,
+              "titleEllipsis": false,
+              "clipped": false,
+              "metaCount": 5,
+              "metadata": "P1|15m|Overdue · Nov 19|Website|#ops",
+              "filledBars": 1
+            },
+            "Prepare launch notes": {
+              "height": 58,
+              "gutter": 10,
+              "weight": "700",
+              "selector": ".task-title",
+              "decoration": "none",
+              "outline": "none",
+              "shadow": "oklch(0.558 0.288 302.321 / 0.6) 0px 0px 0px 1.5px inset",
+              "urgency": "today",
+              "check": "oklch(0.496 0.265 301.924)",
+              "overflow": false,
+              "titleEllipsis": false,
+              "clipped": false,
+              "metaCount": 5,
+              "metadata": "P1|90m|Due today|Launch|Unblocks 2",
+              "filledBars": 4
+            },
+            "Ship the 2.3 hotfix": {
+              "height": 58,
+              "gutter": null,
+              "weight": "622",
+              "selector": ".task-title",
+              "decoration": "line-through",
+              "outline": "none",
+              "shadow": "none",
+              "check": "oklch(0.542 0.034 322.5)",
+              "overflow": false,
+              "titleEllipsis": false,
+              "clipped": true,
+              "metaCount": 3,
+              "metadata": "P1|60m|Launch",
+              "filledBars": 4
+            },
+            "Review homepage hero copy": {
+              "height": 58,
+              "gutter": 10,
+              "weight": "526",
+              "selector": ".task-title",
+              "decoration": "none",
+              "outline": "none",
+              "shadow": "none",
+              "urgency": "today",
+              "check": "oklch(0.555 0.163 48.998)",
+              "overflow": false,
+              "titleEllipsis": false,
+              "clipped": true,
+              "metaCount": 5,
+              "metadata": "P2|20m|Due today|Website|#review",
+              "filledBars": 2
+            },
+            "Write the release checklist": {
+              "height": 58,
+              "gutter": 10,
+              "weight": "700",
+              "selector": ".task-title",
+              "decoration": "none",
+              "outline": "dashed",
+              "shadow": "none",
+              "urgency": "today",
+              "check": "oklch(0.555 0.163 48.998)",
+              "overflow": false,
+              "titleEllipsis": false,
+              "clipped": true,
+              "metaCount": 5,
+              "metadata": "P2|45m|Due today|Launch|Unblocks 1",
+              "filledBars": 3
+            },
+            "Publish the launch post": {
+              "height": 58,
+              "gutter": 10,
+              "weight": "526",
+              "selector": ".task-title",
+              "decoration": "none",
+              "outline": "dashed",
+              "shadow": "none",
+              "urgency": "today",
+              "check": "oklch(0.555 0.163 48.998)",
+              "overflow": false,
+              "titleEllipsis": false,
+              "clipped": true,
+              "metaCount": 5,
+              "metadata": "P2|20m|Due today|Launch|Blocked · 2",
+              "filledBars": 2
+            },
+            "Draft onboarding email sequence": {
+              "height": 58,
+              "gutter": 10,
+              "weight": "670",
+              "selector": ".task-title",
+              "decoration": "none",
+              "outline": "none",
+              "shadow": "none",
+              "check": "oklch(0.555 0.163 48.998)",
+              "overflow": false,
+              "titleEllipsis": false,
+              "clipped": true,
+              "metaCount": 5,
+              "metadata": "P2|180m|Nov 21|Launch|#writing",
+              "filledBars": 5
+            },
+            "Refactor auth middleware": {
+              "height": 58,
+              "gutter": null,
+              "weight": "622",
+              "selector": ".task-title",
+              "decoration": "none",
+              "outline": "none",
+              "shadow": "none",
+              "check": "oklch(0.555 0.163 48.998)",
+              "overflow": false,
+              "titleEllipsis": false,
+              "clipped": true,
+              "metaCount": 5,
+              "metadata": "P2|120m|1:30 PM|Mobile app|#focus",
+              "filledBars": 4
+            },
+            "Collect beta feedback": {
+              "height": 58,
+              "gutter": 10,
+              "weight": "526",
+              "selector": ".task-title",
+              "decoration": "none",
+              "outline": "none",
+              "shadow": "oklch(0.577 0.245 27.325 / 0.6) 0px 0px 0px 1.5px inset",
+              "urgency": "overdue",
+              "check": "oklch(0.542 0.034 322.5)",
+              "overflow": false,
+              "titleEllipsis": false,
+              "clipped": true,
+              "metaCount": 5,
+              "metadata": "P3|30m|Overdue · Nov 20|Mobile app|#review",
+              "filledBars": 2
+            },
+            "Sync with design on the icon set": {
+              "height": 58,
+              "gutter": 10,
+              "weight": "478",
+              "selector": ".task-title",
+              "decoration": "none",
+              "outline": "none",
+              "shadow": "none",
+              "check": "oklch(0.542 0.034 322.5)",
+              "overflow": false,
+              "titleEllipsis": false,
+              "clipped": true,
+              "metaCount": 5,
+              "metadata": "P3|30m|3:00 PM|Mobile app|#design",
+              "filledBars": 1
+            },
+            "Audit color contrast in Settings": {
+              "height": 58,
+              "gutter": 10,
+              "weight": "574",
+              "selector": ".task-title",
+              "decoration": "none",
+              "outline": "none",
+              "shadow": "none",
+              "check": "oklch(0.542 0.034 322.5)",
+              "overflow": false,
+              "titleEllipsis": false,
+              "clipped": true,
+              "metaCount": 5,
+              "metadata": "P3|50m|4:30 PM|Mobile app|#design",
+              "filledBars": 3
+            },
+            "Plan the Q1 roadmap": {
+              "height": 58,
+              "gutter": 10,
+              "weight": "670",
+              "selector": ".task-title",
+              "decoration": "none",
+              "outline": "none",
+              "shadow": "none",
+              "check": "oklch(0.542 0.034 322.5)",
+              "overflow": false,
+              "titleEllipsis": false,
+              "clipped": true,
+              "metaCount": 3,
+              "metadata": "P3|240m|Launch",
+              "filledBars": 5
+            },
+            "Review the release metrics": {
+              "height": 58,
+              "gutter": null,
+              "weight": "574",
+              "selector": ".task-title",
+              "decoration": "none",
+              "outline": "none",
+              "shadow": "none",
+              "check": "oklch(0.542 0.034 322.5)",
+              "overflow": false,
+              "titleEllipsis": false,
+              "clipped": true,
+              "metaCount": 4,
+              "metadata": "P3|45m|Nov 22|Launch",
+              "filledBars": 3
+            },
+            "Archive old feature flags": {
+              "height": 58,
+              "gutter": 10,
+              "weight": "574",
+              "selector": ".task-title",
+              "decoration": "none",
+              "outline": "none",
+              "shadow": "oklch(0.577 0.245 27.325 / 0.6) 0px 0px 0px 1.5px inset",
+              "urgency": "overdue",
+              "check": "oklch(0.542 0.034 322.5)",
+              "overflow": false,
+              "titleEllipsis": false,
+              "clipped": true,
+              "metaCount": 4,
+              "metadata": "P4|50m|Overdue · Nov 17|Website",
+              "filledBars": 3
+            },
+            "Update pricing page screenshots": {
+              "height": 58,
+              "gutter": 10,
+              "weight": "478",
+              "selector": ".task-title",
+              "decoration": "none",
+              "outline": "none",
+              "shadow": "none",
+              "check": "oklch(0.542 0.034 322.5)",
+              "overflow": false,
+              "titleEllipsis": false,
+              "clipped": true,
+              "metaCount": 3,
+              "metadata": "P4|20m|Website",
+              "filledBars": 1
+            },
+            "Clean up analytics events": {
+              "height": 58,
+              "gutter": null,
+              "weight": "526",
+              "selector": ".task-title",
+              "decoration": "none",
+              "outline": "none",
+              "shadow": "none",
+              "check": "oklch(0.542 0.034 322.5)",
+              "overflow": false,
+              "titleEllipsis": false,
+              "clipped": true,
+              "metaCount": 4,
+              "metadata": "P4|35m|Website|#ops",
+              "filledBars": 2
+            }
+          },
+          "groups": [
+            "P1|4 tasks",
+            "P2|5 tasks",
+            "P3|5 tasks",
+            "P4|3 tasks"
+          ],
+          "total": "17 tasks total"
+        },
+        "toolbar": [
+          {
+            "kind": "toolbar-bounds",
+            "selector": ".task-search-field [contenteditable]",
+            "left": 12,
+            "right": 213.453125,
+            "top": 62,
+            "bottom": 98,
+            "width": 201.453125,
+            "height": 36,
+            "textFits": true,
+            "hit": true
+          },
+          {
+            "kind": "toolbar-bounds",
+            "selector": ".task-search-toolbar [aria-label='Filters']",
+            "left": 221.453125,
+            "right": 299.2890625,
+            "top": 64,
+            "bottom": 96,
+            "width": 77.8359375,
+            "height": 32,
+            "textFits": true,
+            "hit": true
+          },
+          {
+            "kind": "toolbar-bounds",
+            "selector": ".task-search-toolbar [aria-label='Task order']",
+            "left": 307.2890625,
+            "right": 381,
+            "top": 64,
+            "bottom": 96,
+            "width": 73.7109375,
+            "height": 32,
+            "textFits": true,
+            "hit": true
+          },
+          {
+            "kind": "toolbar-bounds",
+            "selector": ".shell-actions [aria-label='More actions']",
+            "left": 309,
+            "right": 341,
+            "top": 16,
+            "bottom": 48,
+            "width": 32,
+            "height": 32,
+            "textFits": true,
+            "hit": true
+          },
+          {
+            "kind": "toolbar-bounds",
+            "selector": ".quick-add-trigger",
+            "left": 349,
+            "right": 381,
+            "top": 16,
+            "bottom": 48,
+            "width": 32,
+            "height": 32,
+            "textFits": true,
+            "hit": true
+          }
+        ],
+        "more": [
+          {
+            "stage": "before-enter",
+            "dom": {
+              "expanded": "false",
+              "focus": {
+                "tag": "BUTTON",
+                "role": null,
+                "name": "More actions"
+              },
+              "menu": false,
+              "events": []
+            },
+            "ax": [
+              {
+                "role": "button",
+                "name": "More actions",
+                "focused": true,
+                "expanded": false
+              }
+            ]
+          },
+          {
+            "stage": "after-enter",
+            "dom": {
+              "expanded": "true",
+              "focus": {
+                "tag": "DIV",
+                "role": "menuitem",
+                "name": "Edit Tasks…"
+              },
+              "menu": true,
+              "events": [
+                {
+                  "type": "keydown",
+                  "key": "Enter",
+                  "detail": 0,
+                  "trusted": true
+                },
+                {
+                  "type": "click",
+                  "detail": 0,
+                  "trusted": true
+                }
+              ]
+            },
+            "ax": [
+              {
+                "role": "button",
+                "name": "More actions",
+                "expanded": true
+              },
+              {
+                "role": "menu",
+                "name": "More actions"
+              },
+              {
+                "role": "menuitem",
+                "name": "Edit Tasks…",
+                "disabled": true,
+                "focused": true
+              },
+              {
+                "role": "menuitem",
+                "name": "Import…",
+                "disabled": true
+              },
+              {
+                "role": "menuitem",
+                "name": "Reconnect"
+              }
+            ]
+          },
+          {
+            "stage": "disabled-Edit Tasks…",
+            "dom": {
+              "expanded": "true",
+              "focus": {
+                "tag": "DIV",
+                "role": "menuitem",
+                "name": "Edit Tasks…"
+              },
+              "menu": true,
+              "events": [
+                {
+                  "type": "keydown",
+                  "key": "Enter",
+                  "detail": 0,
+                  "trusted": true
+                },
+                {
+                  "type": "click",
+                  "detail": 0,
+                  "trusted": true
+                }
+              ]
+            },
+            "ax": [
+              {
+                "role": "button",
+                "name": "More actions",
+                "expanded": true
+              },
+              {
+                "role": "menu",
+                "name": "More actions"
+              },
+              {
+                "role": "menuitem",
+                "name": "Edit Tasks…",
+                "disabled": true,
+                "focused": true
+              },
+              {
+                "role": "menuitem",
+                "name": "Import…",
+                "disabled": true
+              },
+              {
+                "role": "menuitem",
+                "name": "Reconnect"
+              }
+            ]
+          },
+          {
+            "stage": "disabled-Import…",
+            "dom": {
+              "expanded": "true",
+              "focus": {
+                "tag": "DIV",
+                "role": "menuitem",
+                "name": "Import…"
+              },
+              "menu": true,
+              "events": [
+                {
+                  "type": "keydown",
+                  "key": "Enter",
+                  "detail": 0,
+                  "trusted": true
+                },
+                {
+                  "type": "click",
+                  "detail": 0,
+                  "trusted": true
+                }
+              ]
+            },
+            "ax": [
+              {
+                "role": "button",
+                "name": "More actions",
+                "expanded": true
+              },
+              {
+                "role": "menu",
+                "name": "More actions"
+              },
+              {
+                "role": "menuitem",
+                "name": "Edit Tasks…",
+                "disabled": true
+              },
+              {
+                "role": "menuitem",
+                "name": "Import…",
+                "disabled": true,
+                "focused": true
+              },
+              {
+                "role": "menuitem",
+                "name": "Reconnect"
+              }
+            ]
+          },
+          {
+            "stage": "after-escape",
+            "dom": {
+              "expanded": "false",
+              "focus": {
+                "tag": "BUTTON",
+                "role": null,
+                "name": "More actions"
+              },
+              "menu": false,
+              "events": [
+                {
+                  "type": "keydown",
+                  "key": "Enter",
+                  "detail": 0,
+                  "trusted": true
+                },
+                {
+                  "type": "click",
+                  "detail": 0,
+                  "trusted": true
+                }
+              ]
+            },
+            "ax": [
+              {
+                "role": "button",
+                "name": "More actions",
+                "focused": true,
+                "expanded": false
+              }
+            ]
+          }
+        ],
+        "selected": {
+          "rows": [],
+          "ax": [
+            {
+              "role": "heading",
+              "name": "Edit task"
+            },
+            {
+              "role": "heading",
+              "name": "WHEN"
+            },
+            {
+              "role": "heading",
+              "name": "DETAILS"
+            },
+            {
+              "role": "heading",
+              "name": "EFFORT"
+            },
+            {
+              "role": "heading",
+              "name": "ATTACHMENTS"
+            },
+            {
+              "role": "tab",
+              "name": "Title"
+            },
+            {
+              "role": "tab",
+              "name": "Description"
+            }
+          ]
+        },
+        "actions": [
+          {
+            "kind": "keyboard-copy",
+            "task": "Prepare launch notes",
+            "actions": [
+              "trailing",
+              "menu"
+            ],
+            "payloadMatchesTask": true,
+            "menuIdVisibleDuringReceipt": true,
+            "focusReturned": true
+          },
+          {
+            "kind": "row-transitions",
+            "task": "Prepare launch notes",
+            "versions": [
+              2,
+              3,
+              4
+            ]
+          },
+          {
+            "kind": "shell-actions",
+            "quickAddFocusReturned": true,
+            "modeWidth": 1100
+          }
+        ]
+      },
+      {
+        "appearance": "compact-dark",
+        "layout": "compact",
+        "theme": "dark",
+        "captures": [
+          {
+            "state": "ready",
+            "path": "final/list/ready--compact-dark.png",
+            "sha256": "477dfbf48f4d782e61224a96a0a1ed54777f60f03ab7f66498031b205191a1b6",
+            "viewport": {
+              "width": 393,
+              "height": 426,
+              "dpr": 2,
+              "theme": "dark",
+              "colorScheme": "dark",
+              "calendarDay": "2026-11-21"
+            },
+            "ax": [
+              {
+                "role": "heading",
+                "name": "All tasks"
+              },
+              {
+                "role": "heading",
+                "name": "P1"
+              },
+              {
+                "role": "heading",
+                "name": "P2"
+              },
+              {
+                "role": "heading",
+                "name": "P3"
+              },
+              {
+                "role": "heading",
+                "name": "P4"
+              },
+              {
+                "role": "heading",
+                "name": "Renew SSL certificate"
+              },
+              {
+                "role": "heading",
+                "name": "Fix broken footer links"
+              },
+              {
+                "role": "heading",
+                "name": "Prepare launch notes"
+              },
+              {
+                "role": "heading",
+                "name": "Ship the 2.3 hotfix"
+              },
+              {
+                "role": "heading",
+                "name": "Review homepage hero copy"
+              },
+              {
+                "role": "heading",
+                "name": "Write the release checklist"
+              },
+              {
+                "role": "heading",
+                "name": "Publish the launch post"
+              },
+              {
+                "role": "heading",
+                "name": "Draft onboarding email sequence"
+              },
+              {
+                "role": "heading",
+                "name": "Refactor auth middleware"
+              },
+              {
+                "role": "heading",
+                "name": "Collect beta feedback"
+              },
+              {
+                "role": "heading",
+                "name": "Sync with design on the icon set"
+              },
+              {
+                "role": "heading",
+                "name": "Audit color contrast in Settings"
+              },
+              {
+                "role": "heading",
+                "name": "Plan the Q1 roadmap"
+              },
+              {
+                "role": "heading",
+                "name": "Review the release metrics"
+              },
+              {
+                "role": "heading",
+                "name": "Archive old feature flags"
+              },
+              {
+                "role": "heading",
+                "name": "Update pricing page screenshots"
+              },
+              {
+                "role": "heading",
+                "name": "Clean up analytics events"
+              }
+            ],
+            "status": []
+          },
+          {
+            "state": "more",
+            "path": "final/list/more--compact-dark.png",
+            "sha256": "621fc9f0ddf9aa8958fc58cc2aa759d709ce092c424b9ef5b763e218f3743925",
+            "viewport": {
+              "width": 393,
+              "height": 426,
+              "dpr": 2,
+              "theme": "dark",
+              "colorScheme": "dark",
+              "calendarDay": "2026-11-21"
+            },
+            "ax": [
+              {
+                "role": "heading",
+                "name": "All tasks"
+              },
+              {
+                "role": "menu",
+                "name": "More actions"
+              },
+              {
+                "role": "heading",
+                "name": "P1"
+              },
+              {
+                "role": "heading",
+                "name": "P2"
+              },
+              {
+                "role": "heading",
+                "name": "P3"
+              },
+              {
+                "role": "heading",
+                "name": "P4"
+              },
+              {
+                "role": "heading",
+                "name": "Renew SSL certificate"
+              },
+              {
+                "role": "heading",
+                "name": "Fix broken footer links"
+              },
+              {
+                "role": "heading",
+                "name": "Prepare launch notes"
+              },
+              {
+                "role": "heading",
+                "name": "Ship the 2.3 hotfix"
+              },
+              {
+                "role": "heading",
+                "name": "Review homepage hero copy"
+              },
+              {
+                "role": "heading",
+                "name": "Write the release checklist"
+              },
+              {
+                "role": "heading",
+                "name": "Publish the launch post"
+              },
+              {
+                "role": "heading",
+                "name": "Draft onboarding email sequence"
+              },
+              {
+                "role": "heading",
+                "name": "Refactor auth middleware"
+              },
+              {
+                "role": "heading",
+                "name": "Collect beta feedback"
+              },
+              {
+                "role": "heading",
+                "name": "Sync with design on the icon set"
+              },
+              {
+                "role": "heading",
+                "name": "Audit color contrast in Settings"
+              },
+              {
+                "role": "heading",
+                "name": "Plan the Q1 roadmap"
+              },
+              {
+                "role": "heading",
+                "name": "Review the release metrics"
+              },
+              {
+                "role": "heading",
+                "name": "Archive old feature flags"
+              },
+              {
+                "role": "heading",
+                "name": "Update pricing page screenshots"
+              },
+              {
+                "role": "heading",
+                "name": "Clean up analytics events"
+              }
+            ],
+            "status": []
+          },
+          {
+            "state": "task-menu",
+            "path": "final/list/task-menu--compact-dark.png",
+            "sha256": "7a968e67904398531b3595aa127917964fd9c010b5d1fb18dfa58ce948f5020a",
+            "viewport": {
+              "width": 393,
+              "height": 426,
+              "dpr": 2,
+              "theme": "dark",
+              "colorScheme": "dark",
+              "calendarDay": "2026-11-21"
+            },
+            "ax": [
+              {
+                "role": "heading",
+                "name": "All tasks"
+              },
+              {
+                "role": "heading",
+                "name": "P1"
+              },
+              {
+                "role": "heading",
+                "name": "P2"
+              },
+              {
+                "role": "heading",
+                "name": "P3"
+              },
+              {
+                "role": "heading",
+                "name": "P4"
+              },
+              {
+                "role": "heading",
+                "name": "Renew SSL certificate"
+              },
+              {
+                "role": "heading",
+                "name": "Fix broken footer links"
+              },
+              {
+                "role": "heading",
+                "name": "Prepare launch notes"
+              },
+              {
+                "role": "heading",
+                "name": "Ship the 2.3 hotfix"
+              },
+              {
+                "role": "heading",
+                "name": "Review homepage hero copy"
+              },
+              {
+                "role": "heading",
+                "name": "Write the release checklist"
+              },
+              {
+                "role": "heading",
+                "name": "Publish the launch post"
+              },
+              {
+                "role": "heading",
+                "name": "Draft onboarding email sequence"
+              },
+              {
+                "role": "heading",
+                "name": "Refactor auth middleware"
+              },
+              {
+                "role": "heading",
+                "name": "Collect beta feedback"
+              },
+              {
+                "role": "heading",
+                "name": "Sync with design on the icon set"
+              },
+              {
+                "role": "heading",
+                "name": "Audit color contrast in Settings"
+              },
+              {
+                "role": "heading",
+                "name": "Plan the Q1 roadmap"
+              },
+              {
+                "role": "heading",
+                "name": "Review the release metrics"
+              },
+              {
+                "role": "heading",
+                "name": "Archive old feature flags"
+              },
+              {
+                "role": "heading",
+                "name": "Update pricing page screenshots"
+              },
+              {
+                "role": "heading",
+                "name": "Clean up analytics events"
+              },
+              {
+                "role": "menu",
+                "name": "Task actions for Prepare launch notes"
+              }
+            ],
+            "status": [
+              "Task id copied"
+            ]
+          },
+          {
+            "state": "selected",
+            "path": "final/list/selected--compact-dark.png",
+            "sha256": "ab9733b1448de25baa5689e6a4e7e78a92fdd9376a14b261e127811a29eedfea",
+            "viewport": {
+              "width": 393,
+              "height": 426,
+              "dpr": 2,
+              "theme": "dark",
+              "colorScheme": "dark",
+              "profile": "open · Version 2",
+              "calendarDay": "2026-11-21"
+            },
+            "ax": [
+              {
+                "role": "heading",
+                "name": "Edit task"
+              },
+              {
+                "role": "heading",
+                "name": "WHEN"
+              },
+              {
+                "role": "heading",
+                "name": "DETAILS"
+              },
+              {
+                "role": "heading",
+                "name": "EFFORT"
+              },
+              {
+                "role": "heading",
+                "name": "ATTACHMENTS"
+              },
+              {
+                "role": "tab",
+                "name": "Title"
+              },
+              {
+                "role": "tab",
+                "name": "Description"
+              }
+            ],
+            "status": []
+          },
+          {
+            "state": "overdue-task",
+            "path": "final/list/overdue-task--compact-dark.png",
+            "sha256": "8879d5f32cd1fc6520756703fc1cc6a5380837bca166f5032fab56c8ca2f36df",
+            "viewport": {
+              "width": 393,
+              "height": 426,
+              "dpr": 2,
+              "theme": "dark",
+              "colorScheme": "dark",
+              "calendarDay": "2026-11-21"
+            },
+            "ax": [
+              {
+                "role": "heading",
+                "name": "All tasks"
+              },
+              {
+                "role": "heading",
+                "name": "P1"
+              },
+              {
+                "role": "heading",
+                "name": "Fix broken footer links"
+              }
+            ],
+            "status": []
+          },
+          {
+            "state": "filters",
+            "path": "final/list/filters--compact-dark.png",
+            "sha256": "157ff3fc323b19be13356a796877b859a8d7434a1301de185ba4ebf3b55ba604",
+            "viewport": {
+              "width": 393,
+              "height": 426,
+              "dpr": 2,
+              "theme": "dark",
+              "colorScheme": "dark",
+              "calendarDay": "2026-11-21"
+            },
+            "ax": [
+              {
+                "role": "dialog",
+                "name": "Filter tasks"
+              },
+              {
+                "role": "heading",
+                "name": "All tasks"
+              },
+              {
+                "role": "heading",
+                "name": "Filter tasks"
+              },
+              {
+                "role": "heading",
+                "name": "P2"
+              },
+              {
+                "role": "heading",
+                "name": "P3"
+              },
+              {
+                "role": "heading",
+                "name": "Write the release checklist"
+              },
+              {
+                "role": "heading",
+                "name": "Review the release metrics"
+              }
+            ],
+            "status": []
+          },
+          {
+            "state": "closed",
+            "path": "final/list/closed--compact-dark.png",
+            "sha256": "65ba584605088b459250fd448cd179198b0e3f075b8344333f1b3fddbc8750b8",
+            "viewport": {
+              "width": 393,
+              "height": 426,
+              "dpr": 2,
+              "theme": "dark",
+              "colorScheme": "dark",
+              "calendarDay": "2026-11-21"
+            },
+            "ax": [
+              {
+                "role": "heading",
+                "name": "All tasks"
+              },
+              {
+                "role": "heading",
+                "name": "P1"
+              },
+              {
+                "role": "heading",
+                "name": "Ship the 2.3 hotfix"
+              }
+            ],
+            "status": []
+          },
+          {
+            "state": "blocked",
+            "path": "final/list/blocked--compact-dark.png",
+            "sha256": "4d48d5c91b9bb5f1bd96f8aa9efeb7d72676c9ab7a9dee5a68375938a1e4dbb0",
+            "viewport": {
+              "width": 393,
+              "height": 426,
+              "dpr": 2,
+              "theme": "dark",
+              "colorScheme": "dark",
+              "calendarDay": "2026-11-21"
+            },
+            "ax": [
+              {
+                "role": "heading",
+                "name": "All tasks"
+              },
+              {
+                "role": "heading",
+                "name": "P2"
+              },
+              {
+                "role": "heading",
+                "name": "Publish the launch post"
+              }
+            ],
+            "status": [
+              "Removed filter s:closed"
+            ]
+          },
+          {
+            "state": "dependency-order",
+            "path": "final/list/dependency-order--compact-dark.png",
+            "sha256": "f48b8556efc7f79d3a7174ba7cc8d7003765f62c56574b4759a05fa0391b6693",
+            "viewport": {
+              "width": 393,
+              "height": 426,
+              "dpr": 2,
+              "theme": "dark",
+              "colorScheme": "dark",
+              "calendarDay": "2026-11-21"
+            },
+            "ax": [
+              {
+                "role": "heading",
+                "name": "All tasks"
+              },
+              {
+                "role": "heading",
+                "name": "Dependency order"
+              },
+              {
+                "role": "heading",
+                "name": "Renew SSL certificate"
+              },
+              {
+                "role": "heading",
+                "name": "Fix broken footer links"
+              },
+              {
+                "role": "heading",
+                "name": "Prepare launch notes"
+              },
+              {
+                "role": "heading",
+                "name": "Ship the 2.3 hotfix"
+              },
+              {
+                "role": "heading",
+                "name": "Review homepage hero copy"
+              },
+              {
+                "role": "heading",
+                "name": "Write the release checklist"
+              },
+              {
+                "role": "heading",
+                "name": "Publish the launch post"
+              },
+              {
+                "role": "heading",
+                "name": "Draft onboarding email sequence"
+              },
+              {
+                "role": "heading",
+                "name": "Refactor auth middleware"
+              },
+              {
+                "role": "heading",
+                "name": "Collect beta feedback"
+              },
+              {
+                "role": "heading",
+                "name": "Sync with design on the icon set"
+              },
+              {
+                "role": "heading",
+                "name": "Audit color contrast in Settings"
+              },
+              {
+                "role": "heading",
+                "name": "Plan the Q1 roadmap"
+              },
+              {
+                "role": "heading",
+                "name": "Review the release metrics"
+              },
+              {
+                "role": "heading",
+                "name": "Archive old feature flags"
+              },
+              {
+                "role": "heading",
+                "name": "Update pricing page screenshots"
+              },
+              {
+                "role": "heading",
+                "name": "Clean up analytics events"
+              }
+            ],
+            "status": [
+              "Removed filter s:closed"
+            ]
+          }
+        ],
+        "header": {
+          "tag": "div",
+          "label": null,
+          "className": "task-group-heading",
+          "children": 2,
+          "x": 12,
+          "y": 118,
+          "width": 369,
+          "height": 19.5
+        },
+        "namedRows": {
+          "kind": "row-list-measurement",
+          "rows": {
+            "Renew SSL certificate": {
+              "height": 58,
+              "gutter": 10,
+              "weight": "526",
+              "selector": ".task-title",
+              "decoration": "none",
+              "outline": "none",
+              "shadow": "oklch(0.704 0.191 22.216 / 0.6) 0px 0px 0px 1.5px inset",
+              "urgency": "overdue",
+              "check": "oklch(0.827 0.119 306.383)",
+              "overflow": false,
+              "titleEllipsis": false,
+              "clipped": false,
+              "metaCount": 5,
+              "metadata": "P1|25m|Overdue · Nov 18|Website|#ops",
+              "filledBars": 2
+            },
+            "Fix broken footer links": {
+              "height": 58,
+              "gutter": 10,
+              "weight": "478",
+              "selector": ".task-title",
+              "decoration": "none",
+              "outline": "none",
+              "shadow": "oklch(0.704 0.191 22.216 / 0.6) 0px 0px 0px 1.5px inset",
+              "urgency": "overdue",
+              "check": "oklch(0.827 0.119 306.383)",
+              "overflow": false,
+              "titleEllipsis": false,
+              "clipped": false,
+              "metaCount": 5,
+              "metadata": "P1|15m|Overdue · Nov 19|Website|#ops",
+              "filledBars": 1
+            },
+            "Prepare launch notes": {
+              "height": 58,
+              "gutter": 10,
+              "weight": "700",
+              "selector": ".task-title",
+              "decoration": "none",
+              "outline": "none",
+              "shadow": "oklch(0.627 0.265 303.9 / 0.6) 0px 0px 0px 1.5px inset",
+              "urgency": "today",
+              "check": "oklch(0.827 0.119 306.383)",
+              "overflow": false,
+              "titleEllipsis": false,
+              "clipped": false,
+              "metaCount": 5,
+              "metadata": "P1|90m|Due today|Launch|Unblocks 2",
+              "filledBars": 4
+            },
+            "Ship the 2.3 hotfix": {
+              "height": 58,
+              "gutter": null,
+              "weight": "622",
+              "selector": ".task-title",
+              "decoration": "line-through",
+              "outline": "none",
+              "shadow": "none",
+              "check": "oklch(0.711 0.019 323.02)",
+              "overflow": false,
+              "titleEllipsis": false,
+              "clipped": true,
+              "metaCount": 3,
+              "metadata": "P1|60m|Launch",
+              "filledBars": 4
+            },
+            "Review homepage hero copy": {
+              "height": 58,
+              "gutter": 10,
+              "weight": "526",
+              "selector": ".task-title",
+              "decoration": "none",
+              "outline": "none",
+              "shadow": "none",
+              "urgency": "today",
+              "check": "oklch(0.828 0.189 84.429)",
+              "overflow": false,
+              "titleEllipsis": false,
+              "clipped": true,
+              "metaCount": 5,
+              "metadata": "P2|20m|Due today|Website|#review",
+              "filledBars": 2
+            },
+            "Write the release checklist": {
+              "height": 58,
+              "gutter": 10,
+              "weight": "700",
+              "selector": ".task-title",
+              "decoration": "none",
+              "outline": "dashed",
+              "shadow": "none",
+              "urgency": "today",
+              "check": "oklch(0.828 0.189 84.429)",
+              "overflow": false,
+              "titleEllipsis": false,
+              "clipped": true,
+              "metaCount": 5,
+              "metadata": "P2|45m|Due today|Launch|Unblocks 1",
+              "filledBars": 3
+            },
+            "Publish the launch post": {
+              "height": 58,
+              "gutter": 10,
+              "weight": "526",
+              "selector": ".task-title",
+              "decoration": "none",
+              "outline": "dashed",
+              "shadow": "none",
+              "urgency": "today",
+              "check": "oklch(0.828 0.189 84.429)",
+              "overflow": false,
+              "titleEllipsis": false,
+              "clipped": true,
+              "metaCount": 5,
+              "metadata": "P2|20m|Due today|Launch|Blocked · 2",
+              "filledBars": 2
+            },
+            "Draft onboarding email sequence": {
+              "height": 58,
+              "gutter": 10,
+              "weight": "670",
+              "selector": ".task-title",
+              "decoration": "none",
+              "outline": "none",
+              "shadow": "none",
+              "check": "oklch(0.828 0.189 84.429)",
+              "overflow": false,
+              "titleEllipsis": false,
+              "clipped": true,
+              "metaCount": 5,
+              "metadata": "P2|180m|Nov 21|Launch|#writing",
+              "filledBars": 5
+            },
+            "Refactor auth middleware": {
+              "height": 58,
+              "gutter": null,
+              "weight": "622",
+              "selector": ".task-title",
+              "decoration": "none",
+              "outline": "none",
+              "shadow": "none",
+              "check": "oklch(0.828 0.189 84.429)",
+              "overflow": false,
+              "titleEllipsis": false,
+              "clipped": true,
+              "metaCount": 5,
+              "metadata": "P2|120m|1:30 PM|Mobile app|#focus",
+              "filledBars": 4
+            },
+            "Collect beta feedback": {
+              "height": 58,
+              "gutter": 10,
+              "weight": "526",
+              "selector": ".task-title",
+              "decoration": "none",
+              "outline": "none",
+              "shadow": "oklch(0.704 0.191 22.216 / 0.6) 0px 0px 0px 1.5px inset",
+              "urgency": "overdue",
+              "check": "oklch(0.711 0.019 323.02)",
+              "overflow": false,
+              "titleEllipsis": false,
+              "clipped": true,
+              "metaCount": 5,
+              "metadata": "P3|30m|Overdue · Nov 20|Mobile app|#review",
+              "filledBars": 2
+            },
+            "Sync with design on the icon set": {
+              "height": 58,
+              "gutter": 10,
+              "weight": "478",
+              "selector": ".task-title",
+              "decoration": "none",
+              "outline": "none",
+              "shadow": "none",
+              "check": "oklch(0.711 0.019 323.02)",
+              "overflow": false,
+              "titleEllipsis": false,
+              "clipped": true,
+              "metaCount": 5,
+              "metadata": "P3|30m|3:00 PM|Mobile app|#design",
+              "filledBars": 1
+            },
+            "Audit color contrast in Settings": {
+              "height": 58,
+              "gutter": 10,
+              "weight": "574",
+              "selector": ".task-title",
+              "decoration": "none",
+              "outline": "none",
+              "shadow": "none",
+              "check": "oklch(0.711 0.019 323.02)",
+              "overflow": false,
+              "titleEllipsis": false,
+              "clipped": true,
+              "metaCount": 5,
+              "metadata": "P3|50m|4:30 PM|Mobile app|#design",
+              "filledBars": 3
+            },
+            "Plan the Q1 roadmap": {
+              "height": 58,
+              "gutter": 10,
+              "weight": "670",
+              "selector": ".task-title",
+              "decoration": "none",
+              "outline": "none",
+              "shadow": "none",
+              "check": "oklch(0.711 0.019 323.02)",
+              "overflow": false,
+              "titleEllipsis": false,
+              "clipped": true,
+              "metaCount": 3,
+              "metadata": "P3|240m|Launch",
+              "filledBars": 5
+            },
+            "Review the release metrics": {
+              "height": 58,
+              "gutter": null,
+              "weight": "574",
+              "selector": ".task-title",
+              "decoration": "none",
+              "outline": "none",
+              "shadow": "none",
+              "check": "oklch(0.711 0.019 323.02)",
+              "overflow": false,
+              "titleEllipsis": false,
+              "clipped": true,
+              "metaCount": 4,
+              "metadata": "P3|45m|Nov 22|Launch",
+              "filledBars": 3
+            },
+            "Archive old feature flags": {
+              "height": 58,
+              "gutter": 10,
+              "weight": "574",
+              "selector": ".task-title",
+              "decoration": "none",
+              "outline": "none",
+              "shadow": "oklch(0.704 0.191 22.216 / 0.6) 0px 0px 0px 1.5px inset",
+              "urgency": "overdue",
+              "check": "oklch(0.711 0.019 323.02)",
+              "overflow": false,
+              "titleEllipsis": false,
+              "clipped": true,
+              "metaCount": 4,
+              "metadata": "P4|50m|Overdue · Nov 17|Website",
+              "filledBars": 3
+            },
+            "Update pricing page screenshots": {
+              "height": 58,
+              "gutter": 10,
+              "weight": "478",
+              "selector": ".task-title",
+              "decoration": "none",
+              "outline": "none",
+              "shadow": "none",
+              "check": "oklch(0.711 0.019 323.02)",
+              "overflow": false,
+              "titleEllipsis": false,
+              "clipped": true,
+              "metaCount": 3,
+              "metadata": "P4|20m|Website",
+              "filledBars": 1
+            },
+            "Clean up analytics events": {
+              "height": 58,
+              "gutter": null,
+              "weight": "526",
+              "selector": ".task-title",
+              "decoration": "none",
+              "outline": "none",
+              "shadow": "none",
+              "check": "oklch(0.711 0.019 323.02)",
+              "overflow": false,
+              "titleEllipsis": false,
+              "clipped": true,
+              "metaCount": 4,
+              "metadata": "P4|35m|Website|#ops",
+              "filledBars": 2
+            }
+          },
+          "groups": [
+            "P1|4 tasks",
+            "P2|5 tasks",
+            "P3|5 tasks",
+            "P4|3 tasks"
+          ],
+          "total": "17 tasks total"
+        },
+        "toolbar": [
+          {
+            "kind": "toolbar-bounds",
+            "selector": ".task-search-field [contenteditable]",
+            "left": 12,
+            "right": 213.453125,
+            "top": 62,
+            "bottom": 98,
+            "width": 201.453125,
+            "height": 36,
+            "textFits": true,
+            "hit": true
+          },
+          {
+            "kind": "toolbar-bounds",
+            "selector": ".task-search-toolbar [aria-label='Filters']",
+            "left": 221.453125,
+            "right": 299.2890625,
+            "top": 64,
+            "bottom": 96,
+            "width": 77.8359375,
+            "height": 32,
+            "textFits": true,
+            "hit": true
+          },
+          {
+            "kind": "toolbar-bounds",
+            "selector": ".task-search-toolbar [aria-label='Task order']",
+            "left": 307.2890625,
+            "right": 381,
+            "top": 64,
+            "bottom": 96,
+            "width": 73.7109375,
+            "height": 32,
+            "textFits": true,
+            "hit": true
+          },
+          {
+            "kind": "toolbar-bounds",
+            "selector": ".shell-actions [aria-label='More actions']",
+            "left": 309,
+            "right": 341,
+            "top": 16,
+            "bottom": 48,
+            "width": 32,
+            "height": 32,
+            "textFits": true,
+            "hit": true
+          },
+          {
+            "kind": "toolbar-bounds",
+            "selector": ".quick-add-trigger",
+            "left": 349,
+            "right": 381,
+            "top": 16,
+            "bottom": 48,
+            "width": 32,
+            "height": 32,
+            "textFits": true,
+            "hit": true
+          }
+        ],
+        "more": [
+          {
+            "stage": "before-enter",
+            "dom": {
+              "expanded": "false",
+              "focus": {
+                "tag": "BUTTON",
+                "role": null,
+                "name": "More actions"
+              },
+              "menu": false,
+              "events": []
+            },
+            "ax": [
+              {
+                "role": "button",
+                "name": "More actions",
+                "focused": true,
+                "expanded": false
+              }
+            ]
+          },
+          {
+            "stage": "after-enter",
+            "dom": {
+              "expanded": "true",
+              "focus": {
+                "tag": "DIV",
+                "role": "menuitem",
+                "name": "Edit Tasks…"
+              },
+              "menu": true,
+              "events": [
+                {
+                  "type": "keydown",
+                  "key": "Enter",
+                  "detail": 0,
+                  "trusted": true
+                },
+                {
+                  "type": "click",
+                  "detail": 0,
+                  "trusted": true
+                }
+              ]
+            },
+            "ax": [
+              {
+                "role": "button",
+                "name": "More actions",
+                "expanded": true
+              },
+              {
+                "role": "menu",
+                "name": "More actions"
+              },
+              {
+                "role": "menuitem",
+                "name": "Edit Tasks…",
+                "disabled": true,
+                "focused": true
+              },
+              {
+                "role": "menuitem",
+                "name": "Import…",
+                "disabled": true
+              },
+              {
+                "role": "menuitem",
+                "name": "Reconnect"
+              }
+            ]
+          },
+          {
+            "stage": "disabled-Edit Tasks…",
+            "dom": {
+              "expanded": "true",
+              "focus": {
+                "tag": "DIV",
+                "role": "menuitem",
+                "name": "Edit Tasks…"
+              },
+              "menu": true,
+              "events": [
+                {
+                  "type": "keydown",
+                  "key": "Enter",
+                  "detail": 0,
+                  "trusted": true
+                },
+                {
+                  "type": "click",
+                  "detail": 0,
+                  "trusted": true
+                }
+              ]
+            },
+            "ax": [
+              {
+                "role": "button",
+                "name": "More actions",
+                "expanded": true
+              },
+              {
+                "role": "menu",
+                "name": "More actions"
+              },
+              {
+                "role": "menuitem",
+                "name": "Edit Tasks…",
+                "disabled": true,
+                "focused": true
+              },
+              {
+                "role": "menuitem",
+                "name": "Import…",
+                "disabled": true
+              },
+              {
+                "role": "menuitem",
+                "name": "Reconnect"
+              }
+            ]
+          },
+          {
+            "stage": "disabled-Import…",
+            "dom": {
+              "expanded": "true",
+              "focus": {
+                "tag": "DIV",
+                "role": "menuitem",
+                "name": "Import…"
+              },
+              "menu": true,
+              "events": [
+                {
+                  "type": "keydown",
+                  "key": "Enter",
+                  "detail": 0,
+                  "trusted": true
+                },
+                {
+                  "type": "click",
+                  "detail": 0,
+                  "trusted": true
+                }
+              ]
+            },
+            "ax": [
+              {
+                "role": "button",
+                "name": "More actions",
+                "expanded": true
+              },
+              {
+                "role": "menu",
+                "name": "More actions"
+              },
+              {
+                "role": "menuitem",
+                "name": "Edit Tasks…",
+                "disabled": true
+              },
+              {
+                "role": "menuitem",
+                "name": "Import…",
+                "disabled": true,
+                "focused": true
+              },
+              {
+                "role": "menuitem",
+                "name": "Reconnect"
+              }
+            ]
+          },
+          {
+            "stage": "after-escape",
+            "dom": {
+              "expanded": "false",
+              "focus": {
+                "tag": "BUTTON",
+                "role": null,
+                "name": "More actions"
+              },
+              "menu": false,
+              "events": [
+                {
+                  "type": "keydown",
+                  "key": "Enter",
+                  "detail": 0,
+                  "trusted": true
+                },
+                {
+                  "type": "click",
+                  "detail": 0,
+                  "trusted": true
+                }
+              ]
+            },
+            "ax": [
+              {
+                "role": "button",
+                "name": "More actions",
+                "focused": true,
+                "expanded": false
+              }
+            ]
+          }
+        ],
+        "selected": {
+          "rows": [],
+          "ax": [
+            {
+              "role": "heading",
+              "name": "Edit task"
+            },
+            {
+              "role": "heading",
+              "name": "WHEN"
+            },
+            {
+              "role": "heading",
+              "name": "DETAILS"
+            },
+            {
+              "role": "heading",
+              "name": "EFFORT"
+            },
+            {
+              "role": "heading",
+              "name": "ATTACHMENTS"
+            },
+            {
+              "role": "tab",
+              "name": "Title"
+            },
+            {
+              "role": "tab",
+              "name": "Description"
+            }
+          ]
+        },
+        "actions": [
+          {
+            "kind": "keyboard-copy",
+            "task": "Prepare launch notes",
+            "actions": [
+              "trailing",
+              "menu"
+            ],
+            "payloadMatchesTask": true,
+            "menuIdVisibleDuringReceipt": true,
+            "focusReturned": true
+          },
+          {
+            "kind": "row-transitions",
+            "task": "Prepare launch notes",
+            "versions": [
+              2,
+              3,
+              4
+            ]
+          },
+          {
+            "kind": "shell-actions",
+            "quickAddFocusReturned": true,
+            "modeWidth": 1100
+          }
+        ]
+      }
+    ]
+  },
+  "previousFullAndFocused": "manifest.json",
+  "initial": "initial-manifest.json"
+}

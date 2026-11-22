@@ -30,3 +30,7 @@ The focused Compact Dark proof on `34a88d31` ran from 21:22:55 to 21:23:01 on No
 The four-appearance matrix on that build ran from 21:24:01 to 21:24:23. All four callers passed. The exact Task ID reached the isolated clipboard through both keyboard Copy actions. Complete and reopen advanced the same Task through Versions 2, 3 and 4. Search, Filters, Order, opening Quick add and returning focus, Wide Project selection and the native resize worked through their actual controls. The outside census found no 14310 listener, no remaining groups and no application foreground change. The matrix contains 38 frames. The two focused frames and four initial ready frames have separate paths and receipts.
 
 Image inspection found the trailing Copy receipt also hid the ID text in the open row menu during its two-second lifetime. The Compact ready frame shows a small clip on the third row’s bottom stroke. The board retains these observations with the exact build and state that produced them.
+
+[Task list matrix on `13e41851`](final-list.html) · [Planning shell matrix on `13e41851`](final-shell.html) · [Matrix manifest](final-manifest.json)
+
+The next matrix ran from 21:30:26 to 21:30:57 on November 21, 2026, UTC−05, with 38 new frames. All four callers verified the full ID was present and fit in the menu while Copy feedback was active. Three whole rows fit in the Compact list. The selected frame waited for Copy feedback to clear. At full resolution, the menu ID's inherited code background still gives poor contrast. The frames retain that result.
