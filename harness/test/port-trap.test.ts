@@ -124,6 +124,8 @@ it.each(named)(
   60_000,
 );
 
+// The probe clears the variable it inherited before these attempts, so "1" can only be the trap's own doing; env.explicit gives the child
+// an environment of its own without it.
 it.each(["env.child_process", "env.Bun.spawnSync", "env.explicit"])(
   "puts the trap's variable in the environment of a child it lets through (%s)",
   async (kind) => {

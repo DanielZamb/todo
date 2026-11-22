@@ -164,6 +164,9 @@ async function run() {
     }
   }
   const trap = installPortTrap({ file: () => `probe:${kind}` });
+  // The probe was itself started by a trapped test, so it inherited the variable, and so would any child it starts. The env kinds clear it
+  // first: a child can then carry it only if the trap put it there.
+  if (kind.startsWith("env.")) delete process.env.TODO_PORT_TRAP;
   const attempt = attempts[kind];
   if (!attempt) return { kind, error: "unknown kind" };
   try {
