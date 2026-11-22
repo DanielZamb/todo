@@ -218,9 +218,12 @@ API as 2, none, 4. One Priority press, one Energy set and one Energy clear each
 make exactly one Interaction. Copy: one live region, one visible confirmation,
 the full UUID in the open menu, one announcement across open and close, focus
 back on the trigger. Compact: nine 64 px cards, the Version in the menu, Back
-focus on the last field visited, no History row in a drill, `⋯` at the right
-edge, and in the Wide appearances a real-window resize that kept the draft and
-the drill. New in this round's last two builds:
+focus on the last field visited, no History row in a drill, `⋯` 18 px from the
+bar's right edge (asserted ≤ 24), and in the Wide appearances a real-window
+resize that kept the draft and the drill. Recurrence reads “Once”, an empty
+Attachments reads “None” at the left edge (0 px), and the Compact overview holds
+one Task id record, below the last option; these values are in the manifest's
+`editor-rest-checks` receipts and on the rest and overview boards. New in this round's last two builds:
 
 - **Record (Wide, both themes).** Id text 11px in the muted foreground, Copy
   28 × 28 and icon only, name `Copy Task id <id>`, title “Copy Task id”, 40px
@@ -354,9 +357,13 @@ is an inverted surface, so they are right.
    Attachments versus c16's tabs is round 4; the Version text keeps “open · ”
    as screen-reader text for two harness parsers; `useSyncExternalStore` takes
    a server snapshot so the editor can be rendered in tests.
-9. **Follow-up Tasks.** The L2 opened `d15062ef` and `2911e321` for the
-   reviewer's items that are not this round's work; their scope is the L2's and
-   nothing for them changed here.
+9. **Follow-up Tasks.** Nothing for them changed here.
+   `d15062ef-e45c-456b-89df-95196db3e15a`: round 1b list-header carry-overs (the
+   sidebar toggle row while the editor is open, a filled search field, an Order
+   label that shows the current order, the word “done” on closed rows), after
+   round 3.
+   `2911e321-78cc-4aab-bd68-1a3a8f841631`: the Compact editor bar's Search field
+   (lift TaskSearch's state), the recorded gap in finding 4.
 
 ### Tests and mutants
 

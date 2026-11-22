@@ -138,6 +138,7 @@ const checks = {
       `Header text “${r.versionVisible}” (textContent “${r.versionText}”). External id row drawn: ${r.externalIdRow}. Cancel button: ${r.buttons.includes("Cancel")}.`,
       `When reads “${r.when.join("” and “")}”.`,
       `Save at rest: colour ${l.saveColor} equals the foreground ${l.foreground}; aria-disabled ${l.saveAriaDisabled}, dimmed ${l.saveDimmed}.`,
+      `Recurrence reads “${r.recurrence}”. Empty Attachments read “${r.attachments}”, ${r.attachmentsLeftEdge}px from the left edge. The ⋯ menu sits ${r.menuRight}px from the bar's right edge.`,
     ];
   },
   dirty: (appearance) => {
@@ -176,7 +177,8 @@ const checks = {
     const l = first(receipt("after", appearance).checks["editor-rest-look"]);
     const v = first(receipt("after", appearance).checks["menu-version-label"]);
     const id = first(receipt("after", appearance).checks["editor-id"]);
-    return [`Option cards: ${l.cardHeights.join(", ")} px. The Task actions menu opens with the label “${v.label}”.`, `The Task id record is drawn once at the end of the overview (${id?.record?.width}px wide) and not in a drilled field.`];
+    const r = first(receipt("after", appearance).checks["editor-rest-checks"]);
+    return [`Option cards: ${l.cardHeights.join(", ")} px. The Task actions menu opens with the label “${v.label}”.`, `The Task id record is drawn once at the end of the overview (${id?.record?.width}px wide), ${r.recordCount} in the DOM and below the last option: ${r.recordBelowOptions}; it is not drawn in a drilled field.`, `Recurrence reads “${r.recurrence}”. The ⋯ menu sits ${r.menuRight}px from the bar's right edge.`];
   },
   drill: (appearance) => {
     const b = first(receipt("after", appearance).checks["compact-back-focus"]);
