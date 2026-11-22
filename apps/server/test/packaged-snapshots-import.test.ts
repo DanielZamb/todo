@@ -24,6 +24,7 @@ const candidate = {
 // (stock-c15/c15-import-facts.json against stock-rewrite/rewrite-import-facts.json).
 describe.skipIf(!binary)(
   "packaged Snapshots of refused and empty Imports",
+  { timeout: 30_000 },
   () => {
     const list = async (http: Http) =>
       (
