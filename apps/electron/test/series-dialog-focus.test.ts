@@ -4,7 +4,7 @@ import { expect, it } from "@effect/vitest";
 const css = readFileSync(
   new URL("../src/tasks/series-dialog.css", import.meta.url),
   "utf8",
-);
+).replace(/\/\*[\s\S]*?\*\//g, "");
 
 // Candidate 16's focus-visible treatment (shadcn: border-ring ring-3 ring-ring/50 on an input or a
 // select, ring-ring/30 on a button, a toggle and the calendar's buttons; c16's 2px outline on the
@@ -80,6 +80,27 @@ it("outlines the Days toggles as c16 does: 2px at a 2px offset", () => {
   const rule = focusRule('.weekdays > [data-slot="toggle"]:focus-visible');
   expect(rule?.body).toContain("outline: 2px solid var(--ring)");
   expect(rule?.body).toContain("outline-offset: 2px");
+});
+
+// Every control that uses a ring strength must have it defined on an ancestor: the dialog's element, or
+// the Starts calendar's popover, which is rendered in the top layer outside the dialog's element. A
+// `var()` with no definition makes the whole box-shadow invalid at computed-value time and draws nothing.
+it("defines each ring strength on the element that owns every control that uses it", () => {
+  const definers = rules.find((rule) =>
+    rule.body.includes("--series-ring-30:"),
+  );
+  expect(definers?.parts).toEqual([".series-dialog", ".series-start-calendar"]);
+  const users = rules.filter((rule) =>
+    /var\(--series-ring-(30|50)\)/.test(rule.body),
+  );
+  expect(users.length).toBeGreaterThan(0);
+  for (const rule of users)
+    for (const part of rule.parts) {
+      const owner = part.includes(".series-start-calendar")
+        ? ".series-start-calendar"
+        : ".series-dialog";
+      expect(definers?.parts, part).toContain(owner);
+    }
 });
 
 it("defines the two ring strengths from the ring token at 30% and 50%", () => {

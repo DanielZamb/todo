@@ -680,7 +680,10 @@
    `ring-ring/50` on a day; the Days toggles keep c16's own 2px outline at a 2px offset
    (shell.css .weekday-toggle:has(input:focus-visible)). A control that draws its edge with an
    inset shadow turns that 1px edge into the ring colour and adds the 3px ring outside it. */
-.series-dialog {
+/* The Starts calendar is a popover in the top layer, outside the dialog's element: the ring
+   strengths are defined on both, or a day's `var()` would be invalid and draw no ring at all. */
+.series-dialog,
+.series-start-calendar {
   --series-ring-30: 0 0 0 3px color-mix(in oklch, var(--ring) 30%, transparent);
   --series-ring-50: 0 0 0 3px color-mix(in oklch, var(--ring) 50%, transparent);
 }
