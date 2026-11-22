@@ -9,9 +9,7 @@
         "kind": "m63-fixture"
       },
       "expect": [],
-      "capture": [
-        "/fixture/referencePath"
-      ]
+      "capture": ["/fixture/referencePath"]
     },
     {
       "id": "create-anchor",
@@ -19,11 +17,7 @@
       "input": {
         "kind": "request",
         "method": "POST",
-        "segments": [
-          "profiles",
-          "m63-a",
-          "tasks"
-        ],
+        "segments": ["profiles", "m63-a", "tasks"],
         "bearer": "owner",
         "json": {
           "title": "m63-anchor"
@@ -107,9 +101,7 @@
           "arrayLength": 0
         }
       ],
-      "capture": [
-        "/body/created_at"
-      ],
+      "capture": ["/body/created_at"],
       "equalsCapture": [
         {
           "path": "/body/updated_at",
@@ -123,20 +115,13 @@
       "input": {
         "kind": "request",
         "method": "POST",
-        "segments": [
-          "profiles",
-          "m63-a",
-          "tasks"
-        ],
+        "segments": ["profiles", "m63-a", "tasks"],
         "bearer": "owner",
         "json": {
           "title": "m63-transfer",
           "description": "m63-target-content",
           "project_name": "m63-shared",
-          "tag_names": [
-            "m63-shared",
-            "m63-unique"
-          ],
+          "tag_names": ["m63-shared", "m63-unique"],
           "external_id": "m63-ext"
         }
       },
@@ -238,18 +223,12 @@
       "input": {
         "kind": "request",
         "method": "POST",
-        "segments": [
-          "profiles",
-          "m63-a",
-          "tasks"
-        ],
+        "segments": ["profiles", "m63-a", "tasks"],
         "bearer": "owner",
         "json": {
           "title": "m63-retained-content",
           "project_name": "m63-shared",
-          "tag_names": [
-            "m63-shared"
-          ]
+          "tag_names": ["m63-shared"]
         }
       },
       "expect": [
@@ -348,10 +327,7 @@
           "arrayLength": 1
         }
       ],
-      "capture": [
-        "/body/id",
-        "/body/created_at"
-      ],
+      "capture": ["/body/id", "/body/created_at"],
       "equalsCapture": [
         {
           "path": "/body/updated_at",
@@ -365,13 +341,7 @@
       "input": {
         "kind": "request",
         "method": "POST",
-        "segments": [
-          "profiles",
-          "m63-a",
-          "tasks",
-          null,
-          "attachments"
-        ],
+        "segments": ["profiles", "m63-a", "tasks", null, "attachments"],
         "bearer": "owner",
         "json": {
           "from_version": 1,
@@ -548,10 +518,7 @@
           "path": "/fixture/referencePath"
         }
       ],
-      "capture": [
-        "/body/attachments/0/id",
-        "/body/attachments/0/added_at"
-      ],
+      "capture": ["/body/attachments/0/id", "/body/attachments/0/added_at"],
       "equalsCapture": [
         {
           "path": "/body/updated_at",
@@ -794,13 +761,7 @@
       "input": {
         "kind": "request",
         "method": "POST",
-        "segments": [
-          "profiles",
-          "m63-a",
-          "tasks",
-          null,
-          "dependencies"
-        ],
+        "segments": ["profiles", "m63-a", "tasks", null, "dependencies"],
         "bearer": "owner",
         "json": {
           "from_version": 1,
@@ -879,9 +840,7 @@
           "path": "/body/id"
         }
       ],
-      "capture": [
-        "/body/generated_at"
-      ]
+      "capture": ["/body/generated_at"]
     },
     {
       "id": "copy-source-cli",
@@ -965,9 +924,7 @@
           "path": "/body/id"
         }
       ],
-      "capture": [
-        "/output/value/results/0/target_id"
-      ]
+      "capture": ["/output/value/results/0/target_id"]
     },
     {
       "id": "show-copy",
@@ -975,12 +932,7 @@
       "input": {
         "kind": "request",
         "method": "GET",
-        "segments": [
-          "profiles",
-          "m63-b",
-          "tasks",
-          null
-        ],
+        "segments": ["profiles", "m63-b", "tasks", null],
         "bearer": "owner"
       },
       "expect": [
@@ -2245,12 +2197,7 @@
       "input": {
         "kind": "request",
         "method": "DELETE",
-        "segments": [
-          "profiles",
-          "m63-a",
-          "tasks",
-          null
-        ],
+        "segments": ["profiles", "m63-a", "tasks", null],
         "bearer": "owner",
         "query": {
           "from_version": "3",
@@ -2538,10 +2485,7 @@
           "path": "/body/id"
         }
       ],
-      "capture": [
-        "/body/updated_at",
-        "/body/dependency_fingerprint"
-      ],
+      "capture": ["/body/updated_at", "/body/dependency_fingerprint"],
       "equalsCapture": [
         {
           "path": "/body/deleted_at",
@@ -2559,13 +2503,7 @@
       "input": {
         "kind": "request",
         "method": "GET",
-        "segments": [
-          "profiles",
-          "m63-a",
-          "tasks",
-          null,
-          "history"
-        ],
+        "segments": ["profiles", "m63-a", "tasks", null, "history"],
         "bearer": "reader"
       },
       "expect": [
@@ -5280,13 +5218,7 @@
       "input": {
         "kind": "request",
         "method": "GET",
-        "segments": [
-          "profiles",
-          "m63-a",
-          "tasks",
-          null,
-          "history"
-        ],
+        "segments": ["profiles", "m63-a", "tasks", null, "history"],
         "bearer": "reader"
       },
       "expect": [
@@ -7498,9 +7430,7 @@
           "path": "/body/id"
         }
       ],
-      "capture": [
-        "/body/8/event/occurred_at"
-      ],
+      "capture": ["/body/8/event/occurred_at"],
       "equalsCapture": [
         {
           "path": "/body/8/event/violations/0/received/occurred_at",
@@ -7513,11 +7443,7 @@
       "surface": "http",
       "input": {
         "kind": "m63-files",
-        "paths": [
-          null,
-          null,
-          null
-        ]
+        "paths": [null, null, null]
       },
       "expect": [
         {
@@ -7609,11 +7535,7 @@
       "surface": "http",
       "input": {
         "kind": "m63-files",
-        "paths": [
-          null,
-          null,
-          null
-        ]
+        "paths": [null, null, null]
       },
       "expect": [
         {
@@ -7653,13 +7575,7 @@
       "input": {
         "kind": "request",
         "method": "GET",
-        "segments": [
-          "profiles",
-          "m63-a",
-          "tasks",
-          null,
-          "history"
-        ],
+        "segments": ["profiles", "m63-a", "tasks", null, "history"],
         "bearer": "reader"
       },
       "expect": [
@@ -9109,12 +9025,7 @@
       "input": {
         "kind": "request",
         "method": "GET",
-        "segments": [
-          "profiles",
-          "m63-a",
-          "tasks",
-          null
-        ],
+        "segments": ["profiles", "m63-a", "tasks", null],
         "bearer": "reader"
       },
       "expect": [
@@ -9224,12 +9135,7 @@
       "input": {
         "kind": "request",
         "method": "GET",
-        "segments": [
-          "profiles",
-          "m63-b",
-          "tasks",
-          null
-        ],
+        "segments": ["profiles", "m63-b", "tasks", null],
         "bearer": "owner"
       },
       "expect": [
@@ -9586,12 +9492,7 @@
       "input": {
         "kind": "request",
         "method": "DELETE",
-        "segments": [
-          "profiles",
-          "m63-a",
-          "tasks",
-          null
-        ],
+        "segments": ["profiles", "m63-a", "tasks", null],
         "bearer": "owner",
         "query": {
           "from_version": "4",

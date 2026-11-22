@@ -9,9 +9,7 @@
         "kind": "m63-fixture"
       },
       "expect": [],
-      "capture": [
-        "/fixture/referencePath"
-      ]
+      "capture": ["/fixture/referencePath"]
     },
     {
       "id": "create-anchor",
@@ -19,11 +17,7 @@
       "input": {
         "kind": "request",
         "method": "POST",
-        "segments": [
-          "profiles",
-          "m63-a",
-          "tasks"
-        ],
+        "segments": ["profiles", "m63-a", "tasks"],
         "bearer": "owner",
         "json": {
           "title": "m63-anchor"
@@ -107,10 +101,7 @@
           "arrayLength": 0
         }
       ],
-      "capture": [
-        "/body/id",
-        "/body/created_at"
-      ],
+      "capture": ["/body/id", "/body/created_at"],
       "equalsCapture": [
         {
           "path": "/body/updated_at",
@@ -124,20 +115,13 @@
       "input": {
         "kind": "request",
         "method": "POST",
-        "segments": [
-          "profiles",
-          "m63-a",
-          "tasks"
-        ],
+        "segments": ["profiles", "m63-a", "tasks"],
         "bearer": "owner",
         "json": {
           "title": "m63-transfer",
           "description": "m63-target-content",
           "project_name": "m63-shared",
-          "tag_names": [
-            "m63-shared",
-            "m63-unique"
-          ],
+          "tag_names": ["m63-shared", "m63-unique"],
           "external_id": "m63-ext"
         }
       },
@@ -239,18 +223,12 @@
       "input": {
         "kind": "request",
         "method": "POST",
-        "segments": [
-          "profiles",
-          "m63-a",
-          "tasks"
-        ],
+        "segments": ["profiles", "m63-a", "tasks"],
         "bearer": "owner",
         "json": {
           "title": "m63-retained-content",
           "project_name": "m63-shared",
-          "tag_names": [
-            "m63-shared"
-          ]
+          "tag_names": ["m63-shared"]
         }
       },
       "expect": [
@@ -349,10 +327,7 @@
           "arrayLength": 1
         }
       ],
-      "capture": [
-        "/body/id",
-        "/body/created_at"
-      ],
+      "capture": ["/body/id", "/body/created_at"],
       "equalsCapture": [
         {
           "path": "/body/updated_at",
@@ -366,13 +341,7 @@
       "input": {
         "kind": "request",
         "method": "POST",
-        "segments": [
-          "profiles",
-          "m63-a",
-          "tasks",
-          null,
-          "attachments"
-        ],
+        "segments": ["profiles", "m63-a", "tasks", null, "attachments"],
         "bearer": "owner",
         "json": {
           "from_version": 1,
@@ -549,10 +518,7 @@
           "path": "/fixture/referencePath"
         }
       ],
-      "capture": [
-        "/body/attachments/0/id",
-        "/body/attachments/0/added_at"
-      ],
+      "capture": ["/body/attachments/0/id", "/body/attachments/0/added_at"],
       "equalsCapture": [
         {
           "path": "/body/updated_at",
@@ -777,10 +743,7 @@
           "path": "/body/id"
         }
       ],
-      "capture": [
-        "/body/attachments/1/added_at",
-        "/body/attachments/1/path"
-      ],
+      "capture": ["/body/attachments/1/added_at", "/body/attachments/1/path"],
       "equalsCapture": [
         {
           "path": "/body/updated_at",
@@ -794,13 +757,7 @@
       "input": {
         "kind": "request",
         "method": "POST",
-        "segments": [
-          "profiles",
-          "m63-a",
-          "tasks",
-          null,
-          "dependencies"
-        ],
+        "segments": ["profiles", "m63-a", "tasks", null, "dependencies"],
         "bearer": "owner",
         "json": {
           "from_version": 1,
@@ -879,9 +836,7 @@
           "path": "/body/id"
         }
       ],
-      "capture": [
-        "/body/generated_at"
-      ]
+      "capture": ["/body/generated_at"]
     },
     {
       "id": "create-mover",
@@ -889,17 +844,11 @@
       "input": {
         "kind": "request",
         "method": "POST",
-        "segments": [
-          "profiles",
-          "m63-a",
-          "tasks"
-        ],
+        "segments": ["profiles", "m63-a", "tasks"],
         "bearer": "owner",
         "json": {
           "title": "m63-mover",
-          "depends_on": [
-            null
-          ]
+          "depends_on": [null]
         }
       },
       "expect": [
@@ -991,10 +940,7 @@
           "path": "/body/id"
         }
       ],
-      "capture": [
-        "/body/id",
-        "/body/created_at"
-      ],
+      "capture": ["/body/id", "/body/created_at"],
       "equalsCapture": [
         {
           "path": "/body/updated_at",
@@ -1136,13 +1082,7 @@
       "input": {
         "kind": "request",
         "method": "GET",
-        "segments": [
-          "profiles",
-          "m63-a",
-          "tasks",
-          null,
-          "history"
-        ],
+        "segments": ["profiles", "m63-a", "tasks", null, "history"],
         "bearer": "owner"
       },
       "expect": [
@@ -1535,9 +1475,7 @@
           "path": "/body/id"
         }
       ],
-      "capture": [
-        "/body/0/actor"
-      ],
+      "capture": ["/body/0/actor"],
       "equalsCapture": [
         {
           "path": "/body/1/actor",
@@ -2958,9 +2896,7 @@
           "arrayLength": 1
         }
       ],
-      "capture": [
-        "/output/value/results/0/affected_versions/0/updated_at"
-      ],
+      "capture": ["/output/value/results/0/affected_versions/0/updated_at"],
       "equalsCapture": [
         {
           "path": "/output/value/details/latest/updated_at",
@@ -2973,10 +2909,7 @@
       "surface": "http",
       "input": {
         "kind": "m63-files",
-        "paths": [
-          null,
-          null
-        ]
+        "paths": [null, null]
       },
       "expect": [
         {
@@ -3007,18 +2940,12 @@
       "input": {
         "kind": "request",
         "method": "POST",
-        "segments": [
-          "profiles",
-          "m63-a",
-          "tasks"
-        ],
+        "segments": ["profiles", "m63-a", "tasks"],
         "bearer": "owner",
         "json": {
           "title": "m63-sel-p1",
           "project_name": "m63-proj-a",
-          "tag_names": [
-            "m63-tag-a"
-          ],
+          "tag_names": ["m63-tag-a"],
           "priority": "P1"
         }
       },
@@ -3115,18 +3042,12 @@
       "input": {
         "kind": "request",
         "method": "POST",
-        "segments": [
-          "profiles",
-          "m63-a",
-          "tasks"
-        ],
+        "segments": ["profiles", "m63-a", "tasks"],
         "bearer": "owner",
         "json": {
           "title": "m63-sel-p2",
           "project_name": "m63-proj-a",
-          "tag_names": [
-            "m63-tag-b"
-          ],
+          "tag_names": ["m63-tag-b"],
           "priority": "P2"
         }
       },
@@ -3215,10 +3136,7 @@
           "arrayLength": 1
         }
       ],
-      "capture": [
-        "/body/id",
-        "/body/created_at"
-      ],
+      "capture": ["/body/id", "/body/created_at"],
       "equalsCapture": [
         {
           "path": "/body/updated_at",
@@ -3232,18 +3150,12 @@
       "input": {
         "kind": "request",
         "method": "POST",
-        "segments": [
-          "profiles",
-          "m63-a",
-          "tasks"
-        ],
+        "segments": ["profiles", "m63-a", "tasks"],
         "bearer": "owner",
         "json": {
           "title": "m63-sel-p3",
           "project_name": "m63-proj-b",
-          "tag_names": [
-            "m63-tag-a"
-          ],
+          "tag_names": ["m63-tag-a"],
           "priority": "P1"
         }
       },
@@ -3332,10 +3244,7 @@
           "arrayLength": 1
         }
       ],
-      "capture": [
-        "/body/id",
-        "/body/created_at"
-      ],
+      "capture": ["/body/id", "/body/created_at"],
       "equalsCapture": [
         {
           "path": "/body/updated_at",
@@ -3349,18 +3258,12 @@
       "input": {
         "kind": "request",
         "method": "POST",
-        "segments": [
-          "profiles",
-          "m63-a",
-          "tasks"
-        ],
+        "segments": ["profiles", "m63-a", "tasks"],
         "bearer": "owner",
         "json": {
           "title": "m63-sel-p4",
           "project_name": "m63-proj-ab",
-          "tag_names": [
-            "m63-tag-ab"
-          ]
+          "tag_names": ["m63-tag-ab"]
         }
       },
       "expect": [
@@ -3437,10 +3340,7 @@
           "arrayLength": 1
         }
       ],
-      "capture": [
-        "/body/id",
-        "/body/created_at"
-      ],
+      "capture": ["/body/id", "/body/created_at"],
       "equalsCapture": [
         {
           "path": "/body/updated_at",
@@ -4036,11 +3936,7 @@
       "input": {
         "kind": "request",
         "method": "POST",
-        "segments": [
-          "profiles",
-          "m63-a",
-          "tasks"
-        ],
+        "segments": ["profiles", "m63-a", "tasks"],
         "bearer": "owner",
         "json": {
           "title": "m63-explicit"
@@ -4124,10 +4020,7 @@
           "arrayLength": 0
         }
       ],
-      "capture": [
-        "/body/id",
-        "/body/created_at"
-      ],
+      "capture": ["/body/id", "/body/created_at"],
       "equalsCapture": [
         {
           "path": "/body/updated_at",
@@ -4322,11 +4215,7 @@
       "input": {
         "kind": "request",
         "method": "POST",
-        "segments": [
-          "profiles",
-          "m63-a",
-          "tasks"
-        ],
+        "segments": ["profiles", "m63-a", "tasks"],
         "bearer": "owner",
         "json": {
           "title": "m63-restore"
@@ -4410,10 +4299,7 @@
           "arrayLength": 0
         }
       ],
-      "capture": [
-        "/body/id",
-        "/body/created_at"
-      ],
+      "capture": ["/body/id", "/body/created_at"],
       "equalsCapture": [
         {
           "path": "/body/updated_at",
@@ -4427,12 +4313,7 @@
       "input": {
         "kind": "request",
         "method": "DELETE",
-        "segments": [
-          "profiles",
-          "m63-a",
-          "tasks",
-          null
-        ],
+        "segments": ["profiles", "m63-a", "tasks", null],
         "bearer": "owner",
         "query": {
           "from_version": "1"
@@ -4557,9 +4438,7 @@
           "path": "/body/id"
         }
       ],
-      "capture": [
-        "/body/updated_at"
-      ],
+      "capture": ["/body/updated_at"],
       "equalsCapture": [
         {
           "path": "/body/deleted_at",
@@ -4573,13 +4452,7 @@
       "input": {
         "kind": "request",
         "method": "GET",
-        "segments": [
-          "profiles",
-          "m63-a",
-          "tasks",
-          null,
-          "history"
-        ],
+        "segments": ["profiles", "m63-a", "tasks", null, "history"],
         "bearer": "owner"
       },
       "expect": [
@@ -5240,9 +5113,7 @@
           "path": "/body/1/seq"
         }
       ],
-      "capture": [
-        "/output/value/task/updated_at"
-      ]
+      "capture": ["/output/value/task/updated_at"]
     },
     {
       "id": "show-restored",
@@ -5645,11 +5516,7 @@
       "input": {
         "kind": "request",
         "method": "POST",
-        "segments": [
-          "profiles",
-          "m63-a",
-          "tasks"
-        ],
+        "segments": ["profiles", "m63-a", "tasks"],
         "bearer": "owner",
         "json": {
           "title": "m63-mixed"
@@ -5733,10 +5600,7 @@
           "arrayLength": 0
         }
       ],
-      "capture": [
-        "/body/id",
-        "/body/created_at"
-      ],
+      "capture": ["/body/id", "/body/created_at"],
       "equalsCapture": [
         {
           "path": "/body/updated_at",
@@ -5913,11 +5777,7 @@
       "input": {
         "kind": "request",
         "method": "POST",
-        "segments": [
-          "profiles",
-          "m63-a",
-          "tasks"
-        ],
+        "segments": ["profiles", "m63-a", "tasks"],
         "bearer": "owner",
         "json": {
           "title": "m63-ext-copy",
@@ -6006,10 +5866,7 @@
           "arrayLength": 0
         }
       ],
-      "capture": [
-        "/body/id",
-        "/body/created_at"
-      ],
+      "capture": ["/body/id", "/body/created_at"],
       "equalsCapture": [
         {
           "path": "/body/updated_at",
@@ -6189,11 +6046,7 @@
       "input": {
         "kind": "request",
         "method": "POST",
-        "segments": [
-          "profiles",
-          "m63-b",
-          "tasks"
-        ],
+        "segments": ["profiles", "m63-b", "tasks"],
         "bearer": "owner",
         "json": {
           "title": "m63-dest-ext",
@@ -6282,9 +6135,7 @@
           "arrayLength": 0
         }
       ],
-      "capture": [
-        "/body/created_at"
-      ],
+      "capture": ["/body/created_at"],
       "equalsCapture": [
         {
           "path": "/body/updated_at",
@@ -6298,11 +6149,7 @@
       "input": {
         "kind": "request",
         "method": "POST",
-        "segments": [
-          "profiles",
-          "m63-a",
-          "tasks"
-        ],
+        "segments": ["profiles", "m63-a", "tasks"],
         "bearer": "owner",
         "json": {
           "title": "m63-src-ext",
@@ -6391,10 +6238,7 @@
           "arrayLength": 0
         }
       ],
-      "capture": [
-        "/body/id",
-        "/body/created_at"
-      ],
+      "capture": ["/body/id", "/body/created_at"],
       "equalsCapture": [
         {
           "path": "/body/updated_at",
@@ -6670,11 +6514,7 @@
       "input": {
         "kind": "request",
         "method": "POST",
-        "segments": [
-          "profiles",
-          "m63-a",
-          "tasks"
-        ],
+        "segments": ["profiles", "m63-a", "tasks"],
         "bearer": "owner",
         "json": {
           "title": "m63-att"
@@ -6758,10 +6598,7 @@
           "arrayLength": 0
         }
       ],
-      "capture": [
-        "/body/id",
-        "/body/created_at"
-      ],
+      "capture": ["/body/id", "/body/created_at"],
       "equalsCapture": [
         {
           "path": "/body/updated_at",
@@ -6775,13 +6612,7 @@
       "input": {
         "kind": "request",
         "method": "POST",
-        "segments": [
-          "profiles",
-          "m63-a",
-          "tasks",
-          null,
-          "attachments"
-        ],
+        "segments": ["profiles", "m63-a", "tasks", null, "attachments"],
         "bearer": "owner",
         "json": {
           "from_version": 1,
@@ -6925,10 +6756,7 @@
           "path": "/fixture/referencePath"
         }
       ],
-      "capture": [
-        "/body/attachments/0/id",
-        "/body/attachments/0/added_at"
-      ],
+      "capture": ["/body/attachments/0/id", "/body/attachments/0/added_at"],
       "equalsCapture": [
         {
           "path": "/body/updated_at",
@@ -7082,9 +6910,7 @@
           "path": "/body/id"
         }
       ],
-      "capture": [
-        "/output/value/task/updated_at"
-      ]
+      "capture": ["/output/value/task/updated_at"]
     },
     {
       "id": "history-att",
@@ -7092,13 +6918,7 @@
       "input": {
         "kind": "request",
         "method": "GET",
-        "segments": [
-          "profiles",
-          "m63-a",
-          "tasks",
-          null,
-          "history"
-        ],
+        "segments": ["profiles", "m63-a", "tasks", null, "history"],
         "bearer": "owner"
       },
       "expect": [
@@ -8267,9 +8087,7 @@
           "path": "/body/2/seq"
         }
       ],
-      "capture": [
-        "/output/value/task/updated_at"
-      ]
+      "capture": ["/output/value/task/updated_at"]
     },
     {
       "id": "revert-att-again-md",
@@ -8563,11 +8381,7 @@
       "input": {
         "kind": "request",
         "method": "POST",
-        "segments": [
-          "profiles",
-          "m63-a",
-          "tasks"
-        ],
+        "segments": ["profiles", "m63-a", "tasks"],
         "bearer": "owner",
         "json": {
           "title": "m63-unscoped-task"
@@ -8651,10 +8465,7 @@
           "arrayLength": 0
         }
       ],
-      "capture": [
-        "/body/id",
-        "/body/created_at"
-      ],
+      "capture": ["/body/id", "/body/created_at"],
       "equalsCapture": [
         {
           "path": "/body/updated_at",
@@ -8762,11 +8573,7 @@
       "input": {
         "kind": "request",
         "method": "POST",
-        "segments": [
-          "profiles",
-          "m63-a",
-          "series"
-        ],
+        "segments": ["profiles", "m63-a", "series"],
         "bearer": "owner",
         "json": {
           "task": {
@@ -8873,10 +8680,7 @@
           "arrayLength": 0
         }
       ],
-      "capture": [
-        "/body/id",
-        "/body/created_at"
-      ],
+      "capture": ["/body/id", "/body/created_at"],
       "equalsCapture": [
         {
           "path": "/body/updated_at",
@@ -8973,11 +8777,7 @@
       "input": {
         "kind": "request",
         "method": "POST",
-        "segments": [
-          "profiles",
-          "m63-a",
-          "series"
-        ],
+        "segments": ["profiles", "m63-a", "series"],
         "bearer": "owner",
         "json": {
           "task": {
@@ -9084,10 +8884,7 @@
           "arrayLength": 0
         }
       ],
-      "capture": [
-        "/body/id",
-        "/body/created_at"
-      ],
+      "capture": ["/body/id", "/body/created_at"],
       "equalsCapture": [
         {
           "path": "/body/updated_at",
@@ -9195,11 +8992,7 @@
       "input": {
         "kind": "request",
         "method": "POST",
-        "segments": [
-          "profiles",
-          "m63-a",
-          "tasks"
-        ],
+        "segments": ["profiles", "m63-a", "tasks"],
         "bearer": "owner",
         "json": {
           "title": "m63-writer-task"
@@ -9283,10 +9076,7 @@
           "arrayLength": 0
         }
       ],
-      "capture": [
-        "/body/id",
-        "/body/created_at"
-      ],
+      "capture": ["/body/id", "/body/created_at"],
       "equalsCapture": [
         {
           "path": "/body/updated_at",
