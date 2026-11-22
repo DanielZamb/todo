@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { Schema } from "effect";
@@ -25,14 +25,24 @@ import {
   slug,
   versionId,
 } from "./source-facts.ts";
+import {
+  actualFacts,
+  auditAgainstSnapshot,
+  derivationCommand,
+  lineRanges,
+  parseSnapshot,
+  SnapshotError,
+  serializeSnapshot,
+  snapshotFile,
+} from "./source-snapshot.ts";
 
 const helpFixture = "apps/cli/test/fixtures/cli-flag-contract.json";
 const openapi = "packages/api/openapi.json";
 const cli = "apps/cli/src/";
 const domain = "packages/domain/src/";
-type Read = (file: string) => string;
+export type Read = (file: string) => string;
 
-function pinnedReader(repo: string): Read {
+export function pinnedReader(repo: string): Read {
   const git = (args: string[]) =>
     execFileSync("git", ["-C", repo, ...args], {
       encoding: "utf8",
@@ -161,7 +171,7 @@ function errorFacts(read: Read): Fact[] {
   }));
 }
 
-function expectedFacts(read: Read, doc: Json, schemas?: Json): Fact[] {
+export function expectedFacts(read: Read, doc: Json, schemas?: Json): Fact[] {
   return [
     ...operationFacts(doc),
     ...flagFacts(decodeJson(read(helpFixture))),
@@ -181,39 +191,6 @@ function expectedFacts(read: Read, doc: Json, schemas?: Json): Fact[] {
           value,
         }))),
   ];
-}
-
-function actualFacts(
-  rows: readonly Capability[],
-  checkCliSchemas: boolean,
-): Fact[] {
-  const sections = [
-    "http.operation.",
-    "cli.command.",
-    "cli.flag.",
-    "cli.server.",
-    "cli.error.",
-    "sse.event.",
-    "sse.frame.",
-    "http.task-version.",
-    ...(checkCliSchemas ? ["cli.task-version."] : []),
-  ];
-  return rows
-    .filter(({ id }) => sections.some((prefix) => id.startsWith(prefix)))
-    .filter(
-      ({ id }) =>
-        ![
-          "cli.task-version.attach.task",
-          "cli.task-version.detach.task",
-          "cli.task-version.label-attachment.task",
-        ].includes(id),
-    )
-    .map(({ id, candidate }) => ({
-      id,
-      value: id.startsWith("cli.error.")
-        ? (candidate.split(";", 1)[0] ?? "")
-        : (candidate.split(" | ", 1)[0] ?? ""),
-    }));
 }
 
 const readJson = (file: string) => decodeJson(readFileSync(file, "utf8"));
@@ -324,12 +301,114 @@ function compiledDiscovery(read: Read, logs: string, doc: Json) {
   };
 }
 
-if (import.meta.main) {
-  const [repo, logs, ...extra] = process.argv.slice(2);
-  if (!repo || extra.length)
-    throw new Error(
-      "Usage: source-audit.ts <candidate-15-git-repo> [discovery-log-directory]",
+/** The snapshot of what the pinned commit holds: the derived facts and, for each source path a Ledger row names, its non-empty lines. */
+export function deriveSnapshot(read: Read, rows: readonly Capability[]) {
+  const inputs = new Set<string>();
+  const tracked: Read = (path) => {
+    inputs.add(path);
+    return read(path);
+  };
+  const doc = decodeJson(tracked(openapi));
+  const facts = expectedFacts(tracked, doc);
+  const paths = [
+    ...new Set(
+      rows.flatMap(({ source }) => {
+        const [path] = source.split(":");
+        return path ? [path] : [];
+      }),
+    ),
+  ].sort();
+  return {
+    pin: candidate15Pin,
+    derivation: derivationCommand,
+    inputs: [...inputs].sort(),
+    facts,
+    anchors: Object.fromEntries(
+      paths.map((path) => [path, lineRanges(read(path))]),
+    ),
+  };
+}
+
+const usage =
+  "Usage: source-audit.ts <candidate-15-git-repo> [discovery-log-directory] | --check | --regenerate <repo> | --verify <repo>";
+
+/** A reader of the pinned commit, or exit 2: a missing repository or a pin that is not in it is never a pass. */
+function readerOrExit(repo: string): Read {
+  try {
+    return pinnedReader(repo);
+  } catch (error) {
+    console.error(
+      `source-audit: no pinned candidate 15 commit in ${repo}: ${error instanceof Error ? error.message.split("\n")[0] : String(error)}`,
     );
+    process.exit(2);
+  }
+}
+
+function main(args: readonly string[]) {
+  const [first, second, ...rest] = args;
+  if (first === "--check") {
+    if (second !== undefined) throw new Error(usage);
+    try {
+      const snapshot = parseSnapshot(readFileSync(snapshotFile, "utf8"));
+      const report = auditAgainstSnapshot(snapshot, loadInventory());
+      const { clean, ...findings } = report;
+      console.log(
+        JSON.stringify(
+          { pin: snapshot.pin, sha256: snapshot.sha256, ...findings },
+          null,
+          2,
+        ),
+      );
+      if (!clean) process.exitCode = 1;
+    } catch (error) {
+      if (!(error instanceof SnapshotError)) throw error;
+      console.error(`source-audit: ${error.message}`);
+      process.exitCode = 2;
+    }
+    return;
+  }
+  if (first === "--regenerate" || first === "--verify") {
+    if (!second || rest.length) throw new Error(usage);
+    const snapshot = deriveSnapshot(readerOrExit(second), loadInventory());
+    const text = serializeSnapshot(snapshot);
+    const summary = {
+      pin: snapshot.pin,
+      facts: snapshot.facts.length,
+      anchors: Object.keys(snapshot.anchors).length,
+      sha256: parseSnapshot(text).sha256,
+    };
+    if (first === "--regenerate") {
+      writeFileSync(snapshotFile, text);
+      console.log(JSON.stringify({ regenerated: true, ...summary }, null, 2));
+      return;
+    }
+    const committed = readFileSync(snapshotFile, "utf8");
+    if (committed === text) {
+      console.log(JSON.stringify({ verified: true, ...summary }, null, 2));
+      return;
+    }
+    const want = text.split("\n");
+    const have = committed.split("\n");
+    const differing = want
+      .map((line, index) => ({
+        line: index + 1,
+        derived: line,
+        committed: have[index] ?? "",
+      }))
+      .filter(({ derived, committed: row }) => derived !== row)
+      .slice(0, 5);
+    console.log(
+      JSON.stringify(
+        { verified: false, ...summary, firstDifferences: differing },
+        null,
+        2,
+      ),
+    );
+    process.exitCode = 1;
+    return;
+  }
+  const [repo, logs, ...extra] = args;
+  if (!repo || extra.length) throw new Error(usage);
   const read = pinnedReader(repo);
   const rows = loadInventory();
   const doc = decodeJson(read(openapi));
@@ -369,3 +448,5 @@ if (import.meta.main) {
   )
     process.exitCode = 1;
 }
+
+if (import.meta.main) main(process.argv.slice(2));
