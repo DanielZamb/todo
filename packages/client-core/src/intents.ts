@@ -1,5 +1,11 @@
-import { Conflict, type OperationPosition, type Through } from "@todo/contract";
-import type { Task, TaskId } from "@todo/domain";
+import {
+  AddedDependency,
+  Conflict,
+  type OperationPosition,
+  RemovedDependency,
+  type Through,
+} from "@todo/contract";
+import type { DependencyWarning, Task, TaskId } from "@todo/domain";
 import { type Effect, Schema } from "effect";
 import type { ProfileScope } from "./client.ts";
 import { ClientFailure, HttpRefusal, unknownWriteOutcome } from "./failures.ts";
@@ -17,8 +23,14 @@ export type IntentOutcome =
       // once the local snapshot covers the write's position, so a caller can
       // select it at once.
       readonly created?: TaskId;
+      // The Dependency warnings the write's reply carried (a Task with many Dependencies, a redundant edge), kept until
+      // the snapshot covers the position, like `created`.
+      readonly warnings?: readonly DependencyWarning[];
       readonly trace?: RequestTrace;
     }
+  // The write changed nothing: an edge that was already there, or already gone. The server answers it with no operation
+  // position, so there is nothing to wait for in the snapshot.
+  | { readonly kind: "unchanged"; readonly trace?: RequestTrace }
   | {
       readonly kind: "refused";
       readonly reason: string;
@@ -57,6 +69,7 @@ type Intent = PendingIntent & {
   readonly finish: (outcome: IntentOutcome) => void;
   position: OperationPosition | undefined;
   created?: TaskId;
+  warnings?: readonly DependencyWarning[];
   readonly transmission?: AbortController;
   sent?: Promise<void>;
 };
@@ -71,6 +84,12 @@ export type ConfirmedIntent = Omit<
 const emptyPending: readonly PendingIntent[] = [];
 const stale = { kind: "stale_scope" } satisfies IntentOutcome;
 const decodeConflict = Schema.decodeUnknownOption(Conflict);
+// A Dependency edge's own reply (`depend` and `undepend`): `unchanged` when it changed nothing, warnings when it added an
+// edge. It is recognised by its whole shape, never by a top-level `outcome` alone: the word means other things in other
+// replies (an attachment or import row's `unchanged` is one item of a batch).
+const isEdgeReply = Schema.is(
+  Schema.Union([AddedDependency, RemovedDependency]),
+);
 const decodeReason = Schema.decodeUnknownOption(
   Schema.Struct({ message: Schema.String }),
 );
@@ -195,6 +214,9 @@ export function createIntents({
             ...(intent.created === undefined
               ? {}
               : { created: intent.created }),
+            ...(intent.warnings === undefined
+              ? {}
+              : { warnings: intent.warnings }),
             trace,
             finish: resolve,
             position,
@@ -227,9 +249,14 @@ export function createIntents({
     }
     complete(() => {
       const position = reply.operation_position;
-      if (!position) return unknown(intent);
+      if (!position)
+        return isEdgeReply(reply) && reply.outcome === "unchanged"
+          ? unchanged(intent)
+          : unknown(intent);
       if (reply.id !== undefined && reply.id !== intent.task)
         intent.created = reply.id;
+      if (isEdgeReply(reply) && reply.warnings.length > 0)
+        intent.warnings = reply.warnings;
       const through = getThrough();
       if (through && covers(through, position))
         return settled(intent, position);
@@ -261,6 +288,14 @@ function settled(intent: Intent, position: OperationPosition): IntentOutcome {
     kind: "settled",
     operation_position: position,
     ...(intent.created === undefined ? {} : { created: intent.created }),
+    ...(intent.warnings === undefined ? {} : { warnings: intent.warnings }),
+    ...(intent.trace === undefined ? {} : { trace: intent.trace }),
+  };
+}
+
+function unchanged(intent: Intent): IntentOutcome {
+  return {
+    kind: "unchanged",
     ...(intent.trace === undefined ? {} : { trace: intent.trace }),
   };
 }
