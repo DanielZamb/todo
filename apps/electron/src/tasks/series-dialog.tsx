@@ -52,6 +52,7 @@ import { press, SeriesConflictNotice } from "./series-conflict.tsx";
 import {
   initialSeriesDraft,
   isCustomRule,
+  resolutionHold,
   type SeriesStart,
   seriesControls,
   seriesRecurrence,
@@ -483,6 +484,7 @@ export function SeriesDialogBody({
             pending={busy}
             readOnly={locked && !busy}
             error={alert}
+            hold={resolutionHold(conflict.action, recurrence)}
             headingRef={heading}
             backLabel="Back to the Series"
             onBack={() => onResolving(false)}

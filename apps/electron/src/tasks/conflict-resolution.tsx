@@ -31,6 +31,7 @@ export type ConflictResolutionProps = {
   pending: boolean;
   readOnly: boolean;
   error?: string | undefined;
+  hold?: string | undefined;
   headingRef: Ref<HTMLHeadingElement>;
   backLabel?: string;
   onBack: (event: Event) => void;
@@ -65,7 +66,7 @@ export function ConflictResolution({
       choices={choices}
       onChoose={(next) => setMade({ version: latestVersion, choices: next })}
       onSave={(event) => {
-        if (!allChosen(owed, choices)) return;
+        if (view.hold !== undefined || !allChosen(owed, choices)) return;
         onSave(mergeChoices(draft, base, latest, choices), event);
       }}
     />

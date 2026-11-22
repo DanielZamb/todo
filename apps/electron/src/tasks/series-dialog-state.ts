@@ -162,7 +162,7 @@ export function seriesAlert(state: WriteState): string | undefined {
 }
 
 // The three sides the Conflict resolution view merges for a Series: the draft (the field draft and the
-// rule the dialog would write, none while the rule is not valid), the Version the draft started from
+// rule the dialog would write; while the rule is not valid there is none, and Save resolution is held), the Version the draft started from
 // (the rule the dialog opened on) and the latest accepted one (the rule stored now).
 export function seriesSides({
   conflict,
@@ -189,3 +189,14 @@ export function seriesSides({
 // the controls showing it closes the dialog, as it does for any dialog.
 export const escapeGoesBack = (resolving: boolean, reason: string) =>
   resolving && reason === "escape-key";
+
+// Save resolution is held while the dialog's own rule is not valid (a weekly rule with no day): the person
+// edited the rule, so the latest rule must not be written silently in its place. Back to the Series fixes it.
+// A refused Skip carries no rule.
+export const resolutionHold = (
+  action: SeriesConflict["action"],
+  recurrence: SeriesRecurrence | null,
+) =>
+  action === "save" && recurrence === null
+    ? "Fix the Series rule first"
+    : undefined;

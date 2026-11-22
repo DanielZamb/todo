@@ -294,3 +294,23 @@ it("names the Version the next save will have, from the latest, and draws Compac
   expect(text(html)).toContain("Version 41 Version 42");
   expect(html).toContain('data-layout="compact"');
 });
+
+it("holds Save when the host says why, though every overlap is chosen, and says it in place of the count", () => {
+  const chosen = {
+    choices: { title: "mine" as const },
+    result: resultRows(sides, { title: "mine" }),
+  };
+  const held = view({ ...chosen, hold: "Fix the Series rule first" });
+  expect(button(held, "Save resolution")).toContain('disabled=""');
+  expect(text(held)).toContain("Fix the Series rule first");
+  expect(text(held)).not.toContain("Ready to save");
+  const free = view(chosen);
+  expect(button(free, "Save resolution")).not.toContain("disabled");
+  expect(text(free)).toContain("Ready to save");
+  // Offline and pending still say their own state first.
+  expect(
+    text(
+      view({ ...chosen, hold: "Fix the Series rule first", readOnly: true }),
+    ),
+  ).toContain("Offline (read only)");
+});

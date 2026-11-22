@@ -143,6 +143,7 @@ export function ConflictView({
   pending,
   readOnly,
   error,
+  hold,
   headingRef,
   onBack,
   onSave,
@@ -161,6 +162,9 @@ export function ConflictView({
   pending: boolean;
   readOnly: boolean;
   error?: string | undefined;
+  // Why Save is held although every overlap is chosen (the Series dialog's rule is not valid yet): it
+  // is said in the footer in place of the count, and nothing is sent until it is gone.
+  hold?: string | undefined;
   headingRef: Ref<HTMLHeadingElement>;
   onBack: (event: Event) => void;
   onSave: (event: Event) => void;
@@ -351,7 +355,7 @@ export function ConflictView({
               ? "Saving…"
               : readOnly
                 ? "Offline (read only)"
-                : footerText(choosing.length - chosen)}
+                : (hold ?? footerText(choosing.length - chosen))}
           </span>
         )}
         <Button
@@ -364,7 +368,7 @@ export function ConflictView({
         <Button
           type="button"
           data-variant="solid"
-          disabled={locked || !ready}
+          disabled={locked || !ready || hold !== undefined}
           onClick={(event) => onSave(event.nativeEvent)}
         >
           <Icon name="check" />

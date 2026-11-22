@@ -4,6 +4,7 @@ import {
   escapeGoesBack,
   initialSeriesDraft,
   isCustomRule,
+  resolutionHold,
   type SeriesDraft,
   seriesAlert,
   seriesControls,
@@ -241,4 +242,17 @@ it("takes Escape as Back from the view inside the Series dialog, and closes the 
   // A press on Close or outside the dialog is not Back, view or not.
   expect(escapeGoesBack(true, "close-press")).toBe(false);
   expect(escapeGoesBack(true, "outside-press")).toBe(false);
+});
+
+it("holds Save resolution while the dialog's own rule is not valid, so the latest rule is never written in its place", () => {
+  const rule = {
+    dtstart: { kind: "date", date: "2026-11-18" },
+    rrule: "FREQ=DAILY",
+    exdate: [],
+  } as never;
+  expect(resolutionHold("save", null)).toBe("Fix the Series rule first");
+  expect(resolutionHold("save", rule)).toBeUndefined();
+  // A refused Skip carries no rule, so an invalid rule holds nothing.
+  expect(resolutionHold("skip", null)).toBeUndefined();
+  expect(resolutionHold("skip", rule)).toBeUndefined();
 });
