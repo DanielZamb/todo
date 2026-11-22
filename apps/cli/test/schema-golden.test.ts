@@ -11,7 +11,11 @@ import { schemaOutput } from "../src/reference.ts";
 // order, so the order is now candidate 15's. The History snapshot of a Task is the same: its `entity_version` and
 // `row_version` follow `profile_id` in candidate 15's `Task` (entities.ts:93), where the rewrite's HistoricalTask put them
 // last, so the `history` document moved by property order alone too (equal once the keys and the required lists are
-// sorted). They change again only when a printed shape does.
+// sorted). Then three moved because a printed shape did: `move` and `copy` print a typed `details` (candidate 15's
+// `external_id` conflict, Task lookup and Dependency errors, where they had an open record) and the managed-image counts
+// of a previewed Copy, which candidate 15 publishes; `error` publishes `latest` with an optional `attachments` (candidate
+// 15's TaskViewSchema, presentation.ts:119, and what a refusal prints) and the `--filter` words an invalid filter reports.
+// They change again only when a printed shape does.
 const published: Readonly<Record<string, string>> = {
   add: "ba767f11dd58643ef555ba6a4e2f62b96f397f686be0842716a2acf01d5aaded",
   cancel: "ba767f11dd58643ef555ba6a4e2f62b96f397f686be0842716a2acf01d5aaded",
@@ -22,10 +26,10 @@ const published: Readonly<Record<string, string>> = {
     "05773c0d85fd5760475695f78c2f820de430c2a7837fd3d4554c353c37b42445",
   "config show":
     "162aa7826e87ac54a997aa9105fa1d82ae3e6422a41f56d24ab5292bf1866beb",
-  copy: "1cb70da4f9929f4131c0023c3f2c584dd8c897d3ea330fb599e1997575cf1bb8",
+  copy: "af02893e427f0048a160a34e21f8d915fcfd7beacc6417b101c16b926173182d",
   done: "ba767f11dd58643ef555ba6a4e2f62b96f397f686be0842716a2acf01d5aaded",
   edit: "ba767f11dd58643ef555ba6a4e2f62b96f397f686be0842716a2acf01d5aaded",
-  error: "1e3c5ab1f41d1c4b5d489766a18e2780f3a5b927f9415925188c9a5556bc27fa",
+  error: "03e9a6efae1c421d1501dec1a8cf5a9d361df82b30219ab06cb9e2a671698f9a",
   export: "29b2fb1ef2dbe147e4e3476b1a1f7632af5ac3d4ca617ba371dda45c2f5b59e5",
   help: "343789308cf13f0fd22b31346a94c6acbec182282361019f7bd4a09bca0212ba",
   history: "543ad8ce96d0bc9a8eb48e80b1c31ccba69c7db6fe485d6bab2844038d27cf64",
@@ -34,7 +38,7 @@ const published: Readonly<Record<string, string>> = {
   login: "83f5018b1dfeb6003fc1b91a08cd8ffaa402dfd986245074cf6b521fa5f83031",
   logout: "3e1360a58fa151ae37ca77f7aab8abf45ad12511ce4ea8cdf02428592e6c7f13",
   man: "343789308cf13f0fd22b31346a94c6acbec182282361019f7bd4a09bca0212ba",
-  move: "1cb70da4f9929f4131c0023c3f2c584dd8c897d3ea330fb599e1997575cf1bb8",
+  move: "af02893e427f0048a160a34e21f8d915fcfd7beacc6417b101c16b926173182d",
   reopen: "ba767f11dd58643ef555ba6a4e2f62b96f397f686be0842716a2acf01d5aaded",
   revert: "ba767f11dd58643ef555ba6a4e2f62b96f397f686be0842716a2acf01d5aaded",
   review: "343789308cf13f0fd22b31346a94c6acbec182282361019f7bd4a09bca0212ba",

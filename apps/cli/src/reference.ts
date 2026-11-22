@@ -1,17 +1,15 @@
 import {
   CreateTask,
   DeleteTask,
-  DependencyRejected,
-  NotFound,
   OperationPosition,
   TaskFilters,
-  Version,
 } from "@todo/contract";
 import { Schema } from "effect";
 import { Command } from "effect/cli";
 import { WriteMode } from "./config.ts";
+import { CliErrorResponse } from "./error-shape.ts";
 import { ObsidianResponse } from "./obsidian-note.ts";
-import { ErrorResponse, generatedAt } from "./output.ts";
+import { generatedAt } from "./output.ts";
 import { ExportResponse, ReviewResponse } from "./planning-output.ts";
 import { RemoveResponse } from "./remove-shape.ts";
 import {
@@ -19,7 +17,6 @@ import {
   ListResponse,
   TaskCommandResponse,
   TaskResponse,
-  TaskView,
 } from "./task-output.ts";
 import { TransferResponse } from "./transfer-schema.ts";
 
@@ -378,17 +375,6 @@ const guides = {
     "Always prints one JSON object.",
   ),
 };
-
-const cliErrorDetails = Schema.Union([
-  Schema.Struct({ current_version: Version, latest: TaskView }),
-  NotFound.fields.details.schema,
-  ...DependencyRejected.members.map(({ fields }) => fields.details),
-]);
-const CliErrorResponse = Schema.Union(
-  ErrorResponse.members.map(({ fields }) =>
-    Schema.Struct({ ...fields, details: Schema.optionalKey(cliErrorDetails) }),
-  ),
-);
 
 const schemas = new Map<string, Schema.Constraint>([
   ["config", TextResponse],

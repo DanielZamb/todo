@@ -10,7 +10,7 @@ const dependentId = "5c1f3a7e-0b1c-4d2e-9a3b-333333333333";
 const seriesId = "series-1";
 export const ids = { profile, taskId, blockerId, dependentId, seriesId };
 
-const taskFields = {
+export const taskFields = {
   title: "Prepare launch notes",
   description: "Summarize the headline changes",
   project_id: "project-1",
@@ -132,7 +132,7 @@ export const write = Schema.decodeUnknownSync(TaskWrite)({
 });
 
 /** What a delete replies: the deleted Task, the Dependencies it removed, the Versions that changed, and the position. */
-const removal = {
+export const removal = {
   ...taskFields,
   attachments,
   legacy_series_detached: true,

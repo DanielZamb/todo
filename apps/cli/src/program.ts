@@ -7,6 +7,7 @@ import { Argument, CliError, Command, Flag } from "effect/cli";
 import { booleanFlag, prepareArgv } from "./argv.ts";
 import { commandHost, cliRoot as root } from "./command-context.ts";
 import { configKey, readConfig, writeConfig } from "./config.ts";
+import { renderFailure } from "./failure-output.ts";
 import { firstRun } from "./first-run.ts";
 import {
   asCliFailure,
@@ -15,7 +16,6 @@ import {
   generatedAt,
   invalidArgs,
   json,
-  renderFailure,
   terminalSafe,
 } from "./output.ts";
 import { readPassphrase } from "./passphrase.ts";

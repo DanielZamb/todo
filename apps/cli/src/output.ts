@@ -1,6 +1,7 @@
 import { ClientFailure, HttpRefusal } from "@todo/client-core";
 import { exitStatus, Forbidden } from "@todo/contract";
 import { Option, Schema } from "effect";
+import type { FailureDetails } from "./error-shape.ts";
 
 export type Format = "md" | "json" | "table";
 type ExitCode = Parameters<typeof exitStatus>[0];
@@ -10,7 +11,7 @@ export class CliFailure extends Error {
     readonly exitCode: ExitCode,
     readonly code: string,
     message: string,
-    readonly details?: Readonly<Record<string, unknown>>,
+    readonly details?: FailureDetails,
     readonly humanDetails?: (format: Exclude<Format, "json">) => string,
   ) {
     super(message);
@@ -102,25 +103,6 @@ export const printCompact = <S extends Schema.ConstraintEncoder<unknown>>(
   schema: S,
   value: S["Type"],
 ) => `${JSON.stringify(Schema.encodeSync(schema)(value))}\n`;
-
-export function renderFailure(failure: CliFailure, format: Format) {
-  if (failure instanceof PrintedFailure) return "";
-  const { exitCode, code, message, details } = failure;
-  const status = exitStatus(exitCode);
-  const line = `error ${exitCode} - ${status.exit_meaning}`;
-  if (format === "json")
-    return json({
-      generated_at: generatedAt(),
-      code,
-      message,
-      ...(details && { details }),
-      ...status,
-    });
-  const extra = failure.humanDetails?.(format) ?? "";
-  if (format === "table")
-    return `${line}\nERROR\t${code}\t${message}\n${extra}`;
-  return `# Error\n\n${line}\n\n- code: ${code}\n- message: ${message}\n${extra}`;
-}
 
 export function terminalSafe(text: string) {
   let safe = "";
