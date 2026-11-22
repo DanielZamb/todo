@@ -355,6 +355,42 @@
       "result": "green"
     }
   },
+  "http.operation.tasks.attach": {
+    "candidate": {
+      "scenario": "http-m61-attachments",
+      "citation": "docs/units/M6-1-scenario.md#shipping-stock-pairs, attach-link and attach-second-uri returned the labeled mailto link and the second URI with distinct Attachment IDs at Task Versions 2 and 3. Show A preserved the two references."
+    },
+    "rewrite": {
+      "scenario": "http-m61-attachments",
+      "citation": "docs/units/M6-1-scenario.md#shipping-stock-pairs, attach-link and attach-second-uri returned the labeled mailto link and the second URI with distinct Attachment IDs at Task Versions 2 and 3. Show A preserved the two references.",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "http.operation.tasks.attachmany": {
+    "candidate": {
+      "scenario": "http-m61-attachments",
+      "citation": "docs/units/M6-1-scenario.md#shipping-stock-pairs, batch-dry and batch returned seven ordered items including invalid input and a stale Version, with two attached, one unchanged and four rejected. The dry run preserved B’s History. Apply published initial:28."
+    },
+    "rewrite": {
+      "scenario": "http-m61-attachments",
+      "citation": "docs/units/M6-1-scenario.md#shipping-stock-pairs, batch-dry and batch returned seven ordered items including invalid input and a stale Version, with two attached, one unchanged and four rejected. The dry run preserved B’s History. Apply published initial:28.",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "http.operation.tasks.attachmentimage": {
+    "candidate": {
+      "scenario": "http-m61-attachments",
+      "citation": "docs/units/M6-1-scenario.md#shipping-stock-pairs, image returned image/png and the exact 68 uploaded bytes. Missing and detached images returned 404. A reader scoped to a different Profile received 403."
+    },
+    "rewrite": {
+      "scenario": "http-m61-attachments",
+      "citation": "docs/units/M6-1-scenario.md#shipping-stock-pairs, image returned image/png and the exact 68 uploaded bytes. Missing and detached images returned 404. A reader scoped to a different Profile received 403.",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
   "http.operation.tasks.batchdepend": {
     "candidate": {
       "scenario": "http-m55-dependencies",
@@ -403,6 +439,18 @@
       "result": "green"
     }
   },
+  "http.operation.tasks.detach": {
+    "candidate": {
+      "scenario": "http-m61-attachments",
+      "citation": "docs/units/M6-1-scenario.md#shipping-stock-pairs, detach removed the managed Attachment at Version 7. Missing and stale detach returned 404 and 409. Archived filesystem checks on each build confirmed the file survived detach and the image read returned 404."
+    },
+    "rewrite": {
+      "scenario": "http-m61-attachments",
+      "citation": "docs/units/M6-1-scenario.md#shipping-stock-pairs, detach removed the managed Attachment at Version 7. Missing and stale detach returned 404 and 409. Archived filesystem checks on each build confirmed the file survived detach and the image read returned 404.",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
   "http.operation.tasks.edit": {
     "candidate": {
       "scenario": "m2-9-task-core",
@@ -435,6 +483,18 @@
     "rewrite": {
       "scenario": "http-m55-dependencies",
       "citation": "docs/units/M5-5-scenarios.md#paired-stock-results, single-graph, chain-graph, after-preview, dag-graph and tree-graph compared all ordered nodes, edges, Mermaid and the converging tree orientation. The disconnected Task stayed outside the component and cross-profile-graph returned 403.",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "http.operation.tasks.labelattachment": {
+    "candidate": {
+      "scenario": "http-m61-attachments",
+      "citation": "docs/units/M6-1-scenario.md#shipping-stock-pairs, label changed the first Attachment’s label to Draft at Version 4. clear-label removed it at Version 5. The returned Attachments and the final Show A preserved the other reference."
+    },
+    "rewrite": {
+      "scenario": "http-m61-attachments",
+      "citation": "docs/units/M6-1-scenario.md#shipping-stock-pairs, label changed the first Attachment’s label to Draft at Version 4. clear-label removed it at Version 5. The returned Attachments and the final Show A preserved the other reference.",
       "kind": "differential",
       "result": "green"
     }
@@ -565,6 +625,30 @@
       "result": "green"
     }
   },
+  "http.task-version.tasks-attach.200.body": {
+    "candidate": {
+      "scenario": "http-m61-attachments",
+      "citation": "docs/units/M6-1-scenario.md#shipping-stock-pairs, attach-link and attach-second-uri populated /body with entity_version 1 and row_version 2 and 3."
+    },
+    "rewrite": {
+      "scenario": "http-m61-attachments",
+      "citation": "docs/units/M6-1-scenario.md#shipping-stock-pairs, attach-link and attach-second-uri populated /body with version 2 and 3 and neither candidate alias.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.tasks-attach.409.latest": {
+    "candidate": {
+      "scenario": "http-m61-attachments",
+      "citation": "docs/units/M6-1-scenario.md#shipping-stock-pairs, attach-stale populated /body/latest with entity_version 1 and row_version 3."
+    },
+    "rewrite": {
+      "scenario": "http-m61-attachments",
+      "citation": "docs/units/M6-1-scenario.md#shipping-stock-pairs, attach-stale populated /body/latest with version 3 and neither candidate alias.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
   "http.task-version.tasks-create.200.body": {
     "candidate": {
       "scenario": "m2-9-task-core",
@@ -619,6 +703,30 @@
       "result": "green"
     }
   },
+  "http.task-version.tasks-detach.200.body": {
+    "candidate": {
+      "scenario": "http-m61-attachments",
+      "citation": "docs/units/M6-1-scenario.md#shipping-stock-pairs, detach populated /body with entity_version 1 and row_version 7."
+    },
+    "rewrite": {
+      "scenario": "http-m61-attachments",
+      "citation": "docs/units/M6-1-scenario.md#shipping-stock-pairs, detach populated /body with version 7 and neither candidate alias.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.tasks-detach.409.latest": {
+    "candidate": {
+      "scenario": "http-m61-attachments",
+      "citation": "docs/units/M6-1-scenario.md#shipping-stock-pairs, detach-missing-stale populated /body/latest with entity_version 1 and row_version 5."
+    },
+    "rewrite": {
+      "scenario": "http-m61-attachments",
+      "citation": "docs/units/M6-1-scenario.md#shipping-stock-pairs, detach-missing-stale populated /body/latest with version 5 and neither candidate alias.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
   "http.task-version.tasks-edit.200.body": {
     "candidate": {
       "scenario": "m2-9-task-core",
@@ -667,6 +775,30 @@
       "result": "green"
     }
   },
+  "http.task-version.tasks-labelattachment.200.body": {
+    "candidate": {
+      "scenario": "http-m61-attachments",
+      "citation": "docs/units/M6-1-scenario.md#shipping-stock-pairs, label and clear-label populated /body with entity_version 1 and row_version 4 and 5."
+    },
+    "rewrite": {
+      "scenario": "http-m61-attachments",
+      "citation": "docs/units/M6-1-scenario.md#shipping-stock-pairs, label and clear-label populated /body with version 4 and 5 and neither candidate alias.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.tasks-labelattachment.409.latest": {
+    "candidate": {
+      "scenario": "http-m61-attachments",
+      "citation": "docs/units/M6-1-scenario.md#shipping-stock-pairs, label-stale populated /body/latest with entity_version 1 and row_version 5."
+    },
+    "rewrite": {
+      "scenario": "http-m61-attachments",
+      "citation": "docs/units/M6-1-scenario.md#shipping-stock-pairs, label-stale populated /body/latest with version 5 and neither candidate alias.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
   "http.task-version.tasks-list.200.item": {
     "candidate": {
       "scenario": "http-m54-series-occurrences",
@@ -707,6 +839,30 @@
     "candidate": {
       "scenario": "m1-9-http-task-core",
       "citation": "docs/units/M1-9.md#http-and-stream, complete, reopen and cancel at Versions 3, 4 and 5 with entity_version 1 and refreshable row_version"
+    }
+  },
+  "http.task-version.tasks-uploadattachment.200.body": {
+    "candidate": {
+      "scenario": "http-m61-attachments",
+      "citation": "docs/units/M6-1-scenario.md#shipping-stock-pairs, upload populated /body with entity_version 1 and row_version 6."
+    },
+    "rewrite": {
+      "scenario": "http-m61-attachments",
+      "citation": "docs/units/M6-1-scenario.md#shipping-stock-pairs, upload populated /body with version 6 and neither candidate alias.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "http.task-version.tasks-uploadattachment.409.latest": {
+    "candidate": {
+      "scenario": "http-m61-attachments",
+      "citation": "docs/units/M6-1-scenario.md#shipping-stock-pairs, upload-stale populated /body/latest with entity_version 1 and row_version 6."
+    },
+    "rewrite": {
+      "scenario": "http-m61-attachments",
+      "citation": "docs/units/M6-1-scenario.md#shipping-stock-pairs, upload-stale populated /body/latest with version 6 and neither candidate alias.",
+      "kind": "approved-difference",
+      "result": "green"
     }
   },
   "http.version-intent": {
