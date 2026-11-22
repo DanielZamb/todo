@@ -68,7 +68,7 @@ type FeedReadPhase =
 type ProfileReadPhase = {
   readonly stage: "database" | "task_materialization";
   readonly metadata: {
-    readonly operation: "profiles";
+    readonly operation: "profiles" | "profiles.lookup";
     readonly statement: "store.read";
   };
 };

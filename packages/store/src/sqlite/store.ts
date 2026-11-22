@@ -57,6 +57,15 @@ const purgeWriters = new WeakMap<
   Store,
   <A>(run: SyncBody<PurgeLease, A>) => A
 >();
+type SnapshotLease = {
+  readonly writer: WriteLease;
+  /** Copies the committed database while this Writer lease is held. */
+  readonly copySnapshot: (destination: string) => void;
+};
+const snapshotWriters = new WeakMap<
+  Store,
+  <A>(run: SyncBody<SnapshotLease, A>) => A
+>();
 export type RestoreLease = {
   readonly copySnapshot: (destination: string) => void;
   /**
@@ -115,6 +124,19 @@ export function withWriter<A>(store: Store, write: SyncBody<WriteLease, A>): A {
   const grant = writers.get(store);
   if (!grant) throw new Error("SQLite store scope has ended");
   return grant(write);
+}
+
+/**
+ * Access for a write that must be preceded by a Snapshot of exactly the
+ * committed state it will change: the Writer lease stays held across the copy.
+ */
+export function withSnapshotWriter<A>(
+  store: Store,
+  run: SyncBody<SnapshotLease, A>,
+): A {
+  const grant = snapshotWriters.get(store);
+  if (!grant) throw new Error("A Snapshot write needs an open live Store");
+  return grant(run);
 }
 
 export function withPurgeWriter<A>(
@@ -295,6 +317,19 @@ function acquire(options: StoreOptions, preview?: Uint8Array) {
       }),
     );
     if (wal) {
+      snapshotWriters.set(store, (run) =>
+        withWriter(store, (lease) =>
+          run({
+            writer: lease,
+            copySnapshot(destination) {
+              lease.all("SELECT 1");
+              measurements.phase("snapshot", "wal.body", () =>
+                copyStagedSnapshot(connection.path, destination),
+              );
+            },
+          }),
+        ),
+      );
       purgeWriters.set(store, (run) =>
         withWriter(store, (lease) =>
           run({
@@ -361,6 +396,7 @@ function acquire(options: StoreOptions, preview?: Uint8Array) {
         closed = true;
         writers.delete(store);
         purgeWriters.delete(store);
+        snapshotWriters.delete(store);
         restoreWriters.delete(store);
         migrations.delete(store);
         attachments.delete(store);

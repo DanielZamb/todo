@@ -91,6 +91,13 @@ export { checkTaskStatusChange, unresolved } from "./graph/status.ts";
 export { TaskGraph } from "./graph/task-graph.ts";
 export { importChanges } from "./import/changes.ts";
 export { type ImportWitness, planImport } from "./import/plan.ts";
+export {
+  decideProfileDeletion,
+  type ProfileDeletionDecision,
+  type ProfileDeletionFacts,
+  type ProfileDeletionRefusalCode,
+  profileDeletionSnapshotReason,
+} from "./profile/deletion.ts";
 export { definitionSummaries } from "./queries/definition-counts.ts";
 export { type ExportScope, selectExportTasks } from "./queries/export-tasks.ts";
 export {
