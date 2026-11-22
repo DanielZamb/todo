@@ -4,6 +4,7 @@ import {
   maxChunkBytes,
 } from "./bridge.ts";
 import { decodeExchange, decodeRequest } from "./http-request.ts";
+import { sendDesktopHttp } from "./http-send.ts";
 
 type Exchange = {
   controller: AbortController;
@@ -12,11 +13,9 @@ type Exchange = {
   reading: boolean;
 };
 
-type Send = (url: URL, init: RequestInit) => Promise<Response>;
-
 export function desktopHttpPipe(
   current: () => DesktopEndpoint | undefined,
-  send: Send = fetch,
+  send = sendDesktopHttp,
 ) {
   const active = new Map<string, Exchange>();
 
@@ -92,7 +91,7 @@ export function desktopHttpPipe(
           chunk.byteLength > maxChunkBytes
             ? chunk.subarray(maxChunkBytes)
             : undefined;
-        return chunk.slice(0, maxChunkBytes);
+        return Uint8Array.from(chunk.subarray(0, maxChunkBytes));
       } catch {
         finish(id, exchange);
         throw new Error("Todo response stream was interrupted.");
