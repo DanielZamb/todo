@@ -1,6 +1,6 @@
 import { HttpRefusal, revertTarget } from "@todo/client-core";
 import { NotFound, Task, TaskConflict, Version } from "@todo/contract";
-import { Effect, Schema } from "effect";
+import { Effect, Option, Schema } from "effect";
 import { Argument, Command, Flag } from "effect/cli";
 import { type CommandHost, cliRoot } from "./command-context.ts";
 import { asCliFailure, CliFailure, invalidArgs } from "./output.ts";
@@ -28,9 +28,10 @@ export async function revertFailure(
   rebuild: () => Promise<ReturnType<typeof withCurrent>>,
 ) {
   if (!(error instanceof HttpRefusal)) return undefined;
-  if (Schema.is(NotFound)(error.body))
+  if (Option.isSome(Schema.decodeUnknownOption(NotFound)(error.body)))
     return new CliFailure(3, "not_found", "Task not found. Read todo list.");
-  if (Schema.is(TaskConflict)(error.body)) return rebuild();
+  if (Option.isSome(Schema.decodeUnknownOption(TaskConflict)(error.body)))
+    return rebuild();
   const reason = (error.body as { readonly message?: unknown } | null)?.message;
   if (error.status === 422 && typeof reason === "string")
     return new CliFailure(2, reason, refused);
@@ -83,11 +84,10 @@ export function taskRevert(host: CommandHost) {
                   result,
                 );
               } catch (error) {
-                if (
-                  error instanceof HttpRefusal &&
-                  Schema.is(TaskConflict)(error.body)
-                )
-                  latest = error.body.latest;
+                if (error instanceof HttpRefusal)
+                  latest = Option.getOrUndefined(
+                    Schema.decodeUnknownOption(TaskConflict)(error.body),
+                  )?.latest;
                 const failure = await revertFailure(error, async () =>
                   withCurrent(4, "occ_conflict", refused, latest, cut),
                 );

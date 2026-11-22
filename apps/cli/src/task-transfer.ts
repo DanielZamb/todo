@@ -126,15 +126,16 @@ export function refusedResult(
     target_id: null,
     occurrence_as_plain_task: occurrence,
   };
-  if (Schema.is(TaskConflict)(error.body))
+  const stale = Schema.decodeUnknownOption(TaskConflict)(error.body);
+  if (Option.isSome(stale))
     return {
       ...base,
       outcome: "conflict",
-      current_version: error.body.latest.version,
+      current_version: stale.value.latest.version,
     };
   if (error.status === 409)
     return { ...base, outcome: "conflict" } satisfies TransferResult;
-  if (Schema.is(NotFound)(error.body)) {
+  if (Option.isSome(Schema.decodeUnknownOption(NotFound)(error.body))) {
     const { message, details } = notFound();
     return {
       ...base,
@@ -345,8 +346,10 @@ async function run(
         if (!refused) throw error;
         results.push(refused);
         const latest =
-          error instanceof HttpRefusal && Schema.is(TaskConflict)(error.body)
-            ? error.body.latest
+          error instanceof HttpRefusal
+            ? Option.getOrUndefined(
+                Schema.decodeUnknownOption(TaskConflict)(error.body),
+              )?.latest
             : undefined;
         if (latest && !conflict)
           conflict = {
