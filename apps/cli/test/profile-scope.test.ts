@@ -66,6 +66,14 @@ function standIn({
     request: async (
       call: (api: unknown, profile: string | null) => Promise<unknown>,
     ) => call(api, profile),
+    // The Patch feed a write's receipt and a Revert read: a refusal ends it before its first frame.
+    patches: () => {
+      calls.push({ route: "patches.stream", profile });
+      return {
+        next: () => Promise.reject(refuse()),
+        return: () => Promise.resolve({ done: true, value: undefined }),
+      };
+    },
   });
   const client = {
     setScope: ({ profile }: { profile: string | null }) => scoped(profile),
@@ -213,6 +221,39 @@ const commands: readonly {
     argv: ["rm", "task-1", "--expected-version", "1"],
     route: "tasks.delete",
   },
+  {
+    name: "rm --force",
+    argv: ["rm", "task-1", "--force", "--expected-version", "1"],
+    route: "tasks.purge",
+  },
+  {
+    // The Task query is the first request on the Profile; the destination is looked at after it.
+    name: "move",
+    argv: ["move", "task-1", "--to", "other", "--expected-version", "1"],
+    route: "patches.stream",
+  },
+  {
+    name: "copy",
+    argv: ["copy", "task-1", "--to", "other", "--expected-version", "1"],
+    route: "patches.stream",
+  },
+  {
+    // A Revert names an operation, not a Task: it reads the Profile's cut first.
+    name: "revert",
+    argv: ["revert", "5", "--expected-version", "1"],
+    route: "patches.stream",
+  },
+  {
+    // Without a Version a write first reads the Task, to name the Version it needs.
+    name: "done without a Version",
+    argv: ["done", "task-1"],
+    route: "tasks.show",
+  },
+  {
+    name: "rm --force without a Version",
+    argv: ["rm", "task-1", "--force"],
+    route: "reads.history",
+  },
 ];
 const formats = ["json", "md", "table"] as const;
 
@@ -259,6 +300,38 @@ for (const command of commands)
         expect(world.calls).toEqual([
           { route: "reads.profiles", profile: null },
           { route: command.route, profile: "work" },
+        ]);
+      });
+    });
+
+for (const kind of ["move", "copy"] as const)
+  for (const format of formats)
+    it(`${kind} to a Profile the Token cannot reach, from a Profile it cannot reach: the named Profile's refusal comes first (${format})`, async () => {
+      await withCredential(async (database) => {
+        const world = foreignToken();
+        const result = await run(
+          [
+            kind,
+            "task-1",
+            "--to",
+            "nowhere",
+            "--expected-version",
+            "1",
+            "--profile",
+            "work",
+            "--credential-profile",
+            "tok",
+            "--format",
+            format,
+          ],
+          world,
+          database,
+        );
+        expect(result.exitCode).toBe(3);
+        expect(text(format, result.text)).toEqual(rendered[format]);
+        expect(world.calls).toEqual([
+          { route: "reads.profiles", profile: null },
+          { route: "patches.stream", profile: "work" },
         ]);
       });
     });

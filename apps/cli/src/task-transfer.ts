@@ -341,8 +341,14 @@ async function run(
   expected: number | undefined,
 ) {
   return scopedTask(host, cfg, async (bound) => {
-    const { client, credential, scope: reads, profile } = bound;
-    const profiles = await reads.request(
+    const { client, credential, profile } = bound;
+    // The Task query is the command's first request on the Profile it names. A credential that cannot
+    // reach that Profile is refused there, by the server, before the destination is looked at.
+    const { tasks } = await queryTasksIn(host, bound, query);
+    // The Task query opened its own Profile sync, which ends the scope that was
+    // bound before it. The rest goes through a fresh scope, as taskScope makes one.
+    const scope = client.setScope({ credential, profile: profile.id });
+    const profiles = await scope.request(
       (api) => api.reads.profiles({ query: {} }),
       host.trace.request(),
     );
@@ -357,10 +363,6 @@ async function run(
       );
     if (kind === "move" && destination.id === profile.id)
       throw invalidArgs("--to must name another Profile");
-    const { tasks } = await queryTasksIn(host, bound, query);
-    // The Task query opened its own Profile sync, which ends the scope that was
-    // bound before it. The writes go through a fresh scope, as taskScope makes one.
-    const scope = client.setScope({ credential, profile: profile.id });
     const chosen =
       ids.length > 0 ? [...new Set(ids)] : tasks.map(({ id }) => id);
     const results: TransferResult[] = [];
