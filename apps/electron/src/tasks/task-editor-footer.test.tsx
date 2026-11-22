@@ -54,43 +54,40 @@ it("draws Save at rest like candidate 16's secondary button and dims it only whe
   expect(draw(true)).toContain('data-disabled=""');
 });
 
-it("points Save at the text that says why a conflict blocks it, and keeps it focusable", () => {
-  const html = renderToStaticMarkup(
+const dirty = { kind: "dirty", text: "Unsaved changes · ⌘S" } as const;
+const draw = (held: boolean, reasonId?: string) =>
+  renderToStaticMarkup(
     <EditorFooter
-      state={{ kind: "dirty", text: "Unsaved changes · ⌘S" }}
+      state={dirty}
       form="f"
-      canSave={false}
+      canSave
       unavailable={false}
-      reason="task-conflict-reason"
+      held={held}
+      reasonId={reasonId}
       label="Save changes"
       onSave={() => {}}
     />,
   );
-  const save = html.match(/<button[^>]*>/)?.[0] ?? "";
-  expect(save).toContain('aria-describedby="task-conflict-reason"');
+
+it("holds Save changes while a conflict stands: dimmed (data-held), aria-disabled, the note named as its reason, still the primary", () => {
+  const save =
+    draw(true, "task-conflict-reason").match(/<button[^>]*>/)?.[0] ?? "";
   expect(save).toContain('aria-disabled="true"');
+  expect(save).toContain('data-held=""');
+  expect(save).toContain('aria-describedby="task-conflict-reason"');
+  expect(save).toContain('data-variant="solid"');
   expect(save).not.toMatch(/\sdisabled=/);
+  // Without a conflict it is the live primary: nothing held, nothing refused.
+  const live =
+    draw(false, "task-conflict-reason").match(/<button[^>]*>/)?.[0] ?? "";
+  expect(live).not.toContain("aria-disabled");
+  expect(live).not.toContain("data-held");
+  expect(live).not.toContain("aria-describedby");
+  // With no note to point at (the Series dialog says the conflict), it is held and names nothing.
+  expect(draw(true)).not.toContain("aria-describedby");
+  expect(draw(true)).toContain('data-held=""');
 });
 
-it("draws a Save blocked by a conflict as the dirty primary, dimmed, and still focusable", () => {
-  const draw = (blocked: boolean) =>
-    renderToStaticMarkup(
-      <EditorFooter
-        state={{ kind: "dirty", text: "Unsaved changes · ⌘S" }}
-        form="f"
-        canSave={false}
-        unavailable={false}
-        blocked={blocked}
-        reason="task-conflict-reason"
-        label="Save changes"
-        onSave={() => {}}
-      />,
-    );
-  const save = draw(true).match(/<button[^>]*>/)?.[0] ?? "";
-  expect(save).toContain('data-variant="solid"');
-  expect(save).toContain('data-blocked=""');
-  expect(save).toContain('aria-disabled="true"');
-  expect(save).not.toMatch(/\sdisabled=/);
-  // Not blocked: no dimming attribute, whatever else is unavailable.
-  expect(draw(false)).not.toContain("data-blocked");
+it("still opens the review on a press while it is held: the press is not refused", () => {
+  expect(press(true)).toEqual(["prevent", "save"]);
 });

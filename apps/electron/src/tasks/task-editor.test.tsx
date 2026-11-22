@@ -34,6 +34,8 @@ function render({
       canWrite={canWrite}
       dismiss={() => {}}
       openCreated={() => {}}
+      conflictHost={null}
+      onConflictView={() => {}}
       catalog={catalog}
       connection={null}
       initialDraft={
