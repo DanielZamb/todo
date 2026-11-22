@@ -314,7 +314,13 @@ export async function captureRoundThree({
   const editorId = () => evaluate(`document.querySelector(".task-editor-record code")?.textContent ?? null`);
   const titleValue = () => evaluate(`document.querySelector(".task-editor [name=title]")?.value ?? null`);
   const announced = (text) => until(`Announced ${text}`, () => evaluate(`[...document.querySelectorAll('[role="status"]')].map((node) => node.textContent)`), (list) => list.includes(text));
-  const brief = (entries) => entries.map((entry) => ({ outcome: entry.outcome, kind: entry.event?.kind ?? null, from: entry.from_version ?? null, to: entry.to_version ?? null, reason: entry.reason ?? null }));
+  // session.history(id) reads GET /profiles/:p/tasks/:id/history, the Task's own History
+  // route. Its entries are the ones the Store files under that Task (candidate 15
+  // store/history-reads.ts:13-55): the Task's own events and also events of other Tasks that
+  // name it, as the creation of a Task with a dependency on it. `own` tells them apart.
+  const subject = (entry) => entry.event?.task?.id ?? entry.event?.after?.id ?? entry.event?.before?.id ?? entry.event?.task_id ?? null;
+  const brief = (entries, id) => entries.map((entry) => ({ outcome: entry.outcome, kind: entry.event?.kind ?? null, own: subject(entry) === id, names: JSON.stringify(entry.event ?? {}).includes(id), from: entry.from_version ?? null, to: entry.to_version ?? null, reason: entry.reason ?? null }));
+  const ownSteps = (entries, id) => entries.filter((entry) => entry.outcome === "committed" && subject(entry) === id).map((entry) => `${entry.event.kind} ${entry.from_version ?? "none"}>${entry.to_version}`);
 
   async function writeCreate() {
     const original = (await session.tasksNamed(launch))[0];
@@ -344,12 +350,12 @@ export async function captureRoundThree({
     report({ kind: "journey-create-public", compact,
       created: { id: made.id, title: made.title, version: made.row_version ?? made.version, occurrence: made.occurrence ?? null, scheduled_at: made.scheduled_at ?? null, priority: made.priority, energy: made.energy },
       original: { id: kept.id, title: kept.title, version: kept.row_version ?? kept.version, occurrence: kept.occurrence ?? null },
-      history: brief(history), originalHistory: brief(await session.history(originalId)) });
+      history: brief(history, createdId), originalHistory: brief(await session.history(originalId), originalId) });
     assert.equal(made.title, "Weekly launch notes");
     assert.ok(made.occurrence, "The created Task is in a Series");
     assert.equal(kept.title, launch, "The Task being edited keeps its saved title");
     assert.equal(kept.occurrence ?? null, null, "The Task being edited stays out of the Series");
-    assert.ok(history.length >= 1 && history.every((entry) => entry.outcome === "committed"));
+    assert.deepEqual(ownSteps(history, createdId), ["TaskCreated none>1"], "Create Series files one TaskCreated for the new Task");
     // The Task being left keeps its draft, parked.
     await closeTask();
     await openTask(launch);
@@ -374,9 +380,10 @@ export async function captureRoundThree({
     await until("Saved footer", footerText, (text) => text === `Saved · Version ${(before.row_version ?? before.version) + 1}`);
     const after = await session.showTask(id);
     const history = await session.history(id);
-    report({ kind: "journey-save-public", compact, before: { version: before.row_version ?? before.version, title: before.title }, after: { version: after.row_version ?? after.version, title: after.title, occurrence: after.occurrence ?? null }, history: brief(history) });
+    report({ kind: "journey-save-public", compact, before: { version: before.row_version ?? before.version, title: before.title }, after: { version: after.row_version ?? after.version, title: after.title, occurrence: after.occurrence ?? null }, history: brief(history, id) });
     assert.equal(after.title, "Review the release metrics, weekly", "The field draft went with the Series");
     assert.equal((after.row_version ?? after.version), (before.row_version ?? before.version) + 1);
+    assert.deepEqual(ownSteps(history, id), ["TaskCreated none>1", "TaskEdited 1>2"], "Save Series files one TaskEdited");
     // The new rule reads back in the dialog.
     await showRecurrence();
     await openDialog();
@@ -391,20 +398,42 @@ export async function captureRoundThree({
     await openTask(storedWeekly);
     const id = await until("Editor id", editorId, Boolean);
     const before = await session.showTask(id);
+    const was = before.row_version ?? before.version;
+    assert.equal(before.status, "open");
+    assert.ok(before.occurrence, "The stored weekly Task is an Occurrence");
     await showRecurrence();
     await openDialog();
     await shot("series", "journey-skip-ready", false);
     await click("button", "Skip Occurrence");
     await until("Dialog closed after Skip", async () => !(await dialogOpen()), Boolean);
     await announced("Occurrence skipped");
+    // Candidate 15 renderer.tsx:1299-1303 rebases the editor on the Skip reply: the editor stays
+    // on the Task that was skipped, it does not open its successor.
+    assert.equal(await editorId(), id, "The editor stays on the skipped Task");
+    const footer = await footerText();
     const after = await session.showTask(id);
     const history = await session.history(id);
-    report({ kind: "journey-skip-public", compact, before: { version: before.row_version ?? before.version, occurrence: before.occurrence ?? null, scheduled_at: before.scheduled_at ?? null }, after: { version: after.row_version ?? after.version, occurrence: after.occurrence ?? null, scheduled_at: after.scheduled_at ?? null }, history: brief(history) });
-    assert.equal((after.row_version ?? after.version), (before.row_version ?? before.version) + 1);
-    assert.notDeepEqual(after.occurrence?.date ?? null, before.occurrence?.date ?? null, "The Occurrence moved on");
+    // The M5-4 Scenario http-m54-series-occurrences: Skip cancels this Occurrence's Task (same
+    // occurrence, Version + 1) and the next Occurrence is a new open Task of the same Series.
+    const successors = (await session.tasksNamed(before.title)).filter((task) => task.id !== id && task.occurrence?.series_id === before.occurrence.series_id);
+    const next = successors[0];
+    report({ kind: "journey-skip-public", compact, footer,
+      before: { version: was, status: before.status, occurrence: before.occurrence, scheduled_at: before.scheduled_at ?? null },
+      after: { version: after.row_version ?? after.version, status: after.status, occurrence: after.occurrence ?? null, scheduled_at: after.scheduled_at ?? null },
+      successors: successors.map((task) => ({ id: task.id, version: task.row_version ?? task.version, status: task.status, occurrence: task.occurrence ?? null, scheduled_at: task.scheduled_at ?? null, created_at: task.created_at })),
+      history: brief(history, id), successorHistory: next ? brief(await session.history(next.id), next.id) : null });
+    assert.equal((after.row_version ?? after.version), was + 1);
+    assert.equal(after.status, "cancelled");
+    assert.deepEqual(after.occurrence, before.occurrence, "The cancelled Task keeps its Occurrence");
+    assert.deepEqual(ownSteps(history, id), ["TaskCreated none>1", `TaskCancelled ${was}>${was + 1}`], "Skip files one TaskCancelled");
+    assert.equal(successors.length, 1, "Exactly one successor Task");
+    assert.equal(next.status, "open");
+    assert.equal(next.row_version ?? next.version, 1);
+    assert.equal(next.occurrence.series_id, before.occurrence.series_id);
+    assert.equal(next.occurrence.date, "2026-11-25", "Monday's Occurrence is followed by Wednesday's");
+    assert.deepEqual(next.scheduled_at, { kind: "date", date: "2026-11-25" });
     await shot("editor", "journey-skip-after", false);
   }
-
   async function writeConflict() {
     await openTask(storedWeekly);
     const id = await until("Editor id", editorId, Boolean);
@@ -438,7 +467,7 @@ export async function captureRoundThree({
     await announced("Series saved");
     const after = await session.showTask(id);
     const history = await session.history(id);
-    report({ kind: "journey-conflict-public", compact, before: before.row_version ?? before.version, competing: competing.row_version ?? competing.version, after: { version: after.row_version ?? after.version, title: after.title }, history: brief(history) });
+    report({ kind: "journey-conflict-public", compact, before: before.row_version ?? before.version, competing: competing.row_version ?? competing.version, after: { version: after.row_version ?? after.version, title: after.title }, history: brief(history, id) });
     assert.equal(after.title, "Reviewed metrics");
     assert.equal((after.row_version ?? after.version), (competing.row_version ?? competing.version) + 1);
     assert.ok(history.some((entry) => entry.outcome === "rejected"), "The refused attempt is in the History");
