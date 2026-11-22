@@ -13,7 +13,7 @@ export const editorState = `(() => {
   const editor = document.querySelector('section[aria-labelledby="task-editor-title"]');
   const header = editor?.querySelector(":scope > header");
   const buttons = Array.from(header?.querySelectorAll("button") ?? [])
-    .filter(button => button.textContent?.trim() === "Task actions");
+    .filter(button => button.getAttribute("aria-label") === "Task actions" || button.textContent?.trim() === "Task actions");
   const button = buttons.length === 1 ? buttons[0] : null;
   return {
     text: ${editorVersionExpression},
