@@ -1,0 +1,226 @@
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { Schema } from "effect";
+import type { CliSession } from "./cli/driver.ts";
+import type { HttpSession } from "./http/driver.ts";
+import type { M63PurgeRequest, M63Session } from "./m63-driver.ts";
+
+type Role = "candidate" | "rewrite";
+export type M63Provision = {
+  readonly role: Role;
+  /** The Profile the session already holds (the first `init`). */
+  readonly profile: string;
+  /** The second Profile this setup creates. */
+  readonly destination: string;
+  readonly passphrase: string;
+  readonly signal: AbortSignal;
+  readonly report?: (event: object) => void;
+};
+/** The scratch root, and for candidate 15 the HOME its CLI reads credentials from. */
+type Where = { readonly root: string; readonly home?: string };
+
+const aliases = ["writer", "reader", "other", "unscoped"] as const;
+const credentialField = Schema.decodeUnknownSync(
+  Schema.Struct({ credential: Schema.NonEmptyString }),
+);
+const reply = Schema.decodeUnknownSync(Schema.Json);
+
+async function postJson(
+  session: HttpSession,
+  path: string,
+  body: Schema.Json,
+  signal: AbortSignal,
+  token?: string,
+) {
+  const response = await session.request(path, {
+    method: "POST",
+    signal,
+    headers: {
+      "content-type": "application/json",
+      ...(token !== undefined && { authorization: `Bearer ${token}` }),
+    },
+    body: JSON.stringify(body),
+  });
+  const text = await response.text();
+  if (response.status !== 200)
+    throw new Error(`M6-3 setup POST ${path} returned ${response.status}`);
+  return reply(JSON.parse(text));
+}
+
+function scopeFor(
+  alias: (typeof aliases)[number],
+  profile: string,
+  other: string,
+) {
+  switch (alias) {
+    case "writer":
+      return { profile, scope: "read-write" };
+    case "reader":
+      return { profile, scope: "read-only" };
+    case "other":
+      return { profile: other, scope: "read-write" };
+    case "unscoped":
+      return { profile: null, scope: "read-write" };
+  }
+}
+
+/**
+ * Creates the second Profile, the Owner Session and the four Tokens (writer,
+ * reader, other and unscoped), in this order, on either build. Both builds then
+ * allocate the same operation positions, so the Scenario can name them. The
+ * Tokens stay in memory, except that candidate 15's CLI reads its credentials
+ * from files under its own scratch HOME.
+ */
+export async function provisionM63(
+  session: HttpSession & CliSession,
+  { role, profile, destination, passphrase, signal }: M63Provision,
+  { root, home }: Where,
+): Promise<M63Session> {
+  const init = await session.cliBytes(
+    ["init", "--profile", destination, "--format", "json"],
+    { signal },
+  );
+  if (init.exitCode !== 0)
+    throw new Error(
+      `Second Profile init exited ${init.exitCode}: ${init.stderrBytes.toString()}`,
+    );
+  const owner = credentialField(
+    await postJson(session, "/auth/sessions", { passphrase }, signal),
+  ).credential;
+  const credentials = new Map<string, string>([["owner", owner]]);
+  for (const alias of aliases) {
+    const issued = await postJson(
+      session,
+      "/auth/tokens",
+      { name: `m63-${alias}`, ...scopeFor(alias, profile, destination) },
+      signal,
+      owner,
+    );
+    credentials.set(alias, credentialField(issued).credential);
+  }
+  if (role === "candidate") {
+    if (!home) throw new Error("Candidate setup needs its scratch HOME");
+    const directory = join(home, ".todo-cli");
+    mkdirSync(directory, { recursive: true, mode: 0o700 });
+    for (const alias of aliases)
+      writeFileSync(
+        join(directory, `session_m63-${alias}.json`),
+        JSON.stringify({ token: credentials.get(alias) }),
+        { flag: "wx", mode: 0o600 },
+      );
+    const login = await session.cliBytes(
+      [
+        "login",
+        "--profile",
+        profile,
+        "--credential-profile",
+        "m63-owner",
+        "--password-stdin",
+        "--format",
+        "json",
+      ],
+      { stdin: `${passphrase}\n`, signal },
+    );
+    if (login.exitCode !== 0)
+      throw new Error(`Candidate login exited ${login.exitCode}`);
+  }
+  const purge = (request: M63PurgeRequest) =>
+    role === "candidate"
+      ? candidatePurge(session, request)
+      : rewritePurge(session, credentials, request);
+  return { ...session, m63: { root, credentials, purge } };
+}
+
+const stripPosition = ({
+  operation_position: _position,
+  ...rest
+}: {
+  [key: string]: Schema.Json;
+}) => rest;
+const asRecord = (value: Schema.Json) => {
+  if (value === null || typeof value !== "object" || Array.isArray(value))
+    throw new Error("Purge reply is not an object");
+  return value as { [key: string]: Schema.Json };
+};
+
+/** `todo rm --force` is the candidate's only Purge, and it runs against the session database. */
+async function candidatePurge(
+  session: CliSession,
+  {
+    mode,
+    alias,
+    profile,
+    task,
+    version,
+    signal,
+    recordEvidence,
+  }: M63PurgeRequest,
+) {
+  const result = await session.cliBytes(
+    [
+      "rm",
+      task,
+      "--force",
+      ...(mode === "preview" ? ["--dry-run"] : []),
+      "--profile",
+      profile,
+      "--credential-profile",
+      `m63-${alias}`,
+      "--expected-version",
+      String(version),
+      "--direct",
+      "--format",
+      "json",
+    ],
+    { signal },
+  );
+  recordEvidence?.({
+    via: "cli",
+    exitCode: result.exitCode,
+    stdout: result.stdoutBytes.toString("utf8"),
+  });
+  if (result.exitCode !== 0)
+    throw new Error(`Candidate rm --force exited ${result.exitCode}`);
+  return stripPosition(
+    asRecord(reply(JSON.parse(result.stdoutBytes.toString("utf8")))),
+  );
+}
+
+/** The rewrite's additive POST, with the Version the caller read from History. */
+async function rewritePurge(
+  session: HttpSession,
+  credentials: ReadonlyMap<string, string>,
+  {
+    mode,
+    alias,
+    profile,
+    task,
+    version,
+    signal,
+    recordEvidence,
+  }: M63PurgeRequest,
+) {
+  const token = credentials.get(alias);
+  if (token === undefined)
+    throw new Error(`Unknown credential alias "${alias}"`);
+  const response = await session.request(
+    `/profiles/${encodeURIComponent(profile)}/tasks/${encodeURIComponent(task)}/purge`,
+    {
+      method: "POST",
+      signal,
+      headers: {
+        authorization: `Bearer ${token}`,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({
+        from_version: version,
+        ...(mode === "preview" && { dry_run: true }),
+      }),
+    },
+  );
+  const text = await response.text();
+  recordEvidence?.({ via: "http", status: response.status, body: text });
+  if (response.status !== 200)
+    throw new Error(`Rewrite Purge returned ${response.status}`);
+  return stripPosition(asRecord(reply(JSON.parse(text))));
+}
