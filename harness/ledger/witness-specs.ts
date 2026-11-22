@@ -11,6 +11,11 @@ import {
   mixedImport,
 } from "../src/oracle-bulk.ts";
 import {
+  expectsTasks,
+  expectsValue,
+  m56ListRead,
+} from "../src/oracle-m56-reads.ts";
+import {
   bindsSelector,
   isResponseStep,
   matchesHttpOperation,
@@ -135,21 +140,50 @@ const taskVersionCli = (
   command: string,
   status: 0 | 4,
   path: string | readonly string[] = "/output/value/task",
+  prefix: readonly string[] = [command],
 ) =>
   taskVersionSpec(
     (step) => {
       if (
         step.surface !== "cli" ||
-        bindsSelector(step, "/argv/0", "/output") ||
+        bindsSelector(
+          step,
+          ...prefix.map((_, index) => `/argv/${index}`),
+          "/output",
+        ) ||
         step.bindings?.some(({ inputPath }) => inputPath === "/argv")
       )
         return false;
       const input = cliJsonCommand(step.input);
-      return input._tag === "Some" && input.value.argv[0] === command;
+      return (
+        input._tag === "Some" &&
+        prefix.every((word, index) => input.value.argv[index] === word)
+      );
     },
     path,
     "/exitCode",
     status,
+  );
+
+// A JSON read of Tasks: exit 0, and only the indices its Scenario says exist.
+const taskReadIndices = [0, 1, 2, 3, 4, 5, 6] as const;
+const taskRead = (command: string, prefix: readonly string[]) =>
+  versionCases(
+    ...taskReadIndices.map((index) => {
+      const spec = taskVersionCli(
+        command,
+        0,
+        `/output/value/tasks/${index}`,
+        prefix,
+      );
+      return {
+        ...spec,
+        appliesTo: (step: ScenarioStep) =>
+          spec.appliesTo(step) &&
+          expectsValue(step, "/exitCode", 0) &&
+          expectsTasks(step, index + 1),
+      };
+    }),
   );
 
 function versionCases(...cases: WitnessSpec[]): WitnessSpec {
@@ -316,11 +350,29 @@ const specs: ReadonlyMap<string, WitnessSpec> = new Map<string, WitnessSpec>([
   ),
   [
     "cli.task-version.list.tasks.item",
-    taskVersionCli("list", 0, [
-      "/output/value/tasks/0",
-      "/output/value/tasks/1",
-    ]),
+    versionCases(
+      taskVersionCli("list", 0, [
+        "/output/value/tasks/0",
+        "/output/value/tasks/1",
+      ]),
+      // M5-6 reads all seven Tasks, twice. Only those two steps reach 2 to 6.
+      taskVersionSpec(
+        m56ListRead,
+        taskReadIndices.slice(2).map((index) => `/output/value/tasks/${index}`),
+        "/exitCode",
+        0,
+      ),
+    ),
   ],
+  [
+    "cli.task-version.review-daily.tasks.item",
+    taskRead("review", ["review", "daily"]),
+  ],
+  [
+    "cli.task-version.review-weekly.tasks.item",
+    taskRead("review", ["review", "weekly"]),
+  ],
+  ["cli.task-version.export.tasks.item", taskRead("export", ["export"])],
   [
     "cli.task-error-version.edit.latest",
     taskVersionCli("edit", 4, "/output/value/details/latest"),

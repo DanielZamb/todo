@@ -5,6 +5,7 @@ import {
   existsSync,
   fstatSync,
   mkdirSync,
+  openSync,
   readFileSync,
   renameSync,
   writeFileSync,
@@ -17,7 +18,9 @@ const [command, ...args] = process.argv.slice(2);
 const credential = join(process.env.HOME, "fixture-session");
 const credentialValue = "fixture-only";
 const launchFd = 3;
-assert.equal(fstatSync(launchFd).isFile(), true);
+// A quiet server, like the product's, inherits no launch file.
+const quiet = command === "server" && args.includes("socket");
+if (!quiet) assert.equal(fstatSync(launchFd).isFile(), true);
 const root = dirname(process.env.TODO_DB);
 const receipt = (id) => join(root, `server-${id}.json`);
 
@@ -38,6 +41,8 @@ if (command === "server") {
     assert.notEqual(port, 4310);
     assert.notEqual(port, 14310);
     writeFileSync(process.env.TODO_DB, "fixture database");
+    // The product's server holds its database open for as long as it runs.
+    if (quiet) openSync(process.env.TODO_DB, "r");
     const json = JSON.stringify({ pid: process.pid, port });
     const path = receipt(id);
     const pending = `${path}.tmp`;
@@ -78,6 +83,20 @@ if (command === "server") {
   }
   if (args[0] === "crash") process.kill(process.pid, "SIGKILL");
   if (args[0] === "hold") await delay(10_000);
+  process.stdout.write('{"status":"ready"}\n');
+} else if (command === "start-quiet") {
+  writeFileSync(join(root, "cli-pid"), String(process.pid));
+  writeFileSync(credential, credentialValue, { mode: 0o600 });
+  // One server, as the product starts, so one process holds the session socket.
+  spawn(process.execPath, [import.meta.filename, "server", "one", "socket"], {
+    detached: true,
+    stdio: ["ignore", "ignore", "ignore"],
+  }).unref();
+  const deadline = performance.now() + 2500;
+  while (!existsSync(receipt("one"))) {
+    assert.ok(performance.now() < deadline, "fixture failed to start");
+    await delay(10);
+  }
   process.stdout.write('{"status":"ready"}\n');
 } else if (command === "argv" || command === "argv-quiet") {
   assert.equal(readFileSync(0, "utf8"), "fixture-only\n");

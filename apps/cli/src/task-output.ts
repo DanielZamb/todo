@@ -1,5 +1,9 @@
 import { existsSync } from "node:fs";
-import { type ProfileSnapshot, seriesRuleForTask } from "@todo/client-core";
+import {
+  type ProfileSnapshot,
+  seriesRuleForTask,
+  taskWithGraphFacts,
+} from "@todo/client-core";
 import {
   OperationPosition,
   OpLogEntry,
@@ -161,6 +165,37 @@ export function taskView(
           .sort(),
       }),
   };
+}
+
+type Written = TaskRead & {
+  readonly operation_position?: TaskWrite["operation_position"];
+};
+
+/**
+ * True when the cut already holds this write: its copy of the Task has the
+ * reply's Version, and when the reply names a position in the cut's generation
+ * the cut is at or past it. A generation change is settled by the Version alone.
+ */
+function reflects(cut: ProfileSnapshot, task: Written) {
+  const { operation_position: position } = task;
+  return (
+    cut.tasks.get(task.id)?.version === task.version &&
+    (position === undefined ||
+      position.generation !== cut.through.generation ||
+      cut.through.seq >= position.seq)
+  );
+}
+
+/**
+ * The Task a write receipt shows, with the graph facts a List row would carry
+ * when the receipt's cut holds the write. Without a cut, or with an older or
+ * newer one, it stays plain.
+ */
+export function receiptView(task: Written, cut?: ProfileSnapshot): TaskView {
+  return taskView(
+    cut && reflects(cut, task) ? taskWithGraphFacts(cut, task) : task,
+    cut,
+  );
 }
 
 export function dueDay(time: TaskRead["due_at"]) {
