@@ -12,6 +12,8 @@ import {
   conflictRows,
   type MadeChoices,
   overlapping,
+  type Resolution,
+  resolutionKind,
   resultRows,
 } from "./conflict-view-model.ts";
 
@@ -37,7 +39,7 @@ export type ConflictResolutionProps = {
   backLabel?: string;
   onBack: (event: Event) => void;
   // The values Save resolution writes: the draft with every choice applied. Retry sends no values.
-  onSave: (merged: MergeValues, event: Event) => void;
+  onSave: (merged: MergeValues, event: Event, resolution: Resolution) => void;
   profiler?: ShellProfiler | undefined;
 };
 
@@ -68,7 +70,13 @@ export function ConflictResolution({
       onChoose={(next) => setMade({ version: latestVersion, choices: next })}
       onSave={(event) => {
         if (view.hold !== undefined || !allChosen(owed, choices)) return;
-        onSave(mergeChoices(draft, base, latest, choices), event);
+        onSave(
+          mergeChoices(draft, base, latest, choices),
+          event,
+          resolutionKind(
+            view.mode === "retry" ? [] : resultRows(sides, choices),
+          ),
+        );
       }}
     />
   );

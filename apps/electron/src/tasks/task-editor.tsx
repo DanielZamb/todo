@@ -42,9 +42,10 @@ import {
 } from "./conflict-guard.ts";
 import { type MergeValues, valuesOf } from "./conflict-merge.ts";
 import { ConflictResolution } from "./conflict-resolution.tsx";
+import { type Resolution, resolvedShown } from "./conflict-view-model.ts";
 import { seriesController } from "./series-controller.ts";
 import { seriesAlert } from "./series-dialog-state.ts";
-import { TaskConflict } from "./task-conflict.tsx";
+import { ResolvedNotice, TaskConflict } from "./task-conflict.tsx";
 import { TaskDetails } from "./task-details.tsx";
 import { CompactNav, CompactOverview } from "./task-editor-compact.tsx";
 import { writableFields } from "./task-editor-fields.ts";
@@ -150,6 +151,8 @@ export function TaskEditor({
   const opener = useRef<HTMLElement | null>(null);
   const viewHeading = useRef<HTMLHeadingElement>(null);
   const [seriesAttempt, setSeriesAttempt] = useState<string>();
+  // What the last settled resolution kept, said in the Task details until dismissed or the next edit.
+  const [resolved, setResolved] = useState<Resolution>();
   const write = useTaskWrite(session, task.profile_id, profiler);
   const form = useRef<HTMLFormElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -270,6 +273,10 @@ export function TaskEditor({
   useEffect(() => {
     if (viewOpen && !standing) closeView();
   });
+  // The next edit ends the confirmation of the last resolution.
+  useEffect(() => {
+    if (dirty) setResolved(undefined);
+  }, [dirty]);
   // The editor going away (another Task, Back) takes its view with it: nothing is left open in the window.
   // biome-ignore lint/correctness/useExhaustiveDependencies: the host's setter is stable
   useEffect(() => () => onConflictView(false), []);
@@ -359,7 +366,7 @@ export function TaskEditor({
   // Save resolution: the draft with every choice applied, written at the latest Version. A second
   // refusal names a newer one and the view shows it; a settled write clears the draft and the view.
   // Retry action is the same call for a refused transition, which carries no draft.
-  function resolve(merged: MergeValues, event: Event) {
+  function resolve(merged: MergeValues, event: Event, resolution: Resolution) {
     if (!conflict) return;
     write.submit(
       resolutionCall(conflict, merged, attemptedTransition),
@@ -371,6 +378,7 @@ export function TaskEditor({
       () => {
         if (attemptedTransition) setAttemptedTransition(undefined);
         else dispatch({ type: "saved" });
+        setResolved(resolution);
         closeView();
       },
     );
@@ -509,6 +517,11 @@ export function TaskEditor({
             </MenuContent>
           </Menu>
         </header>
+        <ResolvedNotice
+          version={task.version}
+          kind={resolvedShown(resolved, dirty) ? resolved : undefined}
+          onDismiss={() => setResolved(undefined)}
+        />
         <div className="task-editor-body">
           <form
             id={formId}

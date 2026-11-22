@@ -1,7 +1,9 @@
 import { Button } from "@ui-sdk/react/button";
 import { type Ref, useEffect, useRef } from "react";
+import { Icon } from "../shell/icons.tsx";
 import type { Task } from "./commands.ts";
 import { conflictNotice } from "./conflict-guard.ts";
+import { type Resolution, resolvedTail } from "./conflict-view-model.ts";
 
 // The Current Task section of the editor while a refusal named a newer accepted Version. It says what
 // happened and that the draft was not sent, and its one action, Review conflict, opens the Conflict
@@ -33,5 +35,33 @@ export function TaskConflict({
         </Button>
       </div>
     </section>
+  );
+}
+
+// Said once a resolution settled: what was kept, as the Task details' status, with Dismiss. The wrapper is always there so a
+// screen reader hears the sentence appear.
+export function ResolvedNotice({
+  version,
+  kind,
+  onDismiss,
+}: {
+  version: number;
+  kind: Resolution | undefined;
+  onDismiss: () => void;
+}) {
+  return (
+    <div className="task-resolved-live" role="status">
+      {kind !== undefined && (
+        <div className="task-resolved">
+          <Icon name="check" />
+          <p>
+            <strong>Conflict resolved.</strong> {resolvedTail(version, kind)}
+          </p>
+          <Button type="button" onClick={onDismiss}>
+            Dismiss
+          </Button>
+        </div>
+      )}
+    </div>
   );
 }

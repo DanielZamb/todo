@@ -411,6 +411,19 @@ await withCleanup(async () => {
     await shot("conflict", "choice");
     await click("button", /^Save resolution$/i);
     await pause(350);
+    if (!candidate) {
+      // The rewrite says what the merge kept: here only the person's title changed, so "your changes" (candidate 16's text
+      // is always "with both sets of changes").
+      const sentence = "Conflict resolved. Saved as Version 4, with your changes.";
+      const noticeBy = Date.now() + 3500;
+      let said = await evaluate('document.querySelector(".task-resolved")?.textContent');
+      while (said !== `${sentence}Dismiss` && Date.now() < noticeBy) {
+        await pause(80);
+        said = await evaluate('document.querySelector(".task-resolved")?.textContent');
+      }
+      assert.equal(said, `${sentence}Dismiss`);
+      report({ kind: "conflict-resolved-ui", said });
+    }
     const resolved = await session.resolvedConflict();
     report({ kind: "conflict-readback", ...resolved });
     await shot("conflict", "resolved");

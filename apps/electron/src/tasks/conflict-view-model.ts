@@ -113,3 +113,27 @@ export const statusText: Readonly<Record<RowStatus, string>> = {
 export type MadeChoices = { version: number; choices: Choices };
 export const choicesAt = (made: MadeChoices, version: number): Choices =>
   made.version === version ? made.choices : {};
+
+// What a settled resolution kept, read from where each row of the result came from: both sides' changes, only the
+// person's, only the latest accepted values, or none (a retried action carries no field).
+export type Resolution = "both" | "yours" | "latest" | "none";
+export function resolutionKind(rows: readonly ResultRow[]): Resolution {
+  const yours = rows.some(({ source }) => source === "yours");
+  const theirs = rows.some(({ source }) => source === "theirs");
+  if (yours && theirs) return "both";
+  if (yours) return "yours";
+  return theirs ? "latest" : "none";
+}
+
+// The sentence after "Conflict resolved.", true for the merge that happened.
+export const resolvedTail = (version: number, kind: Resolution) =>
+  ({
+    both: `Saved as Version ${version}, with both sets of changes.`,
+    yours: `Saved as Version ${version}, with your changes.`,
+    latest: `Saved as Version ${version}, keeping the latest accepted values.`,
+    none: `Saved as Version ${version}.`,
+  })[kind];
+
+// The confirmation shows until it is dismissed or the person edits again.
+export const resolvedShown = (kind: Resolution | undefined, dirty: boolean) =>
+  kind !== undefined && !dirty;

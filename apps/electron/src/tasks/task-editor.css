@@ -300,3 +300,34 @@
   gap: var(--near);
   margin-block: var(--near);
 }
+
+/* Said once a conflict resolution settled (candidate 16's "Conflict resolved." banner): the success tint, a check and
+   Dismiss. The live wrapper takes no room while it is empty. */
+.task-resolved-live:empty {
+  display: none;
+}
+
+.task-resolved {
+  display: flex;
+  align-items: center;
+  gap: var(--near);
+  margin: var(--near) var(--group) 0;
+  padding: var(--near) var(--group);
+  border-radius: calc(var(--radius) * 2.2);
+  background: var(--tint-primary);
+  color: var(--foreground);
+}
+
+.task-resolved > svg {
+  flex: none;
+  color: var(--primary);
+}
+
+.task-resolved > p {
+  flex: 1;
+}
+
+.task-resolved [data-slot="button"] {
+  border-color: transparent;
+  background: transparent;
+}
