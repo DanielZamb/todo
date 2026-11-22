@@ -137,6 +137,17 @@ const taskNotFound = body(
   "details.profile.id:string",
   "details.profile.name:string",
 );
+const snapshotNotFound = body(
+  '_tag:"NotFound"',
+  ...authExit,
+  message,
+  "details?:object",
+  "details.task_id:string",
+  "details.recovery:string",
+  "details.profile:object",
+  "details.profile.id:string",
+  "details.profile.name:string",
+);
 const createConflict = body('_tag:"Conflict"', ...conflictExit, "latest:null");
 const taskConflict = body(
   '_tag:"Conflict"',
@@ -248,6 +259,29 @@ export const errorBodies: Readonly<
   "credentials.issueToken": { 400: [...rawQuery, decoded], ...owner },
   "credentials.listTokens": { 400: rawQuery, ...owner },
   "credentials.revokeToken": { 400: [...rawQuery, decoded], ...owner },
+  "snapshots.list": { 400: rawQuery, ...owner, 422: [invalidTask] },
+  "snapshots.create": {
+    400: [...rawQuery, decoded],
+    ...owner,
+    422: [invalidTask],
+  },
+  "snapshots.show": {
+    400: [...rawQuery, decoded],
+    ...owner,
+    404: [snapshotNotFound],
+    422: [invalidTask],
+  },
+  "snapshots.restore": {
+    400: [...rawQuery, decoded],
+    ...owner,
+    404: [snapshotNotFound],
+    422: [invalidTask],
+  },
+  "snapshots.prune": {
+    400: [...rawQuery, decoded],
+    ...owner,
+    422: [invalidTask],
+  },
   "tasks.list": {
     ...scoped,
     400: [...rawQuery, decoded, blankTag],

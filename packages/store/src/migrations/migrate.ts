@@ -9,7 +9,7 @@ import { profileDeletionIndex } from "./0007.ts";
 import { migrateSeries } from "./0008.ts";
 import { purgeSchema } from "./0009.ts";
 
-const currentVersion = 9;
+export const currentVersion = 9;
 const applicationId = 0x544f444f; // TODO
 
 export function pendingMigration(

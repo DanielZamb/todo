@@ -3,6 +3,7 @@ import type { ProvisioningEndpoint } from "@todo/contract/provisioning";
 import { createAuthority, FeedWake, openStore } from "@todo/store";
 import { Effect } from "effect";
 import type { serverConfig } from "./config.ts";
+import { dailySnapshots } from "./daily-snapshots.ts";
 import { replayCoverage } from "./feed/coverage.ts";
 import { createCursorCodec } from "./feed/cursor.ts";
 import { loadCursorKey } from "./feed/key.ts";
@@ -64,6 +65,11 @@ export function serveTodo(
           }),
       );
       recorder = recording?.recorder;
+      const daily = dailySnapshots(store, spans.observe);
+      const waitNext = daily.tick();
+      yield* Effect.forkScoped(
+        Effect.sleep(waitNext).pipe(Effect.andThen(daily.run)),
+      );
       const feeds = new AbortController();
       const handle = yield* webHandler({
         authority: createAuthority(store, { observe: spans.observe }),

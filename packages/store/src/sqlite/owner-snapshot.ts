@@ -34,12 +34,20 @@ export function copiedFacts(path: string) {
     const seq = readNumber(
       db.query("SELECT coalesce(max(seq), 0) FROM op_log").values()[0]?.[0],
     );
+    const hasTasks =
+      db
+        .query(
+          "SELECT 1 FROM sqlite_schema WHERE type = 'table' AND name = 'tasks'",
+        )
+        .values().length === 1;
     const task_counts = readCounts(
       db
         .query(
-          `SELECT p.id AS profile, p.name, count(t.id) AS count
+          hasTasks
+            ? `SELECT p.id AS profile, p.name, count(t.id) AS count
          FROM profiles p LEFT JOIN tasks t ON t.profile_id = p.id
-         GROUP BY p.id ORDER BY p.id`,
+         GROUP BY p.id ORDER BY p.id`
+            : "SELECT p.id AS profile, p.name, 0 AS count FROM profiles p ORDER BY p.id",
         )
         .all(),
     );
@@ -75,13 +83,24 @@ export function checksum(path: string) {
   }
 }
 
-export function createOwnerSnapshot(
-  store: Store,
-  reason: string,
-  now: () => number,
-  copySnapshot = store.copySnapshot,
-) {
-  const directory = join(dirname(store.databasePath), "snapshots");
+/**
+ * The one Snapshot lifecycle: a private copy, its manifest and a durable
+ * publication, with the attempt's own files removed on failure. `copy` is
+ * the caller's access to the database, so a Snapshot can be taken under the
+ * Writer, from a Store, or before a migration.
+ */
+export function publishOwnerSnapshot({
+  databasePath,
+  reason,
+  now,
+  copy: copySnapshot,
+}: {
+  readonly databasePath: string;
+  readonly reason: string;
+  readonly now: () => number;
+  readonly copy: (destination: string) => void;
+}) {
+  const directory = join(dirname(databasePath), "snapshots");
   try {
     mkdirSync(directory, { mode: 0o700 });
   } catch (error) {
@@ -147,4 +166,19 @@ export function createOwnerSnapshot(
       );
     throw error;
   }
+}
+
+/** A Snapshot of a live Store, taken through its Snapshot queue by default. */
+export function createOwnerSnapshot(
+  store: Store,
+  reason: string,
+  now: () => number,
+  copy = store.copySnapshot,
+) {
+  return publishOwnerSnapshot({
+    databasePath: store.databasePath,
+    reason,
+    now,
+    copy,
+  });
 }
