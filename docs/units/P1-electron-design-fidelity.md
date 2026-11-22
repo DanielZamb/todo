@@ -1041,7 +1041,7 @@ the first windows each stopped on one.
 
 **Gaps (listed, never invented).** Credential actor names are not available (a credential id is cut to 8 characters, the whole id on hover; the History read
 carries the bare `actor` string, not the kind of credential, so "by 6cd4da79" cannot say token or session; PLATFORM's P2 `d2546c83` adds `actor_kind` and `actor_label`
-and P1 `fd2230fc` draws them; M5-7 and M7-2 own names). Revert is disabled with "Not available yet": the server's revert endpoint exists, client-core has no caller. Dependency titles are today's titles
+and P2 `fd2230fc` draws them; M5-7 and M7-2 own names). Revert is disabled with "Not available yet": the server's revert endpoint exists, client-core has no caller. Dependency titles are today's titles
 from the live snapshot (the id when the snapshot does not hold the Task). Attachment targets are never drawn and History has no reveal for them (a hidden
 value). External id changes are masked ("External id changed"). `next_occurrences` and `TaskReverted` before/after are not itemized. The Oracle
 Scenario `m48-electron-task-history` is stale and was not rerun.
@@ -1091,5 +1091,5 @@ images, none missing. The UI reviewer's verdict on it (14:08): visual PASS for R
 
 The Dependency graph (P1 `4d661598`) and add and remove a Dependency (P1 `8ee817a3`); Revert (drawn disabled: the server's revert endpoint has no client-core
 caller); the kind and name of a credential actor ("by 6cd4da79" is opaque; the reviewer asked for the kind: PLATFORM adds `actor_kind` and `actor_label` to
-History entries in P2 `d2546c83`, and the Electron line, P1 `fd2230fc`, follows once it lands); a native check that the History arrow's loading span meets
+History entries in P2 `d2546c83`, and the Electron line, P2 `fd2230fc`, follows once it lands); a native check that the History arrow's loading span meets
 its Budget on a held read.
