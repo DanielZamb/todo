@@ -1,0 +1,392 @@
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { createHash } from "node:crypto";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { createInterface } from "node:readline";
+import { Readable, Writable } from "node:stream";
+import { setTimeout as delay } from "node:timers/promises";
+import { pathToFileURL } from "node:url";
+import { withCleanup } from "../../../../harness/src/cleanup-error.mjs";
+import { chromiumWindow } from "../../../../harness/src/electron/chromium.ts";
+import { chromiumPipe } from "../../../../harness/src/electron/pipe.ts";
+import { untilAborted } from "../../../../harness/src/process-group.ts";
+import fixture from "./fixture.json" with { type: "json" };
+import { observe } from "./observe.mjs";
+import { seed } from "./seed.mjs";
+
+const [side, runtime, app, out, day, layout, theme, scene] = process.argv.slice(2);
+const candidate = side === "candidate";
+const held = side === "held";
+const compact = layout === "compact";
+assert.ok(["candidate", "rewrite", "held"].includes(side));
+assert.ok(["light", "dark"].includes(theme) && ["wide", "compact"].includes(layout));
+const { passphrase, port, build } = JSON.parse(readFileSync(0, "utf8"));
+const signal = AbortSignal.timeout(72_000);
+const report = (record) => console.log(JSON.stringify(record));
+const session = await seed({
+  origin: `http://127.0.0.1:${port}`, passphrase, day, candidate, signal,
+});
+report({ kind: "public-readback", ...session.publicState });
+const flags = [
+  "--no-sandbox", "--disable-gpu", "--use-mock-keychain", "--remote-debugging-pipe",
+  "--disable-background-networking", app, ...(candidate ? [] : ["--scratch"]),
+];
+const child = spawn(runtime, flags, { stdio: ["pipe", "pipe", "inherit", "pipe", "pipe"] });
+const exit = new Promise((done, reject) => {
+  child.once("error", reject);
+  child.once("close", (exitCode, exitSignal) => done({ exitCode, signal: exitSignal }));
+});
+void exit.catch(() => undefined);
+const [write, read] = [child.stdio[3], child.stdio[4]];
+assert.ok(write instanceof Writable && read instanceof Readable);
+const pipe = chromiumPipe({ write, read });
+const main = new Set();
+createInterface({ input: child.stdout }).on("line", (line) => {
+  const record = JSON.parse(line);
+  main.add(record.kind);
+  report({ ...record, nativePid: child.pid });
+});
+const pause = (ms) => delay(ms, undefined, { signal });
+const sha = (bytes) => createHash("sha256").update(bytes).digest("hex");
+const titles = fixture.tasks.map(({ title }) => title);
+let page;
+
+async function find(role, names, required = true) {
+  const alternatives = Array.isArray(names) ? names : [names];
+  const end = Date.now() + (required ? 2600 : 180);
+  while (Date.now() < end) {
+    const elements = await page.elements(signal);
+    for (const name of alternatives) {
+      const found = elements.find((element) => element.role === role && (
+        name instanceof RegExp ? name.test(element.name) : element.name === name
+      ));
+      if (found?.node !== undefined) return found;
+    }
+    await pause(60);
+  }
+  if (!required) return undefined;
+  throw new Error(`Missing ${role} ${alternatives.join(" | ")}`);
+}
+
+async function click(role, names, required = true) {
+  const element = await find(role, names, required);
+  if (element) await page.click(element.node, signal);
+  return Boolean(element);
+}
+
+async function evaluate(expression) {
+  const result = await page.command("Runtime.evaluate", {
+    expression, returnByValue: true, awaitPromise: true,
+  }, signal);
+  assert.ok(!result.exceptionDetails, "Target evaluation failed");
+  return result.result.value;
+}
+
+async function selectorNode(selector, label) {
+  const document = await page.command("DOM.getDocument", { depth: 0 }, signal);
+  const { nodeId } = await page.command("DOM.querySelector", {
+    nodeId: document.root.nodeId, selector,
+  }, signal);
+  assert.ok(nodeId, `Missing ${label}`);
+  const { node } = await page.command("DOM.describeNode", { nodeId }, signal);
+  return node.backendNodeId;
+}
+
+async function selectorClick(selector, label) {
+  await page.click(await selectorNode(selector, label), signal);
+}
+
+async function scrollIntoView(selector, label) {
+  const backendNodeId = await selectorNode(selector, label);
+  await page.command("DOM.scrollIntoViewIfNeeded", { backendNodeId }, signal);
+}
+
+async function stableHit(selector) {
+  const expression = `(() => {
+    const button = document.querySelector(${JSON.stringify(selector)});
+    if (!button) return null;
+    const { left, top, right, bottom, width, height } = button.getBoundingClientRect();
+    const x = (Math.max(0, left) + Math.min(innerWidth, right)) / 2;
+    const y = (Math.max(0, top) + Math.min(innerHeight, bottom)) / 2;
+    const hit = document.elementFromPoint(x, y);
+    return { x, y, rect: { left, top, right, bottom, width, height },
+      hitTag: hit?.tagName.toLowerCase() ?? null, onTarget: Boolean(hit && button.contains(hit)) };
+  })()`;
+  const until = Date.now() + 2500;
+  let previous;
+  while (Date.now() < until) {
+    const current = await evaluate(expression);
+    if (current?.onTarget && previous?.onTarget && JSON.stringify(current) === JSON.stringify(previous)) return current;
+    previous = current;
+    await pause(100);
+  }
+  report({ kind: "target-occlusion", observation: previous });
+  throw new Error("Named Task button has no stable unobstructed hit point");
+}
+
+async function open(title) {
+  if (candidate) {
+    const waitForRow = `(() => {
+      const row = [...document.querySelectorAll(".task-row")].find(row =>
+        row.querySelector(".task-title")?.textContent === ${JSON.stringify(title)}
+        && row.getBoundingClientRect().height > 0);
+      return row?.getAttribute("data-task-id");
+    })()`;
+    const rowDeadline = Date.now() + 5000;
+    let selector = await evaluate(waitForRow);
+    while (typeof selector !== "string" && Date.now() < rowDeadline) {
+      await pause(80);
+      selector = await evaluate(waitForRow);
+    }
+    assert.equal(typeof selector, "string", `The fixture Task did not render: ${title}`);
+    assert.match(selector, /^[\w:.-]+$/u);
+    const selectorText = `.task-row[data-task-id="${selector}"] .task-content`;
+    const node = await selectorNode(selectorText, title);
+    const target = (await page.elements(signal)).find((element) => element.node === node);
+    assert.equal(target?.role, "button");
+    assert.ok(target.name.includes(title));
+    await page.command("DOM.scrollIntoViewIfNeeded", { backendNodeId: node }, signal);
+    const hit = await stableHit(selectorText);
+    report({ kind: "target-activation", screen: "list", role: target.role, name: target.name, title, ...hit });
+    const point = { x: hit.x, y: hit.y, button: "left", clickCount: 1 };
+    await page.command("Input.dispatchMouseEvent", { type: "mousePressed", ...point }, signal);
+    await page.command("Input.dispatchMouseEvent", { type: "mouseReleased", ...point }, signal);
+    if (compact) {
+      const question = await find("heading", "What do you want to change?");
+      const current = await evaluate('document.querySelector(".editor-ask-title")?.textContent');
+      assert.equal(current, title);
+      report({ kind: "target-navigation", screen: "editor", title: current, role: question.role, name: question.name });
+    } else {
+      const field = await find("textbox", /^Title$/i);
+      assert.equal(await page.readText(field.node, signal), title);
+    }
+  } else {
+    await click("button", `Open ${title}`);
+  }
+}
+
+async function fill(role, name, value) {
+  const element = await find(role, name);
+  await page.fill(element.node, value, signal);
+}
+
+async function key(key, code, windowsVirtualKeyCode) {
+  for (const type of ["keyDown", "keyUp"]) {
+    await page.command("Input.dispatchKeyEvent", { type, key, code, windowsVirtualKeyCode }, signal);
+  }
+}
+
+async function preferences(width, height) {
+  await page.command("Emulation.setDeviceMetricsOverride", {
+    width, height, deviceScaleFactor: 2, mobile: false,
+  }, signal);
+  await page.command("Emulation.setEmulatedMedia", {
+    features: [
+      { name: "prefers-color-scheme", value: theme },
+      { name: "prefers-reduced-motion", value: "reduce" },
+    ],
+  }, signal);
+  await page.command("Emulation.setTimezoneOverride", { timezoneId: fixture.zone }, signal);
+}
+
+async function shot(screen, state, geometry = false) {
+  await evaluate("document.fonts.ready.then(() => true)");
+  await pause(180);
+  const observed = await evaluate(`(${observe})(${JSON.stringify({ geometry, titles })})`);
+  const { pageText, populatedSecret, ...publicUi } = observed;
+  assert.equal(populatedSecret, false);
+  assert.doesNotMatch(pageText, /(?:ses|tok)_[\da-f]{64}|\/Users\/|\/private\/var\/|\/var\/folders\/|file:\/\//iu);
+  assert.ok(!pageText.includes(passphrase));
+  assert.equal(observed.view.width, compact ? 393 : 1280);
+  assert.equal(observed.view.height, compact ? 426 : 927);
+  assert.equal(observed.view.dpr, 2);
+  assert.equal(observed.view.calendarDay, day);
+  const themeMatches = observed.view.theme === theme;
+  if (!themeMatches) report({ kind: "appearance-gap", screen, state, requested: theme, actual: observed.view.theme });
+  const safeNames = /^[\w .?!:;#@,()+…·–—/-]{1,140}$/u;
+  const ax = (await page.elements(signal))
+    .filter(({ role, name }) => ["heading", "dialog", "tab", "status", "alert", "menu"].includes(role) && safeNames.test(name))
+    .map(({ role, name }) => ({ role, name }));
+  const { data } = await page.command("Page.captureScreenshot", {
+    format: "png", fromSurface: true, captureBeyondViewport: false,
+  }, signal);
+  const png = Buffer.from(data, "base64");
+  assert.equal(png.subarray(1, 4).toString(), "PNG");
+  assert.equal(png.readUInt32BE(16), observed.view.width * 2);
+  assert.equal(png.readUInt32BE(20), observed.view.height * 2);
+  const path = `${screen}/${state}--${layout}-${theme}.png`;
+  const file = join(out, path);
+  mkdirSync(dirname(file), { recursive: true, mode: 0o700 });
+  writeFileSync(file, png, { flag: "wx", mode: 0o600 });
+  report({ kind: "capture", side, build, screen, state, layout, requestedTheme: theme,
+    themeMatches, path, sha256: sha(png), ax, ...publicUi });
+}
+
+async function captureCandidateSeries() {
+  await fill("textbox", /^Search tasks$/i, "release metrics");
+  const matches = await evaluate('Array.from(document.querySelectorAll(".task-row .task-title"), item => item.textContent)');
+  const until = Date.now() + 2500;
+  let titles = matches;
+  while ((titles.length !== 1 || titles[0] !== "Review the release metrics") && Date.now() < until) {
+    await pause(100);
+    titles = await evaluate('Array.from(document.querySelectorAll(".task-row .task-title"), item => item.textContent)');
+  }
+  assert.deepEqual(titles, ["Review the release metrics"]);
+  report({ kind: "series-search-readback", titles });
+  await open("Review the release metrics");
+  await shot("recurrence", "details-ready");
+  await click("button", /^Recurrence/);
+  await find("dialog", "Series recurrence");
+  await shot("recurrence", "open");
+  if (compact) {
+    await scrollIntoView(".rhythm-next", "next five Occurrences");
+    await shot("recurrence", "weekly-rhythm");
+  }
+  await click("button", /^Monthly by date$/);
+  await fill("spinbutton", "Day of month", "31");
+  await shot("recurrence", "monthly-date");
+  if (compact) {
+    await scrollIntoView(".rhythm-next", "next five Occurrences");
+    await shot("recurrence", "monthly-rhythm");
+  }
+  await click("button", /^Monthly by position$/);
+  await shot("recurrence", "monthly-position");
+  await click("button", /^Weekdays$/);
+  await shot("recurrence", "weekdays");
+  await click("button", /^Daily$/);
+  await shot("recurrence", "daily");
+}
+
+await withCleanup(async () => {
+  while (!main.has("renderer-loaded")) {
+    assert.equal(child.exitCode, null, "Electron exited during startup");
+    await pause(60);
+  }
+  page = await chromiumWindow(pipe.send, pathToFileURL(join(app, "dist/renderer/index.html")), signal);
+  await preferences(compact ? 393 : 1280, compact ? 426 : 927);
+  if (!candidate) await page.command("Page.reload", {}, signal);
+  await find("button", "Sign in");
+  if (candidate && compact) {
+    await click("button", "Compact mode");
+    await preferences(393, 426);
+  }
+  if (scene === "ordinary" && !held && (candidate || theme === "light")) await shot("sign-in", "ready");
+  await fill("textbox", [/^(?:Owner )?Passphrase$/i, /^Password$/i], passphrase);
+  await click("button", "Sign in");
+  if (!candidate) await click("button", /^Work(?:$| )/);
+  if (candidate && compact) await find("button", "Navigate tasks");
+  else await find("heading", [/^All Tasks$/i, /^Tasks$/i, /^Today$/i]);
+  if (!candidate && !held && theme === "dark" && scene === "ordinary") {
+    assert.equal(await evaluate('document.documentElement.dataset.appearance'), "dark");
+    await click("button", compact ? "Navigate tasks" : /^Profile: Work$/i);
+    await click("menuitem", "Sign out");
+    await find("button", "Sign in");
+    await shot("sign-in", "ready");
+    await fill("textbox", /^Passphrase$/i, passphrase);
+    await click("button", "Sign in");
+    await click("button", /^Work(?:$| )/);
+    await find("heading", /^All Tasks$/i);
+  }
+  await find("heading", ["Prepare launch notes", "Today", "Tasks", "All Tasks"], false);
+  if (candidate && scene === "series") {
+    await captureCandidateSeries();
+    return;
+  }
+  if (scene !== "conflict" && !held) {
+    await shot("list", "ready", true);
+    const nav = compact ? ["Navigate tasks", "Open navigation"] : [/^Profile(?:: Work)?$/i];
+    await click("button", nav);
+    await shot("profile-menu", "open");
+    await key("Escape", "Escape", 27);
+    await fill("textbox", /^Search tasks$/i, "release");
+    await pause(450);
+    await shot("search", "results");
+    await fill("textbox", /^Search tasks$/i, "zzzz-no-audit-task");
+    await pause(450);
+    await shot("search", "empty");
+    await fill("textbox", /^Search tasks$/i, "");
+    await pause(400);
+  }
+  await open(held ? "Review the release metrics" : fixture.history.task);
+  if (scene === "conflict") {
+    if (candidate && compact) await click("button", /^Title/);
+    await fill("textbox", /^Title$/i, fixture.conflict.draft);
+    await shot("editor", "draft", true);
+    await session.compete(fixture.conflict.competing);
+    await shot("editor", "stale-draft");
+    await click("button", /^Save changes$/i);
+    await find(candidate ? "heading" : "region", candidate ? "Resolve task conflict" : "Current Task");
+    await shot("conflict", "open");
+    if (candidate) {
+      await selectorClick('.resolution-option[data-choice="mine"]', "Your change");
+      await shot("conflict", "choice");
+      await click("button", /^Save resolution$/i);
+    } else {
+      await click("button", "Resubmit changes");
+    }
+    await pause(350);
+    const resolved = await session.resolvedConflict();
+    report({ kind: "conflict-readback", ...resolved });
+    await shot("conflict", "resolved");
+    return;
+  }
+  if (held) {
+    await shot("recurrence", "details-ready");
+    await click("button", "Recurrence");
+    await find("dialog", "Series recurrence");
+    await shot("recurrence", "open");
+    return;
+  }
+  await shot("list", "selected", true);
+  await shot("editor", "ready", true);
+  await shot("details", "ready", true);
+  if (candidate) {
+    if (compact) {
+      await click("button", /^History/);
+    } else {
+      await click("tab", /^History\b/);
+      await shot("history", "tab");
+      await click("button", "Open History view");
+    }
+  } else {
+    await shot("history", "entry");
+    await click("button", compact ? "History" : "Open History");
+  }
+  await pause(300);
+  await shot("history", compact ? "drill-in" : "full");
+  if (candidate) {
+    if (compact) {
+      await click("button", fixture.history.task);
+      const entry = await find("button", /^Dependencies\b/);
+      report({ kind: "target-navigation", from: "editor", screen: "dependencies-entry", role: entry.role, name: entry.name });
+      await page.click(entry.node, signal);
+    } else {
+      await click("button", [/Back to task/i, /Close History/i]);
+      await click("tab", /^Dependencies\b/);
+    }
+    await shot("dependencies", compact ? "drill-in" : "tab");
+    if (compact) await click("button", fixture.history.task);
+    await click("button", compact ? "Back to tasks" : "Close details");
+    if (compact) {
+      const nav = await find("button", "Navigate tasks");
+      report({ kind: "target-navigation", from: "dependencies-drill-in", screen: "list", role: nav.role, name: nav.name });
+    }
+  } else {
+    await click("button", [/Back to Task/i, /Back to Tasks/i]);
+    if (!(await find("region", "Edit task", false))) await open(fixture.history.task);
+    await shot("dependencies", "entry-gap");
+    await click("button", /Back to tasks/i);
+    await open("Review the release metrics");
+    await shot("recurrence", "entry-gap");
+  }
+}, async () => {
+  pipe.close();
+  if (child.exitCode === null && child.signalCode === null) {
+    if (candidate) child.kill("SIGTERM");
+    else child.stdin.end("close\n");
+  }
+  const status = await untilAborted(AbortSignal.timeout(4500), () => exit);
+  report({ kind: "native-exit", ...status });
+  assert.ok(status.exitCode === 0 || (candidate && status.signal === "SIGTERM"));
+});
