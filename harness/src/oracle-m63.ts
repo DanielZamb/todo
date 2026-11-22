@@ -1,0 +1,211 @@
+import { createHash } from "node:crypto";
+import { realpathSync } from "node:fs";
+import { join, normalize } from "node:path";
+import { Schema } from "effect";
+import { referenceName } from "./m63-driver.ts";
+import { m63Plan, m63Scenario, matchesM63Step } from "./oracle-m63-steps.ts";
+import type { ScenarioStep } from "./scenario.ts";
+import { JsonPointer, readPointer } from "./scenario-pointer.ts";
+
+export { m63Scenario };
+
+/**
+ * What the M6-3 Scenario may normalize, capture or tie together: the ids,
+ * instants and actors a build allocates, the session's own file paths, and the
+ * Delete fingerprint, which is a hash over allocated ids. Positions, Versions,
+ * status codes, error codes and every other value stay literal. A rule applies
+ * only to a step that is exactly its planned request (see matchesM63Step).
+ */
+export type M63Kind =
+  | "uuid"
+  | "instant"
+  | "actor"
+  | "path"
+  | "reference"
+  | "fingerprint";
+
+const instants = new Set([
+  "created_at",
+  "updated_at",
+  "deleted_at",
+  "completed_at",
+  "occurred_at",
+  "added_at",
+  "generated_at",
+]);
+const ids = new Set([
+  "id",
+  "task_id",
+  "project_id",
+  "blocker_id",
+  "dependent_id",
+  "move_id",
+  "source_task_id",
+]);
+const index = /^(?:0|[1-9]\d*)$/u;
+const deletes = new Set(["delete-source", "delete-again"]);
+
+function leafKind(step: ScenarioStep, path: string): M63Kind | undefined {
+  const planned = m63Plan(step.id);
+  if (!planned) return undefined;
+  if (planned.kind === "m63-fixture")
+    return path === "/fixture/referencePath" ? "reference" : undefined;
+  if (planned.kind === "m63-purge")
+    return path === "/reply/generated_at" ? "instant" : undefined;
+  if (planned.kind !== "request") return undefined;
+  const tokens = path.split("/").slice(1);
+  const [root, ...rest] = tokens;
+  const last = tokens.at(-1);
+  const parent = tokens.at(-2);
+  if (root !== "body" || last === undefined) return undefined;
+  if (deletes.has(step.id) && path === "/body/dependency_fingerprint")
+    return "fingerprint";
+  if (last === "actor") return "actor";
+  if (instants.has(last)) return "instant";
+  if (ids.has(last)) return "uuid";
+  if (
+    parent !== undefined &&
+    (parent === "tags" || parent === "task_ids") &&
+    index.test(last)
+  )
+    return "uuid";
+  if (
+    last === "path" &&
+    parent !== undefined &&
+    index.test(parent) &&
+    rest.at(-3) === "attachments"
+  )
+    return "path";
+  return undefined;
+}
+
+const reasons = {
+  instant:
+    "A build samples this clock for its own write. Its single occurrence has no consumer in a later response.",
+  uuid: "A build allocates this id. Its single occurrence has no consumer in a later response.",
+  actor:
+    "A build allocates this Actor id for the credential that wrote. Its single occurrence has no consumer in a later response.",
+} as const;
+const valueTypes = {
+  instant: "RFC 3339 UTC instant",
+  uuid: "UUID",
+  actor: "32 lowercase hexadecimal digits",
+} as const;
+
+export function m63Normalization(step: ScenarioStep, path: string) {
+  if (!matchesM63Step(step)) return undefined;
+  const kind = leafKind(step, path);
+  return kind === "instant" || kind === "uuid" || kind === "actor"
+    ? { kind, reason: reasons[kind], valueType: valueTypes[kind] }
+    : undefined;
+}
+
+export function m63Capture(
+  step: ScenarioStep,
+  path: string,
+): { kind: M63Kind } | undefined {
+  if (!matchesM63Step(step)) return undefined;
+  const kind = leafKind(step, path);
+  return kind && { kind };
+}
+
+/** A response may tie two of its own leaves of one kind, one of them captured. */
+export function m63Equality(step: ScenarioStep, path: string, from: string) {
+  if (!matchesM63Step(step) || path === from) return false;
+  const kind = leafKind(step, path);
+  return (
+    (kind === "instant" || kind === "uuid") && kind === leafKind(step, from)
+  );
+}
+
+const instant = Schema.is(
+  Schema.String.check(
+    Schema.isPattern(
+      /^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?Z$/u,
+    ),
+    Schema.makeFilter((value) => {
+      const day = value.slice(0, 10);
+      const millis = Date.parse(day);
+      return (
+        Number.isFinite(millis) &&
+        new Date(millis).toISOString().slice(0, 10) === day
+      );
+    }),
+  ),
+);
+const uuid = Schema.is(Schema.String.check(Schema.isUUID()));
+const readSession = Schema.decodeUnknownOption(
+  Schema.Struct({ m63: Schema.Struct({ root: Schema.String }) }),
+);
+const edges = Schema.decodeUnknownOption(
+  Schema.Array(
+    Schema.Struct({
+      profile_id: Schema.String,
+      dependent_id: Schema.String,
+      blocker_id: Schema.String,
+    }),
+  ),
+);
+const removedPath = Schema.decodeUnknownSync(JsonPointer)(
+  "/body/removed_dependencies",
+);
+
+/**
+ * The Delete fingerprint: SHA-256 of the JSON text of the removed Dependency
+ * edges, as {profile_id, dependent_id, blocker_id}, sorted by profile, then
+ * dependent, then blocker. Both builds use this function (candidate 15
+ * packages/domain/src/dependency-delete.ts, the rewrite
+ * packages/store/src/append/resolve-delete.ts).
+ */
+export function deleteFingerprint(
+  list: readonly {
+    readonly profile_id: string;
+    readonly dependent_id: string;
+    readonly blocker_id: string;
+  }[],
+) {
+  const sorted = list
+    .map(({ profile_id, dependent_id, blocker_id }) => ({
+      profile_id,
+      dependent_id,
+      blocker_id,
+    }))
+    .sort(
+      (a, b) =>
+        a.profile_id.localeCompare(b.profile_id) ||
+        a.dependent_id.localeCompare(b.dependent_id) ||
+        a.blocker_id.localeCompare(b.blocker_id),
+    );
+  return createHash("sha256").update(JSON.stringify(sorted)).digest("hex");
+}
+
+/** True when a captured value is the one this run's session or build owns. */
+export function m63Accepts(
+  kind: M63Kind,
+  value: unknown,
+  context?: { readonly session: unknown; readonly observed: Schema.Json },
+) {
+  if (kind === "uuid") return uuid(value);
+  if (kind === "instant") return instant(value);
+  if (kind === "actor")
+    return typeof value === "string" && /^[a-f0-9]{32}$/u.test(value);
+  if (kind === "fingerprint") {
+    const removed =
+      context && edges(readPointer(context.observed, removedPath));
+    return (
+      removed?._tag === "Some" &&
+      removed.value.length > 0 &&
+      value === deleteFingerprint(removed.value)
+    );
+  }
+  const session = readSession(context?.session);
+  if (session._tag === "None" || typeof value !== "string") return false;
+  const root = realpathSync(session.value.m63.root);
+  const reference = join(root, referenceName);
+  if (kind === "reference") return value === reference;
+  return (
+    value.startsWith(`${root}/`) &&
+    normalize(value) === value &&
+    value !== reference
+  );
+}
