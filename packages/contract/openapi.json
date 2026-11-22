@@ -43091,9 +43091,6 @@
                 "type": "string"
               }
             },
-            "required": [
-              "snapshot_id"
-            ],
             "additionalProperties": false
           }
         },

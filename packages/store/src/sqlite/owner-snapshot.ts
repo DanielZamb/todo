@@ -14,6 +14,10 @@ import {
 import { dirname, join } from "node:path";
 import { Schema } from "effect";
 import { instant } from "../authority/model.ts";
+import {
+  SnapshotRefusal,
+  snapshotDirectoryMessage,
+} from "../snapshots/refusal.ts";
 import { privateFile, privatePath } from "./paths.ts";
 import type { Store } from "./store.ts";
 
@@ -107,8 +111,10 @@ export function publishOwnerSnapshot({
     if (!(error instanceof Error && "code" in error && error.code === "EEXIST"))
       throw error;
   }
+  // The same refusal as `ensureSnapshotDirectory`: a Purge reaches the folder
+  // here first, and an Owner who cannot take a Snapshot there can repair it.
   if (!lstatSync(directory).isDirectory())
-    throw new Error("Snapshot directory must be a private directory");
+    throw new SnapshotRefusal("invalid_snapshot", snapshotDirectoryMessage);
   const id = randomUUID();
   const path = privatePath(join(directory, `${id}.sqlite`));
   const manifest = join(directory, `${id}.json`);
