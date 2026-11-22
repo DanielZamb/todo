@@ -1,17 +1,22 @@
 import { Button } from "@ui-sdk/react/button";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@ui-sdk/react/menu";
-import { useState } from "react";
+import { type Ref, useState } from "react";
 import type { DesktopBridge } from "../../desktop/bridge.ts";
 import { Icon } from "../shell/icons.tsx";
 import type { ShellProfiler } from "../shell/interaction.ts";
 import { useCopyTaskId } from "../shell/task-id.tsx";
 import type { Task } from "./commands.ts";
 
+// One Copy confirmation, said once and drawn once. `announce` always goes to
+// the row's live region, which stays mounted while the menu opens and closes,
+// so the same message is never announced a second time. `menu` and `row` say
+// where the message is drawn: inside the open menu item, or in the row.
 export function copyFeedbackPlacement(
   message: string | undefined,
   open: boolean,
 ) {
   return {
+    announce: message,
     menu: open ? message : undefined,
     row: open ? undefined : message,
   };
@@ -32,6 +37,33 @@ export function TaskRowActions({
     profiler,
   });
   const [menuOpen, setMenuOpen] = useState(false);
+  return (
+    <RowActions
+      task={task}
+      menuOpen={menuOpen}
+      onMenuOpenChange={setMenuOpen}
+      copy={copy}
+      message={message}
+      status={status}
+    />
+  );
+}
+
+export function RowActions({
+  task,
+  menuOpen,
+  onMenuOpenChange,
+  copy,
+  message,
+  status,
+}: {
+  task: Task;
+  menuOpen: boolean;
+  onMenuOpenChange: (open: boolean) => void;
+  copy: (event: Event) => Promise<void>;
+  message: string | undefined;
+  status?: Ref<HTMLSpanElement>;
+}) {
   const feedback = copyFeedbackPlacement(message, menuOpen);
   return (
     <div className="task-row-actions">
@@ -48,7 +80,7 @@ export function TaskRowActions({
           <Icon name="copy" />
         </Button>
       </span>
-      <Menu open={menuOpen} onOpenChange={setMenuOpen}>
+      <Menu open={menuOpen} onOpenChange={onMenuOpenChange}>
         <MenuTrigger
           className="task-row-icon"
           aria-label={`Task actions for ${task.title}`}
@@ -76,15 +108,20 @@ export function TaskRowActions({
               <span>
                 Copy Task id <code>{task.id}</code>
               </span>
-              <span className="task-row-menu-copy-status" role="status">
+              <span className="task-row-menu-copy-status" aria-hidden="true">
                 {feedback.menu}
               </span>
             </span>
           </MenuItem>
         </MenuContent>
       </Menu>
-      <span className="task-row-copy-status" role="status" ref={status}>
-        {feedback.row}
+      <span
+        className="task-row-copy-status"
+        role="status"
+        ref={status}
+        data-covered={feedback.menu !== undefined || undefined}
+      >
+        {feedback.announce}
       </span>
     </div>
   );

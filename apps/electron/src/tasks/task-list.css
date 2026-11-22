@@ -348,6 +348,16 @@
 .task-row-copy-status:not(:empty) {
   inset-block-end: -20px;
 }
+.task-row-copy-status[data-covered]:not(:empty) {
+  inset: auto;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 .task-row-write {
   inset-block-end: 0;
   pointer-events: none;
@@ -355,7 +365,7 @@
 .task-row-menu {
   max-width: calc(100vw - 24px);
 }
-.task-row-actions:has(.task-row-copy-status:not(:empty))
+.task-row-actions:has(.task-row-copy-status:not(:empty):not([data-covered]))
   .task-row-identity
   code {
   visibility: hidden;
