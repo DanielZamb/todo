@@ -1,5 +1,6 @@
 {
   "id": "cli-rm-force",
+  "parity": "outcome",
   "boundary": "Both builds are driven by the stock candidate-15 and the compiled rewrite CLI, each against its own server and scratch HOME, as the owner of Profile m63-a and, where a step names one, as the writer, reader, unscoped or other Token. Every Version in an argv is a literal; every id and Revert sequence comes from an earlier step. The arm where a Token for another Profile asks to purge is last, after every step that reports a position: candidate 15 records a refused authorization in History when a credential names a Profile it cannot reach, and the rewrite does not (a separate SURFACES P1). Removing a managed image is checked by the m63-files steps.",
   "steps": [
     {
