@@ -136,7 +136,7 @@ export async function captureRoundThree({
   }
   const setNumber = (selector, value) => evaluate(`(() => { const input = document.querySelector(${JSON.stringify(selector)});
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(input, ${JSON.stringify(String(value))});
-    input.dispatchEvent(new Event("input", { bubbles: true })); return input.value; })()`);
+    input.dispatchEvent(new Event("input", { bubbles: true })); input.focus(); return input.value; })()`);
   const setSelect = (label, value) => evaluate(`(() => { const select = document.querySelector(${JSON.stringify(`select[aria-label=${JSON.stringify(label)}]`)});
     Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value").set.call(select, ${JSON.stringify(String(value))});
     select.dispatchEvent(new Event("change", { bubbles: true })); return select.value; })()`);
@@ -208,6 +208,7 @@ export async function captureRoundThree({
       assert.ok(geometry.footer.buttons.some(({ name }) => name === "Save Series"));
       assert.equal(geometry.depends, null, "No Depends on row on a stored Series");
       assert.ok(!(await evaluate(`document.body.innerText.includes("Detach")`)), "No detach button");
+      if (state === "weekly") await ring("Skip Occurrence", ".series-footer [data-slot=button]:not([data-variant=solid])");
       expect?.(geometry);
     }
     await closeDialog();
@@ -265,10 +266,41 @@ export async function captureRoundThree({
     assert.ok(target, `The calendar offers the ${day}th`);
     await evaluate(`document.querySelector(${JSON.stringify(`${cells}[data-value="${target}"]`)}).setAttribute("data-r3-pick", ""); true`);
     await focusNode("[data-r3-pick]");
+    if (journey === "frames") {
+      await ring("Calendar day", "[data-r3-pick]");
+      await ring("Previous month", '.series-start-calendar [data-slot="calendar-previous"]');
+      await ring("Next month", '.series-start-calendar [data-slot="calendar-next"]');
+      await focusNode("[data-r3-pick]");
+    }
     await press("Enter");
     await until("Start picked", () => evaluate(`document.querySelector(".series-start")?.textContent.trim() ?? null`), (text) => /November 18/.test(text ?? ""));
     await idle();
   }
+  // Candidate 16's focus-visible treatment, asserted on the computed style of the focused control: a 3px
+  // ring beside the edge for a button, card, input, select and calendar day; c16's own 2px outline at a
+  // 2px offset for a Days toggle.
+  async function ring(label, selector, shape = "shadow") {
+    const result = await evaluate(`(() => {
+      const node = document.querySelector(${JSON.stringify(selector)});
+      if (!node) return null;
+      node.focus({ focusVisible: true });
+      const style = getComputedStyle(node);
+      return { focused: document.activeElement === node, visible: node.matches(":focus-visible"), boxShadow: style.boxShadow, outlineStyle: style.outlineStyle, outlineWidth: style.outlineWidth, outlineOffset: style.outlineOffset };
+    })()`);
+    assert.ok(result, `Missing ${label}: ${selector}`);
+    report({ kind: "focus-ring", label, selector, compact, ...result });
+    assert.equal(result.focused && result.visible, true, `${label} takes keyboard focus`);
+    if (shape === "outline") {
+      assert.equal(result.outlineStyle, "solid", `${label} is outlined`);
+      assert.equal(result.outlineWidth, "2px");
+      assert.equal(result.outlineOffset, "2px");
+    } else {
+      assert.ok(/inset/u.test(result.boxShadow) && /0px 0px 0px 3px/u.test(result.boxShadow), `${label} draws the edge and the 3px ring: ${result.boxShadow}`);
+      assert.equal(result.outlineStyle === "none" || result.outlineWidth === "0px", true, `${label} draws no second outline`);
+    }
+    return result;
+  }
+
   async function createStates() {
     await openTask(launch);
     await showRecurrence();
@@ -282,6 +314,18 @@ export async function captureRoundThree({
     await click("button", "Fri");
     assert.equal(await sentence(), "3 days a week, 4 free.");
     await frame("create-weekly");
+    if (!smoke) {
+      await ring("pattern card (selected)", '.preset-cards [role="radio"][aria-checked="true"]');
+      await ring("pattern card", '.preset-cards [role="radio"][aria-checked="false"]');
+      await shot("series", "focus-card", false);
+      await ring("Days toggle", ".weekdays [data-slot=toggle]", "outline");
+      await shot("series", "focus-toggle", false);
+      await ring("Starts", ".series-start");
+      await ring("Add…", '.series-depends [data-slot="button"]');
+      await ring("Create Series", ".series-footer [data-variant=solid]");
+      await shot("series", "focus-create", false);
+      await ring("Close", '.series-dialog [data-slot="dialog-close"]');
+    }
     if (smoke) {
       await closeDialog();
       await closeTask();
@@ -293,11 +337,14 @@ export async function captureRoundThree({
     await click("radio", "Monthly by date");
     await setNumber(".series-day-of-month input", 31);
     await until("The 31st rhythm", sentence, (text) => text === "The 31st of each month, when the month has one.");
+    await ring("Day of month", ".series-day-of-month input");
     await frame("create-monthly-date");
     await click("radio", "Monthly by position");
     await setSelect("Position in month", -1);
     await setSelect("Day of week", "FR");
     await until("The last Friday rhythm", sentence, (text) => text === "The last Fri of each month. The date moves.");
+    await ring("Position in month", '.series-select select[aria-label="Position in month"]');
+    await ring("Day of week", '.series-select select[aria-label="Day of week"]');
     await frame("create-monthly-position");
     await closeDialog();
     await closeTask();
