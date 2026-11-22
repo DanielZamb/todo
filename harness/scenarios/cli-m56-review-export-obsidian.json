@@ -6709,180 +6709,107 @@
         {
           "path": "/m56/files/defaultNote/after/parts/suffix",
           "bytes": [
-            "\n\n# Tasks\n\n",
+            "\n\n# Tasks\n\n- [x] [P1] Closed due today (id: ",
             {
-              "sorted": [
-                {
-                  "key": {
-                    "step": "add-closed",
-                    "path": "/output/value/task/id"
-                  },
-                  "parts": [
-                    "- [x] [P1] Closed due today (id: ",
-                    {
-                      "step": "add-closed",
-                      "path": "/output/value/task/id"
-                    },
-                    ", v:2) due:",
-                    {
-                      "step": "empty-review-weekly",
-                      "path": "/planning/today"
-                    },
-                    " ^task-",
-                    {
-                      "step": "add-closed",
-                      "path": "/output/value/task/id"
-                    },
-                    "\n"
-                  ]
-                },
-                {
-                  "key": {
-                    "step": "add-due",
-                    "path": "/output/value/task/id"
-                  },
-                  "parts": [
-                    "- [ ] [P1] Due today (id: ",
-                    {
-                      "step": "add-due",
-                      "path": "/output/value/task/id"
-                    },
-                    ", v:1) due:",
-                    {
-                      "step": "empty-review-weekly",
-                      "path": "/planning/today"
-                    },
-                    " ^task-",
-                    {
-                      "step": "add-due",
-                      "path": "/output/value/task/id"
-                    },
-                    "\n"
-                  ]
-                }
-              ]
+              "step": "add-closed",
+              "path": "/output/value/task/id"
             },
-            "  Depends on: [[#^task-",
+            ", v:2) due:",
+            {
+              "step": "empty-review-weekly",
+              "path": "/planning/today"
+            },
+            " ^task-",
+            {
+              "step": "add-closed",
+              "path": "/output/value/task/id"
+            },
+            "\n- [ ] [P1] Due today (id: ",
+            {
+              "step": "add-due",
+              "path": "/output/value/task/id"
+            },
+            ", v:1) due:",
+            {
+              "step": "empty-review-weekly",
+              "path": "/planning/today"
+            },
+            " ^task-",
+            {
+              "step": "add-due",
+              "path": "/output/value/task/id"
+            },
+            "\n  Depends on: [[#^task-",
             {
               "step": "add-late",
               "path": "/output/value/task/id"
             },
-            "|Late blocker &#91;x&#93;&#124;&#38;]]\n",
+            "|Late blocker &#91;x&#93;&#124;&#38;]]\n- [ ] [P1] Fresh Inbox (id: ",
             {
-              "sorted": [
-                {
-                  "key": {
-                    "step": "add-afterweek",
-                    "path": "/output/value/task/id"
-                  },
-                  "parts": [
-                    "- [ ] [P2] After week (id: ",
-                    {
-                      "step": "add-afterweek",
-                      "path": "/output/value/task/id"
-                    },
-                    ", v:1) @Launch due:",
-                    {
-                      "step": "empty-review-weekly",
-                      "path": "/planning/afterWeek"
-                    },
-                    " ^task-",
-                    {
-                      "step": "add-afterweek",
-                      "path": "/output/value/task/id"
-                    },
-                    "\n"
-                  ]
-                },
-                {
-                  "key": {
-                    "step": "add-fresh",
-                    "path": "/output/value/task/id"
-                  },
-                  "parts": [
-                    "- [ ] [P1] Fresh Inbox (id: ",
-                    {
-                      "step": "add-fresh",
-                      "path": "/output/value/task/id"
-                    },
-                    ", v:1) @Launch ^task-",
-                    {
-                      "step": "add-fresh",
-                      "path": "/output/value/task/id"
-                    },
-                    "\n"
-                  ]
-                },
-                {
-                  "key": {
-                    "step": "add-late",
-                    "path": "/output/value/task/id"
-                  },
-                  "parts": [
-                    "- [ ] [P2] Late blocker [x]|& (id: ",
-                    {
-                      "step": "add-late",
-                      "path": "/output/value/task/id"
-                    },
-                    ", v:1) #ops @Launch due:",
-                    {
-                      "step": "empty-review-weekly",
-                      "path": "/planning/before"
-                    },
-                    " ^task-",
-                    {
-                      "step": "add-late",
-                      "path": "/output/value/task/id"
-                    },
-                    "\n"
-                  ]
-                },
-                {
-                  "key": {
-                    "step": "add-scheduled",
-                    "path": "/output/value/task/id"
-                  },
-                  "parts": [
-                    "- [ ] [P3] Scheduled only (id: ",
-                    {
-                      "step": "add-scheduled",
-                      "path": "/output/value/task/id"
-                    },
-                    ", v:1) @Launch ^task-",
-                    {
-                      "step": "add-scheduled",
-                      "path": "/output/value/task/id"
-                    },
-                    "\n"
-                  ]
-                },
-                {
-                  "key": {
-                    "step": "add-weekend",
-                    "path": "/output/value/task/id"
-                  },
-                  "parts": [
-                    "- [ ] [P2] Week boundary (id: ",
-                    {
-                      "step": "add-weekend",
-                      "path": "/output/value/task/id"
-                    },
-                    ", v:1) @Launch due:",
-                    {
-                      "step": "empty-review-weekly",
-                      "path": "/planning/weekEnd"
-                    },
-                    " ^task-",
-                    {
-                      "step": "add-weekend",
-                      "path": "/output/value/task/id"
-                    },
-                    "\n"
-                  ]
-                }
-              ]
+              "step": "add-fresh",
+              "path": "/output/value/task/id"
             },
-            "\n```mermaid\nflowchart TD\n",
+            ", v:1) @Launch ^task-",
+            {
+              "step": "add-fresh",
+              "path": "/output/value/task/id"
+            },
+            "\n- [ ] [P2] Late blocker [x]|& (id: ",
+            {
+              "step": "add-late",
+              "path": "/output/value/task/id"
+            },
+            ", v:1) #ops @Launch due:",
+            {
+              "step": "empty-review-weekly",
+              "path": "/planning/before"
+            },
+            " ^task-",
+            {
+              "step": "add-late",
+              "path": "/output/value/task/id"
+            },
+            "\n- [ ] [P2] Week boundary (id: ",
+            {
+              "step": "add-weekend",
+              "path": "/output/value/task/id"
+            },
+            ", v:1) @Launch due:",
+            {
+              "step": "empty-review-weekly",
+              "path": "/planning/weekEnd"
+            },
+            " ^task-",
+            {
+              "step": "add-weekend",
+              "path": "/output/value/task/id"
+            },
+            "\n- [ ] [P2] After week (id: ",
+            {
+              "step": "add-afterweek",
+              "path": "/output/value/task/id"
+            },
+            ", v:1) @Launch due:",
+            {
+              "step": "empty-review-weekly",
+              "path": "/planning/afterWeek"
+            },
+            " ^task-",
+            {
+              "step": "add-afterweek",
+              "path": "/output/value/task/id"
+            },
+            "\n- [ ] [P3] Scheduled only (id: ",
+            {
+              "step": "add-scheduled",
+              "path": "/output/value/task/id"
+            },
+            ", v:1) @Launch ^task-",
+            {
+              "step": "add-scheduled",
+              "path": "/output/value/task/id"
+            },
+            "\n\n```mermaid\nflowchart TD\n",
             {
               "sorted": [
                 {
@@ -7370,180 +7297,107 @@
         {
           "path": "/m56/files/existingNote/after/parts/suffix",
           "bytes": [
-            "\n\n# Tasks\n\n",
+            "\n\n# Tasks\n\n- [x] [P1] Closed due today (id: ",
             {
-              "sorted": [
-                {
-                  "key": {
-                    "step": "add-closed",
-                    "path": "/output/value/task/id"
-                  },
-                  "parts": [
-                    "- [x] [P1] Closed due today (id: ",
-                    {
-                      "step": "add-closed",
-                      "path": "/output/value/task/id"
-                    },
-                    ", v:2) due:",
-                    {
-                      "step": "empty-review-weekly",
-                      "path": "/planning/today"
-                    },
-                    " ^task-",
-                    {
-                      "step": "add-closed",
-                      "path": "/output/value/task/id"
-                    },
-                    "\n"
-                  ]
-                },
-                {
-                  "key": {
-                    "step": "add-due",
-                    "path": "/output/value/task/id"
-                  },
-                  "parts": [
-                    "- [ ] [P1] Due today (id: ",
-                    {
-                      "step": "add-due",
-                      "path": "/output/value/task/id"
-                    },
-                    ", v:1) due:",
-                    {
-                      "step": "empty-review-weekly",
-                      "path": "/planning/today"
-                    },
-                    " ^task-",
-                    {
-                      "step": "add-due",
-                      "path": "/output/value/task/id"
-                    },
-                    "\n"
-                  ]
-                }
-              ]
+              "step": "add-closed",
+              "path": "/output/value/task/id"
             },
-            "  Depends on: [[#^task-",
+            ", v:2) due:",
+            {
+              "step": "empty-review-weekly",
+              "path": "/planning/today"
+            },
+            " ^task-",
+            {
+              "step": "add-closed",
+              "path": "/output/value/task/id"
+            },
+            "\n- [ ] [P1] Due today (id: ",
+            {
+              "step": "add-due",
+              "path": "/output/value/task/id"
+            },
+            ", v:1) due:",
+            {
+              "step": "empty-review-weekly",
+              "path": "/planning/today"
+            },
+            " ^task-",
+            {
+              "step": "add-due",
+              "path": "/output/value/task/id"
+            },
+            "\n  Depends on: [[#^task-",
             {
               "step": "add-late",
               "path": "/output/value/task/id"
             },
-            "|Late blocker &#91;x&#93;&#124;&#38;]]\n",
+            "|Late blocker &#91;x&#93;&#124;&#38;]]\n- [ ] [P1] Fresh Inbox (id: ",
             {
-              "sorted": [
-                {
-                  "key": {
-                    "step": "add-afterweek",
-                    "path": "/output/value/task/id"
-                  },
-                  "parts": [
-                    "- [ ] [P2] After week (id: ",
-                    {
-                      "step": "add-afterweek",
-                      "path": "/output/value/task/id"
-                    },
-                    ", v:1) @Launch due:",
-                    {
-                      "step": "empty-review-weekly",
-                      "path": "/planning/afterWeek"
-                    },
-                    " ^task-",
-                    {
-                      "step": "add-afterweek",
-                      "path": "/output/value/task/id"
-                    },
-                    "\n"
-                  ]
-                },
-                {
-                  "key": {
-                    "step": "add-fresh",
-                    "path": "/output/value/task/id"
-                  },
-                  "parts": [
-                    "- [ ] [P1] Fresh Inbox (id: ",
-                    {
-                      "step": "add-fresh",
-                      "path": "/output/value/task/id"
-                    },
-                    ", v:1) @Launch ^task-",
-                    {
-                      "step": "add-fresh",
-                      "path": "/output/value/task/id"
-                    },
-                    "\n"
-                  ]
-                },
-                {
-                  "key": {
-                    "step": "add-late",
-                    "path": "/output/value/task/id"
-                  },
-                  "parts": [
-                    "- [ ] [P2] Late blocker [x]|& (id: ",
-                    {
-                      "step": "add-late",
-                      "path": "/output/value/task/id"
-                    },
-                    ", v:1) #ops @Launch due:",
-                    {
-                      "step": "empty-review-weekly",
-                      "path": "/planning/before"
-                    },
-                    " ^task-",
-                    {
-                      "step": "add-late",
-                      "path": "/output/value/task/id"
-                    },
-                    "\n"
-                  ]
-                },
-                {
-                  "key": {
-                    "step": "add-scheduled",
-                    "path": "/output/value/task/id"
-                  },
-                  "parts": [
-                    "- [ ] [P3] Scheduled only (id: ",
-                    {
-                      "step": "add-scheduled",
-                      "path": "/output/value/task/id"
-                    },
-                    ", v:1) @Launch ^task-",
-                    {
-                      "step": "add-scheduled",
-                      "path": "/output/value/task/id"
-                    },
-                    "\n"
-                  ]
-                },
-                {
-                  "key": {
-                    "step": "add-weekend",
-                    "path": "/output/value/task/id"
-                  },
-                  "parts": [
-                    "- [ ] [P2] Week boundary (id: ",
-                    {
-                      "step": "add-weekend",
-                      "path": "/output/value/task/id"
-                    },
-                    ", v:1) @Launch due:",
-                    {
-                      "step": "empty-review-weekly",
-                      "path": "/planning/weekEnd"
-                    },
-                    " ^task-",
-                    {
-                      "step": "add-weekend",
-                      "path": "/output/value/task/id"
-                    },
-                    "\n"
-                  ]
-                }
-              ]
+              "step": "add-fresh",
+              "path": "/output/value/task/id"
             },
-            "\n```mermaid\nflowchart TD\n",
+            ", v:1) @Launch ^task-",
+            {
+              "step": "add-fresh",
+              "path": "/output/value/task/id"
+            },
+            "\n- [ ] [P2] Late blocker [x]|& (id: ",
+            {
+              "step": "add-late",
+              "path": "/output/value/task/id"
+            },
+            ", v:1) #ops @Launch due:",
+            {
+              "step": "empty-review-weekly",
+              "path": "/planning/before"
+            },
+            " ^task-",
+            {
+              "step": "add-late",
+              "path": "/output/value/task/id"
+            },
+            "\n- [ ] [P2] Week boundary (id: ",
+            {
+              "step": "add-weekend",
+              "path": "/output/value/task/id"
+            },
+            ", v:1) @Launch due:",
+            {
+              "step": "empty-review-weekly",
+              "path": "/planning/weekEnd"
+            },
+            " ^task-",
+            {
+              "step": "add-weekend",
+              "path": "/output/value/task/id"
+            },
+            "\n- [ ] [P2] After week (id: ",
+            {
+              "step": "add-afterweek",
+              "path": "/output/value/task/id"
+            },
+            ", v:1) @Launch due:",
+            {
+              "step": "empty-review-weekly",
+              "path": "/planning/afterWeek"
+            },
+            " ^task-",
+            {
+              "step": "add-afterweek",
+              "path": "/output/value/task/id"
+            },
+            "\n- [ ] [P3] Scheduled only (id: ",
+            {
+              "step": "add-scheduled",
+              "path": "/output/value/task/id"
+            },
+            ", v:1) @Launch ^task-",
+            {
+              "step": "add-scheduled",
+              "path": "/output/value/task/id"
+            },
+            "\n\n```mermaid\nflowchart TD\n",
             {
               "sorted": [
                 {
@@ -8025,180 +7879,107 @@
         {
           "path": "/m56/files/existingNote/before/parts/suffix",
           "bytes": [
-            "\n\n# Tasks\n\n",
+            "\n\n# Tasks\n\n- [x] [P1] Closed due today (id: ",
             {
-              "sorted": [
-                {
-                  "key": {
-                    "step": "add-closed",
-                    "path": "/output/value/task/id"
-                  },
-                  "parts": [
-                    "- [x] [P1] Closed due today (id: ",
-                    {
-                      "step": "add-closed",
-                      "path": "/output/value/task/id"
-                    },
-                    ", v:2) due:",
-                    {
-                      "step": "empty-review-weekly",
-                      "path": "/planning/today"
-                    },
-                    " ^task-",
-                    {
-                      "step": "add-closed",
-                      "path": "/output/value/task/id"
-                    },
-                    "\n"
-                  ]
-                },
-                {
-                  "key": {
-                    "step": "add-due",
-                    "path": "/output/value/task/id"
-                  },
-                  "parts": [
-                    "- [ ] [P1] Due today (id: ",
-                    {
-                      "step": "add-due",
-                      "path": "/output/value/task/id"
-                    },
-                    ", v:1) due:",
-                    {
-                      "step": "empty-review-weekly",
-                      "path": "/planning/today"
-                    },
-                    " ^task-",
-                    {
-                      "step": "add-due",
-                      "path": "/output/value/task/id"
-                    },
-                    "\n"
-                  ]
-                }
-              ]
+              "step": "add-closed",
+              "path": "/output/value/task/id"
             },
-            "  Depends on: [[#^task-",
+            ", v:2) due:",
+            {
+              "step": "empty-review-weekly",
+              "path": "/planning/today"
+            },
+            " ^task-",
+            {
+              "step": "add-closed",
+              "path": "/output/value/task/id"
+            },
+            "\n- [ ] [P1] Due today (id: ",
+            {
+              "step": "add-due",
+              "path": "/output/value/task/id"
+            },
+            ", v:1) due:",
+            {
+              "step": "empty-review-weekly",
+              "path": "/planning/today"
+            },
+            " ^task-",
+            {
+              "step": "add-due",
+              "path": "/output/value/task/id"
+            },
+            "\n  Depends on: [[#^task-",
             {
               "step": "add-late",
               "path": "/output/value/task/id"
             },
-            "|Late blocker &#91;x&#93;&#124;&#38;]]\n",
+            "|Late blocker &#91;x&#93;&#124;&#38;]]\n- [ ] [P1] Fresh Inbox (id: ",
             {
-              "sorted": [
-                {
-                  "key": {
-                    "step": "add-afterweek",
-                    "path": "/output/value/task/id"
-                  },
-                  "parts": [
-                    "- [ ] [P2] After week (id: ",
-                    {
-                      "step": "add-afterweek",
-                      "path": "/output/value/task/id"
-                    },
-                    ", v:1) @Launch due:",
-                    {
-                      "step": "empty-review-weekly",
-                      "path": "/planning/afterWeek"
-                    },
-                    " ^task-",
-                    {
-                      "step": "add-afterweek",
-                      "path": "/output/value/task/id"
-                    },
-                    "\n"
-                  ]
-                },
-                {
-                  "key": {
-                    "step": "add-fresh",
-                    "path": "/output/value/task/id"
-                  },
-                  "parts": [
-                    "- [ ] [P1] Fresh Inbox (id: ",
-                    {
-                      "step": "add-fresh",
-                      "path": "/output/value/task/id"
-                    },
-                    ", v:1) @Launch ^task-",
-                    {
-                      "step": "add-fresh",
-                      "path": "/output/value/task/id"
-                    },
-                    "\n"
-                  ]
-                },
-                {
-                  "key": {
-                    "step": "add-late",
-                    "path": "/output/value/task/id"
-                  },
-                  "parts": [
-                    "- [ ] [P2] Late blocker [x]|& (id: ",
-                    {
-                      "step": "add-late",
-                      "path": "/output/value/task/id"
-                    },
-                    ", v:1) #ops @Launch due:",
-                    {
-                      "step": "empty-review-weekly",
-                      "path": "/planning/before"
-                    },
-                    " ^task-",
-                    {
-                      "step": "add-late",
-                      "path": "/output/value/task/id"
-                    },
-                    "\n"
-                  ]
-                },
-                {
-                  "key": {
-                    "step": "add-scheduled",
-                    "path": "/output/value/task/id"
-                  },
-                  "parts": [
-                    "- [ ] [P3] Scheduled only (id: ",
-                    {
-                      "step": "add-scheduled",
-                      "path": "/output/value/task/id"
-                    },
-                    ", v:1) @Launch ^task-",
-                    {
-                      "step": "add-scheduled",
-                      "path": "/output/value/task/id"
-                    },
-                    "\n"
-                  ]
-                },
-                {
-                  "key": {
-                    "step": "add-weekend",
-                    "path": "/output/value/task/id"
-                  },
-                  "parts": [
-                    "- [ ] [P2] Week boundary (id: ",
-                    {
-                      "step": "add-weekend",
-                      "path": "/output/value/task/id"
-                    },
-                    ", v:1) @Launch due:",
-                    {
-                      "step": "empty-review-weekly",
-                      "path": "/planning/weekEnd"
-                    },
-                    " ^task-",
-                    {
-                      "step": "add-weekend",
-                      "path": "/output/value/task/id"
-                    },
-                    "\n"
-                  ]
-                }
-              ]
+              "step": "add-fresh",
+              "path": "/output/value/task/id"
             },
-            "\n```mermaid\nflowchart TD\n",
+            ", v:1) @Launch ^task-",
+            {
+              "step": "add-fresh",
+              "path": "/output/value/task/id"
+            },
+            "\n- [ ] [P2] Late blocker [x]|& (id: ",
+            {
+              "step": "add-late",
+              "path": "/output/value/task/id"
+            },
+            ", v:1) #ops @Launch due:",
+            {
+              "step": "empty-review-weekly",
+              "path": "/planning/before"
+            },
+            " ^task-",
+            {
+              "step": "add-late",
+              "path": "/output/value/task/id"
+            },
+            "\n- [ ] [P2] Week boundary (id: ",
+            {
+              "step": "add-weekend",
+              "path": "/output/value/task/id"
+            },
+            ", v:1) @Launch due:",
+            {
+              "step": "empty-review-weekly",
+              "path": "/planning/weekEnd"
+            },
+            " ^task-",
+            {
+              "step": "add-weekend",
+              "path": "/output/value/task/id"
+            },
+            "\n- [ ] [P2] After week (id: ",
+            {
+              "step": "add-afterweek",
+              "path": "/output/value/task/id"
+            },
+            ", v:1) @Launch due:",
+            {
+              "step": "empty-review-weekly",
+              "path": "/planning/afterWeek"
+            },
+            " ^task-",
+            {
+              "step": "add-afterweek",
+              "path": "/output/value/task/id"
+            },
+            "\n- [ ] [P3] Scheduled only (id: ",
+            {
+              "step": "add-scheduled",
+              "path": "/output/value/task/id"
+            },
+            ", v:1) @Launch ^task-",
+            {
+              "step": "add-scheduled",
+              "path": "/output/value/task/id"
+            },
+            "\n\n```mermaid\nflowchart TD\n",
             {
               "sorted": [
                 {
@@ -8620,180 +8401,107 @@
         {
           "path": "/m56/files/existingNote/after/parts/suffix",
           "bytes": [
-            "\n\n# Tasks\n\n",
+            "\n\n# Tasks\n\n- [x] [P1] Closed due today (id: ",
             {
-              "sorted": [
-                {
-                  "key": {
-                    "step": "add-closed",
-                    "path": "/output/value/task/id"
-                  },
-                  "parts": [
-                    "- [x] [P1] Closed due today (id: ",
-                    {
-                      "step": "add-closed",
-                      "path": "/output/value/task/id"
-                    },
-                    ", v:2) due:",
-                    {
-                      "step": "empty-review-weekly",
-                      "path": "/planning/today"
-                    },
-                    " ^task-",
-                    {
-                      "step": "add-closed",
-                      "path": "/output/value/task/id"
-                    },
-                    "\n"
-                  ]
-                },
-                {
-                  "key": {
-                    "step": "add-due",
-                    "path": "/output/value/task/id"
-                  },
-                  "parts": [
-                    "- [ ] [P1] Due today (id: ",
-                    {
-                      "step": "add-due",
-                      "path": "/output/value/task/id"
-                    },
-                    ", v:1) due:",
-                    {
-                      "step": "empty-review-weekly",
-                      "path": "/planning/today"
-                    },
-                    " ^task-",
-                    {
-                      "step": "add-due",
-                      "path": "/output/value/task/id"
-                    },
-                    "\n"
-                  ]
-                }
-              ]
+              "step": "add-closed",
+              "path": "/output/value/task/id"
             },
-            "  Depends on: [[#^task-",
+            ", v:2) due:",
+            {
+              "step": "empty-review-weekly",
+              "path": "/planning/today"
+            },
+            " ^task-",
+            {
+              "step": "add-closed",
+              "path": "/output/value/task/id"
+            },
+            "\n- [ ] [P1] Due today (id: ",
+            {
+              "step": "add-due",
+              "path": "/output/value/task/id"
+            },
+            ", v:1) due:",
+            {
+              "step": "empty-review-weekly",
+              "path": "/planning/today"
+            },
+            " ^task-",
+            {
+              "step": "add-due",
+              "path": "/output/value/task/id"
+            },
+            "\n  Depends on: [[#^task-",
             {
               "step": "add-late",
               "path": "/output/value/task/id"
             },
-            "|Late blocker &#91;x&#93;&#124;&#38;]]\n",
+            "|Late blocker &#91;x&#93;&#124;&#38;]]\n- [ ] [P1] Fresh Inbox (id: ",
             {
-              "sorted": [
-                {
-                  "key": {
-                    "step": "add-afterweek",
-                    "path": "/output/value/task/id"
-                  },
-                  "parts": [
-                    "- [ ] [P2] After week (id: ",
-                    {
-                      "step": "add-afterweek",
-                      "path": "/output/value/task/id"
-                    },
-                    ", v:1) @Launch due:",
-                    {
-                      "step": "empty-review-weekly",
-                      "path": "/planning/afterWeek"
-                    },
-                    " ^task-",
-                    {
-                      "step": "add-afterweek",
-                      "path": "/output/value/task/id"
-                    },
-                    "\n"
-                  ]
-                },
-                {
-                  "key": {
-                    "step": "add-fresh",
-                    "path": "/output/value/task/id"
-                  },
-                  "parts": [
-                    "- [ ] [P1] Fresh Inbox (id: ",
-                    {
-                      "step": "add-fresh",
-                      "path": "/output/value/task/id"
-                    },
-                    ", v:1) @Launch ^task-",
-                    {
-                      "step": "add-fresh",
-                      "path": "/output/value/task/id"
-                    },
-                    "\n"
-                  ]
-                },
-                {
-                  "key": {
-                    "step": "add-late",
-                    "path": "/output/value/task/id"
-                  },
-                  "parts": [
-                    "- [ ] [P2] Late blocker [x]|& (id: ",
-                    {
-                      "step": "add-late",
-                      "path": "/output/value/task/id"
-                    },
-                    ", v:1) #ops @Launch due:",
-                    {
-                      "step": "empty-review-weekly",
-                      "path": "/planning/before"
-                    },
-                    " ^task-",
-                    {
-                      "step": "add-late",
-                      "path": "/output/value/task/id"
-                    },
-                    "\n"
-                  ]
-                },
-                {
-                  "key": {
-                    "step": "add-scheduled",
-                    "path": "/output/value/task/id"
-                  },
-                  "parts": [
-                    "- [ ] [P3] Scheduled only (id: ",
-                    {
-                      "step": "add-scheduled",
-                      "path": "/output/value/task/id"
-                    },
-                    ", v:1) @Launch ^task-",
-                    {
-                      "step": "add-scheduled",
-                      "path": "/output/value/task/id"
-                    },
-                    "\n"
-                  ]
-                },
-                {
-                  "key": {
-                    "step": "add-weekend",
-                    "path": "/output/value/task/id"
-                  },
-                  "parts": [
-                    "- [ ] [P2] Week boundary (id: ",
-                    {
-                      "step": "add-weekend",
-                      "path": "/output/value/task/id"
-                    },
-                    ", v:1) @Launch due:",
-                    {
-                      "step": "empty-review-weekly",
-                      "path": "/planning/weekEnd"
-                    },
-                    " ^task-",
-                    {
-                      "step": "add-weekend",
-                      "path": "/output/value/task/id"
-                    },
-                    "\n"
-                  ]
-                }
-              ]
+              "step": "add-fresh",
+              "path": "/output/value/task/id"
             },
-            "\n```mermaid\nflowchart TD\n",
+            ", v:1) @Launch ^task-",
+            {
+              "step": "add-fresh",
+              "path": "/output/value/task/id"
+            },
+            "\n- [ ] [P2] Late blocker [x]|& (id: ",
+            {
+              "step": "add-late",
+              "path": "/output/value/task/id"
+            },
+            ", v:1) #ops @Launch due:",
+            {
+              "step": "empty-review-weekly",
+              "path": "/planning/before"
+            },
+            " ^task-",
+            {
+              "step": "add-late",
+              "path": "/output/value/task/id"
+            },
+            "\n- [ ] [P2] Week boundary (id: ",
+            {
+              "step": "add-weekend",
+              "path": "/output/value/task/id"
+            },
+            ", v:1) @Launch due:",
+            {
+              "step": "empty-review-weekly",
+              "path": "/planning/weekEnd"
+            },
+            " ^task-",
+            {
+              "step": "add-weekend",
+              "path": "/output/value/task/id"
+            },
+            "\n- [ ] [P2] After week (id: ",
+            {
+              "step": "add-afterweek",
+              "path": "/output/value/task/id"
+            },
+            ", v:1) @Launch due:",
+            {
+              "step": "empty-review-weekly",
+              "path": "/planning/afterWeek"
+            },
+            " ^task-",
+            {
+              "step": "add-afterweek",
+              "path": "/output/value/task/id"
+            },
+            "\n- [ ] [P3] Scheduled only (id: ",
+            {
+              "step": "add-scheduled",
+              "path": "/output/value/task/id"
+            },
+            ", v:1) @Launch ^task-",
+            {
+              "step": "add-scheduled",
+              "path": "/output/value/task/id"
+            },
+            "\n\n```mermaid\nflowchart TD\n",
             {
               "sorted": [
                 {

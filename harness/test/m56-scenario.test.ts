@@ -207,6 +207,38 @@ it("fails the run, never matches, when a process crosses the end of Planning day
   expect(oracle.kind).toBe("incomplete");
 });
 
+it("orders only what follows Task ids: Review rows by id, Mermaid nodes by rank, and nothing in a note's rows or the default export", () => {
+  const blocks = (id: string, path: string) => {
+    const step = scenario.steps.find((entry) => entry.id === id);
+    const found = step?.expect.find((entry) => entry.path === path);
+    if (!found || !("bytes" in found)) throw new Error(`${id} ${path}`);
+    return found.bytes.filter(
+      (part) => typeof part === "object" && "sorted" in part,
+    );
+  };
+  const out = "/output/stdout/data";
+  const suffix = (role: string, phase: string) =>
+    `/m56/files/${role}/${phase}/parts/suffix`;
+  expect(blocks("review-daily-md", out)).toHaveLength(1);
+  expect(blocks("review-weekly-md", out)).toHaveLength(2);
+  expect(blocks("review-daily-default-format", out)).toHaveLength(1);
+  expect(blocks("export-all-defaults", out)).toHaveLength(0);
+  for (const [id, role, phase] of [
+    ["obsidian-dependent", "defaultNote", "after"],
+    ["obsidian-existing-first", "existingNote", "after"],
+    ["obsidian-existing-again", "existingNote", "before"],
+    ["obsidian-existing-again", "existingNote", "after"],
+  ] as const) {
+    const found = blocks(id, suffix(role, phase));
+    expect(found).toHaveLength(1);
+    // Seven nodes, one per Task shown, and no Task row inside the block.
+    const only = found[0] as unknown as { sorted: { parts: unknown[] }[] };
+    expect(only.sorted).toHaveLength(7);
+    for (const item of only.sorted)
+      expect(String(item.parts[0])).toMatch(/^ {2}n$/u);
+  }
+});
+
 it("runs the two default commands with no format, scope, template or output flag", () => {
   for (const id of ["review-daily-default-format", "export-all-defaults"]) {
     const input = scenario.steps.find((step) => step.id === id)?.input as {
