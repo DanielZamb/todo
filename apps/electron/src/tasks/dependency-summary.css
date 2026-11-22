@@ -53,14 +53,6 @@
   position: relative;
 }
 
-.dependency-row:is(:hover, :focus-within) .task-row-actions {
-  opacity: 1;
-}
-
-.dependency-row:is(:hover, :focus-within) .dependency-chevron {
-  opacity: 0;
-}
-
 .dependency-link[data-slot] {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -84,18 +76,6 @@
   background: var(--muted);
 }
 
-.dependency-row[data-state="blocked"] .dependency-link {
-  outline: 1.5px dashed
-    color-mix(in oklch, var(--muted-foreground) 55%, transparent);
-  outline-offset: -2px;
-}
-
-.dependency-row:is([data-state="done"], [data-state="cancelled"])
-  .dependency-title {
-  color: var(--muted-foreground);
-  text-decoration: line-through;
-}
-
 .dependency-title {
   grid-area: title;
   overflow: hidden;
@@ -116,6 +96,26 @@
   grid-area: chevron;
   display: flex;
   color: var(--muted-foreground);
+}
+
+.dependency-row:is(:hover, :focus-within) .task-row-actions {
+  opacity: 1;
+}
+
+.dependency-row:is(:hover, :focus-within) .dependency-chevron {
+  opacity: 0;
+}
+
+.dependency-row[data-state="blocked"] .dependency-link {
+  outline: 1.5px dashed
+    color-mix(in oklch, var(--muted-foreground) 55%, transparent);
+  outline-offset: -2px;
+}
+
+.dependency-row:is([data-state="done"], [data-state="cancelled"])
+  .dependency-title {
+  color: var(--muted-foreground);
+  text-decoration: line-through;
 }
 
 .dependency-actions {

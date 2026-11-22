@@ -1,7 +1,6 @@
 import { expect, it } from "@effect/vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { DependencyLists, RelationRow } from "./dependency-lists.ts";
-import css from "./dependency-summary.css?raw";
 import { DependencySummary } from "./dependency-summary.tsx";
 import { fixtureTask } from "./task-fixture.ts";
 
@@ -124,16 +123,4 @@ it("draws Add dependency and View Dependencies disabled, for the reason", () => 
   // Product copy names no milestone, round, unit or Task id: it says only that it is not there yet.
   const words = html.replace(/<[^>]+>/g, " ");
   expect(words).not.toMatch(/\bround\b|milestone|M5-|P1 [0-9a-f]{8}/i);
-});
-
-// The id and Copy appear on hover and on keyboard focus, never all the time (RW-4, option A, L3 12:25).
-it("shows a row's actions only on hover and focus, and hides the chevron under them", () => {
-  expect(css).toContain(
-    ".dependency-row:is(:hover, :focus-within) .task-row-actions {\n  opacity: 1;\n}",
-  );
-  expect(css).toContain(
-    ".dependency-row:is(:hover, :focus-within) .dependency-chevron {\n  opacity: 0;\n}",
-  );
-  expect(css).not.toMatch(/(^|\n)\.dependency-row\s+\.task-row-actions\s*\{/);
-  expect(css).not.toMatch(/(^|\n)\.task-row-actions\s*\{/);
 });

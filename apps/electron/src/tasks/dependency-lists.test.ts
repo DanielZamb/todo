@@ -194,3 +194,12 @@ it("says candidate 16's three lines", () => {
     free: "Free. It depends on nothing.",
   });
 });
+
+it("lets blocked win over ready, as candidate 16 does", () => {
+  const both = snapshot(
+    edges,
+    [notes, checklist, post, hotfix],
+    [graphRow("notes", true, true)],
+  );
+  expect(dependencyLists(both, id("notes")).state).toBe("blocked");
+});
