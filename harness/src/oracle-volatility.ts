@@ -13,6 +13,7 @@ import {
   isBulkScenario,
   matchesBulkSetup,
 } from "./oracle-bulk.ts";
+import { matchesCatalogStamp } from "./oracle-catalog.ts";
 import { bindsSelector, matchesHttpOperation } from "./oracle-operation.ts";
 import { quickAddReceiptExit } from "./oracle-quick-add.ts";
 import {
@@ -508,7 +509,7 @@ export function registeredCapture(
   scenarioId: string,
   step: ScenarioStep,
   path: string,
-  role?: BuildRole,
+  _role?: BuildRole,
   context?: AttachmentCaptureContext,
 ) {
   if (isBulkScenario(scenarioId)) {
@@ -517,7 +518,7 @@ export function registeredCapture(
     if (kind === "instant") return instant;
     if (kind === "stamp" || kind === "writer")
       return (value: unknown) =>
-        matchesBulkSetup(scenarioId, kind, value, role, context);
+        matchesBulkSetup(scenarioId, kind, value, context);
     return undefined;
   }
   if (scenarioId === attachmentScenario) {
@@ -543,23 +544,24 @@ export function registeredCapture(
     }
   }
   if (
-    scenarioId === "http-m51-catalog-views-ordinary" &&
-    step.id === "catalog" &&
     path === "/body/stamp" &&
-    step.surface === "http" &&
-    !step.bindings?.length &&
-    isDeepStrictEqual(step.input, ordinaryCatalogInput) &&
+    matchesHttpOperation(step, "GET", ["profiles", null, "catalog"]) &&
+    typeof step.input === "object" &&
+    step.input !== null &&
+    "kind" in step.input &&
+    step.input.kind === "request" &&
     expectsValue(step, "/status", 200) &&
-    expectsValue(step, "/body/unchanged", false) &&
-    expectsValue(step, "/body/day", "2026-06-01")
+    expectsValue(step, "/body/unchanged", false)
   ) {
-    // The visible Profile tuple is fixed. Candidate 15 uses Store v7.
-    return (value: unknown) =>
-      value ===
-        "173f94c6b17886fcf7755bf94ba804375d6eeddb7dea97d5eb0d1a8609b0bb2f" ||
-      (role !== "candidate" &&
-        value ===
-          "cf9749bd948f0791996bd399aa2714b5b14b194fb3d38eb1ad846b186a0396db");
+    if (
+      scenarioId === "http-m51-catalog-views-ordinary" &&
+      (step.id !== "catalog" ||
+        step.bindings?.length ||
+        !isDeepStrictEqual(step.input, ordinaryCatalogInput) ||
+        !expectsValue(step, "/body/day", "2026-06-01"))
+    )
+      return undefined;
+    return (value: unknown) => matchesCatalogStamp(value, context);
   }
   if (scenarioId === occurrenceScenario) {
     if (isOccurrenceStep(scenarioId, step, "create-series")) {
