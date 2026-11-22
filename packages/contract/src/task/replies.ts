@@ -34,6 +34,18 @@ export const TaskWrite = Schema.Struct({
   dependency_fingerprint: Schema.optionalKey(Schema.String),
   confirm_from_version: Schema.optionalKey(DeleteConfirmationVersion),
   dry_run: Schema.optionalKey(Schema.Boolean),
+  managed_image_count: Schema.optionalKey(
+    count.annotate({
+      description:
+        "A Copy preview only: how many managed images the Copy would write for the new Task.",
+    }),
+  ),
+  managed_image_bytes: Schema.optionalKey(
+    count.annotate({
+      description:
+        "A Copy preview only: the total size in bytes of those managed images.",
+    }),
+  ),
 }).annotate({ identifier: "TaskWrite" });
 export type TaskWrite = typeof TaskWrite.Type;
 export const TaskRead = Schema.Struct({

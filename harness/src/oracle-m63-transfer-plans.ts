@@ -59,6 +59,7 @@ export const m63Plans: readonly M63Plan[] = [
     "owner",
     undefined,
   ),
+  plan("tr-window", "auth-window"),
   plan(
     "move-source-scoped",
     "request",
