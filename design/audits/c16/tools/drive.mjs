@@ -320,7 +320,7 @@ await withCleanup(async () => {
   }
   await open(held ? "Review the release metrics" : fixture.history.task);
   if (scene === "conflict" || scene === "secondary") {
-    if (candidate && compact) await click("button", /^Title/);
+    if (compact) await click("button", /^Title/); // Compact edits a field on its own page, on both builds
     await fill("textbox", /^Title$/i, fixture.conflict.draft);
     await shot("editor", "draft", true);
     await session.compete(fixture.conflict.competing);
