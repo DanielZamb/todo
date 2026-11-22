@@ -1184,6 +1184,38 @@
       "fixture": "0ad7d05199b8619505d9fc071adc6b9fd807765fa83560bc75934b6764403161",
       "runtimeHash": "113960c9bbaeb4c45e9d7080b2f94135a4b3c2cc285de312fb337fb834e3c34c",
       "renderer": "Stock rewrite scratch main, preload and renderer, non-showing host entry"
+    },
+    "05394d0548feb52ba5d95ebd26f62c8d6378413f47f882bbfb00473d14361d76": {
+      "build": "e0691d81d91b99c6615e2f92dbd167fd90349405",
+      "browserVersion": "44.9.3",
+      "cli": "227cfe0de020806ddb43b6082686ec4c47af258b2ed6f8064857c94b3567e8d0",
+      "server": "a99a846a181e192aac7347103200b2099aec71725f3a66b5a48bf80c6eb3717f",
+      "driver": "2601ac557422493c843ab131a11f76a4963d9bcda87f4ea71003cf243da6977e",
+      "supervisor": "deb6d9f0d32d90f45bcdcc436ac5f0f1f921d495d8c11124f163851dbdbfc6aa",
+      "dist": {
+        "desktop/main.cjs": "cc0c8240728373e4b977ee1f355b06ae2d0fd8da1af400915d565e5702b942a8",
+        "desktop/preload.cjs": "4e9f243aa76a2ac0ae0ce6b7ac142664957334e430c6df87f21c16a4be1f6fe9",
+        "renderer/assets/geist-cyrillic-ext-wght-normal-DjL33-gN.woff2": "2317fa4bb293c9c0b110e18315d529235c47a0ddd3338cea3d8c7955e927899e",
+        "renderer/assets/geist-cyrillic-wght-normal-BEAKL7Jp.woff2": "6894439694946a589d157ece003086960a6a4013d74a813dab7602efdb3d8c09",
+        "renderer/assets/geist-latin-ext-wght-normal-DC-KSUi6.woff2": "824f485b5d26e2f2da3c2b236132ece1bc8e4e43373452950bb0e40548b4313f",
+        "renderer/assets/geist-latin-wght-normal-BgDaEnEv.woff2": "19f9c92546aa300c312235e3125af1b81394d8db9a4bc4a425cd5b641d2d54e1",
+        "renderer/assets/geist-mono-cyrillic-ext-wght-normal-X_5orZeX.woff2": "cd8800999070b729e1cc0bf7a48da6c3ac096a044251171b9a7574b56d96d4b4",
+        "renderer/assets/geist-mono-cyrillic-wght-normal-DiZS0aHC.woff2": "4866787fc952dbdbd591d6923d67bc21c2d894b93f34ab69d0cdf25d47bfb2df",
+        "renderer/assets/geist-mono-latin-ext-wght-normal-Bwz-egvJ.woff2": "1a189eb997c3e2ece68373e387afaec9e8617424186c4b1ab3cff7c54ba6223b",
+        "renderer/assets/geist-mono-latin-wght-normal-XN7g48iV.woff2": "684ad5b531f81d43c1e8c7038262d5db7cdc1f68006e04d6c7769efa8d33c8cc",
+        "renderer/assets/geist-mono-symbols2-wght-normal-CO5SzqOn.woff2": "5bb66d8319ba1602bb2eb67dce8d79c2b4687be8ce183a0574433e949b3c60ad",
+        "renderer/assets/geist-mono-vietnamese-wght-normal-DadHysG0.woff2": "d39b60889a94a527a7f73c7988a2d6efb6c081614aef683b0b386c02d74c2175",
+        "renderer/assets/geist-vietnamese-wght-normal-6IgcOCM7.woff2": "8fa40e5d248247735eb97a0bd593b8852440430600d6ba01364c31fe0abc1fe1",
+        "renderer/assets/index-DCccCEKh.css": "7f537bae1c9bae0bb4803f09c9e7bd4954f9d43488340baf623f1a1713421ba5",
+        "renderer/assets/index-_W6OAU0y.js": "fba3c2aac4f4007e288f5b5f2f73ba58a8d19e170f17b37fdaf76280900c3b5d",
+        "renderer/assets/sheet-presentation-B9O-Oqt3.js": "63c4758a9ac63badcc89088a600ce3704293a114ff33fa08e24d956f1ddb0597",
+        "renderer/index.html": "ca728dbb90915dcece91402d35625460cb8c6f21363b308615d4f31cf06f9f93"
+      },
+      "engine": "30f339f1b3d751830fb5dc9c56bbf0961e32ae0e3770d32c28ad9367f5bde4ff",
+      "side": "rewrite",
+      "fixture": "0ad7d05199b8619505d9fc071adc6b9fd807765fa83560bc75934b6764403161",
+      "runtimeHash": "113960c9bbaeb4c45e9d7080b2f94135a4b3c2cc285de312fb337fb834e3c34c",
+      "renderer": "Stock rewrite scratch main, preload and renderer, non-showing host entry"
     }
   },
   "captures": [
@@ -2717,12 +2749,12 @@
     },
     {
       "side": "rewrite",
-      "build": "e4fb3bc0aac954b05b46d65f5cb2c0ba08fbf019",
+      "build": "e0691d81d91b99c6615e2f92dbd167fd90349405",
       "screen": "dependencies",
       "state": "dialog",
       "layout": "compact",
       "requestedTheme": "dark",
-      "sha256": "de0ce4b51cb6aa60a4bc0ab57dd5fa7a6039179eff9ecdeda7e78600fc6103c7",
+      "sha256": "0bf7cd2b58cefb65b4dfa15d2c6b3b81c6507267d560e7f471f2969c5b090488",
       "ax": [
         {
           "role": "dialog",
@@ -2747,7 +2779,7 @@
         "profile": "open · Version 2",
         "calendarDay": "2026-11-22"
       },
-      "buildId": "c94f5a61124d2486a720158407377fc95fcd8302f670ce19e23ce38548ee9379",
+      "buildId": "05394d0548feb52ba5d95ebd26f62c8d6378413f47f882bbfb00473d14361d76",
       "fixtureId": "94d22d19f0c727541bef97020cbaa5849ec398db89903a6e961e9ec75b030643",
       "path": "design/audits/c16/rewrite/dependencies/dialog--compact-dark.png",
       "profileNames": [
@@ -2755,8 +2787,8 @@
         "Personal"
       ],
       "nativeInterval": {
-        "start": "2026-11-22T17:10:28-05:00",
-        "end": "2026-11-22T17:10:43-05:00",
+        "start": "2026-11-22T17:44:50-05:00",
+        "end": "2026-11-22T17:45:05-05:00",
         "watch": {
           "matches": 0,
           "exclusions": 0,
@@ -2766,12 +2798,12 @@
     },
     {
       "side": "rewrite",
-      "build": "e4fb3bc0aac954b05b46d65f5cb2c0ba08fbf019",
+      "build": "e0691d81d91b99c6615e2f92dbd167fd90349405",
       "screen": "dependencies",
       "state": "dialog",
       "layout": "compact",
       "requestedTheme": "light",
-      "sha256": "9dcf3b40056737a87c9b3190ac53a7a1bc1195d5f0246cbe8d78ebbff1cf0b61",
+      "sha256": "4fdf25d1c67e206b84841c8e132fdbd65d92a16be7957060f377e3d411e9a280",
       "ax": [
         {
           "role": "dialog",
@@ -2796,7 +2828,7 @@
         "profile": "open · Version 2",
         "calendarDay": "2026-11-22"
       },
-      "buildId": "c94f5a61124d2486a720158407377fc95fcd8302f670ce19e23ce38548ee9379",
+      "buildId": "05394d0548feb52ba5d95ebd26f62c8d6378413f47f882bbfb00473d14361d76",
       "fixtureId": "94d22d19f0c727541bef97020cbaa5849ec398db89903a6e961e9ec75b030643",
       "path": "design/audits/c16/rewrite/dependencies/dialog--compact-light.png",
       "profileNames": [
@@ -2804,8 +2836,8 @@
         "Personal"
       ],
       "nativeInterval": {
-        "start": "2026-11-22T17:10:28-05:00",
-        "end": "2026-11-22T17:10:43-05:00",
+        "start": "2026-11-22T17:44:50-05:00",
+        "end": "2026-11-22T17:45:05-05:00",
         "watch": {
           "matches": 0,
           "exclusions": 0,
@@ -2815,12 +2847,12 @@
     },
     {
       "side": "rewrite",
-      "build": "e4fb3bc0aac954b05b46d65f5cb2c0ba08fbf019",
+      "build": "e0691d81d91b99c6615e2f92dbd167fd90349405",
       "screen": "dependencies",
       "state": "dialog",
       "layout": "wide",
       "requestedTheme": "dark",
-      "sha256": "5660337b300899903eb9b8ed3f19ae53d3f92aa4bb5be0a20bd96aa0e3aa42d7",
+      "sha256": "b84ba6da3cc15050816cdb65e0990ac3816cfce965fa44c9caabf32eaf016f37",
       "ax": [
         {
           "role": "dialog",
@@ -2845,7 +2877,7 @@
         "profile": "open · Version 2",
         "calendarDay": "2026-11-22"
       },
-      "buildId": "c94f5a61124d2486a720158407377fc95fcd8302f670ce19e23ce38548ee9379",
+      "buildId": "05394d0548feb52ba5d95ebd26f62c8d6378413f47f882bbfb00473d14361d76",
       "fixtureId": "94d22d19f0c727541bef97020cbaa5849ec398db89903a6e961e9ec75b030643",
       "path": "design/audits/c16/rewrite/dependencies/dialog--wide-dark.png",
       "profileNames": [
@@ -2853,8 +2885,8 @@
         "Personal"
       ],
       "nativeInterval": {
-        "start": "2026-11-22T17:10:06-05:00",
-        "end": "2026-11-22T17:10:27-05:00",
+        "start": "2026-11-22T17:44:31-05:00",
+        "end": "2026-11-22T17:44:50-05:00",
         "watch": {
           "matches": 0,
           "exclusions": 0,
@@ -2864,12 +2896,12 @@
     },
     {
       "side": "rewrite",
-      "build": "e4fb3bc0aac954b05b46d65f5cb2c0ba08fbf019",
+      "build": "e0691d81d91b99c6615e2f92dbd167fd90349405",
       "screen": "dependencies",
       "state": "dialog",
       "layout": "wide",
       "requestedTheme": "light",
-      "sha256": "5bb52387280d98d112b3bc1a543e1ad52935f3bd74a551e5f9a6e9048edd64f3",
+      "sha256": "83870bd7c3372b6689af00a4d8e14f229c01c72ec1ee809633ecbc6b2b33d274",
       "ax": [
         {
           "role": "dialog",
@@ -2894,7 +2926,7 @@
         "profile": "open · Version 2",
         "calendarDay": "2026-11-22"
       },
-      "buildId": "c94f5a61124d2486a720158407377fc95fcd8302f670ce19e23ce38548ee9379",
+      "buildId": "05394d0548feb52ba5d95ebd26f62c8d6378413f47f882bbfb00473d14361d76",
       "fixtureId": "94d22d19f0c727541bef97020cbaa5849ec398db89903a6e961e9ec75b030643",
       "path": "design/audits/c16/rewrite/dependencies/dialog--wide-light.png",
       "profileNames": [
@@ -2902,8 +2934,8 @@
         "Personal"
       ],
       "nativeInterval": {
-        "start": "2026-11-22T17:10:06-05:00",
-        "end": "2026-11-22T17:10:27-05:00",
+        "start": "2026-11-22T17:44:31-05:00",
+        "end": "2026-11-22T17:44:50-05:00",
         "watch": {
           "matches": 0,
           "exclusions": 0,
