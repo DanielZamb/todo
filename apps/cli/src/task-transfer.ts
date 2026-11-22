@@ -46,6 +46,31 @@ export type TransferResult = {
   affected_versions?: TaskWrite["affected_versions"];
 };
 
+/** Candidate 15 encodes a row through its schema, so the keys come out in the schema's order. */
+const inSchemaOrder = (row: TransferResult): TransferResult => ({
+  source_id: row.source_id,
+  target_id: row.target_id,
+  outcome: row.outcome,
+  occurrence_as_plain_task: row.occurrence_as_plain_task,
+  ...(row.current_version !== undefined && {
+    current_version: row.current_version,
+  }),
+  ...(row.message !== undefined && { message: row.message }),
+  ...(row.details && { details: row.details }),
+  ...(row.removed_dependencies && {
+    removed_dependencies: row.removed_dependencies,
+  }),
+  ...(row.affected_versions && { affected_versions: row.affected_versions }),
+});
+
+type Position = { readonly generation: string; readonly seq: number };
+
+/** The later of two committed positions: a batch reports the highest it committed. */
+export const higherPosition = (
+  held: Position | undefined,
+  committed: Position | undefined,
+) => (committed && (!held || committed.seq > held.seq) ? committed : held);
+
 const done = new Set(["moved", "copied", "dry-run"]);
 const exitFor = (results: readonly TransferResult[]): 2 | 3 | 4 =>
   results.some(({ outcome }) => outcome === "conflict")
@@ -72,10 +97,12 @@ export function transferText(
 
 /** The batch report: candidate 15's fields, with the failure fields only when a Task failed. */
 export function transferReport(
-  results: readonly TransferResult[],
+  rows: readonly TransferResult[],
   dryRun: boolean,
   conflict: { current_version: number; latest: unknown } | undefined,
+  position?: Position,
 ) {
+  const results = rows.map(inSchemaOrder);
   const failed = results.some(({ outcome }) => !done.has(outcome));
   const exit = exitFor(results);
   const rejection = results.find((result) => result.details)?.details;
@@ -105,6 +132,8 @@ export function transferReport(
             ? { details: rejection }
             : {}),
       }),
+      // Candidate 15 stamps the highest position the command committed, last.
+      ...(position && { operation_position: position }),
     },
   };
 }
@@ -120,6 +149,8 @@ export function refusedResult(
   id: string,
   occurrence: boolean,
   notFound: () => CliFailure,
+  /** The Task's Version in the cut the command read; the 422 body carries no Task. */
+  current: number,
 ): TransferResult | undefined {
   const base = {
     source_id: id,
@@ -157,6 +188,7 @@ export function refusedResult(
     return {
       ...base,
       outcome: reason,
+      current_version: current,
       ...(message && message !== reason && { message }),
       ...(details && { details }),
     };
@@ -320,6 +352,7 @@ async function run(
       ids.length > 0 ? [...new Set(ids)] : tasks.map(({ id }) => id);
     const results: TransferResult[] = [];
     let conflict: { current_version: number; latest: unknown } | undefined;
+    let position: Position | undefined;
     for (const id of chosen) {
       const task = tasks.find((row) => row.id === id);
       const lookup = () => taskNotFound(cfg, profile, id);
@@ -349,6 +382,7 @@ async function run(
             ? api.tasks.move({ params, payload })
             : api.tasks.copy({ params, payload });
         }, host.trace.request());
+        position = higherPosition(position, result.operation_position);
         results.push({
           source_id: id,
           target_id: result.id,
@@ -364,7 +398,7 @@ async function run(
       } catch (error) {
         const refused =
           error instanceof HttpRefusal
-            ? refusedResult(error, id, occurrence, lookup)
+            ? refusedResult(error, id, occurrence, lookup, task.version)
             : undefined;
         if (!refused) throw error;
         results.push(refused);
@@ -381,7 +415,7 @@ async function run(
           };
       }
     }
-    return transferReport(results, false, conflict);
+    return transferReport(results, false, conflict, position);
   });
 }
 

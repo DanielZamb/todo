@@ -4,7 +4,7 @@ import { Task } from "@todo/contract";
 import { Schema } from "effect";
 import { task } from "../../../packages/client-core/test/sync-fixture.ts";
 import { CliFailure } from "../src/output.ts";
-import { revertFailure } from "../src/task-revert.ts";
+import { revertFailure, withoutAttachments } from "../src/task-revert.ts";
 import { created } from "./fixture-operation-rows.ts";
 
 const profile = "m63-a" as never;
@@ -114,4 +114,18 @@ it("gives Revert candidate 15's refusals, not the other writes'", async () => {
       async () => new CliFailure(1, "x", "x"),
     ),
   ).toBeUndefined();
+});
+
+it("prints a reverted Task without an attachments list, as candidate 15's store holds it", () => {
+  const base = Schema.encodeSync(Task)(task("t", undefined, {}));
+  const live = { ...base, attachments: [] as readonly object[] };
+  expect(Object.keys(live)).toContain("attachments");
+  const plain = withoutAttachments(live);
+  expect(Object.keys(plain)).not.toContain("attachments");
+  expect(plain).toMatchObject({ id: "t", title: base.title });
+  expect(Object.keys(plain)).toHaveLength(Object.keys(live).length - 1);
+  // Non-empty lists go too: candidate 15 never prints one for a Revert.
+  expect(
+    Object.keys(withoutAttachments({ ...live, attachments: [{ id: "a" }] })),
+  ).not.toContain("attachments");
 });

@@ -5,6 +5,7 @@ import { Schema } from "effect";
 import { task } from "../../../packages/client-core/test/sync-fixture.ts";
 import { CliFailure } from "../src/output.ts";
 import {
+  higherPosition,
   refusedResult,
   type TransferResult,
   transferProblem,
@@ -167,6 +168,7 @@ it("turns each refusal of one Task into candidate 15's outcome", () => {
       "t",
       true,
       lookup,
+      4,
     ),
   ).toEqual({
     source_id: "t",
@@ -175,7 +177,7 @@ it("turns each refusal of one Task into candidate 15's outcome", () => {
     outcome: "conflict",
     current_version: 4,
   });
-  expect(refusedResult(refusal(409, {}), "t", false, lookup)).toEqual({
+  expect(refusedResult(refusal(409, {}), "t", false, lookup, 4)).toEqual({
     source_id: "t",
     target_id: null,
     occurrence_as_plain_task: false,
@@ -192,6 +194,7 @@ it("turns each refusal of one Task into candidate 15's outcome", () => {
       "t",
       true,
       lookup,
+      4,
     ),
   ).toEqual({
     source_id: "t",
@@ -212,16 +215,20 @@ it("turns each refusal of one Task into candidate 15's outcome", () => {
       "t",
       false,
       lookup,
+      4,
     );
+  // The 422 body carries no Task, so the row's Version is the one the cut held.
   expect(invalid({ message: "validation" })).toEqual({
     source_id: "t",
     target_id: null,
     occurrence_as_plain_task: false,
     outcome: "validation",
+    current_version: 4,
   });
   expect(invalid({ message: "Copy needs a different Profile." })).toMatchObject(
     {
       outcome: "validation",
+      current_version: 4,
       message: "Copy needs a different Profile.",
     },
   );
@@ -236,13 +243,18 @@ it("turns each refusal of one Task into candidate 15's outcome", () => {
     target_id: null,
     occurrence_as_plain_task: false,
     outcome: "external_id_conflict",
+    current_version: 4,
     message:
       '"Work" already has a Task with external id "x". Choose another Profile.',
     details: { external_id: "x", profile_id: "work" },
   });
   // Anything else is not a per-Task refusal: the batch stops.
-  expect(refusedResult(refusal(500, {}), "t", false, lookup)).toBeUndefined();
-  expect(refusedResult(refusal(403, {}), "t", false, lookup)).toBeUndefined();
+  expect(
+    refusedResult(refusal(500, {}), "t", false, lookup, 4),
+  ).toBeUndefined();
+  expect(
+    refusedResult(refusal(403, {}), "t", false, lookup, 4),
+  ).toBeUndefined();
 });
 
 const fine = {
@@ -320,4 +332,71 @@ it("counts only moved, copied and previewed Tasks as done", () => {
       .failed,
   ).toBe(false);
   expect(transferReport([moved, rejected], false, undefined).failed).toBe(true);
+});
+
+it("prints a row's keys in candidate 15's schema order, whatever order they were built in", () => {
+  const shuffled = {
+    affected_versions: [],
+    removed_dependencies: [],
+    details: { external_id: "x" },
+    message: "m",
+    current_version: 3,
+    occurrence_as_plain_task: true,
+    outcome: "external_id_conflict",
+    target_id: null,
+    source_id: "t",
+  } as TransferResult;
+  const [row] = transferReport([shuffled], false, undefined).report.results;
+  expect(Object.keys(row ?? {})).toEqual([
+    "source_id",
+    "target_id",
+    "outcome",
+    "occurrence_as_plain_task",
+    "current_version",
+    "message",
+    "details",
+    "removed_dependencies",
+    "affected_versions",
+  ]);
+  const [bare] = transferReport(
+    [{ ...moved, occurrence_as_plain_task: false }],
+    false,
+    undefined,
+  ).report.results;
+  expect(Object.keys(bare ?? {})).toEqual([
+    "source_id",
+    "target_id",
+    "outcome",
+    "occurrence_as_plain_task",
+  ]);
+});
+
+it("stamps the highest committed position last, and only when something committed", () => {
+  const at = { generation: "initial", seq: 25 };
+  const stamped = transferReport([moved], false, undefined, at).report;
+  expect(Object.keys(stamped)).toEqual([
+    "generated_at",
+    "dry_run",
+    "results",
+    "operation_position",
+  ]);
+  expect(stamped.operation_position).toEqual(at);
+  expect(
+    Object.keys(
+      transferReport([moved, rejected], false, undefined, at).report,
+    ).at(-1),
+  ).toBe("operation_position");
+  expect(
+    Object.keys(transferReport([moved], false, undefined).report),
+  ).not.toContain("operation_position");
+});
+
+it("keeps the highest committed position of a batch", () => {
+  const at = (seq: number) => ({ generation: "initial", seq });
+  expect(higherPosition(undefined, undefined)).toBeUndefined();
+  expect(higherPosition(undefined, at(5))).toEqual(at(5));
+  expect(higherPosition(at(5), undefined)).toEqual(at(5));
+  expect(higherPosition(at(5), at(9))).toEqual(at(9));
+  expect(higherPosition(at(9), at(5))).toEqual(at(9));
+  expect(higherPosition(at(7), at(7))).toEqual(at(7));
 });
