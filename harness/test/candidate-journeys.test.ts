@@ -342,3 +342,43 @@ it("runs the Series conflict on the rewrite only: the dialog adds Tuesday, anoth
     /no candidate 15 arm/,
   );
 });
+
+it("reads the editor's Task id from its record, its version text and whether Task actions is enabled", async () => {
+  const { editorState } = await import(
+    "../scripts/electron/candidate/editor-wait.ts"
+  );
+  const button = {
+    textContent: " Task actions ",
+    disabled: false,
+    getAttribute: () => null,
+  };
+  const header = { querySelectorAll: () => [button] };
+  const read = (id: string | null, enabled = true) => {
+    const editor = {
+      querySelector: (selector: string) =>
+        selector === ":scope > header"
+          ? header
+          : selector === ".task-id-record code" && id !== null
+            ? { textContent: id }
+            : null,
+    };
+    button.disabled = !enabled;
+    const document = {
+      querySelector: (selector: string) =>
+        selector.includes(".task-version")
+          ? { textContent: "open · Version 1" }
+          : selector.startsWith("section[")
+            ? editor
+            : null,
+    };
+    return new Function("document", `return ${editorState}`)(document);
+  };
+  expect(read("20467970-9b47-4547-815c-bfd164f78067")).toEqual({
+    text: "open · Version 1",
+    taskId: "20467970-9b47-4547-815c-bfd164f78067",
+    enabled: true,
+  });
+  // No record in the editor: no id (the old selector looked in the header and found nothing here either).
+  expect(read(null).taskId).toBeNull();
+  expect(read("abc", false).enabled).toBe(false);
+});
