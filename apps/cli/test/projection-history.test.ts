@@ -1,12 +1,8 @@
 import { OpLogEntry } from "@todo/contract";
 import { Schema } from "effect";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import {
-  freezeShape,
-  historyKeys,
-  mapStructs,
-  OpLogEntry15,
-} from "../src/history-shape.ts";
+import { freezeShape, mapStructs } from "../src/freeze-shape.ts";
+import { historyKeys, OpLogEntry15 } from "../src/history-shape.ts";
 import { renderHistory } from "../src/task-output.ts";
 import { extra, objectCount, withExtras } from "./extras.ts";
 import { entries } from "./history-fixtures.ts";

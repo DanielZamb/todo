@@ -130,3 +130,32 @@ export const write = Schema.decodeUnknownSync(TaskWrite)({
     },
   ],
 });
+
+/** What a delete replies: the deleted Task, the Dependencies it removed, the Versions that changed, and the position. */
+const removal = {
+  ...taskFields,
+  attachments,
+  legacy_series_detached: true,
+  deleted_at: "2030-11-22T10:00:00.000Z",
+  removed_dependencies: [
+    { profile_id: profile, dependent_id: taskId, blocker_id: blockerId },
+    { profile_id: profile, dependent_id: dependentId, blocker_id: taskId },
+  ],
+  affected_versions: [
+    {
+      id: dependentId,
+      from_version: 2,
+      to_version: 3,
+      updated_at: "2030-11-22T10:00:00.000Z",
+    },
+  ],
+  dependency_fingerprint: "a".repeat(64),
+  confirm_from_version: 3,
+  dry_run: false,
+};
+export const removed = Schema.decodeUnknownSync(TaskWrite)({
+  ...removal,
+  operation_position: { generation: "g-1", seq: 43 },
+});
+/** The same reply with no position: `rm` then prints one line, as candidate 15 does. */
+export const removedNoPosition = Schema.decodeUnknownSync(TaskWrite)(removal);

@@ -7,13 +7,18 @@ import {
 import {
   type OpLogEntry,
   SeriesRule,
-  Task,
   TaskRead,
-  TaskWrite,
+  type TaskWrite,
 } from "@todo/contract";
-import { Schema, Struct } from "effect";
+import { Schema } from "effect";
 import { OpLogEntry15 } from "./history-shape.ts";
-import { type Format, generatedAt, iso, json, printJson } from "./output.ts";
+import {
+  type Format,
+  generatedAt,
+  iso,
+  printCompact,
+  printJson,
+} from "./output.ts";
 import {
   AttachmentView15,
   DependencyWarning15,
@@ -24,6 +29,7 @@ import {
   RemainingEnergy15,
   SearchMatch15,
 } from "./output-shapes.ts";
+import { RemovePrint } from "./remove-shape.ts";
 
 const fields = TaskRead.fields;
 const attachmentStatus = { exists: Schema.NullOr(Schema.Boolean) };
@@ -87,20 +93,6 @@ export const HistoryResponse = Schema.Struct({
   ...generated,
   entries: Schema.Array(OpLogEntry15),
 });
-export const RemoveResponse = Schema.Struct({
-  ...generated,
-  status: Schema.Literals(["deleted", "cancelled", "would_purge"]),
-  task: Schema.optionalKey(Task),
-  ...Struct.pick(TaskWrite.fields, [
-    "removed_dependencies",
-    "affected_versions",
-    "dependency_fingerprint",
-    "confirm_from_version",
-    "dry_run",
-    "operation_position",
-  ]),
-});
-
 const timestamp = (time: NonNullable<TaskRead["due_at"]>) =>
   time.kind === "date" ? time.date : iso(time.utc);
 
@@ -345,8 +337,10 @@ export function renderRemove(result: TaskWrite, format: Format) {
     dependency_fingerprint,
     ...(confirm_from_version !== undefined && { confirm_from_version }),
     dry_run,
-    status: "deleted",
+    status: "deleted" as const,
     ...(operation_position && { operation_position }),
   };
-  return operation_position ? json(report) : `${JSON.stringify(report)}\n`;
+  return operation_position
+    ? printJson(RemovePrint, report)
+    : printCompact(RemovePrint, report);
 }

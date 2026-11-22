@@ -13,10 +13,10 @@ import { WriteMode } from "./config.ts";
 import { ObsidianResponse } from "./obsidian-note.ts";
 import { ErrorResponse, generatedAt } from "./output.ts";
 import { ExportResponse, ReviewResponse } from "./planning-output.ts";
+import { RemoveResponse } from "./remove-shape.ts";
 import {
   HistoryResponse,
   ListResponse,
-  RemoveResponse,
   TaskCommandResponse,
   TaskResponse,
   TaskView,

@@ -97,6 +97,12 @@ export const printJson = <S extends Schema.ConstraintEncoder<unknown>>(
   value: S["Type"],
 ) => json(Schema.encodeSync(schema)(value));
 
+/** The same, on one line: candidate 15's `rm` report is `JSON.stringify`'d, not indented, when it has no position. */
+export const printCompact = <S extends Schema.ConstraintEncoder<unknown>>(
+  schema: S,
+  value: S["Type"],
+) => `${JSON.stringify(Schema.encodeSync(schema)(value))}\n`;
+
 export function renderFailure(failure: CliFailure, format: Format) {
   if (failure instanceof PrintedFailure) return "";
   const { exitCode, code, message, details } = failure;
