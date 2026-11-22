@@ -440,6 +440,447 @@
         "event times",
         "Profile display casing"
       ]
+    },
+    "94d22d19f0c727541bef97020cbaa5849ec398db89903a6e961e9ec75b030643": {
+      "recipe": "design/audits/c16/tools/fixture.json",
+      "sha256": "0ad7d05199b8619505d9fc071adc6b9fd807765fa83560bc75934b6764403161",
+      "day": "2026-11-22",
+      "zone": "America/Bogota",
+      "projects": [
+        "Launch",
+        "Mobile app",
+        "Website"
+      ],
+      "tasks": [
+        {
+          "title": "Prepare launch notes",
+          "project": "Launch",
+          "tags": [
+            "writing"
+          ],
+          "priority": "P1",
+          "energy": 4,
+          "estimate": 90,
+          "due": {
+            "kind": "date",
+            "date": "2026-11-22"
+          },
+          "scheduled": {
+            "kind": "instant",
+            "utc": "2026-11-22T15:00:00.000Z",
+            "time_zone": "America/Bogota"
+          },
+          "status": "open",
+          "version": 2,
+          "dependsOn": [],
+          "blocks": [
+            "Publish the launch post",
+            "Write the release checklist"
+          ],
+          "blocked": false,
+          "description": "Summarize the three headline changes and link the migration guide."
+        },
+        {
+          "title": "Review homepage hero copy",
+          "project": "Website",
+          "tags": [
+            "review"
+          ],
+          "priority": "P2",
+          "energy": 2,
+          "estimate": 20,
+          "due": {
+            "kind": "date",
+            "date": "2026-11-22"
+          },
+          "scheduled": null,
+          "status": "open",
+          "version": 1,
+          "dependsOn": [],
+          "blocks": [],
+          "blocked": false,
+          "description": null
+        },
+        {
+          "title": "Fix broken footer links",
+          "project": "Website",
+          "tags": [
+            "ops"
+          ],
+          "priority": "P1",
+          "energy": 1,
+          "estimate": 15,
+          "due": {
+            "kind": "date",
+            "date": "2026-11-20"
+          },
+          "scheduled": null,
+          "status": "open",
+          "version": 1,
+          "dependsOn": [],
+          "blocks": [],
+          "blocked": false,
+          "description": null
+        },
+        {
+          "title": "Renew SSL certificate",
+          "project": "Website",
+          "tags": [
+            "ops"
+          ],
+          "priority": "P1",
+          "energy": 2,
+          "estimate": 25,
+          "due": {
+            "kind": "date",
+            "date": "2026-11-19"
+          },
+          "scheduled": null,
+          "status": "open",
+          "version": 1,
+          "dependsOn": [],
+          "blocks": [],
+          "blocked": false,
+          "description": null
+        },
+        {
+          "title": "Draft onboarding email sequence",
+          "project": "Launch",
+          "tags": [
+            "writing"
+          ],
+          "priority": "P2",
+          "energy": 5,
+          "estimate": 180,
+          "due": null,
+          "scheduled": {
+            "kind": "date",
+            "date": "2026-11-22"
+          },
+          "status": "open",
+          "version": 1,
+          "dependsOn": [],
+          "blocks": [],
+          "blocked": false,
+          "description": null
+        },
+        {
+          "title": "Sync with design on the icon set",
+          "project": "Mobile app",
+          "tags": [
+            "design"
+          ],
+          "priority": "P3",
+          "energy": 1,
+          "estimate": 30,
+          "due": null,
+          "scheduled": {
+            "kind": "instant",
+            "utc": "2026-11-22T20:00:00.000Z",
+            "time_zone": "America/Bogota"
+          },
+          "status": "open",
+          "version": 1,
+          "dependsOn": [],
+          "blocks": [],
+          "blocked": false,
+          "description": null
+        },
+        {
+          "title": "Audit color contrast in Settings",
+          "project": "Mobile app",
+          "tags": [
+            "design"
+          ],
+          "priority": "P3",
+          "energy": 3,
+          "estimate": 50,
+          "due": null,
+          "scheduled": {
+            "kind": "instant",
+            "utc": "2026-11-22T21:30:00.000Z",
+            "time_zone": "America/Bogota"
+          },
+          "status": "open",
+          "version": 1,
+          "dependsOn": [],
+          "blocks": [],
+          "blocked": false,
+          "description": null
+        },
+        {
+          "title": "Write the release checklist",
+          "project": "Launch",
+          "tags": [],
+          "priority": "P2",
+          "energy": 3,
+          "estimate": 45,
+          "due": {
+            "kind": "date",
+            "date": "2026-11-22"
+          },
+          "scheduled": null,
+          "status": "open",
+          "version": 1,
+          "dependsOn": [
+            "Prepare launch notes"
+          ],
+          "blocks": [
+            "Publish the launch post"
+          ],
+          "blocked": true,
+          "description": null
+        },
+        {
+          "title": "Publish the launch post",
+          "project": "Launch",
+          "tags": [
+            "writing"
+          ],
+          "priority": "P2",
+          "energy": 2,
+          "estimate": 20,
+          "due": {
+            "kind": "date",
+            "date": "2026-11-22"
+          },
+          "scheduled": null,
+          "status": "open",
+          "version": 1,
+          "dependsOn": [
+            "Prepare launch notes",
+            "Write the release checklist"
+          ],
+          "blocks": [],
+          "blocked": true,
+          "description": null
+        },
+        {
+          "title": "Collect beta feedback",
+          "project": "Mobile app",
+          "tags": [
+            "review"
+          ],
+          "priority": "P3",
+          "energy": 2,
+          "estimate": 30,
+          "due": {
+            "kind": "date",
+            "date": "2026-11-21"
+          },
+          "scheduled": null,
+          "status": "open",
+          "version": 1,
+          "dependsOn": [],
+          "blocks": [],
+          "blocked": false,
+          "description": null
+        },
+        {
+          "title": "Update pricing page screenshots",
+          "project": "Website",
+          "tags": [],
+          "priority": "P4",
+          "energy": 1,
+          "estimate": 20,
+          "due": null,
+          "scheduled": null,
+          "status": "open",
+          "version": 1,
+          "dependsOn": [],
+          "blocks": [],
+          "blocked": false,
+          "description": null
+        },
+        {
+          "title": "Plan the Q1 roadmap",
+          "project": "Launch",
+          "tags": [],
+          "priority": "P3",
+          "energy": 5,
+          "estimate": 240,
+          "due": null,
+          "scheduled": null,
+          "status": "open",
+          "version": 1,
+          "dependsOn": [],
+          "blocks": [],
+          "blocked": false,
+          "description": "Start from the customer interview notes."
+        },
+        {
+          "title": "Clean up analytics events",
+          "project": "Website",
+          "tags": [
+            "ops"
+          ],
+          "priority": "P4",
+          "energy": 2,
+          "estimate": 35,
+          "due": null,
+          "scheduled": null,
+          "status": "open",
+          "version": 1,
+          "dependsOn": [],
+          "blocks": [],
+          "blocked": false,
+          "description": null
+        },
+        {
+          "title": "Refactor auth middleware",
+          "project": "Mobile app",
+          "tags": [
+            "focus"
+          ],
+          "priority": "P2",
+          "energy": 4,
+          "estimate": 120,
+          "due": null,
+          "scheduled": {
+            "kind": "instant",
+            "utc": "2026-11-22T18:30:00.000Z",
+            "time_zone": "America/Bogota"
+          },
+          "status": "open",
+          "version": 1,
+          "dependsOn": [],
+          "blocks": [],
+          "blocked": false,
+          "description": null
+        },
+        {
+          "title": "Archive old feature flags",
+          "project": "Website",
+          "tags": [],
+          "priority": "P4",
+          "energy": 3,
+          "estimate": 50,
+          "due": {
+            "kind": "date",
+            "date": "2026-11-18"
+          },
+          "scheduled": null,
+          "status": "open",
+          "version": 1,
+          "dependsOn": [],
+          "blocks": [],
+          "blocked": false,
+          "description": null
+        },
+        {
+          "title": "Review the release metrics",
+          "project": "Launch",
+          "tags": [],
+          "priority": "P3",
+          "energy": 3,
+          "estimate": 45,
+          "due": null,
+          "scheduled": {
+            "kind": "date",
+            "date": "2026-11-23"
+          },
+          "status": "open",
+          "version": 1,
+          "dependsOn": [],
+          "blocks": [],
+          "blocked": false,
+          "description": null,
+          "seriesRule": "FREQ=WEEKLY;BYDAY=MO,WE,FR,SU"
+        },
+        {
+          "title": "Ship the 2.3 hotfix",
+          "project": "Launch",
+          "tags": [],
+          "priority": "P1",
+          "energy": 4,
+          "estimate": 60,
+          "due": null,
+          "scheduled": null,
+          "status": "done",
+          "version": 2,
+          "dependsOn": [],
+          "blocks": [],
+          "blocked": false,
+          "description": null
+        }
+      ],
+      "planning": {
+        "today": [
+          {
+            "name": "Overdue",
+            "tasks": [
+              "Archive old feature flags",
+              "Collect beta feedback",
+              "Fix broken footer links",
+              "Renew SSL certificate"
+            ]
+          },
+          {
+            "name": "Due today",
+            "tasks": [
+              "Prepare launch notes",
+              "Publish the launch post",
+              "Review homepage hero copy",
+              "Write the release checklist"
+            ]
+          },
+          {
+            "name": "Scheduled today",
+            "tasks": [
+              "Audit color contrast in Settings",
+              "Draft onboarding email sequence",
+              "Prepare launch notes",
+              "Refactor auth middleware",
+              "Sync with design on the icon set"
+            ]
+          }
+        ],
+        "overdue": [
+          {
+            "name": "Overdue",
+            "tasks": [
+              "Archive old feature flags",
+              "Collect beta feedback",
+              "Fix broken footer links",
+              "Renew SSL certificate"
+            ]
+          }
+        ],
+        "scheduled": [
+          {
+            "name": "Scheduled",
+            "tasks": [
+              "Audit color contrast in Settings",
+              "Draft onboarding email sequence",
+              "Prepare launch notes",
+              "Refactor auth middleware",
+              "Review the release metrics",
+              "Sync with design on the icon set"
+            ]
+          }
+        ],
+        "inbox": [
+          {
+            "name": "Inbox",
+            "tasks": [
+              "Clean up analytics events",
+              "Plan the Q1 roadmap",
+              "Update pricing page screenshots"
+            ]
+          }
+        ]
+      },
+      "historyEntries": 4,
+      "emptyCount": 0,
+      "profiles": [
+        "work",
+        "personal"
+      ],
+      "independentValues": [
+        "Task ids",
+        "event times",
+        "Profile display casing"
+      ]
     }
   },
   "builds": {
@@ -675,6 +1116,174 @@
       "fixture": "0ad7d05199b8619505d9fc071adc6b9fd807765fa83560bc75934b6764403161",
       "runtimeHash": "113960c9bbaeb4c45e9d7080b2f94135a4b3c2cc285de312fb337fb834e3c34c",
       "renderer": "Pinned candidate 16 renderer, protected non-showing verification host"
+    },
+    "dafe9c0a174f708c6fee49032b0b2fbb130d282d75def6d76d3ff6d84f2201a1": {
+      "build": "1a4448eb9838989ac479eebe89021cf29548bdf0",
+      "browserVersion": "44.9.3",
+      "cli": "6ee6969a979ae8b3bab8d6d1c7e1b5224bcc2d793c6aa19147676b1e3aa4b9f4",
+      "server": "143befc2e7a4dc8dd535b88b00130ef9c53895b9814328fcde8f9e55d34f727f",
+      "driver": "0597601d51f68b59902215844ad8bb06b7b273dff8cee6a2239a95341c8bf07c",
+      "supervisor": "f58c9d9cbffbd8370ee3b3b79477635cc02df92b06bc37f9a5868056b7399095",
+      "dist": {
+        "graph-browser/THIRD-PARTY-NOTICES.txt": "311bccc30de6f7b9cbfb64232bb0c911ccb2191abe316550813ae25b2c7925b9",
+        "graph-browser/graph.css": "2c09090f6bccd2107ebfa0612198164213e470d037e9bfbc07bb604b2a5aaf92",
+        "graph-browser/graph.js": "3f1b75528ffc63e748f0b49ff0921d90e428a6f76320ad374046f992eeeaf6bf",
+        "graph-browser/index.html": "3e87641dc8f577e0259d07b4535afa422f21930d453e3ef5e10e8dd8de24b928",
+        "identity.json": "92b3adb482ce93f5e92d3e21c403445b5c48a0c2d45ef17204fefd76b7ed40f7",
+        "main.cjs": "d5c6a49b479e7c3526269dfda953873e5aca394c17c152b0dfce58f48f35fed8",
+        "preload.cjs": "0f96d15e49b1b79e159490a3063195932e923030499bd64c9d06f9cea25aeb9f",
+        "renderer/assets/geist-cyrillic-ext-wght-normal-DjL33-gN.woff2": "2317fa4bb293c9c0b110e18315d529235c47a0ddd3338cea3d8c7955e927899e",
+        "renderer/assets/geist-cyrillic-wght-normal-BEAKL7Jp.woff2": "6894439694946a589d157ece003086960a6a4013d74a813dab7602efdb3d8c09",
+        "renderer/assets/geist-latin-ext-wght-normal-DC-KSUi6.woff2": "824f485b5d26e2f2da3c2b236132ece1bc8e4e43373452950bb0e40548b4313f",
+        "renderer/assets/geist-latin-wght-normal-BgDaEnEv.woff2": "19f9c92546aa300c312235e3125af1b81394d8db9a4bc4a425cd5b641d2d54e1",
+        "renderer/assets/geist-mono-cyrillic-ext-wght-normal-X_5orZeX.woff2": "cd8800999070b729e1cc0bf7a48da6c3ac096a044251171b9a7574b56d96d4b4",
+        "renderer/assets/geist-mono-cyrillic-wght-normal-DiZS0aHC.woff2": "4866787fc952dbdbd591d6923d67bc21c2d894b93f34ab69d0cdf25d47bfb2df",
+        "renderer/assets/geist-mono-latin-ext-wght-normal-Bwz-egvJ.woff2": "1a189eb997c3e2ece68373e387afaec9e8617424186c4b1ab3cff7c54ba6223b",
+        "renderer/assets/geist-mono-latin-wght-normal-XN7g48iV.woff2": "684ad5b531f81d43c1e8c7038262d5db7cdc1f68006e04d6c7769efa8d33c8cc",
+        "renderer/assets/geist-mono-symbols2-wght-normal-CO5SzqOn.woff2": "5bb66d8319ba1602bb2eb67dce8d79c2b4687be8ce183a0574433e949b3c60ad",
+        "renderer/assets/geist-mono-vietnamese-wght-normal-DadHysG0.woff2": "d39b60889a94a527a7f73c7988a2d6efb6c081614aef683b0b386c02d74c2175",
+        "renderer/assets/geist-vietnamese-wght-normal-6IgcOCM7.woff2": "8fa40e5d248247735eb97a0bd593b8852440430600d6ba01364c31fe0abc1fe1",
+        "renderer/assets/index-BcbjBlOz.css": "cf9494e9e11765e8bc5bf3fd643aa057b72645c5660e10d2fd63f01b43d025ef",
+        "renderer/assets/index-DyMziWhM.js": "9c9079ef3c4504aaa7b09d08cddeb2aa7ebe086e713fe5f9568a695b088b6d3a",
+        "renderer/index.html": "7f10db7a06a442498e75c749f30f666ffe663b9d1678400137a2cba611f64c92",
+        "verification/write-host.mjs": "d8ba2c887c6a1fe4e0ee4fdebf325fbbf253994d0e57408337aeea73017535cd"
+      },
+      "side": "candidate",
+      "fixture": "0ad7d05199b8619505d9fc071adc6b9fd807765fa83560bc75934b6764403161",
+      "runtimeHash": "113960c9bbaeb4c45e9d7080b2f94135a4b3c2cc285de312fb337fb834e3c34c",
+      "renderer": "Pinned candidate 16 renderer, protected non-showing verification host"
+    },
+    "c94f5a61124d2486a720158407377fc95fcd8302f670ce19e23ce38548ee9379": {
+      "build": "e4fb3bc0aac954b05b46d65f5cb2c0ba08fbf019",
+      "browserVersion": "44.9.3",
+      "cli": "428b93865ec920d5c7bf7267b4aa8c0775039ea0e312b73b86827952b6c3c82d",
+      "server": "443515da9b183340f8af9b55fc55189f03b0695fed2eed2f1071e9b61d7a2e65",
+      "driver": "0597601d51f68b59902215844ad8bb06b7b273dff8cee6a2239a95341c8bf07c",
+      "supervisor": "f58c9d9cbffbd8370ee3b3b79477635cc02df92b06bc37f9a5868056b7399095",
+      "dist": {
+        "desktop/main.cjs": "cc0c8240728373e4b977ee1f355b06ae2d0fd8da1af400915d565e5702b942a8",
+        "desktop/preload.cjs": "4e9f243aa76a2ac0ae0ce6b7ac142664957334e430c6df87f21c16a4be1f6fe9",
+        "renderer/assets/geist-cyrillic-ext-wght-normal-DjL33-gN.woff2": "2317fa4bb293c9c0b110e18315d529235c47a0ddd3338cea3d8c7955e927899e",
+        "renderer/assets/geist-cyrillic-wght-normal-BEAKL7Jp.woff2": "6894439694946a589d157ece003086960a6a4013d74a813dab7602efdb3d8c09",
+        "renderer/assets/geist-latin-ext-wght-normal-DC-KSUi6.woff2": "824f485b5d26e2f2da3c2b236132ece1bc8e4e43373452950bb0e40548b4313f",
+        "renderer/assets/geist-latin-wght-normal-BgDaEnEv.woff2": "19f9c92546aa300c312235e3125af1b81394d8db9a4bc4a425cd5b641d2d54e1",
+        "renderer/assets/geist-mono-cyrillic-ext-wght-normal-X_5orZeX.woff2": "cd8800999070b729e1cc0bf7a48da6c3ac096a044251171b9a7574b56d96d4b4",
+        "renderer/assets/geist-mono-cyrillic-wght-normal-DiZS0aHC.woff2": "4866787fc952dbdbd591d6923d67bc21c2d894b93f34ab69d0cdf25d47bfb2df",
+        "renderer/assets/geist-mono-latin-ext-wght-normal-Bwz-egvJ.woff2": "1a189eb997c3e2ece68373e387afaec9e8617424186c4b1ab3cff7c54ba6223b",
+        "renderer/assets/geist-mono-latin-wght-normal-XN7g48iV.woff2": "684ad5b531f81d43c1e8c7038262d5db7cdc1f68006e04d6c7769efa8d33c8cc",
+        "renderer/assets/geist-mono-symbols2-wght-normal-CO5SzqOn.woff2": "5bb66d8319ba1602bb2eb67dce8d79c2b4687be8ce183a0574433e949b3c60ad",
+        "renderer/assets/geist-mono-vietnamese-wght-normal-DadHysG0.woff2": "d39b60889a94a527a7f73c7988a2d6efb6c081614aef683b0b386c02d74c2175",
+        "renderer/assets/geist-vietnamese-wght-normal-6IgcOCM7.woff2": "8fa40e5d248247735eb97a0bd593b8852440430600d6ba01364c31fe0abc1fe1",
+        "renderer/assets/index-ChPXSw1h.css": "e9e0b3467bd9564368c75aafef5f29c352264c94fae9680337b1bdfcb15f3479",
+        "renderer/assets/index-DygJ2Eb0.js": "672b542ab8e276f71937403c10b5b0581f39ac73199e05742130953d84485872",
+        "renderer/assets/sheet-presentation-BPlEfA3L.js": "2daa8f9217e3851d38830672c5651054639316d57b7ce6d6c5e6d6f81f547bb8",
+        "renderer/index.html": "177bd90ddab1881df56973cffada1e08a943fcdc141e92e90810a7b220a2de09"
+      },
+      "engine": "30f339f1b3d751830fb5dc9c56bbf0961e32ae0e3770d32c28ad9367f5bde4ff",
+      "side": "rewrite",
+      "fixture": "0ad7d05199b8619505d9fc071adc6b9fd807765fa83560bc75934b6764403161",
+      "runtimeHash": "113960c9bbaeb4c45e9d7080b2f94135a4b3c2cc285de312fb337fb834e3c34c",
+      "renderer": "Stock rewrite scratch main, preload and renderer, non-showing host entry"
+    },
+    "05394d0548feb52ba5d95ebd26f62c8d6378413f47f882bbfb00473d14361d76": {
+      "build": "e0691d81d91b99c6615e2f92dbd167fd90349405",
+      "browserVersion": "44.9.3",
+      "cli": "227cfe0de020806ddb43b6082686ec4c47af258b2ed6f8064857c94b3567e8d0",
+      "server": "a99a846a181e192aac7347103200b2099aec71725f3a66b5a48bf80c6eb3717f",
+      "driver": "2601ac557422493c843ab131a11f76a4963d9bcda87f4ea71003cf243da6977e",
+      "supervisor": "deb6d9f0d32d90f45bcdcc436ac5f0f1f921d495d8c11124f163851dbdbfc6aa",
+      "dist": {
+        "desktop/main.cjs": "cc0c8240728373e4b977ee1f355b06ae2d0fd8da1af400915d565e5702b942a8",
+        "desktop/preload.cjs": "4e9f243aa76a2ac0ae0ce6b7ac142664957334e430c6df87f21c16a4be1f6fe9",
+        "renderer/assets/geist-cyrillic-ext-wght-normal-DjL33-gN.woff2": "2317fa4bb293c9c0b110e18315d529235c47a0ddd3338cea3d8c7955e927899e",
+        "renderer/assets/geist-cyrillic-wght-normal-BEAKL7Jp.woff2": "6894439694946a589d157ece003086960a6a4013d74a813dab7602efdb3d8c09",
+        "renderer/assets/geist-latin-ext-wght-normal-DC-KSUi6.woff2": "824f485b5d26e2f2da3c2b236132ece1bc8e4e43373452950bb0e40548b4313f",
+        "renderer/assets/geist-latin-wght-normal-BgDaEnEv.woff2": "19f9c92546aa300c312235e3125af1b81394d8db9a4bc4a425cd5b641d2d54e1",
+        "renderer/assets/geist-mono-cyrillic-ext-wght-normal-X_5orZeX.woff2": "cd8800999070b729e1cc0bf7a48da6c3ac096a044251171b9a7574b56d96d4b4",
+        "renderer/assets/geist-mono-cyrillic-wght-normal-DiZS0aHC.woff2": "4866787fc952dbdbd591d6923d67bc21c2d894b93f34ab69d0cdf25d47bfb2df",
+        "renderer/assets/geist-mono-latin-ext-wght-normal-Bwz-egvJ.woff2": "1a189eb997c3e2ece68373e387afaec9e8617424186c4b1ab3cff7c54ba6223b",
+        "renderer/assets/geist-mono-latin-wght-normal-XN7g48iV.woff2": "684ad5b531f81d43c1e8c7038262d5db7cdc1f68006e04d6c7769efa8d33c8cc",
+        "renderer/assets/geist-mono-symbols2-wght-normal-CO5SzqOn.woff2": "5bb66d8319ba1602bb2eb67dce8d79c2b4687be8ce183a0574433e949b3c60ad",
+        "renderer/assets/geist-mono-vietnamese-wght-normal-DadHysG0.woff2": "d39b60889a94a527a7f73c7988a2d6efb6c081614aef683b0b386c02d74c2175",
+        "renderer/assets/geist-vietnamese-wght-normal-6IgcOCM7.woff2": "8fa40e5d248247735eb97a0bd593b8852440430600d6ba01364c31fe0abc1fe1",
+        "renderer/assets/index-DCccCEKh.css": "7f537bae1c9bae0bb4803f09c9e7bd4954f9d43488340baf623f1a1713421ba5",
+        "renderer/assets/index-_W6OAU0y.js": "fba3c2aac4f4007e288f5b5f2f73ba58a8d19e170f17b37fdaf76280900c3b5d",
+        "renderer/assets/sheet-presentation-B9O-Oqt3.js": "63c4758a9ac63badcc89088a600ce3704293a114ff33fa08e24d956f1ddb0597",
+        "renderer/index.html": "ca728dbb90915dcece91402d35625460cb8c6f21363b308615d4f31cf06f9f93"
+      },
+      "engine": "30f339f1b3d751830fb5dc9c56bbf0961e32ae0e3770d32c28ad9367f5bde4ff",
+      "side": "rewrite",
+      "fixture": "0ad7d05199b8619505d9fc071adc6b9fd807765fa83560bc75934b6764403161",
+      "runtimeHash": "113960c9bbaeb4c45e9d7080b2f94135a4b3c2cc285de312fb337fb834e3c34c",
+      "renderer": "Stock rewrite scratch main, preload and renderer, non-showing host entry"
+    },
+    "4e0af25be8a8674d9824854491638af30ce38fb19de77fd37cf4ad23c410e0fa": {
+      "build": "1a4448eb9838989ac479eebe89021cf29548bdf0",
+      "browserVersion": "44.9.3",
+      "cli": "6ee6969a979ae8b3bab8d6d1c7e1b5224bcc2d793c6aa19147676b1e3aa4b9f4",
+      "server": "143befc2e7a4dc8dd535b88b00130ef9c53895b9814328fcde8f9e55d34f727f",
+      "driver": "2601ac557422493c843ab131a11f76a4963d9bcda87f4ea71003cf243da6977e",
+      "supervisor": "deb6d9f0d32d90f45bcdcc436ac5f0f1f921d495d8c11124f163851dbdbfc6aa",
+      "dist": {
+        "graph-browser/THIRD-PARTY-NOTICES.txt": "311bccc30de6f7b9cbfb64232bb0c911ccb2191abe316550813ae25b2c7925b9",
+        "graph-browser/graph.css": "2c09090f6bccd2107ebfa0612198164213e470d037e9bfbc07bb604b2a5aaf92",
+        "graph-browser/graph.js": "3f1b75528ffc63e748f0b49ff0921d90e428a6f76320ad374046f992eeeaf6bf",
+        "graph-browser/index.html": "3e87641dc8f577e0259d07b4535afa422f21930d453e3ef5e10e8dd8de24b928",
+        "identity.json": "92b3adb482ce93f5e92d3e21c403445b5c48a0c2d45ef17204fefd76b7ed40f7",
+        "main.cjs": "d5c6a49b479e7c3526269dfda953873e5aca394c17c152b0dfce58f48f35fed8",
+        "preload.cjs": "0f96d15e49b1b79e159490a3063195932e923030499bd64c9d06f9cea25aeb9f",
+        "renderer/assets/geist-cyrillic-ext-wght-normal-DjL33-gN.woff2": "2317fa4bb293c9c0b110e18315d529235c47a0ddd3338cea3d8c7955e927899e",
+        "renderer/assets/geist-cyrillic-wght-normal-BEAKL7Jp.woff2": "6894439694946a589d157ece003086960a6a4013d74a813dab7602efdb3d8c09",
+        "renderer/assets/geist-latin-ext-wght-normal-DC-KSUi6.woff2": "824f485b5d26e2f2da3c2b236132ece1bc8e4e43373452950bb0e40548b4313f",
+        "renderer/assets/geist-latin-wght-normal-BgDaEnEv.woff2": "19f9c92546aa300c312235e3125af1b81394d8db9a4bc4a425cd5b641d2d54e1",
+        "renderer/assets/geist-mono-cyrillic-ext-wght-normal-X_5orZeX.woff2": "cd8800999070b729e1cc0bf7a48da6c3ac096a044251171b9a7574b56d96d4b4",
+        "renderer/assets/geist-mono-cyrillic-wght-normal-DiZS0aHC.woff2": "4866787fc952dbdbd591d6923d67bc21c2d894b93f34ab69d0cdf25d47bfb2df",
+        "renderer/assets/geist-mono-latin-ext-wght-normal-Bwz-egvJ.woff2": "1a189eb997c3e2ece68373e387afaec9e8617424186c4b1ab3cff7c54ba6223b",
+        "renderer/assets/geist-mono-latin-wght-normal-XN7g48iV.woff2": "684ad5b531f81d43c1e8c7038262d5db7cdc1f68006e04d6c7769efa8d33c8cc",
+        "renderer/assets/geist-mono-symbols2-wght-normal-CO5SzqOn.woff2": "5bb66d8319ba1602bb2eb67dce8d79c2b4687be8ce183a0574433e949b3c60ad",
+        "renderer/assets/geist-mono-vietnamese-wght-normal-DadHysG0.woff2": "d39b60889a94a527a7f73c7988a2d6efb6c081614aef683b0b386c02d74c2175",
+        "renderer/assets/geist-vietnamese-wght-normal-6IgcOCM7.woff2": "8fa40e5d248247735eb97a0bd593b8852440430600d6ba01364c31fe0abc1fe1",
+        "renderer/assets/index-BcbjBlOz.css": "cf9494e9e11765e8bc5bf3fd643aa057b72645c5660e10d2fd63f01b43d025ef",
+        "renderer/assets/index-DyMziWhM.js": "9c9079ef3c4504aaa7b09d08cddeb2aa7ebe086e713fe5f9568a695b088b6d3a",
+        "renderer/index.html": "7f10db7a06a442498e75c749f30f666ffe663b9d1678400137a2cba611f64c92",
+        "verification/write-host.mjs": "d8ba2c887c6a1fe4e0ee4fdebf325fbbf253994d0e57408337aeea73017535cd"
+      },
+      "side": "candidate",
+      "fixture": "0ad7d05199b8619505d9fc071adc6b9fd807765fa83560bc75934b6764403161",
+      "runtimeHash": "113960c9bbaeb4c45e9d7080b2f94135a4b3c2cc285de312fb337fb834e3c34c",
+      "renderer": "Pinned candidate 16 renderer, protected non-showing verification host"
+    },
+    "55e0a785ca6860ef862e1b10a5ceed9b1470e1534b44d63375b13ad814a87d49": {
+      "build": "94699b22379be57fe59c8ad6b9c6e148e87985d6",
+      "browserVersion": "44.9.3",
+      "cli": "5eac14628c97c2436ba26b63f96f91e09dcf9c04c2c417c27e448776bd54821e",
+      "server": "03335fc51e3e324bac3acdc223f8b95f01041aa9b3572987de2353a51ccde37f",
+      "driver": "2601ac557422493c843ab131a11f76a4963d9bcda87f4ea71003cf243da6977e",
+      "supervisor": "deb6d9f0d32d90f45bcdcc436ac5f0f1f921d495d8c11124f163851dbdbfc6aa",
+      "dist": {
+        "desktop/main.cjs": "cc0c8240728373e4b977ee1f355b06ae2d0fd8da1af400915d565e5702b942a8",
+        "desktop/preload.cjs": "4e9f243aa76a2ac0ae0ce6b7ac142664957334e430c6df87f21c16a4be1f6fe9",
+        "renderer/assets/geist-cyrillic-ext-wght-normal-DjL33-gN.woff2": "2317fa4bb293c9c0b110e18315d529235c47a0ddd3338cea3d8c7955e927899e",
+        "renderer/assets/geist-cyrillic-wght-normal-BEAKL7Jp.woff2": "6894439694946a589d157ece003086960a6a4013d74a813dab7602efdb3d8c09",
+        "renderer/assets/geist-latin-ext-wght-normal-DC-KSUi6.woff2": "824f485b5d26e2f2da3c2b236132ece1bc8e4e43373452950bb0e40548b4313f",
+        "renderer/assets/geist-latin-wght-normal-BgDaEnEv.woff2": "19f9c92546aa300c312235e3125af1b81394d8db9a4bc4a425cd5b641d2d54e1",
+        "renderer/assets/geist-mono-cyrillic-ext-wght-normal-X_5orZeX.woff2": "cd8800999070b729e1cc0bf7a48da6c3ac096a044251171b9a7574b56d96d4b4",
+        "renderer/assets/geist-mono-cyrillic-wght-normal-DiZS0aHC.woff2": "4866787fc952dbdbd591d6923d67bc21c2d894b93f34ab69d0cdf25d47bfb2df",
+        "renderer/assets/geist-mono-latin-ext-wght-normal-Bwz-egvJ.woff2": "1a189eb997c3e2ece68373e387afaec9e8617424186c4b1ab3cff7c54ba6223b",
+        "renderer/assets/geist-mono-latin-wght-normal-XN7g48iV.woff2": "684ad5b531f81d43c1e8c7038262d5db7cdc1f68006e04d6c7769efa8d33c8cc",
+        "renderer/assets/geist-mono-symbols2-wght-normal-CO5SzqOn.woff2": "5bb66d8319ba1602bb2eb67dce8d79c2b4687be8ce183a0574433e949b3c60ad",
+        "renderer/assets/geist-mono-vietnamese-wght-normal-DadHysG0.woff2": "d39b60889a94a527a7f73c7988a2d6efb6c081614aef683b0b386c02d74c2175",
+        "renderer/assets/geist-vietnamese-wght-normal-6IgcOCM7.woff2": "8fa40e5d248247735eb97a0bd593b8852440430600d6ba01364c31fe0abc1fe1",
+        "renderer/assets/index-B9uk-tRe.css": "eec948010662f05822e644eeac392db6cf3d56d865b4bda3a2f8f85edf6b3e1c",
+        "renderer/assets/index-BhE2FrGD.js": "3702ccaddbd3b55fe5f8e347f4ab37222ecbf77183204dd27c72e80cc095bb67",
+        "renderer/assets/sheet-presentation-BBmpplkv.js": "ea5fc36404046a7b293ce640855aaeaf527f8153d2c388cef95b2c532c696836",
+        "renderer/index.html": "290d6393540354677ed12e77b124e5625b957df9efc743ceb7731745e2b39c1f"
+      },
+      "engine": "30f339f1b3d751830fb5dc9c56bbf0961e32ae0e3770d32c28ad9367f5bde4ff",
+      "side": "rewrite",
+      "fixture": "0ad7d05199b8619505d9fc071adc6b9fd807765fa83560bc75934b6764403161",
+      "runtimeHash": "113960c9bbaeb4c45e9d7080b2f94135a4b3c2cc285de312fb337fb834e3c34c",
+      "renderer": "Stock rewrite scratch main, preload and renderer, non-showing host entry"
     }
   },
   "captures": [
@@ -2199,6 +2808,697 @@
       "nativeInterval": {
         "start": "2026-11-21T20:24:32-05:00",
         "end": "2026-11-21T20:24:45-05:00",
+        "watch": {
+          "matches": 0,
+          "exclusions": 0,
+          "voids": 0
+        }
+      }
+    },
+    {
+      "side": "rewrite",
+      "build": "e0691d81d91b99c6615e2f92dbd167fd90349405",
+      "screen": "dependencies",
+      "state": "dialog",
+      "layout": "compact",
+      "requestedTheme": "dark",
+      "sha256": "0bf7cd2b58cefb65b4dfa15d2c6b3b81c6507267d560e7f471f2969c5b090488",
+      "ax": [
+        {
+          "role": "dialog",
+          "name": "Prepare launch notes depends on…"
+        },
+        {
+          "role": "heading",
+          "name": "Prepare launch notes depends on…"
+        }
+      ],
+      "rows": null,
+      "regions": null,
+      "status": [
+        "Saved · Version 2"
+      ],
+      "view": {
+        "width": 393,
+        "height": 426,
+        "dpr": 2,
+        "theme": "dark",
+        "colorScheme": "dark",
+        "profile": "open · Version 2",
+        "calendarDay": "2026-11-22"
+      },
+      "buildId": "05394d0548feb52ba5d95ebd26f62c8d6378413f47f882bbfb00473d14361d76",
+      "fixtureId": "94d22d19f0c727541bef97020cbaa5849ec398db89903a6e961e9ec75b030643",
+      "path": "design/audits/c16/rewrite/dependencies/dialog--compact-dark.png",
+      "profileNames": [
+        "Work",
+        "Personal"
+      ],
+      "nativeInterval": {
+        "start": "2026-11-22T17:44:50-05:00",
+        "end": "2026-11-22T17:45:05-05:00",
+        "watch": {
+          "matches": 0,
+          "exclusions": 0,
+          "voids": 0
+        }
+      }
+    },
+    {
+      "side": "rewrite",
+      "build": "e0691d81d91b99c6615e2f92dbd167fd90349405",
+      "screen": "dependencies",
+      "state": "dialog",
+      "layout": "compact",
+      "requestedTheme": "light",
+      "sha256": "4fdf25d1c67e206b84841c8e132fdbd65d92a16be7957060f377e3d411e9a280",
+      "ax": [
+        {
+          "role": "dialog",
+          "name": "Prepare launch notes depends on…"
+        },
+        {
+          "role": "heading",
+          "name": "Prepare launch notes depends on…"
+        }
+      ],
+      "rows": null,
+      "regions": null,
+      "status": [
+        "Saved · Version 2"
+      ],
+      "view": {
+        "width": 393,
+        "height": 426,
+        "dpr": 2,
+        "theme": "light",
+        "colorScheme": "light",
+        "profile": "open · Version 2",
+        "calendarDay": "2026-11-22"
+      },
+      "buildId": "05394d0548feb52ba5d95ebd26f62c8d6378413f47f882bbfb00473d14361d76",
+      "fixtureId": "94d22d19f0c727541bef97020cbaa5849ec398db89903a6e961e9ec75b030643",
+      "path": "design/audits/c16/rewrite/dependencies/dialog--compact-light.png",
+      "profileNames": [
+        "Work",
+        "Personal"
+      ],
+      "nativeInterval": {
+        "start": "2026-11-22T17:44:50-05:00",
+        "end": "2026-11-22T17:45:05-05:00",
+        "watch": {
+          "matches": 0,
+          "exclusions": 0,
+          "voids": 0
+        }
+      }
+    },
+    {
+      "side": "rewrite",
+      "build": "e0691d81d91b99c6615e2f92dbd167fd90349405",
+      "screen": "dependencies",
+      "state": "dialog",
+      "layout": "wide",
+      "requestedTheme": "dark",
+      "sha256": "b84ba6da3cc15050816cdb65e0990ac3816cfce965fa44c9caabf32eaf016f37",
+      "ax": [
+        {
+          "role": "dialog",
+          "name": "Prepare launch notes depends on…"
+        },
+        {
+          "role": "heading",
+          "name": "Prepare launch notes depends on…"
+        }
+      ],
+      "rows": null,
+      "regions": null,
+      "status": [
+        "Saved · Version 2"
+      ],
+      "view": {
+        "width": 1280,
+        "height": 927,
+        "dpr": 2,
+        "theme": "dark",
+        "colorScheme": "dark",
+        "profile": "open · Version 2",
+        "calendarDay": "2026-11-22"
+      },
+      "buildId": "05394d0548feb52ba5d95ebd26f62c8d6378413f47f882bbfb00473d14361d76",
+      "fixtureId": "94d22d19f0c727541bef97020cbaa5849ec398db89903a6e961e9ec75b030643",
+      "path": "design/audits/c16/rewrite/dependencies/dialog--wide-dark.png",
+      "profileNames": [
+        "Work",
+        "Personal"
+      ],
+      "nativeInterval": {
+        "start": "2026-11-22T17:44:31-05:00",
+        "end": "2026-11-22T17:44:50-05:00",
+        "watch": {
+          "matches": 0,
+          "exclusions": 0,
+          "voids": 0
+        }
+      }
+    },
+    {
+      "side": "rewrite",
+      "build": "e0691d81d91b99c6615e2f92dbd167fd90349405",
+      "screen": "dependencies",
+      "state": "dialog",
+      "layout": "wide",
+      "requestedTheme": "light",
+      "sha256": "83870bd7c3372b6689af00a4d8e14f229c01c72ec1ee809633ecbc6b2b33d274",
+      "ax": [
+        {
+          "role": "dialog",
+          "name": "Prepare launch notes depends on…"
+        },
+        {
+          "role": "heading",
+          "name": "Prepare launch notes depends on…"
+        }
+      ],
+      "rows": null,
+      "regions": null,
+      "status": [
+        "Saved · Version 2"
+      ],
+      "view": {
+        "width": 1280,
+        "height": 927,
+        "dpr": 2,
+        "theme": "light",
+        "colorScheme": "light",
+        "profile": "open · Version 2",
+        "calendarDay": "2026-11-22"
+      },
+      "buildId": "05394d0548feb52ba5d95ebd26f62c8d6378413f47f882bbfb00473d14361d76",
+      "fixtureId": "94d22d19f0c727541bef97020cbaa5849ec398db89903a6e961e9ec75b030643",
+      "path": "design/audits/c16/rewrite/dependencies/dialog--wide-light.png",
+      "profileNames": [
+        "Work",
+        "Personal"
+      ],
+      "nativeInterval": {
+        "start": "2026-11-22T17:44:31-05:00",
+        "end": "2026-11-22T17:44:50-05:00",
+        "watch": {
+          "matches": 0,
+          "exclusions": 0,
+          "voids": 0
+        }
+      }
+    },
+    {
+      "side": "rewrite",
+      "build": "e0691d81d91b99c6615e2f92dbd167fd90349405",
+      "screen": "dependencies",
+      "state": "dialog-blocks",
+      "layout": "compact",
+      "requestedTheme": "dark",
+      "sha256": "21a2db333c5c8d5ecc7930b215ea1c33f735e6359999808d8460bb57530b10c9",
+      "ax": [
+        {
+          "role": "dialog",
+          "name": "Prepare launch notes blocks…"
+        },
+        {
+          "role": "heading",
+          "name": "Prepare launch notes blocks…"
+        }
+      ],
+      "rows": null,
+      "regions": null,
+      "status": [
+        "Saved · Version 2"
+      ],
+      "view": {
+        "width": 393,
+        "height": 426,
+        "dpr": 2,
+        "theme": "dark",
+        "colorScheme": "dark",
+        "profile": "open · Version 2",
+        "calendarDay": "2026-11-22"
+      },
+      "buildId": "05394d0548feb52ba5d95ebd26f62c8d6378413f47f882bbfb00473d14361d76",
+      "fixtureId": "94d22d19f0c727541bef97020cbaa5849ec398db89903a6e961e9ec75b030643",
+      "path": "design/audits/c16/rewrite/dependencies/dialog-blocks--compact-dark.png",
+      "profileNames": [
+        "Work",
+        "Personal"
+      ],
+      "nativeInterval": {
+        "start": "2026-11-22T17:44:08-05:00",
+        "end": "2026-11-22T17:44:31-05:00",
+        "watch": {
+          "matches": 0,
+          "exclusions": 0,
+          "voids": 0
+        }
+      }
+    },
+    {
+      "side": "rewrite",
+      "build": "e0691d81d91b99c6615e2f92dbd167fd90349405",
+      "screen": "dependencies",
+      "state": "dialog-blocks",
+      "layout": "wide",
+      "requestedTheme": "light",
+      "sha256": "ad862076dc52cb047525a98a53e1696b1a83365e56ce53455a7659f8d71b68d5",
+      "ax": [
+        {
+          "role": "dialog",
+          "name": "Prepare launch notes blocks…"
+        },
+        {
+          "role": "heading",
+          "name": "Prepare launch notes blocks…"
+        }
+      ],
+      "rows": null,
+      "regions": null,
+      "status": [
+        "Saved · Version 2"
+      ],
+      "view": {
+        "width": 1280,
+        "height": 927,
+        "dpr": 2,
+        "theme": "light",
+        "colorScheme": "light",
+        "profile": "open · Version 2",
+        "calendarDay": "2026-11-22"
+      },
+      "buildId": "05394d0548feb52ba5d95ebd26f62c8d6378413f47f882bbfb00473d14361d76",
+      "fixtureId": "94d22d19f0c727541bef97020cbaa5849ec398db89903a6e961e9ec75b030643",
+      "path": "design/audits/c16/rewrite/dependencies/dialog-blocks--wide-light.png",
+      "profileNames": [
+        "Work",
+        "Personal"
+      ],
+      "nativeInterval": {
+        "start": "2026-11-22T17:44:08-05:00",
+        "end": "2026-11-22T17:44:31-05:00",
+        "watch": {
+          "matches": 0,
+          "exclusions": 0,
+          "voids": 0
+        }
+      }
+    },
+    {
+      "side": "rewrite",
+      "build": "e0691d81d91b99c6615e2f92dbd167fd90349405",
+      "screen": "dependencies",
+      "state": "dialog-empty",
+      "layout": "compact",
+      "requestedTheme": "dark",
+      "sha256": "efa17cc2529592c3dd5c25a1430b67250b64b7757b3912208cf196131fff4a23",
+      "ax": [
+        {
+          "role": "dialog",
+          "name": "Prepare launch notes depends on…"
+        },
+        {
+          "role": "heading",
+          "name": "Prepare launch notes depends on…"
+        }
+      ],
+      "rows": null,
+      "regions": null,
+      "status": [
+        "Saved · Version 2"
+      ],
+      "view": {
+        "width": 393,
+        "height": 426,
+        "dpr": 2,
+        "theme": "dark",
+        "colorScheme": "dark",
+        "profile": "open · Version 2",
+        "calendarDay": "2026-11-22"
+      },
+      "buildId": "05394d0548feb52ba5d95ebd26f62c8d6378413f47f882bbfb00473d14361d76",
+      "fixtureId": "94d22d19f0c727541bef97020cbaa5849ec398db89903a6e961e9ec75b030643",
+      "path": "design/audits/c16/rewrite/dependencies/dialog-empty--compact-dark.png",
+      "profileNames": [
+        "Work",
+        "Personal"
+      ],
+      "nativeInterval": {
+        "start": "2026-11-22T17:44:08-05:00",
+        "end": "2026-11-22T17:44:31-05:00",
+        "watch": {
+          "matches": 0,
+          "exclusions": 0,
+          "voids": 0
+        }
+      }
+    },
+    {
+      "side": "rewrite",
+      "build": "e0691d81d91b99c6615e2f92dbd167fd90349405",
+      "screen": "dependencies",
+      "state": "dialog-empty",
+      "layout": "wide",
+      "requestedTheme": "light",
+      "sha256": "ba787f422e919d33ddac024eac68b240cef0c984617f8d19fcd47256b8cbd7f3",
+      "ax": [
+        {
+          "role": "dialog",
+          "name": "Prepare launch notes depends on…"
+        },
+        {
+          "role": "heading",
+          "name": "Prepare launch notes depends on…"
+        }
+      ],
+      "rows": null,
+      "regions": null,
+      "status": [
+        "Saved · Version 2"
+      ],
+      "view": {
+        "width": 1280,
+        "height": 927,
+        "dpr": 2,
+        "theme": "light",
+        "colorScheme": "light",
+        "profile": "open · Version 2",
+        "calendarDay": "2026-11-22"
+      },
+      "buildId": "05394d0548feb52ba5d95ebd26f62c8d6378413f47f882bbfb00473d14361d76",
+      "fixtureId": "94d22d19f0c727541bef97020cbaa5849ec398db89903a6e961e9ec75b030643",
+      "path": "design/audits/c16/rewrite/dependencies/dialog-empty--wide-light.png",
+      "profileNames": [
+        "Work",
+        "Personal"
+      ],
+      "nativeInterval": {
+        "start": "2026-11-22T17:44:08-05:00",
+        "end": "2026-11-22T17:44:31-05:00",
+        "watch": {
+          "matches": 0,
+          "exclusions": 0,
+          "voids": 0
+        }
+      }
+    },
+    {
+      "side": "rewrite",
+      "build": "94699b22379be57fe59c8ad6b9c6e148e87985d6",
+      "screen": "dependencies",
+      "state": "dialog-loop",
+      "layout": "compact",
+      "requestedTheme": "dark",
+      "sha256": "1db009ef421a7bf1077df19c347862eb04dc80ea24be52e194dfae47b1bfdfb6",
+      "ax": [
+        {
+          "role": "dialog",
+          "name": "Prepare launch notes depends on…"
+        },
+        {
+          "role": "heading",
+          "name": "Prepare launch notes depends on…"
+        }
+      ],
+      "rows": null,
+      "regions": null,
+      "status": [
+        "Saved · Version 2",
+        "Can't add Publish the launch post. This Dependency would create a loop. Choose another Task.\n\nPrepare launch notes\n→ Publish the launch post\n→ Prepare launch notes"
+      ],
+      "view": {
+        "width": 393,
+        "height": 426,
+        "dpr": 2,
+        "theme": "dark",
+        "colorScheme": "dark",
+        "profile": "open · Version 2",
+        "calendarDay": "2026-11-22"
+      },
+      "buildId": "55e0a785ca6860ef862e1b10a5ceed9b1470e1534b44d63375b13ad814a87d49",
+      "fixtureId": "94d22d19f0c727541bef97020cbaa5849ec398db89903a6e961e9ec75b030643",
+      "path": "design/audits/c16/rewrite/dependencies/dialog-loop--compact-dark.png",
+      "profileNames": [
+        "Work",
+        "Personal"
+      ],
+      "nativeInterval": {
+        "start": "2026-11-22T17:54:49-05:00",
+        "end": "2026-11-22T17:55:11-05:00",
+        "watch": {
+          "matches": 0,
+          "exclusions": 0,
+          "voids": 0
+        }
+      }
+    },
+    {
+      "side": "rewrite",
+      "build": "94699b22379be57fe59c8ad6b9c6e148e87985d6",
+      "screen": "dependencies",
+      "state": "dialog-loop",
+      "layout": "wide",
+      "requestedTheme": "light",
+      "sha256": "850c9c22bfb093688563f291464270240af8659de2b2a941e2366dca1ddf5b07",
+      "ax": [
+        {
+          "role": "dialog",
+          "name": "Prepare launch notes depends on…"
+        },
+        {
+          "role": "heading",
+          "name": "Prepare launch notes depends on…"
+        }
+      ],
+      "rows": null,
+      "regions": null,
+      "status": [
+        "Saved · Version 2",
+        "Can't add Publish the launch post. This Dependency would create a loop. Choose another Task.\n\nPrepare launch notes\n→ Publish the launch post\n→ Prepare launch notes"
+      ],
+      "view": {
+        "width": 1280,
+        "height": 927,
+        "dpr": 2,
+        "theme": "light",
+        "colorScheme": "light",
+        "profile": "open · Version 2",
+        "calendarDay": "2026-11-22"
+      },
+      "buildId": "55e0a785ca6860ef862e1b10a5ceed9b1470e1534b44d63375b13ad814a87d49",
+      "fixtureId": "94d22d19f0c727541bef97020cbaa5849ec398db89903a6e961e9ec75b030643",
+      "path": "design/audits/c16/rewrite/dependencies/dialog-loop--wide-light.png",
+      "profileNames": [
+        "Work",
+        "Personal"
+      ],
+      "nativeInterval": {
+        "start": "2026-11-22T17:54:49-05:00",
+        "end": "2026-11-22T17:55:11-05:00",
+        "watch": {
+          "matches": 0,
+          "exclusions": 0,
+          "voids": 0
+        }
+      }
+    },
+    {
+      "side": "rewrite",
+      "build": "e0691d81d91b99c6615e2f92dbd167fd90349405",
+      "screen": "dependencies",
+      "state": "dialog-search",
+      "layout": "compact",
+      "requestedTheme": "dark",
+      "sha256": "077c178c724d12a14810c3b0d532718fc16517acab9c166123fd75acbddc59f6",
+      "ax": [
+        {
+          "role": "dialog",
+          "name": "Prepare launch notes depends on…"
+        },
+        {
+          "role": "heading",
+          "name": "Prepare launch notes depends on…"
+        }
+      ],
+      "rows": null,
+      "regions": null,
+      "status": [
+        "Saved · Version 2"
+      ],
+      "view": {
+        "width": 393,
+        "height": 426,
+        "dpr": 2,
+        "theme": "dark",
+        "colorScheme": "dark",
+        "profile": "open · Version 2",
+        "calendarDay": "2026-11-22"
+      },
+      "buildId": "05394d0548feb52ba5d95ebd26f62c8d6378413f47f882bbfb00473d14361d76",
+      "fixtureId": "94d22d19f0c727541bef97020cbaa5849ec398db89903a6e961e9ec75b030643",
+      "path": "design/audits/c16/rewrite/dependencies/dialog-search--compact-dark.png",
+      "profileNames": [
+        "Work",
+        "Personal"
+      ],
+      "nativeInterval": {
+        "start": "2026-11-22T17:44:08-05:00",
+        "end": "2026-11-22T17:44:31-05:00",
+        "watch": {
+          "matches": 0,
+          "exclusions": 0,
+          "voids": 0
+        }
+      }
+    },
+    {
+      "side": "rewrite",
+      "build": "e0691d81d91b99c6615e2f92dbd167fd90349405",
+      "screen": "dependencies",
+      "state": "dialog-search",
+      "layout": "wide",
+      "requestedTheme": "light",
+      "sha256": "4c6eecf825fb4ed8db214bd487a0cdfd6b30cfa50dfb26f7d59667e1903c94de",
+      "ax": [
+        {
+          "role": "dialog",
+          "name": "Prepare launch notes depends on…"
+        },
+        {
+          "role": "heading",
+          "name": "Prepare launch notes depends on…"
+        }
+      ],
+      "rows": null,
+      "regions": null,
+      "status": [
+        "Saved · Version 2"
+      ],
+      "view": {
+        "width": 1280,
+        "height": 927,
+        "dpr": 2,
+        "theme": "light",
+        "colorScheme": "light",
+        "profile": "open · Version 2",
+        "calendarDay": "2026-11-22"
+      },
+      "buildId": "05394d0548feb52ba5d95ebd26f62c8d6378413f47f882bbfb00473d14361d76",
+      "fixtureId": "94d22d19f0c727541bef97020cbaa5849ec398db89903a6e961e9ec75b030643",
+      "path": "design/audits/c16/rewrite/dependencies/dialog-search--wide-light.png",
+      "profileNames": [
+        "Work",
+        "Personal"
+      ],
+      "nativeInterval": {
+        "start": "2026-11-22T17:44:08-05:00",
+        "end": "2026-11-22T17:44:31-05:00",
+        "watch": {
+          "matches": 0,
+          "exclusions": 0,
+          "voids": 0
+        }
+      }
+    },
+    {
+      "side": "rewrite",
+      "build": "e0691d81d91b99c6615e2f92dbd167fd90349405",
+      "screen": "dependencies",
+      "state": "dialog-writing",
+      "layout": "compact",
+      "requestedTheme": "dark",
+      "sha256": "dd923704f57240731c0ba0b7ed3d82bd2c27725ad35c0b1d4b2a66b8889d6342",
+      "ax": [
+        {
+          "role": "dialog",
+          "name": "Prepare launch notes depends on…"
+        },
+        {
+          "role": "heading",
+          "name": "Prepare launch notes depends on…"
+        }
+      ],
+      "rows": null,
+      "regions": null,
+      "status": [
+        "Saving…",
+        "Updating"
+      ],
+      "view": {
+        "width": 393,
+        "height": 426,
+        "dpr": 2,
+        "theme": "dark",
+        "colorScheme": "dark",
+        "profile": "open · Version 2",
+        "calendarDay": "2026-11-22"
+      },
+      "buildId": "05394d0548feb52ba5d95ebd26f62c8d6378413f47f882bbfb00473d14361d76",
+      "fixtureId": "94d22d19f0c727541bef97020cbaa5849ec398db89903a6e961e9ec75b030643",
+      "path": "design/audits/c16/rewrite/dependencies/dialog-writing--compact-dark.png",
+      "profileNames": [
+        "Work",
+        "Personal"
+      ],
+      "nativeInterval": {
+        "start": "2026-11-22T17:44:08-05:00",
+        "end": "2026-11-22T17:44:31-05:00",
+        "watch": {
+          "matches": 0,
+          "exclusions": 0,
+          "voids": 0
+        }
+      }
+    },
+    {
+      "side": "rewrite",
+      "build": "e0691d81d91b99c6615e2f92dbd167fd90349405",
+      "screen": "dependencies",
+      "state": "dialog-writing",
+      "layout": "wide",
+      "requestedTheme": "light",
+      "sha256": "8bcc76621482e6f3a3d1df3001353a4c31432358467d8c55bbb60d11cc9aaf5b",
+      "ax": [
+        {
+          "role": "dialog",
+          "name": "Prepare launch notes depends on…"
+        },
+        {
+          "role": "heading",
+          "name": "Prepare launch notes depends on…"
+        }
+      ],
+      "rows": null,
+      "regions": null,
+      "status": [
+        "Pending…",
+        "Saving…",
+        "Updating"
+      ],
+      "view": {
+        "width": 1280,
+        "height": 927,
+        "dpr": 2,
+        "theme": "light",
+        "colorScheme": "light",
+        "profile": "open · Version 2",
+        "calendarDay": "2026-11-22"
+      },
+      "buildId": "05394d0548feb52ba5d95ebd26f62c8d6378413f47f882bbfb00473d14361d76",
+      "fixtureId": "94d22d19f0c727541bef97020cbaa5849ec398db89903a6e961e9ec75b030643",
+      "path": "design/audits/c16/rewrite/dependencies/dialog-writing--wide-light.png",
+      "profileNames": [
+        "Work",
+        "Personal"
+      ],
+      "nativeInterval": {
+        "start": "2026-11-22T17:44:08-05:00",
+        "end": "2026-11-22T17:44:31-05:00",
         "watch": {
           "matches": 0,
           "exclusions": 0,
@@ -21230,6 +22530,862 @@
         "watch": {
           "matches": 0,
           "exclusions": 0,
+          "voids": 0
+        }
+      }
+    },
+    {
+      "side": "candidate",
+      "build": "1a4448eb9838989ac479eebe89021cf29548bdf0",
+      "screen": "dependencies",
+      "state": "dialog",
+      "layout": "compact",
+      "requestedTheme": "dark",
+      "sha256": "286a1fd7aa2e55722bd47e34bedbe70d88d767aa2cade28e0df9fc5f5206b1a2",
+      "ax": [
+        {
+          "role": "dialog",
+          "name": "Prepare launch notes depends on…"
+        },
+        {
+          "role": "heading",
+          "name": "Prepare launch notes depends on…"
+        }
+      ],
+      "rows": null,
+      "regions": null,
+      "status": [],
+      "view": {
+        "width": 393,
+        "height": 426,
+        "dpr": 2,
+        "theme": "dark",
+        "colorScheme": "normal",
+        "calendarDay": "2026-11-22"
+      },
+      "buildId": "dafe9c0a174f708c6fee49032b0b2fbb130d282d75def6d76d3ff6d84f2201a1",
+      "fixtureId": "94d22d19f0c727541bef97020cbaa5849ec398db89903a6e961e9ec75b030643",
+      "path": "design/reference/c16/dependencies/dialog--compact-dark.png",
+      "navigation": [
+        {
+          "kind": "target-navigation",
+          "screen": "editor",
+          "title": "Prepare launch notes",
+          "role": "heading",
+          "name": "What do you want to change?"
+        },
+        {
+          "kind": "target-navigation",
+          "from": "editor",
+          "screen": "dependencies-entry",
+          "role": "button",
+          "name": "Dependencies 2"
+        },
+        {
+          "kind": "target-navigation",
+          "from": "dependencies-drill-in",
+          "screen": "list",
+          "role": "button",
+          "name": "Navigate tasks"
+        }
+      ],
+      "profileNames": [
+        "work",
+        "personal"
+      ],
+      "nativeInterval": {
+        "start": "2026-11-22T16:43:17-05:00",
+        "end": "2026-11-22T16:43:31-05:00",
+        "watch": {
+          "matches": 0,
+          "exclusions": 0,
+          "voids": 0
+        }
+      }
+    },
+    {
+      "side": "candidate",
+      "build": "1a4448eb9838989ac479eebe89021cf29548bdf0",
+      "screen": "dependencies",
+      "state": "dialog",
+      "layout": "compact",
+      "requestedTheme": "light",
+      "sha256": "c2f88d9d3653fe125fa6eaf75adfa262525989dbe0ad647761f68a5469920e67",
+      "ax": [
+        {
+          "role": "dialog",
+          "name": "Prepare launch notes depends on…"
+        },
+        {
+          "role": "heading",
+          "name": "Prepare launch notes depends on…"
+        }
+      ],
+      "rows": null,
+      "regions": null,
+      "status": [],
+      "view": {
+        "width": 393,
+        "height": 426,
+        "dpr": 2,
+        "theme": "light",
+        "colorScheme": "normal",
+        "calendarDay": "2026-11-22"
+      },
+      "buildId": "dafe9c0a174f708c6fee49032b0b2fbb130d282d75def6d76d3ff6d84f2201a1",
+      "fixtureId": "94d22d19f0c727541bef97020cbaa5849ec398db89903a6e961e9ec75b030643",
+      "path": "design/reference/c16/dependencies/dialog--compact-light.png",
+      "navigation": [
+        {
+          "kind": "target-navigation",
+          "screen": "editor",
+          "title": "Prepare launch notes",
+          "role": "heading",
+          "name": "What do you want to change?"
+        },
+        {
+          "kind": "target-navigation",
+          "from": "editor",
+          "screen": "dependencies-entry",
+          "role": "button",
+          "name": "Dependencies 2"
+        },
+        {
+          "kind": "target-navigation",
+          "from": "dependencies-drill-in",
+          "screen": "list",
+          "role": "button",
+          "name": "Navigate tasks"
+        }
+      ],
+      "profileNames": [
+        "work",
+        "personal"
+      ],
+      "nativeInterval": {
+        "start": "2026-11-22T16:43:17-05:00",
+        "end": "2026-11-22T16:43:31-05:00",
+        "watch": {
+          "matches": 0,
+          "exclusions": 0,
+          "voids": 0
+        }
+      }
+    },
+    {
+      "side": "candidate",
+      "build": "1a4448eb9838989ac479eebe89021cf29548bdf0",
+      "screen": "dependencies",
+      "state": "dialog",
+      "layout": "wide",
+      "requestedTheme": "dark",
+      "sha256": "f6d07250ae793f79b1d11de2d2f8cc0dd05a3d0e1106035bcf7add8bb8dcdd9f",
+      "ax": [
+        {
+          "role": "dialog",
+          "name": "Prepare launch notes depends on…"
+        },
+        {
+          "role": "heading",
+          "name": "Prepare launch notes depends on…"
+        }
+      ],
+      "rows": null,
+      "regions": null,
+      "status": [
+        "Saved · Version 2"
+      ],
+      "view": {
+        "width": 1280,
+        "height": 927,
+        "dpr": 2,
+        "theme": "dark",
+        "colorScheme": "normal",
+        "calendarDay": "2026-11-22"
+      },
+      "buildId": "dafe9c0a174f708c6fee49032b0b2fbb130d282d75def6d76d3ff6d84f2201a1",
+      "fixtureId": "94d22d19f0c727541bef97020cbaa5849ec398db89903a6e961e9ec75b030643",
+      "path": "design/reference/c16/dependencies/dialog--wide-dark.png",
+      "profileNames": [
+        "work",
+        "personal"
+      ],
+      "nativeInterval": {
+        "start": "2026-11-22T16:42:58-05:00",
+        "end": "2026-11-22T16:43:16-05:00",
+        "watch": {
+          "matches": 0,
+          "exclusions": 0,
+          "voids": 0
+        }
+      }
+    },
+    {
+      "side": "candidate",
+      "build": "1a4448eb9838989ac479eebe89021cf29548bdf0",
+      "screen": "dependencies",
+      "state": "dialog",
+      "layout": "wide",
+      "requestedTheme": "light",
+      "sha256": "5eaeccf0be6599afcdca3e5af46afe27310bab46bf66de02625eeef6bfcaa784",
+      "ax": [
+        {
+          "role": "dialog",
+          "name": "Prepare launch notes depends on…"
+        },
+        {
+          "role": "heading",
+          "name": "Task details"
+        },
+        {
+          "role": "heading",
+          "name": "Prepare launch notes depends on…"
+        },
+        {
+          "role": "heading",
+          "name": "Tasks"
+        },
+        {
+          "role": "heading",
+          "name": "P1"
+        },
+        {
+          "role": "heading",
+          "name": "P2"
+        },
+        {
+          "role": "heading",
+          "name": "P3"
+        },
+        {
+          "role": "heading",
+          "name": "P4"
+        },
+        {
+          "role": "tab",
+          "name": "Attachments"
+        },
+        {
+          "role": "tab",
+          "name": "Dependencies 2"
+        },
+        {
+          "role": "tab",
+          "name": "History"
+        },
+        {
+          "role": "heading",
+          "name": "DEPENDS ON 0"
+        },
+        {
+          "role": "heading",
+          "name": "BLOCKS 2"
+        }
+      ],
+      "rows": null,
+      "regions": null,
+      "status": [
+        "Saved · Version 2"
+      ],
+      "view": {
+        "width": 1280,
+        "height": 927,
+        "dpr": 2,
+        "theme": "light",
+        "colorScheme": "normal",
+        "calendarDay": "2026-11-22"
+      },
+      "buildId": "dafe9c0a174f708c6fee49032b0b2fbb130d282d75def6d76d3ff6d84f2201a1",
+      "fixtureId": "94d22d19f0c727541bef97020cbaa5849ec398db89903a6e961e9ec75b030643",
+      "path": "design/reference/c16/dependencies/dialog--wide-light.png",
+      "profileNames": [
+        "work",
+        "personal"
+      ],
+      "nativeInterval": {
+        "start": "2026-11-22T16:42:58-05:00",
+        "end": "2026-11-22T16:43:16-05:00",
+        "watch": {
+          "matches": 0,
+          "exclusions": 0,
+          "voids": 0
+        }
+      }
+    },
+    {
+      "side": "candidate",
+      "build": "1a4448eb9838989ac479eebe89021cf29548bdf0",
+      "screen": "dependencies",
+      "state": "dialog-blocks",
+      "layout": "compact",
+      "requestedTheme": "dark",
+      "sha256": "7c9fc4143844d825d5f6a866909c6c41a1cf25a4db1cd96b029bb179c50081eb",
+      "ax": [
+        {
+          "role": "dialog",
+          "name": "Prepare launch notes blocks…"
+        },
+        {
+          "role": "heading",
+          "name": "Prepare launch notes blocks…"
+        },
+        {
+          "role": "heading",
+          "name": "Dependencies"
+        },
+        {
+          "role": "heading",
+          "name": "DEPENDS ON 0"
+        },
+        {
+          "role": "heading",
+          "name": "BLOCKS 2"
+        }
+      ],
+      "rows": null,
+      "regions": null,
+      "status": [],
+      "view": {
+        "width": 393,
+        "height": 426,
+        "dpr": 2,
+        "theme": "dark",
+        "colorScheme": "normal",
+        "calendarDay": "2026-11-22"
+      },
+      "buildId": "4e0af25be8a8674d9824854491638af30ce38fb19de77fd37cf4ad23c410e0fa",
+      "fixtureId": "94d22d19f0c727541bef97020cbaa5849ec398db89903a6e961e9ec75b030643",
+      "path": "design/reference/c16/dependencies/dialog-blocks--compact-dark.png",
+      "navigation": [
+        {
+          "kind": "target-navigation",
+          "screen": "editor",
+          "title": "Prepare launch notes",
+          "role": "heading",
+          "name": "What do you want to change?"
+        }
+      ],
+      "profileNames": [
+        "work",
+        "personal"
+      ],
+      "nativeInterval": {
+        "start": "2026-11-22T17:30:37-05:00",
+        "end": "2026-11-22T17:30:59-05:00",
+        "watch": {
+          "matches": 2,
+          "exclusions": 2,
+          "voids": 0
+        }
+      }
+    },
+    {
+      "side": "candidate",
+      "build": "1a4448eb9838989ac479eebe89021cf29548bdf0",
+      "screen": "dependencies",
+      "state": "dialog-blocks",
+      "layout": "wide",
+      "requestedTheme": "light",
+      "sha256": "50a33b72feeb864ac6881d29b1891bcfbf9a9db156ffcf440828fe7e3365f5a7",
+      "ax": [
+        {
+          "role": "dialog",
+          "name": "Prepare launch notes blocks…"
+        },
+        {
+          "role": "heading",
+          "name": "Prepare launch notes blocks…"
+        }
+      ],
+      "rows": null,
+      "regions": null,
+      "status": [
+        "Saved · Version 2"
+      ],
+      "view": {
+        "width": 1280,
+        "height": 927,
+        "dpr": 2,
+        "theme": "light",
+        "colorScheme": "normal",
+        "calendarDay": "2026-11-22"
+      },
+      "buildId": "4e0af25be8a8674d9824854491638af30ce38fb19de77fd37cf4ad23c410e0fa",
+      "fixtureId": "94d22d19f0c727541bef97020cbaa5849ec398db89903a6e961e9ec75b030643",
+      "path": "design/reference/c16/dependencies/dialog-blocks--wide-light.png",
+      "profileNames": [
+        "work",
+        "personal"
+      ],
+      "nativeInterval": {
+        "start": "2026-11-22T17:30:37-05:00",
+        "end": "2026-11-22T17:30:59-05:00",
+        "watch": {
+          "matches": 2,
+          "exclusions": 2,
+          "voids": 0
+        }
+      }
+    },
+    {
+      "side": "candidate",
+      "build": "1a4448eb9838989ac479eebe89021cf29548bdf0",
+      "screen": "dependencies",
+      "state": "dialog-empty",
+      "layout": "compact",
+      "requestedTheme": "dark",
+      "sha256": "18bc79ee3147be0d62bfdcaf352a2bdf748813684705e434c5dfc5c9c7ab0b21",
+      "ax": [
+        {
+          "role": "dialog",
+          "name": "Prepare launch notes depends on…"
+        },
+        {
+          "role": "heading",
+          "name": "Prepare launch notes depends on…"
+        },
+        {
+          "role": "heading",
+          "name": "Dependencies"
+        },
+        {
+          "role": "heading",
+          "name": "DEPENDS ON 0"
+        },
+        {
+          "role": "heading",
+          "name": "BLOCKS 2"
+        }
+      ],
+      "rows": null,
+      "regions": null,
+      "status": [],
+      "view": {
+        "width": 393,
+        "height": 426,
+        "dpr": 2,
+        "theme": "dark",
+        "colorScheme": "normal",
+        "calendarDay": "2026-11-22"
+      },
+      "buildId": "4e0af25be8a8674d9824854491638af30ce38fb19de77fd37cf4ad23c410e0fa",
+      "fixtureId": "94d22d19f0c727541bef97020cbaa5849ec398db89903a6e961e9ec75b030643",
+      "path": "design/reference/c16/dependencies/dialog-empty--compact-dark.png",
+      "navigation": [
+        {
+          "kind": "target-navigation",
+          "screen": "editor",
+          "title": "Prepare launch notes",
+          "role": "heading",
+          "name": "What do you want to change?"
+        }
+      ],
+      "profileNames": [
+        "work",
+        "personal"
+      ],
+      "nativeInterval": {
+        "start": "2026-11-22T17:30:37-05:00",
+        "end": "2026-11-22T17:30:59-05:00",
+        "watch": {
+          "matches": 2,
+          "exclusions": 2,
+          "voids": 0
+        }
+      }
+    },
+    {
+      "side": "candidate",
+      "build": "1a4448eb9838989ac479eebe89021cf29548bdf0",
+      "screen": "dependencies",
+      "state": "dialog-empty",
+      "layout": "wide",
+      "requestedTheme": "light",
+      "sha256": "eea94d5b01a4c7943b65598658d0beaee98ce60d9e2dc084a9200c98366e08c6",
+      "ax": [
+        {
+          "role": "dialog",
+          "name": "Prepare launch notes depends on…"
+        },
+        {
+          "role": "heading",
+          "name": "Prepare launch notes depends on…"
+        }
+      ],
+      "rows": null,
+      "regions": null,
+      "status": [
+        "Saved · Version 2"
+      ],
+      "view": {
+        "width": 1280,
+        "height": 927,
+        "dpr": 2,
+        "theme": "light",
+        "colorScheme": "normal",
+        "calendarDay": "2026-11-22"
+      },
+      "buildId": "4e0af25be8a8674d9824854491638af30ce38fb19de77fd37cf4ad23c410e0fa",
+      "fixtureId": "94d22d19f0c727541bef97020cbaa5849ec398db89903a6e961e9ec75b030643",
+      "path": "design/reference/c16/dependencies/dialog-empty--wide-light.png",
+      "profileNames": [
+        "work",
+        "personal"
+      ],
+      "nativeInterval": {
+        "start": "2026-11-22T17:30:37-05:00",
+        "end": "2026-11-22T17:30:59-05:00",
+        "watch": {
+          "matches": 2,
+          "exclusions": 2,
+          "voids": 0
+        }
+      }
+    },
+    {
+      "side": "candidate",
+      "build": "1a4448eb9838989ac479eebe89021cf29548bdf0",
+      "screen": "dependencies",
+      "state": "dialog-loop",
+      "layout": "compact",
+      "requestedTheme": "dark",
+      "sha256": "41ebaf74d3e5b83c1ed758a79a4d31b2710fa020890e8bc06c90425d1c5601cd",
+      "ax": [
+        {
+          "role": "dialog",
+          "name": "Prepare launch notes depends on…"
+        },
+        {
+          "role": "heading",
+          "name": "Prepare launch notes depends on…"
+        },
+        {
+          "role": "heading",
+          "name": "Dependencies"
+        },
+        {
+          "role": "heading",
+          "name": "DEPENDS ON 0"
+        },
+        {
+          "role": "heading",
+          "name": "BLOCKS 2"
+        }
+      ],
+      "rows": null,
+      "regions": null,
+      "status": [
+        "Can't add Publish the launch post.\nThis Dependency would create a loop. Choose another Task.\n\nPrepare launch notes\n→ Publish the launch post\n→ Prepare launch notes\n\nerror 2 - validation or usage"
+      ],
+      "view": {
+        "width": 393,
+        "height": 426,
+        "dpr": 2,
+        "theme": "dark",
+        "colorScheme": "normal",
+        "calendarDay": "2026-11-22"
+      },
+      "buildId": "4e0af25be8a8674d9824854491638af30ce38fb19de77fd37cf4ad23c410e0fa",
+      "fixtureId": "94d22d19f0c727541bef97020cbaa5849ec398db89903a6e961e9ec75b030643",
+      "path": "design/reference/c16/dependencies/dialog-loop--compact-dark.png",
+      "navigation": [
+        {
+          "kind": "target-navigation",
+          "screen": "editor",
+          "title": "Prepare launch notes",
+          "role": "heading",
+          "name": "What do you want to change?"
+        }
+      ],
+      "profileNames": [
+        "work",
+        "personal"
+      ],
+      "nativeInterval": {
+        "start": "2026-11-22T17:30:37-05:00",
+        "end": "2026-11-22T17:30:59-05:00",
+        "watch": {
+          "matches": 2,
+          "exclusions": 2,
+          "voids": 0
+        }
+      }
+    },
+    {
+      "side": "candidate",
+      "build": "1a4448eb9838989ac479eebe89021cf29548bdf0",
+      "screen": "dependencies",
+      "state": "dialog-loop",
+      "layout": "wide",
+      "requestedTheme": "light",
+      "sha256": "241123da19ad09404d06d2aed27cd154e52da78d35da069c3b3ccf1ebb596b9e",
+      "ax": [
+        {
+          "role": "dialog",
+          "name": "Prepare launch notes depends on…"
+        },
+        {
+          "role": "heading",
+          "name": "Prepare launch notes depends on…"
+        }
+      ],
+      "rows": null,
+      "regions": null,
+      "status": [
+        "Saved · Version 2",
+        "Can't add Publish the launch post.\nThis Dependency would create a loop. Choose another Task.\n\nPrepare launch notes\n→ Publish the launch post\n→ Prepare launch notes\n\nerror 2 - validation or usage"
+      ],
+      "view": {
+        "width": 1280,
+        "height": 927,
+        "dpr": 2,
+        "theme": "light",
+        "colorScheme": "normal",
+        "calendarDay": "2026-11-22"
+      },
+      "buildId": "4e0af25be8a8674d9824854491638af30ce38fb19de77fd37cf4ad23c410e0fa",
+      "fixtureId": "94d22d19f0c727541bef97020cbaa5849ec398db89903a6e961e9ec75b030643",
+      "path": "design/reference/c16/dependencies/dialog-loop--wide-light.png",
+      "profileNames": [
+        "work",
+        "personal"
+      ],
+      "nativeInterval": {
+        "start": "2026-11-22T17:30:37-05:00",
+        "end": "2026-11-22T17:30:59-05:00",
+        "watch": {
+          "matches": 2,
+          "exclusions": 2,
+          "voids": 0
+        }
+      }
+    },
+    {
+      "side": "candidate",
+      "build": "1a4448eb9838989ac479eebe89021cf29548bdf0",
+      "screen": "dependencies",
+      "state": "dialog-search",
+      "layout": "compact",
+      "requestedTheme": "dark",
+      "sha256": "8230a916d51583233135d6e137c764d3ef1e3c71b5075763f23cf2abe55ed47d",
+      "ax": [
+        {
+          "role": "dialog",
+          "name": "Prepare launch notes depends on…"
+        },
+        {
+          "role": "heading",
+          "name": "Prepare launch notes depends on…"
+        },
+        {
+          "role": "heading",
+          "name": "Dependencies"
+        },
+        {
+          "role": "heading",
+          "name": "DEPENDS ON 0"
+        },
+        {
+          "role": "heading",
+          "name": "BLOCKS 2"
+        }
+      ],
+      "rows": null,
+      "regions": null,
+      "status": [],
+      "view": {
+        "width": 393,
+        "height": 426,
+        "dpr": 2,
+        "theme": "dark",
+        "colorScheme": "normal",
+        "calendarDay": "2026-11-22"
+      },
+      "buildId": "4e0af25be8a8674d9824854491638af30ce38fb19de77fd37cf4ad23c410e0fa",
+      "fixtureId": "94d22d19f0c727541bef97020cbaa5849ec398db89903a6e961e9ec75b030643",
+      "path": "design/reference/c16/dependencies/dialog-search--compact-dark.png",
+      "navigation": [
+        {
+          "kind": "target-navigation",
+          "screen": "editor",
+          "title": "Prepare launch notes",
+          "role": "heading",
+          "name": "What do you want to change?"
+        }
+      ],
+      "profileNames": [
+        "work",
+        "personal"
+      ],
+      "nativeInterval": {
+        "start": "2026-11-22T17:30:37-05:00",
+        "end": "2026-11-22T17:30:59-05:00",
+        "watch": {
+          "matches": 2,
+          "exclusions": 2,
+          "voids": 0
+        }
+      }
+    },
+    {
+      "side": "candidate",
+      "build": "1a4448eb9838989ac479eebe89021cf29548bdf0",
+      "screen": "dependencies",
+      "state": "dialog-search",
+      "layout": "wide",
+      "requestedTheme": "light",
+      "sha256": "da80c70d49b5d06032c2378ff758e9a3dbd15ec0b6fdcd9b3b51240d8f49186a",
+      "ax": [
+        {
+          "role": "dialog",
+          "name": "Prepare launch notes depends on…"
+        },
+        {
+          "role": "heading",
+          "name": "Prepare launch notes depends on…"
+        }
+      ],
+      "rows": null,
+      "regions": null,
+      "status": [
+        "Saved · Version 2"
+      ],
+      "view": {
+        "width": 1280,
+        "height": 927,
+        "dpr": 2,
+        "theme": "light",
+        "colorScheme": "normal",
+        "calendarDay": "2026-11-22"
+      },
+      "buildId": "4e0af25be8a8674d9824854491638af30ce38fb19de77fd37cf4ad23c410e0fa",
+      "fixtureId": "94d22d19f0c727541bef97020cbaa5849ec398db89903a6e961e9ec75b030643",
+      "path": "design/reference/c16/dependencies/dialog-search--wide-light.png",
+      "profileNames": [
+        "work",
+        "personal"
+      ],
+      "nativeInterval": {
+        "start": "2026-11-22T17:30:37-05:00",
+        "end": "2026-11-22T17:30:59-05:00",
+        "watch": {
+          "matches": 2,
+          "exclusions": 2,
+          "voids": 0
+        }
+      }
+    },
+    {
+      "side": "candidate",
+      "build": "1a4448eb9838989ac479eebe89021cf29548bdf0",
+      "screen": "dependencies",
+      "state": "dialog-writing",
+      "layout": "compact",
+      "requestedTheme": "dark",
+      "sha256": "6747d7389257e7133dc2fd4eab001a1aa2ed452d852f8b7815214ee1f8f50514",
+      "ax": [
+        {
+          "role": "dialog",
+          "name": "Prepare launch notes depends on…"
+        },
+        {
+          "role": "heading",
+          "name": "Prepare launch notes depends on…"
+        },
+        {
+          "role": "heading",
+          "name": "Dependencies"
+        },
+        {
+          "role": "heading",
+          "name": "DEPENDS ON 0"
+        },
+        {
+          "role": "heading",
+          "name": "BLOCKS 2"
+        }
+      ],
+      "rows": null,
+      "regions": null,
+      "status": [],
+      "view": {
+        "width": 393,
+        "height": 426,
+        "dpr": 2,
+        "theme": "dark",
+        "colorScheme": "normal",
+        "calendarDay": "2026-11-22"
+      },
+      "buildId": "4e0af25be8a8674d9824854491638af30ce38fb19de77fd37cf4ad23c410e0fa",
+      "fixtureId": "94d22d19f0c727541bef97020cbaa5849ec398db89903a6e961e9ec75b030643",
+      "path": "design/reference/c16/dependencies/dialog-writing--compact-dark.png",
+      "navigation": [
+        {
+          "kind": "target-navigation",
+          "screen": "editor",
+          "title": "Prepare launch notes",
+          "role": "heading",
+          "name": "What do you want to change?"
+        }
+      ],
+      "profileNames": [
+        "work",
+        "personal"
+      ],
+      "nativeInterval": {
+        "start": "2026-11-22T17:30:37-05:00",
+        "end": "2026-11-22T17:30:59-05:00",
+        "watch": {
+          "matches": 2,
+          "exclusions": 2,
+          "voids": 0
+        }
+      }
+    },
+    {
+      "side": "candidate",
+      "build": "1a4448eb9838989ac479eebe89021cf29548bdf0",
+      "screen": "dependencies",
+      "state": "dialog-writing",
+      "layout": "wide",
+      "requestedTheme": "light",
+      "sha256": "52c87b0f30329dc79629b9ddff3592d59344eda877de1880915c52a1fb17f433",
+      "ax": [
+        {
+          "role": "dialog",
+          "name": "Prepare launch notes depends on…"
+        },
+        {
+          "role": "heading",
+          "name": "Prepare launch notes depends on…"
+        }
+      ],
+      "rows": null,
+      "regions": null,
+      "status": [
+        "Saved · Version 2"
+      ],
+      "view": {
+        "width": 1280,
+        "height": 927,
+        "dpr": 2,
+        "theme": "light",
+        "colorScheme": "normal",
+        "calendarDay": "2026-11-22"
+      },
+      "buildId": "4e0af25be8a8674d9824854491638af30ce38fb19de77fd37cf4ad23c410e0fa",
+      "fixtureId": "94d22d19f0c727541bef97020cbaa5849ec398db89903a6e961e9ec75b030643",
+      "path": "design/reference/c16/dependencies/dialog-writing--wide-light.png",
+      "profileNames": [
+        "work",
+        "personal"
+      ],
+      "nativeInterval": {
+        "start": "2026-11-22T17:30:37-05:00",
+        "end": "2026-11-22T17:30:59-05:00",
+        "watch": {
+          "matches": 2,
+          "exclusions": 2,
           "voids": 0
         }
       }

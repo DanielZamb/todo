@@ -9,6 +9,12 @@ export const drillInteraction = {
   back: { inventory_id: "I08", subtype: "fieldBack" },
 } as const satisfies Record<string, InteractionCategory>;
 
+// The detail panel's tabs: choosing one is a change of view (I04), as the History view's Back is.
+export const tabInteraction = {
+  inventory_id: "I04",
+  subtype: "viewSwitch",
+} as const satisfies InteractionCategory;
+
 export const editInteraction = {
   title: { inventory_id: "I09", subtype: "editTitle" },
   description: { inventory_id: "I09", subtype: "editDescription" },
@@ -26,4 +32,12 @@ export const seriesInteraction = {
   create: { inventory_id: "I17", subtype: "createSeries" },
   save: { inventory_id: "I17", subtype: "saveSeries" },
   skip: { inventory_id: "I17", subtype: "skipOccurrence" },
+} as const satisfies Record<string, InteractionCategory>;
+
+// The Dependency dialog's Interactions: opening and closing it, and each Dependency a choice adds or removes. The profiler
+// already names every subtype.
+export const dependencyInteraction = {
+  open: { inventory_id: "I21", subtype: "openDependencyPicker" },
+  close: { inventory_id: "I21", subtype: "closeDependencyPicker" },
+  toggle: { inventory_id: "I21", subtype: "toggleDependency" },
 } as const satisfies Record<string, InteractionCategory>;

@@ -6,6 +6,15 @@ import { join } from "node:path";
 import { promisify } from "node:util";
 import { withCleanup } from "../src/cleanup-error.mjs";
 
+// P1 13717444: a port-free run (the port trap sets this variable for every child it lets through) must never start the controls, which
+// listen on 14310. This fails closed: it exits before anything is bound, and can only stop a proof, never pass one.
+if (process.env.TODO_PORT_TRAP === "1") {
+  process.stderr.write(
+    "The isolation controls listen on 14310 and need the 14310 lease: TODO_PORT_TRAP is set, so this is a port-free run.\n",
+  );
+  process.exit(70);
+}
+
 const [mode, profile, marker, ephemeral, legacyHome, futureHome] =
   process.argv.slice(2);
 const protectedPaths = [legacyHome];

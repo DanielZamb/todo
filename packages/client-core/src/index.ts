@@ -15,6 +15,7 @@ export {
   type ClientProfilerOptions,
   createClientProfiler,
 } from "./client-profiler.ts";
+export { dependencyRefusal } from "./dependency-refusal.ts";
 export type { ConnectOptions, StartServer } from "./discovery.ts";
 export {
   ClientFailure,

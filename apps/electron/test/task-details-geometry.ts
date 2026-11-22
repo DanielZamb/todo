@@ -22,9 +22,12 @@ export function revealColumns() {
   const priority = rowsByLabel.get("Priority");
   const project = rowsByLabel.get("Project");
   const external = rowsByLabel.get("External id");
-  const attachment = rowsByLabel
-    .get("Attachments")
-    ?.querySelector("dd dl > div");
+  // Compact keeps Attachments as a group of the Details; Wide draws them as the first tab of the detail panel.
+  const attachment =
+    rowsByLabel.get("Attachments")?.querySelector("dd dl > div") ??
+    document.querySelector(
+      ".task-detail-tabs .task-detail-attachments dl > div",
+    );
   const position = (element: Element | null | undefined) =>
     element?.getBoundingClientRect().x;
   const weight = (element: Element | null | undefined) =>
