@@ -1,6 +1,6 @@
 import { ClientFailure, HttpRefusal } from "@todo/client-core";
-import { exitStatus } from "@todo/contract";
-import { Schema } from "effect";
+import { exitStatus, Forbidden } from "@todo/contract";
+import { Option, Schema } from "effect";
 
 export type Format = "md" | "json" | "table";
 type ExitCode = Parameters<typeof exitStatus>[0];
@@ -20,19 +20,37 @@ export class CliFailure extends Error {
 export const invalidArgs = (message: string) =>
   new CliFailure(2, "invalid_args", message);
 
+// Candidate 15's answer, and the rewrite's, when the Profile a command names is not one the credential can
+// use: an absent Profile and a Profile of another Token read the same.
+export const profileNotFound = () =>
+  new CliFailure(
+    3,
+    "not_found",
+    "Profile not found; run todo init --profile <name>",
+  );
+
+// The server refused the user's real operation because the credential does not reach the Profile the
+// command named: HTTP 403, `Forbidden`, message `profile_scope`. The CLI never decides that itself (the L3's
+// ruling, 2026-11-22 02:06): the one gateway does, and records the refusal. This is the only place that
+// reads the refusal, and `asCliFailure` consults it before it maps any other 403 to `auth_required`.
+export function profileScopeRefusal(error: unknown) {
+  if (!(error instanceof HttpRefusal) || error.status !== 403) return undefined;
+  const refusal = Schema.decodeUnknownOption(Forbidden)(error.body);
+  return Option.isSome(refusal) && refusal.value.message === "profile_scope"
+    ? profileNotFound()
+    : undefined;
+}
+
 export function asCliFailure(error: unknown) {
   if (error instanceof CliFailure) return error;
   if (error instanceof ClientFailure)
     return new CliFailure(error.exitCode, error.code, error.message);
+  const scope = profileScopeRefusal(error);
+  if (scope) return scope;
   if (error instanceof HttpRefusal) {
     if (error.status === 401 || error.status === 403)
       return new CliFailure(3, "auth_required", "invalid or expired session");
-    if (error.status === 404)
-      return new CliFailure(
-        3,
-        "not_found",
-        "Profile not found; run todo init --profile <name>",
-      );
+    if (error.status === 404) return profileNotFound();
     if (error.status === 400 || error.status === 422)
       return invalidArgs(
         "The Todo server refused the request. Check todo --help.",

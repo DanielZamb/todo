@@ -36,15 +36,17 @@ export async function taskScope(host: CommandHost, cfg: TaskSettings) {
     (api) => api.reads.profiles({ query: {} }),
     host.trace.request(),
   );
-  const profile =
+  // The list turns a name into an id, and nothing more. A Profile the credential cannot list is
+  // not refused here: the user's real operation goes to it as named, and the server decides (a
+  // Token of another Profile gets 403 `profile_scope`, an absent Profile 404), and records the
+  // refusal as candidate 15's store does. See `profileScopeRefusal` in output.ts.
+  const found =
     profiles.find(({ id }) => id === requested) ??
     profiles.find(({ name }) => name === cfg.profile);
-  if (!profile)
-    throw new CliFailure(
-      3,
-      "not_found",
-      "Profile not found; run todo init --profile <name>",
-    );
+  const profile: Pick<typeof ProfileSummary.Type, "id" | "name"> = found ?? {
+    id: requested,
+    name: cfg.profile,
+  };
   const scope = client.setScope({ credential, profile: profile.id });
   return { client, scope, credential, profile };
 }
