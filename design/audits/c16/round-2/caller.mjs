@@ -250,10 +250,22 @@ export async function captureRoundTwo({
         const when = [...document.querySelectorAll('.task-details [data-field="when"] dd')].map((node) => node.textContent);
         const version = document.querySelector(".task-version");
         const buttons = [...document.querySelectorAll(".task-editor button")].map((node) => (node.getAttribute("aria-label") || node.textContent).trim());
+        const rowText = (field) => document.querySelector('.task-details [data-field="' + field + '"] dd')?.textContent ?? null;
+        const attachments = document.querySelector('.task-details [data-field="attachments"] dd');
+        const section = attachments?.closest("section");
+        const trigger = document.querySelector('.task-editor-heading [data-slot="menu-trigger"]');
+        const record = document.querySelector(".task-editor-record");
+        const options = [...document.querySelectorAll(".task-editor-ask-option, .task-editor-drill")];
+        const lastOption = options.at(-1);
         return {
           regionFocused: document.activeElement === editor, titleFocused: document.activeElement === title,
           versionText: version?.textContent, versionVisible: version ? [...version.childNodes].filter((n) => !(n instanceof Element && n.classList.contains("sr-only"))).map((n) => n.textContent).join("") : null,
-          externalIdRow: labels.includes("External id"), when, buttons };
+          externalIdRow: labels.includes("External id"), when, buttons,
+          recurrence: rowText("recurrence"), attachments: rowText("attachments"),
+          attachmentsLeftEdge: attachments && section ? Math.round(attachments.getBoundingClientRect().x - section.getBoundingClientRect().x) : null,
+          menuRight: trigger ? Math.round(innerWidth - trigger.getBoundingClientRect().right) : null,
+          recordCount: document.querySelectorAll(".task-editor-record").length,
+          recordBelowOptions: record && lastOption ? record.getBoundingClientRect().top >= lastOption.getBoundingClientRect().bottom : null };
       })()`);
       const longDate = (day) => new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric", timeZone: "UTC" }).format(new Date(`${day}T12:00:00Z`));
       const look = await evaluate(`(() => {
@@ -275,10 +287,45 @@ export async function captureRoundTwo({
       assert.equal(rest.versionVisible, "Version 2");
       assert.equal(rest.externalIdRow, false, "An empty External id is not drawn");
       assert.ok(!rest.buttons.includes("Cancel"), "The footer has no Cancel");
+      assert.equal(rest.recurrence, "Once", "Recurrence reads Once");
+      assert.equal(rest.attachments, "None", "Empty Attachments read None");
+      assert.ok(rest.attachmentsLeftEdge <= 1, `Empty Attachments sit at the left edge: ${rest.attachmentsLeftEdge}`);
+      assert.equal(rest.recordCount, 1, "One Task id record");
+      if (compact) {
+        assert.ok(rest.menuRight <= 24, `The ... menu sits at the right edge of the bar: ${rest.menuRight}px`);
+        assert.equal(rest.recordBelowOptions, true, "The record is at the end of the overview");
+      }
       assert.deepEqual(rest.when, [longDate(session.publicState.day), `${longDate(session.publicState.day)} at 10:00 AM`]);
     }
     await measure("rest");
     await shot("editor", "rest", true);
+    if (after && !compact) {
+      // Candidate 16's record: muted 11px code, a 28px icon-only Copy (shell.css:1538-1557).
+      await evaluate(`document.querySelector(".task-editor-record").scrollIntoView({ block: "end" }); true`);
+      await idle();
+      const record = await evaluate(`(() => {
+        const node = document.querySelector(".task-editor-record");
+        const code = node.querySelector("code");
+        const copy = node.querySelector("button");
+        const box = (n) => { const { width, height } = n.getBoundingClientRect(); return [Math.round(width * 10) / 10, Math.round(height * 10) / 10]; };
+        const prior = node.previousElementSibling ?? node.parentElement.querySelector("form");
+        const probe = document.createElement("i"); probe.style.color = "var(--muted-foreground)"; document.body.append(probe);
+        const muted = getComputedStyle(probe).color; probe.remove();
+        return { codeSize: getComputedStyle(code).fontSize, codeColor: getComputedStyle(code).color, muted, copy: box(copy), copyText: copy.textContent.trim(),
+          copyName: copy.getAttribute("aria-label"), copyTitle: copy.getAttribute("title"), marginTop: getComputedStyle(node).marginTop, id: code.textContent };
+      })()`);
+      report({ kind: "editor-record", ...record });
+      assert.equal(record.codeSize, "11px");
+      assert.equal(record.codeColor, record.muted, "The id reads in the muted foreground");
+      assert.deepEqual(record.copy, [28, 28]);
+      assert.equal(record.copyText, "", "Copy is icon only");
+      assert.equal(record.copyName, `Copy Task id ${record.id}`);
+      assert.equal(record.copyTitle, "Copy Task id");
+      assert.equal(record.marginTop, "40px");
+      await measure("record");
+      await shot("editor", "record", true);
+      await evaluate(`document.querySelector(".task-editor-body").scrollTo({ top: 0 }); true`);
+    }
 
     // A focused field.
     if (after && compact) await openField("Description");
@@ -302,15 +349,56 @@ export async function captureRoundTwo({
     await shot("editor", "dirty", true);
     assert.equal(await value(".task-editor [name=title]"), draftTitle);
     if (after) {
-      // Discard changes is the menu's path next to Escape, and the transitions wait while dirty.
+      // Closing never drops a draft silently: Escape and the back button park it.
+      const reopened = async (via) => {
+        await find("button", `Open ${launch}`);
+        await openEditor();
+        const state = { via, footer: await footer(), title: await value(".task-editor [name=title]") };
+        report({ kind: "close-keeps-draft", ...state });
+        assert.equal(state.footer, "Unsaved changes · ⌘S", `${via} keeps the draft`);
+        assert.equal(state.title, draftTitle);
+      };
+      if (compact) await press("Escape");
+      await press("Escape");
+      await reopened("Escape");
+      if (compact) {
+        await openField("Title");
+        await evaluate(`document.querySelector('.task-editor [name=title]')?.focus(); true`);
+      }
+      await click("button", "Back to tasks");
+      await reopened("Back to tasks");
+      if (compact) {
+        await openField("Title");
+        await fill("textbox", /^Title$/i, draftTitle);
+      }
+      // Escape in an open menu closes the menu only, not the editor.
       await click("button", "Task actions");
       await find("menuitem", "Discard changes");
-      const menu = await evaluate(`[...document.querySelectorAll('[role="menuitem"]')].map((node) => [node.textContent.trim(), node.getAttribute("aria-disabled") === "true" || node.hasAttribute("data-disabled")])`);
+      await press("Escape");
+      await until("Menu closed", () => evaluate(`document.querySelector('[role="menu"]') === null`), Boolean);
+      const stillOpen = await evaluate(`document.querySelector(".task-editor") !== null`);
+      report({ kind: "escape-in-menu", editorStillOpen: stillOpen });
+      assert.equal(stillOpen, true, "Escape in the menu closes the menu only");
+      // Discard changes is the one explicit drop; Copy Task id shares one confirmation path.
+      await click("button", "Task actions");
+      await find("menuitem", "Discard changes");
+      const menu = await evaluate(`[...document.querySelectorAll('[role="menuitem"]')].map((node) => [node.textContent.trim().replace(/Task id copied$/, ""), node.getAttribute("aria-disabled") === "true" || node.hasAttribute("data-disabled")])`);
       report({ kind: "discard-menu", items: menu });
-      assert.deepEqual(menu, [["Complete task", true], ["Cancel task", true], ["Discard changes", false]]);
+      assert.deepEqual(menu, [["Complete task", true], ["Cancel task", true], ["Copy Task id", false], ["Discard changes", false]]);
+      const danger = await evaluate(`(() => { const item = [...document.querySelectorAll('[role="menuitem"]')].find((node) => node.textContent.trim() === "Discard changes");
+        const probe = document.createElement("i"); probe.style.color = "var(--menu-danger)"; document.body.append(probe); const expected = getComputedStyle(probe).color; probe.remove();
+        return { colour: getComputedStyle(item).color, expected }; })()`);
+      report({ kind: "discard-danger", ...danger });
+      assert.equal(danger.colour, danger.expected, "Discard changes uses the danger text colour");
       const label = await evaluate(`document.querySelector('[data-slot="menu-group-label"]')?.textContent ?? null`);
       report({ kind: "menu-version-label", compact, label });
       assert.equal(label, compact ? "Version 2" : null, "Compact shows the Version in the Task actions menu");
+      await click("menuitem", "Copy Task id");
+      await until("Copied from the menu", () => evaluate(`document.body.innerText.includes("Task id copied")`), Boolean);
+      const copied = await evaluate(`({ live: [...document.querySelectorAll('.task-editor [role="status"]')].filter((node) => node.textContent === "Task id copied").length,
+        inMenu: document.querySelector(".task-editor-menu-status")?.textContent, menuLive: document.querySelectorAll('[role="menu"] [role="status"]').length })`);
+      report({ kind: "editor-menu-copy", ...copied });
+      assert.deepEqual(copied, { live: 1, inMenu: "Task id copied", menuLive: 0 });
       await click("menuitem", "Discard changes");
       await find("button", `Open ${launch}`);
       await until("Focus on the opener", active, ({ name }) => name === `Open ${launch}`);
