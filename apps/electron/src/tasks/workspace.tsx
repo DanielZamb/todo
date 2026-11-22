@@ -360,6 +360,7 @@ export function TaskWorkspace({
       catalog={snapshot.catalog}
       connection={connection}
       relations={relations}
+      snapshot={snapshot}
       history={{
         allowed: history.allowed,
         entries: history.tab,

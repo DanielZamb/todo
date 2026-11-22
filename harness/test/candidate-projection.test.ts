@@ -191,3 +191,51 @@ it("expects the Series conflict journey to leave the person's rule at Version 4 
     expect.stringContaining("task conflict"),
   ]);
 });
+
+it("expects the Dependency journey to leave one Dependency and Version 4 on the Task, and the loop's refusal on the other", () => {
+  const expected = expectedProjection("dependency");
+  expect(expected?.tasks.dependent).toEqual({
+    title: "Prepare launch notes",
+    status: "open",
+    version: 4,
+    occurrence: null,
+    rrule: null,
+    depends_on: ["Publish the launch post"],
+  });
+  expect(expected?.tasks.blocker?.depends_on).toEqual([]);
+  expect(expected?.tasks.blocker?.version).toBe(1);
+  expect(expected?.history.other).toEqual([
+    "TaskCreated none>1 committed",
+    "TaskAttemptRejected 1>none rejected",
+  ]);
+  // An arm that left the checklist linked, or at another Version, differs from the literal.
+  const linked = JSON.parse(JSON.stringify(expected));
+  linked.tasks.dependent.depends_on = [
+    "Publish the launch post",
+    "Write the release checklist",
+  ];
+  expect(compareProjections(expected as never, linked)).toEqual([
+    expect.stringContaining("task dependent"),
+  ]);
+  const early = JSON.parse(JSON.stringify(expected));
+  early.tasks.dependent.version = 3;
+  expect(compareProjections(expected as never, early)).toEqual([
+    expect.stringContaining("task dependent"),
+  ]);
+});
+
+it("reads the titles a Task depends on, sorted, only when asked", () => {
+  const shown = { title: "T", status: "open", version: 1, occurrence: null };
+  expect(projectTask(shown, "version", null).depends_on).toBeUndefined();
+  expect(projectTask(shown, "version", null, ["b", "a"]).depends_on).toEqual([
+    "a",
+    "b",
+  ]);
+  expect(Object.keys(projectTask(shown, "version"))).toEqual([
+    "title",
+    "status",
+    "version",
+    "occurrence",
+    "rrule",
+  ]);
+});
