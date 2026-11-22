@@ -450,7 +450,9 @@ mode 0700 and holds one folder per runner with its stdout, stderr and result fil
 argv, times, exit, verdict, the sha256 of each result file and of the output) and `summary.json`. Nothing is deleted. A runner
 that exits 0 while its result does not say `matched`, that leaves a process group behind, or that leaves anything under the real
 HOME's `.todo` is a failure. A Scenario with no runner is `no-runner` and the exit code is 4 unless `--allow-missing` is given.
-`--dry` prints the commands and runs nothing; `--only id,id` narrows the list. The batch binds no port and takes no lease: the
+Before it makes the folder, `--dry` included, it refuses to start if a build file is missing: both builds' `todo` and `todo-server`, the
+rewrite's `libtodo-sqlite3.dylib` and receipt, and the candidate's `receipt.json` when `rewrite-oracle.ts` is to run (it reads that
+first, and the first use stopped there in 0.2 s without it). `--dry` prints the commands and runs nothing; `--only id,id` narrows the list. The batch binds no port and takes no lease: the
 window script around it does, and holds the disk, `~/.todo` and build checks. Exit codes: 0 every pair matched, 1 a pair did not,
 2 bad arguments, 4 a Scenario has no runner.
 

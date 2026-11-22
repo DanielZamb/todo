@@ -11,6 +11,7 @@ import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, it } from "@effect/vitest";
 import {
+  missingInputs,
   runBatch,
   type Spawner,
   type SpawnResult,
@@ -21,6 +22,7 @@ import {
   commandFor,
   type RunContext,
   type Runner,
+  type RunnerKind,
   runners,
 } from "../src/position-runners.ts";
 import { listPositionScenarios } from "../src/position-scenarios.ts";
@@ -196,6 +198,91 @@ it("names only runner scripts that exist in this checkout", () => {
   }
 });
 
+const every = new Set([
+  "/builds/c15/todo",
+  "/builds/c15/todo-server",
+  "/builds/rw/todo",
+  "/builds/rw/todo-server",
+  "/builds/rw/libtodo-sqlite3.dylib",
+  "/builds/rw/receipt.json",
+  "/builds/c15/receipt.json",
+]);
+
+it("names the build files a batch needs and which are missing, the candidate's receipt only for the runner that reads it", () => {
+  const have =
+    (...without: string[]) =>
+    (path: string) =>
+      every.has(path) && !without.includes(path);
+  const oracle = new Set<RunnerKind>(["rewrite-oracle", "m63-oracle"]);
+  const plain = new Set<RunnerKind>(["m63-oracle", "m54-pair"]);
+  expect(missingInputs(oracle, context, have())).toEqual([]);
+  expect(missingInputs(plain, context, have())).toEqual([]);
+  expect(
+    missingInputs(oracle, context, have("/builds/c15/receipt.json")),
+  ).toEqual(["/builds/c15/receipt.json"]);
+  // Only rewrite-oracle.ts reads the candidate's receipt: the others run without one.
+  expect(
+    missingInputs(plain, context, have("/builds/c15/receipt.json")),
+  ).toEqual([]);
+  for (const path of [
+    "/builds/c15/todo",
+    "/builds/c15/todo-server",
+    "/builds/rw/todo",
+    "/builds/rw/todo-server",
+    "/builds/rw/libtodo-sqlite3.dylib",
+    "/builds/rw/receipt.json",
+  ])
+    expect(missingInputs(plain, context, have(path))).toEqual([path]);
+  expect(missingInputs(plain, context, () => false)).toHaveLength(6);
+  expect(missingInputs(oracle, context, () => false)).toHaveLength(7);
+});
+
+it("refuses to start, before it makes a folder or runs a child, when a build file is missing", () =>
+  withScratch("position-batch", async (root) => {
+    const calls: string[] = [];
+    for (const dry of [false, true]) {
+      const folder = join(root, dry ? "dry" : "real");
+      await expect(
+        runBatch({
+          scenarios: names,
+          runners: small,
+          context,
+          exists: (path) =>
+            path !== "/builds/c15/receipt.json" && every.has(path),
+          folder,
+          dry,
+          spawn: fakeSpawner(() => undefined, calls),
+        }),
+      ).rejects.toThrow("Refusing to start: missing /builds/c15/receipt.json");
+      expect(existsSync(folder)).toBe(false);
+    }
+    expect(calls).toEqual([]);
+    // Narrowed to Scenarios that do not need the receipt, the same builds are fine.
+    const exit = await runBatch({
+      scenarios: names,
+      runners: small,
+      context,
+      exists: (path) => path !== "/builds/c15/receipt.json" && every.has(path),
+      folder: join(root, "narrow"),
+      only: ["http-a"],
+      spawn: fakeSpawner(() => undefined, calls),
+      now: clock(),
+    });
+    expect([exit.code, calls]).toEqual([0, ["http-a"]]);
+    // A list of Scenarios with no runner at all needs no build.
+    const none = await runBatch({
+      scenarios: [{ scenario: "http-d" }],
+      runners: small,
+      context,
+      exists: () => false,
+      folder: join(root, "none"),
+      allowMissing: true,
+      spawn: fakeSpawner(() => undefined, calls),
+      now: clock(),
+    });
+    expect(none.code).toBe(0);
+  }));
+
 it("reads the kind of the result a runner prints, in either of the two shapes", () => {
   const log = '{"role":"candidate","kind":"scratch-created"}\n';
   expect(
@@ -299,6 +386,7 @@ it("runs one pair per Scenario in list order, writes its folder and records each
       scenarios: names,
       runners: small,
       context,
+      exists: () => true,
       folder,
       allowMissing: true,
       spawn: fakeSpawner(() => undefined, calls, seen),
@@ -380,6 +468,7 @@ it("exits 4 for a Scenario with no runner, unless it is allowed", () =>
         scenarios: names,
         runners: small,
         context,
+        exists: () => true,
         folder: join(root, name),
         allowMissing,
         spawn: fakeSpawner(() => undefined, []),
@@ -409,6 +498,7 @@ it("stops at the first pair that is not matched, and says what it did not run", 
         scenarios: names,
         runners: small,
         context,
+        exists: () => true,
         folder: join(root, name),
         allowMissing: true,
         spawn: fakeSpawner(
@@ -445,6 +535,7 @@ it("needs every result file of a runner that takes two Scenarios to say matched"
       scenarios: names,
       runners: small,
       context,
+      exists: () => true,
       folder: join(root, "b"),
       only: ["m2-9-task-core"],
       spawn: fakeSpawner(() => ({ files: ["matched", "different"] }), []),
@@ -473,6 +564,7 @@ it("reads the verdict of a runner that prints its result from its stdout", () =>
       scenarios: list,
       runners: table,
       context,
+      exists: () => true,
       folder: join(root, "ok"),
       spawn: fakeSpawner(() => ({ stdout: printed("matched"), files: [] }), []),
       now: clock(),
@@ -485,6 +577,7 @@ it("reads the verdict of a runner that prints its result from its stdout", () =>
       scenarios: list,
       runners: table,
       context,
+      exists: () => true,
       folder: join(root, "bad"),
       spawn: fakeSpawner(
         () => ({ stdout: printed("different"), files: [] }),
@@ -500,6 +593,7 @@ it("reads the verdict of a runner that prints its result from its stdout", () =>
       scenarios: list,
       runners: table,
       context,
+      exists: () => true,
       folder: join(root, "mute"),
       spawn: fakeSpawner(() => ({ stdout: "{}\n", files: [] }), []),
       now: clock(),
@@ -516,6 +610,7 @@ it("gives each runner the time it was given", () =>
       scenarios: names,
       runners: small,
       context,
+      exists: () => true,
       folder: join(root, "timed"),
       timeoutMs: 7_000,
       spawn: fakeSpawner(() => undefined, [], seen),
@@ -533,6 +628,7 @@ it("runs only the Scenarios it is asked for and refuses one that is not on the l
       scenarios: names,
       runners: small,
       context,
+      exists: () => true,
       folder: join(root, "only"),
       only: ["http-c", "http-a"],
       spawn: fakeSpawner(() => undefined, calls),
@@ -545,6 +641,7 @@ it("runs only the Scenarios it is asked for and refuses one that is not on the l
         scenarios: names,
         runners: small,
         context,
+        exists: () => true,
         folder: join(root, "unknown"),
         only: ["http-z"],
         spawn: fakeSpawner(() => undefined, calls),
@@ -558,6 +655,7 @@ it("runs only the Scenarios it is asked for and refuses one that is not on the l
         scenarios: [{ scenario: "http-new" }],
         runners: small,
         context,
+        exists: () => true,
         folder: join(root, "unmapped"),
         spawn: fakeSpawner(() => undefined, calls),
       }),
@@ -575,6 +673,7 @@ it("prints the commands and runs nothing with --dry", () =>
       scenarios: names,
       runners: small,
       context,
+      exists: () => true,
       folder: join(root, "dry"),
       dry: true,
       spawn: fakeSpawner(() => undefined, calls),
@@ -604,6 +703,7 @@ it("refuses an existing batch folder and leaves everything in it alone", () =>
         scenarios: names,
         runners: small,
         context,
+        exists: () => true,
         folder,
         spawn: fakeSpawner(() => undefined, []),
       }),
@@ -620,6 +720,7 @@ it("fails a pair whose runner left something under the real HOME's .todo, and no
       scenarios: names,
       runners: small,
       context,
+      exists: () => true,
       folder: join(root, "bad"),
       forbidden: leaked,
       spawn: fakeSpawner(
@@ -639,6 +740,7 @@ it("fails a pair whose runner left something under the real HOME's .todo, and no
       scenarios: names,
       runners: small,
       context,
+      exists: () => true,
       folder: join(root, "already"),
       forbidden: leaked,
       allowMissing: true,

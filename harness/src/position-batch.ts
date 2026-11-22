@@ -15,6 +15,7 @@ import {
   commandFor,
   type RunContext,
   type Runner,
+  type RunnerKind,
 } from "./position-runners.ts";
 
 /**
@@ -89,6 +90,8 @@ export type BatchOptions = {
   readonly forbidden?: readonly string[];
   readonly timeoutMs?: number;
   readonly print?: (line: string) => void;
+  /** Whether a path exists; the file system's unless a test stands in for it. */
+  readonly exists?: (path: string) => boolean;
 };
 
 export const defaultTimeoutMs = 300_000;
@@ -110,6 +113,30 @@ export function stdoutKind(text: string): string | undefined {
   } catch {
     return undefined;
   }
+}
+
+/**
+ * The files the runners that will run need in the two build folders and the receipt, and which of them are missing. A missing
+ * one is a refusal before anything starts, not a failure in the middle of the batch: `rewrite-oracle.ts` reads the candidate's
+ * `receipt.json` as its first act, and the first use stopped there in 0.2 s.
+ */
+export function missingInputs(
+  kinds: ReadonlySet<RunnerKind>,
+  context: RunContext,
+  exists: (path: string) => boolean = existsSync,
+): string[] {
+  const needed = [
+    join(context.candidate, "todo"),
+    join(context.candidate, "todo-server"),
+    join(context.rewrite, "todo"),
+    join(context.rewrite, "todo-server"),
+    join(context.rewrite, "libtodo-sqlite3.dylib"),
+    context.receipt,
+    ...(kinds.has("rewrite-oracle")
+      ? [join(context.candidate, "receipt.json")]
+      : []),
+  ];
+  return needed.filter((path) => !exists(path));
 }
 
 /** The units of a batch, in the order of the list: one per Scenario, or one per runner that takes several. */
@@ -212,6 +239,14 @@ export async function runBatch(options: BatchOptions): Promise<Exit> {
     seen.add("rewrite-oracle");
     return true;
   });
+  const kinds = new Set<RunnerKind>();
+  for (const { runner } of work)
+    if (runner.kind !== "none") kinds.add(runner.kind);
+  if (kinds.size > 0) {
+    const missing = missingInputs(kinds, options.context, options.exists);
+    if (missing.length > 0)
+      throw new Error(`Refusing to start: missing ${missing.join(", ")}`);
+  }
   if (options.dry) {
     for (const { id, runner } of work)
       if (runner.kind === "none") print(`no-runner\t${id}\t${runner.reason}`);
