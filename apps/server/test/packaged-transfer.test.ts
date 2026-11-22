@@ -337,7 +337,9 @@ describe.skipIf(!binary)("packaged transfer and erasure HTTP", () => {
       });
       const before = await history();
       const snapshots = join(home, "snapshots");
-      expect(existsSync(snapshots)).toBe(false);
+      // Only the daily Snapshot, taken at init, is there before the Purge.
+      const initial = readdirSync(snapshots).sort();
+      expect(initial).toHaveLength(2);
       const preview = decodePurge(
         await purge(4, 200, {
           dry_run: true,
@@ -350,7 +352,7 @@ describe.skipIf(!binary)("packaged transfer and erasure HTTP", () => {
         dry_run: true,
       });
       expect(await history()).toEqual(before);
-      expect(existsSync(snapshots)).toBe(false);
+      expect(readdirSync(snapshots).sort()).toEqual(initial);
       expect(readFileSync(attachment.path).toString("base64")).toBe(png);
 
       const reply = decodePurge(
@@ -405,8 +407,10 @@ describe.skipIf(!binary)("packaged transfer and erasure HTTP", () => {
         (await http.call("GET", at("source", related.id), 200)).body,
       ).toMatchObject({ title: "M63_RETAINED_NEIGHBOR", version: 2 });
       const files = readdirSync(snapshots).sort();
-      expect(files).toHaveLength(2);
-      const copy = files.find((name) => name.endsWith(".sqlite"));
+      expect(files).toHaveLength(4);
+      const copy = files.find(
+        (name) => name.endsWith(".sqlite") && !initial.includes(name),
+      );
       if (!copy) throw new Error("Missing pre-purge SQLite copy");
       expect(readFileSync(join(snapshots, copy)).includes("M63_PRIVATE")).toBe(
         false,
@@ -501,6 +505,9 @@ describe.skipIf(!binary)("packaged transfer and erasure HTTP", () => {
 
   it("checks existing Snapshot checksums before live redaction and refreshes the manifests at their original cuts", async () => {
     await transferFixture(async ({ http, home, database }) => {
+      const root = join(home, "snapshots");
+      const daily = readdirSync(root).filter((name) => name.endsWith(".json"));
+      expect(daily).toHaveLength(1);
       const task = await http.write("POST", at("source"), {
         title: "M63_PRIVATE_EXISTING_SNAPSHOT",
       });
@@ -510,9 +517,8 @@ describe.skipIf(!binary)("packaged transfer and erasure HTTP", () => {
           items: [{ external_id: "m63-existing", title: "Existing fixture" }],
         },
       });
-      const root = join(home, "snapshots");
-      const oldManifest = readdirSync(root).find((name) =>
-        name.endsWith(".json"),
+      const oldManifest = readdirSync(root).find(
+        (name) => name.endsWith(".json") && !daily.includes(name),
       );
       if (!oldManifest)
         throw new Error("Import failed to create the pre-existing Snapshot");
@@ -531,7 +537,10 @@ describe.skipIf(!binary)("packaged transfer and erasure HTTP", () => {
         },
       });
       const newerName = readdirSync(root).find(
-        (name) => name.endsWith(".json") && name !== oldManifest,
+        (name) =>
+          name.endsWith(".json") &&
+          name !== oldManifest &&
+          !daily.includes(name),
       );
       if (!newerName) throw new Error("Missing newer Snapshot");
       const newerDatabase = join(
@@ -562,7 +571,7 @@ describe.skipIf(!binary)("packaged transfer and erasure HTTP", () => {
       expect((await http.call("GET", `${path}/history`, 200)).body).toEqual(
         beforeHistory,
       );
-      expect(readdirSync(root)).toHaveLength(4);
+      expect(readdirSync(root)).toHaveLength(6);
       expect(
         readFileSync(newerDatabase).includes("M63_PRIVATE_EXISTING_SNAPSHOT"),
       ).toBe(false);
@@ -594,7 +603,10 @@ describe.skipIf(!binary)("packaged transfer and erasure HTTP", () => {
       }
       const newName = readdirSync(root).find(
         (name) =>
-          name.endsWith(".json") && name !== oldManifest && name !== newerName,
+          name.endsWith(".json") &&
+          name !== oldManifest &&
+          name !== newerName &&
+          !daily.includes(name),
       );
       if (!newName) throw new Error("Missing redacted pre-purge Snapshot");
       const newManifest = JSON.parse(readFileSync(join(root, newName), "utf8"));

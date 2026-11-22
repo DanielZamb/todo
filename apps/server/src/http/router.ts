@@ -29,6 +29,7 @@ import { planningReadHandlers } from "./planning-reads.ts";
 import { profileListHandler } from "./profile-list.ts";
 import { purgeHandler } from "./purge.ts";
 import { quickAddHandler } from "./quick-add.ts";
+import { snapshotHandlers } from "./snapshots.ts";
 import { graphHandler } from "./task-graph.ts";
 import { historyHandler, taskReadHandlers } from "./task-reads.ts";
 import { taskWriteHandlers } from "./task-writes.ts";
@@ -95,12 +96,18 @@ export function todoRoutes({
       quickAdd: quickAddHandler(authority, spans),
     }),
   );
+  const snapshots = HttpApiBuilder.group(TodoApi, "snapshots", (handlers) =>
+    handlers.handleAll(
+      snapshotHandlers({ authority, spans, wake: feeds.wake.signal }),
+    ),
+  );
   const api = HttpApiBuilder.layer(TodoApi).pipe(
     Layer.provide([
       authorityHttpHandlers(authority, spans),
       system,
       tasks,
       reads,
+      snapshots,
       ...feedRoutes(authority, feeds),
     ]),
     Layer.provide(authorityHttpMiddleware),

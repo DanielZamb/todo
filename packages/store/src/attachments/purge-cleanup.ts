@@ -12,15 +12,16 @@ const entries = Schema.decodeUnknownSync(
     }),
   ),
 );
-const hex = (value: string) => Buffer.from(value, "utf8").toString("hex");
+export const hexKey = (value: string) =>
+  Buffer.from(value, "utf8").toString("hex");
 
 export function queueTaskCleanup(
   writer: WriteLease,
   files: ManagedAttachments,
   task: HistoricalTask,
 ) {
-  const taskKey = hex(task.id);
-  const profiles = new Set([hex(task.profile_id)]);
+  const taskKey = hexKey(task.id);
+  const profiles = new Set([hexKey(task.profile_id)]);
   for (const attachment of task.attachments ?? []) {
     const location = files.managedLocation(attachment, task.id);
     if (location) profiles.add(location.profile);

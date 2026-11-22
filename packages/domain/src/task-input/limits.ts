@@ -10,6 +10,7 @@ const inputLimits = {
   externalId: 1_000,
   path: 4_096,
   url: 8_192,
+  reason: 1_000,
   searchText: 200,
   rrule: 1_000,
   exdates: 1_000,

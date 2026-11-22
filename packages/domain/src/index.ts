@@ -121,6 +121,22 @@ export {
   rebaseTaskDetails,
 } from "./rules/recurrence.ts";
 export {
+  SnapshotId,
+  SnapshotManifest,
+  SnapshotTaskCount,
+} from "./snapshots/manifest.ts";
+export {
+  snapshotReasonMessage,
+  validSnapshotReason,
+} from "./snapshots/reason.ts";
+export {
+  defaultRetention,
+  isPreChangeSnapshot,
+  newestFirst,
+  planPrune,
+  SnapshotRetention,
+} from "./snapshots/retention.ts";
+export {
   AttachManyItem,
   AttachManyRequest,
   AttachmentInput,

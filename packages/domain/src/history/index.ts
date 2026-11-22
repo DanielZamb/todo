@@ -10,6 +10,7 @@ export {
   AuthAttemptRejected,
   AuthChanged,
   CommittedOperation,
+  DatabaseRestored,
   OpLogEntry,
   RejectedOperation,
   TaskAttemptRejected,
