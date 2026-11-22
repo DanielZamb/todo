@@ -29,7 +29,7 @@ it("runs the planned steps in order, each exactly as planned, and every rule it 
   expect(scenario.steps.map(({ id }) => id)).toEqual(
     m63Plans.map(({ id }) => id),
   );
-  expect(scenario.steps).toHaveLength(53);
+  expect(scenario.steps).toHaveLength(54);
   for (const each of scenario.steps) {
     expect(matchesM63Step(each)).toBe(true);
     for (const path of each.capture ?? [])
@@ -45,7 +45,7 @@ it("runs the planned steps in order, each exactly as planned, and every rule it 
   expect(rules.witnesses).toHaveLength(102);
 });
 
-it("states what each rule covers: 49 captures, 21 ties, 7 normalizations, 4 id-bearing texts and 4,659 expectations", () => {
+it("states what each rule covers: 49 captures, 21 ties, 7 normalizations, 4 id-bearing texts and 4,660 expectations", () => {
   expect(
     scenario.steps.reduce((n, each) => n + (each.capture ?? []).length, 0),
   ).toBe(49);
@@ -65,7 +65,7 @@ it("states what each rule covers: 49 captures, 21 ties, 7 normalizations, 4 id-b
     { step: "history-purged", path: "/body/15/event/occurred_at" },
   ]);
   expect(scenario.steps.reduce((n, each) => n + each.expect.length, 0)).toBe(
-    4659,
+    4660,
   );
   const texts = scenario.steps.flatMap((each) =>
     each.expect.flatMap((entry) =>
@@ -112,6 +112,38 @@ it("pins each Version witness to the operation it covers", () => {
         expect(
           witnesses.filter((w) => w.row === row && w.step === name),
         ).toHaveLength(3);
+});
+
+it("starts its authorization refusals inside one UTC minute: tr-window comes right before the first one", () => {
+  const ids = scenario.steps.map(({ id }) => id);
+  const window = ids.indexOf("tr-window");
+  expect(window).toBeGreaterThan(0);
+  expect(step("tr-window").surface).toBe("http");
+  expect(step("tr-window").input).toEqual({ kind: "auth-window" });
+  expect(step("tr-window").expect).toEqual([{ path: "/ready", value: true }]);
+  expect(m63Plans.map(({ id }) => id).indexOf("tr-window")).toBe(window);
+  expect(m63Plans[window]).toEqual({ id: "tr-window", kind: "auth-window" });
+  // Candidate 15 and the rewrite both suppress a repeated refusal of one actor, Profile, action and detail inside a UTC
+  // minute, so a refusal arm that straddles a minute writes one more row on the build that crossed it.
+  const refused = scenario.steps
+    .map((each, at) => [each, at] as const)
+    .filter(([each]) =>
+      each.expect.some(
+        (entry) =>
+          entry.path === "/status" &&
+          "value" in entry &&
+          (entry.value === 401 || entry.value === 403),
+      ),
+    )
+    .map(([each, at]) => [each.id, at] as const);
+  expect(refused.map(([name]) => name)).toEqual([
+    "move-source-scoped",
+    "copy-destination-scoped",
+    "revert-move-denied",
+    "history-deleted-foreign",
+  ]);
+  for (const [, at] of refused) expect(at).toBeGreaterThan(window);
+  expect(refused[0]?.[1]).toBe(window + 1);
 });
 
 it("pins the status and error of every refusal arm and the Version it leaves", () => {
