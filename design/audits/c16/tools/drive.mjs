@@ -179,7 +179,10 @@ async function fill(role, name, value) {
 async function captureSeriesConflict() {
   const title = "Review the release metrics";
   await open(title);
-  await click("button", "Recurrence");
+  // Compact edits a field on its own page: open the Recurrence page first. The dialog's trigger shares the page's name with the
+  // field navigation, so it is clicked by its class.
+  if (compact) await click("button", /^Recurrence/);
+  await selectorClick(".series-recurrence-action", "Edit Series");
   await find("dialog", "Series recurrence");
   await click("button", "Tue");
   await shot("series-conflict", "draft");
