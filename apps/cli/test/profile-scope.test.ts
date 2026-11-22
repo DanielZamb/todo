@@ -408,6 +408,7 @@ for (const kind of ["move", "copy"] as const)
   for (const format of formats)
     for (const [name, refuse] of [
       ["403 profile_scope", profileScope],
+      ["403 write_scope, a read-only Token", () => forbidden("write_scope")],
       ["422 validation", invalidTask],
     ] as const)
       it(`${kind} to a Profile the Token does not list is sent, and the server's ${name} prints the destination text (${format})`, async () => {

@@ -19,7 +19,6 @@ import {
   invalidArgs,
   json,
   PrintedFailure,
-  profileScopeRefusal,
 } from "./output.ts";
 import { withGuide } from "./reference.ts";
 import { optionalString } from "./task-input.ts";
@@ -433,11 +432,13 @@ async function run(
           }),
         });
       } catch (error) {
-        // The server's answer for a destination the Token cannot reach, or that is not there, ends the command.
+        // The server's answer for a destination the Token cannot reach, or that is not there, ends the
+        // command. Any 403 counts: candidate 15 looks at the destination before the write scope, so a
+        // read-only Token naming a destination it cannot see is told about the destination.
         if (
           !listed &&
           error instanceof HttpRefusal &&
-          (profileScopeRefusal(error) !== undefined || error.status === 422)
+          (error.status === 403 || error.status === 422)
         )
           throw targetNotFound();
         const refused =
