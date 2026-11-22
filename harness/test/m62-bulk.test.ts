@@ -24,7 +24,7 @@ function step(scenario: Scenario, id: string) {
 it("compares both complete public request sequences with their own Version witnesses", () => {
   for (const [data, count, witnesses] of [
     [batch, 22, 52],
-    [imports, 89, 272],
+    [imports, 90, 272],
   ] as const) {
     expect(data.steps).toHaveLength(count);
     expect(oracleRules(data).witnesses).toHaveLength(witnesses);

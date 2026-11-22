@@ -8,15 +8,16 @@ import {
 
 // An `editor-version` step: the rewrite editor's header reads `<status> · Version N` and its Task actions menu is
 // enabled once the write settled. The step waits for both, and fails if the selected Task changed meanwhile.
-const editorState = `(() => {
+// The Task id is the editor's record at the end of the details (`TaskIdRecord`), not its header: commit 756c73b moved it.
+export const editorState = `(() => {
   const editor = document.querySelector('section[aria-labelledby="task-editor-title"]');
   const header = editor?.querySelector(":scope > header");
   const buttons = Array.from(header?.querySelectorAll("button") ?? [])
-    .filter(button => button.textContent?.trim() === "Task actions");
+    .filter(button => button.getAttribute("aria-label") === "Task actions" || button.textContent?.trim() === "Task actions");
   const button = buttons.length === 1 ? buttons[0] : null;
   return {
     text: ${editorVersionExpression},
-    taskId: header?.querySelector(".task-identity code")?.textContent ?? null,
+    taskId: editor?.querySelector(".task-id-record code")?.textContent ?? null,
     enabled: button !== null && !button.disabled && button.getAttribute("aria-disabled") !== "true",
   };
 })()`;

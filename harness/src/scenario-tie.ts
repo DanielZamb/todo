@@ -8,9 +8,13 @@ import type { BuildRole } from "./scenario-task-bindings.ts";
  * an approved difference), so its bound is exact.
  *
  * It is a named registry, never a field of a Scenario: exactly these keys, only instants, and a build
- * whose role is not named runs exact, like every other tie.
+ * whose role is not named runs exact, like every other tie. `scenario-tie.test.ts` scans every Scenario
+ * file for the image-upload form of the tie (an `equalsCapture` of `/body/updated_at` from an
+ * `attachments/N/added_at` at a step that posts to `.../attachments/upload`) and fails on a two-sided
+ * Scenario that states it and is not here, and on a key here that no Scenario states. A reference attach
+ * (a post to `.../attachments`, one clock read for `added_at` and `updated_at`) is never in the registry.
  */
-const splitClockTies = [
+export const splitClockTies = [
   {
     scenario: "cli-m63-transfer",
     step: "upload-image",
@@ -19,6 +23,12 @@ const splitClockTies = [
   },
   {
     scenario: "http-m63-transfer",
+    step: "upload-image",
+    path: "/body/updated_at",
+    from: "/body/attachments/1/added_at",
+  },
+  {
+    scenario: "cli-rm-force",
     step: "upload-image",
     path: "/body/updated_at",
     from: "/body/attachments/1/added_at",

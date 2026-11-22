@@ -2,16 +2,18 @@ import type { InteractionCategory } from "@todo/profiler";
 import {
   createSeries,
   editSeries,
+  type SeriesRecurrence,
   skipOccurrence,
   type Task,
   type TaskCall,
   type TaskDraft,
 } from "./commands.ts";
-import type { ConflictReference } from "./conflict-guard.ts";
+import type { TextContext } from "./conflict-merge.ts";
+import type { Resolution } from "./conflict-view-model.ts";
 import { seriesStartFor } from "./series-dialog-state.ts";
 import type { SeriesConflict, SeriesController } from "./series-recurrence.tsx";
 import { seriesInteraction } from "./task-editor-interactions.ts";
-import type { EditorDraft } from "./task-editor-state.ts";
+import type { EditorDraft, ParkedRule } from "./task-editor-state.ts";
 import type { Settled } from "./task-write.ts";
 
 type Submit = (
@@ -22,33 +24,61 @@ type Submit = (
   complete?: (outcome: Settled) => void,
 ) => void;
 
+// The Version a Save Series or a Skip Occurrence carries: the one the dialog opened on, or an older one a field draft
+// started from, never the live Version at the moment of the click (candidate 15 sends the editor's base, renderer.tsx:1203).
+// A rule edited, or an Occurrence skipped, against Version N is a change to Version N: when another client has moved on to
+// N+1 meanwhile, the write must be refused, not accepted over their rule or on a different Occurrence unseen.
+export const dialogVersion = (
+  openedAt: Task["version"],
+  draftBase: Task["version"] | undefined,
+): Task["version"] =>
+  draftBase !== undefined && draftBase < openedAt ? draftBase : openedAt;
+
+// The two writes that act on the dialog's own Version, bound to the Version the dialog opened on (read when the person
+// presses, so a dialog that opens again carries the new one).
+export const atOpened = (
+  controller: Pick<SeriesController, "save" | "skip">,
+  opened: { readonly current: Pick<Task, "version"> },
+) => ({
+  save: (recurrence: SeriesRecurrence, event: Event, done: () => void) =>
+    controller.save(recurrence, event, done, opened.current.version),
+  skip: (event: Event, done: () => void) =>
+    controller.skip(event, done, opened.current.version),
+});
+
 // The Series dialog writes through the editor's own write, so a refusal, an
 // unknown outcome or a stale scope leaves the dialog open and every draft where
 // it was: `done` and `saved` run only when the write settled.
 export function seriesController({
   task,
   draft,
+  rule,
   values,
   conflict,
-  reference,
-  dirty,
+  compact,
+  names,
   today,
   locked,
   busy,
   alert,
   submit,
   saved,
+  dialog,
+  park,
+  request,
+  resolved,
   openCreated,
 }: {
   task: Task;
+  // The field part of the editor's draft, when it holds one; a rule parked alone is `rule`.
   draft: EditorDraft | undefined;
+  rule: ParkedRule | undefined;
   values: TaskDraft;
-  // The latest accepted Version when a refusal named one. While it stands no write of
-  // this Series is sent (conflict-guard.ts).
+  // The latest accepted Version when a refusal named one. While it stands the dialog sends
+  // nothing but the resolution, at that Version.
   conflict: SeriesConflict | undefined;
-  // After Start from Version N: the earlier draft, kept read only (conflict-guard.ts).
-  reference?: ConflictReference | undefined;
-  dirty: boolean;
+  compact: boolean;
+  names: Pick<TextContext, "projects" | "tags">;
   today: string;
   locked: boolean;
   busy: boolean;
@@ -57,16 +87,26 @@ export function seriesController({
   saved: () => void;
   // Open the Task Create Series made, once the snapshot holds it.
   openCreated: (created: Task["id"]) => void;
+  // Told when the dialog opens and closes (series-recurrence.tsx).
+  dialog?: (open: boolean) => void;
+  // Park the dialog's rule draft with the Task (or take it away); it carries the Task the dialog opened on.
+  park: (rule: ParkedRule | undefined) => void;
+  // Counts the editor's requests to open the dialog on its parked draft (Save and Review conflict).
+  request: number;
+  // What a settled resolution kept, said in the Task details.
+  resolved: (resolution: Resolution) => void;
 }): SeriesController {
   const base = draft?.base ?? task;
-  const version = draft?.base.version ?? task.version;
-  // Skip carries no draft: it goes against the newest Version known, which after Start from
-  // Version N is the base the form was restarted on.
-  const latest = base.version > task.version ? base : task;
   return {
+    // What the dialog opens on: the base of the rule parked, else of the fields parked, else the Task as it is.
+    opened: rule?.base ?? base,
+    parked: rule,
+    park,
+    request,
     conflict,
-    reference,
-    dirty,
+    compact,
+    names,
+    dialog,
     start: seriesStartFor(task, today),
     today,
     locked,
@@ -83,10 +123,14 @@ export function seriesController({
           if (created !== undefined) openCreated(created);
         },
       ),
-    save: (recurrence, event, done) => {
-      if (conflict) return;
+    save: (recurrence, event, done, openedAt = task.version) =>
       submit(
-        editSeries(base, values, version, recurrence),
+        editSeries(
+          base,
+          values,
+          dialogVersion(openedAt, draft?.base.version),
+          recurrence,
+        ),
         task.id,
         seriesInteraction.save,
         event,
@@ -94,17 +138,43 @@ export function seriesController({
           saved();
           done();
         },
-      );
-    },
-    skip: (event, done) => {
-      if (conflict) return;
+      ),
+    // Skip carries no draft, but it skips the Occurrence the dialog opened on: at that Version, as Save Series.
+    skip: (event, done, openedAt = task.version) =>
       submit(
-        skipOccurrence(latest, latest.version),
+        skipOccurrence(task, dialogVersion(openedAt, draft?.base.version)),
         task.id,
         seriesInteraction.skip,
         event,
         done,
-      );
+      ),
+    // The merged values against the latest accepted Version, so only what differs from it is sent.
+    resolve: (recurrence, merged, event, done, resolution) => {
+      if (!conflict) return;
+      const { latest } = conflict;
+      if (conflict.action === "skip")
+        submit(
+          skipOccurrence(latest, latest.version),
+          task.id,
+          seriesInteraction.skip,
+          event,
+          () => {
+            if (resolution) resolved(resolution);
+            done();
+          },
+        );
+      else
+        submit(
+          editSeries(latest, merged, latest.version, recurrence),
+          task.id,
+          seriesInteraction.save,
+          event,
+          () => {
+            saved();
+            if (resolution) resolved(resolution);
+            done();
+          },
+        );
     },
   };
 }

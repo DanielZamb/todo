@@ -26,7 +26,7 @@ assert.ok(side === "candidate" || side === "rewrite" || side === "held");
 assert.ok(runtimeArg && dist && cli && server && driver && evidence && day);
 assert.ok([runtimeArg, dist, cli, server, driver, evidence].every(isAbsolute));
 assert.ok(/^\d{4}-\d\d-\d\d$/u.test(day));
-assert.ok(appearances.length > 0 && appearances.every((key) => /^(wide|compact)-(light|dark)(-(conflict|series|planning|secondary|history-state))?$/u.test(key)));
+assert.ok(appearances.length > 0 && appearances.every((key) => /^(wide|compact)-(light|dark)(-(conflict|series-conflict|series|planning|secondary|history-state))?$/u.test(key)));
 const candidate = side === "candidate";
 const runtime = realpathSync(runtimeArg);
 const node = Bun.which("node") ?? "";
@@ -38,7 +38,10 @@ const commits = {
   rewrite: "166e900ae7624f2c4c62d16f265e3cf2f9588323",
   held: "56722c3197155c9c6c63052d7eac8a624ec70c2b",
 };
-const build = commits[side];
+// The rewrite is audited at the commit it was built from (the server reports it as its build id); the default is the baseline.
+const override = side === "rewrite" ? process.env.AUDIT_REWRITE_BUILD : undefined;
+assert.ok(override === undefined || /^[0-9a-f]{40}$/u.test(override));
+const build = override ?? commits[side];
 const report = (record: object) => console.log(JSON.stringify(record));
 const { guard, quiet } = benchInterval(workspace, report);
 const dates = () => execFileSync("/bin/date", ["-Iseconds"], { encoding: "utf8", timeout: 1000 }).trim();

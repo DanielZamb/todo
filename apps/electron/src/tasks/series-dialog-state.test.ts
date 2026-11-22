@@ -1,17 +1,25 @@
 import { expect, it } from "@effect/vitest";
+import { ruleDraft } from "@todo/client-core";
 import type { SeriesRule } from "@todo/contract";
 import {
+  closeDecision,
+  conflictBase,
+  escapeGoesBack,
   initialSeriesDraft,
   isCustomRule,
+  resolutionHold,
+  ruleWords,
   type SeriesDraft,
+  seriesAction,
   seriesAlert,
-  seriesChanged,
   seriesControls,
+  seriesDraftDiffers,
   seriesRecurrence,
   seriesReducer,
   seriesStartFor,
   seriesValid,
 } from "./series-dialog-state.ts";
+import { fixtureTask } from "./task-fixture.ts";
 import type { WriteState } from "./task-write.ts";
 
 const bogota = (utc: string) =>
@@ -154,6 +162,7 @@ it("says what the dialog lets a person do", () => {
     start: true,
     skip: "hidden",
     save: true,
+    held: false,
     saveLabel: "Create Series",
     ruleLabel: "RFC 5545",
     note: null,
@@ -173,6 +182,7 @@ it("says what the dialog lets a person do", () => {
     start: false,
     skip: "enabled",
     save: false,
+    held: false,
     saveLabel: "Save Series",
     ruleLabel: "RFC 5545 · Read only",
     note: "This custom rule is preserved. Preset editing is unavailable.",
@@ -183,11 +193,35 @@ it("says what the dialog lets a person do", () => {
     start: false,
     skip: "disabled",
     save: false,
+    held: false,
     saveLabel: "Save Series",
     ruleLabel: "RFC 5545",
     note: null,
   });
   expect(controls(false, false, true, true).skip).toBe("hidden");
+});
+
+it("holds Save Series and Skip Occurrence (dimmed) only while a conflict stands", () => {
+  const held = (conflict: boolean) =>
+    seriesControls({
+      stored: true,
+      custom: false,
+      valid: true,
+      locked: false,
+      conflict,
+    }).held;
+  expect(held(true)).toBe(true);
+  expect(held(false)).toBe(false);
+  // Held is how it looks: the presses still work (a press opens the review).
+  expect(
+    seriesControls({
+      stored: true,
+      custom: false,
+      valid: true,
+      locked: false,
+      conflict: true,
+    }),
+  ).toMatchObject({ save: true, skip: "enabled", held: true });
 });
 
 it("shows a refusal, a failure, an unknown outcome or a stale scope inline, and nothing otherwise", () => {
@@ -211,6 +245,16 @@ it("shows a refusal, a failure, an unknown outcome or a stale scope inline, and 
   expect(seriesAlert(refused)).toBe(
     "This Task changed. Review the latest accepted Version before retrying.",
   );
+  // A refusal that names the latest accepted Task is the conflict, said by the note and the view: not an error line, and
+  // never the red Version text in the view's footer.
+  expect(
+    seriesAlert({
+      ...(refused as object),
+      current: { id: "task-1" },
+      reason:
+        "The Task Version is stale. Review the current Task before making another edit.",
+    } as unknown as WriteState),
+  ).toBeUndefined();
   expect(seriesAlert(failed)).toBe("Could not reach the server.");
   expect(seriesAlert(unknown)).toBe(
     "The write may have been applied. Check History.",
@@ -226,53 +270,187 @@ it("shows a refusal, a failure, an unknown outcome or a stale scope inline, and 
     expect(seriesAlert(quiet)).toBeUndefined();
 });
 
-it("with a newer accepted Version standing: Save and Skip are off, the draft stays editable", () => {
+it("keeps Save Series and Skip Occurrence on while the editor is not locked: a standing conflict turns a press into a review, which the dialog decides", () => {
   expect(
-    seriesControls({
-      stored: true,
-      custom: false,
-      valid: true,
-      locked: false,
-      conflict: true,
-    }),
-  ).toMatchObject({
-    patterns: true,
-    details: true,
-    start: true,
-    skip: "disabled",
-    save: false,
-    saveLabel: "Save Series",
-  });
+    seriesControls({ stored: true, custom: false, valid: true, locked: false }),
+  ).toMatchObject({ skip: "enabled", save: true, saveLabel: "Save Series" });
   expect(
-    seriesControls({
-      stored: false,
-      custom: false,
-      valid: true,
-      locked: false,
-      conflict: true,
-    }).save,
-  ).toBe(false);
+    seriesControls({ stored: true, custom: false, valid: true, locked: true }),
+  ).toMatchObject({ skip: "disabled", save: false });
 });
 
-it("Start from Version N: the dialog's draft becomes the latest accepted rule again, with no value of the stale one", () => {
-  const stale = seriesReducer(initialSeriesDraft(weekly, start), {
-    type: "preset",
-    preset: "daily",
-  });
-  const latest = initialSeriesDraft(weekly, start);
-  expect(stale.rule.preset).toBe("daily");
-  expect(seriesReducer(stale, { type: "restart", draft: latest })).toEqual(
-    latest,
+it("takes Escape as Back from the view inside the Series dialog, and closes the dialog otherwise", () => {
+  expect(escapeGoesBack(true, "escape-key")).toBe(true);
+  expect(escapeGoesBack(false, "escape-key")).toBe(false);
+  // A press on Close or outside the dialog is not Back, view or not.
+  expect(escapeGoesBack(true, "close-press")).toBe(false);
+  expect(escapeGoesBack(true, "outside-press")).toBe(false);
+});
+
+it("holds Save resolution while the dialog's own rule is not valid, so the latest rule is never written in its place", () => {
+  const rule = {
+    dtstart: { kind: "date", date: "2026-11-18" },
+    rrule: "FREQ=DAILY",
+    exdate: [],
+  } as never;
+  expect(resolutionHold("save", null)).toBe("Fix the Series rule first");
+  expect(resolutionHold("save", rule)).toBeUndefined();
+  // A refused Skip carries no rule, so an invalid rule holds nothing.
+  expect(resolutionHold("skip", null)).toBeUndefined();
+  expect(resolutionHold("skip", rule)).toBeUndefined();
+});
+
+it("words a rule for a conflict card: the preset, a weekly rule's days one word each, then the RFC 5545 text", () => {
+  expect(ruleWords("FREQ=WEEKLY;BYDAY=MO,WE,FR")).toBe(
+    "Weekly on chosen days Mon Wed Fri (FREQ=WEEKLY;BYDAY=MO,WE,FR)",
   );
-  expect(seriesChanged(stale, latest)).toBe(true);
-  expect(seriesChanged(latest, initialSeriesDraft(weekly, start))).toBe(false);
+  expect(ruleWords("FREQ=WEEKLY;BYDAY=MO,TU,WE,FR")).toBe(
+    "Weekly on chosen days Mon Tue Wed Fri (FREQ=WEEKLY;BYDAY=MO,TU,WE,FR)",
+  );
+  expect(ruleWords("FREQ=DAILY")).toBe("Daily (FREQ=DAILY)");
+  expect(ruleWords("FREQ=MONTHLY;BYMONTHDAY=5")).toBe(
+    "Monthly by date (FREQ=MONTHLY;BYMONTHDAY=5)",
+  );
+  // Two monthly dates read differently, so a card is never identical to its other side.
+  expect(ruleWords("FREQ=MONTHLY;BYMONTHDAY=15")).not.toBe(
+    ruleWords("FREQ=MONTHLY;BYMONTHDAY=5"),
+  );
 });
 
-it("waits for a change after Start from Version N, and never waits before a conflict", () => {
-  const open = { stored: true, custom: false, valid: true, locked: false };
-  expect(seriesControls({ ...open, pristine: true }).save).toBe(false);
-  expect(seriesControls({ ...open, pristine: false }).save).toBe(true);
-  expect(seriesControls(open).save).toBe(true);
-  // Skip does not wait: it carries no draft.
-  expect(seriesControls({ ...open, pristine: true }).skip).toBe("enabled");
+const opened = {
+  dtstart: bogota("2026-11-18T15:00:00Z"),
+  rrule: "FREQ=WEEKLY;BYDAY=MO,WE,FR,SU",
+  exdate: [],
+} as never;
+const startAt = bogota("2026-11-18T15:00:00Z") as never;
+const tuesdayAdded: SeriesDraft = {
+  rule: ruleDraft("FREQ=WEEKLY;BYDAY=MO,TU,WE,FR,SU"),
+  start: startAt,
+};
+const unchanged: SeriesDraft = {
+  rule: ruleDraft("FREQ=WEEKLY;BYDAY=MO,WE,FR,SU"),
+  start: startAt,
+};
+
+it("tells a draft that is anything but the rule it opened on, whatever order the days were toggled in", () => {
+  expect(seriesDraftDiffers(tuesdayAdded, opened, startAt)).toBe(true);
+  expect(seriesDraftDiffers(unchanged, opened, startAt)).toBe(false);
+  // The days are a set: the same days in another order are not a change.
+  expect(
+    seriesDraftDiffers(
+      {
+        ...unchanged,
+        rule: { ...unchanged.rule, days: ["SU", "FR", "WE", "MO"] },
+      },
+      opened,
+      startAt,
+    ),
+  ).toBe(false);
+  // The start is part of the draft.
+  expect(
+    seriesDraftDiffers(
+      { ...unchanged, start: bogota("2026-11-19T15:00:00Z") as never },
+      opened,
+      startAt,
+    ),
+  ).toBe(true);
+  // A new Series opens on the daily default at its start.
+  expect(
+    seriesDraftDiffers(
+      { rule: ruleDraft("FREQ=DAILY"), start: startAt },
+      undefined,
+      startAt,
+    ),
+  ).toBe(false);
+  expect(seriesDraftDiffers(tuesdayAdded, undefined, startAt)).toBe(true);
+});
+
+it("parks the draft a conflict refused when the dialog closes, and drops one nothing refused", () => {
+  const first = fixtureTask({ version: 1 as never });
+  const input = {
+    draft: tuesdayAdded,
+    openedOn: opened,
+    base: first,
+    start: startAt,
+  };
+  // Escape, the X or an outside press with the conflict standing: parked with the rule it started from and the Task it
+  // opened on.
+  expect(
+    closeDecision({ ...input, conflict: true, fromParked: false }),
+  ).toEqual({
+    kind: "park",
+    rule: { draft: tuesdayAdded, openedOn: opened, base: first },
+  });
+  // No refusal: today's drop.
+  expect(
+    closeDecision({ ...input, conflict: false, fromParked: false }),
+  ).toEqual({ kind: "drop" });
+  // A conflict but nothing changed from the rule it opened on: nothing to keep.
+  expect(
+    closeDecision({
+      draft: unchanged,
+      openedOn: opened,
+      base: first,
+      start: startAt,
+      conflict: true,
+      fromParked: false,
+    }),
+  ).toEqual({ kind: "drop" });
+  // No draft yet (the dialog never rendered one).
+  expect(
+    closeDecision({
+      draft: undefined,
+      openedOn: opened,
+      base: first,
+      start: startAt,
+      conflict: true,
+      fromParked: false,
+    }),
+  ).toEqual({ kind: "drop" });
+});
+
+it("never loses a draft the dialog was opened from: it is kept as changed, or taken away once it is back to the rule it started from", () => {
+  const first = fixtureTask({ version: 1 as never });
+  const input = {
+    openedOn: opened,
+    base: first,
+    start: startAt,
+    conflict: false,
+    fromParked: true,
+  };
+  expect(closeDecision({ ...input, draft: tuesdayAdded })).toEqual({
+    kind: "park",
+    rule: { draft: tuesdayAdded, openedOn: opened, base: first },
+  });
+  expect(closeDecision({ ...input, draft: unchanged })).toEqual({
+    kind: "clear",
+  });
+});
+
+it("takes the base from the Version the dialog opened on, not from the latest", () => {
+  const latest = fixtureTask({ version: 2 as never });
+  const live = fixtureTask({ version: 2 as never });
+  const first = fixtureTask({ version: 1 as never });
+  const conflict = {
+    latest,
+    base: live,
+    values: {} as never,
+    newer: false,
+    action: "save" as const,
+  };
+  // The refusal named Version 2; the dialog opened on Version 1: the base card reads Version 1.
+  expect(conflictBase(first, conflict).base.version).toBe(1);
+  expect(conflictBase(first, conflict).latest.version).toBe(2);
+  // A base that is not older than the latest (a conflict some other write left standing) leaves the editor's own.
+  expect(conflictBase(fixtureTask({ version: 3 as never }), conflict)).toBe(
+    conflict,
+  );
+  expect(conflictBase(latest, conflict)).toBe(conflict);
+});
+
+it("retries a refused Skip as a Skip: the category's subtype is what tells it", () => {
+  expect(seriesAction("skipOccurrence")).toBe("skip");
+  expect(seriesAction("saveSeries")).toBe("save");
+  expect(seriesAction("createSeries")).toBe("save");
+  expect(seriesAction(undefined)).toBe("save");
 });

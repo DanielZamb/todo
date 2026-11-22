@@ -24,7 +24,7 @@ function step(id: string) {
 }
 
 it("compares the seven named batch clocks on their recorded request and response", () => {
-  expect(data.steps).toHaveLength(67);
+  expect(data.steps).toHaveLength(68);
   expect(oracleRules(data).witnesses).toHaveLength(115);
   expect(data.steps.flatMap((s) => s.bindings ?? [])).toHaveLength(88);
   expect(data.steps.flatMap((s) => s.capture ?? [])).toHaveLength(38);
