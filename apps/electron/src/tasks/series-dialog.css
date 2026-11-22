@@ -19,6 +19,11 @@
   color: var(--card-foreground);
 }
 
+.series-dialog:focus,
+.series-dialog:focus-visible {
+  outline: none;
+}
+
 .series-dialog > :is(header, footer) {
   grid-column: 1 / -1;
 }
@@ -94,6 +99,8 @@
 }
 
 .preset-cards > [data-slot="radio"] {
+  inline-size: auto;
+  min-inline-size: 0;
   block-size: auto;
   min-block-size: 84px;
   display: flex;

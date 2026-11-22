@@ -214,15 +214,15 @@ export async function captureRoundThree({
   async function pickStart(day) {
     await focusNode(".series-start");
     await press("Enter");
-    const offered = await until("Calendar", () => evaluate(`[...document.querySelectorAll('[data-slot="popover-content"] button')].map((node) => (node.getAttribute("aria-label") ?? node.textContent).trim())`), (names) => names.length > 0);
-    const marked = await evaluate(`(() => { const node = [...document.querySelectorAll('[data-slot="popover-content"] button')].find((button) => button.textContent.trim() === ${JSON.stringify(String(day))});
-      if (!node) return false; node.setAttribute("data-r3-pick", ""); return true; })()`);
-    report({ kind: "start-pick", day, offered: offered.slice(0, 50), found: marked });
-    if (marked) {
-      await focusNode("[data-r3-pick]");
-      await press("Enter");
-      await until("Start picked", () => evaluate(`document.querySelector(".series-start")?.textContent.trim() ?? null`), (text) => /November 18/.test(text ?? ""));
-    }
+    const cells = `[data-slot="popover-content"] [data-slot="calendar-day"]`;
+    const offered = await until("Calendar", () => evaluate(`[...document.querySelectorAll(${JSON.stringify(cells)})].map((node) => node.getAttribute("data-value"))`), (values) => values.length > 0);
+    const target = offered.find((value) => value.endsWith(`-${String(day).padStart(2, "0")}`));
+    report({ kind: "start-pick", day, offered: offered.length, target: target ?? null });
+    assert.ok(target, `The calendar offers the ${day}th`);
+    await evaluate(`document.querySelector(${JSON.stringify(`${cells}[data-value="${target}"]`)}).setAttribute("data-r3-pick", ""); true`);
+    await focusNode("[data-r3-pick]");
+    await press("Enter");
+    await until("Start picked", () => evaluate(`document.querySelector(".series-start")?.textContent.trim() ?? null`), (text) => /November 18/.test(text ?? ""));
     await idle();
   }
 

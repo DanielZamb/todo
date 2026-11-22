@@ -27,6 +27,12 @@ export type SeriesController = {
 
 const localToday = () => new Date().toLocaleDateString("en-CA");
 
+// The dialog renders where it is put, and the Recurrence row sits inside the Task
+// details, whose own rules for lists, headings and sections would reach it. It is
+// mounted on the page instead; a server render keeps it in place.
+const dialogContainer = () =>
+  typeof document === "undefined" ? undefined : document.body;
+
 // Without an editor (nothing to write through) the dialog opens read only.
 const readOnlySeries = (): SeriesController => ({
   start: { kind: "date", date: localToday() } as SeriesStart,
@@ -72,6 +78,7 @@ export function SeriesRecurrence({
   const actionable = rule !== undefined || !date;
   return (
     <Dialog
+      container={dialogContainer()}
       open={open === key}
       onOpenChange={(next, details) => {
         const interaction = taskInteraction(
