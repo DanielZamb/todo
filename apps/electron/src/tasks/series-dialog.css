@@ -675,6 +675,52 @@
   background: transparent;
 }
 
+/* Focus, the c16 way (shadcn): `focus-visible:border-ring ring-3 ring-ring/50` on an input or a
+   select, `ring-ring/30` on a button, a toggle (the pattern cards) and the calendar's buttons,
+   `ring-ring/50` on a day; the Days toggles keep c16's own 2px outline at a 2px offset
+   (shell.css .weekday-toggle:has(input:focus-visible)). A control that draws its edge with an
+   inset shadow turns that 1px edge into the ring colour and adds the 3px ring outside it. */
+.series-dialog {
+  --series-ring-30: 0 0 0 3px color-mix(in oklch, var(--ring) 30%, transparent);
+  --series-ring-50: 0 0 0 3px color-mix(in oklch, var(--ring) 50%, transparent);
+}
+
+.preset-cards > [data-slot="radio"]:focus-visible,
+.series-start:focus-visible,
+.series-depends [data-slot="button"]:focus-visible,
+.series-footer [data-slot="button"]:focus-visible,
+.series-dialog [data-slot="dialog-close"]:focus-visible,
+.series-start-calendar
+  :is(
+    [data-slot="calendar-previous"],
+    [data-slot="calendar-next"]
+  ):focus-visible {
+  outline: none;
+  box-shadow:
+    inset 0 0 0 1px var(--ring),
+    var(--series-ring-30);
+}
+
+.preset-cards > [data-slot="radio"][aria-checked="true"]:focus-visible {
+  box-shadow:
+    inset 0 0 0 2px var(--primary),
+    var(--series-ring-30);
+}
+
+.series-day-of-month input:focus-visible,
+.series-select select:focus-visible,
+.series-start-calendar [data-slot="calendar-day"]:focus-visible {
+  outline: none;
+  box-shadow:
+    inset 0 0 0 1px var(--ring),
+    var(--series-ring-50);
+}
+
+.weekdays > [data-slot="toggle"]:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
 /* Compact (the window below the wide threshold, 680px): one scroll, the footer in it, and a group of five choices gives each
    one a full row (the only change from the locked originals). */
 @media (width < 680px) {
