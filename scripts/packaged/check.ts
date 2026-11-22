@@ -150,9 +150,9 @@ export function checkManifest(root: string, manifest: Manifest) {
   }
 
   const read = new Set<string>();
-  for (const file of derived.filter((name) => name in manifest.files)) {
+  for (const file of derived) {
     const entry = manifest.files[file];
-    if (!entry || !existsSync(join(root, file))) continue;
+    if (!existsSync(join(root, file))) continue;
     const reads = readsOf(root, file);
     for (const dynamic of reads.dynamic)
       fail(
@@ -168,6 +168,7 @@ export function checkManifest(root: string, manifest: Manifest) {
           `${file} reads ${name}, which ${MANIFEST_PATH} does not map`,
         );
     }
+    if (!entry) continue;
     const isolated = reads.names.some((name) => {
       const source = manifest.env[name];
       return source !== undefined && isIsolation(source);
