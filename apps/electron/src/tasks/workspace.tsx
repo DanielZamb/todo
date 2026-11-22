@@ -23,7 +23,7 @@ import { Shell } from "../shell/shell.tsx";
 import { AddTask } from "./add-task.tsx";
 import type { Task } from "./commands.ts";
 import { dependencyLists, type RelationRow } from "./dependency-lists.ts";
-import { HistoryView } from "./history-view.tsx";
+import { HistoryEntry, HistoryView } from "./history-view.tsx";
 import { viewDate } from "./list-signals.ts";
 import { useTaskReceipt } from "./receipt.ts";
 import { type EditorDraft, TaskEditor } from "./task-editor.tsx";
@@ -300,6 +300,9 @@ export function TaskWorkspace({
         <p className="sr-only" role="status">
           {announcement}
         </p>
+      )}
+      {!selected && recoveryTask && (
+        <HistoryEntry disabled={!history.allowed} open={history.open} />
       )}
     </div>
   );

@@ -9,6 +9,27 @@ import { HistoryRecord } from "./history-record.tsx";
 import type { History } from "./use-task-history.ts";
 import "./history-view.css";
 
+// With no Task open, a write whose outcome is unknown sends the person to the Task's History (recovery): this is that
+// entry. Open on a Task, History is a tab of the detail panel (Wide) or a row of More about this Task (Compact).
+export function HistoryEntry({
+  disabled,
+  open,
+}: {
+  disabled: boolean;
+  open: (event: Event, trigger: HTMLElement) => void;
+}) {
+  return (
+    <Button
+      className="shell-control task-history-trigger"
+      disabled={disabled}
+      onClick={(event) => open(event.nativeEvent, event.currentTarget)}
+    >
+      Open History
+      <Icon name="open" />
+    </Button>
+  );
+}
+
 // The entries of a loaded History, newest first, one card each. The full view and the detail panel's History tab draw
 // the same list; it keeps its own minute clock for the relative times.
 export function HistoryEntries({
