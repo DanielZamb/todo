@@ -40,11 +40,11 @@ function hruns(img, y, x0, x1, tol = 4) {
   out.push([start, x1, last]); return out;
 }
 // Vertical runs of ink along x in [x0, x1) (CSS px), bounded by y0..y1.
-function bands(img, x0, x1, y0, y1, tol, gap) {
+function bands(img, x0, x1, y0, y1, tol, gap, bg = [255, 255, 255]) {
   const out = []; let cur = null;
   for (let y = y0 * 2; y < Math.min(y1 * 2, img.height); y++) {
     let busy = false;
-    for (let x = x0 * 2; x < x1 * 2 && !busy; x++) { const o = x * img.channels, r = img.rows[y]; if (255 - Math.min(r[o], r[o + 1], r[o + 2]) > tol) busy = true; }
+    for (let x = x0 * 2; x < x1 * 2 && !busy; x++) { const o = x * img.channels, r = img.rows[y]; if (Math.max(Math.abs(r[o] - bg[0]), Math.abs(r[o + 1] - bg[1]), Math.abs(r[o + 2] - bg[2])) > tol) busy = true; }
     if (busy) { if (cur) cur[1] = y; else cur = [y, y]; }
     else if (cur && y - cur[1] > gap * 2) { out.push(cur); cur = null; }
   }
@@ -62,7 +62,7 @@ function measure(img) {
   assert.ok(column.length > 0, "No dialog panel found");
   const [top, bottom] = [column[0][0], column[0][1]];
   const rel = (v) => Math.round((v - top) * 2) / 2;
-  const left = bands(img, 207, 262, top + 6, bottom - 6, 100, 2).map(([s, e]) => [rel(s), rel(e)]);
+  const left = bands(img, 207, 262, top + 6, bottom - 6, 100, 2, img.at(1100, top + 100)).map(([s, e]) => [rel(s), rel(e)]);
   const border = runs(img, 450, top, bottom, 8).filter(([s, e, c]) => e - s >= 0.5 && e - s <= 2 && c[0] < 240).map(([s]) => rel(s));
   // The Create/Save button: the primary fill (green) run along x = 1040, and the footer rule above it.
   const fill = runs(img, 1040, top + 300, bottom, 40).filter(([s, e, c]) => e - s >= 25 && c[0] < 60 && c[1] > 90 && c[2] < 120).map(([s, e]) => [rel(s), rel(e)]);
