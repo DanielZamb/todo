@@ -202,6 +202,69 @@ async function cleanup() {
   });
 }
 
+// Measurement, not a rule: a Restore on a large database, dry runs and alternating applies.
+async function large() {
+  const count = Number(extra[0] ?? 8000);
+  return using(64 * 1024 * 1024, async (store) => {
+    const fixture = await setup(store);
+    const text = "d".repeat(1000);
+    const started = performance.now();
+    for (let index = 0; index < count; index++)
+      await fixture.create(`bulk-${index}`, `bulk ${index}`, text);
+    const populate_ms = performance.now() - started;
+    const created = performance.now();
+    const base = createOwnerSnapshot(store, "base", now);
+    const create_ms = performance.now() - created;
+    for (let index = 0; index < 40; index++)
+      await fixture.create(`late-${index}`, `late ${index}`, text);
+    const dry: number[] = [];
+    for (let round = 0; round < 3; round++) {
+      const at = performance.now();
+      restoreSnapshot(store, base.id, { dryRun: true, now });
+      dry.push(performance.now() - at);
+    }
+    const applies: {
+      target: string;
+      ms: number;
+      wal_peak_bytes: number;
+      database_bytes: number;
+      stage_bytes: number;
+      safety_bytes: number;
+    }[] = [];
+    let target: string = base.id;
+    for (let round = 0; round < 4; round++) {
+      const database_bytes = statSync(path).size;
+      const at = performance.now();
+      const report = restoreSnapshot(store, target, { dryRun: false, now });
+      const ms = performance.now() - at;
+      if (report.dry_run || !report.safety_snapshot)
+        throw new Error("Expected an applied Restore");
+      const stage_bytes = statSync(
+        join(scratch, "snapshots", `${target}.sqlite`),
+      ).size;
+      applies.push({
+        target: round % 2 === 0 ? "base" : "newer",
+        ms,
+        wal_peak_bytes: report.wal_peak_bytes,
+        database_bytes,
+        stage_bytes,
+        safety_bytes: report.safety_snapshot.size,
+      });
+      target = report.safety_snapshot.id;
+    }
+    return {
+      case: "large",
+      count,
+      populate_ms,
+      create_ms,
+      snapshotBytes: base.size,
+      dry,
+      applies,
+      walLimit: 64 * 1024 * 1024,
+    };
+  });
+}
+
 // A real schema-8 database, migrated by opening it.
 async function openOld() {
   const [secret, task] = extra;
@@ -246,6 +309,7 @@ const cases = {
   "wal-large": walLarge,
   cleanup,
   "open-old": openOld,
+  large,
 } as const;
 const run = cases[mode as keyof typeof cases];
 if (!run) throw new Error(`Unknown case ${mode}`);
