@@ -110,12 +110,35 @@
   overflow-wrap: anywhere;
 }
 
-.dependency-failure[data-kind="conflict"] {
-  background: var(--tint-primary);
+/* A Conflict is caution; a refused or failed write is a rejected outcome, so danger. The attempted row's ring takes the same role. */
+.dependency-failure[data-role="caution"] {
+  background: var(--tint-warning);
+}
+
+.dependency-failure[data-role="danger"] {
+  background: var(--tint-danger);
 }
 
 .dependency-failure > button {
   align-self: flex-start;
+}
+
+/* c16 puts the dismiss at the top right, out of the flow, so the card needs no room below its text for it. */
+.dependency-failure > .dependency-failure-dismiss {
+  position: absolute;
+  inset-block-start: 6px;
+  inset-inline-end: 6px;
+  inline-size: 28px;
+  block-size: 28px;
+  min-inline-size: 0;
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+
+.dependency-failure:has(> .dependency-failure-dismiss) > p:first-child {
+  padding-inline-end: 28px;
 }
 
 .dependency-failure-attempted {
@@ -202,6 +225,26 @@
   opacity: 0.4;
 }
 
+.dependency-choice
+  [data-slot="checkbox"][aria-invalid="true"][data-failure-role="caution"] {
+  box-shadow: 0 0 0 2px var(--warning);
+}
+
+.dependency-choice
+  [data-slot="checkbox"][aria-invalid="true"][data-failure-role="danger"] {
+  box-shadow: 0 0 0 2px var(--destructive);
+}
+
+/* c16's empty state: a centred title in a tall block. */
+.dependency-empty {
+  margin: 0;
+  padding-block: 56px;
+  color: var(--foreground);
+  font-size: 16px;
+  font-weight: 500;
+  text-align: center;
+}
+
 .dependency-choice-text {
   display: flex;
   flex-direction: column;
@@ -239,7 +282,7 @@
   display: flex;
   flex: none;
   align-items: center;
-  gap: 8px;
+  gap: 4px;
   margin-inline-start: auto;
 }
 

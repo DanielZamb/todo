@@ -303,15 +303,19 @@ export function TaskEditor({
     dirty,
   });
   // The Dependency dialog writes on this Task at the Version it drew, so it opens only on a Task with no unsaved change, no
-  // standing Conflict and no write of the editor's in flight: the Task the dialog starts from is the Task the person sees.
+  // standing Conflict and no write in flight: the Task the dialog starts from is the Task the person sees. `busy` goes to the dialog
+  // apart from `canWrite`: its own write makes the Task busy, which holds its rows but does not make the Task read-only.
   const dependencyEditing: DependencyEditing | undefined = snapshot && {
     session,
     snapshot,
     task,
-    canWrite: canWrite && !dirty && !conflict && !busy && !unknown,
+    canWrite: canWrite && !dirty && !conflict && !unknown,
+    busy,
     reason: !canWrite
       ? "Dependencies are read-only while offline or writes are unavailable."
-      : "Save or discard your changes first.",
+      : busy
+        ? "A change is still being saved."
+        : "Save or discard your changes first.",
     profiler,
   };
   const feedback = copyFeedbackPlacement(copyId.message, menuOpen);

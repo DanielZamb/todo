@@ -1,5 +1,9 @@
 import { expect, it } from "@effect/vitest";
-import type { ProfileSnapshot } from "@todo/client-core";
+import {
+  HttpRefusal,
+  type IntentOutcome,
+  type ProfileSnapshot,
+} from "@todo/client-core";
 import { Dialog } from "@ui-sdk/react/dialog";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { DesktopSession } from "../App.tsx";
@@ -10,6 +14,11 @@ import {
   type DependencyEditing,
   Failure,
 } from "./dependency-dialog.tsx";
+import {
+  finishWrite,
+  openDependencyDialog,
+  startWrite,
+} from "./dependency-dialog-state.ts";
 import type { FailureView } from "./dependency-presentation.ts";
 import { DependencySummary } from "./dependency-summary.tsx";
 import { fixtureTask } from "./task-fixture.ts";
@@ -82,6 +91,7 @@ const editing = (over: Partial<DependencyEditing> = {}): DependencyEditing => ({
   snapshot,
   task: root,
   canWrite: true,
+  busy: false,
   ...over,
 });
 
@@ -200,6 +210,49 @@ it("keeps Batch off with its reason and offers Close", () => {
   expect(html).toContain('data-testid="dependency-picker-close"');
 });
 
+// The row a refusal is about carries the card's own colour role: danger for a refused write, caution for a Conflict.
+const refusedAt = (status: number) =>
+  finishWrite(startWrite(openDependencyDialog(), post.id, true), {
+    candidate: post.id,
+    checked: true,
+    dependent: root.id,
+    task: post,
+    outcome: {
+      kind: "refused",
+      reason: "x",
+      current: null,
+      refusal: new HttpRefusal(status, {}),
+    } as IntentOutcome,
+    tasks: [root, post],
+  });
+const withRefusal = (status: number) =>
+  renderToStaticMarkup(
+    <Dialog open>
+      <DependencyDialogBody {...editing()} initial={refusedAt(status)} />
+    </Dialog>,
+  );
+
+it("marks the row a refusal is about with the card's role: danger for a refused write", () => {
+  const html = withRefusal(422);
+  expect(html).toContain('data-role="danger"');
+  const row = choice(html, "post");
+  expect(row).toContain('aria-invalid="true"');
+  expect(row).toContain('data-failure-role="danger"');
+  expect(choice(html, "done")).not.toContain("aria-invalid");
+});
+
+it("marks the row a Conflict is about with the caution role", () => {
+  const html = withRefusal(409);
+  expect(html).toContain('data-role="caution"');
+  const row = choice(html, "post");
+  expect(row).toContain('aria-invalid="true"');
+  expect(row).toContain('data-failure-role="caution"');
+});
+
+it("marks no row when nothing was refused", () => {
+  expect(choice(body(), "post")).not.toContain("aria-invalid");
+});
+
 const choice = (html: string, name: string) =>
   html.match(
     new RegExp(`<[^>]*data-testid="dependency-choice-${name}"[^>]*>`),
@@ -236,10 +289,45 @@ it("turns every box off when the Task cannot be written to", () => {
   );
 });
 
+const readOnly =
+  "Dependencies are read-only while offline or writes are unavailable.";
+
 it("says the dialog is read-only when the Task cannot be written to", () => {
-  expect(body(editing({ canWrite: false }))).toContain(
-    "Dependencies are read-only while offline or writes are unavailable.",
+  expect(body(editing({ canWrite: false }))).toContain(readOnly);
+});
+
+// A write in flight, the dialog's own included, makes the Task busy: its rows are held, but nothing is read-only or offline.
+it("holds the rows, and does not say read-only, while a write on the Task is in flight", () => {
+  const html = body(editing({ busy: true }));
+  expect(html).not.toContain(readOnly);
+  expect(choice(html, "post")).toContain("disabled");
+  const idle = body(editing());
+  expect(idle).not.toContain(readOnly);
+  expect(choice(idle, "post")).not.toContain("disabled");
+});
+
+it("holds the rows and says read-only when the Task cannot be written to, busy or not", () => {
+  for (const busy of [false, true]) {
+    const html = body(editing({ canWrite: false, busy }));
+    expect(html).toContain(readOnly);
+    expect(choice(html, "post")).toContain("disabled");
+  }
+});
+
+it("turns the Add button off while a write is in flight, and says why", () => {
+  const html = renderToStaticMarkup(
+    <DependencyDialog
+      {...editing({ busy: true, reason: "A change is still being saved." })}
+    />,
   );
+  expect(html).toContain('title="A change is still being saved."');
+  expect(html).toContain('disabled=""');
+});
+
+// c16 draws an empty search as a centred title in a tall block.
+it("draws no matching Tasks as c16's centred block", () => {
+  const html = body(editing({ task: post }));
+  expect(html).toContain('<p class="dependency-empty">No matching Tasks</p>');
 });
 
 const failure = (over: Partial<FailureView> = {}): FailureView => ({
@@ -268,6 +356,8 @@ it("says which Task a refusal is about, why, and the code line, with a Dismiss",
   );
   expect(html).toContain("error 2 - validation or usage");
   expect(html).toContain('aria-label="Dismiss"');
+  expect(html).toContain("dependency-failure-dismiss");
+  expect(html).toContain('data-role="danger"');
   expect(html).not.toContain("Reload");
 });
 
@@ -283,6 +373,7 @@ it("answers a Conflict with Reload and no Dismiss", () => {
   );
   expect(html).toContain('data-testid="dependency-reload"');
   expect(html).toContain("Reload");
+  expect(html).toContain('data-role="caution"');
   expect(html).not.toContain('aria-label="Dismiss"');
 });
 

@@ -32,6 +32,27 @@ export type DependencyDialogState = {
   readonly notice: string;
 };
 
+// What the editor tells the dialog about writing. `canWrite`: this Task can be written to from here at all (online, no unsaved change,
+// no Conflict, no unknown outcome). `busy`: a write on this Task is in flight, the dialog's own or the editor's.
+export type DialogWriting = {
+  readonly canWrite: boolean;
+  readonly busy: boolean;
+};
+
+/** The notice says the Task cannot be written to from here. A write in flight is not that: its rows are held, nothing is read-only. */
+export const readOnlyNotice = ({ canWrite }: DialogWriting): boolean =>
+  !canWrite;
+
+/** No row takes a press when the Task cannot be written to, or while any write on it is in flight. */
+export const writesHeld = ({ canWrite, busy }: DialogWriting): boolean =>
+  !canWrite || busy;
+
+/** The row whose write was refused, while its refusal stands. */
+export const isAttempted = (
+  state: Pick<DependencyDialogState, "failure" | "attempted">,
+  id: Task["id"],
+): boolean => state.failure !== undefined && state.attempted?.task.id === id;
+
 export const openDependencyDialog = (
   direction: DependencyDirection = "dependsOn",
 ): DependencyDialogState => ({

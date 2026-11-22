@@ -39,16 +39,20 @@ import {
   type DependencyDialogState,
   dismissFailure,
   finishWrite,
+  isAttempted,
   openDependencyDialog,
   pressWrite,
+  readOnlyNotice,
   reload,
   rowDisabled,
   startWrite,
+  writesHeld,
 } from "./dependency-dialog-state.ts";
 import {
   attemptedLine,
   dialogTitle,
   type FailureView,
+  failureRole,
   warningView,
 } from "./dependency-presentation.ts";
 import { useTaskReceipt } from "./receipt.ts";
@@ -66,8 +70,11 @@ export type DependencyEditing = {
   readonly snapshot: ProfileSnapshot;
   // The Task whose Dependencies these are.
   readonly task: Task;
+  // This Task can be written to from here at all: online, no unsaved change, no Conflict, no unknown outcome.
   readonly canWrite: boolean;
-  // Why the Add button is off while the Task cannot be written to, as its title.
+  // A write on this Task is in flight, the dialog's own or the editor's: the Add button waits, and the open dialog holds its rows.
+  readonly busy: boolean;
+  // Why the Add button is off, as its title.
   readonly reason?: string;
   readonly profiler?: ShellProfiler;
 };
@@ -94,8 +101,8 @@ export function DependencyDialog(props: DependencyEditing): ReactNode {
         <DialogTrigger
           type="button"
           data-testid="dependency-add"
-          disabled={!props.canWrite}
-          title={props.canWrite ? undefined : props.reason}
+          disabled={!props.canWrite || props.busy}
+          title={props.canWrite && !props.busy ? undefined : props.reason}
         >
           <Icon name="add" />
           Add dependency
@@ -120,10 +127,15 @@ export function DependencyDialogBody({
   snapshot,
   task: root,
   canWrite,
+  busy,
   profiler,
-}: DependencyEditing) {
-  const [state, setState] = useState<DependencyDialogState>(() =>
-    openDependencyDialog(),
+  initial,
+}: DependencyEditing & {
+  // Where the dialog starts, for a test that draws a refusal that no static render reaches: the dialog opens fresh otherwise.
+  readonly initial?: DependencyDialogState;
+}) {
+  const [state, setState] = useState<DependencyDialogState>(
+    () => initial ?? openDependencyDialog(),
   );
   const [candidates, setCandidates] = useState<readonly Task[]>([]);
   // Where the search words fall in each title, to mark them (candidate 16 marks them too).
@@ -184,10 +196,11 @@ export function DependencyDialogBody({
   // that moved on after it (another client's change, not yet drawn) is written at the Version the person saw.
   const drawn = drawnVersions(rootNow, choices);
   const tasks = [rootNow, ...choices.map(({ task }) => task)];
+  const writing = { canWrite, busy };
 
   function toggle(candidate: Task, checked: boolean, event: Event | undefined) {
     const press = pressWrite(state, {
-      canWrite,
+      canWrite: !writesHeld(writing),
       drawn,
       root: root.id,
       candidate: candidate.id,
@@ -299,13 +312,15 @@ export function DependencyDialogBody({
           {state.notice && <p role="status">{state.notice}</p>}
         </div>
         <div className="dependency-scroll">
-          {!canWrite && (
+          {readOnlyNotice(writing) && (
             <p role="status">
               Dependencies are read-only while offline or writes are
               unavailable.
             </p>
           )}
-          {choices.length === 0 && <p className="quiet">No matching Tasks</p>}
+          {choices.length === 0 && (
+            <p className="dependency-empty">No matching Tasks</p>
+          )}
           <ul className="dependency-choices">
             {choices.map(({ task, checked }) => {
               const pending = state.pending.has(task.id);
@@ -322,7 +337,14 @@ export function DependencyDialogBody({
                       aria-describedby={`${names}-meta-${task.id}`}
                       checked={state.pending.get(task.id) ?? checked}
                       disabled={
-                        !canWrite || rowDisabled(state, root.id, task.id)
+                        writesHeld(writing) ||
+                        rowDisabled(state, root.id, task.id)
+                      }
+                      aria-invalid={isAttempted(state, task.id) || undefined}
+                      data-failure-role={
+                        state.failure && isAttempted(state, task.id)
+                          ? failureRole(state.failure.kind)
+                          : undefined
                       }
                       onCheckedChange={(next, details) =>
                         toggle(task, next === true, details.event)
@@ -404,7 +426,12 @@ export function Failure({
   onDismiss: () => void;
 }) {
   return (
-    <div role="status" className="dependency-failure" data-kind={view.kind}>
+    <div
+      role="status"
+      className="dependency-failure"
+      data-kind={view.kind}
+      data-role={failureRole(view.kind)}
+    >
       <p>
         {attempted && (
           <span
@@ -441,7 +468,12 @@ export function Failure({
           Reload
         </Button>
       ) : (
-        <Button type="button" aria-label="Dismiss" onClick={onDismiss}>
+        <Button
+          type="button"
+          className="dependency-failure-dismiss"
+          aria-label="Dismiss"
+          onClick={onDismiss}
+        >
           <Icon name="close" />
         </Button>
       )}

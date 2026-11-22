@@ -6,6 +6,7 @@ import {
   attemptedLine,
   conflictMessage,
   dialogTitle,
+  failureRole,
   failureView,
   refusalView,
   warningView,
@@ -274,4 +275,11 @@ it("titles the dialog and the row a refusal is about", () => {
   expect(attemptedLine("remove", "Write the checklist")).toBe(
     "Can't remove Write the checklist.",
   );
+});
+
+// A Conflict is caution; a refused or failed write is a rejected outcome, so danger: the card and the row it is about take the same role.
+it("gives a Conflict the caution role and every other failure the danger role", () => {
+  expect(failureRole("conflict")).toBe("caution");
+  expect(failureRole("refused")).toBe("danger");
+  expect(failureRole("message")).toBe("danger");
 });

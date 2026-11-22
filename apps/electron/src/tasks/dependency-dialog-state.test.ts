@@ -8,11 +8,14 @@ import {
   dismissFailure,
   type Finished,
   finishWrite,
+  isAttempted,
   openDependencyDialog,
   pressWrite,
+  readOnlyNotice,
   reload,
   rowDisabled,
   startWrite,
+  writesHeld,
 } from "./dependency-dialog-state.ts";
 import { route } from "./task-call-route.ts";
 import { fixtureTask } from "./task-fixture.ts";
@@ -275,4 +278,45 @@ it("writes nothing when the Task cannot be written to, the row is held, or the d
   expect(
     press(openDependencyDialog("blocks"), { candidate: id("ghost") }),
   ).toBeUndefined();
+});
+
+// What the editor tells the dialog about writing: `canWrite` (the Task can be written to from here at all) and `busy` (a write on it is
+// in flight, the dialog's own included). A write in flight holds the rows; it is not a reason to say the Task is read-only or offline.
+it("says read-only only when the Task cannot be written to, never for a write in flight", () => {
+  expect(readOnlyNotice({ canWrite: true, busy: false })).toBe(false);
+  expect(readOnlyNotice({ canWrite: true, busy: true })).toBe(false);
+  expect(readOnlyNotice({ canWrite: false, busy: false })).toBe(true);
+  expect(readOnlyNotice({ canWrite: false, busy: true })).toBe(true);
+});
+
+it("holds the rows when the Task cannot be written to or while a write on it is in flight", () => {
+  expect(writesHeld({ canWrite: true, busy: false })).toBe(false);
+  expect(writesHeld({ canWrite: true, busy: true })).toBe(true);
+  expect(writesHeld({ canWrite: false, busy: false })).toBe(true);
+  expect(writesHeld({ canWrite: false, busy: true })).toBe(true);
+});
+
+it("marks the row whose write was refused for as long as its refusal stands", () => {
+  const refusedState = finishWrite(
+    startWrite(openDependencyDialog(), id("post"), true),
+    finished(refused(422)),
+  );
+  expect(refusedState.failure).toBeDefined();
+  expect(isAttempted(refusedState, id("post"))).toBe(true);
+  expect(isAttempted(refusedState, id("checklist"))).toBe(false);
+  expect(isAttempted(dismissFailure(refusedState), id("post"))).toBe(false);
+  // The mark needs both the refusal and the Task it is about.
+  expect(
+    isAttempted(
+      { failure: undefined, attempted: refusedState.attempted },
+      id("post"),
+    ),
+  ).toBe(false);
+  expect(
+    isAttempted(
+      { failure: refusedState.failure, attempted: undefined },
+      id("post"),
+    ),
+  ).toBe(false);
+  expect(isAttempted(openDependencyDialog(), id("post"))).toBe(false);
 });

@@ -22,6 +22,11 @@ export type FailureView = {
   // The witnesses are a loop: drawn with arrows, the last one blocking the first.
   readonly loop: boolean;
 };
+// A Conflict is caution (reload and try again); a refused or failed write is a rejected outcome, so danger. The card and the row it is
+// about both take this role, through the app's tokens.
+export type FailureRole = "caution" | "danger";
+export const failureRole = (kind: FailureView["kind"]): FailureRole =>
+  kind === "conflict" ? "caution" : "danger";
 type Settled = Extract<IntentOutcome, { kind: "settled" }>;
 type Warning = NonNullable<Settled["warnings"]>[number];
 
