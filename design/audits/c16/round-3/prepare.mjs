@@ -43,6 +43,10 @@ const outFixture = join(out, "fixture.json");
 let seed = input("seed.mjs").replaceAll(JSON.stringify(join(audit, "fixture.json")), JSON.stringify(outFixture));
 seed = replaceOnce(seed, "    if (entry.series) assert.equal(task.occurrence?.date?.date ?? task.occurrence?.date, onDay(day, 1));",
   "    if (entry.series && !entry.extra) assert.equal(task.occurrence?.date?.date ?? task.occurrence?.date, onDay(day, 1));\n    if (entry.extra) assert.ok(task.occurrence, `Series Task has an Occurrence: ${entry.title}`);");
+// createSeries normalises DTSTART to whole seconds, so the Task of an extra Series reads
+// back "...:00Z" where the seed wrote "...:00.000Z"; the readback compares that form.
+seed = replaceOnce(seed, "    assert.deepEqual(task.scheduled_at, expected.scheduled_at ?? null);",
+  "    assert.deepEqual(task.scheduled_at, entry.extra && expected.scheduled_at?.utc ? { ...expected.scheduled_at, utc: expected.scheduled_at.utc.replace(\".000Z\", \"Z\") } : expected.scheduled_at ?? null);");
 seed = replaceOnce(seed, "  return {\n    publicState: {", `  return {
     async taskFields() {
       const target = taskPath(ids.get(fixture.conflict.task));
