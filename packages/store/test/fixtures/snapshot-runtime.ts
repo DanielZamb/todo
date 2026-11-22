@@ -610,27 +610,30 @@ async function damaged() {
 
 // P2 8b18243a: the staged JSON files that a killed process leaves in the
 // snapshots folder. Nothing here imports a symbol that the base commit lacks.
-const [U1, U2, U3, U4] = [
-  "11111111-1111-4111-8111-111111111111",
-  "22222222-2222-4222-8222-222222222222",
-  "33333333-3333-4333-8333-333333333333",
-  "44444444-4444-4444-8444-444444444444",
+// The volume is case insensitive: UP is only ever planted in capitals, so no
+// name here equals another one with its case folded.
+const [U5, U6, U7, UP] = [
+  "abcdef01-2345-4678-89ab-cdef01234567",
+  "fedcba98-7654-4321-8abc-def012345678",
+  "0123abcd-ef01-4234-9567-89abcdef0123",
+  "deadbeef-dead-4bee-8fed-deadbeefdead",
 ] as const;
 const dead = {
-  journal: `purged.json.${U1}.tmp`,
-  manifest: `${U2}.json.${U3}.tmp`,
-  staged: `${U4}.json.tmp`,
+  journal: `purged.json.${U5}.tmp`,
+  manifest: `${U6}.json.${U5}.tmp`,
+  staged: `${U7}.json.tmp`,
 } as const;
 const lookalikes = [
   "notes.json.tmp",
   "purged.json.tmp",
-  `notes.json.${U1}.tmp`,
-  `purged.json.${U1}.tmp.bak`,
-  `purged.json.${U1.toUpperCase()}.tmp`,
-  `${U2}.sqlite.json.tmp`,
-  `${U4}.json.tmp.${U1}`,
-  `${U4}.json.tmp.bak`,
-  `${U4}.sqlite.json.tmp`,
+  `notes.json.${U5}.tmp`,
+  `purged.json.${U5}.tmp.bak`,
+  `purged.json.${UP.toUpperCase()}.tmp`,
+  `${UP.toUpperCase()}.json.tmp`,
+  `${U6}.sqlite.json.tmp`,
+  `${U7}.json.tmp.${U5}`,
+  `${U7}.json.tmp.bak`,
+  `${U7}.sqlite.json.tmp`,
 ] as const;
 const plantFile = (folder: string, name: string, text = "{") =>
   writeFileSync(join(folder, name), text, { mode: 0o600 });

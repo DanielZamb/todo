@@ -16,18 +16,25 @@ import { sweepJsonTemporaries, writeJson } from "../src/snapshots/files.ts";
 // snapshots folder. This file needs no Engine, no port and no window: the
 // open path that calls the sweep is proven by the packaged cases in
 // snapshot-runtime.test.ts.
-const [U1, U2, U3, U4] = [
+// U1 to U4 are digits only. U5 to U7 carry hex letters, so a stray proves that
+// the rule reads them. UP is only ever planted in capitals: the volume is case
+// insensitive, so no name here may equal another one with its case folded.
+const [U1, U2, U3, U4, U5, U6, U7, UP] = [
   "11111111-1111-4111-8111-111111111111",
   "22222222-2222-4222-8222-222222222222",
   "33333333-3333-4333-8333-333333333333",
   "44444444-4444-4444-8444-444444444444",
+  "abcdef01-2345-4678-89ab-cdef01234567",
+  "fedcba98-7654-4321-8abc-def012345678",
+  "0123abcd-ef01-4234-9567-89abcdef0123",
+  "deadbeef-dead-4bee-8fed-deadbeefdead",
 ] as const;
 
 // The three kinds, each named after the code that writes it.
 const strays = {
-  journal: `purged.json.${U1}.tmp`, // writeJson, through writeJournal
-  manifest: `${U2}.json.${U3}.tmp`, // writeJson, through replaceManifest
-  staged: `${U4}.json.tmp`, // publishOwnerSnapshot's staged manifest
+  journal: `purged.json.${U5}.tmp`, // writeJson, through writeJournal
+  manifest: `${U6}.json.${U5}.tmp`, // writeJson, through replaceManifest
+  staged: `${U7}.json.tmp`, // publishOwnerSnapshot's staged manifest
 } as const;
 const dead = Object.values(strays).sort();
 
@@ -35,19 +42,21 @@ const dead = Object.values(strays).sort();
 const lookalikes = [
   "notes.json.tmp",
   "purged.json.tmp",
-  `notes.json.${U1}.tmp`,
-  `purged.json.old.${U1}.tmp`,
-  `purged.json.${U1}.tmp.bak`,
-  `purged.json.${U1.toUpperCase()}.tmp`,
-  `${U2.toUpperCase()}.json.tmp`,
-  `${U2}.sqlite.json.tmp`,
-  `${U4}.json.tmp.${U1}`,
-  `${U4}.json.tmp.bak`,
-  `${U4}.sqlite.tmp`,
-  `${U2}.json.${U3}.tmp.json`,
-  `x${U4}.json.tmp`,
-  `.${U4}.json.tmp`,
-  `${U4.slice(1)}.json.tmp`,
+  `notes.json.${U5}.tmp`,
+  `purged.json.old.${U5}.tmp`,
+  `purged.json.${U5}.tmp.bak`,
+  `purged.json.${UP.toUpperCase()}.tmp`,
+  `${UP.toUpperCase()}.json.tmp`,
+  `${UP.toUpperCase()}.json.${U3}.tmp`,
+  `${U2}.json.${UP.toUpperCase()}.tmp`,
+  `${U6}.sqlite.json.tmp`,
+  `${U7}.json.tmp.${U5}`,
+  `${U7}.json.tmp.bak`,
+  `${U7}.sqlite.tmp`,
+  `${U6}.json.${U5}.tmp.json`,
+  `x${U7}.json.tmp`,
+  `.${U7}.json.tmp`,
+  `${U7.slice(1)}.json.tmp`,
   `${U2}.JSON.tmp`,
   "purged.json",
   `${U4}.json`,
