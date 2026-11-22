@@ -10,7 +10,7 @@ import { join } from "node:path";
 import type { SpanSample } from "@todo/profiler";
 import { openStore, type Store } from "@todo/store";
 import { Effect } from "effect";
-import { type DailyClock, dailySnapshots } from "../../src/daily-snapshots.ts";
+import { dailySnapshots, type JobClock } from "../../src/daily-snapshots.ts";
 import { openProvisioning } from "../../src/provisioning/runtime.ts";
 import { provision } from "./discover-http.ts";
 
@@ -22,7 +22,7 @@ const snapshots = join(directory, "snapshots");
 // Time moves only when the fixture moves it, so nothing here sleeps.
 let time = Date.parse("2026-11-21T12:00:00.000Z");
 const sleepers: { at: number; wake: () => void }[] = [];
-const clock: DailyClock = {
+const clock: JobClock = {
   now: () => time,
   sleep: (ms) =>
     Effect.promise(

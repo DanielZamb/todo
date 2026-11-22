@@ -2,13 +2,13 @@ import type { SpanSample } from "@todo/profiler";
 import { runDailySnapshot, type Store } from "@todo/store";
 import { Effect } from "effect";
 
-/** Time as the daily job sees it, so a test moves it without waiting. */
-export interface DailyClock {
+/** Time as a job sees it, so a test moves it without waiting. */
+export interface JobClock {
   readonly now: () => number;
   readonly sleep: (ms: number) => Effect.Effect<void>;
 }
 
-export const systemClock: DailyClock = {
+export const systemClock: JobClock = {
   now: Date.now,
   sleep: (ms) => Effect.sleep(ms),
 };
@@ -26,7 +26,7 @@ const nextMidnight = (now: number) => (Math.floor(now / day) + 1) * day;
 export function dailySnapshots(
   store: Store,
   observe: (sample: SpanSample) => void,
-  clock: DailyClock = systemClock,
+  clock: JobClock = systemClock,
 ) {
   function tick() {
     const start_ms = performance.now();

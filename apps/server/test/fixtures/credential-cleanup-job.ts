@@ -9,7 +9,7 @@ import {
 } from "@todo/store";
 import { Effect } from "effect";
 import { credentialCleanup } from "../../src/credential-cleanup.ts";
-import type { DailyClock } from "../../src/daily-snapshots.ts";
+import type { JobClock } from "../../src/daily-snapshots.ts";
 import { controlDatabase } from "./authority-provisioning.ts";
 
 const directory = process.argv[2];
@@ -25,7 +25,7 @@ const day = 86_400_000;
 let time = start;
 const slept: number[] = [];
 const sleepers: { at: number; wake: () => void }[] = [];
-const clock: DailyClock = {
+const clock: JobClock = {
   now: () => time,
   sleep: (ms) =>
     Effect.promise(

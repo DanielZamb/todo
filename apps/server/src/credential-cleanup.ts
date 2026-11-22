@@ -5,7 +5,7 @@ import {
   type Store,
 } from "@todo/store";
 import { Effect } from "effect";
-import { type DailyClock, systemClock } from "./daily-snapshots.ts";
+import { type JobClock, systemClock } from "./daily-snapshots.ts";
 
 // Candidate 15's scheduler woke at the next expiry and never slept longer than
 // a second, so a credential issued while it slept is pruned within a second of
@@ -22,7 +22,7 @@ const second = 1_000;
 export function credentialCleanup(
   store: Store,
   observe: (sample: SpanSample) => void,
-  clock: DailyClock = systemClock,
+  clock: JobClock = systemClock,
 ) {
   function tick() {
     const start_ms = performance.now();
