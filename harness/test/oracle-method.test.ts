@@ -1,0 +1,364 @@
+import { expect, it } from "@effect/vitest";
+import type { Schema } from "effect";
+import {
+  decodeScenario,
+  type OracleBuild,
+  runOracle,
+  type ScenarioDriver,
+} from "../src/index.ts";
+
+/**
+ * Parity of outcome (owner, 2026-11-22 12:30; ADR-0010, addendum): under `parity: "outcome"` the Oracle compares Operation-log positions by order. The same
+ * position on one build is the same on the other and the order holds, whatever each build numbered its log; any other difference stays what it was.
+ * Every case below is two runs of a Scenario with one fixed observation per step.
+ */
+type Json = Schema.Json;
+const steps = (ids: readonly string[]) =>
+  ids.map((id) => ({ id, surface: "http", input: null, expect: [] }));
+const outcome = (ids: readonly string[]) => ({
+  id: "method-fixture",
+  parity: "outcome" as const,
+  steps: steps(ids),
+  normalize: [],
+});
+const exact = (ids: readonly string[]) => ({
+  id: "method-fixture",
+  steps: steps(ids),
+  normalize: [],
+});
+
+function build(
+  source: string,
+  ...observations: (Json | "fail")[]
+): OracleBuild<{ next: number }> {
+  const reply: ScenarioDriver<{ next: number }> = async ({ session }) => {
+    const observed = observations[session.next++];
+    if (observed === undefined) throw new Error("Fixture observation missing");
+    if (observed === "fail") throw new Error("fixture failure");
+    return observed;
+  };
+  return {
+    identity: { kind: "fixture", source },
+    withSession: async (use) => use({ next: 0 }),
+    drivers: { http: reply, cli: reply, sse: reply },
+  };
+}
+
+const run = (
+  document: unknown,
+  candidate: (Json | "fail")[],
+  rewrite: (Json | "fail")[],
+) =>
+  runOracle(document, {
+    candidate: build("candidate", ...candidate),
+    rewrite: build("rewrite", ...rewrite),
+  });
+
+const write = (seq: number, generation = "initial") => ({
+  status: 200,
+  body: { operation_position: { generation, seq } },
+});
+const value = (item: Json) => ({ kind: "value", value: item });
+const missing = { kind: "missing" };
+const counts = (position = 0) => ({
+  "position-order": position,
+  "refusal-row": 0,
+  "clock-tie": 0,
+});
+
+it("accepts a position that moved when the order and the equality hold: one extra row between two observed writes", async () => {
+  const result = await run(
+    outcome(["a", "b"]),
+    [write(7), write(8)],
+    [write(7), write(9)],
+  );
+  expect(result.kind).toBe("matched");
+  expect(result.methodCounts).toEqual(counts(1));
+  expect(result.differences).toEqual([
+    {
+      step: "b",
+      path: "/body/operation_position/seq",
+      kind: "method",
+      class: "position-order",
+      candidate: value(8),
+      rewrite: value(9),
+    },
+  ]);
+});
+
+it("accepts the daily Snapshot's seq 0 against 1 as the first of both", async () => {
+  const listing = (first: number) => ({
+    status: 200,
+    body: { snapshots: [{ seq: first }, { seq: 5 }, { seq: 6 }] },
+  });
+  const result = await run(outcome(["files"]), [listing(0)], [listing(1)]);
+  expect(result.kind).toBe("matched");
+  expect(result.methodCounts).toEqual(counts(1));
+  expect(result.differences).toEqual([
+    {
+      step: "files",
+      path: "/body/snapshots/0/seq",
+      kind: "method",
+      class: "position-order",
+      candidate: value(0),
+      rewrite: value(1),
+    },
+  ]);
+});
+
+it("keeps every leaf exact without the header: the same pair is `different`", async () => {
+  const result = await run(
+    exact(["a", "b"]),
+    [write(7), write(8)],
+    [write(7), write(9)],
+  );
+  expect(result.kind).toBe("different");
+  expect(result.methodCounts).toEqual(counts());
+  expect(result.differences).toEqual([
+    {
+      step: "b",
+      path: "/body/operation_position/seq",
+      kind: "unexpected",
+      candidate: value(8),
+      rewrite: value(9),
+    },
+  ]);
+});
+
+it("P1: two History rows in the other order are unexpected", async () => {
+  const history = (first: number, second: number) => ({
+    status: 200,
+    body: [{ seq: first }, { seq: second }],
+  });
+  const result = await run(
+    outcome(["history"]),
+    [history(3, 4)],
+    [history(4, 3)],
+  );
+  expect(result.kind).toBe("different");
+  expect(result.methodCounts).toEqual(counts());
+  expect(result.differences.map(({ path, kind }) => [path, kind])).toEqual([
+    ["/body/0/seq", "unexpected"],
+    ["/body/1/seq", "unexpected"],
+  ]);
+});
+
+it("P4: the order binds across steps, not only inside one step", async () => {
+  const result = await run(
+    outcome(["a", "b"]),
+    [write(7), write(8)],
+    [write(8), write(7)],
+  );
+  expect(result.kind).toBe("different");
+  expect(result.differences.map(({ step, kind }) => [step, kind])).toEqual([
+    ["a", "unexpected"],
+    ["b", "unexpected"],
+  ]);
+});
+
+it("P2: a position that is one on the candidate and two on the rewrite is unexpected", async () => {
+  // The write's reply and the History row name the same position on the candidate; the rewrite shows two.
+  const result = await run(
+    outcome(["write", "history"]),
+    [write(7), { status: 200, body: [{ seq: 7 }] }],
+    [write(7), { status: 200, body: [{ seq: 8 }] }],
+  );
+  expect(result.kind).toBe("different");
+  expect(result.differences).toEqual([
+    {
+      step: "history",
+      path: "/body/0/seq",
+      kind: "unexpected",
+      candidate: value(7),
+      rewrite: value(8),
+    },
+  ]);
+  expect(result.methodCounts).toEqual(counts());
+});
+
+it("P3: only a position key is ranked: a Version, a row Version or a count that differs stays unexpected", async () => {
+  const reply = (version: number, rowVersion: number, count: number) => ({
+    status: 200,
+    body: { version, row_version: rowVersion, count },
+  });
+  const result = await run(
+    outcome(["show"]),
+    [reply(2, 3, 4)],
+    [reply(3, 4, 5)],
+  );
+  expect(result.kind).toBe("different");
+  expect(result.methodCounts).toEqual(counts());
+  expect(result.differences.map(({ path, kind }) => [path, kind])).toEqual([
+    ["/body/count", "unexpected"],
+    ["/body/row_version", "unexpected"],
+    ["/body/version", "unexpected"],
+  ]);
+});
+
+it("P5: a refusal row is left out of the rank domain, so an extra one does not move the write after it", async () => {
+  const rows = (...seqs: number[]) => ({
+    status: 200,
+    body: { rows: seqs.map((seq) => ({ seq, outcome: "rejected" })) },
+  });
+  const result = await run(
+    outcome(["rows", "next"]),
+    [rows(4), write(5)],
+    [rows(4, 5), write(6)],
+  );
+  const next = result.differences.find(({ step }) => step === "next");
+  // The write moved by the extra row, its rank did not: a `method` record. The one-sided refusal row is its own difference.
+  expect(next).toMatchObject({
+    kind: "method",
+    candidate: value(5),
+    rewrite: value(6),
+  });
+  expect(result.differences.filter(({ step }) => step === "rows")).toEqual([
+    {
+      step: "rows",
+      path: "/body/rows/1",
+      kind: "unexpected",
+      candidate: missing,
+      rewrite: value({ seq: 5, outcome: "rejected" }),
+    },
+  ]);
+  expect(result.kind).toBe("different");
+});
+
+it("P5: a History row whose event is an AttemptRejected or DeletionRejected is a refusal row too", async () => {
+  const row = (seq: number, kind: string) => ({ seq, event: { kind } });
+  const history = (extra: boolean) => ({
+    status: 200,
+    body: extra
+      ? [
+          row(3, "TaskCreated"),
+          row(4, "TaskAttemptRejected"),
+          row(5, "ProfileDeletionRejected"),
+        ]
+      : [row(3, "TaskCreated"), row(4, "TaskAttemptRejected")],
+  });
+  const result = await run(
+    outcome(["history", "next"]),
+    [history(false), write(5)],
+    [history(true), write(6)],
+  );
+  expect(result.differences.find(({ step }) => step === "next")).toMatchObject({
+    kind: "method",
+  });
+});
+
+it("P6: a leaf one build lacks is its own difference and does not move a rank", async () => {
+  const result = await run(
+    outcome(["a", "b", "c"]),
+    [write(7), write(8), write(9)],
+    [write(7), { status: 200, body: {} }, write(9)],
+  );
+  expect(result.kind).toBe("different");
+  expect(result.methodCounts).toEqual(counts());
+  expect(result.differences).toEqual([
+    {
+      step: "b",
+      path: "/body/operation_position",
+      kind: "unexpected",
+      candidate: value({ generation: "initial", seq: 8 }),
+      rewrite: missing,
+    },
+  ]);
+});
+
+it("ranks each generation apart: a Restore's new generation starts its own space on both builds", async () => {
+  const result = await run(
+    outcome(["before", "restore", "after"]),
+    [write(5), write(1, "restored"), write(2, "restored")],
+    [write(6), write(3, "restored"), write(4, "restored")],
+  );
+  expect(result.kind).toBe("matched");
+  expect(result.methodCounts).toEqual(counts(3));
+});
+
+it("pairs only leaves of the same generation index: a build that restored where the other did not is unexpected", async () => {
+  const result = await run(
+    outcome(["a", "b"]),
+    [write(5), write(6, "restored")],
+    [write(5), write(6)],
+  );
+  expect(result.kind).toBe("different");
+  expect(
+    result.differences.map(({ step, path, kind }) => [step, path, kind]),
+  ).toEqual([["b", "/body/operation_position/generation", "unexpected"]]);
+});
+
+it("reads a leaf of 0, a decimal `lastEventId` and the other position keys", async () => {
+  const frame = (id: string, since: number, known: number) => ({
+    status: 200,
+    body: { lastEventId: id, position: { seq: since }, known_seq: known },
+  });
+  const result = await run(
+    outcome(["x", "y"]),
+    [frame("12", 0, 3), frame("14", 1, 4)],
+    [frame("13", 1, 5), frame("15", 2, 6)],
+  );
+  expect(result.kind).toBe("matched");
+  expect(result.methodCounts).toEqual(counts(6));
+  expect(new Set(result.differences.map(({ path }) => path))).toEqual(
+    new Set(["/body/lastEventId", "/body/position/seq", "/body/known_seq"]),
+  );
+});
+
+it("gives no ranks to an incomplete run: it stays incomplete and records no method difference", async () => {
+  const result = await run(
+    outcome(["a", "b"]),
+    [write(7), write(8)],
+    [write(7), "fail"],
+  );
+  expect(result.kind).toBe("incomplete");
+  expect(result.methodCounts).toEqual(counts());
+});
+
+it("ranks equal values at one rank: a position shown twice is one position", async () => {
+  const result = await run(
+    outcome(["write", "history"]),
+    [write(7), { status: 200, body: [{ seq: 7 }] }],
+    [write(9), { status: 200, body: [{ seq: 9 }] }],
+  );
+  expect(result.kind).toBe("matched");
+  expect(result.methodCounts).toEqual(counts(2));
+});
+
+it("binding intact under the rule: an accepted History row missing, extra, an exit code, a body leaf, a Version and a status are all unexpected", async () => {
+  const accepted = (seq: number, kind: string) => ({
+    seq,
+    outcome: "committed",
+    event: { kind },
+  });
+  const cases: [string, Json, Json][] = [
+    [
+      "a row missing",
+      { body: [accepted(3, "A"), accepted(4, "B")] },
+      { body: [accepted(3, "A")] },
+    ],
+    [
+      "a row extra",
+      { body: [accepted(3, "A")] },
+      { body: [accepted(3, "A"), accepted(4, "B")] },
+    ],
+    ["an exit code", { exitCode: 0 }, { exitCode: 1 }],
+    ["a body leaf", { body: { title: "a" } }, { body: { title: "b" } }],
+    ["a Version", { body: { version: 2 } }, { body: { version: 3 } }],
+    ["a status", { status: 200 }, { status: 404 }],
+  ];
+  for (const [name, candidate, rewrite] of cases) {
+    const result = await run(outcome(["step"]), [candidate], [rewrite]);
+    expect(result.kind, name).toBe("different");
+    expect(result.methodCounts, name).toEqual(counts());
+    expect(
+      result.differences.every(({ kind }) => kind === "unexpected"),
+      name,
+    ).toBe(true);
+  }
+});
+
+it("reads the header: `parity` takes `outcome` and nothing else", () => {
+  expect(decodeScenario(outcome(["a"])).parity).toBe("outcome");
+  expect(decodeScenario(exact(["a"])).parity).toBeUndefined();
+  expect(() => decodeScenario({ ...exact(["a"]), parity: "exact" })).toThrow();
+});

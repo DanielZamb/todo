@@ -91,6 +91,11 @@ const Step = Schema.Struct({
 const Scenario = Schema.Struct({
   id: Id,
   boundary: Schema.optionalKey(Schema.NonEmptyString),
+  /**
+   * `"outcome"`: parity matches candidate 15's outcome, not its method (owner, 2026-11-22 12:30; ADR-0010, addendum). The Oracle then compares
+   * Operation-log positions by order and records the differences it accepts as `method` differences. Absent: every leaf is compared exactly.
+   */
+  parity: Schema.optionalKey(Schema.Literal("outcome")),
   steps: Schema.NonEmptyArray(Step),
   normalize: Schema.Array(Schema.Struct({ step: Id, path: NormalizedPointer })),
   differences: Schema.optionalKey(Schema.Array(LedgerDifference)),

@@ -2,6 +2,7 @@ import { isDeepStrictEqual } from "node:util";
 import type { Schema } from "effect";
 import { witnessHasEvidence } from "../ledger/witness-specs.ts";
 import type { Candidate15Runner } from "./candidate15.ts";
+import { positionRanks } from "./oracle-method.ts";
 import { address, type BindingSource, oracleRules } from "./oracle-rules.ts";
 import { decodeScenario, type Scenario } from "./scenario.ts";
 import {
@@ -35,6 +36,19 @@ type ComparedValues = {
 };
 type Witness = NonNullable<Scenario["differences"]>[number];
 
+/**
+ * The classes of a `method` difference (owner, 2026-11-22 12:30): the two builds differ in how they did something, not in what a client sees.
+ * `position-order`: absolute Operation-log positions differ and their equality and order hold. `refusal-row` and `clock-tie` are reserved for
+ * the units that give refusal rows and instant ties the same treatment; nothing produces them yet.
+ */
+export const methodClasses = [
+  "position-order",
+  "refusal-row",
+  "clock-tie",
+] as const;
+export type MethodClass = (typeof methodClasses)[number];
+export type MethodCounts = { readonly [Class in MethodClass]: number };
+
 export type OracleDifference = Location &
   ComparedValues &
   (
@@ -43,6 +57,7 @@ export type OracleDifference = Location &
       }
     | { readonly kind: "ledger"; readonly row: string; readonly ruling: string }
     | { readonly kind: "normalization"; readonly reason: string }
+    | { readonly kind: "method"; readonly class: MethodClass }
   );
 
 export type OracleResult = {
@@ -56,13 +71,25 @@ export type OracleResult = {
     readonly result: ScenarioResult;
   };
   readonly differences: readonly OracleDifference[];
+  /** How many `method` differences each class has. They never make a result `different`. */
+  readonly methodCounts: MethodCounts;
   readonly unwitnessed: readonly Witness[];
 };
+
+export function countMethods(
+  differences: readonly OracleDifference[],
+): MethodCounts {
+  const counts = { "position-order": 0, "refusal-row": 0, "clock-tie": 0 };
+  for (const difference of differences)
+    if (difference.kind === "method") counts[difference.class] += 1;
+  return counts;
+}
 
 function compare(
   candidateRun: ScenarioResult,
   rewriteRun: ScenarioResult,
   rules: ReturnType<typeof oracleRules>,
+  parity: Scenario["parity"],
 ) {
   const differences: OracleDifference[] = [];
   const witnessed = new Set<Witness>();
@@ -75,6 +102,11 @@ function compare(
   );
   const completed =
     candidateRun.kind === "passed" && rewriteRun.kind === "passed";
+  // Parity of outcome (owner, 2026-11-22 12:30): Operation-log positions are compared by order, over the leaves both builds show.
+  const ranks =
+    parity === "outcome" && completed
+      ? positionRanks(candidateRun.steps, rewriteRun.steps)
+      : undefined;
   function seeSource({ step, path }: BindingSource) {
     const left = candidateSteps.get(step);
     const right = rewriteSteps.get(step);
@@ -101,6 +133,36 @@ function compare(
     left: Schema.Json | undefined,
     right: Schema.Json | undefined,
   ) {
+    const ranked = ranks?.at(step, path);
+    if (ranked !== undefined) {
+      const same = isDeepStrictEqual(left, right);
+      if (ranked.candidateRank === ranked.rewriteRank) {
+        // The same position on one build is the same on the other, and the order holds: how each build numbered its log is its own.
+        if (!same) {
+          bound.add(address(step, path));
+          differences.push({
+            step,
+            path,
+            candidate: observedValue(left),
+            rewrite: observedValue(right),
+            kind: "method",
+            class: "position-order",
+          });
+        }
+        return;
+      }
+      // Equal raw values at different ranks are an order violation as much as different ones: no rule may absorb it.
+      if (same) {
+        differences.push({
+          step,
+          path,
+          candidate: observedValue(left),
+          rewrite: observedValue(right),
+          kind: "unexpected",
+        });
+        return;
+      }
+    }
     if (isDeepStrictEqual(left, right)) return;
     const candidate = observedValue(left);
     const rewrite = observedValue(right);
@@ -189,9 +251,14 @@ function compare(
         differences.some((item) => item.kind === "unexpected")
       ? "different"
       : "matched";
-  return { kind, differences, unwitnessed } satisfies Pick<
+  return {
+    kind,
+    differences,
+    methodCounts: countMethods(differences),
+    unwitnessed,
+  } satisfies Pick<
     OracleResult,
-    "kind" | "differences" | "unwitnessed"
+    "kind" | "differences" | "methodCounts" | "unwitnessed"
   >;
 }
 
@@ -237,6 +304,6 @@ export async function runOracle<
   return {
     candidate: left,
     rewrite: right,
-    ...compare(left.result, right.result, rules),
+    ...compare(left.result, right.result, rules, scenario.parity),
   };
 }
