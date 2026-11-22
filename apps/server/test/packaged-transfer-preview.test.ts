@@ -400,8 +400,13 @@ describe.skipIf(!binary)("packaged Move and Copy preview", () => {
         });
         expect(real.body).toEqual(preview.body);
       }
+      // A real Move or Copy authenticates its source and destination as `authenticate` too, as
+      // candidate 15 does, so the real call repeats the preview's row and adds no other action.
       expect(new Set(audits().map(({ action }) => action))).toEqual(
-        new Set(["authenticate", "mutate"]),
+        new Set(["authenticate"]),
+      );
+      expect(new Set(audits().map(({ detail }) => detail))).toEqual(
+        new Set(["write_scope"]),
       );
       const foreignPreview = await http.call(
         "POST",
