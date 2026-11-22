@@ -9,7 +9,8 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
-  inline-size: min(560px, calc(100vw - 24px));
+  /* c16: shadcn's max-w-md (28rem) wins over its own 560, and below that the dialog leaves 1rem each side. */
+  inline-size: min(448px, calc(100vw - 32px));
   max-block-size: calc(100dvh - 24px);
   min-block-size: 0;
   padding: 24px;
@@ -32,9 +33,29 @@
 
 .dependency-dialog header h2 {
   margin: 0;
-  font-size: 18px;
-  font-weight: 650;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.2;
   overflow-wrap: anywhere;
+}
+
+/* c16's direction switch is a compact pill group, not a full-width bar. */
+.dependency-dialog [data-slot="segmented-control"] {
+  align-self: flex-start;
+  inline-size: fit-content;
+}
+
+.dependency-dialog [data-slot="segmented-control-item"] {
+  flex: 0 0 auto;
+  padding-inline: 14px;
+}
+
+/* c16's search box: a filled field with the focus ring the app already draws. */
+.dependency-dialog [data-slot="input"] {
+  border-color: transparent;
+  border-radius: 14px;
+  background: var(--surface-sunk);
+  min-block-size: 44px;
 }
 
 .dependency-notices {
@@ -133,6 +154,27 @@
   cursor: pointer;
 }
 
+/* c16's box: a small rounded square, filled, with no border (shadcn's Checkbox on the app's tokens). */
+.dependency-choice [data-slot="checkbox"] {
+  flex: none;
+  inline-size: 16px;
+  block-size: 16px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: color-mix(in oklch, var(--foreground) 10%, transparent);
+  color: var(--primary-foreground);
+}
+
+.dependency-choice [data-slot="checkbox"][data-checked] {
+  background: var(--primary);
+}
+
+.dependency-choice [data-slot="checkbox-indicator"] svg {
+  inline-size: 12px;
+  block-size: 12px;
+}
+
 .dependency-choice[data-pending] [data-slot="checkbox"] {
   opacity: 0.4;
 }
@@ -160,6 +202,13 @@
   justify-content: flex-end;
   gap: 8px;
   padding-block: 8px 0;
+}
+
+/* Batch… is a text button in c16; Close keeps its outline. */
+.dependency-dialog footer button[aria-disabled="true"] {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
 }
 
 .dependency-save-hint {

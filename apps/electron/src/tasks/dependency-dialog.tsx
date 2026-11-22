@@ -22,7 +22,7 @@ import {
   SegmentedControlIndicator,
   SegmentedControlItem,
 } from "@ui-sdk/react/segmented-control";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import type { DesktopSession } from "../App.tsx";
 import { MatchText } from "../search/match-text.tsx";
 import { Icon } from "../shell/icons.tsx";
@@ -133,11 +133,12 @@ export function DependencyDialogBody({
   const [searchFailure, setSearchFailure] = useState<string>();
   const write = useTaskWrite(session, root.profile_id, profiler);
   const search = useRef<HTMLInputElement>(null);
+  const names = useId();
   const projects = new Map(
     snapshot.catalog.projects.map(({ id, name }) => [id as string, name]),
   );
 
-  // The Tasks the search finds, open ones only, from the snapshot the dialog is drawn from.
+  // The Tasks the search finds (every Status, as candidate 16 lists them), from the snapshot the dialog is drawn from.
   const { query } = state;
   useEffect(() => {
     let current = true;
@@ -147,10 +148,6 @@ export function DependencyDialogBody({
           snapshot,
           {
             view: { kind: "list" },
-            filter: {
-              kind: "And",
-              predicates: [{ kind: "Status", status: "open" }],
-            },
             ...(query ? { input: { kind: "text", text: query } } : {}),
           },
           {},
@@ -321,6 +318,8 @@ export function DependencyDialogBody({
                   >
                     <Checkbox
                       data-testid={`dependency-choice-${task.id}`}
+                      aria-labelledby={`${names}-title-${task.id}`}
+                      aria-describedby={`${names}-meta-${task.id}`}
                       checked={state.pending.get(task.id) ?? checked}
                       disabled={
                         !canWrite || rowDisabled(state, root.id, task.id)
@@ -334,14 +333,20 @@ export function DependencyDialogBody({
                       </CheckboxIndicator>
                     </Checkbox>
                     <span className="dependency-choice-text">
-                      <span className="dependency-choice-title">
+                      <span
+                        className="dependency-choice-title"
+                        id={`${names}-title-${task.id}`}
+                      >
                         <MatchText
                           text={task.title}
                           field="title"
                           matches={matches.get(task.id)}
                         />
                       </span>
-                      <span className="dependency-choice-meta">
+                      <span
+                        className="dependency-choice-meta"
+                        id={`${names}-meta-${task.id}`}
+                      >
                         {statusLine(task, projects)}
                       </span>
                     </span>

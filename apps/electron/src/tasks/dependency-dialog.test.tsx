@@ -29,6 +29,12 @@ const done = fixtureTask({
   title: "Ship the hotfix",
   status: "done",
 });
+const shipped = fixtureTask({
+  id: id("shipped"),
+  title: "Ship the 2.3 hotfix",
+  status: "done",
+  project_id: "launch" as never,
+});
 const dropped = fixtureTask({
   id: id("dropped"),
   title: "Dropped idea",
@@ -36,11 +42,21 @@ const dropped = fixtureTask({
 });
 const snapshot = {
   profile_id: "profile-1",
-  tasks: new Map([root, post, done, dropped].map((task) => [task.id, task])),
+  tasks: new Map(
+    [root, post, done, dropped, shipped].map((task) => [task.id, task]),
+  ),
   dependencies: new Map([
     [
       "root>post",
       { profile_id: "profile-1", dependent_id: root.id, blocker_id: post.id },
+    ],
+    [
+      "root>shipped",
+      {
+        profile_id: "profile-1",
+        dependent_id: root.id,
+        blocker_id: shipped.id,
+      },
     ],
     [
       "root>dropped",
@@ -149,8 +165,9 @@ it("lists the Tasks the root depends on, checked, with their Project, and nothin
   expect(html).toContain("Publish the launch post");
   // Candidate 16's label: the Status, always, then the Project.
   expect(html).toContain("open · Launch");
-  // A cancelled Task says Cancelled, as candidate 16's label does.
+  // A cancelled Task says Cancelled and a done one says done, as candidate 16's label does: every Task is a candidate, so the Status is how a choice reads.
   expect(html).toContain("Cancelled");
+  expect(html).toContain("done · Launch");
   // The Task that depends on the root is the other direction's, and the root is never a choice.
   expect(html).not.toContain('data-testid="dependency-choice-done"');
   expect(html).not.toContain('data-testid="dependency-choice-root"');
@@ -172,6 +189,25 @@ it("checks a linked Task's box and leaves it on while the Task can be written to
   const box = choice(body(), "post");
   expect(box).toContain('aria-checked="true"');
   expect(box).not.toContain("data-disabled");
+});
+
+it("names each box by the Task's title and describes it by the Status line, so the name is the title alone", () => {
+  const html = body();
+  const box = choice(html, "post");
+  const labelled = /aria-labelledby="([^"]+)"/.exec(box)?.[1];
+  const described = /aria-describedby="([^"]+)"/.exec(box)?.[1];
+  expect(labelled).toMatch(/-title-post$/);
+  expect(described).toMatch(/-meta-post$/);
+  expect(html).toContain(`id="${labelled}"`);
+  expect(html).toContain(`id="${described}"`);
+  expect(
+    html.match(
+      new RegExp(`id="${labelled}"[^>]*>(?:<[^>]+>)*Publish the launch post`),
+    ),
+  ).not.toBeNull();
+  expect(
+    html.match(new RegExp(`id="${described}"[^>]*>open · Launch`)),
+  ).not.toBeNull();
 });
 
 it("turns every box off when the Task cannot be written to", () => {
