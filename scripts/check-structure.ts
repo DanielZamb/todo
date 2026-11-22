@@ -43,6 +43,10 @@ const noMachinePaths: Rule = {
   id: "AGENTS.md",
   text: "no absolute machine paths in tracked files",
 };
+const ledgerSourceAudit: Rule = {
+  id: "P2 fe5ccfa7",
+  text: "pnpm check runs the Ledger source audit against its committed snapshot",
+};
 
 const sourceFiles = (dir: string): Array<string> => {
   const out: Array<string> = [];
@@ -162,6 +166,27 @@ for (const path of tracked) {
     continue;
   }
   if (machinePath.test(text)) fail(noMachinePaths, path);
+}
+
+// P2 fe5ccfa7: the audit of the Ledger against candidate 15's source facts is a harness test over a committed
+// snapshot, so every `pnpm check` and gate runs it. Deleting the test or its call must not pass silently.
+for (const [file, needles] of [
+  [
+    "harness/test/ledger-source-snapshot.test.ts",
+    ["auditAgainstSnapshot(", "parseSnapshot(readFileSync(snapshotFile"],
+  ],
+  ["harness/ledger/source-facts.snapshot.tsv", ["# sha256\t"]],
+] as const) {
+  let text = "";
+  try {
+    text = readFileSync(join(root, file), "utf8");
+  } catch {
+    fail(ledgerSourceAudit, `${file} is missing`);
+    continue;
+  }
+  for (const needle of needles)
+    if (!text.includes(needle))
+      fail(ledgerSourceAudit, `${file} no longer holds ${needle}`);
 }
 
 if (failures.length > 0) {

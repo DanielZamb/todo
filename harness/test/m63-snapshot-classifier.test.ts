@@ -335,7 +335,7 @@ it("witnesses the temporary Snapshot refusal on the one step and its five paths,
     ["/output/value/exit_code", 2, 1],
     ["/output/value/exit_meaning", "validation or usage", "runtime failure"],
   ]);
-  const row = "cli.error.rm-force.snapshot-checksum";
+  const row = "cli.rm-force.snapshot-checksum";
   const witness = (
     path: string,
     candidate: unknown,

@@ -1,6 +1,6 @@
 {
   "id": "cli-rm-force-snapshots",
-  "boundary": "Both builds are driven by the stock candidate-15 and the compiled rewrite CLI, each against its own server and scratch HOME, as the owner of Profile m63-a and, where a step names one, as the writer, reader or unscoped Token. The Task and its two Snapshots are made over HTTP; the Purge runs on the CLI; the two Snapshot step kinds look at the session's own Snapshot folder (and, in one step, damage one manifest and put it back). Every Version in an argv is a literal; every id comes from an earlier step. Not shown: GET /snapshots (the rewrite's daily manifest lists one Profile fewer than candidate 15's, ruled in M6-4), Restore, prune and the Snapshot routes themselves. The one step that differs is the Purge refused by an older Snapshot's bad checksum (snap-force-fault): see the temporary Ledger row cli.error.rm-force.snapshot-checksum.",
+  "boundary": "Both builds are driven by the stock candidate-15 and the compiled rewrite CLI, each against its own server and scratch HOME, as the owner of Profile m63-a and, where a step names one, as the writer, reader or unscoped Token. The Task and its two Snapshots are made over HTTP; the Purge runs on the CLI; the two Snapshot step kinds look at the session's own Snapshot folder (and, in one step, damage one manifest and put it back). Every Version in an argv is a literal; every id comes from an earlier step. Not shown: GET /snapshots (the rewrite's daily manifest lists one Profile fewer than candidate 15's, ruled in M6-4), Restore, prune and the Snapshot routes themselves. The one step that differs is the Purge refused by an older Snapshot's bad checksum (snap-force-fault): see the temporary Ledger row cli.rm-force.snapshot-checksum.",
   "steps": [
     {
       "id": "snap-create-task",
@@ -3572,7 +3572,7 @@
       }
     },
     {
-      "row": "cli.error.rm-force.snapshot-checksum",
+      "row": "cli.rm-force.snapshot-checksum",
       "ruling": "decisions.md#Purge refused by an older Snapshot's bad checksum (asked by SURFACES, from bbc3bbd9)",
       "step": "snap-force-fault",
       "path": "/exitCode",
@@ -3586,7 +3586,7 @@
       }
     },
     {
-      "row": "cli.error.rm-force.snapshot-checksum",
+      "row": "cli.rm-force.snapshot-checksum",
       "ruling": "decisions.md#Purge refused by an older Snapshot's bad checksum (asked by SURFACES, from bbc3bbd9)",
       "step": "snap-force-fault",
       "path": "/output/value/code",
@@ -3600,7 +3600,7 @@
       }
     },
     {
-      "row": "cli.error.rm-force.snapshot-checksum",
+      "row": "cli.rm-force.snapshot-checksum",
       "ruling": "decisions.md#Purge refused by an older Snapshot's bad checksum (asked by SURFACES, from bbc3bbd9)",
       "step": "snap-force-fault",
       "path": "/output/value/message",
@@ -3614,7 +3614,7 @@
       }
     },
     {
-      "row": "cli.error.rm-force.snapshot-checksum",
+      "row": "cli.rm-force.snapshot-checksum",
       "ruling": "decisions.md#Purge refused by an older Snapshot's bad checksum (asked by SURFACES, from bbc3bbd9)",
       "step": "snap-force-fault",
       "path": "/output/value/exit_code",
@@ -3628,7 +3628,7 @@
       }
     },
     {
-      "row": "cli.error.rm-force.snapshot-checksum",
+      "row": "cli.rm-force.snapshot-checksum",
       "ruling": "decisions.md#Purge refused by an older Snapshot's bad checksum (asked by SURFACES, from bbc3bbd9)",
       "step": "snap-force-fault",
       "path": "/output/value/exit_meaning",
