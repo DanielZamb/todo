@@ -923,3 +923,173 @@ tracked files) skipped 217 tests, all in PLATFORM's packaged and lease suites
 The M7-8 rows below (controls the Driver cannot reach on both builds); initial dependencies on Create
 (round 4); editing a Start's time; the Compact bar's Search field and writes for
 the read-only fields (round 2's gaps).
+
+
+## Round 4: History and Dependencies in the detail panel
+
+Task `c9b2fe44-9cd4-47d3-948e-26c1303783b0` (round 4), branch `surfaces/p1-round4-detail-tabs`, from main `042593d5`. The first pass (tabs,
+Dependencies, History coordination) ended at product head `e1beaeb7`; fix round 1 (below) changed the product again, last in `3f519a2`, and the
+tests, probes and the audit driver through `6cd2444`; the branch head only adds this report. The builds the windows used are clean clones at one
+commit each, offline, with the pinned Electron runtime. Brief: `P1-electron-design-fidelity-round-4.md`, with the L2's rulings of 12:25 and the L3's of 12:25
+(RW-4, option A) and 13:23 (the reviewer's findings).
+
+### Binding design (candidate 16, DESIGN.md)
+
+"History and Dependencies are tabs in the detail panel. Compact opens them as drill-in views." The detail panel is a 420 px column with
+tabs below Effort; the History tab has an arrow that opens the History view, the Dependencies tab's arrow opens the Dependency graph, a
+full-window stage. In c16's `renderer.tsx` (`:4489-4651`) the strip is Attachments, Dependencies and History, the arrow is on the last
+two, and Compact lists the same three as drill rows.
+
+### What changed
+
+| Piece | Where | What it does |
+| --- | --- | --- |
+| Dependency lists | `tasks/dependency-lists.ts` | Pure: the Task's Depends on and Blocks from `snapshot.dependencies`, `snapshot.graph` (blocked, ready) and `snapshot.tasks`, with a state line (blocked wins over ready, as c16), rows ordered by Task id (fix round 1, L2: the order the server itself gives). No request, no contract change, no client-core change: the lists move with the patch that moves the list's rows. |
+| Dependencies summary | `tasks/dependency-summary.tsx`, `.css` | The state line, both lists with counts, a dashed outline while a neighbour is blocked, a closed one struck, `Add dependency` and `View Dependencies` drawn disabled with "Not available yet". |
+| Neighbour row | same | Opens that Task (the editor parks its draft through the Create Series path; an I07 selection span; Back returns to that Task's row). Its id and Copy are the main list row's own component: on hover, on keyboard focus and in the row's menu, in-memory copy (RW-4 option A, never the system pasteboard). |
+| Tab strip | `tasks/task-detail-tabs.tsx`, `.css` | ui-sdk Tabs, line variant: Attachments, Dependencies (count), History. The Attachments panel is kept mounted, so a revealed value survives a tab switch. The arrow: History, "Open History view" (the existing full view); Dependencies, "Open Dependency graph", disabled, "Not available yet"; none on Attachments. The underline is a pseudo-element so every control keeps the 7.2 px radius token. |
+| Attachments | `task-details.tsx` (`omit`) | Leave the Wide Details group and are the first tab; Compact keeps the descriptor drill. |
+| History tab | `tasks/history-panel.tsx`, `history-view.tsx` | The record as a timeline, loaded when the tab is chosen: loading, failed, empty, offline and entries. `HistoryEntries` is shared with the full view. |
+| Coordination | `tasks/history-access.ts`, `use-task-history.ts` | The tab and the full view share the session's single held History. Pure steps say who reads, who aborts and who clears: the view reads nothing when the tab holds the entries; Back leaves the entries and the read to a tab that still watches; a lost view closes; a watching tab reads again after a reconnect. The hook carries them out and times what they draw (I15 for the read, I04 for a tab or Back). |
+| Compact | `task-editor-fields.ts`, `task-editor-compact.tsx` | "More about this Task" ends with Attachments, Dependencies (the count, or None) and History. History opens the existing full view and Back returns to its row; Dependencies is a view of the editor. The standalone Open History button is gone, except the recovery entry below. |
+| Recovery | `workspace.tsx` | With no Task open, a write of unknown outcome leaves a recovery that names a Task; Open History is still its way in (`!selected && recoveryTask`). |
+
+### Decisions (L2, 12:25)
+
+Attachments are the first tab (Q1). The Dependency graph arrow and `Add dependency` are disabled "Not available yet" (Q2); the follow-ups
+are filed as P1 `4d661598` (the graph stage) and P1 `8ee817a3` (add and remove a Dependency, the only new write caller, under the
+Writes-carry-the-view's-Version rule; this round adds no write path, so that rule has nothing new to cover here). A neighbour row opens the
+neighbour with the draft parked (Q3). Ids on neighbour rows follow the main list row (Q4, RW-4). Compact History keeps the full view as its
+drill-in (Q5). The existing inventory rows, nothing in `packages/` (Q6). The probes are this unit's; the one `drive.mjs` hunk was shown
+to the L2 first (Q7).
+
+### Tests and mutants
+
+**Tests (literal values, `apps/electron`).** Full suite on `e1beaeb7`: 41 files, 428 tests, rc 0; on the head, 44 files and 467 tests, rc 0 (Biome 0 errors and `tsc -b` rc 0 on every commit). New: `dependency-lists.test.ts` (ready,
+blocked, free, blocked wins, both lists, a done neighbour by its Status, sorting, an edge to a Task outside the snapshot, a patched
+snapshot), `dependency-summary.test.tsx` and `test/dependency-layout.test.ts` (the markup, the reason, the hover and focus rule read from
+the stylesheet), `task-detail-tabs.test.tsx` (names, counts, selection, the arrows, mounting, the History panel states, `tabSwitch`),
+`history-access.test.ts` (22 steps), `history-entry.test.tsx`, and edits to the editor and field tests.
+
+**Mutants (each run alone against a green baseline, the file restored after each).** 18 on the Dependencies lists, summary, stylesheet and the
+shared row actions, and 31 on the access steps, the tab strip and the editor and Compact placement: all killed. The three the L3 asked for on
+the neighbour rows are among them: the id missing from the row, the row's menu without Copy, the actions always visible.
+
+### Process notes
+
+- **A green-baseline slip.** The first commit's CSS test imported the stylesheet with `?raw`; under the Tailwind plugin that returns an empty string, so
+  that head failed one test and its 17 mutants "killed" two they could not reach. I found it on the next full run, fixed it in `6e46f19` (the
+  test reads the file with node, as `conflict-layout.test.ts` does) and reran against a green baseline: two survived (blocked wins over ready,
+  the shared row's menu item) and are now killed.
+- **A regression found by reading the probes before running them.** Removing the standalone Open History button also removed the only way
+  into History for a recovery with no Task open. Fixed in `951f7ce`.
+- **Two more found before the first window.** The details probe still expected Attachments among the Wide Details rows and read the reveal
+  geometry from them (`973ca47`); a History tab change that carried no DOM event read nothing and stayed on "Loading History…" (`e1beaeb`).
+  The probes run from the build clone, so each probe fix rebuilt the clone.
+- **Shared file.** `design/audits/c16/tools/drive.mjs`: the rewrite branch now drives the tab flow and shoots under c16's reference names
+  (+8 −3, approved by the L2, 12:46).
+
+### Cross-line
+
+Oracle Scenario `m48-electron-task-history` clicks "Open History" and is already stale (it names "Add task"; P2 `23cdb7ef`); the L2 added the
+tab flow to that Task's scope. It was not rerun.
+
+### Fix round 1 of 3 (UI reviewer 13:22, L3 rulings 13:23, L2 relay 13:24; plan approved 13:26)
+
+The reviewer passed the tab placement and accepted the disabled graph arrow, the disabled `Add dependency` and the lists below the first screen
+in Wide. Six changes were asked for, in this order of commits on the branch:
+
+| Ask | Commit | What it does |
+| --- | --- | --- |
+| R1 | `2b46711`, `7f82a6b` | Every History entry in the tab, the full view and the Compact drill-in draws, read-only, what the History read already carries: the actor ("by owner"), the time, each field's before (struck through) and after, the Task's own creation (Title, Priority), the status change, "Added: X depends on Y" lines, attachment lines, the refusal's witness or violations, a timeline rail with a dot per entry (destructive for a rejection), and a "Created" date stat in the full view. `history-content.ts` is pure: lines are data, the components draw them. Revert is drawn disabled with "Not available yet" on the entries c16 offers it for (committed, not already reverted). A Task other than the viewed one shows its title as the entry's subject. |
+| L1 | `7f82a6b` | The disabled graph arrow is bare and muted like History's (transparent, 55% opacity), the editor's disabled fill only on hover and keyboard focus. |
+| L2 | `7f82a6b` | Neighbour rows are ordered by Task id ascending (byte order), one function (`byId` in `dependency-lists.ts`) for Wide and Compact. This is not c16's "edge list order": the synced edge order is unstable (the bootstrap read has no `ORDER BY`, patches append), so using it would reorder rows between reloads. The server's own incident order is `ORDER BY dependent_id, blocker_id`, that is the neighbour id ascending, so the client sort agrees with it. L2 accepted this rule. |
+| R3 | `8741c00` | Both Compact drill-ins (Dependencies, History) use c16's header: "← Task title" on the left, the section's name on the right, then the … menu, replacing the field-chip row and the full view's Back/HISTORY/title/id stack. The id with Copy stays one press away in that menu (RW-4; the app's in-memory copy, never the system pasteboard). `sectionHeading` (pure) names the back label, the title and the section. |
+| R2 | `3f519a2` | In Wide "Open History view" keeps the Task's detail panel on the right with the History tab on show and puts the full record in the main pane (c16 `history/full`): the Shell has a `record` slot (Wide only), the list stays mounted and hidden under it, the details stay. Compact is unchanged (the view takes the window; the Shell stays under it). `historyPlacement` says where; `tabForView` puts the History tab on show when the view opens beside the details. |
+| E1 | `ea4a9cb` | The audit driver captures RW-4's neighbour-row states (below) and asserts R2 and R3 in the states it reaches. |
+
+**E1 frames (rewrite only, no candidate counterpart).** Wide Light, Dependencies tab scrolled to Blocks: `dependencies/rows-rest` (no id drawn),
+`rows-hover` (pointer over the first row: id and Copy), `rows-focus-menu` (keyboard focus on the row's menu button, ArrowDown opens it: id and
+Copy drawn, the menu open with Copy Task id). Compact Dark: `dependencies/rows-menu` (a neighbour row's menu open with Copy Task id, in the
+Dependencies drill-in) and `history/menu-open` (the History header's menu, as an extra).
+
+**Probes** (`f194d03`, a static read, then run in the window): the History rows' reader took the first `<p>` as the refusal and now takes the first
+paragraph without a class (the entries open with an actor line); R2 made three Wide expectations rot (the list and the editor asserted hidden, the
+opener asserted unfocusable, the record asserted full page width) and Wide now expects the list hidden, the editor and Save changes visible, the
+record left of the details and the two filling the page, the arrow beside the record usable; R3 removed the Compact header's id button, so the
+radius check names the header's menu; the controlled probe's stats are four names. New assertions: every entry names who did it; the creation says
+Title and Priority; an edit says its Description; Revert is disabled with the reason; Wide's stats end with Created in the viewer's format. These are
+fix-round-1 changes, not P2 006fa67f's (those are `72a5ca3`, `2e5ca80`, `64c4aa7`).
+
+**Tests and mutants for the round.** Biome 0 errors and `tsc -b` rc 0 on every commit; the Electron suite is 44 files / 467 tests on the head.
+Mutants run one at a time on a green baseline, the file restored after each: `history-content` 20 (3 survived the first run and each got a test, all
+killed), entry wiring 13 killed, R3 17 (15 killed), R2 15 (10 killed). Survivors, stated:
+
+- R3 H16 (field chips drawn in a section view) and H17 (a section's Back leaves the editor): a section view needs a click to reach and the renderer has
+  no DOM test environment. Killed natively instead by `assertDependenciesSection` and the Back step of `drive.mjs`; not run as mutants.
+- R2 P14 and P15 (the Shell wrapper hidden in Wide; the Shell given no record): native assertion `assertRecordBesideDetails`. P14 was run through the
+  window as the one representative mutant (result below). P15 is covered by the same assertion and the flow's own Back click, not run.
+- R2 P12 and P13 (the editor told that the view is open; the editor acting on it): not killable by the captures. The arrow that opens the Wide view exists
+  only on the History tab, so that tab is already selected when the view opens; the forced selection shows only after a Compact to Wide resize, which no
+  capture does. `tabForView` itself is killed by unit tests (P8 to P10). R2 P5 (the record drawn while Settings is open): no step opens Settings with the
+  view open. L2 accepted these three.
+
+**Process notes for this round.** The message of `8741c00` says the probes test a section's Back press; that was wrong when written (the check is in `drive.mjs`),
+and the commit message of `3f519a2` counts 468 tests where the suite has 467; neither was amended (standing order). `7f82a6b` carried a Biome
+`noArrayIndexKey` error that `8741c00` fixed. The static read of the probes found four rotted expectations before any run, which is what the L2 had asked for after
+the first windows each stopped on one.
+
+**Gaps (listed, never invented).** Credential actor names are not available (a credential id is cut to 8 characters, the whole id on hover; the History read
+carries the bare `actor` string, not the kind of credential, so "by 6cd4da79" cannot say token or session; PLATFORM's P2 `d2546c83` adds `actor_kind` and `actor_label`
+and P1 `fd2230fc` draws them; M5-7 and M7-2 own names). Revert is disabled with "Not available yet": the server's revert endpoint exists, client-core has no caller. Dependency titles are today's titles
+from the live snapshot (the id when the snapshot does not hold the Task). Attachment targets are never drawn and History has no reveal for them (a hidden
+value). External id changes are masked ("External id changed"). `next_occurrences` and `TaskReverted` before/after are not itemized. The Oracle
+Scenario `m48-electron-task-history` is stale and was not rerun.
+
+### P2 006fa67f: the scratch-app probes' rotted expectations
+
+The probes (`task-details-stock`, `task-stock`, `task-stock-tokens`, `auth-controlled`) had not run against this UI for days, and each window stopped at the
+first expectation that no longer held. None was caused by round 4; each is fixed, with the commit that carries it:
+
+| Rot | Fix |
+| --- | --- |
+| The seed pinned a stale contract id, document sha and operation count | `2a84c5c`: the seed takes the contract id from `@todo/contract`, the document sha from `packages/contract/openapi.json` and the operation count from the served document; `auth-contract.test.ts` proves it fails when the server's contract differs (3 mutants killed) |
+| Details rows read "November 25, 2026", the zone, "—" and an Attachments row | `72a5ca3`: "November 25", "November 24 at 9:00 AM", "OnceCreate Series…", no Attachments row in Wide (it is the first tab) |
+| An old conflict panel flow ("Resubmit changes") | `72a5ca3`: Review conflict, Keep all mine, Save resolution (the Conflict resolution view of P1 6886134b); one row of the interaction list removed |
+| The radius check counted the round task check | `2e5ca80`: `.task-check` is excluded, as the editor's own controls already were |
+| The contrast helper read an opaque fill under a translucent control | `64c4aa7`: the helper paints every layer behind the control on a canvas |
+| After the Compact steps the probe clicked Copy Task id in a drilled Title field, which shows the field alone and no id record (`756c73b`); `details()` asserted the Wide shape for the Compact stage | `912b3af`: All fields first; Compact keeps Attachments as the last Details row and has no tab strip |
+| Closing the editor parks its draft (`756c73b`), so the Task reopens with the Priority the Compact steps set (P2), not P1; Compact drills one field at a time | `27b301c`: `details()` takes the Priority on show; the Compact revealed-controls check names Reveal Release notes; the shared value column is a Wide check |
+| Compact opens on the question with every field hidden, so the Title textbox is not in the accessibility tree; Escape there is a Back (I07 compactBack), and only Discard changes is a cancelDraft (I09) | `6cd2444`: the stock probe waits for the region "Edit task"; the closing witness expects the Back |
+
+Fix round 1's own changes to the probes (R1 to R3: the entry content, the Wide record beside the details, the Compact header) are in `f194d03`, `ab08f28`
+and `7d57a13` and are described above.
+
+### Probe windows
+
+Each window ran on a clean-clone build with a scratch HOME and the section 5 sandbox profile, one run, stopping at the first failure, with a closing census
+(14310 free, no leftover process or scratch root, binary hashes unchanged). No candidate 15 binary was involved in any of them, and the Keychain watch
+reported no notification each time (one macOS system process, `Keychain Circle Notification`, logged a launchservices cache line once; the harness verdict was clean).
+
+| Window | When | Result |
+| --- | --- | --- |
+| 1, 2 | first pass | stopped at the seed (the stale contract pin), then at the Details rows: `2a84c5c`, `72a5ca3` |
+| 3 | 13:19 | both capture runs rc 0, so the first board exists (14 pairs, 28 images); `task-details-stock` stopped on the round task check's radius: `2e5ca80` |
+| 4 | 13:21, probes only | stopped at the contrast helper: `64c4aa7` |
+| 5 | held | fix round 1 began; superseded |
+| 6 | 13:58 | capture runs rc 0 twice with every new native assertion; **mutant R2 P14 rc 1, killed by the Wide history/full assertion**; `task-details-stock` stopped on its own stats check (Wide's stats now end with Created): `ab08f28` |
+| 7 | 14:02 | capture runs rc 0 twice on the final driver (the RW-4 frames assert the id hidden at rest and drawn on hover and focus); this window's captures are the board (14 pairs and 6 rewrite-only frames, 34 images); `task-details-stock` stopped at the Copy click in a drilled Title field: `912b3af` |
+| 8 | 14:07, probes only | the whole History section passed (Wide and Compact), then stopped at `Wide, at rest`, Priority P2 against P1 (the parked draft): `27b301c` |
+| 9, 10 | after the read-ahead | window 9 was superseded by window 10 (`6cd2444`, the stock probe's Compact steps) before it ran; the result of window 10 is recorded below |
+
+**Board:** `.scratch/r4-evidence/round4-board-f1.html` (untracked scratch), from window 7: 14 candidate and rewrite pairs (28 images) and 6 rewrite-only frames
+(`dependencies/rows-rest`, `rows-hover`, `rows-focus`, `rows-focus-menu` in Wide Light; `dependencies/rows-menu` and `history/menu-open` in Compact Dark), 34
+images, none missing. The UI reviewer's verdict on it (14:08): visual PASS for R1, R2, R3, E1 and L1, with L2 accepted; one non-blocking note, the opaque
+"by 6cd4da79", which stays a listed gap (below).
+
+### Not done in this round
+
+The Dependency graph (P1 `4d661598`) and add and remove a Dependency (P1 `8ee817a3`); Revert (drawn disabled: the server's revert endpoint has no client-core
+caller); the kind and name of a credential actor ("by 6cd4da79" is opaque; the reviewer asked for the kind: PLATFORM adds `actor_kind` and `actor_label` to
+History entries in P2 `d2546c83`, and the Electron line, P1 `fd2230fc`, follows once it lands); a native check that the History arrow's loading span meets
+its Budget on a held read.
