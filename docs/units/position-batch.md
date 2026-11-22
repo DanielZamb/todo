@@ -55,6 +55,10 @@ listed: `cli-m54-set-recurrence` `history`, `http-m61-attachments` `history-a-re
 rule name. **The list is still 24 Scenarios; it is now 435 steps; the rerun set does not change.** Measured at the same time: of the 31 Scenario files, 24 are listed, 4 are one-sided and 3 are
 position-free, and those three expect each reply's whole `/body` as a literal with no position key. `harness/fixtures/position-scenarios/list.txt` and `why.txt` are regenerated.
 
+Four mutants, one change each, restored by `git checkout --` with an empty `git status --short` after each, every one red on a named assertion in `position-scenarios.test.ts`:
+the key list loses `seq` (`:77` the pinned list, `:302` the nested key), the walk stops at depth 1 (`:302`), the rule is left out of `positionRules` (`:77` and `:299`), the pointer skip is
+removed (`:78` the pinned why-listing and `:332` the pointer-named expectation reports one rule, not two).
+
 ## The runner map
 
 `harness/src/position-runners.ts` is data: Scenario id to runner, and the command line each runner takes. The set of Scenarios always
