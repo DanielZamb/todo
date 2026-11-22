@@ -91,6 +91,11 @@
       "source": "apps/server/test/fixtures/authority-listener-process.ts",
       "output": "authority-listener"
     },
+    "authority-lockout-rules": {
+      "kind": "compile",
+      "source": "apps/server/test/fixtures/authority-lockout-rules.ts",
+      "output": "authority-lockout-rules"
+    },
     "feed-reader": {
       "kind": "compile",
       "source": "apps/server/test/fixtures/feed-reader-runtime.ts",
@@ -233,6 +238,11 @@
     },
     "TODO_AUTH_PROOF_NODE": {
       "node": true
+    },
+    "TODO_AUTH_RULES_FIXTURE": {
+      "build": "authority-lockout-rules",
+      "binDir": true,
+      "requires": ["libtodo-sqlite3.dylib"]
     },
     "TODO_AUTH_RUNTIME_FIXTURE": {
       "build": "authority-runtime",
@@ -455,6 +465,10 @@
   "files": {
     "apps/cli/test/read-only-home.test.ts": {
       "id": "cli-read-only-home",
+      "mode": "outer"
+    },
+    "apps/server/test/authority-lockout-rules.test.ts": {
+      "id": "server-authority-lockout-rules",
       "mode": "outer"
     },
     "apps/server/test/authority-runtime.test.ts": {

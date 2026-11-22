@@ -15,8 +15,9 @@ Task `4f794cad-61e5-4343-8d15-0f28ad48dda1` (`rw-m6-6`), PLATFORM worker, branch
 | The M5-3 outcome: a retained expired credential answers `expired`, a pruned one `invalid_credential` | Done: store fixture `boundary` and `second`, and the compiled pair W1 (401 `invalid_credential` on both builds). |
 | R and G | R red on both files, G green on both, on `46e93e51`. |
 | Mutants | M1 to M9 all killed (nine of nine). |
-| Gate | The L2's: `pnpm check` and the clean-clone gate on the head of this part. Not run by this worker. |
-| Fix rounds | 0 of 3 used. |
+| Gate | The L2's: `pnpm check` and the clean-clone gate on the head of this part. Not run by this worker. The clean clone of the first offer was red on two existing tests (fix round 1); the full packaged suite then found a third (fix round 2). |
+| Full packaged suite | Green on `25e40a352da020b8d42f4a14c2222f8a6bc21673`: 58 files, 295 passed, 0 failed, 0 skipped, census clean. |
+| Fix rounds | 2 of 3 used: two existing packaged tests, then one seed fixture, pinned behaviour from before the cleanup job. See "Fix round 1" and "Fix round 2". |
 
 ## The rows of Part 1
 
@@ -99,7 +100,7 @@ The same seven HTTP steps on both builds, each under the section 5 profile with 
 
 Positions on both builds: 3 (issue), 4 (the Token's write), **5 (`cleanupExpired`)**, 6 (the Owner's write), **7 (the refusal row for the pruned Token's read)**, 8 (the Owner's write). Only writes return a position, so 5 and 7 are inferred from the gaps (2 and 2) and from nothing else running between the steps; the Operation log itself was not read. Without a prune the first gap would be 1 and the read would answer `expired`.
 
-`candidate.json` and `rewrite.json` are byte-identical (sha256 `7499cb9e35ea3934151cd129b6a69cdfe22acbe9c436757bdeb4d386cdac2e83`). W1 also ran the job inside the real compiled server on the real clock, so it proves the `lifetime.ts` fork, which the fixtures do not. Its receipts are a single manifest, `.scratch/w1/SHA256SUMS`, digest `b9ff2b6a38a4a08aaa504e9725c58a135df14e01f15f1b6a3e309aa3eb79545e`.
+`candidate.json` and `rewrite.json` are byte-identical (sha256 `7499cb9e35ea3934151cd129b6a69cdfe22acbe9c436757bdeb4d386cdac2e83`). Under the L3's 12:30 rule (parity is the outcome, and absolute Operation-log positions do not bind) the equal positions are an observation, and the claim W1 supports is the outcome: the pruned Token's bearer answers 401 `invalid_credential` and the Owner's Token list no longer holds it, on both builds. W1 also ran the job inside the real compiled server on the real clock, so it proves the `lifetime.ts` fork, which the fixtures do not. Its receipts are a single manifest, `.scratch/w1/SHA256SUMS`, digest `b9ff2b6a38a4a08aaa504e9725c58a135df14e01f15f1b6a3e309aa3eb79545e`.
 
 | Build | Identity |
 | --- | --- |
@@ -139,7 +140,26 @@ One `job` Span, operation `credentials`, only for a pass that deleted something 
 
 ### Fix rounds
 
-0 of 3 used; no gate has failed on this part.
+2 of 3 used, in the two sections that follow. Each is a test that pinned a result from before the cleanup job existed; no product code changed in either.
+
+### Fix round 1 (1 of 3)
+
+The clean-clone gate on this part's head was red on two existing packaged tests. Both pinned **pre-parity behaviour**: the rewrite's answer from before the cleanup job existed, `expired`, for a credential that candidate 15's scheduler deletes. A deleted credential's bearer answers `invalid_credential` (M5-3; `apps/server/src/scheduler.ts:10` and `packages/domain/src/auth/auth.ts:1089-1102` there), and the rewrite's job now does the same, so the tests changed, not the job. Commit `ed97a0c4428a78061a4acd47c5f82c946f17b5c6`.
+
+| Test | What it pinned | Now |
+| --- | --- | --- |
+| `apps/server/test/profile-list-runtime.test.ts` (the unauthorized loop) | the seed plants `profile-list-expired` with `expires_at = updated_at`, already past; the bearer answered `expired` | `invalid_credential`: the server's first cleanup pass runs before it serves (`lifetime.ts` calls `cleanup.tick()` before the listener binds), so it prunes the credential first |
+| `apps/server/test/packaged-http.test.ts` (the short-lived Token) | a Token expiring 800 ms after issue answered `expired` after an 850 ms wait | `invalid_credential`, and the wait is until the Token's own `expires_at` plus 1,100 ms, which is past the expiry and the job's 1 s cap, so it cannot race the job |
+
+A grep for every other `expired` expectation (all of `apps/server/test` and `packages/store/test`; `apps/cli/test`, `packages/client-core`, `packages/sync/test`, `apps/electron` and `harness/test` read-only; every `INSERT INTO credentials`; every near-future `expires_at`) found no other test that runs a real server against a credential that expires. The remaining `expired` expectations run an authority or a store on an injected clock with no server job, or are about coverage and replay expiry, or are the CLI's own text `invalid or expired session`, which candidate 15 and client-core give for every refusal but a wrong passphrase.
+
+### Fix round 2 (2 of 3)
+
+The first full packaged suite run, on the head after round 1 (`061e8712`), had one red file of 58: `server-profile-list-runtime`, 295 passed and 1 failed. It did not fail at the expectation round 1 changed but in the test's seed fixture, which asserted that its Profile deletion lands at Operation-log position 1. The test seeds the database, serves it (the server's first cleanup pass prunes the seeded expired credential and writes `cleanupExpired` at position 1, as candidate 15's scheduler does on its first pass), and then runs the seed's `delete` mode, so the deletion lands at 2. This was a second pre-parity pin, a literal position this time, which round 1's grep for `expired` could not see. **The full suite is the check for expectations a grep cannot see, and it caught this one.**
+
+By the L3's 12:30 rule order binds and an absolute position does not, so `apps/server/test/fixtures/profile-list-seed.ts` now reads the Operation log's last sequence before the deletion and asserts the deletion is the next one. Nothing downstream used the literal: `profile-list-expected.ts`, `profile-list-data.ts`, `profile-deletion-record.ts` and the test itself mention no sequence, position or cursor, and the seed's printed sequence goes only into the evidence record. Commit `05f5c78925028b512c322ece9a8638f2d8343af9`.
+
+Result, on `25e40a352da020b8d42f4a14c2222f8a6bc21673`: the two-file subset (`server-profile-list-runtime` and `server-authority-lockout-rules`) rc 0, 11 passed; then the full packaged suite rc 0, 58 files, 295 passed, 0 failed, 0 skipped, census clean. Evidence manifests are under `.scratch/evidence/part3-final/` (6 entries, SHA-256 `b7ff803b6a53df415eb6b72e7664a55128831a4ed418f2c176dd804164531128`).
 
 ### Friction log
 

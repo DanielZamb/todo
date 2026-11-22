@@ -171,11 +171,15 @@ it.skipIf(!serverBinary || !seedBinary || !recorderBinary)(
           expect(reply.body).toEqual(expected);
           if (access !== owner) expect(reply.timing).toBeNull();
         }
+        // The seed plants `expired` already past its expiry. The server prunes
+        // such a credential on its first cleanup pass, before it serves, as
+        // candidate 15's scheduler did (M5-3; scheduler.ts:10 and
+        // auth.ts:1089-1102 there), so its bearer is unknown, not expired.
         for (const [access, message] of [
           [null, "invalid_credential"],
           ["invalid", "invalid_credential"],
           ["unknown", "invalid_credential"],
-          [expired, "expired"],
+          [expired, "invalid_credential"],
           [revoked, "revoked"],
         ] as const) {
           for (const path of [profiles, directory]) {
