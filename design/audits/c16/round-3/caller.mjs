@@ -62,6 +62,14 @@ export async function captureRoundThree({
     await press("Enter");
     await until("Series dialog", dialogOpen, Boolean);
     await find("dialog", after ? /^(Create Series|Series recurrence)$/ : /^Series recurrence$/);
+    // The Task details' own rules must not reach the dialog: it is mounted on the page.
+    const mounted = await evaluate(`(() => { const dialog = document.querySelector(${JSON.stringify(dialogSelector)});
+      return { insideDetails: dialog?.closest(".task-details") !== null, insideEditor: dialog?.closest(".task-editor") !== null, parent: dialog?.parentElement?.tagName ?? null }; })()`);
+    report({ kind: "series-mount", side, compact, theme, ...mounted });
+    if (after) {
+      assert.equal(mounted.insideDetails, false, "The Series dialog is not inside the Task details");
+      assert.equal(mounted.insideEditor, false, "The Series dialog is not inside the editor");
+    }
     await idle();
   }
   async function closeDialog() {

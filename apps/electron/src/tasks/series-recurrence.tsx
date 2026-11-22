@@ -30,7 +30,7 @@ const localToday = () => new Date().toLocaleDateString("en-CA");
 // The dialog renders where it is put, and the Recurrence row sits inside the Task
 // details, whose own rules for lists, headings and sections would reach it. It is
 // mounted on the page instead; a server render keeps it in place.
-const dialogContainer = () =>
+export const dialogContainer = () =>
   typeof document === "undefined" ? undefined : document.body;
 
 // Without an editor (nothing to write through) the dialog opens read only.

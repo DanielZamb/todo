@@ -524,6 +524,8 @@
 
 .rule-preview code {
   display: block;
+  padding: 0;
+  background: transparent;
   margin-block-start: 2px;
   overflow-wrap: anywhere;
   font-family: var(--font-mono);
