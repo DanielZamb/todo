@@ -366,13 +366,20 @@ it("tells a draft that is anything but the rule it opened on, whatever order the
 });
 
 it("parks the draft a conflict refused when the dialog closes, and drops one nothing refused", () => {
-  const input = { draft: tuesdayAdded, openedOn: opened, start: startAt };
-  // Escape, the X or an outside press with the conflict standing: parked with the rule it started from.
+  const first = fixtureTask({ version: 1 as never });
+  const input = {
+    draft: tuesdayAdded,
+    openedOn: opened,
+    base: first,
+    start: startAt,
+  };
+  // Escape, the X or an outside press with the conflict standing: parked with the rule it started from and the Task it
+  // opened on.
   expect(
     closeDecision({ ...input, conflict: true, fromParked: false }),
   ).toEqual({
     kind: "park",
-    rule: { draft: tuesdayAdded, openedOn: opened },
+    rule: { draft: tuesdayAdded, openedOn: opened, base: first },
   });
   // No refusal: today's drop.
   expect(
@@ -383,6 +390,7 @@ it("parks the draft a conflict refused when the dialog closes, and drops one not
     closeDecision({
       draft: unchanged,
       openedOn: opened,
+      base: first,
       start: startAt,
       conflict: true,
       fromParked: false,
@@ -393,6 +401,7 @@ it("parks the draft a conflict refused when the dialog closes, and drops one not
     closeDecision({
       draft: undefined,
       openedOn: opened,
+      base: first,
       start: startAt,
       conflict: true,
       fromParked: false,
@@ -401,15 +410,17 @@ it("parks the draft a conflict refused when the dialog closes, and drops one not
 });
 
 it("never loses a draft the dialog was opened from: it is kept as changed, or taken away once it is back to the rule it started from", () => {
+  const first = fixtureTask({ version: 1 as never });
   const input = {
     openedOn: opened,
+    base: first,
     start: startAt,
     conflict: false,
     fromParked: true,
   };
   expect(closeDecision({ ...input, draft: tuesdayAdded })).toEqual({
     kind: "park",
-    rule: { draft: tuesdayAdded, openedOn: opened },
+    rule: { draft: tuesdayAdded, openedOn: opened, base: first },
   });
   expect(closeDecision({ ...input, draft: unchanged })).toEqual({
     kind: "clear",

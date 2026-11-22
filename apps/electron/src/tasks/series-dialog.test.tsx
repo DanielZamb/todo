@@ -627,6 +627,7 @@ const parkedRule = {
     start: stored(startedFrom).recurrence.dtstart,
   },
   openedOn: stored(startedFrom).recurrence,
+  base: firstVersion,
 } as never;
 const ruleConflict = {
   latest: secondVersion,

@@ -52,6 +52,7 @@ export const atOpened = (
 export function seriesController({
   task,
   draft,
+  rule,
   values,
   conflict,
   compact,
@@ -69,7 +70,9 @@ export function seriesController({
   openCreated,
 }: {
   task: Task;
+  // The field part of the editor's draft, when it holds one; a rule parked alone is `rule`.
   draft: EditorDraft | undefined;
+  rule: ParkedRule | undefined;
   values: TaskDraft;
   // The latest accepted Version when a refusal named one. While it stands the dialog sends
   // nothing but the resolution, at that Version.
@@ -86,8 +89,8 @@ export function seriesController({
   openCreated: (created: Task["id"]) => void;
   // Told when the dialog opens and closes (series-recurrence.tsx).
   dialog?: (open: boolean) => void;
-  // Park the dialog's rule draft with the Task (or take it away), on the Task the dialog opened on.
-  park: (rule: ParkedRule | undefined, base: Task) => void;
+  // Park the dialog's rule draft with the Task (or take it away); it carries the Task the dialog opened on.
+  park: (rule: ParkedRule | undefined) => void;
   // Counts the editor's requests to open the dialog on its parked draft (Save and Review conflict).
   request: number;
   // What a settled resolution kept, said in the Task details.
@@ -95,9 +98,9 @@ export function seriesController({
 }): SeriesController {
   const base = draft?.base ?? task;
   return {
-    // What the dialog opens on: the field draft's base when one is parked, else the Task as it is.
-    opened: base,
-    parked: draft?.rule,
+    // What the dialog opens on: the base of the rule parked, else of the fields parked, else the Task as it is.
+    opened: rule?.base ?? base,
+    parked: rule,
     park,
     request,
     conflict,

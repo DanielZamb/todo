@@ -52,7 +52,7 @@ export type SeriesController = {
   opened: Task;
   // A rule draft parked with the Task, which the dialog opens on, and how to park or take one away.
   parked?: ParkedRule | undefined;
-  park: (rule: ParkedRule | undefined, base: Task) => void;
+  park: (rule: ParkedRule | undefined) => void;
   // Counts the editor's requests to open the dialog on that draft (its Save and Review conflict).
   request: number;
   start: SeriesStart;
@@ -155,14 +155,13 @@ export function SeriesRecurrence({
     const decision = closeDecision({
       draft: draftNow.current,
       openedOn: openedOn.current,
+      base: openedTask.current,
       start: controller.start,
       conflict: controller.conflict !== undefined,
       fromParked: fromParked.current,
     });
-    if (decision.kind === "park")
-      controller.park(decision.rule, openedTask.current);
-    else if (decision.kind === "clear")
-      controller.park(undefined, openedTask.current);
+    if (decision.kind === "park") controller.park(decision.rule);
+    else if (decision.kind === "clear") controller.park(undefined);
   }
   const [announcement, setAnnouncement] = useState("");
   const trigger = useRef<HTMLButtonElement>(null);

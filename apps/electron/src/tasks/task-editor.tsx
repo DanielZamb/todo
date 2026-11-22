@@ -67,7 +67,7 @@ import {
   editorReducer,
   editorView,
   escapeAction,
-  fieldsDirty,
+  fieldPart,
   focusWithin,
   footerState,
   initialEditorState,
@@ -235,9 +235,12 @@ export function TaskEditor({
   const locked =
     !canWrite || busy || unknown || Boolean(attemptedTransition && conflict);
   const draft = state.draft;
-  const values = draft?.values ?? task;
+  // The editor shows and writes the field part of the draft only while it holds one; a rule parked alone is not a
+  // field part, and what the editor shows is the Task as it is (each parked part keeps the Version it was based on).
+  const fields = fieldPart(draft);
+  const values = fields?.values ?? task;
   const dirty = editorDirty(draft);
-  const ruleOnly = Boolean(draft?.rule) && !fieldsDirty(draft);
+  const ruleOnly = Boolean(draft?.rule) && !fields;
   const dialogOwnsConflict =
     seriesWriting &&
     (Boolean(draft?.rule) || seriesAction(seriesAttempt) === "skip");
@@ -386,9 +389,9 @@ export function TaskEditor({
       return;
     }
     setSeriesWriting(false);
-    if (plan === "edit" && draft) {
+    if (plan === "edit" && fields) {
       write.submit(
-        editTask(draft.base, draft.values, draft.base.version),
+        editTask(fields.base, fields.values, fields.base.version),
         task.id,
         { inventory_id: "I12", subtype: "save" },
         event,
@@ -446,7 +449,7 @@ export function TaskEditor({
         onReview={() => reviewConflict(reviewButton.current)}
       />
     ) : null;
-  const draftTask = { ...(draft?.base ?? task), ...values };
+  const draftTask = { ...(fields?.base ?? task), ...values };
   const writeError = writeErrorText(write.state);
   const resolution =
     viewOpen && standing && conflictHost
@@ -455,11 +458,11 @@ export function TaskEditor({
             mode={attemptedTransition ? "retry" : "edit"}
             host="pane"
             compact={compact}
-            baseVersion={(draft?.base ?? task).version}
+            baseVersion={(fields?.base ?? task).version}
             latestVersion={standing.version}
             newer={newer}
             draft={valuesOf(draftTask)}
-            base={valuesOf(draft?.base ?? task)}
+            base={valuesOf(fields?.base ?? task)}
             latest={valuesOf(standing)}
             context={{
               projects: catalog.projects,
@@ -603,12 +606,13 @@ export function TaskEditor({
               seriesRule={seriesRule}
               series={seriesController({
                 task,
-                draft,
+                draft: fields,
+                rule: draft?.rule,
                 values,
                 conflict: standing
                   ? {
                       latest: standing,
-                      base: draft?.base ?? task,
+                      base: fields?.base ?? task,
                       values,
                       newer,
                       action: seriesAction(seriesAttempt),
@@ -618,7 +622,7 @@ export function TaskEditor({
                 names: { projects: catalog.projects, tags: catalog.tags },
                 today: new Date().toLocaleDateString("en-CA"),
                 dialog: setSeriesOpen,
-                park: (rule, base) => dispatch({ type: "park", rule, base }),
+                park: (rule) => dispatch({ type: "park", rule }),
                 request: seriesRequest,
                 resolved: setResolved,
                 locked,

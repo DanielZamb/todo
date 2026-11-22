@@ -204,19 +204,22 @@ export type CloseDecision =
 export function closeDecision({
   draft,
   openedOn,
+  base,
   start,
   conflict,
   fromParked,
 }: {
   draft: SeriesDraft | undefined;
   openedOn: SeriesRecurrence | undefined;
+  // The Task the dialog opened on: the Version the parked draft stays based on.
+  base: EditorTask;
   start: SeriesStart;
   conflict: boolean;
   fromParked: boolean;
 }): CloseDecision {
   if (!draft || !(conflict || fromParked)) return { kind: "drop" };
   if (seriesDraftDiffers(draft, openedOn, start))
-    return { kind: "park", rule: { draft, openedOn } };
+    return { kind: "park", rule: { draft, openedOn, base } };
   return fromParked ? { kind: "clear" } : { kind: "drop" };
 }
 

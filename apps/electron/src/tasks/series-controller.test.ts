@@ -66,6 +66,7 @@ function harness(
   const controller = seriesController({
     task,
     draft: undefined,
+    rule: undefined,
     values,
     conflict: undefined,
     compact: false,
@@ -421,48 +422,85 @@ it("says what a settled resolution kept, once the write settled and not before, 
   expect(quiet.log).toEqual(["saved", "done"]);
 });
 
-it("opens the dialog on the field draft's base Version, so parked fields and a parked rule share one base and every write goes out at it", () => {
-  // The draft started at Version 3; the Task is at Version 5 now.
-  const base = fixtureTask({ version: 3 as never });
+it("opens the dialog on the base of what is parked: the rule's, else the fields', else the Task as it is; every write goes out at the older one", () => {
+  // Fields parked at Version 3, and the Task is at Version 5 now.
+  const fieldsBase = fixtureTask({ version: 3 as never });
   const draft: EditorDraft = {
-    base,
-    values: { ...draftValues(base), title: "Renamed" },
+    base: fieldsBase,
+    values: { ...draftValues(fieldsBase), title: "Renamed" },
   };
-  const { controller, writes } = harness({ draft, values: draft.values });
-  expect(controller.opened).toBe(base);
-  expect(controller.opened.version).toBe(3);
-  // Save Series and Skip Occurrence, bound to what the dialog opened on.
-  const bound = atOpened(controller, { current: controller.opened });
+  const onFields = harness({ draft, values: draft.values });
+  expect(onFields.controller.opened).toBe(fieldsBase);
+  // Save Series and Skip Occurrence, bound to what the dialog opened on, and the editor's own Save, all at the one base.
+  const bound = atOpened(onFields.controller, {
+    current: onFields.controller.opened,
+  });
   bound.save(recurrence, event, () => {});
   bound.skip(event, () => {});
-  // The editor's own Save goes out at the same base.
-  const fields = route(editTask(draft.base, draft.values, draft.base.version));
   const versions = [
-    ...writes.map(({ call }) => route(call as TaskCall)[0]?.[1]),
-    fields[0]?.[1],
+    ...onFields.writes.map(({ call }) => route(call as TaskCall)[0]?.[1]),
+    route(editTask(draft.base, draft.values, draft.base.version))[0]?.[1],
   ].map(
     (input) =>
       (input as { payload: { from_version: number } }).payload.from_version,
   );
   expect(versions).toEqual([3, 3, 3]);
-  // With no field draft the dialog opens on the Task as it is.
+  // A rule parked at Version 1 (the Task is at 5, a field part at 3): the dialog opens on the rule's own base, and Save
+  // Series goes out at the older of that and the field part's, never re-based onto either.
+  const ruleBase = fixtureTask({ version: 1 as never });
+  const parkedRule = {
+    draft: {},
+    openedOn: undefined,
+    base: ruleBase,
+  } as never;
+  const both = harness({ draft, rule: parkedRule, values: draft.values });
+  expect(both.controller.opened).toBe(ruleBase);
+  atOpened(both.controller, { current: both.controller.opened }).save(
+    recurrence,
+    event,
+    () => {},
+  );
+  const [[, saved]] = route(both.writes[0]?.call as TaskCall);
+  expect(
+    (saved as { payload: { from_version: number } }).payload.from_version,
+  ).toBe(1);
+  // With nothing parked the dialog opens on the Task as it is.
   expect(harness().controller.opened).toBe(task);
 });
 
-it("passes the editor's parked rule, the way to park one and its request count through to the dialog", () => {
-  const parkedRule = { draft: {}, openedOn: undefined } as never;
+it("carries the parked field edits with the rule in the one write, for a Save Series and for a resolution, so a settled one leaves nothing unsent", () => {
   const base = fixtureTask({ version: 3 as never });
+  const draft: EditorDraft = {
+    base,
+    values: { ...draftValues(base), title: "Renamed" },
+  };
+  const parkedRule = { draft: {}, openedOn: undefined, base } as never;
+  const saved = harness({ draft, rule: parkedRule, values: draft.values });
+  saved.controller.save(recurrence, event, () => {});
+  const [[, input]] = route(saved.writes[0]?.call as TaskCall);
+  expect((input as { payload: unknown }).payload).toMatchObject({
+    from_version: 3,
+    changes: { title: "Renamed" },
+    recurrence,
+  });
+  // Its settling is what says the draft was written (the editor then clears it whole).
+  saved.writes[0]?.complete?.(settled());
+  expect(saved.log).toEqual(["saved"]);
+});
+
+it("passes the editor's parked rule, the way to park one and its request count through to the dialog", () => {
+  const base = fixtureTask({ version: 3 as never });
+  const parkedRule = { draft: {}, openedOn: undefined, base } as never;
   const parked: string[] = [];
   const { controller } = harness({
-    draft: { base, values: draftValues(base), rule: parkedRule },
-    park: (rule, on) =>
-      parked.push(`${rule === parkedRule ? "rule" : "none"} ${on.version}`),
+    rule: parkedRule,
+    park: (rule) => parked.push(rule === parkedRule ? "rule" : "none"),
     request: 4,
   });
   expect(controller.parked).toBe(parkedRule);
   expect(controller.request).toBe(4);
-  controller.park(parkedRule, base);
-  controller.park(undefined, base);
-  expect(parked).toEqual(["rule 3", "none 3"]);
+  controller.park(parkedRule);
+  controller.park(undefined);
+  expect(parked).toEqual(["rule", "none"]);
   expect(harness().controller.parked).toBeUndefined();
 });

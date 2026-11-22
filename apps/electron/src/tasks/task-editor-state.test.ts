@@ -12,8 +12,10 @@ import {
   energyFromChange,
   energyFromClick,
   escapeAction,
+  fieldPart,
   focusWithin,
   footerState,
+  hasFieldPart,
   initialEditorState,
   parkedAfterClose,
   taskActionsState,
@@ -253,31 +255,30 @@ it("gives Escape to the open Task actions menu before the drill or the editor", 
     expect(escapeAction({ menuOpen, view })).toBe(expected);
 });
 
-// A Series rule draft the dialog parked: Tue added to Mon Wed Fri Sun.
-const parkedRule = {
-  draft: {
-    rule: ruleDraft("FREQ=WEEKLY;BYDAY=MO,TU,WE,FR,SU"),
-    start: { kind: "date", date: "2026-11-23" },
-  },
-  openedOn: {
-    dtstart: { kind: "date", date: "2026-11-23" },
-    rrule: "FREQ=WEEKLY;BYDAY=MO,WE,FR,SU",
-    exdate: [],
-  },
-} as never;
-const ruleTask = fixtureTask({ version: 1 as never });
-const park = (rule = parkedRule, base = ruleTask) =>
-  ({ type: "park", base, rule }) as EditorAction;
-const unpark = {
-  type: "park",
-  base: ruleTask,
-  rule: undefined,
-} as EditorAction;
+// A Series rule draft the dialog parked: Tue added to Mon Wed Fri Sun, based on the Task the dialog opened on.
+const parkedAt = (base: ReturnType<typeof fixtureTask>) =>
+  ({
+    draft: {
+      rule: ruleDraft("FREQ=WEEKLY;BYDAY=MO,TU,WE,FR,SU"),
+      start: { kind: "date", date: "2026-11-23" },
+    },
+    openedOn: {
+      dtstart: { kind: "date", date: "2026-11-23" },
+      rrule: "FREQ=WEEKLY;BYDAY=MO,WE,FR,SU",
+      exdate: [],
+    },
+    base,
+  }) as never;
+const v1 = fixtureTask({ version: 1 as never });
+const v3 = fixtureTask({ version: 3 as never });
+const park = (base = v1) =>
+  ({ type: "park", rule: parkedAt(base) }) as EditorAction;
+const unpark = { type: "park", rule: undefined } as EditorAction;
+const longTitle = "Prepare launch notes for the pilot group";
 
-it("parks a Series rule draft with the Task as one draft: it makes the editor dirty, so the footer says Unsaved, never Saved", () => {
+it("parks a Series rule draft with the Task: it makes the editor dirty, so the footer says Unsaved, never Saved", () => {
   const state = run([park()]);
-  expect(state.draft?.rule).toBe(parkedRule);
-  expect(state.draft?.base).toBe(ruleTask);
+  expect(state.draft?.rule?.base).toBe(v1);
   expect(editorDirty(state.draft)).toBe(true);
   // No field differs, and the footer still reads Unsaved changes for the rule.
   expect(
@@ -285,74 +286,80 @@ it("parks a Series rule draft with the Task as one draft: it makes the editor di
       busy: false,
       canWrite: true,
       dirty: editorDirty(state.draft),
-      version: ruleTask.version,
+      version: v1.version,
     }),
   ).toEqual({ kind: "dirty", text: "Unsaved changes · ⌘S" });
-  // Without it the same draft is clean.
-  expect(editorDirty({ base: ruleTask, values: draftValues(ruleTask) })).toBe(
-    false,
-  );
+  // A rule parked alone is not a field part: the editor shows the Task as it is.
+  expect(hasFieldPart(state.draft)).toBe(false);
+  expect(fieldPart(state.draft)).toBeUndefined();
+  expect(editorDirty({ base: v1, values: draftValues(v1) })).toBe(false);
 });
 
-it("parks a rule and fields together on one base, and both survive Back and the reopen", () => {
-  const older = fixtureTask({ version: 1 as never });
-  const state = run([
-    change("title", "Prepare launch notes for the pilot group", older),
-    // The dialog opened later, on a Task that has moved to Version 3: the draft keeps its own base.
-    park(parkedRule, fixtureTask({ version: 3 as never })),
-  ]);
+it("keeps each parked part on the Version it was based on: fields parked, then a rule parked on the same base, and both survive Back and the reopen", () => {
+  const state = run([change("title", longTitle, v1), park(v1)]);
   expect(state.draft?.base.version).toBe(1);
-  expect(state.draft?.values.title).toBe(
-    "Prepare launch notes for the pilot group",
-  );
-  expect(state.draft?.rule).toBe(parkedRule);
-  // Back parks the one draft, whole; the reopen restores both.
+  expect(state.draft?.values.title).toBe(longTitle);
+  expect(state.draft?.rule?.base.version).toBe(1);
+  expect(hasFieldPart(state.draft)).toBe(true);
   const request = closeRequest("back", state.draft, editorDirty(state.draft));
   expect(request).toEqual({ via: "back", draft: state.draft });
-  const parked = parkedAfterClose(new Map(), older.id, state.draft);
-  const reopened = initialEditorState(parked.get(older.id));
-  expect(reopened.draft?.base.version).toBe(1);
-  expect(reopened.draft?.values.title).toBe(
-    "Prepare launch notes for the pilot group",
+  const reopened = initialEditorState(
+    parkedAfterClose(new Map(), v1.id, state.draft).get(v1.id),
   );
-  expect(reopened.draft?.rule).toBe(parkedRule);
+  expect(reopened.draft?.values.title).toBe(longTitle);
+  expect(reopened.draft?.base.version).toBe(1);
+  expect(reopened.draft?.rule?.base.version).toBe(1);
 });
 
-it("drops a parked rule with Discard, and with a settled Save Series, but a settled field save leaves it parked", () => {
-  const both = run([
-    change("title", "Prepare launch notes for the pilot group", ruleTask),
-    park(),
-  ]);
-  // Discard goes through dismiss, which forgets the whole parked draft.
-  expect(closeRequest("discard", both.draft, true)).toEqual({ via: "dismiss" });
-  // A Save Series wrote the fields and the rule: nothing is left.
-  expect(editorReducer(both, { type: "saved" }).draft).toBeUndefined();
-  // A field save wrote the fields only: the rule stays, on its own base, with the fields back to it.
-  const after = editorReducer(both, { type: "savedFields" });
-  expect(after.draft?.rule).toBe(parkedRule);
-  expect(after.draft?.base).toBe(ruleTask);
-  expect(after.draft?.values).toEqual(draftValues(ruleTask));
-  // With no rule parked a field save leaves nothing.
+it("starts a field edit made beside a parked rule on the Task as it is, and never re-bases the rule", () => {
+  // The rule was parked at Version 1; the Task is at Version 3 now.
+  const state = run([park(v1), change("title", longTitle, v3)]);
+  expect(state.draft?.base.version).toBe(3);
+  expect(state.draft?.values.title).toBe(longTitle);
+  expect(state.draft?.rule?.base.version).toBe(1);
+});
+
+it("writing the fields drops only the field part: a rule parked at V1 stays at V1, and the editor shows the Task as it is, not V1's values", () => {
+  // The rule is parked at Version 1; a field conflict is resolved at Version 3 and the write settles.
+  const state = run([park(v1), change("title", longTitle, v3)]);
+  const after = editorReducer(state, { type: "savedFields" });
+  expect(after.draft?.rule?.base.version).toBe(1);
+  expect(after.draft?.base.version).toBe(1);
+  expect(editorDirty(after.draft)).toBe(true);
   expect(
-    editorReducer(
-      run([change("title", "Prepare launch notes for the pilot group")]),
-      {
-        type: "savedFields",
-      },
-    ).draft,
+    footerState({
+      busy: false,
+      canWrite: true,
+      dirty: editorDirty(after.draft),
+      version: v3.version,
+    }),
+  ).toEqual({ kind: "dirty", text: "Unsaved changes · ⌘S" });
+  // The editor shows the live Task (Version 3 and what was just saved), never the draft's stale Version 1 values.
+  expect(fieldPart(after.draft)).toBeUndefined();
+  // The next field edit starts from the Task as it is.
+  const next = editorReducer(after, change("priority", "P4", v3));
+  expect(next.draft?.base.version).toBe(3);
+  expect(next.draft?.values).toEqual({ ...draftValues(v3), priority: "P4" });
+  expect(next.draft?.rule?.base.version).toBe(1);
+  // With no rule parked a field write leaves nothing.
+  expect(
+    editorReducer(run([change("title", longTitle, v3)]), {
+      type: "savedFields",
+    }).draft,
   ).toBeUndefined();
 });
 
-it("takes a parked rule away without taking the fields edited beside it", () => {
-  const both = run([
-    change("title", "Prepare launch notes for the pilot group", ruleTask),
-    park(),
-  ]);
+it("clears the whole draft once a Series write settles, because a Save Series and a Series resolution carry the field edits with the rule", () => {
+  const both = run([change("title", longTitle, v1), park(v1)]);
+  expect(editorReducer(both, { type: "saved" }).draft).toBeUndefined();
+});
+
+it("drops a parked rule with Discard, and takes it away without taking the fields edited beside it", () => {
+  const both = run([change("title", longTitle, v1), park(v1)]);
+  expect(closeRequest("discard", both.draft, true)).toEqual({ via: "dismiss" });
   const fieldsOnly = editorReducer(both, unpark);
   expect(fieldsOnly.draft?.rule).toBeUndefined();
-  expect(fieldsOnly.draft?.values.title).toBe(
-    "Prepare launch notes for the pilot group",
-  );
+  expect(fieldsOnly.draft?.values.title).toBe(longTitle);
   // A rule alone, taken away, leaves no draft.
   expect(run([park(), unpark]).draft).toBeUndefined();
 });
