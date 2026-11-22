@@ -1,5 +1,5 @@
 import { unlinkSync } from "node:fs";
-import type { PurgeTask } from "@todo/domain";
+import type { PurgeTask, TaskId } from "@todo/domain";
 import { queueTaskCleanup } from "../attachments/purge-cleanup.ts";
 import { type AuthorityOptions, instant } from "../authority/model.ts";
 import { authorizationSpans } from "../authority/resolve.ts";
@@ -7,13 +7,15 @@ import {
   authorizeTaskWriter,
   taskWriteAuthority,
 } from "../authority/task-write.ts";
+import { readPurgedTaskIds } from "../projection/purged-tasks.ts";
 import { readTask } from "../projection/tasks.ts";
+import { catchUpJournal } from "../snapshots/journal.ts";
 import { generationOf, readPublicPosition } from "../sqlite/generation.ts";
 import { createOwnerSnapshot } from "../sqlite/owner-snapshot.ts";
 import { redactOwnerSnapshots } from "../sqlite/owner-snapshot-redaction.ts";
 import {
   attachmentFilesOf,
-  completePurgeCleanup,
+  completeOwnPurgeCleanup,
   type Store,
   withPurgeWriter,
 } from "../sqlite/store.ts";
@@ -90,91 +92,103 @@ export async function appendPurge(
   }
 
   let snapshot: ReturnType<typeof createOwnerSnapshot> | undefined;
+  // Every Purged id, read in the transaction that purged this Task.
+  let purgedIds: readonly TaskId[] = [];
   const written = (() => {
     try {
-      return withPurgeWriter(store, ({ writer, copySnapshot, redact }) => {
-        const access = authorizeTaskWriter(
-          writer,
-          credential,
-          profile,
-          now(),
-          authSpans.collect,
-        );
-        if (access.kind !== "allowed") return access;
-        const decision = select(writer);
-        if (decision.kind !== "eligible") {
-          if (decision.kind !== "Refused") {
-            const missing = decision.kind === "missing_task";
-            recordMutationRefusal(
-              writer,
-              {
-                actor: access.actor,
-                profile,
-                task,
-                version: input.from_version,
-                time,
-              },
-              "TaskPurged",
-              missing
-                ? "profile_mismatch"
-                : decision.kind === "conflict"
-                  ? "conflict"
-                  : "validation",
-              {
-                kind: "TaskPurged",
-                task_id: task,
-                occurred_at: time,
-                ...(missing
-                  ? {}
-                  : { from_version: input.from_version, changes: {} }),
-              },
-            );
+      return withPurgeWriter(
+        store,
+        ({ writer, copySnapshot, redact }) => {
+          const access = authorizeTaskWriter(
+            writer,
+            credential,
+            profile,
+            now(),
+            authSpans.collect,
+          );
+          if (access.kind !== "allowed") return access;
+          const decision = select(writer);
+          if (decision.kind !== "eligible") {
+            if (decision.kind !== "Refused") {
+              const missing = decision.kind === "missing_task";
+              recordMutationRefusal(
+                writer,
+                {
+                  actor: access.actor,
+                  profile,
+                  task,
+                  version: input.from_version,
+                  time,
+                },
+                "TaskPurged",
+                missing
+                  ? "profile_mismatch"
+                  : decision.kind === "conflict"
+                    ? "conflict"
+                    : "validation",
+                {
+                  kind: "TaskPurged",
+                  task_id: task,
+                  occurred_at: time,
+                  ...(missing
+                    ? {}
+                    : { from_version: input.from_version, changes: {} }),
+                },
+              );
+            }
+            return decision;
           }
-          return decision;
-        }
-        snapshot = createOwnerSnapshot(store, "pre-purge", now, copySnapshot);
-        redactOwnerSnapshots(store.databasePath, (copy) =>
-          redactHistory(copy, task),
-        );
-        return spans.phase(
-          "projection",
-          () => {
-            const before = decision.task;
-            const files = attachmentFilesOf(store);
-            const seq = record(writer, access.actor, {
-              outcome: "committed",
-              profile,
-              fromVersion: before.version,
-              toVersion: null,
-              event: {
-                kind: "TaskPurged",
-                entity_version: 1,
-                occurred_at: time,
-                task_id: task,
-                before: storedTask(before),
-              },
-            });
-            if (
-              !redact(() =>
-                redactHistory(writer, task, (row) =>
-                  queueTaskCleanup(writer, files, row),
-                ),
+          snapshot = createOwnerSnapshot(store, "pre-purge", now, copySnapshot);
+          redactOwnerSnapshots(store.databasePath, (copy) =>
+            redactHistory(copy, task),
+          );
+          return spans.phase(
+            "projection",
+            () => {
+              const before = decision.task;
+              const files = attachmentFilesOf(store);
+              const seq = record(writer, access.actor, {
+                outcome: "committed",
+                profile,
+                fromVersion: before.version,
+                toVersion: null,
+                event: {
+                  kind: "TaskPurged",
+                  entity_version: 1,
+                  occurred_at: time,
+                  task_id: task,
+                  before: storedTask(before),
+                },
+              });
+              if (
+                !redact(() =>
+                  redactHistory(writer, task, (row) =>
+                    queueTaskCleanup(writer, files, row),
+                  ),
+                )
               )
-            )
-              throw new Error("Purge failed to redact its committed Task");
-            writer.run(
-              "UPDATE store_state SET generation = generation + 1 WHERE singleton = 1",
-            );
-            return {
-              kind: "purged",
-              generated_at: time,
-              position: readPublicPosition(writer, seq),
-              generation: generationOf(writer),
-            } as const;
-          },
-          () => "completed",
-        );
-      });
+                throw new Error("Purge failed to redact its committed Task");
+              purgedIds = readPurgedTaskIds(writer);
+              writer.run(
+                "UPDATE store_state SET generation = generation + 1 WHERE singleton = 1",
+              );
+              return {
+                kind: "purged",
+                generated_at: time,
+                position: readPublicPosition(writer, seq),
+                generation: generationOf(writer),
+              } as const;
+            },
+            () => "completed",
+          );
+        },
+        // After the commit and under the same Writer reservation, never
+        // before: a journal id whose Purge rolled back would redact a live Task.
+        (outcome) => {
+          if (outcome.kind === "purged")
+            catchUpJournal(store.databasePath, purgedIds);
+        },
+      );
     } catch (cause) {
       if (snapshot) {
         try {
@@ -195,7 +209,7 @@ export async function appendPurge(
   })();
   if (written.kind !== "purged") return written;
   try {
-    completePurgeCleanup(store);
+    completeOwnPurgeCleanup(store);
   } catch (cause) {
     try {
       wake?.();
