@@ -146,6 +146,36 @@ export function stampFor(
 }
 
 /**
+ * The refusal an event stream ended with, or undefined: a `read` step whose frame is the stream's failure (`effect/http-api/stream/failure`) with an
+ * `Unauthorized` or `Forbidden` error, or a "Profile not found" one (a Profile deleted under the stream). A frame names no Profile, so the Profile is the
+ * one the stream was opened on. The classes are the HTTP ones: the stream's authority check is the same as a request's.
+ */
+export function streamStamp(
+  step: { readonly id: string },
+  profile: string | undefined,
+  observed: Json,
+): Refusal | undefined {
+  const frame = record(record(observed)?.frame);
+  if (frame?.event !== "effect/http-api/stream/failure") return undefined;
+  const data = Array.isArray(frame.data) ? frame.data[0] : undefined;
+  const error = record(record(data)?.error);
+  const message = error?.message;
+  const named = profile ?? "unknown";
+  if (error?._tag === "Unauthorized")
+    return {
+      step: step.id,
+      actor: message === "invalid_credential" ? "anonymous" : "unknown",
+      profile: named,
+    };
+  if (
+    error?._tag === "Forbidden" ||
+    (typeof message === "string" && message.startsWith("Profile not found"))
+  )
+    return { step: step.id, actor: "credential", profile: named };
+  return undefined;
+}
+
+/**
  * The `(actor class, Profile)` pairs of the rows an audit-reading step read. A step that filtered by Profile leaves the column out of its rows, so the filter
  * names it; a row with no column (the `unnamed` filter keeps `profile: null`) is filed under none.
  */
@@ -249,6 +279,7 @@ export function refusalTracker() {
   let pending: readonly Refusal[] = [];
   const seen: RowKey[] = [];
   const reads: AuditRead[] = [];
+  const streams = new Map<string, string>();
   return {
     observe(
       step: { readonly id: string; readonly refusal?: "server" | "local" },
@@ -262,7 +293,19 @@ export function refusalTracker() {
         reads.push({ step: step.id, missing: settled.missing });
         return;
       }
-      const stamp = stampFor(step, input, observed);
+      const opened = record(input);
+      // A stream is opened on one Profile's events; a later `read` of it names no Profile, so the tracker remembers which.
+      if (opened?.kind === "open" && typeof opened.stream === "string") {
+        const [root, profile] = Array.isArray(opened.segments)
+          ? opened.segments
+          : [];
+        if (root === "profiles" && typeof profile === "string")
+          streams.set(opened.stream, profile);
+      }
+      const stamp =
+        opened?.kind === "read" && typeof opened.stream === "string"
+          ? streamStamp(step, streams.get(opened.stream), observed)
+          : stampFor(step, input, observed);
       if (stamp !== undefined) pending = [...pending, stamp];
     },
     reads: (): readonly AuditRead[] => [...reads],

@@ -11,6 +11,7 @@ import {
   scopeOf,
   settle,
   stampFor,
+  streamStamp,
 } from "../src/oracle-refusal.ts";
 
 type Json = Schema.Json;
@@ -502,4 +503,128 @@ it("names the one case where cover from every row seen is weaker: an identical e
   const third = read([{ actor: "credential-1", profile: "m63-a" }]);
   run.observe({ id: "rows-2" }, third.input, third.observed);
   expect(run.reads()[2]?.missing.map(({ step }) => step)).toEqual(["other"]);
+});
+
+const failure = (error: Json, event = "effect/http-api/stream/failure") => ({
+  kind: "frame",
+  frame: { event, data: [{ _tag: "Fail", error }] },
+});
+
+it("stamps the failure a stream ended with under the Profile it was opened on, with the classes of a request's refusal", () => {
+  const stamped = (error: Json, profile: string | undefined = "m63-b") =>
+    streamStamp({ id: "f" }, profile, failure(error));
+  expect(stamped({ _tag: "Unauthorized", message: "revoked" })).toEqual({
+    step: "f",
+    actor: "unknown",
+    profile: "m63-b",
+  });
+  expect(
+    stamped({ _tag: "Unauthorized", message: "invalid_credential" }),
+  ).toEqual({ step: "f", actor: "anonymous", profile: "m63-b" });
+  expect(stamped({ _tag: "Forbidden", message: "profile_scope" })).toEqual({
+    step: "f",
+    actor: "credential",
+    profile: "m63-b",
+  });
+  expect(
+    stamped({
+      code: "not_found",
+      message: "Profile not found; choose a Profile from GET /profiles",
+    }),
+  ).toEqual({
+    step: "f",
+    actor: "credential",
+    profile: "m63-b",
+  });
+  // A stream no `open` named leaves the Profile open.
+  expect(
+    streamStamp(
+      { id: "f" },
+      undefined,
+      failure({ _tag: "Unauthorized", message: "revoked" }),
+    ),
+  ).toEqual({ step: "f", actor: "unknown", profile: "unknown" });
+  // Not a refusal: an operation frame, a clean end, a failure of another kind, a Task-level not found, no error.
+  expect(
+    streamStamp({ id: "f" }, "m63-b", {
+      kind: "frame",
+      frame: { event: "operation", data: { seq: 1 } },
+    }),
+  ).toBeUndefined();
+  expect(streamStamp({ id: "f" }, "m63-b", { kind: "end" })).toBeUndefined();
+  expect(stamped({ _tag: "InvalidTaskInput", message: "bad" })).toBeUndefined();
+  expect(
+    stamped({ _tag: "NotFound", message: "Task not found" }),
+  ).toBeUndefined();
+  expect(
+    streamStamp({ id: "f" }, "m63-b", {
+      kind: "frame",
+      frame: { event: "effect/http-api/stream/failure", data: [] },
+    }),
+  ).toBeUndefined();
+});
+
+it("tracks a stream's refusals under the Profile its `open` named, and judges them like any other", () => {
+  const run = refusalTracker();
+  run.observe(
+    { id: "open" },
+    {
+      kind: "open",
+      stream: "other",
+      segments: ["profiles", "m63-b", "events"],
+      bearer: "other",
+    },
+    { kind: "stream", status: 200 },
+  );
+  run.observe(
+    { id: "open-two" },
+    {
+      kind: "open",
+      stream: "owner",
+      segments: ["profiles", "m63-a", "events"],
+      bearer: "owner",
+    },
+    { kind: "stream", status: 200 },
+  );
+  run.observe(
+    { id: "cut" },
+    { kind: "read", stream: "other" },
+    failure({ _tag: "Unauthorized", message: "revoked" }),
+  );
+  run.observe(
+    { id: "cut-owner" },
+    { kind: "read", stream: "owner" },
+    failure({ _tag: "Unauthorized", message: "revoked" }),
+  );
+  run.observe(
+    { id: "elsewhere-open" },
+    { kind: "open", stream: "elsewhere", segments: ["feeds", "m63-q"] },
+    { kind: "stream", status: 200 },
+  );
+  run.observe(
+    { id: "elsewhere" },
+    { kind: "read", stream: "elsewhere" },
+    failure({ _tag: "Unauthorized", message: "revoked" }),
+  );
+  run.observe(
+    { id: "unopened" },
+    { kind: "read", stream: "never" },
+    failure({ _tag: "Unauthorized", message: "revoked" }),
+  );
+  expect(run.unjudged().map(({ step, profile }) => [step, profile])).toEqual([
+    ["cut", "m63-b"],
+    ["cut-owner", "m63-a"],
+    ["elsewhere", "unknown"],
+    ["unopened", "unknown"],
+  ]);
+  const rows = read([{ actor: "credential-1" }], { profile: "m63-b" });
+  run.observe({ id: "rows" }, rows.input, rows.observed);
+  expect(run.reads()).toEqual([{ step: "rows", missing: [] }]);
+  // The row covers the stamp of a stream no `open` named too: its class and Profile are both open, so any row of the run covers it.
+  expect(run.unjudged().map(({ step }) => step)).toEqual(["cut-owner"]);
+  const none = read([], { profile: "m63-a" });
+  run.observe({ id: "rows-a" }, none.input, none.observed);
+  expect(run.reads()[1]?.missing.map(({ step }) => step)).toEqual([
+    "cut-owner",
+  ]);
 });
