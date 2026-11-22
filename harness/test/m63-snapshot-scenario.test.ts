@@ -234,3 +234,56 @@ it("witnesses the temporary Snapshot refusal on one step and the daily position 
     "http.task-version.tasks-delete.200.body": 3,
   });
 });
+
+it("binds every listed Snapshot to the reply that made it, by its own id", () => {
+  const bound = (name: string, field: "id" | "created_at") => {
+    const at = (index: number) => {
+      const found = find(name).expect.find(
+        (entry) =>
+          entry.path === `/snapshots/${index}/${field}` && "value" in entry,
+      );
+      const source =
+        found && "bindings" in found ? found.bindings?.[0] : undefined;
+      return source ? [source.step, source.path] : null;
+    };
+    return [0, 1, 2, 3].map(at);
+  };
+  const made = (step: string, field: string) => [step, `/body/${field}`];
+  const daily = (field: string) => [
+    "snap-files-existing",
+    `/snapshots/1/${field}`,
+  ];
+  for (const field of ["id", "created_at"] as const) {
+    expect(bound("snap-files-existing", field)).toEqual([
+      made("snap-create-existing", field),
+      null,
+      null,
+      null,
+    ]);
+    for (const name of ["snap-files-newer", "snap-files-fault"])
+      expect(bound(name, field)).toEqual([
+        made("snap-create-newer", field),
+        made("snap-create-existing", field),
+        daily(field),
+        null,
+      ]);
+    // The pre-purge copy is new in this listing: its id and instant are normalized, not bound.
+    expect(bound("snap-files-purged", field)).toEqual([
+      null,
+      made("snap-create-newer", field),
+      made("snap-create-existing", field),
+      daily(field),
+    ]);
+  }
+  // The daily copy first appears in the first listing, where it is captured for the later ones.
+  expect(find("snap-files-existing").capture).toEqual([
+    "/snapshots/1/id",
+    "/snapshots/1/created_at",
+  ]);
+  expect(
+    scenario.normalize
+      .filter(({ step }) => step === "snap-files-purged")
+      .map(({ path }) => path)
+      .filter((path) => /\/snapshots\/0\/(id|created_at)$/u.test(path)),
+  ).toEqual(["/snapshots/0/id", "/snapshots/0/created_at"]);
+});

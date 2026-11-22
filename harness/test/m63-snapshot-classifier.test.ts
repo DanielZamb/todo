@@ -322,12 +322,17 @@ it("puts a token where a refusal names the Snapshot the step carries, and nowher
 
 it("witnesses the temporary Snapshot refusal on the one step and its five paths, with fixed literals", () => {
   const fault = cliStep(snapshotFaultStep);
-  expect(snapshotFaultPaths.map(([path]) => path)).toEqual([
-    "/exitCode",
-    "/output/value/code",
-    "/output/value/message",
-    "/output/value/exit_code",
-    "/output/value/exit_meaning",
+  // The five paths, each with candidate 15's value and the rewrite's, as literals of their own.
+  expect(snapshotFaultPaths).toEqual([
+    ["/exitCode", 2, 1],
+    ["/output/value/code", "invalid_snapshot", "runtime_error"],
+    [
+      "/output/value/message",
+      "Snapshot <snapshot> checksum mismatch; Purge stopped",
+      "The Todo command failed.",
+    ],
+    ["/output/value/exit_code", 2, 1],
+    ["/output/value/exit_meaning", "validation or usage", "runtime failure"],
   ]);
   const row = "cli.error.rm-force.snapshot-checksum";
   const witness = (
