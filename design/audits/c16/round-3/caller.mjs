@@ -507,7 +507,7 @@ export async function captureRoundThree({
     report({ kind: "journey-conflict-public", compact, before: before.row_version ?? before.version, competing: latestVersion, after: { version: after.row_version ?? after.version, title: after.title }, history: brief(history, id) });
     assert.equal(after.row_version ?? after.version, latestVersion, "Nothing was written after the refusal");
     assert.equal(after.title, before.title, "The stale title never reached the Task");
-    assert.equal(history.filter((entry) => entry.outcome === "committed" && entry.event?.kind === "TaskEdited").length, 2, "Only the fixture's edit and the competing edit are committed");
+    assert.deepEqual(ownSteps(history, id), ["TaskCreated none>1", `TaskEdited 1>${latestVersion}`], "Only the competing edit is committed: nothing after the refusal");
     assert.ok(history.some((entry) => entry.outcome === "rejected" && entry.event?.kind === "TaskAttemptRejected"), "The refused attempt is in the History");
   }
 
