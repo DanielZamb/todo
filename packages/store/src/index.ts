@@ -19,6 +19,7 @@ export type {
   ProfileAccess,
 } from "./authority/model.ts";
 export type { ProfileGrant } from "./authority/reads.ts";
+export { type ResetResult, resetOwnerPassphrase } from "./authority/reset.ts";
 export type { SnapshotRefused } from "./authority/snapshots.ts";
 export type { FeedBatch } from "./feed/batch.ts";
 export type { FeedCut } from "./feed/cut.ts";

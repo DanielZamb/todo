@@ -8,6 +8,7 @@ import {
 import { type Store, withWriter } from "../sqlite/store.ts";
 import { authChanged, authRejected } from "./audit.ts";
 import { instant } from "./model.ts";
+import { hashOwnerPassphrase, isOwnerPassphrase } from "./owner-passphrase.ts";
 import { hasLiveProfile, hasProfileId } from "./profiles.ts";
 import { ownerHash } from "./sign-in.ts";
 
@@ -47,7 +48,7 @@ export async function initializeOwnerAndProfile(
         profile: null,
         time: now(),
       }) as const;
-    if (passphrase.length < 12 || passphrase.length > inputLimits.passphrase) {
+    if (!isOwnerPassphrase(passphrase)) {
       withWriter(store, (writer) =>
         authRejected(writer, attempt(), "invalid_request"),
       );
@@ -59,11 +60,7 @@ export async function initializeOwnerAndProfile(
       );
       return { kind: "refused", code: "owner_exists" };
     }
-    const hash = await Bun.password.hash(passphrase, {
-      algorithm: "argon2id",
-      memoryCost: 65536,
-      timeCost: 3,
-    });
+    const hash = await hashOwnerPassphrase(passphrase);
     const position = withWriter(store, (writer) => {
       const record = attempt();
       if (ownerHash(writer) !== null) {

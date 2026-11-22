@@ -66,6 +66,11 @@
       "source": "packages/store/test/fixtures/recurrence-runtime.ts",
       "output": "store-recurrence"
     },
+    "store-reset": {
+      "kind": "compile",
+      "source": "packages/store/test/fixtures/reset-runtime.ts",
+      "output": "store-reset"
+    },
     "store-storage": {
       "kind": "compile",
       "source": "packages/store/test/fixtures/storage-runtime.ts",
@@ -415,6 +420,11 @@
       "binDir": true,
       "requires": ["libtodo-sqlite3.dylib"]
     },
+    "TODO_RESET_FIXTURE": {
+      "build": "store-reset",
+      "binDir": true,
+      "requires": ["libtodo-sqlite3.dylib"]
+    },
     "TODO_RESTORE_FENCE_FIXTURE": {
       "build": "restore-fence",
       "binDir": true,
@@ -687,6 +697,10 @@
     "packages/store/test/recurrence-runtime.test.ts": {
       "id": "store-recurrence-runtime",
       "mode": "inner"
+    },
+    "packages/store/test/reset-runtime.test.ts": {
+      "id": "store-reset-runtime",
+      "mode": "outer"
     },
     "packages/store/test/snapshot-runtime.test.ts": {
       "id": "store-snapshot-runtime",
