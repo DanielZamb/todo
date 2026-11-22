@@ -173,6 +173,12 @@ it("lists the Tasks the root depends on, checked, with their Project, and nothin
   expect(html).not.toContain('data-testid="dependency-choice-root"');
 });
 
+// The stylesheet hides the region with `:empty` (c16 draws it only when it has something to say, and an empty block still adds a flex gap).
+// `:empty` fails on any child node, a stray text one included, so the markup must hold nothing between the tags.
+it("renders the notices region with no child at all when there is nothing to say", () => {
+  expect(body()).toContain('<div class="dependency-notices"></div>');
+});
+
 it("keeps Batch off with its reason and offers Close", () => {
   const html = body();
   expect(html).toContain("Batch…");
