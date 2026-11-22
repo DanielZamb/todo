@@ -3,7 +3,7 @@
 Branch `surfaces/m6-3-cli-activation`, from `line/surfaces` `8f5753f6` (merge
 commit `31d71d0d` before the first compile). The comparison target is candidate
 15 at `d9a9ef9a`, compiled. The rewrite under test is this branch, compiled at
-`ff299d16` for the final pairs. The head SHA of the unit is in the hand-off
+`7c5a7853` for the final pairs. The head SHA of the unit is in the hand-off
 message, because a report cannot cite the commit that holds it.
 
 ## Status
@@ -11,12 +11,12 @@ message, because a report cannot cite the commit that holds it.
 | What | State |
 | --- | --- |
 | `todo move`, `todo copy`, `todo revert`, `todo rm --force` in apps/cli | Done. Each write is one dispatch through client-core, never replayed. |
-| Two-sided Scenarios `cli-rm-force` (36 steps) and `cli-m63-transfer` (77 steps) | **`matched` twice each** on the compiled builds, 0 unwitnessed (below). |
-| `--dry-run` on move and copy | Refused with `not_yet_available` before any request (ruling D1). The two steps stay `different`, so they are not in the Scenario. |
-| Credit proposal | Below. Nothing in the Ledger is edited. |
-| Arms that would close more rows | Listed in the proposal; not run. |
-| The older-checksum arm (the last item) | **Not started.** It needs a Snapshot driver step and two more generation cycles. |
-| Harness mutants | 17 of 20 red in the bundle; tests for the other three are committed (`e671aacc`) and wait for one short window. |
+| Two-sided Scenarios `cli-rm-force` (45 steps) and `cli-m63-transfer` (110 steps) | **`matched` twice each** on the compiled builds, 0 unwitnessed, on harness `7c5a7853` and the rewrite compiled at it (below). |
+| `--dry-run` on move and copy | Refused with `not_yet_available` before any request (ruling D1). The two steps stay `different`, so they are not in the Scenarios. |
+| The empty `attachments` key | An approved difference (the L3, 2026-11-22 02:58): row `cli.json.empty-attachments-key`, six witnessed steps. |
+| Credit proposal | Below: 21 rows, one commit. Nothing in the Ledger is edited until the L2 accepts the diff. |
+| The older-checksum arm and the Snapshot clauses of `http.tasks.purge` (item 3) | **Reached, not started.** It needs a Snapshot driver step (row counts of a Snapshot's database, a manifest edit) and its own cycle. |
+| Mutants | apps/cli 37 of 37 red; harness 40 of 40 red (20 of the classifier, witness and plan table, 19 of the stamp, the matcher and the witness locations, and the Project retie). |
 
 ## What changed
 
@@ -51,7 +51,7 @@ stream.
 ## Method
 
 Probe first, generate from candidate 15's live bytes, rerun. Six probe runs and
-three generation runs, each with the requests only and no expectations, then the
+six generation runs, each with the requests only and no expectations, then the
 masking diff `cli-diff.py` (ids, instants, Versions, session roots, the c15 Task
 shape `entity_version`+`row_version` against `version`, positions) listed what
 differed. Each item became a fix in apps/cli or a ruling request; no literal was
@@ -68,10 +68,16 @@ written around one.
 | generation 1 | 02:11:35 to 02:12:13 | same | 31 + 61 | `a25ff86b…`, `e65b3d5b…` | One difference: a Revert's graph facts. |
 | generation 2 | 02:24:37 to 02:25:20 | `05713df4` | 35 + 74 | `798dbe1f…`, `dcb73b59…` | 0 differences on 109 steps. |
 | generation 3 | 02:27:46 to 02:28:34 | `e2bda1c0` | 36 + 77 | `921a0b0d…`, `bad14324…` | 0 differences on 113 steps. |
-| **opposed, `cli-rm-force` run 1** | 02:35:22 | `ff299d16` / `ff299d16` | 36 / 36 | `29018f7f8750884bf7fc635bc99c31b2fd10555655a829a5b437dc17fb73c24a` | **`matched`**, 0 unwitnessed: 53 ledger, 31 capture, 335 binding, 20 normalization, 27 bytes |
-| **opposed, `cli-m63-transfer` run 1** | 02:35:55 | same | 77 / 77 | `595745b3d8949bd88ca518040b8f8c00f5bba7d6b635fa2a594313b78938565a` | **`matched`**, 0 unwitnessed: 129 ledger, 56 capture, 179 binding, 16 bytes, 69 normalization |
-| **opposed, `cli-rm-force` run 2** | 02:36:12 | same | 36 / 36 | `c93bc8c9fec6d03790664483f3918e6487dd69730339f58cdf463d1a2c241fe7` | **`matched`**, same counts |
-| **opposed, `cli-m63-transfer` run 2** | 02:36:42 | same | 77 / 77 | `41412f1fad1468171d341b60c5e3d48dfb598a8a5cc2eda9de79ed614651cdd2` | **`matched`**, same counts |
+| generation 4 | 02:47:25 to 02:48:18 | `3cf53c1e` / `51d5828f…` | 43 + 99 | `375775f6…`, `192be37a…` | The stamped Markdown Revert, the destination read-backs and the Version 2 arms matched; three differences: Purge refusals' empty list, Edit of an HTTP-made Task. |
+| generation 5 | 02:51:32 to 02:52:30 | `6468c5be` / `7eabbce5…` | 43 + 107 | `43af32d2…`, `359923f0…` | Five CLI-made-Task probes: candidate 15 prints `attachments: []` where the rewrite omits it, and the reverse for an Edit of an HTTP-made Task. |
+| generation 6 | 02:57:48 to 02:58:49 | `f2c2e0dc` / `63806209…` | 45 + 110 | `4c75aa45…`, `30f32650…` | Exactly the six witnessed steps differ, in their stated direction; 149 steps identical. |
+| bundle 1 (superseded) | 02:34:49 to 02:36:42 | `ff299d16` | 36 + 77 | four `matched` | On the Scenarios before cycle 2; kept for the record, replaced below. |
+| bundle 2, first try | 03:01:49 to 03:02:02 | `20e200a9` | 56 files | | Stopped at step 1: two stale literals in my own Scenario test. |
+| bundle 2, second try | 03:07:02 to 03:08:35 | `3b10ee28` | | suite green; 19 mutants red; rm 1 and transfer 1 `matched` | **Stopped at rm run 2**: a Project's `created_at` in a History row, tied by equal string to the Task's, was 1 ms off in candidate 15 (the ties flaw below). |
+| **opposed, `cli-rm-force` run 1** | 03:17:03 | `7c5a7853` / `7c5a7853` | 45 / 45 | `ea7041bb57b1dab864dab90d65d6fa6a7b3407cb0ca9fed40eeaa0e41b56675a` | **`matched`**, 0 unwitnessed: 76 ledger, 37 capture, 26 normalization, 362 binding, 29 bytes |
+| **opposed, `cli-m63-transfer` run 1** | 03:17:46 | same | 110 / 110 | `18469ff2aac0e6bdf289577214b968b99c738cdbb57c05e7d36dbcee4860bac3` | **`matched`**, 0 unwitnessed: 211 ledger, 81 capture, 100 normalization, 292 binding, 18 bytes |
+| **opposed, `cli-rm-force` run 2** | 03:18:04 | same | 45 / 45 | `cdbdd1795ff85d853c5a3e2e6a9c527b9756ed39efa15333bdf70511de433839` | **`matched`**, same counts |
+| **opposed, `cli-m63-transfer` run 2** | 03:18:47 | same | 110 / 110 | `160013f9663906a669ce4ee8bb09c8a43dcdabf5769f488a7fd0abcc6406754a` | **`matched`**, same counts |
 
 Every run ended with each process group at `remaining 0`, the scratch root
 released, 14310 empty and only the owner's server running. Each build ran in its
@@ -92,36 +98,49 @@ own scratch HOME and Store, under §5.
 | 9 | `--help`, `todo schema` for the three commands. | local | Same class as `add`, `done`, `rm` on main: P2 `e1e1341a`. |
 | 10 | The Series creation prints `occurrence.series_id`, which the classifier did not name; an HTTP step sharing an id with a CLI plan took the CLI plan. | gen 2, replay | Fixed in the classifier, with tests (also the one failure of the HTTP test file, mine). |
 
-No finding needed more than two fix rounds (#5 took two).
+| 11 | Candidate 15 prints an empty `attachments` list or omits the key by how the Task was stored (`add` stores `[]`, an HTTP create stores none), in Edit, a Revert receipt and the `latest` of a refused Move, Copy, Revert or Purge; the rewrite chooses by command. | gen 4 to 6 | **Approved difference** (L3, 02:58), row `cli.json.empty-attachments-key`, six witnessed steps; the rewrite's rule is in the row. |
+| 12 | A refused Purge's `latest` omits an empty list. | gen 4 | Fixed: the `sparse` mode on the Purge path. |
+| 13 | A Markdown Revert prints the `updated_at` the server just assigned, with no earlier step to bind it. | cycle 2 | A stamped step: the Driver splits the line off, proves it lies inside the process interval, reports it as `m63.stamp`. |
+| 14 | **My generator tied instants by equal strings.** A Project's `created_at` in a History row equalled the Task's in most runs and not in one in about six (candidate 15 reads a clock of its own for a Project, commands.ts:350). | bundle 2 | Fixed: the tie table below; a Project's instants tie to each other by id, nothing ties to a clock; a pin test and a mutant. |
+| 15 | Two literals of my own Scenario test went stale when the Scenarios were regenerated. | bundles 2 | Fixed; every other literal checked against the files first. |
+
+No finding needed more than two fix rounds (#5 took two; #14 took the generator's rule and its test).
 
 ## The Scenarios
 
-`cli-rm-force`: 36 steps. The fixture (anchor, source Task with an external id,
-a Project, two Tags, an ordinary file and a managed image, a dependent Task), a
-Copy of the source before the Purge, then the Purge arms in the order
-no credential, absent Profile, reader, absent Task, live stale (JSON and
-Markdown), live current, live `--dry-run`, Delete over HTTP, no Version, deleted
-stale, owner preview (JSON, Markdown), writer preview, unscoped preview, the
-History after the previews, files before, writer apply, files after, the History
-after the Purge, `revert` of the Delete, the explicit read (404), the Copy's
-read, the Purge again (exit 3), a Delete that reuses the Delete fingerprint
-(404), and **last** the arm where a Token of another Profile asks to purge.
+`cli-rm-force`: 45 steps. The fixture (anchor, source Task with an external id, a
+Project, two Tags, an ordinary file and a managed image, a dependent Task), a
+Copy of the source before the Purge, then the Purge arms in the order no
+credential, absent Profile, reader, absent Task, live stale (JSON and Markdown),
+live current, live `--dry-run`, Delete over HTTP, no Version, deleted stale,
+owner preview (JSON, Markdown), writer preview, unscoped preview, the History
+after the previews, files before, writer apply, files after, the History after
+the Purge, `revert` of the Delete, the explicit read (404), the Copy's read, the
+Purge again (exit 3), a Delete that reuses the Delete fingerprint (404), a small
+Task deleted at Version 2 with a stale, an omitted and a correct Purge, a Task
+made by the CLI's `add` refused as live (a witnessed step), and **last** the arm
+where a Token of another Profile asks to purge.
 
-`cli-m63-transfer`: 77 steps. Move and Copy of single and several ids and of
-filters (`--project`, `--tag`, `--priority`, with decoys that must not match),
-explicit and stale Versions, same Profile, absent destination, absent Task, no
-`--to`, nothing selected, a bad `--status`, a collision of external ids,
-Occurrences of a Series, a failed batch that still stamps its position; Revert
-of a Move, of an edit with an attachment, of a recoverable Delete, stale,
-unknown, bad Version and bad seq, with `show` before and after the restore.
-**Last:** the four arms where a credential cannot reach or write a Profile.
+`cli-m63-transfer`: 110 steps. Move and Copy of single and several ids and of
+filters (`--project`, `--tag` exactly and with case and padding, `--priority`,
+each with decoys that must not match), explicit and stale Versions (a Task
+edited to Version 2 written at `--expected-version 2`), same Profile, absent
+destination, absent Task, no `--to`, nothing selected, a bad `--status`, a
+collision of external ids, Occurrences of a Series, a failed batch that still
+stamps its position, destination read-backs (external id kept and cleared,
+provenance, Project and Tags by name); Revert of a Move, of an edit at Version 2,
+of an edit with an attachment, of a recoverable Delete (JSON and the stamped
+Markdown), stale, unknown, no Version, bad Version and bad seq, with `show`
+before and after the restore; five steps on Tasks made over HTTP and by the CLI
+that witness the empty-attachments difference. **Last:** the four arms where a
+credential cannot reach or write a Profile.
 
 Left out, and why:
 
 | Left out | Why |
 | --- | --- |
 | `move --dry-run`, `copy --dry-run` | The rewrite refuses until the server previews (D1). The compiled packaged proof asserts the refusal. |
-| `copy-related-md`, `copy-series-md`, `copy-ext-second-md`, `revert-move-md` | Their output holds an id or an instant that no earlier step shows; the Scenario format cannot bind it. The JSON of each is in. |
+| `copy-related-md`, `copy-series-md`, `copy-ext-second-md`, `revert-move-md` | Their output holds a new id that no earlier step shows; the Scenario format cannot bind it. The JSON of each is in, and the stamped Markdown Revert (`revert-restore-md`) carries the one instant that needed it. |
 | `--today`, `--overdue` | They depend on the clock; no CLI step controls it. |
 | `--inbox` | It selects every undated Task of the Profile. |
 | `--status` beyond the refusal | Same width problem. |
@@ -151,12 +170,97 @@ Rows written by one arm (probe 6, c15 minus rewrite):
 The fix has to match candidate 15's audit behaviour in both directions, not
 only send more requests: P1 `886e3d5a`, which starts from this table.
 
+### Ties between instants
+
+A Scenario ties one instant to another only where candidate 15 has one value.
+The Scenarios as first generated (harness `3b10ee28`) held 286 ties and
+bindings between instants, 56 distinct patterns (N for an index): 49 kept, 7 cut.
+Kept: one stored value (K1), or one write's one `time` (K2 to K8, each with the
+c15 source line below). Cut: a Project's, Tag's or Series' instant inside an
+event against a Task's, and an event time against a response's `generated_at`
+(K0). The instants of one Project tie to each other by its id.
+
+| # | Target path | Source path | Where | Count | Decision | Class |
+| ---: | --- | --- | --- | ---: | --- | --- |
+| 1 | `/body/updated_at` | `/body/created_at` | a tie inside one step (rm+transfer) | 27 | keep | K2 |
+| 2 | `/body/created_at` | `/body/created_at` | bound to an earlier step (rm+transfer) | 12 | keep | K1/K6 |
+| 3 | `/body/updated_at` | `/body/attachments/N/added_at` | a tie inside one step (rm+transfer) | 5 | keep | K3 |
+| 4 | `/body/attachments/N/added_at` | `/body/attachments/N/added_at` | bound to an earlier step (rm+transfer) | 8 | keep | K1/K6 |
+| 5 | `/output/value/details/latest/attachments/N/added_at` | `/body/attachments/N/added_at` | bound to an earlier step (rm+transfer) | 12 | keep | K1 |
+| 6 | `/output/value/details/latest/created_at` | `/body/created_at` | bound to an earlier step (rm+transfer) | 13 | keep | K1 |
+| 7 | `/output/value/details/latest/updated_at` | `/body/attachments/N/added_at` | bound to an earlier step (rm) | 3 | keep | K3 |
+| 8 | `/body/deleted_at` | `/body/updated_at` | a tie inside one step (rm+transfer) | 4 | keep | K4 |
+| 9 | `/body/affected_versions/N/updated_at` | `/body/updated_at` | a tie inside one step (rm) | 1 | keep | K4 |
+| 10 | `/body/N/event/occurred_at` | `/body/created_at` | bound to an earlier step (rm+transfer) | 9 | keep | K2 |
+| 11 | `/body/N/event/task/created_at` | `/body/created_at` | bound to an earlier step (rm+transfer) | 10 | keep | K1/K6 |
+| 12 | `/body/N/event/task/updated_at` | `/body/created_at` | bound to an earlier step (rm+transfer) | 9 | keep | K2 |
+| 13 | `/body/N/event/project/created_at` | `/body/created_at` | bound to an earlier step (rm) | 2 | CUT | K0 |
+| 14 | `/body/N/event/project/updated_at` | `/body/created_at` | bound to an earlier step (rm) | 2 | CUT | K0 |
+| 15 | `/body/N/event/occurred_at` | `/body/attachments/N/added_at` | bound to an earlier step (rm+transfer) | 7 | keep | K3 |
+| 16 | `/body/N/event/before/created_at` | `/body/created_at` | bound to an earlier step (rm+transfer) | 12 | keep | K1 |
+| 17 | `/body/N/event/before/updated_at` | `/body/created_at` | bound to an earlier step (rm+transfer) | 7 | keep | K2 |
+| 18 | `/body/N/event/after/attachments/N/added_at` | `/body/attachments/N/added_at` | bound to an earlier step (rm+transfer) | 12 | keep | K1 |
+| 19 | `/body/N/event/after/created_at` | `/body/created_at` | bound to an earlier step (rm+transfer) | 12 | keep | K1 |
+| 20 | `/body/N/event/after/updated_at` | `/body/attachments/N/added_at` | bound to an earlier step (rm+transfer) | 5 | keep | K3 |
+| 21 | `/body/N/event/before/attachments/N/added_at` | `/body/attachments/N/added_at` | bound to an earlier step (rm+transfer) | 7 | keep | K1 |
+| 22 | `/body/N/event/before/updated_at` | `/body/attachments/N/added_at` | bound to an earlier step (rm+transfer) | 5 | keep | K3 |
+| 23 | `/body/N/event/occurred_at` | `/body/generated_at` | bound to an earlier step (rm) | 3 | CUT | K0 |
+| 24 | `/body/N/event/dependencies/versions/N/updated_at` | `/body/updated_at` | bound to an earlier step (rm) | 2 | keep | K4 |
+| 25 | `/body/N/event/occurred_at` | `/body/updated_at` | bound to an earlier step (rm+transfer) | 7 | keep | K4/K5 |
+| 26 | `/body/N/event/after/updated_at` | `/body/updated_at` | bound to an earlier step (rm+transfer) | 6 | keep | K1 |
+| 27 | `/body/N/event/after/deleted_at` | `/body/updated_at` | bound to an earlier step (rm+transfer) | 5 | keep | K4 |
+| 28 | `/body/N/event/violations/N/received/occurred_at` | `/body/N/event/occurred_at` | a tie inside one step (rm+transfer) | 6 | keep | K8 |
+| 29 | `/output/value/details/latest/updated_at` | `/body/updated_at` | bound to an earlier step (rm) | 4 | keep | K1 |
+| 30 | `/body/N/event/occurred_at` | `/body/N/event/occurred_at` | bound to an earlier step (rm) | 7 | keep | K1 |
+| 31 | `/body/N/event/violations/N/received/occurred_at` | `/body/N/event/occurred_at` | bound to an earlier step (rm) | 3 | keep | K8 |
+| 32 | `/body/N/event/replay/projects/N/created_at` | `/body/created_at` | bound to an earlier step (rm) | 1 | CUT | K0 |
+| 33 | `/body/N/event/replay/projects/N/updated_at` | `/body/created_at` | bound to an earlier step (rm) | 1 | CUT | K0 |
+| 34 | `/body/N/event/replay/dependencies/versions/N/updated_at` | `/body/generated_at` | bound to an earlier step (rm) | 1 | CUT | K0 |
+| 35 | `/body/N/event/replay/dependencies/versions/N/updated_at` | `/body/updated_at` | bound to an earlier step (rm) | 1 | keep | K4 |
+| 36 | `/body/updated_at` | `/body/updated_at` | bound to an earlier step (rm) | 1 | keep | K1 |
+| 37 | `/output/value/task/updated_at` | `/output/value/task/created_at` | a tie inside one step (rm+transfer) | 5 | keep | K2 |
+| 38 | `/output/value/details/latest/created_at` | `/output/value/task/created_at` | bound to an earlier step (rm+transfer) | 4 | keep | K1 |
+| 39 | `/output/value/details/latest/updated_at` | `/output/value/task/created_at` | bound to an earlier step (rm+transfer) | 4 | keep | K2 |
+| 40 | `/output/value/task/created_at` | `/body/created_at` | bound to an earlier step (transfer) | 10 | keep | K1/K6 |
+| 41 | `/output/value/details/latest/updated_at` | `/body/generated_at` | bound to an earlier step (transfer) | 2 | CUT | K0 |
+| 42 | `/output/value/details/latest/updated_at` | `/output/value/results/N/affected_versions/N/updated_at` | a tie inside one step (transfer) | 1 | keep | K4 |
+| 43 | `/output/value/task/attachments/N/added_at` | `/body/attachments/N/added_at` | bound to an earlier step (transfer) | 4 | keep | K1 |
+| 44 | `/output/value/task/updated_at` | `/output/value/results/N/affected_versions/N/updated_at` | bound to an earlier step (transfer) | 1 | keep | K4 |
+| 45 | `/output/value/task/created_at` | `/output/value/task/created_at` | bound to an earlier step (transfer) | 4 | keep | K1 |
+| 46 | `/output/value/task/updated_at` | `/output/value/task/updated_at` | bound to an earlier step (transfer) | 1 | keep | K1 |
+| 47 | `/output/value/details/latest/updated_at` | `/output/value/task/updated_at` | bound to an earlier step (transfer) | 3 | keep | K1 |
+| 48 | `/body/N/event/occurred_at` | `/output/value/task/updated_at` | bound to an earlier step (transfer) | 3 | keep | K6 |
+| 49 | `/body/N/event/task/updated_at` | `/output/value/task/updated_at` | bound to an earlier step (transfer) | 1 | keep | K1 |
+| 50 | `/body/N/event/after/updated_at` | `/output/value/task/updated_at` | bound to an earlier step (transfer) | 2 | keep | K1 |
+| 51 | `/body/N/event/occurred_at` | `/output/value/task/created_at` | bound to an earlier step (transfer) | 2 | keep | K2 |
+| 52 | `/body/N/event/task/created_at` | `/output/value/task/created_at` | bound to an earlier step (transfer) | 2 | keep | K1 |
+| 53 | `/body/N/event/task/updated_at` | `/output/value/task/created_at` | bound to an earlier step (transfer) | 2 | keep | K2 |
+| 54 | `/body/N/event/before/created_at` | `/output/value/task/created_at` | bound to an earlier step (transfer) | 1 | keep | K1 |
+| 55 | `/body/N/event/before/updated_at` | `/output/value/task/created_at` | bound to an earlier step (transfer) | 1 | keep | K2 |
+| 56 | `/body/N/event/after/created_at` | `/output/value/task/created_at` | bound to an earlier step (transfer) | 1 | keep | K1 |
+
+| Class | c15 source |
+| --- | --- |
+| K0 | c15 commands.ts:350 reads `now = nowInstant()` for a new Project or Tag (389-390), apart from the write's `time` (1595); a response's `generated_at` is sampled again when it renders |
+| K1 | none needed: one stored value (same entity, same field) |
+| K2 | task-commands.ts:122-123 (`created_at` and `updated_at` are both `occurred_at`); commands.ts:742 (the event's `occurred_at: time`) |
+| K3 | attachment-commands.ts:129 `added_at: time`, :139 `updated_at: time`, :155 `occurred_at: time` |
+| K4 | commands.ts:984 `occurred_at: time`, :996 `updated_at: time`, :1000 `deleted_at: time`; dependents store/dependencies.ts:61 `updated_at: occurredAt` |
+| K5 | commands.ts:984 `occurred_at: time` and :996 `updated_at: time` (one `mutateTask` for edit and transition) |
+| K6 | commands.ts:1819-1831 (`{...context.before, updated_at: context.time}` keeps `created_at`), :1837 `occurred_at: context.time`; attachment-store.ts:224-236 (`{...attachment, id}` keeps `added_at`) |
+| K7 | commands.ts:2019 `updated_at: context.time`, :2070 `occurred_at: context.time` |
+| K8 | commands.ts:1583 `occurred_at: time`, :1614 `occurred_at: context.time` (one `time` for a rejected row) |
+
+Pinned by `m63-cli-scenario.test.ts` (a Project instant binds only to a
+Project instant, nothing binds to `generated_at`, `history-deleted` is the
+capture, three bindings point to it) and by the mutant `project-instant-retied-to-the-task`
+(red).
 ## Proof levels (§8)
 
 | Behaviour | Looks right in a capture | Logic passes | Used for real |
 | --- | --- | --- | --- |
 | Purge refusals, preview, apply, History redaction, files | Probe bytes of both builds | apps/cli unit tests with literal bytes (`task-purge`, `task-transfer`, `task-revert`, `task-view-attachments`, `operation-read`: 57 tests) and 37 mutants | The two opposed pairs on compiled builds; **not** the owner's own use |
-| Move and Copy (rows, refusals, selection, Series) | Same | Same, and the classifier/Scenario tests (68 harness tests) | Same |
+| Move and Copy (rows, refusals, selection, Series) | Same | Same, and the classifier/Scenario tests (482 harness tests, the whole suite) | Same |
 | Revert and the lookup | Same | `operation-read.test.ts` over a loopback peer from literal frames | Same |
 | `--dry-run` refusal | | The packaged `deferred` proof on the compiled CLI: 0 connections | |
 
@@ -213,11 +317,17 @@ a later round replaced with the `sparse` mode; its replacements are
 | `sent-version-ignores-cut` | `src/task-transfer.ts` | `test/task-transfer.test.ts` | 1 | 1 | `66a6550384e6…` |
 | `revert-view-with-graph-facts` | `src/task-revert.ts` | `test/task-view-attachments.test.ts` | 1 | 1 | `125a2687da3b…` |
 
-Harness: 20 mutants of the classifier, the matcher, the witness specs and the
-plan table, in the bundle of 02:34 to 02:36 (`mutants-harness.jsonl`). 17 red.
-`cli-leaf-text-has-rules`, `cli-leaf-any-output-path` and
-`revert-row-wrong-status` survived; tests for them are in `e671aacc` and one
-short window reruns those three with their files.
+Harness: 40 mutants, one source change at a time, each restored and its sha256
+checked, all red. The first 20 (the classifier, the matcher, the witness specs
+and the plan table; `pairs/mutants-harness.jsonl`, `mutants-harness-3b.jsonl`)
+were 17 red and 3 that survived; tests for those are in `e671aacc` and all
+three are red on a clean baseline. The next 19 (the stamp: before the start,
+after the end, both ends excluded, not an instant, repeated, any metadata, not
+reported, text kept; the matcher: an extra key, metadata on a plain plan, a
+bound `/m63`, the leaf rule on any plan; the witness locations: any step, any
+direction, an unplanned step, a measured step dropped, the literal test turned
+into an or, the spec's own `appliesTo` ignored) and the Project retie are in
+`pairs3/mutants-harness.jsonl` and `pairs3/mutants-harness-json.jsonl`, all red.
 
 ## Skips
 
@@ -232,154 +342,150 @@ the witness specs. `witness-specs.ts` is 598 lines. `witnessHasEvidence` takes
 any case of a row that shares the pointer and the step's own status; a test and
 a mutant show a single-status row still refuses the other statuses.
 
-## Credit proposal (nothing edited)
+## Credit proposal for one commit (nothing edited until the L2 accepts)
 
-Every row below is quoted whole, with the steps that show it. For a proposed row, the Scenario id cell would change to `cli-rm-force` or `cli-m63-transfer`, and an `evidence.json` entry would cite this report and the four result hashes, as for M5-6 and M6-3's HTTP rows.
+One commit changes the Scenario id cell of each row below and adds one `evidence.json` entry per row, citing this report and the two matched Oracle results of its Scenario. The pairs ran on harness `7c5a7853`, the rewrite compiled at it, candidate 15 `d9a9ef9a`:
 
-### Proposed now: shown in full
+| Scenario | Run 1 result sha256 | Run 2 result sha256 |
+| --- | --- | --- |
+| `cli-rm-force` | `ea7041bb57b1dab864dab90d65d6fa6a7b3407cb0ca9fed40eeaa0e41b56675a` | `cdbdd1795ff85d853c5a3e2e6a9c527b9756ed39efa15333bdf70511de433839` |
+| `cli-m63-transfer` | `18469ff2aac0e6bdf289577214b968b99c738cdbb57c05e7d36dbcee4860bac3` | `160013f9663906a669ce4ee8bb09c8a43dcdabf5769f488a7fd0abcc6406754a` |
 
-#### `cli.flag.rm.force`
+21 rows: 19 shown in full, `cli.command.revert` (the Markdown form, by the stamped step, as ruled) and the new approved difference `cli.json.empty-attachments-key`.
+
+### `cli.flag.rm.force`
 
 > Pass --force to todo rm. Choose Purge instead of recoverable Delete. Assert History redaction and confirmation or preview behavior. For Purge, read the deleted Task and its current Version through a dedicated authorized HTTP read outside Bootstrap/Patch. Send the command through client-core/server and check that the explicit read no longer finds the Task after Purge.
 
-Shown by: `force-live-current` (a live Task: exit 2 `update_failed`, "validation", with `latest`); `force-owner-preview`, `force-owner-preview-md`, `force-writer-preview`, `force-unscoped-preview` and then `history-after-preview` (the History is the one from before the previews); `force-writer-apply` (`status: deleted`); `history-deleted` (an HTTP read of the deleted Task, whose current Version 4 is the `to_version` of its `TaskDeleted` row) and `force-no-version` (the CLI reads that Version itself and says "pass --expected-version 4"); `history-purged-cli` (every row `TaskHistoryRedacted`, kinds and positions kept); `show-source-purged-cli` (the explicit read is 404) and `force-already-purged` (exit 3).
+differential · Scenario `cli-rm-force` · shown by: force-live-current refuses a live Task, the previews leave the History as it was, force-writer-apply deletes, history-deleted and force-no-version give the current Version, history-purged-cli redacts every row, show-source-purged-cli finds nothing.
 
-#### `http.operation.tasks.copy`
+### `http.operation.tasks.copy`
 
 > Copy a Task across Profiles, then compare source and target ids, attachment status, and plain Task result for an Occurrence.
 
-Shown by: `copy-related`, `copy-ext-first`, `copy-by-project` (source and target ids are different ids); `copy-source-cli` then `show-copy` (the Copy lists its two attachments, with its own managed image path) and `files-before-purge` / `files-after-purge` (the Copy's image still exists after the source's Purge: `[true,true,true]`, then `[false,true,true]`); `copy-series` (an Occurrence prints `occurrence_as_plain_task: true`).
+differential · Scenario `cli-m63-transfer` · shown by: copy-related, copy-ext-first and copy-by-project give a target id apart from the source, copy-series prints occurrence_as_plain_task true; in cli-rm-force copy-source-cli and show-copy give the Copy's own attachments and files-before-purge and files-after-purge keep its image after the source's Purge.
 
-#### `http.operation.tasks.revert`
+### `http.operation.tasks.revert`
 
 > Revert a committed operation with current Version. Check restored state, returned Task and typed refusal for a stale or redacted change. Exercise Task Restore by reverting a recoverable Delete. Read the deleted Task and its current Version through a dedicated authorized HTTP read outside Bootstrap/Patch, then send Revert through client-core/server. Assert the restored Task reenters the synced view.
 
-Shown by: `create-x`, `delete-x`, `history-x` (the deleted Task's Version 2 and the operation's sequence, read over HTTP outside Bootstrap/Patch); `show-deleted` (CLI, exit 3); `revert-restore` (CLI through client-core, the Task returns at Version 3); `show-restored` (exit 0: the restored Task is in the synced view); `revert-stale` and `revert-att-stale` (exit 4 `occ_conflict`, with the actual `latest`); `revert-purged` (a redacted change: exit 3, candidate 15's own text). The typed 422 `task_purged` for a redacted change is the HTTP Scenario's `revert-redaction`, matched earlier.
+differential · Scenario `cli-m63-transfer` · shown by: history-x gives the deleted Task's Version over HTTP, revert-restore sends the Revert through client-core, show-restored finds the Task back in the synced view, revert-stale and revert-att-stale refuse with the actual latest, revert-purged refuses a redacted change; revert-redaction in http-m63-transfer shows the typed 422.
 
-#### `cli.flag.move.to`
-
-> Pass --to to todo move. Resolve the destination Profile and keep the source distinct.
-
-Shown by: `move-mover` (a name resolves to the Profile), `move-same-profile` (exit 2 "--to must name another Profile"), `move-missing-destination` (exit 3), `move-no-to` (exit 2 "--to <profile> is required").
-
-#### `cli.flag.copy.to`
-
-> Pass --to to todo copy. Resolve the destination Profile and keep the source distinct.
-
-Shown by: `copy-related` (a name resolves to the Profile), `copy-same-profile` (exit 2, outcome `validation`, "Copy needs a different Profile."), `copy-other` (exit 3, a credential that cannot reach the Profile).
-
-#### `cli.flag.move.expected-version`
-
-> Run with the correct and stale positive Version and compare results. Omit the option and assert the current Task Version is used.
-
-Shown by: `move-explicit` (`--expected-version 1` on a Task at Version 1: moved); `move-stale`, `move-stale-att` (stale: outcome `conflict`, `current_version`, exit 4); every Move without the flag (`move-mover`, `move-by-project`, …) uses the Task's current Version and succeeds.
-
-#### `cli.flag.copy.expected-version`
-
-> Run with the correct and stale positive Version and compare results. Omit the option and assert the current Task Version is used.
-
-Shown by: `copy-explicit` (correct), `copy-stale`, `copy-stale-md` (stale, exit 4); every Copy without the flag uses the current Version.
-
-#### `cli.flag.move.project`
-
-> Pass --project to todo move. On add/edit set or create the Project by name. On read/transfer match the exact Project name.
-
-Shown by: `move-by-project`: `--project m63-proj-ab` moves only the Task of that Project, not the two Tasks of `m63-proj-a` (an exact name, not a prefix).
-
-#### `cli.flag.copy.project`
-
-> Pass --project to todo copy. On add/edit set or create the Project by name. On read/transfer match the exact Project name.
-
-Shown by: `copy-by-project`: `--project m63-proj-a` copies the two Tasks of that Project and not the one of `m63-proj-ab`.
-
-#### `cli.flag.move.priority`
-
-> Pass --priority to todo move. Set or match P1 through P4. Add defaults to P3.
-
-Shown by: `move-by-priority`: `--priority P1` moves the two P1 Tasks and no other.
-
-#### `cli.flag.copy.priority`
-
-> Pass --priority to todo copy. Set or match P1 through P4. Add defaults to P3.
-
-Shown by: `copy-by-priority`: `--priority P1` copies the two P1 Tasks and no other.
-
-#### `cli.task-version.revert.task`
-
-> Populate revert /task and assert it contains version equal to the Task's concurrency Version and neither candidate field. Edit a fixture Task to version: 2 and successfully write with --expected-version 2. Compare stale refusal code, exit, text and intent fields separately. For the Task Restore branch, obtain the current deleted Task through its own authorized HTTP read outside Bootstrap/Patch, then Revert the recoverable Delete through client-core/server.
-
-Shown by: `revert-move`, `revert-restore` (the Task Restore branch: the deleted Task read over HTTP at Version 2, Reverted through client-core with `--expected-version 2`) and `revert-att`, each with `version` and neither candidate field; `revert-stale` compares the stale refusal's code, exit, text and intent apart.
-
-### Not proposed: a clause of the sentence is not shown
-
-#### `cli.task-version.move.details.latest`
-
-> Populate move /details/latest and assert it contains version equal to the Task's concurrency Version and neither candidate field. Edit a fixture Task to version: 2 and successfully write with --expected-version 2. Compare stale refusal code, exit, text and intent fields separately.
-
-Shown: `move-stale`, `move-by-filter` and `move-stale-att` show `/details/latest` with `version` and neither candidate field, and the stale refusal's code, exit, text. **Not shown:** A Task edited to Version 2 and a successful `--expected-version 2`. My Move arm writes at Version 1. **To close it:** add a Task edited to Version 2 and `move --expected-version 2`.
-
-#### `cli.task-version.copy.details.latest`
-
-> Populate copy /details/latest and assert it contains version equal to the Task's concurrency Version and neither candidate field. Edit a fixture Task to version: 2 and successfully write with --expected-version 2. Compare stale refusal code, exit, text and intent fields separately.
-
-Shown: `copy-stale` shows `/details/latest`. **Not shown:** The same Version 2 write. **To close it:** add `copy --expected-version 2` on a Task edited to Version 2.
-
-#### `cli.task-error-version.revert.latest`
-
-> Revert a real committed operation with a stale expected Version. Assert occ_conflict, exit 4 and the actual latest Task. Assert the Task at /details/latest exposes version and neither entity_version nor row_version. Include an edited fixture at literal version: 2 and prove --expected-version 2 succeeds. Use a stale-version Task Restore case too. Read the deleted Task through its own authorized HTTP read outside Bootstrap/Patch.
-
-Shown: `revert-stale` and `revert-att-stale` show `/details/latest` and the stale Task Restore case, with the deleted Task read over HTTP. **Not shown:** An edited fixture at Version 2 with `--expected-version 2` succeeding; `revert-att` is at Version 3. **To close it:** add an edit to Version 2 and a `revert --expected-version 2` of that edit.
-
-#### `cli.task-error-version.rm.latest`
-
-> Use a stale positive expected Version and a separate omitted Version. Assert the old error code, exit and guidance for each, with current_version: 2. Assert the Task at /details/latest exposes version and neither entity_version nor row_version. Include an edited fixture at literal version: 2 and prove --expected-version 2 succeeds. For stale Purge, obtain the deleted Task through its own authorized HTTP read outside Bootstrap/Patch before sending the command through client-core/server.
-
-Shown: `force-live-stale`, `force-no-version`, `force-deleted-stale`, `force-live-current`, `force-live-dry-run` show `/details/latest` at exit 4 and exit 2, a stale and an omitted Version, and the deleted Task read over HTTP before the Purge. **Not shown:** `current_version: 2` and an edited fixture at Version 2 with `--expected-version 2` succeeding. My Purge fixture is at Version 4. **To close it:** add a small Task deleted at Version 2 with a stale (1), an omitted and a correct (2) Purge.
-
-#### `cli.flag.move.tag`
-
-> Pass --tag to todo move. On add/edit supply Tag names (repeatable), and on read/transfer match case-insensitively after trimming.
-
-#### `cli.flag.copy.tag`
-
-> Pass --tag to todo copy. On add/edit supply Tag names (repeatable), and on read/transfer match case-insensitively after trimming.
-
-Shown: `--tag` with the exact name: `move-by-filter`, `copy-by-tag`. **Not shown:** "match case-insensitively after trimming": no arm passes a differently cased or padded name. **To close it:** add `--tag " M63-Tag-A "` arms.
-
-#### `cli.flag.revert.expected-version`
-
-> Pass --expected-version to todo revert. Pass the stated positive Task Version. Check successful write, missing or invalid Version, and stale Conflict with the current Version. For Task Restore, take the expected Version from the deleted Task's dedicated authorized HTTP read outside Bootstrap/Patch.
-
-Shown: `revert-restore` (success), `revert-bad-version` (an invalid 0), `revert-stale` (stale, with the current Version), the Task Restore Version from the HTTP read. **Not shown:** "missing": no step runs `revert <seq>` with no flag. **To close it:** add `revert 1` with no `--expected-version`.
-
-#### `cli.command.move`
-
-> Move Tasks to another Profile. Move keeps the external id and rejects an id already present in the destination. Project and Tags resolve by name. Occurrences become plain Tasks. Test the documented positional order, defaults and output of todo move <id>... --to <profile> [--dry-run].
-
-#### `cli.command.copy`
-
-> Copy Tasks to another Profile. Copy clears the external id and records source provenance; the destination must be a different Profile. Project and Tags resolve by name. Occurrences become plain Tasks. Test the documented positional order, defaults and output of todo copy <id>... --to <profile> [--dry-run].
-
-Shown: Positional ids (several in one call), defaults, JSON and Markdown output, refusals, an Occurrence becoming a plain Task, the destination's external-id collision. **Not shown:** The synopsis ends `[--dry-run]`, which stays refused (ruling A). "Keeps" and "clears the external id", "records source provenance" and "Project and Tags resolve by name" are not read back from the destination. **To close it:** L2 ruling: does the row wait for `--dry-run`? If not, add HTTP reads of a moved and a copied Task in the destination.
-
-#### `cli.command.revert`
+### `cli.command.revert`
 
 > Revert an accepted operation against the current Task Version. Test the documented positional order, defaults and output of todo revert <seq> --expected-version N. Exercise Task Restore by reverting a recoverable Delete. Read the deleted Task and its current Version through a dedicated authorized HTTP read outside Bootstrap/Patch, then send Revert through client-core/server. Assert the restored Task reenters the synced view.
 
-Shown: The positional order, the default Version 0 refused, JSON output, the Task Restore with the HTTP read and the restored Task in the synced view. **Not shown:** The default Markdown output of a successful Revert (its updated time is new, with no earlier step to bind it). **To close it:** L2 ruling: JSON as the shown form, or leave open.
+differential · Scenario `cli-m63-transfer` · shown by: revert-restore, revert-restore-md (the default Markdown output, its updated_at proven inside the process interval), revert-bad-version and revert-no-version (the default Version 0 refused), revert-stale, the Task Restore and show-restored.
 
-#### `cli.command.rm`
+### `cli.flag.revert.expected-version`
 
-> Delete a Task recoverably. Use --force to Purge an already deleted Task. History keeps operation metadata and erases content on Purge. Test the documented positional order, defaults and output of todo rm <task-id> --expected-version <N> [--with-dependencies] [--dry-run] [--force]. For Purge, read the deleted Task and its current Version through a dedicated authorized HTTP read outside Bootstrap/Patch. Send the command through client-core/server and check that the explicit read no longer finds the Task after Purge.
+> Pass --expected-version to todo revert. Pass the stated positive Task Version. Check successful write, missing or invalid Version, and stale Conflict with the current Version. For Task Restore, take the expected Version from the deleted Task's dedicated authorized HTTP read outside Bootstrap/Patch.
 
-Shown: `--force` and its `--dry-run`. **Not shown:** A plain `rm <id> --expected-version N`, `--with-dependencies` and the Markdown confirmation are in neither Scenario. **To close it:** plain `rm` arms (they need a classifier rule for the Delete fingerprint in CLI JSON): not planned in this unit.
+differential · Scenario `cli-m63-transfer` · shown by: revert-restore and revert-v2 write at the stated Version, revert-bad-version and revert-no-version refuse an invalid and a missing Version, revert-stale refuses a stale one with the current Version.
 
-#### `http.tasks.purge`
+### `cli.flag.move.to`
 
-> Compare the stock CLI to the sanctioned major-1 POST /profiles/{profile}/tasks/{task}/purge with required from_version and optional dry_run. Exercise the Owner Session and matching or unscoped read-write Tokens. Check 401/403, ProfileNotFound, missing or purged Task 404 without latest, stale Version 409 with full latest including deleted_at, and current live Task 422 InvalidTask with validation, exit_code 2, exit_meaning validation or usage, and latest. Preview returns generated_at, would_purge and dry_run true with no effects. Apply returns generated_at and deleted with the shared optional committed position. Both successes omit Task. Confirm Version through scoped History, then check History and Snapshot redaction, the redacted pre-purge Snapshot, source managed-file removal and survival of external and copied files.
+> Pass --to to todo move. Resolve the destination Profile and keep the source distinct.
 
-Shown: Everything except the two Snapshot clauses: Owner Session and matching or unscoped Tokens, 401/403, ProfileNotFound, missing or purged Task 404 without `latest`, stale 409 with `latest` and `deleted_at`, the live Task 422, preview and apply, Version through scoped History, History redaction, managed-file removal and the survival of external and copied files. **Not shown:** "Snapshot redaction, the redacted pre-purge Snapshot": no step reads a Snapshot. **To close it:** credit after the Snapshot arm (the last item of the brief, M6-4's `/snapshots`), or L2 splits the row.
+differential · Scenario `cli-m63-transfer` · shown by: move-mover resolves the destination, move-same-profile, move-missing-destination and move-no-to refuse.
 
+### `cli.flag.copy.to`
+
+> Pass --to to todo copy. Resolve the destination Profile and keep the source distinct.
+
+differential · Scenario `cli-m63-transfer` · shown by: copy-related resolves the destination, copy-same-profile and copy-other refuse.
+
+### `cli.flag.move.expected-version`
+
+> Run with the correct and stale positive Version and compare results. Omit the option and assert the current Task Version is used.
+
+differential · Scenario `cli-m63-transfer` · shown by: move-explicit and move-v2 write at the stated Version, move-stale and move-stale-att refuse a stale one, every other Move uses the current Version.
+
+### `cli.flag.copy.expected-version`
+
+> Run with the correct and stale positive Version and compare results. Omit the option and assert the current Task Version is used.
+
+differential · Scenario `cli-m63-transfer` · shown by: copy-explicit and copy-v2 write at the stated Version, copy-stale and copy-stale-md refuse a stale one, every other Copy uses the current Version.
+
+### `cli.flag.move.project`
+
+> Pass --project to todo move. On add/edit set or create the Project by name. On read/transfer match the exact Project name.
+
+differential · Scenario `cli-m63-transfer` · shown by: move-by-project matches the exact Project name and not its prefix.
+
+### `cli.flag.copy.project`
+
+> Pass --project to todo copy. On add/edit set or create the Project by name. On read/transfer match the exact Project name.
+
+differential · Scenario `cli-m63-transfer` · shown by: copy-by-project matches the exact Project name and not its prefix.
+
+### `cli.flag.move.priority`
+
+> Pass --priority to todo move. Set or match P1 through P4. Add defaults to P3.
+
+differential · Scenario `cli-m63-transfer` · shown by: move-by-priority matches the stated priority only.
+
+### `cli.flag.copy.priority`
+
+> Pass --priority to todo copy. Set or match P1 through P4. Add defaults to P3.
+
+differential · Scenario `cli-m63-transfer` · shown by: copy-by-priority matches the stated priority only.
+
+### `cli.flag.move.tag`
+
+> Pass --tag to todo move. On add/edit supply Tag names (repeatable), and on read/transfer match case-insensitively after trimming.
+
+differential · Scenario `cli-m63-transfer` · shown by: move-by-tag and move-by-tag-case match a Tag exactly and without regard to case or padding.
+
+### `cli.flag.copy.tag`
+
+> Pass --tag to todo copy. On add/edit supply Tag names (repeatable), and on read/transfer match case-insensitively after trimming.
+
+differential · Scenario `cli-m63-transfer` · shown by: copy-by-tag and copy-by-tag-case match a Tag exactly and without regard to case or padding.
+
+### `cli.task-version.revert.task`
+
+> Populate revert /task and assert it contains version equal to the Task's concurrency Version and neither candidate field. Edit a fixture Task to version: 2 and successfully write with --expected-version 2. Compare stale refusal code, exit, text and intent fields separately. For the Task Restore branch, obtain the current deleted Task through its own authorized HTTP read outside Bootstrap/Patch, then Revert the recoverable Delete through client-core/server.
+
+approved-difference · Scenario `cli-m63-transfer` · shown by: revert-move, revert-restore, revert-att and revert-v2c return one version and neither candidate field; revert-stale compares the stale refusal; revert-restore is the Task Restore branch.
+
+### `cli.task-version.move.details.latest`
+
+> Populate move /details/latest and assert it contains version equal to the Task's concurrency Version and neither candidate field. Edit a fixture Task to version: 2 and successfully write with --expected-version 2. Compare stale refusal code, exit, text and intent fields separately.
+
+approved-difference · Scenario `cli-m63-transfer` · shown by: move-stale, move-by-filter, move-stale-att and move-stale-cli show details.latest with one version, and move-v2 writes at Version 2 after an edit.
+
+### `cli.task-version.copy.details.latest`
+
+> Populate copy /details/latest and assert it contains version equal to the Task's concurrency Version and neither candidate field. Edit a fixture Task to version: 2 and successfully write with --expected-version 2. Compare stale refusal code, exit, text and intent fields separately.
+
+approved-difference · Scenario `cli-m63-transfer` · shown by: copy-stale and copy-stale-cli show details.latest with one version, and copy-v2 writes at Version 2 after an edit.
+
+### `cli.task-error-version.revert.latest`
+
+> Revert a real committed operation with a stale expected Version. Assert occ_conflict, exit 4 and the actual latest Task. Assert the Task at /details/latest exposes version and neither entity_version nor row_version. Include an edited fixture at literal version: 2 and prove --expected-version 2 succeeds. Use a stale-version Task Restore case too. Read the deleted Task through its own authorized HTTP read outside Bootstrap/Patch.
+
+approved-difference · Scenario `cli-m63-transfer` · shown by: revert-stale, revert-att-stale and revert-stale-cli show details.latest with one version, revert-v2 writes at Version 2 after an edit, and the stale Task Restore is revert-stale.
+
+### `cli.task-error-version.rm.latest`
+
+> Use a stale positive expected Version and a separate omitted Version. Assert the old error code, exit and guidance for each, with current_version: 2. Assert the Task at /details/latest exposes version and neither entity_version nor row_version. Include an edited fixture at literal version: 2 and prove --expected-version 2 succeeds. For stale Purge, obtain the deleted Task through its own authorized HTTP read outside Bootstrap/Patch before sending the command through client-core/server.
+
+approved-difference · Scenario `cli-rm-force` · shown by: force-small-stale and force-small-no-version at current_version 2, force-small-apply at --expected-version 2, and the live and deleted refusals show details.latest with one version.
+
+### `cli.json.empty-attachments-key`
+
+> The rewrite records no creation path and chooses by command: edit prints [], and the store-row commands (a Revert receipt, and the details.latest of a refused move, copy, revert and rm --force) omit the key when the list is empty. A non-empty list prints in both builds and is equal. Witness each measured step at its path and in its direction: edit-http-made /output/value/task/attachments (candidate omits, rewrite []); move-stale-cli, copy-stale-cli, revert-stale-cli and force-cli-live /output/value/details/latest/attachments, and revert-v2c /output/value/task/attachments (candidate [], rewrite omits). Every other step prints the key the same in both builds.
+
+approved-difference · Scenario `cli-m63-transfer` · shown by: the six witnessed steps: edit-http-made, revert-v2c, move-stale-cli, copy-stale-cli, revert-stale-cli (cli-m63-transfer) and force-cli-live (cli-rm-force), each at its path and direction.
+
+### Not credited
+
+- `cli.command.move, cli.command.copy`: The synopsis ends `[--dry-run]`, which stays refused until PLATFORM's additive preview on `POST move` and `POST copy`. Everything else in both sentences is now shown: the external id kept (`show-moved-transfer`) and cleared (`show-copy-ext`), the provenance (`history-copy-ext`, `copied_from`), Project and Tags by name in the destination (`show-moved-transfer`, `show-copy-project`).
+- `cli.command.rm`: Plain `rm`, `--with-dependencies` and the Markdown confirmation are in neither Scenario.
+- `http.tasks.purge`: Everything but the Snapshot clauses is shown (`cli-rm-force`); it closes with item (3), the Snapshot arm, as the L2 ruled.
+- `cli.flag.move.dry-run, cli.flag.copy.dry-run`: Refused until the server previews (ruling A, D1).
+- `the other per-command flag rows of move, copy and revert (`--format`, `--profile`, `--credential-profile`, `--status`, `--today`, `--overdue`, `--inbox`, `--help`, `--version`, `--db` and the rest)`: Not claimed: no step shows their whole sentence.
 
 ## §9: structure review and post-implementation review
 
@@ -408,6 +514,11 @@ Ranked by impact.
    bounded case above. When the server serves an operation read by sequence this
    code goes; the note is in `operation-read.ts`. Medium, scheduled by a
    PLATFORM follow-up if one is filed.
+7. **The Scenario generator is outside the repository** (`gen-cli.ts`,
+   `gen-plans.py`, `replay-cli.ts` in the git-ignored evidence folder), and it
+   is where the tie flaw lived. Its rules are now in this report (the tie
+   table) and its product is pinned by tests; the tool itself is not reviewable
+   by the next worker. Medium: a tracked `harness/scripts` home is the fix.
 
 Post-implementation review: the commands are complete for every arm the
 Scenarios drive; a new caller finds `todo move`, `copy`, `revert` and
@@ -420,15 +531,14 @@ needs the same care.
 
 ## Friction log
 
-Entries 34 to 37 of `possible-improvements.md` (this unit): the unleased full
+Entries 34 to 40 of `possible-improvements.md` (this unit): the unleased full
 `pnpm check`; wrong timestamps in my messages; `git checkout <file>` that
 reverted an uncommitted fix while a mutant was being undone; a deletion chained
-with a command.
-
+with a command (three times); and, at the end, the generator's equal-string
+ties and the `rm -f /dev/null` fragment I typed into a window launch.
 ## Gate and budget
 
-- Gate: I ran the full `pnpm check` once, unleased, at `65a1f45d` (01:46:11 to 01:46:36 -05, exit 0; the L2's lease record shows nothing else held 14310 then). I have not run it on a later head, and I run no clean-clone gate; the final head needs `scripts/gate-clean-clone.sh <sha>` by a non-author.
-- Filtered runs at the head: apps/cli 57 tests passed; the harness bundle: 6 files, 68 tests passed; `check-structure` ok; Biome clean for the files of this unit.
+- Gate: I ran the full `pnpm check` once, unleased, at `65a1f45d` (01:46:11 to 01:46:36 -05, exit 0). Since then every window ran the whole harness suite under a lease (482 tests green at `7c5a7853`); apps/cli 59 tests passed. The final head needs `scripts/gate-clean-clone.sh <sha>` by a non-author. I ran the non-author gate the L2 asked for on its guard commit `50a9c8ee`: exit 0.
 - Files added to `packages/domain`: none. Spans and budget rows added: none (every request uses the CLI's existing request Span).
 
 ## Cleanup
@@ -440,7 +550,8 @@ Two output folders of a few KB under the session scratchpad
 
 ## Not shown
 
-- The older-checksum arm, the Snapshot clauses of `http.tasks.purge`.
+- The older-checksum arm and the Snapshot clauses of `http.tasks.purge`.
+- `cli.command.move`, `cli.command.copy` until the server previews; `cli.command.rm`.
 - The selection flags `--today`, `--overdue`, `--inbox`, `--status` beyond the
   refusal, and the `--help` / `todo schema` bytes.
 - A third level of proof for anything: nothing here was used by hand.
