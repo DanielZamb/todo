@@ -15,11 +15,13 @@ export type {
   ProfileAccess,
 } from "./authority/model.ts";
 export type { ProfileGrant } from "./authority/reads.ts";
+export type { SnapshotRefused } from "./authority/snapshots.ts";
 export type { FeedBatch } from "./feed/batch.ts";
 export type { FeedCut } from "./feed/cut.ts";
 export type { FeedPosition } from "./feed/position.ts";
 export type { FeedDelivery } from "./feed/reads.ts";
 export { FeedWake } from "./feed/wake.ts";
+export { openStore } from "./open.ts";
 export { readPurgedTaskIds } from "./projection/purged-tasks.ts";
 export { readProjects, readTags } from "./projection/task-definitions.ts";
 export { materializeTasks } from "./projection/tasks.ts";
@@ -31,6 +33,7 @@ export { readTaskList } from "./queries/list-tasks.ts";
 export { readTaskShow } from "./queries/show-task.ts";
 export { materializeTaskGraph } from "./queries/task-graph.ts";
 export { readTaskHistory } from "./queries/task-history.ts";
+export { runDailySnapshot } from "./snapshots/daily.ts";
 export { loadPackagedEngine } from "./sqlite/engine.ts";
 export type { EngineIdentity } from "./sqlite/engine-identity.ts";
 export {
@@ -41,9 +44,4 @@ export type {
   StorageObservation,
   StorageObserver,
 } from "./sqlite/measurements.ts";
-export {
-  openStore,
-  type ReadCut,
-  type Store,
-  type StoreOptions,
-} from "./sqlite/store.ts";
+export type { ReadCut, Store, StoreOptions } from "./sqlite/store.ts";
