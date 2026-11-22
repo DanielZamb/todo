@@ -1,38 +1,43 @@
 .task-details {
-  display: grid;
-  gap: var(--group);
-  margin-block-start: var(--group);
-  margin-block-end: var(--near);
+  display: flex;
+  flex-direction: column;
+  gap: var(--apart);
+  margin-block-start: var(--apart);
 }
 
 .task-details h3 {
   margin-block-end: var(--near);
+  color: var(--muted-foreground);
   font-size: 11px;
+  line-height: 16px;
   font-weight: 650;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--muted-foreground);
 }
 
 .task-details dl {
   display: grid;
-  gap: var(--near);
+  gap: 2px;
 }
 
 .task-details dl > div {
   display: grid;
-  grid-template-columns: 5.25rem minmax(0, 1fr);
-  align-items: baseline;
+  grid-template-columns: 6rem minmax(0, 1fr);
+  align-items: center;
   gap: var(--near);
+  min-height: 38px;
 }
 
 .task-details dt {
-  font-size: 12px;
-  font-weight: 650;
+  color: var(--muted-foreground);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
 }
 
 .task-details dd {
-  font-size: 13px;
+  font-size: 14.5px;
+  font-weight: 550;
   overflow-wrap: anywhere;
 }
 
@@ -42,6 +47,69 @@
 
 .task-details dt.sr-only + dd:not(.task-detail-attachments) {
   grid-column: 2;
+}
+
+/* When: Due and Scheduled read as one panel, with Recurrence beneath. */
+.task-details section[data-group="When"] h3 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.task-details section[data-group="When"] {
+  padding: var(--group) var(--group) 10px;
+  border-radius: var(--radius-panel);
+  background: var(--surface-sunk);
+}
+
+.task-details section[data-group="When"] dl {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px var(--group);
+}
+
+.task-details section[data-group="When"] dl > div {
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 2px;
+  min-height: 0;
+}
+
+.task-details section[data-group="When"] dt {
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.task-details section[data-group="When"] dd {
+  font-size: 16px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.task-details section[data-group="When"] dl > [data-field="recurrence"] {
+  grid-column: 1 / -1;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  padding-block-start: var(--near);
+  border-block-start: 1px solid
+    color-mix(in oklch, var(--foreground) 8%, transparent);
+}
+
+.task-details section[data-group="When"] dl > [data-field="recurrence"] dt {
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.task-details section[data-group="When"] dl > [data-field="recurrence"] dd {
+  font-size: 14.5px;
+  font-weight: 550;
+  letter-spacing: 0;
 }
 
 .task-detail-tags {
@@ -65,4 +133,59 @@
 .task-detail-priority[data-priority="P2"] {
   color: var(--warning);
   background: var(--tint-warning);
+}
+
+/* Priority and Energy pickers: P1 fills purple, P2 amber, and Energy fills
+   up to the chosen step. */
+.task-detail-segments[data-slot="segmented-control"] {
+  display: flex;
+  width: 100%;
+  padding: 2px;
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: var(--muted);
+}
+
+.task-detail-segments [data-slot="segmented-control-item"] {
+  height: 32px;
+  border-radius: var(--radius);
+  font-weight: 650;
+}
+
+.task-detail-segments [data-slot="segmented-control-item"][data-checked] {
+  background: var(--card);
+  color: var(--foreground);
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+
+.task-detail-priorities
+  [data-slot="segmented-control-item"][data-checked][data-priority="P1"] {
+  background: var(--important);
+  color: var(--important-foreground);
+  box-shadow: none;
+}
+
+.task-detail-priorities
+  [data-slot="segmented-control-item"][data-checked][data-priority="P2"] {
+  background: var(--warning);
+  color: var(--warning-foreground);
+  box-shadow: none;
+}
+
+.task-detail-energy [data-slot="segmented-control-item"][data-checked] {
+  background: var(--primary);
+  color: var(--primary-foreground);
+  box-shadow: none;
+}
+
+.task-detail-energy
+  [data-slot="segmented-control-item"]:has(
+    ~ [data-slot="segmented-control-item"][data-checked]
+  ) {
+  background: var(--tint-primary);
+  color: color-mix(in oklch, var(--primary) 80%, var(--foreground));
+}
+
+.task-detail-segments[data-readonly] [data-slot="segmented-control-item"] {
+  cursor: default;
 }

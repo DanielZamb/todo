@@ -97,6 +97,8 @@ export const interactionCategories = [
       "toggleCompact",
       "toggleGroup",
       "toggleMetadata",
+      "openField",
+      "fieldBack",
     ],
   ),
   category(

@@ -1,0 +1,117 @@
+import { expect, it } from "@effect/vitest";
+import { taskDisplayFields } from "@todo/contract";
+import {
+  compactFieldOf,
+  compactOptions,
+  compactSummary,
+  writableFields,
+} from "./task-editor-fields.ts";
+import { compactFieldKeys } from "./task-editor-state.ts";
+import { fixtureTask } from "./task-fixture.ts";
+
+const catalog = {
+  projects: [{ id: "project-1", name: "Launch" }],
+  tags: [{ id: "tag-1", name: "writing" }],
+} as never;
+const task = fixtureTask();
+const values = {
+  title: task.title,
+  description: task.description,
+  priority: task.priority,
+  energy: task.energy,
+};
+const summary = (
+  field: (typeof compactFieldKeys)[number],
+  overrides: Parameters<typeof fixtureTask>[0] = {},
+  draft = values,
+) =>
+  compactSummary(field, fixtureTask(overrides), draft, catalog, {
+    zone: "America/Bogota",
+    now: new Date("2026-11-21T15:00:00Z"),
+  });
+
+it("maps every contract descriptor to a Compact option", () => {
+  expect(taskDisplayFields.map(({ key }) => compactFieldOf.get(key))).toEqual([
+    "title",
+    "description",
+    "when",
+    "when",
+    "recurrence",
+    "priority",
+    "project",
+    "tags",
+    "external_id",
+    "energy",
+    "estimate",
+    "attachments",
+  ]);
+  expect(compactOptions.map(({ key }) => key)).toEqual([...compactFieldKeys]);
+});
+
+it("labels the options from the descriptors, with Dates for the pair", () => {
+  expect(compactOptions.map(({ label }) => label)).toEqual([
+    "Title",
+    "Description",
+    "Dates",
+    "Recurrence",
+    "Priority",
+    "Project",
+    "Tags",
+    "Energy",
+    "Estimate",
+    "External id",
+    "Attachments",
+  ]);
+});
+
+it("makes only Title, Description, Priority and Energy writable", () => {
+  expect([...writableFields]).toEqual([
+    "title",
+    "description",
+    "priority",
+    "energy",
+  ]);
+});
+
+it("shows each field's current value in the question", () => {
+  expect(summary("title")).toBe("Prepare launch notes");
+  expect(summary("description")).toBe("Summarize the three headline changes.");
+  expect(summary("priority")).toBe("P1");
+  expect(summary("energy")).toBe("4");
+  expect(summary("estimate")).toBe("90 min");
+  expect(summary("recurrence")).toBe("Once");
+  expect(summary("project")).toBe("No Project");
+  expect(summary("tags")).toBe("None");
+  expect(summary("when")).toBe("No dates");
+  expect(summary("external_id")).toBe("None");
+  expect(summary("attachments")).toBe("None");
+});
+
+it("shows the draft's values, not the saved ones", () => {
+  const draft = { ...values, title: "", priority: "P3" as const, energy: null };
+  expect(summary("title", {}, draft)).toBe("Empty");
+  expect(summary("priority", {}, draft)).toBe("P3");
+  expect(summary("energy", {}, draft)).toBe("None");
+});
+
+it("reads real dates, Project, Tags and counts without revealing hidden values", () => {
+  expect(
+    summary("when", { due_at: { kind: "date", date: "2026-11-21" } as never }),
+  ).toBe("Due November 21");
+  expect(
+    summary("when", {
+      scheduled_at: {
+        kind: "instant",
+        utc: "2026-11-21T15:00:00Z",
+        time_zone: "America/Bogota",
+      } as never,
+    }),
+  ).toBe("November 21 at 10:00 AM");
+  expect(summary("project", { project_id: "project-1" as never })).toBe(
+    "Launch",
+  );
+  expect(summary("tags", { tags: ["tag-1" as never] })).toBe("#writing");
+  expect(summary("external_id", { external_id: "private-fixture-id" })).toBe(
+    "Hidden",
+  );
+});

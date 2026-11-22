@@ -6,6 +6,7 @@ import {
   decodeSpanSample,
   diagnosticCategoryLabels,
   diagnosticSubtypeLabels,
+  interactionBudgets,
   interactionCategories,
 } from "../src/index.ts";
 
@@ -91,6 +92,45 @@ it("carries the Interaction inventory and label literals", () => {
   expect(diagnosticSubtypeLabels["task.selection.pointer"]).toBe(
     "Select a Task",
   );
+});
+
+it("lists the Compact field drill under direct manipulation with labels and Budgets", () => {
+  expect(
+    interactionCategories.find(({ id }) => id === "I08")?.subtypes,
+  ).toEqual([
+    "scrollFrame",
+    "scrollSettled",
+    "resizeFrame",
+    "resizeSettled",
+    "moveDivider",
+    "toggleCompact",
+    "toggleGroup",
+    "toggleMetadata",
+    "openField",
+    "fieldBack",
+  ]);
+  expect(diagnosticSubtypeLabels.openField).toBe("Open a field");
+  expect(diagnosticSubtypeLabels.fieldBack).toBe("Return to the fields");
+  expect(
+    interactionBudgets.filter(
+      ({ subtype }) => subtype === "openField" || subtype === "fieldBack",
+    ),
+  ).toEqual([
+    {
+      inventory_id: "I08",
+      subtype: "openField",
+      endpoint: "rendered_result",
+      median_ms: 20,
+      p99_ms: 300,
+    },
+    {
+      inventory_id: "I08",
+      subtype: "fieldBack",
+      endpoint: "rendered_result",
+      median_ms: 20,
+      p99_ms: 300,
+    },
+  ]);
 });
 
 it("carries selection, inspector and layout observations as distinct names", () => {

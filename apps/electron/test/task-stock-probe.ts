@@ -116,7 +116,7 @@ export async function probeTaskStock({
     win.waitFor(
       async () =>
         (await win.evaluate(
-          `document.querySelector('input[name=title]')?.value === ${JSON.stringify(text)}`,
+          `document.querySelector('[name=title]')?.value === ${JSON.stringify(text)}`,
         )) === true,
       `Expected Title ${text}`,
     );
@@ -130,6 +130,8 @@ export async function probeTaskStock({
       `Expected editor ${text}`,
     );
   }
+  const editorFocused = () =>
+    win.evaluate("document.activeElement?.classList.contains('task-editor')");
   const focus = () =>
     win.evaluate(
       "document.activeElement?.getAttribute('aria-label') ?? document.activeElement?.getAttribute('name')",
@@ -147,12 +149,15 @@ export async function probeTaskStock({
   await win.find("StaticText", "Task id copied");
   await tokens("Task list", ["Open Review Team 2 release", copy, "Quick add"]);
   await open("Review Team 2 release");
-  assert.equal(await focus(), "title");
+  assert.equal(
+    await editorFocused(),
+    true,
+    "Opening the editor focuses its region",
+  );
   await win.find("textbox", "Description");
   await tokens("Wide editor", [
     "Task actions",
     copy,
-    "Cancel",
     "Save changes",
     "Open History",
   ]);
@@ -182,7 +187,7 @@ export async function probeTaskStock({
   await field("Preserved desktop draft");
   await tokens(
     "Conflict",
-    ["Cancel", "Resubmit changes", "Reveal Current description"],
+    ["Resubmit changes", "Reveal Current description"],
     "Reveal Current description",
   );
   await win.capture(home, captures[1]);
@@ -194,7 +199,8 @@ export async function probeTaskStock({
     ["Preserved desktop draft", "Competing description", 4],
   );
   await win.fill("Title", "Discard me");
-  await win.click("button", "Cancel");
+  await win.click("button", "Task actions");
+  await win.click("menuitem", "Discard changes");
   assert.equal(await focus(), "Open Preserved desktop draft");
   await missing("Discard me");
 
@@ -204,15 +210,14 @@ export async function probeTaskStock({
   await win.key("Escape");
   assert.equal(await focus(), "Navigate tasks");
   await open("Preserved desktop draft");
-  assert.equal(await focus(), "title");
-  await win.find("tab", "Description");
+  assert.equal(
+    await editorFocused(),
+    true,
+    "Opening the editor focuses its region",
+  );
+  await win.find("button", "Description");
   await win.find("button", copy);
-  await tokens("Compact editor", [
-    "Task actions",
-    copy,
-    "Cancel",
-    "Save changes",
-  ]);
+  await tokens("Compact editor", ["Task actions", copy, "Save changes"]);
   await win.capture(home, captures[2]);
   await win.key("Escape");
   assert.equal(await focus(), "Open Preserved desktop draft");

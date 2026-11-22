@@ -19,6 +19,7 @@ import { HistoryEntry, HistoryView } from "./history-view.tsx";
 import { viewDate } from "./list-signals.ts";
 import { useTaskReceipt } from "./receipt.ts";
 import { type EditorDraft, TaskEditor } from "./task-editor.tsx";
+import { parkedAfterClose } from "./task-editor-state.ts";
 import { TaskList } from "./task-list.tsx";
 import { taskInteraction } from "./task-write.ts";
 import { useTaskHistory } from "./use-task-history.ts";
@@ -155,16 +156,8 @@ export function TaskWorkspace({
   }
 
   function closeEditor(draft?: EditorDraft) {
-    if (selected) {
-      if (draft || parked.has(selected)) {
-        setParked((previous) => {
-          const next = new Map(previous);
-          if (draft) next.set(selected, draft);
-          else next.delete(selected);
-          return next;
-        });
-      }
-    }
+    if (selected)
+      setParked((previous) => parkedAfterClose(previous, selected, draft));
     focusBack.current = true;
     setSelected(undefined);
   }

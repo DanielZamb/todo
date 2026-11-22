@@ -8,7 +8,10 @@ export type Task = NonNullable<ReturnType<ProfileSnapshot["tasks"]["get"]>>;
 export type Transition = Parameters<
   TodoHttpApi["tasks"]["transition"]
 >[0]["payload"]["action"];
-export type TaskDraft = Pick<Task, "title" | "description">;
+export type TaskDraft = Pick<
+  Task,
+  "title" | "description" | "priority" | "energy"
+>;
 export type TaskCall = Parameters<SyncedProfileScope["submitIntent"]>[0];
 
 export function createTask(title: string): TaskCall {
@@ -26,6 +29,8 @@ export function editTask(
     ...(base.description === draft.description
       ? {}
       : { description: draft.description }),
+    ...(base.priority === draft.priority ? {} : { priority: draft.priority }),
+    ...(base.energy === draft.energy ? {} : { energy: draft.energy }),
   };
   return (api, profile) =>
     api.tasks.edit({
