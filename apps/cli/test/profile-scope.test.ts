@@ -1,6 +1,7 @@
 import { BunServices } from "@effect/platform-bun";
 import { expect, it } from "@effect/vitest";
 import { HttpRefusal } from "@todo/client-core";
+import { exitStatus, NotFound } from "@todo/contract";
 import { Effect } from "effect";
 import { Command } from "effect/cli";
 import { withScratch } from "../../../harness/src/scratch.ts";
@@ -404,12 +405,10 @@ it("answers an absent Profile the same way, from the server's 404, in every form
 // An Owner's credential reaches every Profile there is, so an absent Profile is answered by the server's
 // 404 on the Task route, which carries no Profile detail: the answer is still candidate 15's Profile text.
 const absent = () =>
-  new HttpRefusal(404, {
-    _tag: "NotFound",
-    message: "Task not found",
-    exit_code: 3,
-    exit_meaning: "not found or auth missing",
-  });
+  new HttpRefusal(
+    404,
+    new NotFound({ message: "Task not found", ...exitStatus(3) }),
+  );
 for (const command of commands.filter(({ route }) =>
   route.startsWith("tasks."),
 ))
@@ -432,6 +431,11 @@ for (const command of commands.filter(({ route }) =>
         );
         expect(result.exitCode).toBe(3);
         expect(text(format, result.text)).toEqual(rendered[format]);
+        // A missing Profile ends the command at the first request: no edit follows the read that found it out.
+        expect(world.calls).toEqual([
+          { route: "reads.profiles", profile: null },
+          { route: command.route, profile: "nowhere" },
+        ]);
       });
     });
 
