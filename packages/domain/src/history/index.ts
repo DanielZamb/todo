@@ -19,6 +19,7 @@ export {
   ProfileDeleted,
   ProfileDeletionRejected,
   RejectedOperation,
+  ReminderFired,
   TaskAttemptRejected,
   TaskHistoryRedacted,
 } from "./entries.ts";

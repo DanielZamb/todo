@@ -76,6 +76,11 @@
       "source": "packages/store/test/fixtures/reset-runtime.ts",
       "output": "store-reset"
     },
+    "store-scheduled-work": {
+      "kind": "compile",
+      "source": "packages/store/test/fixtures/scheduled-work-runtime.ts",
+      "output": "store-scheduled-work"
+    },
     "store-storage": {
       "kind": "compile",
       "source": "packages/store/test/fixtures/storage-runtime.ts",
@@ -450,6 +455,11 @@
       "binDir": true,
       "requires": ["libtodo-sqlite3.dylib"]
     },
+    "TODO_SCHEDULED_WORK_FIXTURE": {
+      "build": "store-scheduled-work",
+      "binDir": true,
+      "requires": ["libtodo-sqlite3.dylib"]
+    },
     "TODO_SNAPSHOT_TEST_BINARY": {
       "build": "store-snapshot",
       "binDir": true,
@@ -736,6 +746,10 @@
     },
     "packages/store/test/reset-runtime.test.ts": {
       "id": "store-reset-runtime",
+      "mode": "outer"
+    },
+    "packages/store/test/scheduled-work-runtime.test.ts": {
+      "id": "store-scheduled-work-runtime",
       "mode": "outer"
     },
     "packages/store/test/snapshot-runtime.test.ts": {
