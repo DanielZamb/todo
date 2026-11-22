@@ -103,6 +103,19 @@ describe.skipIf(!binary)(
         expect(
           (await http.call("GET", find(shared.toUpperCase()), 200)).body,
         ).toEqual(expected(shared, everyone));
+        // Letters need a Task id with a hex letter among its first eight digits.
+        const lettered = made.find(({ id }) => /[a-f]/u.test(id.slice(0, 8)));
+        if (!lettered) throw new Error("No Task id with a hex letter");
+        const letters = lettered.id.slice(0, 8);
+        expect(letters.toUpperCase()).not.toBe(letters);
+        const byLetters = expected(letters, everyone);
+        expect(byLetters.length).toBeGreaterThan(0);
+        expect(
+          (await http.call("GET", find(letters.toUpperCase()), 200)).body,
+        ).toEqual(byLetters);
+        expect((await http.call("GET", find(letters), 200)).body).toEqual(
+          byLetters,
+        );
         const one = made[0];
         if (!one) throw new Error("No Task made");
         expect((await http.call("GET", find(one.id), 200)).body).toEqual([
