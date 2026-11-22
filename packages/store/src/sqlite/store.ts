@@ -185,23 +185,30 @@ export function withRestoreWriter<A>(
 
 export function completePurgeCleanup(store: Store) {
   if (!store.readCut(pendingCleanup).value) return;
-  finishPurgeCleanup(store);
+  finishPurgeCleanup(store, (body) => withWriter(store, body));
 }
 
 /**
- * Erases the queued Attachment files of a Purge that has committed. It is the
- * rest of that Purge, not a later write, so a pending Purged-id journal does
- * not refuse it: erasing files outranks the journal. This is the only caller
- * of `withCleanupWriter`.
+ * Erases the queued Attachment files of the Purge that has just committed.
+ * It is the rest of that Purge, not a later write, so a pending Purged-id
+ * journal does not refuse it: erasing files outranks the journal. The only
+ * caller is `appendPurge`; every other cleanup uses `completePurgeCleanup`.
  */
-function finishPurgeCleanup(store: Store) {
+export function completeOwnPurgeCleanup(store: Store) {
+  if (!store.readCut(pendingCleanup).value) return;
+  finishPurgeCleanup(store, (body) => {
+    const grant = cleanupWriters.get(store);
+    if (!grant) throw new Error("Purge cleanup needs an open live Store");
+    return grant(body);
+  });
+}
+
+function finishPurgeCleanup(store: Store, writer: WithWriter) {
   const checkpoint = store.checkpoint("TRUNCATE");
   if (checkpoint.result !== "ok" || checkpoint.wal_bytes !== 0)
     throw new Error("Purge checkpoint could not truncate WAL");
   const files = attachmentFilesOf(store);
-  const grant = cleanupWriters.get(store);
-  if (!grant) throw new Error("Purge cleanup needs an open live Store");
-  grant((writer) => eraseQueuedAttachments(writer, files));
+  writer((lease) => eraseQueuedAttachments(lease, files));
 }
 
 function acquire(options: StoreOptions, preview?: Uint8Array) {
@@ -470,7 +477,8 @@ function acquire(options: StoreOptions, preview?: Uint8Array) {
         purged: readPurgedTaskIds(lease),
       }));
       openedPurgedIds.set(store, opened.value.purged);
-      if (opened.value.cleanup) finishPurgeCleanup(store);
+      if (opened.value.cleanup)
+        finishPurgeCleanup(store, (body) => withWriter(store, body));
     }
 
     return {

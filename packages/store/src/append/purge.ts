@@ -15,7 +15,7 @@ import { createOwnerSnapshot } from "../sqlite/owner-snapshot.ts";
 import { redactOwnerSnapshots } from "../sqlite/owner-snapshot-redaction.ts";
 import {
   attachmentFilesOf,
-  completePurgeCleanup,
+  completeOwnPurgeCleanup,
   type Store,
   withPurgeWriter,
 } from "../sqlite/store.ts";
@@ -209,7 +209,7 @@ export async function appendPurge(
   })();
   if (written.kind !== "purged") return written;
   try {
-    completePurgeCleanup(store);
+    completeOwnPurgeCleanup(store);
   } catch (cause) {
     try {
       wake?.();
