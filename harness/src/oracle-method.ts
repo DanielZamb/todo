@@ -22,8 +22,11 @@ type Steps = readonly { readonly id: string; readonly observed: Json }[];
  * first, second, ... distinct `generation` string a run shows, in step order and document order; a leaf belongs to the nearest one at or before
  * it (a leaf before the first belongs to the first), and a Restore's new generation therefore opens a new space on both builds. Generation strings themselves are not compared here.
  *
- * A REFUSAL ROW is the object holding the leaf when it says `outcome: "rejected"` or an `event.kind` that ends in `AttemptRejected` or
- * `DeletionRejected`. Its positions stay compared exactly: a build that writes a refusal row the other does not would shift every rank.
+ * WHAT STAYS OUT OF THE DOMAIN (P1 79f92716, D0b; the L2 and the L3, 2026-11-22 16:53). The rows of an audit read (`auditReads`, unit B's class R: the rows of refused
+ * authorizations, their number and labels the builds' own) and any row whose `event.kind` is `AuthAttemptRejected`, wherever it appears: authentication refusals
+ * are deduplicated per minute, so their count is free and an extra one would shift every later rank into a false `unexpected`. EVERYTHING ELSE IS IN, a Task's
+ * History rows included, those of a refused attempt (`outcome: "rejected"`, `TaskAttemptRejected`) too: a History is output a client reads, and the order of its rows
+ * binds. Such a row pairs by pointer, so a build that wrote one more shifts the pointers after it and the pairs no longer rank alike: `unexpected`, the conservative side.
  */
 export type RankedLeaf = {
   readonly step: string;
@@ -42,23 +45,22 @@ type Leaf = {
 
 const key = (step: string, path: string) => `${step}\u0000${path}`;
 
-const refusalEvent = /(?:AttemptRejected|DeletionRejected)$/u;
-
-function isRefusalRow(row: { readonly [key: string]: Json } | undefined) {
-  if (row === undefined) return false;
-  if (row.outcome === "rejected") return true;
-  const event = row.event;
+/** A row of an authentication refusal, whichever step shows it: deduplicated per minute by the builds, so its count (and its place among the positions) is the build's own. */
+function isAuthRefusalRow(row: { readonly [key: string]: Json } | undefined) {
+  const event = row?.event;
   return (
     typeof event === "object" &&
     event !== null &&
     !isJsonArray(event) &&
-    typeof event.kind === "string" &&
-    refusalEvent.test(event.kind)
+    event.kind === "AuthAttemptRejected"
   );
 }
 
-/** Every position leaf of one run, in step order, keyed by step and pointer, with its generation index; refusal rows are left out. */
-function leavesOf(steps: Steps) {
+/**
+ * Every position leaf of one run, in step order, keyed by step and pointer, with its generation index. The leaves of the steps in `skip` (the audit reads) and of an
+ * authentication refusal row are left out; a skipped step still tells which generation the leaves after it belong to.
+ */
+function leavesOf(steps: Steps, skip: ReadonlySet<string>) {
   const generations = new Map<string, number>();
   let current = 0;
   const found = new Map<string, Leaf>();
@@ -90,7 +92,8 @@ function leavesOf(steps: Steps) {
       current = index;
       return;
     }
-    if (!isPositionPointer(path) || isRefusalRow(parent)) return;
+    if (!isPositionPointer(path) || isAuthRefusalRow(parent) || skip.has(step))
+      return;
     const number = positionValue(path, value);
     if (number !== undefined)
       found.set(key(step, path), {
@@ -130,9 +133,13 @@ function ranksOf(leaves: readonly Leaf[]) {
  * The ranks of the paired position leaves of two completed runs. `at(step, path)` answers the two ranks of a paired leaf, or undefined for any
  * other leaf, which the Oracle then compares as it always did.
  */
-export function positionRanks(candidate: Steps, rewrite: Steps) {
-  const left = leavesOf(candidate);
-  const right = leavesOf(rewrite);
+export function positionRanks(
+  candidate: Steps,
+  rewrite: Steps,
+  skip: ReadonlySet<string> = new Set(),
+) {
+  const left = leavesOf(candidate, skip);
+  const right = leavesOf(rewrite, skip);
   const paired: [Leaf, Leaf][] = [];
   for (const [name, one] of left) {
     const other = right.get(name);

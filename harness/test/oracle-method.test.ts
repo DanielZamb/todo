@@ -199,23 +199,92 @@ it("P3: only a position key is ranked: a Version, a row Version or a count that 
   ]);
 });
 
-it("P5: a refusal row is left out of the rank domain, so where a build put it does not decide the rank of a write", async () => {
-  const rows = (seq: number) => ({
-    status: 200,
-    body: { rows: [{ seq, outcome: "rejected" }] },
-  });
-  // The candidate's refusal row sits after the write, the rewrite's before it: with the rows ranked the write would be rank 1 and rank 2.
+// What is in and what is out of the rank domain (P1 79f92716, D0b; the L2 and the L3, 2026-11-22 16:53). A Task's History is output a client reads, its rows of refused
+// attempts included, so their order binds. Out: the rows of an audit read, whose count is the builds' own, and an `AuthAttemptRejected` row wherever it appears.
+const historyRow = (seq: number, kind = "TaskAttemptRejected") => ({
+  status: 200,
+  body: [{ seq, outcome: "rejected", event: { kind } }],
+});
+
+it("P5: a History row of a refused attempt is ranked with the accepted rows: where it sits among them binds", async () => {
+  // The candidate's refusal row comes before the write it follows in the rewrite: an order break, not a gap.
   const result = await run(
     outcome(["rows", "next"]),
-    [rows(9), write(5)],
-    [rows(4), write(6)],
+    [historyRow(6), write(7)],
+    [historyRow(8), write(7)],
+  );
+  expect(result.kind).toBe("different");
+  expect(result.differences.some(({ kind }) => kind === "unexpected")).toBe(
+    true,
+  );
+  expect(result.differences.find(({ step }) => step === "rows")).toMatchObject({
+    kind: "unexpected",
+    candidate: value(6),
+    rewrite: value(8),
+  });
+});
+
+it("P5: a gap before a History refusal row is no break: the order holds, and it is a position-order record", async () => {
+  const result = await run(
+    outcome(["rows", "next"]),
+    [historyRow(6), write(7)],
+    [historyRow(6), write(8)],
+  );
+  expect(result.kind).toBe("matched");
+  expect(result.methodCounts).toEqual(counts(1));
+  expect(result.differences).toMatchObject([
+    {
+      step: "next",
+      kind: "method",
+      class: "position-order",
+      candidate: value(7),
+      rewrite: value(8),
+    },
+  ]);
+  // The row itself may move when the order holds.
+  const moved = await run(
+    outcome(["rows", "next"]),
+    [historyRow(6), write(7)],
+    [historyRow(9), write(10)],
+  );
+  expect(moved.kind).toBe("matched");
+  expect(moved.methodCounts).toEqual(counts(2));
+});
+
+it("P5: any `*AttemptRejected` or `*DeletionRejected` History event that is not an authentication refusal is ranked too", async () => {
+  for (const kind of [
+    "TaskAttemptRejected",
+    "ProfileDeletionRejected",
+    "ProjectAttemptRejected",
+  ]) {
+    const result = await run(
+      outcome(["history", "next"]),
+      [historyRow(9, kind), write(5)],
+      [historyRow(4, kind), write(6)],
+    );
+    // Ranked: 9 then 5 on the candidate, 4 then 6 on the rewrite, so both leaves break the order.
+    expect(result.kind, kind).toBe("different");
+    expect(
+      result.differences.filter(
+        ({ step, kind: k }) => step === "next" && k === "unexpected",
+      ),
+      kind,
+    ).toHaveLength(1);
+  }
+});
+
+it("P5b: an AuthAttemptRejected row is out of the domain wherever it appears: its own position stays exact, and the rank of a write is not decided by it", async () => {
+  // The candidate's authentication refusal sits after the write, the rewrite's before it: with the row ranked the write would be rank 1 and rank 2.
+  const result = await run(
+    outcome(["rows", "next"]),
+    [historyRow(9, "AuthAttemptRejected"), write(5)],
+    [historyRow(4, "AuthAttemptRejected"), write(6)],
   );
   expect(result.differences.find(({ step }) => step === "next")).toMatchObject({
     kind: "method",
     candidate: value(5),
     rewrite: value(6),
   });
-  // The refusal row's own position stays exact: this is unit B's to relax.
   expect(result.differences.find(({ step }) => step === "rows")).toMatchObject({
     kind: "unexpected",
     candidate: value(9),
@@ -224,22 +293,76 @@ it("P5: a refusal row is left out of the rank domain, so where a build put it do
   expect(result.kind).toBe("different");
 });
 
-it("P5: a History row whose event is an AttemptRejected or DeletionRejected is a refusal row too", async () => {
-  const history = (rejected: string, seq: number) => ({
-    status: 200,
-    body: [{ seq, event: { kind: rejected } }],
+it("P5c: the leaves of an audit read are out of the domain: a build with another count of refusal rows does not move the rank of a write", async () => {
+  const audit = {
+    id: "rows",
+    surface: "http",
+    input: { kind: "auth-rejections", profile: "m63-a" },
+    expect: [],
+  };
+  const document = {
+    id: "audit-fixture",
+    parity: "outcome" as const,
+    steps: [audit, { id: "next", surface: "http", input: null, expect: [] }],
+    normalize: [],
+  };
+  const auditRows = (...seqs: number[]) => ({
+    rows: seqs.map((seq) => ({
+      seq,
+      action: "authenticate",
+      outcome: "rejected",
+    })),
   });
-  for (const kind of ["TaskAttemptRejected", "ProfileDeletionRejected"]) {
-    const result = await run(
-      outcome(["history", "next"]),
-      [history(kind, 9), write(5)],
-      [history(kind, 4), write(6)],
-    );
-    expect(
-      result.differences.find(({ step }) => step === "next"),
-      kind,
-    ).toMatchObject({ kind: "method" });
-  }
+  // The candidate's refusal rows sit at 9 and 10, after the write; the rewrite's, one row only, before it.
+  const result = await run(
+    document,
+    [auditRows(9, 10), write(5)],
+    [auditRows(4), write(6)],
+  );
+  expect(result.kind).toBe("matched");
+  expect(result.rewrite.result.auditReads).toEqual([
+    { step: "rows", missing: [] },
+  ]);
+  expect(result.differences.find(({ step }) => step === "next")).toMatchObject({
+    kind: "method",
+    class: "position-order",
+  });
+  expect(result.differences.find(({ step }) => step === "rows")).toMatchObject({
+    kind: "method",
+    class: "refusal-row",
+  });
+});
+
+it("P5d: a skipped audit read still says which generation the leaves after it belong to", async () => {
+  const document = {
+    id: "audit-generation",
+    parity: "outcome" as const,
+    steps: [
+      { id: "a", surface: "http", input: null, expect: [] },
+      {
+        id: "rows",
+        surface: "http",
+        input: { kind: "auth-rejections", profile: "m63-a" },
+        expect: [],
+      },
+      { id: "b", surface: "http", input: null, expect: [] },
+    ],
+    normalize: [],
+  };
+  const rows = { rows: [], generation: "h" };
+  const after = (seq: number) => ({
+    status: 200,
+    body: { operation_position: { seq } },
+  });
+  // The audit read opens generation "h": `b` is in its own rank space, so 5 then 3 on one build and 3 then 5 on the other is no break. Were the generation of a
+  // skipped step lost, `b` would share a's space and the two builds would rank the pair in opposite orders.
+  const result = await run(
+    document,
+    [write(5, "g"), rows, after(3)],
+    [write(3, "g"), rows, after(5)],
+  );
+  expect(result.kind).toBe("matched");
+  expect(result.methodCounts).toEqual(counts(2));
 });
 
 it("P2: equality broken at the leaf whose own value did not move: M and L are 3 and 5 on the candidate and both 5 on the rewrite", async () => {
