@@ -268,6 +268,7 @@ await Effect.runPromise(
             );
             Object.assign(facts, {
               taskSeqs,
+              tokenId: scoped.id,
               deletedAt: report.operation_position.seq,
               scopedBefore: [...bootstrap, ...first].map(summary),
               scopedAfter: scopedAfter.map(summary),
