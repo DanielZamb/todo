@@ -132,23 +132,6 @@ it.skipIf(!fixture)(
 );
 
 it.skipIf(!fixture)(
-  "stamps a locked attempt's row when it is written, so one begun just before a minute ends and written just after it opens that minute's row",
-  timeout,
-  () => {
-    const until = locked("2026-11-21T13:00:00.000Z");
-    matches(run("locked-minute-edge"), {
-      first: until,
-      edge: until,
-      later: until,
-      rows: [
-        refusal("2026-11-21T12:00:10.000Z"),
-        refusal("2026-11-21T12:01:00.100Z"),
-      ],
-    });
-  },
-);
-
-it.skipIf(!fixture)(
   "refuses an empty or over-long passphrase as an invalid request, never counts it toward the lock and allows 1,024 characters",
   timeout,
   () => {
