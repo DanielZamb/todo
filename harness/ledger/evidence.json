@@ -1650,5 +1650,41 @@
       "kind": "approved-difference",
       "result": "green"
     }
+  },
+  "sse.frame.effect-stream-failure": {
+    "candidate": {
+      "scenario": "http-m65-sse-revoke",
+      "citation": "docs/units/M6-5-sse-revoke.md#http-m65-sse-revoke, the reader's Token (read-only, under its own Profile m63-a) is connected (sr-open-reader, sr-ready-reader, sr-back-reader-1 to 3, sr-live-reader); sr-revoke-reader revokes that Token directly (204); with no write to wake it, sr-after-reader-1 is effect/http-api/stream/failure, typed cause Unauthorized 'revoked', exit 3, and sr-after-reader-2 is its termination; the handshake errors are observed apart from the stream (sr-open-revoked 401, sr-open-none 401, sr-open-other-profile 403, sr-open-bad-client and sr-open-wrong-case 400). Candidate 15 d9a9ef9a compiled, against the rewrite built offline from a fresh clone of this repository at 1450fe51 (line/surfaces 5549d9d8, main 7c0406ae): http-m65-sse-revoke matched twice on the rewrite built from the merged head 1450fe51: Oracle results 0867a6871f30e629acfddfb1aad8b3d6daa7873df8d277c02f1ab77028743e29 and 7abdd4531d7ad94bb0a02178947e44f5f5505b56523b195ccc719bbdb5f14a4e"
+    },
+    "rewrite": {
+      "scenario": "http-m65-sse-revoke",
+      "citation": "docs/units/M6-5-sse-revoke.md#http-m65-sse-revoke, the reader's Token (read-only, under its own Profile m63-a) is connected (sr-open-reader, sr-ready-reader, sr-back-reader-1 to 3, sr-live-reader); sr-revoke-reader revokes that Token directly (204); with no write to wake it, sr-after-reader-1 is effect/http-api/stream/failure, typed cause Unauthorized 'revoked', exit 3, and sr-after-reader-2 is its termination; the handshake errors are observed apart from the stream (sr-open-revoked 401, sr-open-none 401, sr-open-other-profile 403, sr-open-bad-client and sr-open-wrong-case 400). Candidate 15 d9a9ef9a compiled, against the rewrite built offline from a fresh clone of this repository at 1450fe51 (line/surfaces 5549d9d8, main 7c0406ae): http-m65-sse-revoke matched twice on the rewrite built from the merged head 1450fe51: Oracle results 0867a6871f30e629acfddfb1aad8b3d6daa7873df8d277c02f1ab77028743e29 and 7abdd4531d7ad94bb0a02178947e44f5f5505b56523b195ccc719bbdb5f14a4e",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "sse.event.authchanged": {
+    "candidate": {
+      "scenario": "http-m65-sse-revoke",
+      "citation": "docs/units/M6-5-sse-revoke.md#http-m65-sse-revoke, sr-back-reader-1 and 2 and sr-back-owner-a-1 and 2 show AuthChanged with action issueToken and the credential id of the writer's and the reader's Tokens of m63-a (captured at the reader's stream, bound at the Owner's); both streams read exactly ids 3, 4 and 7 and the next write is id 8, so the issue of the Token of m63-b (5), the unscoped Token (6, no Profile) and the setup entries (1 and 2) are in neither stream; the Tokens are issued by the session setup before the first step and read as backlog replay, not issued by a step of the Scenario. Candidate 15 d9a9ef9a compiled, against the rewrite built offline from a fresh clone of this repository at 1450fe51 (line/surfaces 5549d9d8, main 7c0406ae): http-m65-sse-revoke matched twice on the rewrite built from the merged head 1450fe51: Oracle results 0867a6871f30e629acfddfb1aad8b3d6daa7873df8d277c02f1ab77028743e29 and 7abdd4531d7ad94bb0a02178947e44f5f5505b56523b195ccc719bbdb5f14a4e"
+    },
+    "rewrite": {
+      "scenario": "http-m65-sse-revoke",
+      "citation": "docs/units/M6-5-sse-revoke.md#http-m65-sse-revoke, sr-back-reader-1 and 2 and sr-back-owner-a-1 and 2 show AuthChanged with action issueToken and the credential id of the writer's and the reader's Tokens of m63-a (captured at the reader's stream, bound at the Owner's); both streams read exactly ids 3, 4 and 7 and the next write is id 8, so the issue of the Token of m63-b (5), the unscoped Token (6, no Profile) and the setup entries (1 and 2) are in neither stream; the Tokens are issued by the session setup before the first step and read as backlog replay, not issued by a step of the Scenario. Candidate 15 d9a9ef9a compiled, against the rewrite built offline from a fresh clone of this repository at 1450fe51 (line/surfaces 5549d9d8, main 7c0406ae): http-m65-sse-revoke matched twice on the rewrite built from the merged head 1450fe51: Oracle results 0867a6871f30e629acfddfb1aad8b3d6daa7873df8d277c02f1ab77028743e29 and 7abdd4531d7ad94bb0a02178947e44f5f5505b56523b195ccc719bbdb5f14a4e",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "sse.replay.stream-headers": {
+    "candidate": {
+      "scenario": "http-m65-sse-revoke",
+      "citation": "docs/units/M6-5-sse-revoke.md#http-m65-sse-revoke, every open shows the handshake headers text/event-stream and no-store; the accepted client values electron, swiftui and cli each open a ready stream (sr-open-client-* and sr-ready-client-*); an unsupported value (bogus) and a wrong-case one (Electron) are refused with 400 BadRequest 'Invalid request headers; check the endpoint schema and retry.' (sr-open-bad-client, sr-open-wrong-case); frames continue incrementally after the open (the write after the opens, sr-fence-1, is the next frame of each open stream: sr-live-reader, sr-live-owner-a). The client labels electron, swiftui and cli are accepted and change nothing observable on the wire, so this credits the handshake headers, the rejection and the incremental frames, not the labels. Candidate 15 d9a9ef9a compiled, against the rewrite built offline from a fresh clone of this repository at 1450fe51 (line/surfaces 5549d9d8, main 7c0406ae): http-m65-sse-revoke matched twice on the rewrite built from the merged head 1450fe51: Oracle results 0867a6871f30e629acfddfb1aad8b3d6daa7873df8d277c02f1ab77028743e29 and 7abdd4531d7ad94bb0a02178947e44f5f5505b56523b195ccc719bbdb5f14a4e"
+    },
+    "rewrite": {
+      "scenario": "http-m65-sse-revoke",
+      "citation": "docs/units/M6-5-sse-revoke.md#http-m65-sse-revoke, every open shows the handshake headers text/event-stream and no-store; the accepted client values electron, swiftui and cli each open a ready stream (sr-open-client-* and sr-ready-client-*); an unsupported value (bogus) and a wrong-case one (Electron) are refused with 400 BadRequest 'Invalid request headers; check the endpoint schema and retry.' (sr-open-bad-client, sr-open-wrong-case); frames continue incrementally after the open (the write after the opens, sr-fence-1, is the next frame of each open stream: sr-live-reader, sr-live-owner-a). The client labels electron, swiftui and cli are accepted and change nothing observable on the wire, so this credits the handshake headers, the rejection and the incremental frames, not the labels. Candidate 15 d9a9ef9a compiled, against the rewrite built offline from a fresh clone of this repository at 1450fe51 (line/surfaces 5549d9d8, main 7c0406ae): http-m65-sse-revoke matched twice on the rewrite built from the merged head 1450fe51: Oracle results 0867a6871f30e629acfddfb1aad8b3d6daa7873df8d277c02f1ab77028743e29 and 7abdd4531d7ad94bb0a02178947e44f5f5505b56523b195ccc719bbdb5f14a4e",
+      "kind": "differential",
+      "result": "green"
+    }
   }
 }
