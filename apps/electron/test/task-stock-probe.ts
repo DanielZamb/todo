@@ -174,19 +174,16 @@ export async function probeTaskStock({
   await win.find("button", "Open Changed by second Session");
   await field("Preserved desktop draft");
   await win.click("button", "Save changes");
-  await win.find("heading", "Current Task");
-  await missing("Competing description");
-  await win.find("switch", "Reveal Current description");
-  await win.click("switch", "Reveal Current description");
-  await win.find("StaticText", "Competing description");
+  // The refused save keeps the draft and says so; the Conflict resolution view (round P1 6886134b) takes it from there:
+  // the title overlaps (mine against the other Session's), the description is the other Session's alone.
+  await win.find("button", "Review conflict");
   await field("Preserved desktop draft");
-  await tokens(
-    "Conflict",
-    ["Resubmit changes", "Reveal Current description"],
-    "Reveal Current description",
-  );
+  await tokens("Conflict", ["Review conflict"]);
   await win.capture(home, captures[1]);
-  await win.click("button", "Resubmit changes");
+  await win.click("button", "Review conflict");
+  await win.find("button", "Keep all mine");
+  await win.click("button", "Keep all mine");
+  await win.click("button", "Save resolution");
   await version("open · Version 4");
   const saved = object(await request(item, 200));
   assert.deepEqual(
@@ -256,7 +253,6 @@ export async function probeTaskStock({
     ["I07", "task.selection.keyboard", "compact"],
     ["I09", "cancelDraft", "compact"],
     ["I12", "save", "full"],
-    ["I16", "saveResolution", "full"],
     ["I12", "complete", "compact"],
     ["I11", "sheetAdd", "compact"],
   ]) {
@@ -284,7 +280,6 @@ export async function probeTaskStock({
   report({
     kind: "task-stock-witness",
     copy,
-    reveal: "Reveal Current description",
     savedVersion: saved.version,
     cancelledVersion: 7,
     remoteDelete: true,

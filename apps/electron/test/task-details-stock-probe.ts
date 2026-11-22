@@ -197,9 +197,9 @@ export async function probeTaskDetailsStock({
     );
   }
   const detailText = JSON.stringify([
-    ["Due", "November 25, 2026"],
-    ["Scheduled", "November 24, 2026 at 9:00 AM · America/Bogota"],
-    ["Recurrence", "—"],
+    ["Due", "November 25"],
+    ["Scheduled", "November 24 at 9:00 AM"],
+    ["Recurrence", "OnceCreate Series…"],
     ["Priority", "P1"],
     ["Project", "Launch"],
     ["Tags", "ops"],
