@@ -56,6 +56,11 @@ if [ "$rc" -ne 0 ]; then
   echo "gate: pnpm check exit $rc for $sha"
   exit "$rc"
 fi
+if [ ! -f scripts/packaged/suite.ts ] || [ ! -f scripts/packaged/tests.json ]; then
+  echo "gate: $sha predates the packaged suite (no scripts/packaged); merge the line that carries it, then gate again"
+  echo "gate: packaged exit 10 for $sha"
+  exit 10
+fi
 TMPDIR="$work/tmp" bun scripts/packaged/suite.ts check --root "$clone"
 rc=$?
 if [ "$rc" -ne 0 ]; then
