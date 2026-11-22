@@ -293,6 +293,11 @@ export async function captureRoundTwo({
     else if (compact) await click("tab", "Title");
     await fill("textbox", /^Title$/i, draftTitle);
     if (after) await until("Unsaved footer", footer, (state) => state === "Unsaved changes · ⌘S");
+    if (after && compact) {
+      const history = await evaluate(`[...document.querySelectorAll(".task-editor .task-history-trigger")].filter((node) => node.getClientRects().length).length`);
+      report({ kind: "drill-history-row", visible: history });
+      assert.equal(history, 0, "A drilled Compact field is shown alone: no History row");
+    }
     await measure("dirty");
     await shot("editor", "dirty", true);
     assert.equal(await value(".task-editor [name=title]"), draftTitle);

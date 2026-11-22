@@ -8,7 +8,7 @@
 .task-editor[data-view="field"] [data-field]:not([data-active]),
 .task-editor[data-view="field"] .task-details section:not(:has([data-active])),
 .task-editor[data-view="field"] .task-details h3,
-.task-editor[data-view="field"] .task-history-trigger {
+.task-editor[data-view="field"] .task-history-trigger[data-slot] {
   display: none;
 }
 
