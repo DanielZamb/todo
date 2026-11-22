@@ -47,8 +47,8 @@ const instant = "2026-11-22T01:02:03.456Z";
 const uuid = "6f1d0b1e-4c29-4b6e-8a53-0d5f2c9c7e11";
 
 it("plans every step once, by kind, as the caller it runs as", () => {
-  expect(m63Plans).toHaveLength(54);
-  expect(new Set(m63Plans.map((entry) => entry.id)).size).toBe(54);
+  expect(m63Plans).toHaveLength(53);
+  expect(new Set(m63Plans.map((entry) => entry.id)).size).toBe(53);
   for (const entry of m63Plans)
     expect(matchesM63Step(step(entry.id))).toBe(true);
   expect(m63Plan("delete-source")).toEqual({
@@ -395,3 +395,35 @@ it("registers each rule only for this Scenario's id", () => {
     ),
   ).toBe(true);
 });
+
+it("hands the build's own validators and session to the registered hooks", () =>
+  withScratch("m63-classifier", async (root) => {
+    const clock = registeredNormalization(
+      step("purge-apply"),
+      "/reply/generated_at",
+      id,
+    );
+    expect(clock?.accepts(instant)).toBe(true);
+    expect(clock?.accepts("yesterday")).toBe(false);
+    const reference = registeredCapture(
+      id,
+      step("fixture"),
+      "/fixture/referencePath",
+      undefined,
+      {
+        session: { m63: { root } },
+        observed: {},
+        input: {},
+      },
+    );
+    expect(reference?.(join(realpathSync(root), "reference.txt"))).toBe(true);
+    expect(reference?.(join(realpathSync(root), "elsewhere.txt"))).toBe(false);
+    const withoutSession = registeredCapture(
+      id,
+      step("fixture"),
+      "/fixture/referencePath",
+    );
+    expect(withoutSession?.(join(realpathSync(root), "reference.txt"))).toBe(
+      false,
+    );
+  }));

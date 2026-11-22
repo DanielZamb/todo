@@ -73,14 +73,6 @@ export const m63Plans: readonly M63Plan[] = [
     undefined,
   ),
   plan(
-    "depend-on-anchor",
-    "request",
-    "POST",
-    ["profiles", "m63-a", "tasks", null, "dependencies"],
-    "owner",
-    undefined,
-  ),
-  plan(
     "depend-inbound",
     "request",
     "POST",
