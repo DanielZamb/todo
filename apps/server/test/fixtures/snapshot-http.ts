@@ -49,7 +49,9 @@ export async function snapshotFixture(
     passphrase: string;
     owner: string;
     port: number;
-    restart: (between?: () => void) => Promise<{ http: Http; port: number }>;
+    restart: (
+      between?: () => void,
+    ) => Promise<{ http: Http; port: number; stopped: string }>;
   }) => Promise<void>,
 ) {
   const home = createScratchDirectory("m64-http-");
@@ -80,13 +82,14 @@ export async function snapshotFixture(
         return ready.port;
       },
       async restart(between) {
-        await server.stop();
+        // `stopped` is what the stopped server wrote to its stderr.
+        const { stderr: stopped } = await server.stop();
         between?.();
         server = launchServer(binary, home.path, { TODO_DB: database });
         ready = await server.ready;
         http = caller(ready.port);
         await http.login(passphrase);
-        return { http, port: ready.port };
+        return { http, port: ready.port, stopped };
       },
     });
   } finally {
