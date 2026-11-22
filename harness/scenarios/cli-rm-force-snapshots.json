@@ -1741,12 +1741,32 @@
       },
       "expect": [
         {
+          "path": "/exitCode",
+          "value": 2
+        },
+        {
           "path": "/signal",
           "value": null
         },
         {
           "path": "/output/kind",
           "value": "json"
+        },
+        {
+          "path": "/output/value/code",
+          "value": "invalid_snapshot"
+        },
+        {
+          "path": "/output/value/message",
+          "value": "Snapshot <snapshot> checksum mismatch; Purge stopped"
+        },
+        {
+          "path": "/output/value/exit_code",
+          "value": 2
+        },
+        {
+          "path": "/output/value/exit_meaning",
+          "value": "validation or usage"
         },
         {
           "path": "/output/stderr/encoding",
@@ -3569,76 +3589,6 @@
       "rewrite": {
         "kind": "value",
         "value": 1
-      }
-    },
-    {
-      "row": "cli.rm-force.snapshot-checksum",
-      "ruling": "decisions.md#Purge refused by an older Snapshot's bad checksum (asked by SURFACES, from bbc3bbd9)",
-      "step": "snap-force-fault",
-      "path": "/exitCode",
-      "candidate": {
-        "kind": "value",
-        "value": 2
-      },
-      "rewrite": {
-        "kind": "value",
-        "value": 1
-      }
-    },
-    {
-      "row": "cli.rm-force.snapshot-checksum",
-      "ruling": "decisions.md#Purge refused by an older Snapshot's bad checksum (asked by SURFACES, from bbc3bbd9)",
-      "step": "snap-force-fault",
-      "path": "/output/value/code",
-      "candidate": {
-        "kind": "value",
-        "value": "invalid_snapshot"
-      },
-      "rewrite": {
-        "kind": "value",
-        "value": "runtime_error"
-      }
-    },
-    {
-      "row": "cli.rm-force.snapshot-checksum",
-      "ruling": "decisions.md#Purge refused by an older Snapshot's bad checksum (asked by SURFACES, from bbc3bbd9)",
-      "step": "snap-force-fault",
-      "path": "/output/value/message",
-      "candidate": {
-        "kind": "value",
-        "value": "Snapshot <snapshot> checksum mismatch; Purge stopped"
-      },
-      "rewrite": {
-        "kind": "value",
-        "value": "The Todo command failed."
-      }
-    },
-    {
-      "row": "cli.rm-force.snapshot-checksum",
-      "ruling": "decisions.md#Purge refused by an older Snapshot's bad checksum (asked by SURFACES, from bbc3bbd9)",
-      "step": "snap-force-fault",
-      "path": "/output/value/exit_code",
-      "candidate": {
-        "kind": "value",
-        "value": 2
-      },
-      "rewrite": {
-        "kind": "value",
-        "value": 1
-      }
-    },
-    {
-      "row": "cli.rm-force.snapshot-checksum",
-      "ruling": "decisions.md#Purge refused by an older Snapshot's bad checksum (asked by SURFACES, from bbc3bbd9)",
-      "step": "snap-force-fault",
-      "path": "/output/value/exit_meaning",
-      "candidate": {
-        "kind": "value",
-        "value": "validation or usage"
-      },
-      "rewrite": {
-        "kind": "value",
-        "value": "runtime failure"
       }
     },
     {
