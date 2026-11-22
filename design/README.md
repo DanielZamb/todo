@@ -1,8 +1,8 @@
 # Electron design references
 
-[Open the nine side-by-side audit boards](audits/c16/index.html). Each board pairs genuine native captures at the same viewport and appearance, scores the nine meaningful-ui review questions, and links to the design and implementation lines that explain the result. Select a state or open either image at its original resolution.
+[Open the ten side-by-side audit boards](audits/c16/index.html). Each board pairs genuine native captures at the same viewport and appearance, scores the nine meaningful-ui review questions, and links to the design and implementation lines that explain the result. Select a state or open either image at its original resolution.
 
-Candidate 16 at `1a4448eb` is the visual reference. The shipping baseline is `166e900a`. The Recurrence board also shows the held product at `576118e0`. The same fixture has 16 open Tasks, one completed Task, one weekly Series and real Dependencies. Each product used its own private Store. The base contains 162 frames. A separate 96-frame supplement covers planning, empty Personal Inbox, interrupted History, offline drafts and a second competing edit. The ordinary screens have Wide and Compact captures in Light and Dark. Interruption and second-Conflict captures use Wide Light and Compact Dark. [Base manifest](audits/c16/capture-manifest.json) · [Supplement and observations](audits/c16/state-supplement/README.md)
+Candidate 16 at `1a4448eb` is the visual reference. The shipping baseline is `166e900a`. The Recurrence board also shows the held product at `576118e0`. The same fixture has 16 open Tasks, one completed Task, one weekly Series and real Dependencies. Each product used its own private Store. The base contains 170 frames: 162 from the audit and 8 of the Dependency dialog (P1 8ee817a3, [Dependency dialog board](audits/c16/dependency-dialog.html)). A separate 96-frame supplement covers planning, empty Personal Inbox, interrupted History, offline drafts and a second competing edit. The ordinary screens have Wide and Compact captures in Light and Dark. Interruption and second-Conflict captures use Wide Light and Compact Dark. [Base manifest](audits/c16/capture-manifest.json) · [Supplement and observations](audits/c16/state-supplement/README.md)
 
 ## Locked designs
 
@@ -19,6 +19,7 @@ The five desktop Series images carry the owner's original design lock. The other
 | Profile menu | [Candidate captures](reference/c16/profile-menu/) · [Profile menu board](audits/c16/profile-menu.html) | Active Profile, grouped navigation and the destructive action. |
 | Search | [Candidate captures](reference/c16/search/) · [Search board](audits/c16/search.html) | Title highlights, spotlight reasons, row signals and recovery from zero results. |
 | History and Dependencies | [History captures](reference/c16/history/) · [Dependency captures](reference/c16/dependencies/) · [History and Dependencies board](audits/c16/history.html) | Wide detail tabs with arrows to full views and Compact drill-ins. |
+| Dependency dialog | [Dependency captures](reference/c16/dependencies/) · [Dependency dialog board](audits/c16/dependency-dialog.html) | A modal dialog: the Task and direction in its title, a flat Depends on / Blocks pill, a filled search box, rows with the Status and Project, and Batch… and Close in the footer. |
 
 ## Findings for the first five repair rounds
 
