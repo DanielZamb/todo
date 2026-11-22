@@ -1,0 +1,371 @@
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { createContrast } from "../../../../apps/electron/test/auth-visual-metrics.ts";
+import { inspectText } from "./color-evidence.mjs";
+
+const launch = "Prepare launch notes";
+const draftTitle = "Prepare launch notes for the pilot group";
+const KEYS = {
+  Enter: [13, "\r"], Escape: [27], ArrowDown: [40], ArrowUp: [38],
+  ArrowLeft: [37], ArrowRight: [39], Tab: [9],
+};
+
+// One native appearance of the Round 2 journey. `side` is "before" (round 1
+// merge) or "after" (the Round 2 head). Both sides take the same named frames;
+// a state the older build cannot reach is captured at its nearest equivalent
+// and says so in its receipt.
+export async function captureRoundTwo({
+  side, compact, theme, page, signal, session, evaluate, find, click, fill, pause,
+  preferences, report, selectorNode, shot, clipboard, smoke,
+}) {
+  const after = side === "after";
+  const ev = (method, args = {}) => page.command(method, args, signal);
+  const press = async (name) => {
+    const [code, text] = KEYS[name] ?? assert.fail(`Unknown key ${name}`);
+    const fields = { key: name, code: name, windowsVirtualKeyCode: code };
+    await ev("Input.dispatchKeyEvent", name === "Enter" ? { ...fields, type: "keyDown", text } : { ...fields, type: "rawKeyDown" });
+    await ev("Input.dispatchKeyEvent", { ...fields, type: "keyUp" });
+  };
+  const focusNode = async (selector) => ev("DOM.focus", { backendNodeId: await selectorNode(selector, selector) });
+  const idle = () => ev("Input.dispatchMouseEvent", { type: "mouseMoved", x: 6, y: 2 });
+  const active = () => evaluate(`(() => { const n = document.activeElement; return {
+    tag: n.tagName.toLowerCase(), name: n.getAttribute("aria-label") || n.getAttribute("name") || n.textContent.trim().slice(0, 40),
+    focusVisible: n.matches(":focus-visible") }; })()`);
+  const footer = () => evaluate(`document.querySelector(".task-editor-state")?.textContent ?? null`);
+  const value = (selector) => evaluate(`document.querySelector(${JSON.stringify(selector)})?.value ?? null`);
+  const text = (selector) => evaluate(`document.querySelector(${JSON.stringify(selector)})?.textContent ?? null`);
+  const contrast = createContrast;
+
+  async function until(label, read, matches, ms = 4500) {
+    const deadline = Date.now() + ms;
+    let last;
+    do {
+      last = await read();
+      if (matches(last)) return last;
+      await pause(60);
+    } while (Date.now() < deadline);
+    assert.fail(`${label}: ${JSON.stringify(last)}`);
+  }
+
+  await evaluate(`(() => {
+    window.__r2 = [];
+    window.addEventListener("todo:diagnostic", (event) => {
+      const { name, category, input_kind, mode } = event.detail ?? {};
+      if (name === "ui.input.observed") window.__r2.push({ id: category?.inventory_id, subtype: category?.subtype, input_kind, mode });
+    });
+    return true;
+  })()`);
+  const observed = (subtype) => evaluate(`window.__r2.filter((entry) => entry.subtype === ${JSON.stringify(subtype)}).length`);
+  const everything = () => evaluate("window.__r2.length");
+
+  function measureEditor() {
+    const q = (selector) => document.querySelector(selector);
+    const box = (node) => {
+      if (!node || !node.getClientRects().length) return null;
+      const { x, y, width, height } = node.getBoundingClientRect();
+      return { x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10, width: Math.round(width * 10) / 10, height: Math.round(height * 10) / 10 };
+    };
+    const type = (node) => {
+      if (!node) return null;
+      const style = getComputedStyle(node);
+      return { fontSize: style.fontSize, lineHeight: style.lineHeight, fontWeight: style.fontWeight, letterSpacing: style.letterSpacing, color: style.color };
+    };
+    const editor = q(".task-editor");
+    const groups = Object.fromEntries([...document.querySelectorAll(".task-details section")].map((section) => [section.getAttribute("aria-label"), box(section)]));
+    const ordered = Object.entries(groups).filter(([, rect]) => rect).sort((a, b) => a[1].y - b[1].y);
+    const gaps = ordered.slice(1).map(([name, rect], index) => [`${ordered[index][0]} to ${name}`, Math.round((rect.y - (ordered[index][1].y + ordered[index][1].height)) * 10) / 10]);
+    const title = q(".task-editor [name=title]");
+    const body = q(".task-editor-body");
+    const foot = q(".task-editor-foot") ?? q(".task-editor footer");
+    const state = q(".task-editor-state");
+    const record = q(".task-editor-record") ?? q(".task-identity");
+    return {
+      editor: box(editor),
+      heading: box(q(".task-editor-heading") ?? q(".task-editor header")),
+      context: { box: box(q(".task-editor-context")), type: type(q(".task-editor-context")) },
+      title: { box: box(title), type: type(title), rows: title?.rows ?? null },
+      description: { box: box(q(".task-editor [name=description]")), type: type(q(".task-editor [name=description]")) },
+      groups, gapsBetweenGroups: Object.fromEntries(gaps),
+      rowMinHeight: q(".task-details dl > div") ? getComputedStyle(q(".task-details dl > div")).minHeight : null,
+      sectionLabel: type(q(".task-details section[data-group=Details] h3") ?? q(".task-details h3")),
+      label: type(q(".task-details dt")),
+      value: type(q(".task-details dd")),
+      record: { box: box(record), code: q(".task-editor .task-identity code")?.textContent ?? null },
+      footer: { box: box(foot), state: state?.textContent ?? null, stateType: type(state), save: box(foot?.querySelector("button[type=submit]")),
+        cancel: box([...(foot?.querySelectorAll("button") ?? [])].find((button) => button.textContent.trim() === "Cancel")),
+        hairline: foot ? getComputedStyle(foot).boxShadow : null },
+      body: body ? { scrollTop: body.scrollTop, scrollHeight: body.scrollHeight, clientHeight: body.clientHeight } : null,
+      view: editor?.dataset.view ?? null,
+    };
+  }
+  const measure = async (state) => report({ kind: "editor-geometry", side, state, layout: compact ? "compact" : "wide", theme, ...(await evaluate(`(${measureEditor})()`)) });
+
+  async function openEditor() {
+    await click("button", `Open ${launch}`);
+    if (after && compact) await find("heading", "What do you want to change?");
+    else await find("textbox", /^Title$/i);
+    await idle();
+  }
+  async function backToList() {
+    await click("button", "Back to tasks");
+    await find("button", `Open ${launch}`);
+  }
+
+  // Compact before Round 2 starts on tabs. After Round 2 it starts on the question.
+  async function openField(name) {
+    if (after && compact) await click("button", name);
+    else if (compact) await click("tab", name);
+  }
+  async function nextField(name) {
+    if (after && compact) await click("button", name);
+    else if (compact) await click("tab", name);
+  }
+  async function leaveField() {
+    if (after && compact) await press("Escape");
+  }
+
+  async function save(version) {
+    await click("button", /^Save changes$/i);
+    await until("Saved footer", footer, (state) => state === `Saved · Version ${version}`);
+    const fields = await session.taskFields();
+    assert.equal(fields.version, version);
+    return fields;
+  }
+
+  // ---- Copy feedback on the list: one confirmation, one announcement. ----
+  const launchRow = `.task-row:has(.task-open[aria-label=${JSON.stringify(`Open ${launch}`)}])`;
+  async function copyStates() {
+    const id = await evaluate(`document.querySelector(${JSON.stringify(launchRow)}).getAttribute("data-task-id")`);
+    const digest = createHash("sha256").update(id).digest("hex");
+    const trigger = `${launchRow} [aria-label=${JSON.stringify(`Task actions for ${launch}`)}]`;
+    const seen = () => clipboard().filter((hash) => hash === digest).length;
+    const before = seen();
+    const statusProbe = () => evaluate(`(() => {
+      const rows = document.querySelector(${JSON.stringify(launchRow)});
+      const live = [...rows.querySelectorAll('[role="status"]')];
+      const menu = document.querySelector(".task-row-menu");
+      const visible = (node) => {
+        if (!node || !node.getClientRects().length) return false;
+        const style = getComputedStyle(node);
+        const rect = node.getBoundingClientRect();
+        if (style.visibility !== "visible" || style.clipPath !== "none" || rect.width <= 2 || rect.height <= 2) return false;
+        const hit = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
+        return Boolean(hit && node.contains(hit));
+      };
+      const copies = [...document.querySelectorAll(".task-row-copy-status, .task-row-menu-copy-status")]
+        .filter((node) => node.textContent === "Task id copied");
+      const code = menu?.querySelector("code");
+      const box = (node) => { if (!node) return null; const { x, y, width, height } = node.getBoundingClientRect(); return { x, y, width, height }; };
+      return {
+        liveRegions: live.length, liveTexts: live.map((node) => node.textContent),
+        copies: copies.map((node) => ({ cls: node.className, ariaHidden: node.getAttribute("aria-hidden"), visible: visible(node), role: node.getAttribute("role") })),
+        visibleConfirmations: copies.filter(visible).length,
+        menuOpen: Boolean(menu), menuBox: box(menu), codeText: code?.textContent ?? null, codeBox: box(code),
+        menuLive: menu ? [...menu.querySelectorAll('[role="status"]')].length : 0,
+      };
+    })()`);
+    const colors = () => evaluate(`(() => {
+      const c = (${contrast})();
+      return [".task-row-menu-copy-status:not(:empty)", ".task-row-copy-status:not(:empty)"].map((selector) => (${inspectText})(c, selector)).filter(Boolean);
+    })()`);
+    await evaluate(`(() => {
+      const target = document.querySelector(${JSON.stringify(`${launchRow} .task-row-actions`)});
+      window.__r2live = [];
+      new MutationObserver(() => window.__r2live.push([...target.querySelectorAll('[role="status"]')].map((node) => node.textContent)))
+        .observe(target, { subtree: true, childList: true, characterData: true });
+      return true;
+    })()`);
+
+    // Menu open: copy by keyboard from inside the menu.
+    await focusNode(trigger);
+    await press("ArrowDown");
+    await find("menuitem", "Copy Task id");
+    await press("Enter");
+    await until("Copied in the open menu", () => evaluate(`document.body.innerText.includes("Task id copied")`), Boolean);
+    const open = await statusProbe();
+    const openColors = await colors();
+    await shot("list", "copy-menu-open", false);
+    await until("Menu payload", async () => seen() - before, (count) => count === 1);
+    report({ kind: "copy-feedback", side, state: "menu-open", expectedId: id, probe: open, colors: openColors });
+    if (after) {
+      assert.equal(open.liveRegions, 1);
+      assert.equal(open.menuLive, 0);
+      assert.equal(open.visibleConfirmations, 1);
+      assert.equal(open.codeText, id);
+      for (const entry of openColors) assert.ok(entry.unmodeled || entry.ratio >= 4.5, `Copy confirmation contrast ${JSON.stringify(entry)}`);
+    }
+    await press("Escape");
+    const focus = await until("Focus on the trigger", active, ({ name }) => name === `Task actions for ${launch}`);
+    const closedNow = await statusProbe();
+    const transitions = await evaluate("window.__r2live");
+    report({ kind: "copy-feedback", side, state: "menu-closing", focus, probe: closedNow, liveMutations: transitions });
+    await until("Receipt settled", () => evaluate(`!document.body.innerText.includes("Task id copied")`), Boolean, 3500);
+
+    // Menu closed: copy from the row's own control, then close nothing.
+    await evaluate("window.__r2live = []; true");
+    await focusNode(`${launchRow} .task-open`);
+    await press("Tab");
+    assert.equal((await active()).name, `Copy Task id ${id}`);
+    await press("Enter");
+    await until("Copied in the row", () => evaluate(`document.body.innerText.includes("Task id copied")`), Boolean);
+    const closed = await statusProbe();
+    const closedColors = await colors();
+    await shot("list", "copy-menu-closed", false);
+    await until("Row payload", async () => seen() - before, (count) => count === 2);
+    report({ kind: "copy-feedback", side, state: "menu-closed", expectedId: id, probe: closed, colors: closedColors });
+    if (after) {
+      assert.equal(closed.liveRegions, 1);
+      assert.equal(closed.visibleConfirmations, 1);
+      for (const entry of closedColors) assert.ok(entry.unmodeled || entry.ratio >= 4.5, `Copy confirmation contrast ${JSON.stringify(entry)}`);
+    }
+    await until("Receipt settled again", () => evaluate(`!document.body.innerText.includes("Task id copied")`), Boolean, 3500);
+    // Menu open then closed while the confirmation is alive: the live region
+    // text changes once to the message, and never again when the menu closes.
+    await evaluate("window.__r2live = []; true");
+    await focusNode(trigger);
+    await press("ArrowDown");
+    await find("menuitem", "Copy Task id");
+    await press("Enter");
+    await until("Copied again", () => evaluate(`document.body.innerText.includes("Task id copied")`), Boolean);
+    await press("Escape");
+    await until("Focus on the trigger again", active, ({ name }) => name === `Task actions for ${launch}`);
+    const announced = (await evaluate("window.__r2live")).filter((texts) => texts.includes("Task id copied")).length;
+    const distinct = (await evaluate("window.__r2live")).filter((texts, index, all) => index === 0 || JSON.stringify(texts) !== JSON.stringify(all[index - 1])).filter((texts) => texts.includes("Task id copied")).length;
+    report({ kind: "copy-announcement", side, mutationsWithMessage: announced, distinctChangesWithMessage: distinct });
+    if (after) assert.equal(distinct, 1, "One announcement across open and close");
+    await until("Receipt settled last", () => evaluate(`!document.body.innerText.includes("Task id copied")`), Boolean, 3500);
+  }
+
+  // ---- The editor. ----
+  async function editorJourney() {
+    await openEditor();
+    const id = await text(".task-editor .task-identity code");
+    report({ kind: "editor-id", side, id, record: await evaluate(`(() => { const n = document.querySelector(".task-editor-record, .task-identity"); const r = n?.getBoundingClientRect(); return { present: Boolean(n), width: r?.width ?? 0 }; })()`) });
+    await measure("rest");
+    await shot("editor", "rest", true);
+
+    // A focused field.
+    if (after && compact) await openField("Description");
+    else if (compact) await click("tab", "Description");
+    await click("textbox", /^Description$/i);
+    await idle();
+    await measure("focused");
+    await shot("editor", "focused", true);
+
+    // A dirty draft: the title of candidate 16's draft frame.
+    if (after && compact) await nextField("Title");
+    else if (compact) await click("tab", "Title");
+    await fill("textbox", /^Title$/i, draftTitle);
+    if (after) await until("Unsaved footer", footer, (state) => state === "Unsaved changes · ⌘S");
+    await measure("dirty");
+    await shot("editor", "dirty", true);
+    assert.equal(await value(".task-editor [name=title]"), draftTitle);
+    await fill("textbox", /^Title$/i, launch);
+    if (after) await until("Saved footer after revert", footer, (state) => state === "Saved · Version 2");
+
+    if (after) {
+      // Compact Back lands on the option of the last field visited.
+      if (compact) {
+        await leaveField();
+        await until("Back focus", active, ({ name }) => name === "Title");
+        assert.equal((await active()).focusVisible, true);
+        report({ kind: "compact-back-focus", focus: await active() });
+        await shot("editor", "back", true);
+        await openField("Priority");
+      }
+      // Details: an active Priority picker, one edit per press.
+      const before = await observed("editPriority");
+      await until("Priority radio", () => evaluate(`document.querySelector('.task-editor [role="radio"][data-priority="P1"][aria-checked="true"]') !== null`), Boolean);
+      await focusNode('.task-editor [role="radio"][data-priority="P1"]');
+      await press("ArrowRight");
+      await until("P2 checked", () => evaluate(`document.querySelector('.task-editor [role="radio"][data-priority="P2"]')?.getAttribute("aria-checked")`), (checked) => checked === "true");
+      await until("Dirty by Priority", footer, (state) => state === "Unsaved changes · ⌘S");
+      report({ kind: "interaction-observer", observedEvents: await everything(), editPriority: await observed("editPriority") - before });
+      if ((await everything()) > 0) assert.equal((await observed("editPriority")) - before, 1, "One editPriority Interaction for one press");
+      await idle();
+      await measure("picker-active");
+      await shot("details", "picker-active", true);
+      await press("ArrowLeft");
+      await until("Saved again", footer, (state) => state === "Saved · Version 2");
+
+      // Energy: set, clear by pressing the checked step, set, each one edit; saved with the Version.
+      if (compact) await nextField("Energy");
+      const energyBefore = await observed("editEnergy");
+      await click("radio", "Energy 2");
+      await until("Energy 2", () => evaluate(`document.querySelector('.task-editor [aria-label="Energy 2"]')?.getAttribute("aria-checked")`), (checked) => checked === "true");
+      if ((await everything()) > 0) assert.equal((await observed("editEnergy")) - energyBefore, 1, "One editEnergy Interaction for one press");
+      let fields = await save(3);
+      assert.equal(fields.energy, 2);
+      await measure("saved");
+      await shot("editor", "saved", true);
+      const clearBefore = await observed("editEnergy");
+      await click("radio", "Energy 2");
+      await until("Energy cleared", () => evaluate(`document.querySelectorAll('.task-editor [role="radiogroup"][aria-label="Energy"] [aria-checked="true"]').length`), (count) => count === 0);
+      if ((await everything()) > 0) assert.equal((await observed("editEnergy")) - clearBefore, 1, "One editEnergy Interaction for the clearing press");
+      fields = await save(4);
+      assert.equal(fields.energy, null);
+      await click("radio", "Energy 4");
+      fields = await save(5);
+      assert.equal(fields.energy, 4);
+      report({ kind: "energy-writes", side, versions: [3, 4, 5], energies: [2, null, 4], priority: fields.priority });
+      if (compact) {
+        await leaveField();
+        await until("Back focus after Energy", active, ({ name }) => name === "Energy");
+      }
+    } else {
+      // The older editor has no pickers; its nearest states are Details below the form and a saved title.
+      await evaluate(`document.querySelector(".task-details")?.scrollIntoView({ block: "start" }); true`);
+      await idle();
+      await measure("picker-active");
+      await shot("details", "picker-active", true);
+      await evaluate(`document.querySelector(".task-editor")?.querySelector("form")?.scrollIntoView({ block: "start" }); true`);
+      await fill("textbox", /^Title$/i, `${launch} v2`);
+      await click("button", /^Save changes$/i);
+      await find("StaticText", "Saved");
+      await measure("saved");
+      await shot("editor", "saved", true);
+    }
+  }
+
+  async function resizeSurvival() {
+    // The real window, not the emulated viewport: Wide to Compact to Wide to Compact, one draft.
+    await fill("textbox", /^Title$/i, draftTitle);
+    await ev("Emulation.clearDeviceMetricsOverride");
+    await evaluate("window.todo.setCompact(true)");
+    await until("Native Compact width", () => evaluate("innerWidth"), (width) => width === 393);
+    await until("Compact overview", () => evaluate(`document.querySelector(".task-editor")?.dataset.view`), (view) => view === "overview");
+    assert.equal(await value(".task-editor [name=title]"), draftTitle);
+    assert.equal(await footer(), "Unsaved changes · ⌘S");
+    await click("button", "Priority");
+    await until("Priority drill", () => evaluate(`document.querySelector(".task-editor")?.dataset.view`), (view) => view === "field");
+    await evaluate("window.todo.setCompact(false)");
+    await until("Native Wide width", () => evaluate("innerWidth"), (width) => width > 393);
+    await until("Wide view", () => evaluate(`document.querySelector(".task-editor")?.dataset.view`), (view) => view === "wide");
+    assert.equal(await value(".task-editor [name=title]"), draftTitle);
+    await evaluate("window.todo.setCompact(true)");
+    await until("Compact again", () => evaluate("innerWidth"), (width) => width === 393);
+    await until("Drill kept", () => evaluate(`[document.querySelector(".task-editor")?.dataset.view, document.querySelector(".task-editor-nav [aria-current]")?.textContent]`), ([view, current]) => view === "field" && current === "Priority");
+    assert.equal(await value(".task-editor [name=title]"), draftTitle);
+    await press("Escape");
+    await until("Opener focus", active, ({ name }) => name === "Priority");
+    assert.equal(await footer(), "Unsaved changes · ⌘S");
+    report({ kind: "resize-survival", side, draftKept: true, drillKept: true, openerFocus: await active() });
+    await evaluate("window.todo.setCompact(false)");
+    await until("Native Wide width again", () => evaluate("innerWidth"), (width) => width > 393);
+    await preferences(1280, 927);
+    await until("Emulated Wide", () => evaluate("innerWidth"), (width) => width === 1280);
+    await click("button", "Cancel");
+    await find("button", `Open ${launch}`);
+  }
+
+  await find("button", `Open ${launch}`);
+  await idle();
+  if (!smoke) await copyStates();
+  await editorJourney();
+  if (after && !compact && !smoke) {
+    // Leave Wide with an open editor and a draft, then resize.
+    await resizeSurvival();
+  } else if (!smoke) {
+    await backToList();
+  }
+}
