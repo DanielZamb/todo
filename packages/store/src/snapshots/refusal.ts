@@ -16,3 +16,18 @@ export class SnapshotRefusal extends Error {
     super(message);
   }
 }
+
+/**
+ * A Purge met a stored Snapshot that fails its checksum or identity (a missing
+ * file, a size or a checksum that the manifest does not name). It stops before
+ * anything commits. The id is its own field so a caller never parses the text.
+ */
+export class PurgeStoppedBySnapshot extends SnapshotRefusal {
+  declare readonly code: "invalid_snapshot";
+  constructor(readonly snapshotId: string) {
+    super(
+      "invalid_snapshot",
+      `Snapshot ${snapshotId} checksum mismatch; Purge stopped`,
+    );
+  }
+}

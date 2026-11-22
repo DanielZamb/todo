@@ -567,11 +567,16 @@ describe.skipIf(!binary)("packaged transfer and erasure HTTP", () => {
         ),
       );
       const purge = () => ({ payload: { from_version: deleted.version } });
+      const corrupt = oldManifest.replace(/\.json$/u, "");
       expect(
-        (await http.call("POST", `${path}/purge`, 500, purge())).body,
-      ).toMatchObject({
-        _tag: "InternalError",
-        message: "Storage operation failed",
+        (await http.call("POST", `${path}/purge`, 422, purge())).body,
+      ).toEqual({
+        _tag: "InvalidTask",
+        exit_code: 2,
+        exit_meaning: "validation or usage",
+        message: `Snapshot ${corrupt} checksum mismatch; Purge stopped`,
+        code: "invalid_snapshot",
+        details: { snapshot_id: corrupt },
       });
       expect((await http.call("GET", `${path}/history`, 200)).body).toEqual(
         beforeHistory,
