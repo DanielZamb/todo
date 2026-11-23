@@ -196,6 +196,9 @@ importers:
       '@todo/domain':
         specifier: workspace:*
         version: link:../domain
+      '@todo/profiler':
+        specifier: workspace:*
+        version: link:../profiler
       effect:
         specifier: 4.1.4
         version: 4.1.4

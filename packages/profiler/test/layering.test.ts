@@ -117,3 +117,87 @@ it("reads only the profiler's source and manifest, and every kind of dependency 
     ]),
   ).toEqual([]);
 });
+
+// The other direction: the contract imports the profiler's root only. The
+// recorder subpath brings bun:sqlite, bun:ffi and node:worker_threads into
+// whatever bundles the contract, the Electron renderer included.
+const contractSource = (path: string, text: string) => ({
+  path: `packages/contract/src/${path}`,
+  text,
+});
+
+it("finds in the real contract tree only imports of the profiler's root", () => {
+  const files = tracked("packages/contract/src").map((path) => ({
+    path: relative(".", path),
+    text: readFileSync(join(repository, path), "utf8"),
+  }));
+  expect(files.length).toBeGreaterThan(10);
+  // The contract does import the profiler, and the rule has read it.
+  expect(
+    files.some(
+      ({ text }) =>
+        /from\s*"@todo\/profiler"/.test(text) &&
+        !/@todo\/profiler\//.test(text),
+    ),
+  ).toBe(true);
+  expect(profilerLayeringViolations(files)).toEqual([]);
+});
+
+it("refuses every form of import of a profiler subpath from the contract's source", () => {
+  const subpaths = [
+    "@todo/profiler/recorder",
+    "@todo/profiler/recorder/index.ts",
+    "@todo/profiler/anything",
+  ];
+  for (const subpath of subpaths) {
+    const forms = [
+      `import { startRecorder } from "${subpath}";`,
+      `import type { Receipt } from "${subpath}";`,
+      `import * as recorder from "${subpath}";`,
+      `import "${subpath}";`,
+      `export { startRecorder } from "${subpath}";`,
+      `export * from "${subpath}";`,
+      `const recorder = await import("${subpath}");`,
+      `const recorder = require("${subpath}");`,
+      `import {\n  startRecorder,\n} from '${subpath}';`,
+    ];
+    for (const form of forms)
+      expect(
+        profilerLayeringViolations([
+          contractSource("http/diagnostics.ts", form),
+        ]),
+        form,
+      ).toHaveLength(1);
+  }
+  expect(
+    profilerLayeringViolations([
+      contractSource(
+        "x.ts",
+        `import { startRecorder } from "../../profiler/src/recorder/index.ts";`,
+      ),
+    ]),
+  ).toHaveLength(1);
+});
+
+it("lets the contract import the profiler's root, and everyone else import what they need", () => {
+  const root = [
+    `import { DiagnosticsSnapshot } from "@todo/profiler";`,
+    `import type { SpanSample } from "@todo/profiler";`,
+    `export { DiagnosticsSnapshot } from "@todo/profiler";`,
+    `import { x } from "@todo/profiler-extra";`,
+    `import { y } from "./profiler.ts";`,
+    `// import { startRecorder } from "@todo/profiler/recorder";`,
+  ].join("\n");
+  expect(
+    profilerLayeringViolations([contractSource("http/x.ts", root)]),
+  ).toEqual([]);
+  const recorder = `import { startRecorder } from "@todo/profiler/recorder";`;
+  expect(
+    profilerLayeringViolations([
+      { path: "apps/server/src/lifetime.ts", text: recorder },
+      { path: "packages/contract/test/fixture/x.ts", text: recorder },
+      { path: "packages/store/src/index.ts", text: recorder },
+      { path: "packages/contract/src/notes.md", text: recorder },
+    ]),
+  ).toEqual([]);
+});

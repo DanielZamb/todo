@@ -253,16 +253,18 @@ export const DiagnosticsSnapshot = Schema.Struct({
    * rejected. Candidate 15 kept these inside the profiler object only.
    */
   omitted: Schema.Record(Schema.String, DiagnosticCount),
-}).check(
-  Schema.makeFilter(
-    (value) =>
-      diagnosticEncodedBytes(value) <=
-        (value.profiler?.detail
-          ? diagnosticsDetailBudgetBytes
-          : diagnosticsBudgetBytes) ||
-      "Diagnostics exceeds its encoded byte budget",
-  ),
-);
+})
+  .check(
+    Schema.makeFilter(
+      (value) =>
+        diagnosticEncodedBytes(value) <=
+          (value.profiler?.detail
+            ? diagnosticsDetailBudgetBytes
+            : diagnosticsBudgetBytes) ||
+        "Diagnostics exceeds its encoded byte budget",
+    ),
+  )
+  .annotate({ identifier: "DiagnosticsSnapshot" });
 export type DiagnosticsSnapshot = typeof DiagnosticsSnapshot.Type;
 export type DiagnosticOperation = typeof DiagnosticOperation.Type;
 export type DiagnosticClient = typeof DiagnosticClient.Type;

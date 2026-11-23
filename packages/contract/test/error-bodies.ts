@@ -388,4 +388,5 @@ export const errorBodies: Readonly<
   },
   "changes.stream": scoped,
   "patches.stream": scoped,
+  "diagnostics.read": { 400: [...rawQuery, decoded], ...owner },
 };
