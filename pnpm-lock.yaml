@@ -234,6 +234,9 @@ importers:
 
   packages/profiler:
     dependencies:
+      '@todo/domain':
+        specifier: workspace:*
+        version: link:../domain
       effect:
         specifier: 4.1.4
         version: 4.1.4

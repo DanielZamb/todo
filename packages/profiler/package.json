@@ -12,7 +12,8 @@
     "test": "bun --bun ./node_modules/vitest/vitest.mjs run --passWithNoTests"
   },
   "dependencies": {
-    "effect": "4.1.4"
+    "effect": "4.1.4",
+    "@todo/domain": "workspace:*"
   },
   "devDependencies": {
     "@effect/vitest": "4.1.4",

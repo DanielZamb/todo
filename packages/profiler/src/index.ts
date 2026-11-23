@@ -1,5 +1,7 @@
 export * from "./budget.ts";
+export * from "./diagnostic-budget.ts";
 export * from "./diagnostic-event.ts";
+export * from "./diagnostics.ts";
 export * from "./interaction-categories.ts";
 export * from "./server-timing.ts";
 export * from "./span.ts";
