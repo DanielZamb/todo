@@ -287,8 +287,13 @@ await useStore(listener, async (store) => {
     newestIsMarker:
       read((reader) => readNewestSeq(reader)) ===
       store.readCut(() => null).marker.seq,
-    sinceStart: read((reader) =>
+    // After 12:44: the two reminders (12:45) and the two refusals the fixture
+    // caused at 13:00, which the store audited. After 12:50: the refusals only.
+    sinceReminders: read((reader) =>
       readOperationsSince(reader, Instant.make(iso(start + 44 * minute))),
+    ),
+    sinceAudit: read((reader) =>
+      readOperationsSince(reader, Instant.make(iso(start + 50 * minute))),
     ),
     sinceAll: read((reader) =>
       readOperationsSince(reader, Instant.make(iso(start - hour))),

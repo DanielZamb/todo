@@ -145,10 +145,13 @@ it.skipIf(!fixture)(
       expect(counts.committed + counts.rejected).toBe(counts.total);
       expect(counts.total).toBeGreaterThan(10);
       expect(result.operations.newestIsMarker).toBe(true);
-      // The two reminders happened at 45 minutes; everything else at the start.
-      expect(result.operations.sinceStart).toBe(2);
+      // The two reminders happened at 45 minutes, the two refused Tokens (edge
+      // and soon, an hour in) were audited at that moment, and everything else
+      // happened at the start.
+      expect(result.operations.sinceReminders).toBe(4);
+      expect(result.operations.sinceAudit).toBe(2);
       expect(result.operations.sinceAll).toBeGreaterThan(
-        result.operations.sinceStart,
+        result.operations.sinceReminders,
       );
       expect(result.operations.sinceAll).toBeLessThanOrEqual(counts.total);
       expect(result.operations.recent).toEqual([
