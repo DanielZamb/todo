@@ -22,6 +22,19 @@ export type { ProfileGrant } from "./authority/reads.ts";
 export { type ResetResult, resetOwnerPassphrase } from "./authority/reset.ts";
 export type { SnapshotRefused } from "./authority/snapshots.ts";
 export {
+  readStorageBytes,
+  storageBytesOf,
+  treeBytes,
+} from "./diagnostics/bytes.ts";
+export {
+  diagnosticEntityLimit,
+  type EntityCount,
+  readAttachmentFacts,
+  readEntityCounts,
+  readTableCounts,
+  type TableCount,
+} from "./diagnostics/counts.ts";
+export {
   diagnosticCredentialLimit,
   readActiveCredentials,
   selectActiveCredentials,

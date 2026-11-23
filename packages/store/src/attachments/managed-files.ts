@@ -97,6 +97,8 @@ export function managedAttachments(database: string, override?: string) {
   }
 
   return {
+    /** The folder every managed Attachment file lives under. */
+    root,
     managedLocation,
 
     eraseTaskDirectory(profile: string, task: string) {

@@ -68,6 +68,23 @@ export function diagnosticDatabase() {
         "INSERT INTO tasks (id, profile_id, payload) VALUES (?, ?, ?)",
       ).run(id, profile, JSON.stringify(payload));
     },
+    project(id: string, profile: string) {
+      db.query(
+        "INSERT INTO projects (id, profile_id, name) VALUES (?, ?, ?)",
+      ).run(id, profile, id);
+    },
+    tag(id: string, profile: string) {
+      db.query("INSERT INTO tags (id, profile_id, name) VALUES (?, ?, ?)").run(
+        id,
+        profile,
+        id,
+      );
+    },
+    series(id: string, profile: string) {
+      db.query(
+        "INSERT INTO series (id, profile_id, payload) VALUES (?, ?, ?)",
+      ).run(id, profile, JSON.stringify({ id, profile_id: profile }));
+    },
     /** One Operation log row, with the Task keys that History finds it by. */
     operation(
       event: Record<string, unknown>,
