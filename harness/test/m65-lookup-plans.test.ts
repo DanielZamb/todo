@@ -267,7 +267,7 @@ it("plans the audit steps with nothing to change", () => {
   const each = plan("lk-rows");
   expect(each.pins).toBeUndefined();
   expect(matchesM63Step(stepOf(each))).toBe(true);
-  expect(matchesM63Step(stepOf(plan("lk-rows"), { kind: "auth-window" }))).toBe(
+  expect(matchesM63Step(stepOf(plan("lk-rows"), { kind: "rejections" }))).toBe(
     false,
   );
 });

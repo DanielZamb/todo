@@ -6,7 +6,6 @@ import { type Recipe, recipes } from "../src/position-recipes.ts";
 import {
   provisionRecipe,
   readUserVersion,
-  recipeDriver,
   resolveBearer,
 } from "../src/recipe-setup.ts";
 import { withScratch } from "../src/scratch.ts";
@@ -257,22 +256,6 @@ it("needs no auth-window: the Scenarios that repeat a refusal key state the outc
     "http-m62-import": 6,
     "http-m61-attachments": 48,
   });
-});
-
-it("answers an auth-window step from the audit steps, not the HTTP Driver", async () => {
-  const evidence: unknown[] = [];
-  const reply = await recipeDriver({
-    now: () => Date.UTC(2026, 10, 22, 15, 0, 10),
-  })({
-    session: {} as never,
-    input: { kind: "auth-window" },
-    signal: new AbortController().signal,
-    recordEvidence: (raw: unknown) => evidence.push(raw),
-  } as never);
-  expect(reply).toEqual({ ready: true });
-  expect(evidence).toEqual([
-    { kind: "auth-window", second_before: 10, waited_ms: 0 },
-  ]);
 });
 
 type Call = { method: string; path: string; token?: string; body?: unknown };

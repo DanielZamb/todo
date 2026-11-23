@@ -1555,18 +1555,6 @@
       "result": "green"
     }
   },
-  "http.snapshots.daily-after-init": {
-    "candidate": {
-      "scenario": "cli-rm-force-snapshots",
-      "citation": "docs/units/M6-4-M6-5-scenarios.md#cli-rm-force-snapshots, the daily Snapshot's seq is 0 on candidate 15 and 1 on the rewrite at 12 listings: four of cli-rm-force-snapshots, one of http-m65-delete-rules and seven of http-m65-delete (the row names them by step and index). Candidate 15 d9a9ef9a compiled, against the rewrite built offline from a fresh clone of this repository at 2f99201c (main 881598fb): cli-rm-force-snapshots matched on the gated head 2f99201c: Oracle result 29a62bd6d4d2153b15ac7adce1dddbcc87b1400f3d2c13d3d7283f2ee7abf92b; earlier on the rewrite built at 1b22fe00 (fb22829c for the lookup): fbd659f5e913dbdf8839aa133587f5df8db4d3a0d2619aebe5a458d7464c940c and 6f974d5edf5ac41421b296c9c7e2a7471a16a8b3d6b03b93f8e63ca3d6123acb; and http-m65-delete-rules matched on the gated head 2f99201c: Oracle result 0613c24f317ac3660acb2930622bab658ae271bf233eb6b926afd808ec148aeb; earlier on the rewrite built at 1b22fe00 (fb22829c for the lookup): 2dd9b6c230cd79c5d54bed27fb3c9fdfef9707a1bf23910952c816c282c2b4a2 and 57bc454ad6ba71dceeaeccbb6a9d21bccad80e85fdc01ab79b973e35c3a3eb44; and http-m65-delete matched on the gated head 2f99201c: Oracle results fd835fda428a4eefc93854688768c424a78972c6cdcdafdb500d7e87b2e432af and d0a21a086e85ca0b74e12f5e41efa7f8120952a29083f404fba02b6b6897b990"
-    },
-    "rewrite": {
-      "scenario": "cli-rm-force-snapshots",
-      "citation": "docs/units/M6-4-M6-5-scenarios.md#cli-rm-force-snapshots, the daily Snapshot's seq is 0 on candidate 15 and 1 on the rewrite at 12 listings: four of cli-rm-force-snapshots, one of http-m65-delete-rules and seven of http-m65-delete (the row names them by step and index). Candidate 15 d9a9ef9a compiled, against the rewrite built offline from a fresh clone of this repository at 2f99201c (main 881598fb): cli-rm-force-snapshots matched on the gated head 2f99201c: Oracle result 29a62bd6d4d2153b15ac7adce1dddbcc87b1400f3d2c13d3d7283f2ee7abf92b; earlier on the rewrite built at 1b22fe00 (fb22829c for the lookup): fbd659f5e913dbdf8839aa133587f5df8db4d3a0d2619aebe5a458d7464c940c and 6f974d5edf5ac41421b296c9c7e2a7471a16a8b3d6b03b93f8e63ca3d6123acb; and http-m65-delete-rules matched on the gated head 2f99201c: Oracle result 0613c24f317ac3660acb2930622bab658ae271bf233eb6b926afd808ec148aeb; earlier on the rewrite built at 1b22fe00 (fb22829c for the lookup): 2dd9b6c230cd79c5d54bed27fb3c9fdfef9707a1bf23910952c816c282c2b4a2 and 57bc454ad6ba71dceeaeccbb6a9d21bccad80e85fdc01ab79b973e35c3a3eb44; and http-m65-delete matched on the gated head 2f99201c: Oracle results fd835fda428a4eefc93854688768c424a78972c6cdcdafdb500d7e87b2e432af and d0a21a086e85ca0b74e12f5e41efa7f8120952a29083f404fba02b6b6897b990",
-      "kind": "approved-difference",
-      "result": "green"
-    }
-  },
   "sse.event.profiledeleted": {
     "candidate": {
       "scenario": "http-m65-delete-cut",
