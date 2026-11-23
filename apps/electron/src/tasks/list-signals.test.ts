@@ -1,4 +1,4 @@
-import { expect, it } from "@effect/vitest";
+import { expect, it, vi } from "@effect/vitest";
 import type { ProfileSnapshot } from "@todo/client-core";
 import type { Task } from "./commands.ts";
 import { listSignals } from "./list-signals.ts";
@@ -223,4 +223,42 @@ it("reads the same dated Task and instant again when the Profile's zone changes 
   expect(read(clock(now, "2026-11-20", "America/Los_Angeles"), at)?.text).toBe(
     "Due Today 2:00 AM · UTC",
   );
+});
+
+// The cost, as a count of what is built, not a time: 480 Tasks, a third of them dated, make seven formatters in all (three shapes of
+// date text in the Profile's zone, the day in two zones and the time in two zones), however many Tasks there are.
+it("builds each formatter once: reading 480 dated and undated Tasks constructs seven, not one set for every dated Task", async () => {
+  vi.resetModules();
+  const constructed = vi.spyOn(Intl, "DateTimeFormat");
+  const { listSignals: fresh } = await import("./list-signals.ts");
+  // The heading's own formatter is made when the module loads.
+  const atLoad = constructed.mock.calls.length;
+  const dates = [
+    date("2026-11-21"),
+    date("2026-11-22"),
+    date("2026-11-20"),
+    date("2026-11-24"),
+    date("2026-12-01"),
+    date("2027-01-05"),
+  ];
+  const tasks = Array.from({ length: 480 }, (_, index) =>
+    fixtureTask({
+      id: `bench-${index}` as Task["id"],
+      due_at:
+        index % 12 === 0
+          ? instant(
+              "2026-11-21T15:30:00Z",
+              index % 24 === 0 ? "UTC" : "Asia/Tokyo",
+            )
+          : index % 3 === 0
+            ? dates[(index / 3) % dates.length]
+            : null,
+    }),
+  );
+  const signals = fresh(snapshot(noon, tasks));
+  for (const task of tasks) signals(task);
+  expect(constructed.mock.calls.length - atLoad).toBe(7);
+  for (const task of tasks) signals(task);
+  expect(constructed.mock.calls.length - atLoad).toBe(7);
+  constructed.mockRestore();
 });
