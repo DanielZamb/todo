@@ -32,9 +32,12 @@ function snapshot(view: Clock, tasks: readonly Task[]) {
 }
 
 const plain = (text: string | undefined) => text?.replace(/ /gu, " ");
-const date = (value: string) => ({ kind: "date", date: value }) as const;
+const date = (value: string) =>
+  ({ kind: "date", date: value }) as unknown as NonNullable<Task["due_at"]>;
 const instant = (utc: string, zone: string) =>
-  ({ kind: "instant", utc, time_zone: zone }) as const;
+  ({ kind: "instant", utc, time_zone: zone }) as unknown as NonNullable<
+    Task["due_at"]
+  >;
 
 function read(view: Clock, fields: Partial<Task>) {
   const task = fixtureTask({ id: "t" as Task["id"], ...fields });
