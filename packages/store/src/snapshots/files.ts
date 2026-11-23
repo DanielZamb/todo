@@ -23,7 +23,8 @@ import { checksum, copiedFacts, syncFile } from "../sqlite/owner-snapshot.ts";
 import { privateFile, privatePath } from "../sqlite/paths.ts";
 import { SnapshotRefusal } from "./refusal.ts";
 
-const manifestName = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\.json$/u;
+export const manifestName =
+  /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\.json$/u;
 const databaseName = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\.sqlite$/u;
 const stageName =
   /^(?:[a-f0-9-]{36}\.sqlite\.tmp|\.restore-[a-f0-9-]{36}\.sqlite)(?:-(?:wal|shm|journal))?$/u;

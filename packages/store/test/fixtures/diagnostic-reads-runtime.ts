@@ -1,4 +1,4 @@
-import { mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import {
   type CreateTaskInput,
@@ -21,6 +21,8 @@ import {
   openStore,
   readActiveCredentials,
   readAttachmentFacts,
+  readDiagnosticFacts,
+  readDiagnosticSample,
   readEntityCounts,
   readLastReminderFired,
   readNewestSeq,
@@ -29,10 +31,12 @@ import {
   readPendingReminders,
   readProfileNames,
   readRecentOperations,
+  readSnapshotFacts,
   readStorageBytes,
   readTableCounts,
   runDueWork,
   type Store,
+  type StoreOptions,
 } from "../../src/index.ts";
 import { attachmentFilesOf } from "../../src/sqlite/store.ts";
 import type { ReadLease, SyncBody } from "../../src/sqlite/transactions.ts";
@@ -63,6 +67,7 @@ const listener = (id: string, when: number) => {
 function useStore<A>(
   credentialUsed: ((id: string, time: number) => void) | undefined,
   run: (store: Store) => Promise<A>,
+  observe?: StoreOptions["observe"],
 ) {
   return Effect.runPromise(
     Effect.scoped(
@@ -71,6 +76,7 @@ function useStore<A>(
           path,
           walByteLimit: 64 * 1024 * 1024,
           ...(credentialUsed && { credentialUsed }),
+          ...(observe && { observe }),
         }),
         (store) => Effect.promise(() => run(store)),
       ),
@@ -120,6 +126,11 @@ function commands(store: Store, scope = work) {
 const result: Record<string, unknown> = {};
 let liveSecret = "";
 let liveName = "";
+let liveId = "";
+let sessionSecret = "";
+let sessionId = "";
+let revokedSecret = "";
+let revokedId = "";
 
 // 1: the credentials Diagnostics lists, and the listener, on the real Store.
 await useStore(listener, async (store) => {
@@ -158,6 +169,11 @@ await useStore(listener, async (store) => {
     throw new Error("Expected a revoked Token");
   liveSecret = live.credential;
   liveName = live.name ?? "";
+  liveId = live.id;
+  sessionSecret = session.credential;
+  sessionId = session.id;
+  revokedSecret = revoked.credential;
+  revokedId = revoked.id;
   const names = new Map<string, string>([
     [session.id, "session"],
     [live.id, "live"],
@@ -343,6 +359,179 @@ await useStore(
       token: liveName,
       answer: answer.kind === "auth_refused" ? answer.detail : "allowed",
     };
+  },
+);
+
+// 4: the owner read of Diagnostics and the owner permit, on the real Store. The
+// clock stands at 45 minutes, where section 2 left it.
+const storage: string[] = [];
+const authentications: string[] = [];
+await useStore(
+  listener,
+  async (store) => {
+    const authority = createAuthority(store, {
+      now,
+      observe: (sample) => {
+        authentications.push(sample.outcome);
+      },
+    });
+    const rows = (sql: string) =>
+      store.readCut(
+        (reader) => reader.all(sql),
+        () => undefined,
+      ).value;
+    const operationCount = () =>
+      (rows("SELECT count(*) AS count FROM op_log")[0] as { count: number })
+        .count;
+    const rejectedReads = () =>
+      rows(
+        `SELECT json_extract(event,'$.detail') AS detail, actor, profile FROM op_log
+          WHERE outcome = 'rejected' AND json_extract(event,'$.kind') = 'AuthAttemptRejected'
+            AND json_extract(event,'$.action') = 'read' ORDER BY seq`,
+      ) as { detail: string; actor: string; profile: string | null }[];
+    const who = (id: string) =>
+      new Map([
+        [liveId, "live"],
+        [sessionId, "session"],
+        [revokedId, "revoked"],
+      ]).get(id) ?? id;
+    const uses = () => used.map(([id, when]) => [who(id), when - start]);
+    const reset = () => {
+      used.length = 0;
+      storage.length = 0;
+      authentications.length = 0;
+    };
+
+    // The Owner's Session reads: the body runs once, over one lease, and the
+    // listener is told. The cut is quiet: it hands the store's observer nothing.
+    reset();
+    const allowed = authority.diagnosticsRead(sessionSecret, (reader, at) => ({
+      at,
+      facts: readDiagnosticFacts(store, reader, at),
+    }));
+    if (allowed.kind !== "read") throw new Error("Expected the Owner to read");
+    const { facts } = allowed.value;
+    result.diagnosticsRead = {
+      kind: allowed.kind,
+      time: allowed.time - start,
+      bodyTime: allowed.value.at - start,
+      uses: uses(),
+      authentications: [...authentications],
+      storageSamples: storage.length,
+      facts: {
+        profiles: facts.profiles.active.map(({ id }) => id).sort(),
+        counts: facts.counts,
+        lastMinute: facts.lastMinute,
+        recent: facts.recent.length,
+        credentials: {
+          total: facts.credentials.total,
+          kinds: facts.credentials.credentials.map(({ kind }) => kind).sort(),
+        },
+        pendingReminders: facts.pendingReminders,
+        lastReminder: facts.lastReminderFired?.profile ?? null,
+        snapshots: facts.snapshots.length,
+        attachmentBytes: facts.bytes.attachment_store_bytes,
+        journalPending: facts.journalPending,
+        generation:
+          typeof facts.generation === "string" && facts.generation !== "",
+      },
+    };
+
+    // Any other credential is refused, the body never runs, the listener is not
+    // told, and a refused read is one AuthAttemptRejected row (a repeat within
+    // the minute is merged).
+    reset();
+    const before = rejectedReads().length;
+    let ran = 0;
+    const body = () => {
+      ran++;
+      return null;
+    };
+    const answer = (
+      refused: ReturnType<typeof authority.diagnosticsRead<null>>,
+    ) => (refused.kind === "auth_refused" ? refused.detail : refused.kind);
+    const refusals = {
+      token: answer(authority.diagnosticsRead(liveSecret, body)),
+      again: answer(authority.diagnosticsRead(liveSecret, body)),
+      revoked: answer(authority.diagnosticsRead(revokedSecret, body)),
+      garbage: answer(authority.diagnosticsRead("not a credential", body)),
+      none: answer(authority.diagnosticsRead("", body)),
+    };
+    result.diagnosticsRefused = {
+      ...refusals,
+      ran,
+      uses: uses(),
+      rows: rejectedReads()
+        .slice(before)
+        .map(({ detail, actor, profile }) => ({
+          detail,
+          actor: who(actor),
+          profile,
+        })),
+    };
+
+    // The permit is quiet: no row, no Span, no storage observation.
+    reset();
+    const operations = operationCount();
+    const permits = {
+      session: authority.ownerPermit(sessionSecret),
+      token: authority.ownerPermit(liveSecret),
+      revoked: authority.ownerPermit(revokedSecret),
+      garbage: authority.ownerPermit("not a credential"),
+    };
+    result.permit = {
+      ...permits,
+      rowsAdded: operationCount() - operations,
+      authentications: authentications.length,
+      storageSamples: storage.length,
+      uses: uses(),
+    };
+
+    // A read that is not quiet does hand the observer its samples.
+    reset();
+    authority.listTokens(sessionSecret);
+    result.contrast = { storageSamples: storage.length > 0 };
+
+    // The throughput sample: the newest seq and the public generation.
+    reset();
+    const sample = readDiagnosticSample(store);
+    result.sample = {
+      seqIsMarker: sample.seq === store.readCut(() => null).marker.seq,
+      generation: sample.generation === facts.generation,
+      storageSamples: storage.length,
+    };
+
+    // Snapshots, read from their manifests without changing a file.
+    time = start + 46 * minute;
+    const first = authority.createSnapshot(sessionSecret, "first");
+    time = start + 47 * minute;
+    const second = authority.createSnapshot(sessionSecret, "second");
+    if (first.kind !== "created" || second.kind !== "created")
+      throw new Error("Expected two Snapshots");
+    const folder = join(directory, "snapshots");
+    const staged = join(
+      folder,
+      "11111111-1111-4111-8111-111111111111.sqlite.tmp",
+    );
+    writeFileSync(staged, "staged by a process that died");
+    const listed = readSnapshotFacts(store.databasePath);
+    const again = authority.diagnosticsRead(sessionSecret, (reader, at) =>
+      readDiagnosticFacts(store, reader, at),
+    );
+    result.snapshots = {
+      ids: listed.map(({ id }) => id),
+      expected: [second.manifest.id, first.manifest.id],
+      created: listed.map(({ created_at }) => Date.parse(created_at) - start),
+      sizeSum: listed.reduce((total, { size }) => total + size, 0),
+      sizeExpected: first.manifest.size + second.manifest.size,
+      stagedKept: existsSync(staged),
+      viaRead:
+        again.kind === "read" ? again.value.snapshots.length : again.kind,
+      lastSnapshot: again.kind === "read" ? again.value.snapshots[0]?.id : null,
+    };
+  },
+  (sample) => {
+    storage.push(sample.operation);
   },
 );
 

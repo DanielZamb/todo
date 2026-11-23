@@ -40,6 +40,11 @@ export {
   selectActiveCredentials,
 } from "./diagnostics/credentials.ts";
 export {
+  type DiagnosticFacts,
+  readDiagnosticFacts,
+  readDiagnosticSample,
+} from "./diagnostics/facts.ts";
+export {
   diagnosticRecentOperationLimit,
   type RecentOperation,
   readNewestSeq,
@@ -57,6 +62,10 @@ export {
   readLastReminderFired,
   readPendingReminders,
 } from "./diagnostics/reminders.ts";
+export {
+  readSnapshotFacts,
+  type SnapshotFacts,
+} from "./diagnostics/snapshots.ts";
 export type { FeedBatch } from "./feed/batch.ts";
 export type { FeedCut } from "./feed/cut.ts";
 export type { FeedPosition } from "./feed/position.ts";

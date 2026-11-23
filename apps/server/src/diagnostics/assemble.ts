@@ -1,5 +1,4 @@
 import { Instant } from "@todo/domain";
-import type { CredentialInfo } from "@todo/domain/credentials";
 import {
   boundDiagnostics,
   type DiagnosticObservations,
@@ -7,11 +6,9 @@ import {
   type DiagnosticsSnapshot,
 } from "@todo/profiler";
 import type {
-  EntityCount,
-  LastReminderFired,
-  NamedProfile,
+  DiagnosticFacts,
   RecentOperation,
-  TableCount,
+  SnapshotFacts,
 } from "@todo/store";
 import { Schema } from "effect";
 import type { ClientRow } from "./clients.ts";
@@ -21,56 +18,12 @@ const isOperationType = Schema.is(DiagnosticOperationType);
 
 const instant = (time: number) => Instant.make(new Date(time).toISOString());
 
-/** A Snapshot's manifest, as far as Diagnostics shows it. */
-export interface SnapshotFacts {
-  readonly id: string;
-  readonly created_at: Instant;
-  readonly seq: number;
-  readonly size: number;
-  readonly schema_version: number;
-}
-
-/** Everything one `GET /diagnostics` reads from the store, taken in one cut. */
-export interface StoreFacts {
-  readonly profiles: {
-    readonly active: readonly NamedProfile[];
-    readonly omittedActive: number;
-    readonly deleted: readonly NamedProfile[];
-    readonly omittedDeleted: number;
-  };
-  readonly bytes: {
-    readonly database_bytes: number;
-    readonly wal_bytes: number;
-    readonly attachment_store_bytes: number;
-  };
-  readonly attachments: {
-    readonly attachments: number;
-    readonly external_id_tasks: number;
-  };
-  readonly tables: readonly TableCount[];
-  readonly entities: {
-    readonly profiles: readonly EntityCount[];
-    readonly omitted: number;
-  };
-  readonly counts: {
-    readonly total: number;
-    readonly committed: number;
-    readonly rejected: number;
-  };
-  /** How many operations happened in the last minute. */
-  readonly lastMinute: number;
-  readonly recent: readonly RecentOperation[];
-  readonly credentials: {
-    readonly credentials: readonly CredentialInfo[];
-    readonly total: number;
-  };
-  readonly pendingReminders: number;
-  readonly lastReminderFired: LastReminderFired | null;
-  /** The Snapshots, newest first. */
-  readonly snapshots: readonly SnapshotFacts[];
-  readonly generation: string;
-  readonly journalPending: boolean;
-}
+/**
+ * Everything one `GET /diagnostics` reads from the store, taken in one cut: the
+ * shape the store's `readDiagnosticFacts` returns.
+ */
+export type StoreFacts = DiagnosticFacts;
+export type { SnapshotFacts };
 
 /** What the server itself knows: its clock, its rings and its streams. */
 export interface ServerFacts {
