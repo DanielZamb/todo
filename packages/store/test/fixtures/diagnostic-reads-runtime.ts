@@ -307,8 +307,11 @@ await useStore(listener, async (store) => {
   // The sizes: the database, and a file under the Attachment folder.
   const root = attachmentFilesOf(store).root;
   const before = readStorageBytes(store);
-  mkdirSync(root, { recursive: true, mode: 0o700 });
-  writeFileSync(join(root, "witness"), Buffer.alloc(100, 1));
+  // Two folders down, as a managed Attachment file is: a count that read only the
+  // top of the folder would miss it.
+  const nested = join(root, "work", "task");
+  mkdirSync(nested, { recursive: true, mode: 0o700 });
+  writeFileSync(join(nested, "witness"), Buffer.alloc(100, 1));
   const after = readStorageBytes(store);
   result.bytes = {
     root: relative(directory, root),
