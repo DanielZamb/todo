@@ -40,6 +40,19 @@ export {
   selectActiveCredentials,
 } from "./diagnostics/credentials.ts";
 export {
+  diagnosticRecentOperationLimit,
+  type RecentOperation,
+  readNewestSeq,
+  readOperationCounts,
+  readOperationsSince,
+  readRecentOperations,
+} from "./diagnostics/operations.ts";
+export {
+  diagnosticProfileLimit,
+  type NamedProfile,
+  readProfileNames,
+} from "./diagnostics/profiles.ts";
+export {
   type LastReminderFired,
   readLastReminderFired,
   readPendingReminders,
