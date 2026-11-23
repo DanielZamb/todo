@@ -157,11 +157,22 @@ await use(async (store) => {
   chmodSync(snapshots, 0o500);
   await advance(24 * 60 * 60 * 1000);
   const failedFiles = readdirSync(snapshots).sort();
-  chmodSync(snapshots, 0o700);
   result.failed = {
     unchanged: JSON.stringify(failedFiles) === JSON.stringify(before),
     outcomes: outcomes().slice(-2),
   };
+  // The fault stays: each retry, exactly a minute on, fails again and is
+  // recorded again, because a minute is the collapse window and a failure
+  // exactly that far on is recorded.
+  const afterFirst = outcomes().length;
+  for (let retry = 1; retry <= 3; retry++) await advance(60 * 1000);
+  result.persistent = {
+    passes: 3,
+    unchanged:
+      JSON.stringify(readdirSync(snapshots).sort()) === JSON.stringify(before),
+    outcomes: outcomes().slice(afterFirst),
+  };
+  chmodSync(snapshots, 0o700);
   await advance(60 * 1000);
   result.retried = { newest: manifests()[0], outcomes: outcomes().slice(-1) };
   fiber.interruptUnsafe();

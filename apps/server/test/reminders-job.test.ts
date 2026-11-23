@@ -112,6 +112,21 @@ it.skipIf(!fixture)(
         wakes: 2,
         outcomes: [job("failed", "storage")],
       });
+      // A fault that stays fails every pass, a second apart, and is recorded
+      // once a minute: at the first pass, at exactly sixty seconds and at a
+      // hundred and twenty, each time as a storage fault. No failed pass wakes
+      // the streams.
+      expect(result.persistent).toEqual({
+        passes: 121,
+        delays: [1000],
+        recordedAt: [0, 60, 120],
+        woke: 0,
+        spans: [
+          job("failed", "storage"),
+          job("failed", "storage"),
+          job("failed", "storage"),
+        ],
+      });
       // A restart reminds what came due while it was down.
       expect(result.restarted).toEqual({
         delay: 1000,

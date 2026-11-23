@@ -229,6 +229,43 @@ await use(async (store) => {
   };
 });
 
+// 3b: a fault that does not go away fails every pass, a second apart, and is
+// recorded once a minute: at the first pass, at exactly sixty seconds and at a
+// hundred and twenty. No failed pass wakes the streams. It has its own
+// observer, so the timelines around it are as they were.
+const persistent: SpanSample[] = [];
+await use(async (store) => {
+  const woke = wakes;
+  const job = reminders(
+    store,
+    (sample) => persistent.push(sample),
+    clock,
+    wake,
+  );
+  const recordedAt: number[] = [];
+  const delays = new Set<number>();
+  let seen = 0;
+  for (let pass = 0; pass <= 120; pass++) {
+    time = start + 5_000 + pass * 1_000;
+    delays.add(job.tick());
+    if (persistent.length > seen) {
+      recordedAt.push(pass);
+      seen = persistent.length;
+    }
+  }
+  result.persistent = {
+    passes: 121,
+    delays: [...delays],
+    recordedAt,
+    woke: wakes - woke,
+    spans: persistent.map(({ stage, outcome, metadata }) => ({
+      stage,
+      outcome,
+      metadata,
+    })),
+  };
+});
+
 // 4: a restarted job reminds what came due while it was down, in one pass. The
 // streams' wake fails this time, which changes nothing the job did: the pass is
 // still recorded as completed, and the next wait is the same.

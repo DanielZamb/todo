@@ -74,6 +74,19 @@ it.skipIf(!fixture)(
         rows: [{ count: 2 }],
         outcomes: [job("failed", "storage")],
       });
+      // A fault that stays fails every pass, a second apart, and is recorded
+      // once a minute: at the first pass, at exactly sixty seconds and at a
+      // hundred and twenty, each time as a storage fault.
+      expect(result.persistent).toEqual({
+        passes: 121,
+        delays: [1000],
+        recordedAt: [0, 60, 120],
+        spans: [
+          job("failed", "storage"),
+          job("failed", "storage"),
+          job("failed", "storage"),
+        ],
+      });
       // A restart prunes what expired while it was down, a Session too, in one
       // pass with one row.
       expect(result.restarted).toEqual({

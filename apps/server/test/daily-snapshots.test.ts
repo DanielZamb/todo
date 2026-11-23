@@ -61,6 +61,8 @@ it.skipIf(!fixture)(
         "2026-11-11",
       ]);
       // A failure records `failed`, leaves no file, and retries a minute later.
+      // An unwritable Snapshot folder is a filesystem fault, not a SQLite one,
+      // so its kind is internal.
       // A failed pass records the kind of the fault, never its message.
       const job = (outcome: string, error?: string) => ({
         stage: "job",
@@ -72,11 +74,22 @@ it.skipIf(!fixture)(
       });
       expect(result.failed).toEqual({
         unchanged: true,
-        outcomes: [job("completed"), job("failed", "storage")],
+        outcomes: [job("completed"), job("failed", "internal")],
+      });
+      // The fault stays: each retry is exactly a minute after the one before
+      // and is recorded again, the same kind each time.
+      expect(result.persistent).toEqual({
+        passes: 3,
+        unchanged: true,
+        outcomes: [
+          job("failed", "internal"),
+          job("failed", "internal"),
+          job("failed", "internal"),
+        ],
       });
       expect(result.retried.outcomes).toEqual([job("completed")]);
       expect(result.retried.newest).toMatchObject({
-        created_at: "2026-11-23T00:01:00.001Z",
+        created_at: "2026-11-23T00:04:00.001Z",
         reason: "daily",
       });
     } finally {
