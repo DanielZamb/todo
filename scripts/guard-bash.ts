@@ -17,6 +17,11 @@
 // This is a backstop, not the rule. The deletion rule still binds where the
 // guard cannot see: `bash -c 'rm x; ls'` and `echo "$(rm x)"` pass it.
 //
+// It also refuses any recursive `rm`, alone or in a compound (STANDING-ORDERS section 10; P2 8e5e19ca): `-r`, `-R`, `--recursive` and
+// every short form that holds them. A build folder goes through `sh scripts/remove-scratch.sh <dir> <prefix>`, a compiled file through
+// `rm` on its literal absolute path with no -r. The rule, how it reads quoted and escaped words, what it passes and its gaps are in
+// scripts/recursive-rm-rule.ts. It runs before the deletion rule above, so `ls; rm -rf x` gets this reason.
+//
 // It also refuses a Bash command that runs a Bun script from outside the repository without `--no-install`
 // (STANDING-ORDERS section 6; P2 026f04a4): Bun auto-installs a bare import it cannot find, and that is a registry request. The
 // rule, what it reads and its gaps are in scripts/bun-script-rule.ts; the second measure is `[install] auto = "disable"` in the
@@ -54,6 +59,7 @@ import { dirname } from "node:path";
 import { bunScriptRefusal } from "./bun-script-rule.ts";
 import { folderSource } from "./owner-folder-rule.ts";
 import { ownerPathRefusal, pathTools } from "./owner-path-rule.ts";
+import { recursiveRmRefusal } from "./recursive-rm-rule.ts";
 
 const DELETERS = new Set(["rm", "rmdir", "unlink"]);
 const WRAPPERS = new Set([
@@ -238,6 +244,8 @@ export const refusal = (
     process.env.HOME ?? homes[0] ?? "",
   );
   if (bun !== undefined) return bun;
+  const recursive = recursiveRmRefusal(stripHeredocs(command), command);
+  if (recursive !== undefined) return recursive;
   const masked = mask(command);
   const compound = /[;&|\n`]|\$\(/.test(masked);
   if (!compound) return undefined;
