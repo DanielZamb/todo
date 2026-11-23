@@ -1,16 +1,37 @@
-/** A segment that is a `seq` or ends or starts one by an underscore (`seq`, `original_seq`, `seq_before`), never `sequence` or `seqs`. */
-export const seqSegment = /(?:^|_)seq(?:_|$)/u;
-
 /**
- * A key that names an Operation-log position, by the same segments everywhere: the position list (`position-scenarios.ts`), a pointer into a reply or
- * an input, an expected literal, and the Oracle's rank rule (`oracle-method.ts`). One definition, so a widened key set changes all of them at once.
+ * The keys of a field that is an Operation-log position, as a CLOSED list (P1 79f92716, D0c). Each is a key some reply, input or Scenario literal shows, and the
+ * census (`docs/units/P1-79f92716.md`, D0c) found no other: `seq` and the three named for a position by what they are for, `operation_position`, a catalog's `position`
+ * and `known_generation`, and a stream's `lastEventId`. A key that merely contains a `seq` segment is NOT a position unless it is named here: a new field with a seq segment in the middle of its name fails
+ * `position-key.test.ts` until someone decides which list it belongs to.
  */
-export const isPositionKey = (key: string) =>
-  key === "operation_position" ||
-  seqSegment.test(key) ||
-  key === "position" ||
-  key === "known_generation" ||
-  key === "lastEventId";
+export const seqKeys: ReadonlySet<string> = new Set([
+  "seq",
+  "seq_before",
+  "seq_after",
+  "original_seq",
+  "known_seq",
+]);
+export const positionKeys: ReadonlySet<string> = new Set([
+  ...seqKeys,
+  "operation_position",
+  "position",
+  "known_generation",
+  "lastEventId",
+]);
+/**
+ * The keys that look like a position and are not, each with why. `seq_delta` is the difference of two positions: it is zero or positive when a Restore changes nothing or
+ * goes forward, and a delta read as a position was ranked against the true ones and equalled one (the daily Snapshot at 0 on candidate 15 and at 1 on the rewrite). A delta
+ * is compared exactly, like any other number.
+ */
+export const notPositionKeys: ReadonlyMap<string, string> = new Map([
+  [
+    "seq_delta",
+    "the difference of two positions, not a position: zero or positive, it equals one and breaks the ranks (P1 79f92716, D0c)",
+  ],
+]);
+
+/** A key that names an Operation-log position: one of `positionKeys`, and no other, whatever segments it contains. */
+export const isPositionKey = (key: string) => positionKeys.has(key);
 
 /** The segments of a JSON pointer, unescaped. */
 export const pointerSegments = (pointer: string) =>

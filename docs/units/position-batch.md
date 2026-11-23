@@ -21,7 +21,7 @@ and prints each two-sided Scenario that compares a position with the steps that 
 
 | Rule | What it matches | Steps | Scenarios |
 | --- | --- | --- | --- |
-| `seq-field` | a pointer segment `seq`, `original_seq`, `seq_before`, `seq_after`, `seq_delta`, `known_seq` (never `sequence`) | 405 | 21 |
+| `seq-field` | a pointer segment `seq`, `original_seq`, `seq_before`, `seq_after`, `known_seq` (never `sequence`, and since D0c never `seq_delta`, a difference of two positions) | 405 | 21 |
 | `operation-position` | `operation_position`, in an expectation, a capture, a tie or a binding | 308 | 24 |
 | `rejection-rows` | `auth-rejections` or `rejections` rows, unless `bare` and no `since` | 41 | 5 |
 | `position-input` | a binding or a literal into `since` | 37 | 1 |

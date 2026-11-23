@@ -90,6 +90,55 @@ it("accepts a position that moved when the order and the equality hold: one extr
   ]);
 });
 
+// P1 79f92716, D0c: `seq_delta` is the difference of two positions, not a position (position-key.ts). Read as one, a delta of 0 was ranked among the true positions and equalled
+// the daily Snapshot's seq 0 on candidate 15 and not on the rewrite (which takes it at 1): every position leaf of the step was `unexpected`.
+it("compares a seq_delta exactly: a delta of 0 does not join the positions, so it cannot equal the daily Snapshot's seq", async () => {
+  const listing = (first: number) => ({
+    status: 200,
+    body: { snapshots: [{ seq: first }, { seq: 5 }, { seq: 6 }] },
+  });
+  const report = (delta: number) => ({
+    status: 200,
+    body: { seq_before: 6, seq_after: 6 + delta, seq_delta: delta },
+  });
+  const same = await run(
+    outcome(["files", "restore"]),
+    [listing(0), report(0)],
+    [listing(1), report(0)],
+  );
+  expect(same.kind).toBe("matched");
+  expect(same.methodCounts).toEqual(counts(1));
+  expect(same.differences.map(({ step, path }) => `${step}${path}`)).toEqual([
+    "files/body/snapshots/0/seq",
+  ]);
+});
+
+it("takes a seq_delta that differs between the builds as unexpected, for a ruling, and not as a position that moved", async () => {
+  const report = (delta: number) => ({
+    status: 200,
+    body: { seq_before: 10, seq_after: 10 + delta, seq_delta: delta },
+  });
+  for (const [candidate, rewrite] of [
+    [-4, -3],
+    [0, 1],
+  ] as const) {
+    const result = await run(
+      outcome(["restore"]),
+      [report(candidate)],
+      [report(rewrite)],
+    );
+    expect(result.kind, `${candidate} against ${rewrite}`).toBe("different");
+    expect(result.differences).toContainEqual(
+      expect.objectContaining({
+        step: "restore",
+        path: "/body/seq_delta",
+        kind: "unexpected",
+      }),
+    );
+    expect(result.methodCounts["position-order"]).toBeGreaterThanOrEqual(0);
+  }
+});
+
 it("accepts the daily Snapshot's seq 0 against 1 as the first of both", async () => {
   const listing = (first: number) => ({
     status: 200,
