@@ -56,6 +56,11 @@
       "source": "packages/store/test/fixtures/dependency-runtime.ts",
       "output": "store-dependency"
     },
+    "store-diagnostic-reads": {
+      "kind": "compile",
+      "source": "packages/store/test/fixtures/diagnostic-reads-runtime.ts",
+      "output": "store-diagnostic-reads"
+    },
     "store-history-actor": {
       "kind": "compile",
       "source": "packages/store/test/fixtures/history-actor-runtime.ts",
@@ -327,6 +332,11 @@
     },
     "TODO_DEPENDENCY_TEST_VERBOSE": {
       "unset": true
+    },
+    "TODO_DIAGNOSTIC_READS_FIXTURE": {
+      "build": "store-diagnostic-reads",
+      "binDir": true,
+      "requires": ["libtodo-sqlite3.dylib"]
     },
     "TODO_ENGINE_TEST_OTHER_DYLIB": {
       "build": "engine-other-source-id"
@@ -767,6 +777,10 @@
     "packages/store/test/dependency-runtime.test.ts": {
       "id": "store-dependency-runtime",
       "mode": "inner"
+    },
+    "packages/store/test/diagnostic-reads-runtime.test.ts": {
+      "id": "store-diagnostic-reads-runtime",
+      "mode": "outer"
     },
     "packages/store/test/history-actor-runtime.test.ts": {
       "id": "store-history-actor-runtime",
