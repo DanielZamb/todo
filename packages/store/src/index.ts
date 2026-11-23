@@ -26,6 +26,11 @@ export {
   readActiveCredentials,
   selectActiveCredentials,
 } from "./diagnostics/credentials.ts";
+export {
+  type LastReminderFired,
+  readLastReminderFired,
+  readPendingReminders,
+} from "./diagnostics/reminders.ts";
 export type { FeedBatch } from "./feed/batch.ts";
 export type { FeedCut } from "./feed/cut.ts";
 export type { FeedPosition } from "./feed/position.ts";
