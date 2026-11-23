@@ -593,6 +593,10 @@
       "id": "server-packaged-dependency-spans",
       "mode": "outer"
     },
+    "apps/server/test/packaged-diagnostics.test.ts": {
+      "id": "server-packaged-diagnostics",
+      "mode": "outer"
+    },
     "apps/server/test/packaged-feed.test.ts": {
       "id": "server-packaged-feed",
       "mode": "outer"
