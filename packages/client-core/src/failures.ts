@@ -6,6 +6,8 @@ type RuntimeCode =
   | "invalid_response"
   | "stale_scope"
   | "cancelled"
+  | "managed_server_refused"
+  | "managed_server_failed"
   | "runtime";
 
 type FailureDetails = (
