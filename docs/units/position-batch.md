@@ -60,7 +60,11 @@ removed (`:78` the pinned why-listing and `:332` the pointer-named expectation r
 
 ### Later change: `audit-span` is retired (P1 79f92716, unit D1)
 
-The `audit-span` step kind counted the operations between two positions, a count that is each build's own (the owner, 2026-11-22 12:30). Unit D1 removed the nine span steps of `cli-profile-scope` with the kind's decoder and this rule, so **the list is still 24 Scenarios and is now 426 steps** (435 before). The rerun set does not change. A Scenario that still named the kind would be refused as an unknown step. Current steps per rule (`why.txt`): `seq-field` 387 in 21 Scenarios, `operation-position` 299 in 24, `rejection-rows` 41 in 5, `position-input` 37 in 1, `last-event-id` 30 in 2, `frame-id` 19 in 2, `position-field` 15 in 3, `seq-offset` 15 in 5, `literal-position` 8 in 6.
+The `audit-span` step kind counted the operations between two positions, a count that is each build's own (the owner, 2026-11-22 12:30). Unit D1 removed the nine span steps of `cli-profile-scope` with the kind's decoder and this rule, so **the list is still 24 Scenarios and was 426 steps** (435 before); D2 part 2 made it 429 (see below). The rerun set does not change. A Scenario that still named the kind would be refused as an unknown step. Current steps per rule (`why.txt`): `seq-field` 387 in 21 Scenarios, `operation-position` 299 in 24, `rejection-rows` 41 in 5, `position-input` 37 in 1, `last-event-id` 30 in 2, `frame-id` 19 in 2, `position-field` 15 in 3, `seq-offset` 15 in 5, `literal-position` 8 in 6.
+
+### Later change: three steps join (P1 79f92716, unit D2 part 2)
+
+The daily Snapshot's `seq` was witnessed (never stated) at 12 listings; retiring the witnesses, D2 states the candidate's literal 0 there, so three listing steps that carried no position expectation (`dr-files` of `http-m65-delete-rules`; `dl-files-before` and `dl-files-dry` of `http-m65-delete`) now compare one: **24 Scenarios and 429 steps**. Per rule (`why.txt`): `seq-field` 390 in 21 Scenarios, `operation-position` 299 in 24, `rejection-rows` 41 in 5, `position-input` 37 in 1, `last-event-id` 30 in 2, `frame-id` 19 in 2, `position-field` 15 in 3, `seq-offset` 15 in 5, `literal-position` 8 in 6. The rerun set does not change.
 
 ## The runner map
 

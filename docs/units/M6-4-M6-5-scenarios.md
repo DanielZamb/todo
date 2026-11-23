@@ -147,7 +147,7 @@ daily Snapshot's `seq`. The refused Purge (`snap-files-fault`) still counts 8, s
 | `http.task-version.tasks-create.200.body` | `http-m65-lookup`: 84; `http-m65-delete-rules`: 12; `http-m65-delete`: 12; `http-m65-delete-cut`: 6; `cli-rm-force-snapshots`: 3 | decisions.md#one Task Version on the wire |
 | `http.task-version.tasks-transition.200.body` | `http-m65-lookup`: 6 | decisions.md#one Task Version on the wire |
 | `http.task-version.tasks-delete.200.body` | `http-m65-lookup`: 6; `http-m65-delete-rules`: 3; `http-m65-delete`: 3; `http-m65-delete-cut`: 3; `cli-rm-force-snapshots`: 3 | decisions.md#one Task Version on the wire; decisions.md#M3-1 Patch wire review |
-| `http.snapshots.daily-after-init` | `http-m65-delete-rules`: 1; `http-m65-delete`: 7; `cli-rm-force-snapshots`: 4 | M6-4.md#Differences from candidate 15: the first daily Snapshot follows the first init (L2 and L3, 2026-11-22) |
+| `http.snapshots.daily-after-init` (RETIRED, P1 79f92716 D2: the daily Snapshot's `seq` is each build's own, a `position-order` record) | `http-m65-delete-rules`: 1; `http-m65-delete`: 7; `cli-rm-force-snapshots`: 4 | M6-4.md#Differences from candidate 15: the first daily Snapshot follows the first init (L2 and L3, 2026-11-22) |
 | `http.task-version.tasks-show.200.body` | `http-m65-delete`: 3 | decisions.md#one Task Version on the wire |
 | `cli.rm-force.snapshot-checksum` | `cli-rm-force-snapshots`: 5 | decisions.md#Purge refused by an older Snapshot's bad checksum (asked by SURFACES, from bbc3bbd9) |
 | `http.snapshots.purged-journal-at-purge` | `cli-rm-force-snapshots`: 1 | decisions.md#2026-11-22 01:26 -05: purged-id journal also written at Purge (asked by PLATFORM) |
@@ -167,7 +167,7 @@ Scenario and step for every part of its proof sentence and ends with the two gat
 | `http.operation.reads.deleteprofile` | `http-m65-delete` and `http-m65-delete-rules` | parity | Preview, perform, the last-Profile refusal, the not-empty refusal, the Task deletions and the Token revocation. |
 | `http.task-version.tasks-transition.200.body` | `http-m65-lookup` | approved difference | One `version` at the concurrency Version and neither candidate field. |
 | `http.snapshots.purged-journal-at-purge` | `cli-rm-force-snapshots` | approved difference | `snapshots/purged.json` is written at Purge on the rewrite (8 against 9 files). |
-| `http.snapshots.daily-after-init` | `cli-rm-force-snapshots`, `http-m65-delete-rules`, `http-m65-delete` | approved difference | The daily Snapshot's `seq` at 12 listings. |
+| `http.snapshots.daily-after-init` (retired, D2) | `cli-rm-force-snapshots`, `http-m65-delete-rules`, `http-m65-delete` | was an approved difference | The daily Snapshot's `seq` at 12 listings; now a `position-order` record, with candidate 15's seq 0 stated as a literal. |
 | `sse.event.profiledeleted` | `http-m65-delete-cut` | parity | The Owner's stream delivers only committed entries through the `ProfileDeleted` sequence and the terminal failure closes it. |
 | `sse.frame.ready` | `http-m65-delete-cut` | parity | The first frame of each stream is `ready`, null data, no authored id. |
 | `sse.frame.operation` | `http-m65-delete-cut` | parity | **Backlog replay, not live delivery:** an operation frame whose id equals the decimal seq, committed, matching Profile, typed payload. |
