@@ -40,13 +40,20 @@ export type {
 } from "./intents.ts";
 export type { LocalClientOptions, SocketExchange } from "./local-socket.ts";
 export {
+  endpointOf,
   type FileKind,
   type ManagedServerFiles,
   type ManagedServerPorts,
+  type ManagedServerReport,
+  needsUpdate,
   type PortProbe,
+  type ReportBuild,
+  type ReportConfiguration,
   type RunCall,
   type RunResult,
   realHomeMessage,
+  serverDestination,
+  statusWords,
 } from "./managed-server/index.ts";
 export type {
   RequestEvent,
