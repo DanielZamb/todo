@@ -11,6 +11,7 @@ import {
   type AuthObservation,
   type AuthRefusal,
   instant,
+  isExpired,
   refused,
 } from "./model.ts";
 import { classifyProfile } from "./profiles.ts";
@@ -110,7 +111,7 @@ export function ownerOperations(
         if (
           !validName(token.name) ||
           !validExpiry(expires_at) ||
-          Date.parse(expires_at) <= attempt.time ||
+          isExpired({ expires_at }, attempt.time) ||
           existing !== undefined ||
           (token.profile !== null &&
             classifyProfile(writer, token.profile).kind !== "present")

@@ -13,6 +13,7 @@ import {
   type AuthObservation,
   type AuthRefusal,
   credentialPattern,
+  isExpired,
   refused,
 } from "./model.ts";
 import { classifyProfile, hasProfileId } from "./profiles.ts";
@@ -68,7 +69,7 @@ function checkAuthority(
   // The credential is known from here on, so a refusal names who it was.
   const actor = credentialActor(credential);
   if (credential.revoked_at !== null) return denied("revoked", actor);
-  if (Date.parse(credential.expires_at) <= now) return denied("expired", actor);
+  if (isExpired(credential, now)) return denied("expired", actor);
   if (access.kind === "owner" && credential.kind !== "session")
     return denied("owner_required", actor);
   if (
