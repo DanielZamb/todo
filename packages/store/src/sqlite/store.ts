@@ -29,6 +29,13 @@ export interface StoreOptions {
   readonly path: string;
   readonly walByteLimit: number;
   readonly observe?: StorageObserver;
+  /**
+   * Called with a credential's id and the time of the request each time that
+   * credential authenticates (an `allowed` answer, never a refusal), from inside
+   * the lease. The server keeps its last use in memory for Diagnostics. It must
+   * be synchronous and cheap; a throw is contained and changes no answer.
+   */
+  readonly credentialUsed?: (id: string, time: number) => void;
 }
 
 export interface ReadCut<A> {
@@ -212,7 +219,7 @@ function finishPurgeCleanup(store: Store, writer: WithWriter) {
 }
 
 function acquire(options: StoreOptions, preview?: Uint8Array) {
-  const { path, walByteLimit, observe } = options;
+  const { path, walByteLimit, observe, credentialUsed } = options;
   if (!Number.isSafeInteger(walByteLimit) || walByteLimit <= 0) {
     throw new Error("Expected a positive SQLite WAL byte limit");
   }
@@ -308,7 +315,11 @@ function acquire(options: StoreOptions, preview?: Uint8Array) {
       wal?.admit("write");
       domainWriteAllowed = true;
       try {
-        return inTransaction(writer, measurements, { mode: "write", body });
+        return inTransaction(writer, measurements, {
+          mode: "write",
+          body,
+          ...(credentialUsed && { credentialUsed }),
+        });
       } finally {
         domainWriteAllowed = false;
       }
@@ -331,6 +342,7 @@ function acquire(options: StoreOptions, preview?: Uint8Array) {
           try {
             return inTransaction(reader, measurements, {
               mode: "read",
+              ...(credentialUsed && { credentialUsed }),
               body(lease) {
                 const marker = reader
                   .query<ReadCut<A>["marker"], []>(

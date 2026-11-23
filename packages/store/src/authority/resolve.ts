@@ -83,7 +83,18 @@ function checkAuthority(
 
   const profile =
     "profile" in access ? classifyProfile(reader, access.profile) : null;
+  noteCredentialUse(reader, credential.id, now);
   return { kind: "allowed", credential, profile } as const;
+}
+
+// Told once per authentication that was allowed, never for a refusal. The
+// listener cannot change the answer.
+function noteCredentialUse(reader: ReadLease, id: string, now: number) {
+  try {
+    reader.credentialUsed?.(id, now);
+  } catch {
+    // The caller's listener failed; the authorization decision stands.
+  }
 }
 
 export function auditReadRefusal(
