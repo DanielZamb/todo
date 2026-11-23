@@ -54,6 +54,13 @@ export interface Store {
   readonly checkpoint: (mode?: CheckpointMode) => Checkpoint;
   /** Copies into a new private file in an existing private staging directory. */
   readonly copySnapshot: (destination: string) => void;
+  /**
+   * True from a Purge that committed but could not write its Purged-id journal
+   * until the journal is rewritten: before the next write is admitted, or at
+   * the next open. Held in memory, so a new open of the same database starts
+   * with false (its open rewrites the journal first). Diagnostics shows it.
+   */
+  readonly journalPending: () => boolean;
 }
 
 type WithWriter = <A>(write: SyncBody<WriteLease, A>) => A;
@@ -328,6 +335,7 @@ function acquire(options: StoreOptions, preview?: Uint8Array) {
     const store: Store = Object.freeze({
       databasePath: connection.path,
       engine,
+      journalPending: () => journalPending,
       readCut<A>(
         read: SyncBody<ReadLease, A>,
         observe?: StorageObserver,

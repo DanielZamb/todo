@@ -359,8 +359,9 @@ async function openOld() {
   };
 }
 
-// The Purged-id journal beside the database (P1 7fd79a4f). Nothing below imports
-// a symbol that the base commit lacks, so the same file builds against it.
+// The Purged-id journal beside the database (P1 7fd79a4f). It built against the
+// base commit of that unit; since M6-8a the two faulted-Purge cases also read
+// `store.journalPending()`, which that base lacks.
 const erased = "P1_PURGE_JOURNAL_MARKER";
 const snapshotsFolder = join(scratch, "snapshots");
 const journalFile = join(snapshotsFolder, "purged.json");
@@ -470,8 +471,14 @@ async function faultedPurge(store: Store, attachment: boolean) {
   await fixture.remove("gone");
   mkdirSync(snapshotsFolder, { recursive: true, mode: 0o700 });
   mkdirSync(journalFile);
+  const pendingBefore = store.journalPending();
   const purge = await fixture.purge("gone");
-  return { fixture, kind: purge.result.kind };
+  return {
+    fixture,
+    kind: purge.result.kind,
+    pendingBefore,
+    pendingAfter: store.journalPending(),
+  };
 }
 
 // The journal write fails after the commit; the next write heals it first, or is refused.
@@ -479,9 +486,13 @@ async function purgeFault() {
   const log = captureLog();
   try {
     return await using(4 * 1024 * 1024, async (store) => {
-      const { fixture, kind } = await faultedPurge(store, true);
+      const { fixture, kind, pendingBefore, pendingAfter } = await faultedPurge(
+        store,
+        true,
+      );
       const blocked = await fixture.attempt("blocked", "blocked");
       const rawBlocked = refused(() => withWriter(store, () => 1));
+      const pendingWhileRefused = store.journalPending();
       const readsStillWork = store.readCut(() => "read").value;
       const stillFaulted = statSync(journalFile).isDirectory();
       rmdirSync(journalFile);
@@ -491,10 +502,17 @@ async function purgeFault() {
         }),
       );
       const healedBeforeItsBody = journalValue();
+      const pendingAfterHeal = store.journalPending();
       const next = (await fixture.create("later", "later")).kind;
       return {
         case: "purge-fault",
         kind,
+        pending: {
+          before: pendingBefore,
+          afterPurge: pendingAfter,
+          whileRefused: pendingWhileRefused,
+          afterHeal: pendingAfterHeal,
+        },
         log: log.lines,
         attachmentFolder: existsSync(taskFolder("gone")),
         blocked,
@@ -521,8 +539,8 @@ async function crashReopen() {
   const first = await (async () => {
     try {
       return await using(4 * 1024 * 1024, async (store) => {
-        const { kind } = await faultedPurge(store, false);
-        return { kind, log: log.lines.length };
+        const { kind, pendingAfter } = await faultedPurge(store, false);
+        return { kind, log: log.lines.length, pendingAtClose: pendingAfter };
       });
     } finally {
       log.stop();
@@ -530,8 +548,9 @@ async function crashReopen() {
   })();
   const faulted = statSync(journalFile).isDirectory();
   rmdirSync(journalFile);
-  const reopened = await using(4 * 1024 * 1024, async () => ({
+  const reopened = await using(4 * 1024 * 1024, async (store) => ({
     journal: journalValue(),
+    pending: store.journalPending(),
     purged: read("SELECT id FROM purged_tasks ORDER BY id"),
     leaks: leaks(),
   }));

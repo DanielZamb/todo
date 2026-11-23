@@ -138,6 +138,14 @@ describe.skipIf(!binary || !isolation)("packaged Purged-id journal", () => {
         blockedTask: [],
         rolledBack: "rolled back by the fixture",
         healedBeforeItsBody: ["gone"],
+        // The accessor tells Diagnostics: false, then true from the failed journal
+        // write through the refused writes, then false once the next write healed it.
+        pending: {
+          before: false,
+          afterPurge: true,
+          whileRefused: true,
+          afterHeal: false,
+        },
         next: "Committed",
         journal: ["gone"],
         purged: [{ id: "gone" }],
@@ -156,8 +164,14 @@ describe.skipIf(!binary || !isolation)("packaged Purged-id journal", () => {
       observed(run(directory, "crash-reopen")).toMatchObject({
         kind: "purged",
         log: 1,
+        pendingAtClose: true,
         faulted: true,
-        reopened: { journal: ["gone"], purged: [{ id: "gone" }], leaks: [] },
+        reopened: {
+          journal: ["gone"],
+          pending: false,
+          purged: [{ id: "gone" }],
+          leaks: [],
+        },
       });
     });
   });
