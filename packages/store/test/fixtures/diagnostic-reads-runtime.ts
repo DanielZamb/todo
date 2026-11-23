@@ -495,10 +495,12 @@ await useStore(
     // The throughput sample: the newest seq and the public generation.
     reset();
     const sample = readDiagnosticSample(store);
+    // Counted before the marker is read: that read is not quiet.
+    const sampled = storage.length;
     result.sample = {
       seqIsMarker: sample.seq === store.readCut(() => null).marker.seq,
       generation: sample.generation === facts.generation,
-      storageSamples: storage.length,
+      storageSamples: sampled,
     };
 
     // Snapshots, read from their manifests without changing a file.
