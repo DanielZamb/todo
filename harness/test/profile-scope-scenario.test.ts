@@ -93,8 +93,7 @@ it("plans every CLI step and every HTTP request as exactly one planned operation
   for (const step of scenario.steps)
     if (
       (step.input as { kind?: string }).kind?.startsWith("audit") ||
-      (step.input as { kind?: string }).kind === "auth-rejections" ||
-      (step.input as { kind?: string }).kind === "auth-window"
+      (step.input as { kind?: string }).kind === "auth-rejections"
     )
       expect(matchesM63Step(step), step.id).toBe(false);
 });

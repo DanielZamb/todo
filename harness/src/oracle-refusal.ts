@@ -10,7 +10,7 @@ import type { Schema } from "effect";
  *
  * This file is pure. The runner stamps each step as it observes it (`stampFor`) and keys the rows an audit-reading step read (`rowKeys`); the Oracle asks
  * `coverage` whether every stamp since the previous audit read has a row. Dedup keeps one row per (actor, Profile, action, detail, minute), so a deduped
- * repeat is still covered: that is what makes the `auth-window` steps unnecessary.
+ * repeat is still covered: that is what made the `auth-window` steps unnecessary (P1 79f92716: the step kind is gone).
  *
  * Scope of unit B: authority refusals, the rows an `auth-rejections` step reads (`AuthAttemptRejected`). A rule refusal (a stale Version, an external id)
  * leaves a rejected row in the Task's History, which a History listing mixes with the accepted changes that bind; filtering those rows is unit D's.

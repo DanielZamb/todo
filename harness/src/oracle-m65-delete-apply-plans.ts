@@ -82,7 +82,6 @@ export const m65DeletePlans: readonly M63Plan[] = [
     plan("dl-other-profiles-before", "request", "GET", ["profiles"], "other"),
     ["json", "body"],
   ),
-  plan("dl-window", "auth-window"),
   without(
     pinned(
       plan("dl-apply", "request", "DELETE", ["profiles", "m63-b"], "owner"),

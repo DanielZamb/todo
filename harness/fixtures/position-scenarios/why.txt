@@ -321,6 +321,8 @@ http-m65-delete	dl-create-b1	operation-position,seq-field
 http-m65-delete	dl-create-b2	operation-position,seq-field
 http-m65-delete	dl-create-a0	operation-position,seq-field
 http-m65-delete	dl-delete-b2	operation-position,seq-field
+http-m65-delete	dl-files-before	seq-field
+http-m65-delete	dl-files-dry	seq-field
 http-m65-delete	dl-apply	operation-position,seq-field
 http-m65-delete	dl-files-after	seq-field
 http-m65-delete	dl-restore-dry	seq-field
@@ -355,6 +357,7 @@ http-m65-delete-rules	dr-create-b1	operation-position,seq-field
 http-m65-delete-rules	dr-create-b2	operation-position,seq-field
 http-m65-delete-rules	dr-delete-b2	operation-position,seq-field
 http-m65-delete-rules	dr-rows-auth	seq-field,rejection-rows
+http-m65-delete-rules	dr-files	seq-field
 http-m65-lookup	lk-create-a-00	operation-position,seq-field
 http-m65-lookup	lk-create-a-01	operation-position,seq-field
 http-m65-lookup	lk-create-a-02	operation-position,seq-field

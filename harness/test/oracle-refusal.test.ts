@@ -386,13 +386,7 @@ const read = (
 
 it("knows an audit read by its input kind, and no other step", () => {
   expect(isAuditRead({ kind: "auth-rejections", profile: "m63-a" })).toBe(true);
-  for (const input of [
-    { kind: "rejections" },
-    { kind: "auth-window" },
-    { kind: "request" },
-    {},
-    null,
-  ])
+  for (const input of [{ kind: "rejections" }, { kind: "request" }, {}, null])
     expect(isAuditRead(input), JSON.stringify(input)).toBe(false);
 });
 
