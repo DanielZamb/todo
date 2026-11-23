@@ -153,6 +153,7 @@ const snapshot = (extra: Record<string, unknown> = {}) => ({
     pending_reminders: 1,
     last_reminder_fired: null,
   },
+  omitted: {},
   ...extra,
 });
 

@@ -1,4 +1,5 @@
 export * from "./budget.ts";
+export * from "./diagnostic-admission.ts";
 export * from "./diagnostic-budget.ts";
 export * from "./diagnostic-event.ts";
 export * from "./diagnostics.ts";

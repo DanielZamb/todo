@@ -247,6 +247,12 @@ export const DiagnosticsSnapshot = Schema.Struct({
     pending_reminders: DiagnosticMetric,
     last_reminder_fired: Schema.NullOr(DiagnosticOperation),
   }),
+  /**
+   * How many rows each list left out to stay inside its byte budget, by list
+   * name, and (as `<list>.important`) how many of those were slow, failed or
+   * rejected. Candidate 15 kept these inside the profiler object only.
+   */
+  omitted: Schema.Record(Schema.String, DiagnosticCount),
 }).check(
   Schema.makeFilter(
     (value) =>
