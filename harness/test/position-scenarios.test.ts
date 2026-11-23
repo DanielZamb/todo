@@ -179,7 +179,6 @@ it("seq-field: a row, event or frame of the Operation log, by any seq-named segm
     "/body/0/event/original_seq",
     "/body/seq_before",
     "/body/seq_after",
-    "/body/seq_delta",
     "/query/known_seq",
   ])
     expect(pointerRules(pointer)).toContain("seq-field");
@@ -188,6 +187,9 @@ it("seq-field: a row, event or frame of the Operation log, by any seq-named segm
     "/body/sequences/0",
     "/body/seqs",
     "/body/subsequent",
+    // A difference of two positions is not a position (D0c); a key that merely holds a `seq` segment is none until it is named in position-key.ts.
+    "/body/seq_delta",
+    "/body/x_seq_y",
     "/body/title",
     "",
     "/",

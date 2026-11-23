@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync } from "node:fs";
-import { isFrameIdPointer, isPositionKey, seqSegment } from "./position-key.ts";
+import { isFrameIdPointer, isPositionKey, seqKeys } from "./position-key.ts";
 
 export { isPositionKey };
 
@@ -16,7 +16,7 @@ export { isPositionKey };
 export const positionRules = [
   /** A pointer with a segment `operation_position`: the position a write answers with. */
   "operation-position",
-  /** A pointer with a `seq` segment (`seq`, `original_seq`, `seq_before`, `known_seq`, ...): a row, an event or a frame of the Operation log. */
+  /** A pointer with one of the closed `seq` keys (`seq`, `seq_before`, `seq_after`, `original_seq`, `known_seq`; never `seq_delta`, which is a difference): a row, an event or a frame of the Operation log. */
   "seq-field",
   /** A pointer with a `position` or `known_generation` segment: the catalog's position and the generation it was read at. */
   "position-field",
@@ -91,7 +91,7 @@ export function pointerRules(pointer: string): PositionRule[] {
   const parts = segments(pointer);
   const rules: PositionRule[] = [];
   if (parts.includes("operation_position")) rules.push("operation-position");
-  if (parts.some((part) => seqSegment.test(part))) rules.push("seq-field");
+  if (parts.some((part) => seqKeys.has(part))) rules.push("seq-field");
   if (parts.includes("position") || parts.includes("known_generation"))
     rules.push("position-field");
   if (parts.includes("lastEventId")) rules.push("last-event-id");
