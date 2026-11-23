@@ -40,6 +40,10 @@ export type {
 } from "./intents.ts";
 export type { LocalClientOptions, SocketExchange } from "./local-socket.ts";
 export {
+  type ConformanceCase,
+  type ConformanceCheck,
+  type ConformanceHost,
+  conformanceCases,
   endpointOf,
   type FileKind,
   type ManagedServerFiles,

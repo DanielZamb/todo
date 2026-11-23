@@ -22,6 +22,12 @@ export type {
   RunResult,
 } from "./ports.ts";
 export {
+  type ConformanceCase,
+  type ConformanceCheck,
+  type ConformanceHost,
+  conformanceCases,
+} from "./ports-conformance.ts";
+export {
   endpointOf,
   type ManagedServerReport,
   needsUpdate,
