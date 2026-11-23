@@ -29,4 +29,11 @@ export {
   routesOfContract,
   unmatchedRoute,
 } from "./routes.ts";
+export {
+  earliestWake,
+  profilerSource,
+  type RecorderStatus,
+  recorderTrouble,
+  recordRequest,
+} from "./sources.ts";
 export { Throughput } from "./throughput.ts";

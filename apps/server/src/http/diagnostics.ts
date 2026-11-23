@@ -20,10 +20,17 @@ export interface DiagnosticsSources {
    * undefined when the recorder cannot answer: the snapshot then has no
    * `profiler` and the rest of the read is kept.
    */
-  readonly profiler?: (
-    credential: string,
-    detail: boolean,
-  ) => Promise<DiagnosticsSnapshot["profiler"]>;
+  readonly profiler?:
+    | ((
+        credential: string,
+        detail: boolean,
+      ) => Promise<DiagnosticsSnapshot["profiler"]>)
+    | undefined;
+  /** Error rows for what the recorder reports of itself, shown first. */
+  readonly recorderTrouble?: () => readonly {
+    readonly code: string;
+    readonly route: string;
+  }[];
 }
 
 /**
@@ -65,19 +72,30 @@ export function diagnosticsHandler({
       const profiler = yield* Effect.promise(() =>
         recorded(credential, detail),
       );
-      return yield* storage(() =>
-        buildDiagnostics(
-          read.value,
-          sources.collector.facts({
-            version: build,
-            memoryBytes: process.memoryUsage().rss,
-            nextWakeAt: sources.nextWakeAt(),
-            generation: read.value.generation,
-            credentials: read.value.credentials,
-            profiler,
+      return yield* storage(() => {
+        const server = sources.collector.facts({
+          version: build,
+          memoryBytes: process.memoryUsage().rss,
+          nextWakeAt: sources.nextWakeAt(),
+          generation: read.value.generation,
+          credentials: read.value.credentials,
+          profiler,
+        });
+        // A recorder in trouble is the newest news: its rows come first, with
+        // the largest ids, as candidate 15 listed them.
+        const trouble = (sources.recorderTrouble?.() ?? []).map(
+          ({ code, route }, index) => ({
+            id: Number.MAX_SAFE_INTEGER - index,
+            at: server.now,
+            code,
+            route,
           }),
-        ),
-      );
+        );
+        return buildDiagnostics(read.value, {
+          ...server,
+          errors: [...trouble, ...server.errors],
+        });
+      });
     }).pipe(
       spans.encode(DiagnosticsSnapshot),
       Effect.map((response) =>
