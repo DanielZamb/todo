@@ -28,10 +28,14 @@ it.skipIf(!fixture)(
       const result = JSON.parse(
         observed.stdout.trim().split("\n").at(-1) ?? "{}",
       );
-      const job = (outcome: string) => ({
+      // A failed pass records the kind of the fault, never its message.
+      const job = (outcome: string, error?: string) => ({
         stage: "job",
         outcome,
-        metadata: { operation: "credentials" },
+        metadata:
+          error === undefined
+            ? { operation: "credentials" }
+            : { operation: "credentials", error },
       });
       // A store with no credentials waits the cap and records nothing.
       expect(result.beforeInit).toEqual({ delay: 1000, outcomes: 0 });
@@ -68,7 +72,7 @@ it.skipIf(!fixture)(
         delay: 1000,
         late: "expired",
         rows: [{ count: 2 }],
-        outcomes: [job("failed")],
+        outcomes: [job("failed", "storage")],
       });
       // A restart prunes what expired while it was down, a Session too, in one
       // pass with one row.
@@ -82,7 +86,7 @@ it.skipIf(!fixture)(
       expect(result.outcomes).toEqual([
         job("completed"),
         job("completed"),
-        job("failed"),
+        job("failed", "storage"),
         job("completed"),
       ]);
     } finally {

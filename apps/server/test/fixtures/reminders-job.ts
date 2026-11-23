@@ -17,7 +17,7 @@ import {
   type Store,
 } from "@todo/store";
 import { Effect, Schema } from "effect";
-import type { JobClock } from "../../src/daily-snapshots.ts";
+import type { JobClock } from "../../src/job.ts";
 import { reminders } from "../../src/reminders.ts";
 import { controlDatabase } from "./authority-provisioning.ts";
 

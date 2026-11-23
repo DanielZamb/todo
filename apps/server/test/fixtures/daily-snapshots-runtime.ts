@@ -10,7 +10,8 @@ import { join } from "node:path";
 import type { SpanSample } from "@todo/profiler";
 import { openStore, type Store } from "@todo/store";
 import { Effect } from "effect";
-import { dailySnapshots, type JobClock } from "../../src/daily-snapshots.ts";
+import { dailySnapshots } from "../../src/daily-snapshots.ts";
+import type { JobClock } from "../../src/job.ts";
 import { openProvisioning } from "../../src/provisioning/runtime.ts";
 import { provision } from "./discover-http.ts";
 

@@ -61,14 +61,18 @@ it.skipIf(!fixture)(
         "2026-11-11",
       ]);
       // A failure records `failed`, leaves no file, and retries a minute later.
-      const job = (outcome: string) => ({
+      // A failed pass records the kind of the fault, never its message.
+      const job = (outcome: string, error?: string) => ({
         stage: "job",
         outcome,
-        metadata: { operation: "snapshots" },
+        metadata:
+          error === undefined
+            ? { operation: "snapshots" }
+            : { operation: "snapshots", error },
       });
       expect(result.failed).toEqual({
         unchanged: true,
-        outcomes: [job("completed"), job("failed")],
+        outcomes: [job("completed"), job("failed", "storage")],
       });
       expect(result.retried.outcomes).toEqual([job("completed")]);
       expect(result.retried.newest).toMatchObject({

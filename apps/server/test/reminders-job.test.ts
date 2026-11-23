@@ -28,10 +28,14 @@ it.skipIf(!fixture)(
       const result = JSON.parse(
         observed.stdout.trim().split("\n").at(-1) ?? "{}",
       );
-      const job = (outcome: string) => ({
+      // A failed pass records the kind of the fault, never its message.
+      const job = (outcome: string, error?: string) => ({
         stage: "job",
         outcome,
-        metadata: { operation: "reminders" },
+        metadata:
+          error === undefined
+            ? { operation: "reminders" }
+            : { operation: "reminders", error },
       });
       // A store with nothing scheduled waits the cap, records nothing and
       // does not wake the streams.
@@ -106,7 +110,7 @@ it.skipIf(!fixture)(
         delay: 1000,
         reminded: 2,
         wakes: 2,
-        outcomes: [job("failed")],
+        outcomes: [job("failed", "storage")],
       });
       // A restart reminds what came due while it was down.
       expect(result.restarted).toEqual({
@@ -118,7 +122,7 @@ it.skipIf(!fixture)(
       expect(result.outcomes).toEqual([
         job("completed"),
         job("completed"),
-        job("failed"),
+        job("failed", "storage"),
         job("completed"),
       ]);
     } finally {

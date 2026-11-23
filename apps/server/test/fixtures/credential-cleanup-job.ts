@@ -9,7 +9,7 @@ import {
 } from "@todo/store";
 import { Effect } from "effect";
 import { credentialCleanup } from "../../src/credential-cleanup.ts";
-import type { JobClock } from "../../src/daily-snapshots.ts";
+import type { JobClock } from "../../src/job.ts";
 import { controlDatabase } from "./authority-provisioning.ts";
 
 const directory = process.argv[2];

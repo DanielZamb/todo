@@ -1,17 +1,6 @@
 import type { SpanSample } from "@todo/profiler";
 import { runDailySnapshot, type Store } from "@todo/store";
-import { Effect } from "effect";
-
-/** Time as a job sees it, so a test moves it without waiting. */
-export interface JobClock {
-  readonly now: () => number;
-  readonly sleep: (ms: number) => Effect.Effect<void>;
-}
-
-export const systemClock: JobClock = {
-  now: Date.now,
-  sleep: (ms) => Effect.sleep(ms),
-};
+import { type JobClock, job, systemClock } from "./job.ts";
 
 const day = 86_400_000;
 const retry = 60_000;
@@ -28,38 +17,12 @@ export function dailySnapshots(
   observe: (sample: SpanSample) => void,
   clock: JobClock = systemClock,
 ) {
-  function tick() {
-    const start_ms = performance.now();
-    const sample = (outcome: "completed" | "failed") => {
-      try {
-        observe({
-          stage: "job",
-          start_ms,
-          duration_ms: performance.now() - start_ms,
-          outcome,
-          metadata: { operation: "snapshots" },
-        });
-      } catch {
-        // Diagnostics cannot change what the job did.
-      }
-    };
-    try {
-      const taken = runDailySnapshot(store, clock.now);
-      if (taken) sample("completed");
-      return Math.max(1, nextMidnight(clock.now()) - clock.now());
-    } catch {
-      sample("failed");
-      return retry;
-    }
-  }
-  /** Waits `delay`, then ticks at every UTC midnight and after each failure. */
-  const follow = (delay: number) =>
-    Effect.gen(function* () {
-      let wait = delay;
-      for (;;) {
-        yield* clock.sleep(wait);
-        wait = tick();
-      }
-    });
-  return { tick, follow };
+  return job({
+    operation: "snapshots",
+    observe,
+    clock,
+    run: () => runDailySnapshot(store, clock.now) !== null,
+    wait: () => Math.max(1, nextMidnight(clock.now()) - clock.now()),
+    retry,
+  });
 }
