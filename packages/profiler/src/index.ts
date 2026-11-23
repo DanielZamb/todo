@@ -2,6 +2,7 @@ export * from "./budget.ts";
 export * from "./diagnostic-admission.ts";
 export * from "./diagnostic-budget.ts";
 export * from "./diagnostic-event.ts";
+export * from "./diagnostic-summary.ts";
 export * from "./diagnostics.ts";
 export * from "./interaction-categories.ts";
 export * from "./server-timing.ts";
