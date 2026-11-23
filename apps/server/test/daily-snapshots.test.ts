@@ -61,8 +61,8 @@ it.skipIf(!fixture)(
         "2026-11-11",
       ]);
       // A failure records `failed`, leaves no file, and retries a minute later.
-      // An unwritable Snapshot folder is a filesystem fault, not a SQLite one,
-      // so its kind is internal.
+      // An unwritable Snapshot folder is refused by a plain Error that carries
+      // only a message (no code, no cause), so its kind is internal, not storage.
       // A failed pass records the kind of the fault, never its message.
       const job = (outcome: string, error?: string) => ({
         stage: "job",

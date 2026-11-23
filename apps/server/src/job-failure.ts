@@ -5,23 +5,59 @@ import { Schema } from "effect";
  * error's message: a message can carry a path, a statement or a row, and a
  * Span is read by people and by agents who were not given those.
  *
- * - `storage`: SQLite refused, busy, full, read-only or corrupt. Its code
- *   starts with `SQLITE_`.
+ * - `storage`: the disk or the database refused. A `code` that starts with
+ *   `SQLITE_`, or is one of ENOSPC, EDQUOT, EROFS, EIO, EACCES and EPERM, on
+ *   the error or on one of the `cause`s it wraps (see `storageFault`). An
+ *   error that carries no such code anywhere, such as a plain `Error` thrown
+ *   with only a message, is not storage whatever the message says.
  * - `validation`: a stored value did not decode against its Schema.
  * - `aborted`: the work was interrupted (an `AbortError`).
- * - `internal`: anything else, including a filesystem error.
+ * - `internal`: anything else.
  */
 export type JobFailureKind = "storage" | "validation" | "aborted" | "internal";
 
 const sqliteCode = /^SQLITE_/u;
+const filesystemCodes: ReadonlySet<string> = new Set([
+  "ENOSPC",
+  "EDQUOT",
+  "EROFS",
+  "EIO",
+  "EACCES",
+  "EPERM",
+]);
+/** How many `cause`s are followed from the error itself. */
+export const causeLinks = 4;
+
+/**
+ * Whether the error, or a `cause` it wraps, carries a storage `code`. The
+ * error is link 0 and at most `causeLinks` causes are followed, so a cycle
+ * ends. Only codes are read, never a message, and an `AggregateError`'s
+ * members are not followed.
+ */
+export function storageFault(error: unknown): boolean {
+  let link: unknown = error;
+  for (let depth = 0; depth <= causeLinks; depth++) {
+    if (typeof link !== "object" || link === null) return false;
+    const { code, cause } = link as { code?: unknown; cause?: unknown };
+    if (
+      typeof code === "string" &&
+      (sqliteCode.test(code) || filesystemCodes.has(code))
+    )
+      return true;
+    link = cause;
+  }
+  return false;
+}
 
 export function classifyFailure(error: unknown): JobFailureKind {
   if (Schema.isSchemaError(error)) return "validation";
-  if (typeof error === "object" && error !== null) {
-    const { code, name } = error as { code?: unknown; name?: unknown };
-    if (typeof code === "string" && sqliteCode.test(code)) return "storage";
-    if (name === "AbortError") return "aborted";
-  }
+  if (storageFault(error)) return "storage";
+  if (
+    typeof error === "object" &&
+    error !== null &&
+    (error as { name?: unknown }).name === "AbortError"
+  )
+    return "aborted";
   return "internal";
 }
 
