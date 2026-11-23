@@ -104,7 +104,8 @@ const soon: readonly {
     operation: "history",
   },
   {
-    landsWith: "8b",
+    landsWith: "PLATFORM b5",
+    operationId: "diagnostics.read",
     method: "GET",
     path: "/diagnostics",
     operation: "diagnostics",
