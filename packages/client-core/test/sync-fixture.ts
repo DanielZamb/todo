@@ -209,6 +209,7 @@ export function setup(
   options: ProfileSyncOptions = {},
   bind: BindHost = (http) => ({ baseUrl: "http://fixture.invalid", http }),
   observe?: ClientOptions["observe"],
+  observeRequest?: ClientOptions["observeRequest"],
 ) {
   const requests: (readonly [string, string, string | null, string | null])[] =
     [];
@@ -225,6 +226,7 @@ export function setup(
   const client = createClient({
     ...bind(host),
     ...(observe === undefined ? {} : { observe }),
+    ...(observeRequest === undefined ? {} : { observeRequest }),
   });
   const sync = client.syncProfile(
     { profile: work.id, credential: "surviving-session" },
