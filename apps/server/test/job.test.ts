@@ -352,3 +352,71 @@ it("waits up to a second for the next work, at least a millisecond", () => {
   expect(waitUpTo(now, now)).toBe(1);
   expect(waitUpTo(now - 5_000, now)).toBe(1);
 });
+
+it("has no next wake before its first pass, then the time of that pass plus the wait it returned", () => {
+  const { tick, nextWakeAt, advance, set } = setup({ wait: () => 250 });
+  expect(nextWakeAt()).toBeNull();
+  set(1_000_000);
+  tick();
+  expect(nextWakeAt()).toBe(1_000_250);
+  advance(400);
+  tick();
+  expect(nextWakeAt()).toBe(1_000_650);
+});
+
+it("plans the retry after a pass that threw, and after one whose wait could not be worked out", () => {
+  const failing = setup({
+    run: () => {
+      throw sqlite();
+    },
+  });
+  failing.set(2_000_000);
+  expect(failing.tick()).toBe(1_000);
+  expect(failing.nextWakeAt()).toBe(2_001_000);
+  const unplanned = setup({
+    wait: () => {
+      throw sqlite();
+    },
+  });
+  unplanned.set(3_000_000);
+  unplanned.tick();
+  expect(unplanned.nextWakeAt()).toBe(3_001_000);
+});
+
+it("is replaced by every pass, whichever way the one before it ended", () => {
+  let fail = true;
+  const { tick, nextWakeAt, advance, set } = setup({
+    run: () => {
+      if (fail) throw sqlite();
+      return false;
+    },
+    wait: () => 40,
+  });
+  set(5_000_000);
+  tick();
+  expect(nextWakeAt()).toBe(5_001_000);
+  fail = false;
+  advance(1_000);
+  tick();
+  expect(nextWakeAt()).toBe(5_001_040);
+  fail = true;
+  advance(10);
+  tick();
+  expect(nextWakeAt()).toBe(5_002_010);
+});
+
+it("is null, not a stale time, when the clock cannot be read", () => {
+  let readable = true;
+  const { tick, nextWakeAt } = setup({
+    now: () => {
+      if (!readable) throw new Error("no clock");
+      return 7_000_000;
+    },
+    wait: () => 100,
+  });
+  tick();
+  expect(nextWakeAt()).toBe(7_000_100);
+  readable = false;
+  tick();
+  expect(nextWakeAt()).toBeNull();
+});

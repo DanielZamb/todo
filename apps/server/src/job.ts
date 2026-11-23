@@ -60,6 +60,13 @@ export function job(options: JobOptions) {
   const clock = options.clock ?? systemClock;
   // When each kind of failure was last recorded since the last good pass.
   const recorded = new Map<JobFailureKind, number>();
+  // When the job will next run, as its last pass planned it.
+  let wakeAt: number | null = null;
+  function planned(delay: number) {
+    const now = readClock(clock);
+    wakeAt = now === undefined ? null : now + delay;
+    return delay;
+  }
 
   function tick(): number {
     const start_ms = performance.now();
@@ -90,7 +97,7 @@ export function job(options: JobOptions) {
       }
       const next = wait();
       recorded.clear();
-      return next;
+      return planned(next);
     } catch (error) {
       const kind = classifyFailure(error);
       const now = readClock(clock);
@@ -98,7 +105,7 @@ export function job(options: JobOptions) {
         if (now !== undefined) recorded.set(kind, now);
         record("failed", kind);
       }
-      return retry;
+      return planned(retry);
     }
   }
 
@@ -112,7 +119,17 @@ export function job(options: JobOptions) {
       }
     });
 
-  return { tick, follow };
+  return {
+    tick,
+    follow,
+    /**
+     * When the job will next run, in the clock's milliseconds: the time of its
+     * last pass plus the wait that pass returned (the retry after a failed
+     * one). Null before the first pass. Diagnostics reads it as the scheduler's
+     * next wake; the earliest across the jobs is candidate 15's `next_wake_at`.
+     */
+    nextWakeAt: () => wakeAt,
+  };
 }
 
 function readClock(clock: JobClock): number | undefined {
