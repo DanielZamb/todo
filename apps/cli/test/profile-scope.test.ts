@@ -670,7 +670,8 @@ it("keeps every other refusal as it was: a 403 that is not profile_scope, a 401 
       expect(result.exitCode).toBe(3);
       expect(text("json", result.text)).toEqual({
         code: "auth_required",
-        message: "invalid or expired session",
+        message:
+          "invalid or expired session; run todo login --profile work --credential-profile tok",
         exit_code: 3,
         exit_meaning: "not found or auth missing",
       });

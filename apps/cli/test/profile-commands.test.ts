@@ -491,7 +491,7 @@ it("forwards unlisted non-empty names on `profile delete`, refuses empty names c
     expect(forbidden.exitCode).toBe(3);
     expect(JSON.parse(forbidden.text)).toMatchObject({
       code: "auth_required",
-      message: "invalid or expired session",
+      message: "invalid or expired session; run todo login --profile default",
       exit_code: 3,
     });
 
@@ -511,7 +511,11 @@ it("forwards unlisted non-empty names on `profile delete`, refuses empty names c
       database,
     );
     expect(unauth.exitCode).toBe(3);
-    expect(JSON.parse(unauth.text).code).toBe("auth_required");
+    expect(JSON.parse(unauth.text)).toMatchObject({
+      code: "auth_required",
+      message: "invalid or expired session; run todo login --profile default",
+      exit_code: 3,
+    });
   });
 });
 

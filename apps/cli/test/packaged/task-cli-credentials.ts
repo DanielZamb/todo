@@ -104,7 +104,7 @@ export async function proveCredentials({
   const isolated = await invoke(b, ["list"]);
   assert.deepEqual(
     [isolated.exitCode, isolated.value.code, isolated.value.message],
-    [3, "auth_required", "run todo login"],
+    [3, "auth_required", "run todo login --profile default"],
   );
   assert(!existsSync(sessionPath(b, "default")));
   assert.equal(
@@ -145,7 +145,7 @@ export async function proveCredentials({
   );
   assert.equal(
     (await invoke(a, ["list", "--profile", "by-name"])).value.message,
-    "run todo login",
+    "run todo login --profile by-name",
   );
   const namedLogout = await invoke(
     a,
@@ -177,7 +177,11 @@ export async function proveCredentials({
   const failed = await invoke(b, ["logout"]);
   assert.deepEqual(
     [failed.exitCode, failed.value.code, failed.value.message],
-    [3, "auth_required", "invalid or expired session"],
+    [
+      3,
+      "auth_required",
+      "invalid or expired session; run todo login --profile default",
+    ],
   );
   assert(existsSync(fileB), "failed sign-out removed the credential file");
   assert.equal(readFileSync(fileB, "utf8"), bearer);

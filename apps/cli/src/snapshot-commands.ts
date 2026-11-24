@@ -8,6 +8,7 @@ import {
 import { Effect, Option, Schema } from "effect";
 import { Argument, Command, Flag } from "effect/cli";
 import { booleanFlag } from "./argv.ts";
+import { type AuthSelection, selectionFromConfig } from "./auth-recovery.ts";
 import {
   type CommandHost,
   cliRoot,
@@ -46,7 +47,10 @@ type OwnerScope = {
   ) => Promise<A>;
 };
 
-export function snapshotFailure(error: unknown): CliFailure {
+export function snapshotFailure(
+  error: unknown,
+  selection?: AuthSelection,
+): CliFailure {
   if (error instanceof HttpRefusal) {
     const missing = Schema.decodeUnknownOption(NotFound)(error.body);
     if (Option.isSome(missing)) {
@@ -72,7 +76,7 @@ export function snapshotFailure(error: unknown): CliFailure {
       return new CliFailure(1, "runtime_error", internal.value.message);
     }
   }
-  return asCliFailure(error);
+  return asCliFailure(error, selection);
 }
 
 export function renderSnapshot<S extends Schema.ConstraintEncoder<unknown>>(
@@ -98,7 +102,7 @@ async function withOwnerSnapshot<A>(
     const scope = client.setScope({ credential, profile: null });
     return await run(scope);
   } catch (error) {
-    throw snapshotFailure(error);
+    throw snapshotFailure(error, selectionFromConfig(cfg));
   } finally {
     client.signOut();
   }

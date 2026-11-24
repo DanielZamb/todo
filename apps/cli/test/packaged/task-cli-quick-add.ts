@@ -233,8 +233,16 @@ export async function proveQuickAddTransport({
       outcome = status;
       const [exit, code, message] = (
         {
-          401: [3, "auth_required", "invalid or expired session"],
-          403: [3, "auth_required", "invalid or expired session"],
+          401: [
+            3,
+            "auth_required",
+            "invalid or expired session; run todo login --profile default",
+          ],
+          403: [
+            3,
+            "auth_required",
+            "invalid or expired session; run todo login --profile default",
+          ],
           404: [
             3,
             "not_found",

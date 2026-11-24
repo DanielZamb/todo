@@ -128,6 +128,31 @@ it("stamps the CLI's refusals that the server answered, from the allowlist, and 
   expect(
     cli(
       3,
+      "auth_required",
+      "invalid or expired session; run todo login --profile m63-a",
+    ),
+  ).toEqual({
+    step: "c",
+    actor: "unknown",
+    profile: "m63-a",
+  });
+  expect(
+    cli(
+      3,
+      "auth_required",
+      "invalid or expired session; run todo login --profile m63-a --credential-profile ops",
+    ),
+  ).toEqual({
+    step: "c",
+    actor: "unknown",
+    profile: "m63-a",
+  });
+  expect(
+    cli(3, "auth_required", "run todo login --profile default"),
+  ).toBeUndefined();
+  expect(
+    cli(
+      3,
       "not_found",
       "Profile not found; run todo init --profile <name>",
       ["show", "x", "--profile", "m63-b"],

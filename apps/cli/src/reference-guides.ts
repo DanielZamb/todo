@@ -77,10 +77,10 @@ export const guides = {
     "JSON returns generated_at and status logged_out. Markdown and table print logged out.",
   ),
   whoami: reference(
-    "Show the authenticated owner, selected Profile, and fixed Session expiry.",
+    "Show the authenticated owner, selected Profile, and Session expiry.",
     "todo whoami",
     [],
-    "json returns generated_at, owner, profile, and expires_at. md and table print owner, Profile ID, and expiry. Invalid or missing Sessions return auth_required and exit 3.",
+    "json returns generated_at, owner, profile, and expires_at. md and table print owner, Profile ID, expiry, remaining lifetime, and a renewal todo login command within 24 hours of expiry. Invalid or missing Sessions return auth_required with the todo login recovery command and exit 3.",
     ["todo whoami", "todo --profile personal whoami"],
   ),
   "reset-passphrase": reference(
