@@ -254,6 +254,32 @@ it("keeps m54-pair.ts's pinned Scenario sha256 equal to cli-m54-set-recurrence.j
   );
 });
 
+it("keeps search-oracle.ts's pinned Scenario sha256 equal to m52-cli-legacy-search.json", () => {
+  const repo = fileURLToPath(new URL("../..", import.meta.url)).replace(
+    /\/$/u,
+    "",
+  );
+  const runner = readFileSync(
+    join(repo, "apps/cli/test/packaged/search-oracle.ts"),
+    "utf8",
+  );
+  const match = runner.match(
+    /createHash\("sha256"\)\.update\(scenarioBytes\)\.digest\("hex"\),\s*"([0-9a-f]{64})",?\s*\)/u,
+  );
+  expect(
+    match?.[1],
+    "pinned Scenario sha256 literal in apps/cli/test/packaged/search-oracle.ts",
+  ).toBe(
+    createHash("sha256")
+      .update(
+        readFileSync(
+          join(repo, "harness/scenarios/m52-cli-legacy-search.json"),
+        ),
+      )
+      .digest("hex"),
+  );
+});
+
 const every = new Set([
   "/builds/c15/todo",
   "/builds/c15/todo-server",
