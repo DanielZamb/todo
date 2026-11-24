@@ -147,7 +147,10 @@ export function TaskWorkspace({
     () => (task ? dependencyLists(snapshot, task.id) : undefined),
     [snapshot, task],
   );
-  const pending = new Set(state.pending.map(({ task }) => task));
+  const pending = useMemo(
+    () => new Set(state.pending.map(({ task }) => task)),
+    [state.pending],
+  );
   const canWrite = state.canWrite && !state.reconnecting && !state.signingOut;
   const keyboard = (event: Event | undefined, compact: boolean) => ({
     input: inputKind(event),
