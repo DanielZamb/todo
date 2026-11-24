@@ -44,6 +44,32 @@ describe("application HTTP admission", () => {
       }),
     );
     expect(await reply.text()).toBe("dispatched");
+
+    for (const headers of [
+      { host: "ALIAS.EXAMPLE", "sec-fetch-site": "none" },
+      { host: "localhost:49231", "x-forwarded-for": "127.0.0.1" },
+      { host: "localhost:49231", "x-forwarded-host": "localhost" },
+      { host: "localhost:49231", "x-forwarded-proto": "https" },
+      { host: "localhost:49231", forwarded: "for=127.0.0.1" },
+    ]) {
+      const blocked = await handler(
+        nativeRequest("/diagnostics/profiler/runs", headers),
+      );
+      expect(blocked.status).toBe(403);
+      expect(blocked.headers.get("x-todo-contract-major")).toBe("1");
+      expect(await blocked.json()).toMatchObject({
+        code:
+          "host" in headers && headers.host === "ALIAS.EXAMPLE"
+            ? "forbidden_host"
+            : "forbidden_proxy",
+      });
+    }
+
+    const profilerDirect = await handler(
+      nativeRequest("/diagnostics/profiler/runs", { "sec-fetch-site": "none" }),
+    );
+    expect(profilerDirect.status).toBe(200);
+    expect(await profilerDirect.text()).toBe("dispatched");
   });
 
   it("rejects a dependency flag before unknown query names, with the literal c15 bodies", async () => {

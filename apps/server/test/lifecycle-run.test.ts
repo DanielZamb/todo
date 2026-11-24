@@ -1,11 +1,21 @@
-import { existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
-import { ManagedServerStatus } from "@todo/contract/lifecycle";
+import {
+  ManagedServerOutput,
+  ManagedServerStatus,
+} from "@todo/contract/lifecycle";
 import { engineSidecarName } from "@todo/store";
 import { Effect, Schema } from "effect";
 import { createScratchDirectory } from "../../../scripts/scratch-directory.ts";
 import type { LifecycleVerb } from "../src/command.ts";
+import { lifecycleRefusalLine, Refused } from "../src/lifecycle/failure.ts";
 import type { Launchctl } from "../src/lifecycle/launchctl.ts";
 import { type LifecycleContext, runLifecycle } from "../src/lifecycle/run.ts";
 
@@ -68,6 +78,14 @@ const outcome = (verb: LifecycleVerb, context: LifecycleContext) =>
       Effect.catch((error) =>
         Effect.succeed({ ok: false as const, message: error.message }),
       ),
+    ),
+  );
+
+const outcomeError = (verb: LifecycleVerb, context: LifecycleContext) =>
+  Effect.runPromise(
+    runLifecycle(verb, context).pipe(
+      Effect.map(() => null as unknown),
+      Effect.catch((error) => Effect.succeed<unknown>(error)),
     ),
   );
 
@@ -255,6 +273,126 @@ describe("the lifecycle verbs, in candidate 15's order", () => {
           Schema.decodeUnknownSync(ManagedServerStatus)(result.value),
         ).toEqual(result.value);
       }
+    });
+  });
+
+  it("assigns typed refusal codes and one-line JSON stdout lines strictly to ownership refusals", async () => {
+    const decodeOutput = Schema.decodeUnknownSync(ManagedServerOutput);
+    expect(lifecycleRefusalLine(new Refused("plain"))).toBeNull();
+    expect(lifecycleRefusalLine(new Error("plain"))).toBeNull();
+    expect(lifecycleRefusalLine("not_managed_label")).toBeNull();
+    expect(lifecycleRefusalLine(null)).toBeNull();
+
+    await withScratch(async (scratch) => {
+      for (const verb of verbs) {
+        const badLabel = setup(
+          `code-label-${verb}`,
+          {
+            env: { TODO_SERVICE_LABEL: c15Label, TODO_DB: "/srv/todo/todo.db" },
+          },
+          scratch,
+        );
+        const labelError = await outcomeError(verb, badLabel.context);
+        expect(labelError).toBeInstanceOf(Refused);
+        expect((labelError as Refused).code).toBe("not_managed_label");
+        const labelLine = lifecycleRefusalLine(labelError);
+        expect(labelLine).toBe('{"refused":"not_managed_label"}\n');
+        expect(decodeOutput(JSON.parse(labelLine ?? ""))).toEqual({
+          refused: "not_managed_label",
+        });
+
+        const foreignFile = setup(
+          `code-foreign-file-${verb}`,
+          { env: { TODO_SERVICE_LABEL: label, TODO_DB: "/srv/todo/todo.db" } },
+          scratch,
+        );
+        const agentsDir = join(foreignFile.home, "Library", "LaunchAgents");
+        mkdirSync(agentsDir, { recursive: true });
+        const plist = join(agentsDir, `${label}.plist`);
+        writeFileSync(plist, "foreign content", "utf8");
+        const fileError = await outcomeError(verb, foreignFile.context);
+        expect(fileError).toBeInstanceOf(Refused);
+        expect((fileError as Refused).code).toBe("foreign_plist");
+        const fileLine = lifecycleRefusalLine(fileError);
+        expect(fileLine).toBe('{"refused":"foreign_plist"}\n');
+        expect(decodeOutput(JSON.parse(fileLine ?? ""))).toEqual({
+          refused: "foreign_plist",
+        });
+        expect(readFileSync(plist, "utf8")).toBe("foreign content");
+        expect(foreignFile.calls).toEqual([]);
+
+        const foreignDir = setup(
+          `code-foreign-dir-${verb}`,
+          { env: { TODO_SERVICE_LABEL: label, TODO_DB: "/srv/todo/todo.db" } },
+          scratch,
+        );
+        const dirPlist = join(
+          foreignDir.home,
+          "Library",
+          "LaunchAgents",
+          `${label}.plist`,
+        );
+        mkdirSync(dirPlist, { recursive: true });
+        const dirError = await outcomeError(verb, foreignDir.context);
+        expect(dirError).toBeInstanceOf(Refused);
+        expect((dirError as Refused).code).toBe("foreign_plist");
+        expect(lifecycleRefusalLine(dirError)).toBe(
+          '{"refused":"foreign_plist"}\n',
+        );
+        expect(foreignDir.calls).toEqual([]);
+      }
+
+      const linux = setup("uncoded-linux", { platform: "linux" }, scratch);
+      expect(
+        lifecycleRefusalLine(await outcomeError("status", linux.context)),
+      ).toBeNull();
+      const noUid = setup("uncoded-uid", { uid: undefined }, scratch);
+      expect(
+        lifecycleRefusalLine(await outcomeError("status", noUid.context)),
+      ).toBeNull();
+      const relHome = setup("uncoded-home", { home: "relative" }, scratch);
+      expect(
+        lifecycleRefusalLine(await outcomeError("status", relHome.context)),
+      ).toBeNull();
+      const missingDb = setup("uncoded-db", {}, scratch);
+      expect(
+        lifecycleRefusalLine(await outcomeError("install", missingDb.context)),
+      ).toBeNull();
+      const relDb = setup(
+        "uncoded-reldb",
+        { env: { TODO_SERVICE_LABEL: label, TODO_DB: "relative.db" } },
+        scratch,
+      );
+      expect(
+        lifecycleRefusalLine(await outcomeError("install", relDb.context)),
+      ).toBeNull();
+      const badPort = setup(
+        "uncoded-port",
+        {
+          env: {
+            TODO_SERVICE_LABEL: label,
+            TODO_DB: "/srv/todo/todo.db",
+            TODO_PORT: "14310",
+          },
+        },
+        scratch,
+      );
+      expect(
+        lifecycleRefusalLine(await outcomeError("install", badPort.context)),
+      ).toBeNull();
+      const notCompiled = setup(
+        "uncoded-uncompiled",
+        {
+          env: { TODO_SERVICE_LABEL: label, TODO_DB: "/srv/todo/todo.db" },
+          compiled: false,
+        },
+        scratch,
+      );
+      expect(
+        lifecycleRefusalLine(
+          await outcomeError("install", notCompiled.context),
+        ),
+      ).toBeNull();
     });
   });
 });

@@ -21,8 +21,28 @@ type Pending = {
   readonly timer: ReturnType<typeof setTimeout>;
 };
 
+export type WorkerReportCondition = "capacity" | "held_reader" | "unavailable";
+
+export interface RecorderWorkerLike {
+  on(event: "message", listener: (message: WorkerReply) => void): unknown;
+  on(event: "error", listener: () => void): unknown;
+  on(event: "exit", listener: () => void): unknown;
+  postMessage(message: RecorderRequest): void;
+  ref(): void;
+  unref(): void;
+  terminate(): Promise<unknown>;
+}
+
+export interface RecorderQueueRuntime {
+  readonly createWorker?: (
+    entry: URL,
+    workerData: WorkerBoot,
+  ) => RecorderWorkerLike;
+  readonly monotonic?: () => number;
+}
+
 type State =
-  | { kind: "starting" | "ready"; worker: Worker }
+  | { kind: "starting" | "ready"; worker: RecorderWorkerLike }
   | {
       kind: "unavailable";
       retry: ReturnType<typeof setTimeout>;
@@ -45,19 +65,33 @@ export class RecorderQueue {
   private failures = 0;
   private droppedBatches = 0;
   private droppedEvents = 0;
+  private workerCondition: WorkerReportCondition | null = null;
+  private readonly createWorker: (
+    entry: URL,
+    workerData: WorkerBoot,
+  ) => RecorderWorkerLike;
+  private readonly monotonic: () => number;
 
   constructor(
     private readonly entry: URL,
     private readonly boot: WorkerBoot,
     private readonly now: () => number,
+    runtime?: RecorderQueueRuntime,
   ) {
+    this.createWorker =
+      runtime?.createWorker ??
+      ((file, workerData) => new Worker(file, { workerData }));
+    this.monotonic = runtime?.monotonic ?? (() => performance.now());
     this.spawn();
   }
 
   status() {
     return {
       condition: this.state.kind,
-      reason: this.state.kind === "unavailable" ? this.state.reason : null,
+      reason:
+        this.state.kind === "unavailable"
+          ? this.state.reason
+          : this.workerCondition,
       queued_bytes: this.bytes,
       failures: this.failures,
       dropped_batches: this.droppedBatches,
@@ -73,7 +107,7 @@ export class RecorderQueue {
 
   private spawn() {
     try {
-      const worker = new Worker(this.entry, { workerData: this.boot });
+      const worker = this.createWorker(this.entry, this.boot);
       this.state = { kind: "starting", worker };
       worker.on("message", (message: WorkerReply) => {
         if (worker !== this.worker) return;
@@ -83,6 +117,7 @@ export class RecorderQueue {
             return;
           case "ready":
             this.state = { kind: "ready", worker };
+            this.workerCondition = null;
             break;
           case "reply": {
             const current = this.active;
@@ -90,15 +125,26 @@ export class RecorderQueue {
               this.unavailable("open_failed");
               return;
             }
+            if (
+              message.result.kind === "held_reader" ||
+              message.result.kind === "capacity" ||
+              message.result.kind === "unavailable"
+            ) {
+              this.workerCondition = message.result.kind;
+            } else if (message.result.kind === "stored") {
+              // Clean recovery clears transient worker capacity/held-reader faults;
+              // dryRun "validated" bypasses persistent writes so it does not clear.
+              this.workerCondition = null;
+            }
             this.settle(current.call, message.result);
             this.active = undefined;
             this.bytes -= current.call.cost;
-            const at = performance.now();
+            const at = this.monotonic();
             const kind = current.call.request.command.kind;
             const samples = this.liveSamples(kind, at);
             this.samples.set(kind, [
               ...samples.slice(-7),
-              { at, ms: at - current.sent },
+              { at, ms: Math.max(0, at - current.sent) },
             ]);
             break;
           }
@@ -125,7 +171,13 @@ export class RecorderQueue {
 
   private estimate(kind: RecorderCommand["kind"], now: number) {
     const cold =
-      kind === "read" || kind === "summary" || kind === "recent" ? 10 : 1;
+      kind === "read" ||
+      kind === "show" ||
+      kind === "compare" ||
+      kind === "summary" ||
+      kind === "recent"
+        ? 10
+        : 1;
     const samples = this.liveSamples(kind, now);
     return samples.length
       ? 1.5 * Math.max(...samples.map((sample) => sample.ms))
@@ -144,7 +196,7 @@ export class RecorderQueue {
   }
 
   private lose(command: RecorderCommand) {
-    if (command.kind === "ingest") {
+    if (command.kind === "ingest" && !command.dryRun) {
       this.droppedBatches++;
       this.droppedEvents += command.batch.events.length;
     }
@@ -183,7 +235,7 @@ export class RecorderQueue {
   private dispatch() {
     if (this.active || this.state.kind !== "ready") return;
     for (const call of this.waiting.values()) {
-      if (performance.now() >= call.deadline) {
+      if (this.monotonic() >= call.deadline) {
         this.settle(call, { kind: "deadline" });
         continue;
       }
@@ -191,7 +243,7 @@ export class RecorderQueue {
         this.settle(call, { kind: "denied" });
         continue;
       }
-      this.active = { call, sent: performance.now() };
+      this.active = { call, sent: this.monotonic() };
       try {
         this.state.worker.postMessage({ ...call.request, now: this.now() });
         this.watch();
@@ -213,7 +265,7 @@ export class RecorderQueue {
       this.lose(command);
       return Promise.resolve({ kind: "unavailable" });
     }
-    const clock = performance.now();
+    const clock = this.monotonic();
     const request = { id: ++this.serial, now: this.now(), command };
     const cost = Buffer.byteLength(JSON.stringify(request)) + 256;
     const active = this.active;

@@ -32,6 +32,11 @@ import {
   history,
   instant,
   newTask,
+  recordingCompare,
+  recordingExport,
+  recordingReceipt,
+  recordingRunList,
+  recordingShow,
   session,
   snapshot,
   task,
@@ -127,6 +132,15 @@ export const fixtureHandlers = (fingerprint: string = CONTRACT_ID) =>
     HttpApiBuilder.group(TodoApi, "credentials", (handlers) =>
       handlers
         .handle("signOut", () => owner)
+        .handle("whoami", () =>
+          Effect.map(BearerCredential, (credential) => {
+            const { credential: _secret, ...sessionInfo } = session;
+            return HttpApiSchema.withHeaders({
+              headers: { "cache-control": "no-store" },
+              body: credential === "fixture-session" ? sessionInfo : token,
+            });
+          }),
+        )
         .handle("listTokens", () => Effect.as(owner, [token]))
         .handle("issueToken", ({ payload }) =>
           Effect.as(owner, {
@@ -427,6 +441,54 @@ export const fixtureHandlers = (fingerprint: string = CONTRACT_ID) =>
           }),
         ),
       ),
+    ),
+    HttpApiBuilder.group(TodoApi, "profiler", (handlers) =>
+      handlers
+        .handle("ingest", () =>
+          Effect.as(
+            owner,
+            HttpApiSchema.withHeaders({
+              headers: { "cache-control": "no-store" },
+              body: recordingReceipt,
+            }),
+          ),
+        )
+        .handle("runs", () =>
+          Effect.as(
+            owner,
+            HttpApiSchema.withHeaders({
+              headers: { "cache-control": "no-store" },
+              body: recordingRunList,
+            }),
+          ),
+        )
+        .handle("show", () =>
+          Effect.as(
+            owner,
+            HttpApiSchema.withHeaders({
+              headers: { "cache-control": "no-store" },
+              body: recordingShow,
+            }),
+          ),
+        )
+        .handle("export", () =>
+          Effect.as(
+            owner,
+            HttpApiSchema.withHeaders({
+              headers: { "cache-control": "no-store" },
+              body: recordingExport,
+            }),
+          ),
+        )
+        .handle("compare", () =>
+          Effect.as(
+            owner,
+            HttpApiSchema.withHeaders({
+              headers: { "cache-control": "no-store" },
+              body: recordingCompare,
+            }),
+          ),
+        ),
     ),
     HttpApiBuilder.group(TodoApi, "snapshots", (handlers) =>
       handlers

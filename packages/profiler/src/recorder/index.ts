@@ -1,9 +1,14 @@
 import { randomUUID } from "node:crypto";
 import { Schema } from "effect";
 import { profilerWindowMs, recentSpanLimit } from "../diagnostic-summary.ts";
+import type { RecordingStatus } from "../recording-schemas.ts";
 import { decodeSpanSample, type SpanSample } from "../span.ts";
 import type { readTraceJoins } from "../trace-joins.ts";
-import { DiagnosticRunId, DiagnosticRunIdentity } from "../vocabulary.ts";
+import {
+  DiagnosticRunId,
+  DiagnosticRunIdentity,
+  type EngineMetadata,
+} from "../vocabulary.ts";
 import {
   decodeIdentity,
   decodeRunId,
@@ -11,12 +16,15 @@ import {
   recordingLimits,
 } from "./metadata.ts";
 import {
+  type CompareReply,
   type Failure,
+  type ObserveReceipt,
   type OpenRecorder,
   type ReadReply,
   type Receipt,
   type RecentReply,
   type RunList,
+  type ShowReply,
   type SummaryReply,
   workerKind,
 } from "./protocol.ts";
@@ -24,13 +32,24 @@ import { RecorderQueue } from "./queue.ts";
 
 export { recordingLimits } from "./metadata.ts";
 export type {
+  CompareReply,
+  ObserveReceipt,
   ReadReply,
   Receipt,
   RecentReply,
   RecordedRun,
   RunList,
+  ShowPage,
+  ShowReply,
   SummaryReply,
 } from "./protocol.ts";
+export {
+  RecorderQueue,
+  type RecorderQueueRuntime,
+  type RecorderWorkerLike,
+  type WorkerReportCondition,
+} from "./queue.ts";
+export { type ServerRunSummaryReply, serverRunSummary } from "./read.ts";
 export { runRecorderWorker } from "./worker.ts";
 
 type OwnerSessionCheck<Credential> = (
@@ -50,11 +69,112 @@ const windowOf = (input: unknown, retention: number): input is number =>
   input >= 1000 &&
   input <= retention;
 
+export type ServerProcessRole = "server" | "scheduler";
+
+export type StreamDeliveryEvent = {
+  readonly name: "stream.delivery";
+  readonly stream_id: string;
+  readonly frame_id: string;
+  readonly commit_receipt: string;
+  readonly stage: "commit_seen" | "transport_handoff";
+  readonly bytes: number | null;
+};
+
+/**
+ * Builds trusted server/scheduler event batches while tracking monotonic
+ * sequence numbers per `process_role` so `recordingSequenceGaps` never sees
+ * cross-role numbering holes.
+ */
+export function createServerEventBuilder(
+  run: {
+    readonly run_id: string;
+    readonly app: "server";
+    readonly build_id: string;
+    readonly contract_id: string;
+  },
+  engine: typeof EngineMetadata.Type,
+) {
+  const sequences: Record<ServerProcessRole, number> = {
+    server: 0,
+    scheduler: 0,
+  };
+
+  const envelopeFields = (
+    joins: ReturnType<typeof readTraceJoins>,
+    role: ServerProcessRole,
+    workload: "cold" | "unknown",
+  ) => ({
+    schema_version: 1 as const,
+    run_id: run.run_id,
+    process_role: role,
+    build_id: run.build_id,
+    contract_id: run.contract_id,
+    mode: "headless" as const,
+    input_kind: "background" as const,
+    workload,
+    category: {
+      inventory_id: "unknown" as const,
+      subtype: "unknown" as const,
+    },
+    sequence: ++sequences[role],
+    monotonic_ms: performance.now(),
+    clock_unit: "ms" as const,
+    trace_id: joins.trace_id ?? randomUUID(),
+    ...(joins.request_id && { request_id: joins.request_id }),
+    ...(joins.action_id && { action_id: joins.action_id }),
+    span_id: randomUUID(),
+    engine,
+  });
+
+  const batchJson = (events: readonly unknown[]) =>
+    JSON.stringify({
+      schema_version: 1,
+      batch_id: randomUUID(),
+      run,
+      events,
+    });
+
+  return {
+    spanBatch(
+      input: SpanSample,
+      joins: ReturnType<typeof readTraceJoins> = {},
+      role: ServerProcessRole = "server",
+    ): string | null {
+      const checked = decodeSpanSample(input);
+      if (checked._tag === "None") return null;
+      const span = checked.value;
+      return batchJson([
+        {
+          ...span,
+          name: "span.finished",
+          ...envelopeFields(
+            joins,
+            role,
+            span.stage === "engine_load" ? "cold" : "unknown",
+          ),
+        },
+      ]);
+    },
+    eventBatch(
+      input: StreamDeliveryEvent,
+      joins: ReturnType<typeof readTraceJoins> = {},
+      role: ServerProcessRole = "server",
+    ): string {
+      return batchJson([
+        {
+          ...input,
+          ...envelopeFields(joins, role, "unknown"),
+        },
+      ]);
+    },
+  };
+}
+
 export function startRecorder(options: RecorderOptions) {
   const engine = decodeIdentity(options.engine);
   const run = {
     run_id: randomUUID(),
-    app: "server",
+    app: "server" as const,
     build_id: Schema.decodeUnknownSync(DiagnosticRunIdentity.fields.build_id)(
       options.build,
     ),
@@ -74,27 +194,68 @@ export function startRecorder(options: RecorderOptions) {
     },
     options.now ?? Date.now,
   );
-  let sequence = 0;
+  const builder = createServerEventBuilder(run, engine);
 
   const unavailable = { kind: "unavailable" } as const;
   const denied = { kind: "denied" } as const;
+
+  const mergeQueueStatus = (status: RecordingStatus): RecordingStatus => {
+    const queueStatus = queue.status();
+    return {
+      ...status,
+      queued_bytes: status.queued_bytes + queueStatus.queued_bytes,
+      loss: {
+        ...status.loss,
+        dropped_batches:
+          status.loss.dropped_batches + queueStatus.dropped_batches,
+        dropped_events: status.loss.dropped_events + queueStatus.dropped_events,
+        storage_failures: status.loss.storage_failures + queueStatus.failures,
+      },
+    };
+  };
+
   const ingest = async (
     text: string,
     trusted: boolean,
     permit?: () => boolean,
+    dryRun = false,
   ): Promise<Receipt> => {
     const batch = prepareBatch(text, engine, limits, trusted);
     if (!batch) return { kind: "invalid_batch" };
-    const result = await queue.submit({ kind: "ingest", batch }, permit);
+    const result = await queue.submit(
+      { kind: "ingest", batch, ...(dryRun ? { dryRun: true } : {}) },
+      permit,
+    );
     if (
-      result.kind === "runs" ||
-      result.kind === "page" ||
-      result.kind === "missing" ||
-      result.kind === "summary" ||
-      result.kind === "recent" ||
-      result.kind === "closed"
+      result.kind !== "stored" &&
+      result.kind !== "validated" &&
+      result.kind !== "batch_conflict" &&
+      result.kind !== "sequence_conflict" &&
+      result.kind !== "run_conflict" &&
+      result.kind !== "action_conflict" &&
+      result.kind !== "denied" &&
+      result.kind !== "invalid_batch" &&
+      result.kind !== "capacity" &&
+      result.kind !== "held_reader" &&
+      result.kind !== "unavailable" &&
+      result.kind !== "deadline" &&
+      result.kind !== "queue_full"
     )
       return unavailable;
+    return result.kind === "stored" || result.kind === "validated"
+      ? { ...result, status: mergeQueueStatus(result.status) }
+      : result;
+  };
+
+  const submitTrusted = async (text: string): Promise<ObserveReceipt> => {
+    const result = await ingest(text, true);
+    if (result.kind === "stored")
+      return {
+        kind: "stored",
+        duplicate: result.duplicate,
+        events: result.events,
+      };
+    if (result.kind === "validated") return unavailable;
     return result;
   };
 
@@ -102,42 +263,23 @@ export function startRecorder(options: RecorderOptions) {
     async observe(
       input: SpanSample,
       joins: ReturnType<typeof readTraceJoins> = {},
-    ): Promise<Receipt> {
+      role: ServerProcessRole = "server",
+    ): Promise<ObserveReceipt> {
       try {
-        const checked = decodeSpanSample(input);
-        if (checked._tag === "None") return { kind: "invalid_batch" };
-        const span = checked.value;
-        return await ingest(
-          JSON.stringify({
-            schema_version: 1,
-            batch_id: randomUUID(),
-            run,
-            events: [
-              {
-                ...span,
-                name: "span.finished",
-                schema_version: 1,
-                run_id: run.run_id,
-                process_role: "server",
-                build_id: run.build_id,
-                contract_id: run.contract_id,
-                mode: "headless",
-                input_kind: "background",
-                workload: span.stage === "engine_load" ? "cold" : "unknown",
-                category: { inventory_id: "unknown", subtype: "unknown" },
-                sequence: ++sequence,
-                monotonic_ms: performance.now(),
-                clock_unit: "ms",
-                trace_id: joins.trace_id ?? randomUUID(),
-                ...(joins.request_id && { request_id: joins.request_id }),
-                ...(joins.action_id && { action_id: joins.action_id }),
-                span_id: randomUUID(),
-                engine,
-              },
-            ],
-          }),
-          true,
-        );
+        const text = builder.spanBatch(input, joins, role);
+        if (text === null) return { kind: "invalid_batch" };
+        return await submitTrusted(text);
+      } catch {
+        return unavailable;
+      }
+    },
+    async observeEvent(
+      input: StreamDeliveryEvent,
+      joins: ReturnType<typeof readTraceJoins> = {},
+      role: ServerProcessRole = "server",
+    ): Promise<ObserveReceipt> {
+      try {
+        return await submitTrusted(builder.eventBatch(input, joins, role));
       } catch {
         return unavailable;
       }
@@ -154,6 +296,7 @@ export function startRecorder(options: RecorderOptions) {
         async ingest(
           credential: Credential,
           body: () => string | Promise<string>,
+          ingestOptions: { readonly dryRun?: boolean } = {},
         ): Promise<Receipt> {
           const permit = authorize(credential);
           if (!permit()) return denied;
@@ -164,7 +307,12 @@ export function startRecorder(options: RecorderOptions) {
             return permit() ? { kind: "invalid_batch" } : denied;
           }
           if (!permit()) return denied;
-          const result = await ingest(text, false, permit);
+          const result = await ingest(
+            text,
+            false,
+            permit,
+            Boolean(ingestOptions.dryRun),
+          );
           return permit() ? result : denied;
         },
         async runs(
@@ -178,11 +326,8 @@ export function startRecorder(options: RecorderOptions) {
           const result = await queue.submit({ kind: "runs", offset }, permit);
           if (!permit()) return denied;
           if (result.kind === "runs") {
-            const status = queue.status();
-            result.loss.dropped_batches += status.dropped_batches;
-            result.loss.dropped_events += status.dropped_events;
-            result.loss.storage_failures += status.failures;
-            return result;
+            const status = mergeQueueStatus(result.status);
+            return { ...result, status, loss: status.loss };
           }
           return result.kind === "denied" ||
             result.kind === "deadline" ||
@@ -205,9 +350,79 @@ export function startRecorder(options: RecorderOptions) {
             permit,
           );
           if (!permit()) return denied;
-          return result.kind === "page" ||
-            result.kind === "missing" ||
+          if (result.kind === "page")
+            return { ...result, status: mergeQueueStatus(result.status) };
+          return result.kind === "missing" ||
             result.kind === "expired_cursor" ||
+            result.kind === "denied" ||
+            result.kind === "deadline" ||
+            result.kind === "queue_full"
+            ? result
+            : unavailable;
+        },
+        /**
+         * Summarizes one visible run in the worker's SQLite WAL database under
+         * `PRAGMA data_version` consistency and `cli.diagnostics.legacy-terminal-markers`.
+         */
+        async show(
+          credential: Credential,
+          requestedRunId: unknown,
+        ): Promise<ShowReply> {
+          const permit = authorize(credential);
+          if (!permit()) return denied;
+          const id = decodeRunId(requestedRunId);
+          if (id._tag === "None") return { kind: "invalid_read" };
+          const result = await queue.submit(
+            { kind: "show", run: id.value },
+            permit,
+          );
+          if (!permit()) return denied;
+          if (result.kind === "show")
+            return { ...result, status: mergeQueueStatus(result.status) };
+          return result.kind === "missing" ||
+            result.kind === "recording_changed" ||
+            result.kind === "denied" ||
+            result.kind === "deadline" ||
+            result.kind === "queue_full"
+            ? result
+            : unavailable;
+        },
+        /**
+         * Compares two visible runs after validating comparability preconditions on
+         * run definitions before reading `events`.
+         */
+        async compare(
+          credential: Credential,
+          beforeRunId: unknown,
+          afterRunId: unknown,
+        ): Promise<CompareReply> {
+          const permit = authorize(credential);
+          if (!permit()) return denied;
+          const before = decodeRunId(beforeRunId);
+          const after = decodeRunId(afterRunId);
+          if (before._tag === "None" || after._tag === "None")
+            return { kind: "invalid_read" };
+          const result = await queue.submit(
+            { kind: "compare", before: before.value, after: after.value },
+            permit,
+          );
+          if (!permit()) return denied;
+          if (result.kind === "compare") {
+            return {
+              ...result,
+              before: {
+                ...result.before,
+                status: mergeQueueStatus(result.before.status),
+              },
+              after: {
+                ...result.after,
+                status: mergeQueueStatus(result.after.status),
+              },
+            };
+          }
+          return result.kind === "missing" ||
+            result.kind === "incomparable" ||
+            result.kind === "recording_changed" ||
             result.kind === "denied" ||
             result.kind === "deadline" ||
             result.kind === "queue_full"
