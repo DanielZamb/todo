@@ -4,7 +4,11 @@ import { profilerWindowMs, recentSpanLimit } from "../diagnostic-summary.ts";
 import type { RecordingStatus } from "../recording-schemas.ts";
 import { decodeSpanSample, type SpanSample } from "../span.ts";
 import type { readTraceJoins } from "../trace-joins.ts";
-import { DiagnosticRunId, DiagnosticRunIdentity } from "../vocabulary.ts";
+import {
+  DiagnosticRunId,
+  DiagnosticRunIdentity,
+  type EngineMetadata,
+} from "../vocabulary.ts";
 import {
   decodeIdentity,
   decodeRunId,
@@ -58,11 +62,112 @@ const windowOf = (input: unknown, retention: number): input is number =>
   input >= 1000 &&
   input <= retention;
 
+export type ServerProcessRole = "server" | "scheduler";
+
+export type StreamDeliveryEvent = {
+  readonly name: "stream.delivery";
+  readonly stream_id: string;
+  readonly frame_id: string;
+  readonly commit_receipt: string;
+  readonly stage: "commit_seen" | "transport_handoff";
+  readonly bytes: number | null;
+};
+
+/**
+ * Builds trusted server/scheduler event batches while tracking monotonic
+ * sequence numbers per `process_role` so `recordingSequenceGaps` never sees
+ * cross-role numbering holes.
+ */
+export function createServerEventBuilder(
+  run: {
+    readonly run_id: string;
+    readonly app: "server";
+    readonly build_id: string;
+    readonly contract_id: string;
+  },
+  engine: typeof EngineMetadata.Type,
+) {
+  const sequences: Record<ServerProcessRole, number> = {
+    server: 0,
+    scheduler: 0,
+  };
+
+  const envelopeFields = (
+    joins: ReturnType<typeof readTraceJoins>,
+    role: ServerProcessRole,
+    workload: "cold" | "unknown",
+  ) => ({
+    schema_version: 1 as const,
+    run_id: run.run_id,
+    process_role: role,
+    build_id: run.build_id,
+    contract_id: run.contract_id,
+    mode: "headless" as const,
+    input_kind: "background" as const,
+    workload,
+    category: {
+      inventory_id: "unknown" as const,
+      subtype: "unknown" as const,
+    },
+    sequence: ++sequences[role],
+    monotonic_ms: performance.now(),
+    clock_unit: "ms" as const,
+    trace_id: joins.trace_id ?? randomUUID(),
+    ...(joins.request_id && { request_id: joins.request_id }),
+    ...(joins.action_id && { action_id: joins.action_id }),
+    span_id: randomUUID(),
+    engine,
+  });
+
+  const batchJson = (events: readonly unknown[]) =>
+    JSON.stringify({
+      schema_version: 1,
+      batch_id: randomUUID(),
+      run,
+      events,
+    });
+
+  return {
+    spanBatch(
+      input: SpanSample,
+      joins: ReturnType<typeof readTraceJoins> = {},
+      role: ServerProcessRole = "server",
+    ): string | null {
+      const checked = decodeSpanSample(input);
+      if (checked._tag === "None") return null;
+      const span = checked.value;
+      return batchJson([
+        {
+          ...span,
+          name: "span.finished",
+          ...envelopeFields(
+            joins,
+            role,
+            span.stage === "engine_load" ? "cold" : "unknown",
+          ),
+        },
+      ]);
+    },
+    eventBatch(
+      input: StreamDeliveryEvent,
+      joins: ReturnType<typeof readTraceJoins> = {},
+      role: ServerProcessRole = "server",
+    ): string {
+      return batchJson([
+        {
+          ...input,
+          ...envelopeFields(joins, role, "unknown"),
+        },
+      ]);
+    },
+  };
+}
+
 export function startRecorder(options: RecorderOptions) {
   const engine = decodeIdentity(options.engine);
   const run = {
     run_id: randomUUID(),
-    app: "server",
+    app: "server" as const,
     build_id: Schema.decodeUnknownSync(DiagnosticRunIdentity.fields.build_id)(
       options.build,
     ),
@@ -82,7 +187,7 @@ export function startRecorder(options: RecorderOptions) {
     },
     options.now ?? Date.now,
   );
-  let sequence = 0;
+  const builder = createServerEventBuilder(run, engine);
 
   const unavailable = { kind: "unavailable" } as const;
   const denied = { kind: "denied" } as const;
@@ -135,54 +240,39 @@ export function startRecorder(options: RecorderOptions) {
       : result;
   };
 
+  const submitTrusted = async (text: string): Promise<ObserveReceipt> => {
+    const result = await ingest(text, true);
+    if (result.kind === "stored")
+      return {
+        kind: "stored",
+        duplicate: result.duplicate,
+        events: result.events,
+      };
+    if (result.kind === "validated") return unavailable;
+    return result;
+  };
+
   return {
     async observe(
       input: SpanSample,
       joins: ReturnType<typeof readTraceJoins> = {},
+      role: ServerProcessRole = "server",
     ): Promise<ObserveReceipt> {
       try {
-        const checked = decodeSpanSample(input);
-        if (checked._tag === "None") return { kind: "invalid_batch" };
-        const span = checked.value;
-        const result = await ingest(
-          JSON.stringify({
-            schema_version: 1,
-            batch_id: randomUUID(),
-            run,
-            events: [
-              {
-                ...span,
-                name: "span.finished",
-                schema_version: 1,
-                run_id: run.run_id,
-                process_role: "server",
-                build_id: run.build_id,
-                contract_id: run.contract_id,
-                mode: "headless",
-                input_kind: "background",
-                workload: span.stage === "engine_load" ? "cold" : "unknown",
-                category: { inventory_id: "unknown", subtype: "unknown" },
-                sequence: ++sequence,
-                monotonic_ms: performance.now(),
-                clock_unit: "ms",
-                trace_id: joins.trace_id ?? randomUUID(),
-                ...(joins.request_id && { request_id: joins.request_id }),
-                ...(joins.action_id && { action_id: joins.action_id }),
-                span_id: randomUUID(),
-                engine,
-              },
-            ],
-          }),
-          true,
-        );
-        if (result.kind === "stored")
-          return {
-            kind: "stored",
-            duplicate: result.duplicate,
-            events: result.events,
-          };
-        if (result.kind === "validated") return unavailable;
-        return result;
+        const text = builder.spanBatch(input, joins, role);
+        if (text === null) return { kind: "invalid_batch" };
+        return await submitTrusted(text);
+      } catch {
+        return unavailable;
+      }
+    },
+    async observeEvent(
+      input: StreamDeliveryEvent,
+      joins: ReturnType<typeof readTraceJoins> = {},
+      role: ServerProcessRole = "server",
+    ): Promise<ObserveReceipt> {
+      try {
+        return await submitTrusted(builder.eventBatch(input, joins, role));
       } catch {
         return unavailable;
       }
