@@ -5,7 +5,8 @@ import {
   TaskRead,
   TodoApi,
 } from "@todo/contract";
-import { OpLogEntry } from "@todo/domain/history";
+import type { ProfileId, TaskId } from "@todo/domain";
+import { ActedOpLogEntry, OpLogEntry } from "@todo/domain/history";
 import type { Authority } from "@todo/store";
 import { Effect, Schema } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
@@ -68,20 +69,41 @@ export function taskReadHandlers(authority: Authority, spans: HttpSpans) {
   };
 }
 
+/**
+ * A Task's History, authorized as a read, with who acted on every entry. Each
+ * route's own schema decides what leaves: candidate 15's entry drops the actor
+ * fields as it encodes, the entry with actors keeps them.
+ */
+const readHistory = (
+  authority: Authority,
+  params: { readonly profile: ProfileId; readonly task: TaskId },
+) =>
+  Effect.gen(function* () {
+    const credential = yield* BearerCredential;
+    const read = yield* storage(() =>
+      authority.taskHistory(
+        { credential, profile: params.profile },
+        params.task,
+      ),
+    );
+    if (read.kind === "auth_refused")
+      return yield* Effect.fail(accessError(read));
+    if (read.kind === "profile_deleted")
+      return yield* Effect.fail(missingProfile());
+    return read.kind === "profile_absent" ? [] : read.value;
+  });
+
 export const historyHandler = (authority: Authority, spans: HttpSpans) =>
   HttpApiBuilder.handler(TodoApi, "reads", "history", ({ params }) =>
-    Effect.gen(function* () {
-      const credential = yield* BearerCredential;
-      const read = yield* storage(() =>
-        authority.taskHistory(
-          { credential, profile: params.profile },
-          params.task,
-        ),
-      );
-      if (read.kind === "auth_refused")
-        return yield* Effect.fail(accessError(read));
-      if (read.kind === "profile_deleted")
-        return yield* Effect.fail(missingProfile());
-      return read.kind === "profile_absent" ? [] : read.value;
-    }).pipe(spans.encode(Schema.Array(OpLogEntry))),
+    readHistory(authority, params).pipe(spans.encode(Schema.Array(OpLogEntry))),
+  );
+
+export const historyWithActorsHandler = (
+  authority: Authority,
+  spans: HttpSpans,
+) =>
+  HttpApiBuilder.handler(TodoApi, "reads", "historyWithActors", ({ params }) =>
+    readHistory(authority, params).pipe(
+      spans.encode(Schema.Array(ActedOpLogEntry)),
+    ),
   );

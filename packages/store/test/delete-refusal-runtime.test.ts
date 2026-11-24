@@ -52,6 +52,9 @@ function rejected(
   return {
     seq,
     actor,
+    // The fixture's writer is a Token, and the row keeps its name.
+    actor_kind: "token",
+    actor_label: "delete-writer",
     profile: "work",
     from_version: received.from_version,
     to_version: null,

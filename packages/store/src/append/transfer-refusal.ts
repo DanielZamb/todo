@@ -1,5 +1,6 @@
 import type { Instant, ProfileId, TaskId, Version } from "@todo/domain";
 import type { TaskAttemptRejected } from "@todo/domain/history";
+import type { Actor } from "../authority/actor.ts";
 import type { WriteLease } from "../sqlite/transactions.ts";
 import { record } from "./log.ts";
 
@@ -11,7 +12,7 @@ export type TaskMutation = Pick<
 export function recordMutationRefusal(
   writer: WriteLease,
   target: {
-    readonly actor: string;
+    readonly actor: Actor;
     readonly profile: ProfileId;
     readonly task: TaskId;
     readonly version: Version;

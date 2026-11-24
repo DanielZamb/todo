@@ -1,6 +1,7 @@
 import type { ProfileId } from "@todo/domain";
 import type { AuthAttemptRejected, AuthChanged } from "@todo/domain/history";
 import type { ReadLease, WriteLease } from "../sqlite/transactions.ts";
+import type { Actor } from "./actor.ts";
 import { instant } from "./model.ts";
 
 type Changed = typeof AuthChanged.Type;
@@ -8,7 +9,7 @@ type Rejected = AuthAttemptRejected;
 
 export interface AuthAttempt {
   readonly action: Changed["action"];
-  readonly actor: string;
+  readonly actor: Actor;
   readonly profile: ProfileId | null;
   readonly time: number;
 }
@@ -26,9 +27,11 @@ export function authChanged(
     occurred_at: instant(attempt.time),
   };
   const { lastInsertRowid } = writer.run(
-    `INSERT INTO op_log(actor, profile, entity_version, event, outcome)
-     VALUES (?, ?, 1, ?, 'committed')`,
-    attempt.actor,
+    `INSERT INTO op_log(actor, actor_kind, actor_label, profile, entity_version, event, outcome)
+     VALUES (?, ?, ?, ?, 1, ?, 'committed')`,
+    attempt.actor.id,
+    attempt.actor.kind,
+    attempt.actor.label ?? null,
     attempt.profile,
     JSON.stringify(event),
   );
@@ -55,7 +58,7 @@ export function repeatedAuthRejection(
        AND json_extract(event, '$.occurred_at') < ?
      LIMIT 1`,
     attempt.profile,
-    attempt.actor,
+    attempt.actor.id,
     attempt.action,
     detail,
     instant(minute),
@@ -79,9 +82,11 @@ export function authRejected(
     occurred_at: instant(attempt.time),
   };
   writer.run(
-    `INSERT INTO op_log(actor, profile, entity_version, event, outcome, reason)
-     VALUES (?, ?, 1, ?, 'rejected', 'auth')`,
-    attempt.actor,
+    `INSERT INTO op_log(actor, actor_kind, actor_label, profile, entity_version, event, outcome, reason)
+     VALUES (?, ?, ?, ?, 1, ?, 'rejected', 'auth')`,
+    attempt.actor.id,
+    attempt.actor.kind,
+    attempt.actor.label ?? null,
     attempt.profile,
     JSON.stringify(event),
   );

@@ -425,7 +425,7 @@ describe.skipIf(!binary)(
           [
             "newer schema",
             plant(snapshots, s1, "newer schema", (file) =>
-              edit(file, "PRAGMA user_version = 10"),
+              edit(file, "PRAGMA user_version = 11"),
             ),
             "Snapshot uses a newer schema; upgrade Todo before restoring",
           ],
@@ -565,6 +565,8 @@ describe.skipIf(!binary)(
            DROP TRIGGER op_log_no_update;
            CREATE TRIGGER op_log_no_update BEFORE UPDATE ON op_log
              BEGIN SELECT RAISE(ABORT, 'op_log is append-only'); END;
+           ALTER TABLE op_log DROP COLUMN actor_label;
+           ALTER TABLE op_log DROP COLUMN actor_kind;
            PRAGMA user_version = 8;`,
           ),
         );
@@ -585,7 +587,7 @@ describe.skipIf(!binary)(
         });
         expect(schemaRows(database)).toEqual(schema);
         expect(sqlite(database).query("PRAGMA user_version").values()).toEqual([
-          [9],
+          [10],
         ]);
         expect(sqlite(database).query("PRAGMA quick_check").values()).toEqual([
           ["ok"],

@@ -27,6 +27,7 @@ const expected: Record<string, string> = {
   "credentials.issueToken": "auth",
   "credentials.listTokens": "auth",
   "credentials.revokeToken": "auth",
+  "diagnostics.read": "diagnostics",
   "reads.profiles": "profiles",
   "reads.lookup": "profiles.lookup",
   "reads.deleteProfile": "profiles.delete",
@@ -57,6 +58,7 @@ const expected: Record<string, string> = {
   "tasks.batchEdit": "tasks.batchEdit",
   "tasks.importTasks": "tasks.importTasks",
   "reads.history": "history",
+  "reads.historyWithActors": "history",
   "reads.projects": "reads.projects",
   "reads.tags": "reads.tags",
   "reads.catalog": "reads.catalog",
@@ -96,20 +98,6 @@ const soon: readonly {
   readonly operation: string;
   readonly operationId?: string;
 }[] = [
-  {
-    landsWith: "P1 d2546c83",
-    operationId: "reads.historyWithActors",
-    method: "GET",
-    path: "/profiles/{profile}/tasks/{task}/history/with-actors",
-    operation: "history",
-  },
-  {
-    landsWith: "PLATFORM b5",
-    operationId: "diagnostics.read",
-    method: "GET",
-    path: "/diagnostics",
-    operation: "diagnostics",
-  },
   ...[
     ["POST", "/diagnostics/profiler/ingest"],
     ["GET", "/diagnostics/profiler/runs"],
@@ -155,7 +143,7 @@ it("keeps its table and the contract the same set of routes", () => {
 });
 
 it("names the routes that are coming as the operation they will be", () => {
-  expect(soon.length).toBe(7);
+  expect(soon.length).toBe(5);
   for (const { method, path, operation } of soon)
     expect(routeOperation(method, concrete(path))).toBe(operation);
   expect(

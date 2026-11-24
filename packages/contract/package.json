@@ -6,6 +6,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./openapi.json": "./openapi.json",
+    "./lifecycle": "./src/lifecycle.ts",
     "./provisioning": "./src/provisioning.ts"
   },
   "scripts": {
@@ -16,7 +17,8 @@
   },
   "dependencies": {
     "effect": "4.1.4",
-    "@todo/domain": "workspace:*"
+    "@todo/domain": "workspace:*",
+    "@todo/profiler": "workspace:*"
   },
   "devDependencies": {
     "@effect/vitest": "4.1.4",

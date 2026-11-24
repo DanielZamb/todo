@@ -7,7 +7,10 @@ const decodeProfile = Schema.decodeUnknownSync(Profile);
 const decodeDeletion = Schema.decodeUnknownSync(
   Schema.Struct({ deletion_seq: Schema.NullOr(Schema.Int) }),
 );
-const liveProfile = `NOT EXISTS (SELECT 1 FROM op_log WHERE profile = profiles.id AND ${committedProfileDeletion})`;
+/** A Profile with no committed ProfileDeleted row: SQL over a `profiles` row. */
+export const liveProfile = `NOT EXISTS (SELECT 1 FROM op_log WHERE profile = profiles.id AND ${committedProfileDeletion})`;
+/** The complement of `liveProfile`: its tombstone is committed. */
+export const deletedProfile = `EXISTS (SELECT 1 FROM op_log WHERE profile = profiles.id AND ${committedProfileDeletion})`;
 
 export function classifyProfile(reader: ReadLease, id: ProfileId) {
   const [row] = reader.all(

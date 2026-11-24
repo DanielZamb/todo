@@ -43,3 +43,19 @@ const decodeInstant = Schema.decodeUnknownSync(Instant);
 export function instant(time: number): Instant {
   return decodeInstant(new Date(time).toISOString());
 }
+
+/**
+ * Whether a credential's expiry has been reached: its `expires_at` Instant is
+ * at or before `now` (milliseconds). The one owner of the rule: the answer
+ * `expired` to a bearer, the prune of expired credentials and the refusal of a
+ * Token issued already expired all ask it. An Instant may carry any number of
+ * fractional digits, so the comparison is of times, not of text ("...:00.5Z"
+ * sorts before "...:00Z" but is later). An expiry that does not parse is never
+ * reached, as in candidate 15.
+ */
+export function isExpired(
+  credential: { readonly expires_at: string },
+  now: number,
+): boolean {
+  return Date.parse(credential.expires_at) <= now;
+}

@@ -485,10 +485,10 @@ export function TaskWorkspace({
                 profiler={profiler}
                 viewInteraction={observation}
                 onVisibleCount={setVisibleCount}
-                renderResults={(result) => (
+                renderResults={(result, rowsSnapshot) => (
                   <TaskList
                     result={result}
-                    snapshot={snapshot}
+                    snapshot={rowsSnapshot}
                     bridge={bridge}
                     session={session}
                     profiler={profiler}
