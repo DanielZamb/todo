@@ -180,14 +180,14 @@ export const listExpression = `(() => {
     busy: region?.getAttribute("aria-busy") ?? null,
     alert: region?.querySelector('[role="alert"]')?.textContent ?? null,
     rows: Array.from(region?.querySelectorAll(".task-row") ?? [], row => {
-      const closedLabel = row.querySelector(".task-row-meta .sr-only")?.textContent?.trim();
+      const statusText = row.querySelector(".task-row-meta .task-status")?.textContent?.trim();
       return {
         id: row.querySelector(".task-row-identity code").textContent,
         title: row.querySelector(".task-open").getAttribute("aria-label").slice(5),
         status:
-          closedLabel === "Completed"
+          statusText === "done"
             ? "done"
-            : closedLabel === "Cancelled"
+            : statusText === "cancelled"
               ? "cancelled"
               : "open",
       };
