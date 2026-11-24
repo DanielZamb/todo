@@ -234,16 +234,23 @@ export type FooterState = {
 export function footerState({
   busy,
   canWrite,
+  reconnecting = false,
   dirty,
   version,
 }: {
   busy: boolean;
   canWrite: boolean;
+  reconnecting?: boolean;
   dirty: boolean;
   version: Task["version"];
 }): FooterState {
   if (busy) return { kind: "pending", text: "Saving…" };
-  if (!canWrite) return { kind: "offline", text: "Read only while offline" };
+  if (!canWrite) {
+    return {
+      kind: "offline",
+      text: reconnecting ? "Reconnecting…" : "Read only while offline",
+    };
+  }
   if (dirty) return { kind: "dirty", text: "Unsaved changes · ⌘S" };
   return { kind: "saved", text: `Saved · Version ${version}` };
 }

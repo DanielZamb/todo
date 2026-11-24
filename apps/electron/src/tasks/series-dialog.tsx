@@ -39,8 +39,8 @@ import {
   frozenRule,
   initialSeriesDraft,
   isCustomRule,
-  recurrenceControls,
   resolutionHold,
+  type SeriesDialogMode,
   type SeriesDraft,
   type SeriesStart,
   seriesControls,
@@ -52,7 +52,6 @@ import {
   type InitialDependencyCandidate,
   SeriesExclusionsControl,
   SeriesInitialDependencies,
-  SeriesTimeZoneControl,
 } from "./series-extra-controls.tsx";
 import type { SeriesConflict } from "./series-recurrence.tsx";
 import { RhythmPanel } from "./series-rhythm-view.tsx";
@@ -66,6 +65,7 @@ export type { SeriesDialogEdit };
 
 export type SeriesDialogProps = {
   stored: SeriesRule | undefined;
+  mode?: SeriesDialogMode;
   // Where a new Series starts: the Task's scheduled or due time, else today.
   start: SeriesStart;
   today: string;
@@ -113,8 +113,10 @@ export function SeriesFooter({
   controls,
   recurrence,
   stored,
+  mode = stored ? "edit" : "create",
   conflict,
   onCreate,
+  onAttach,
   onSave,
   onSkip,
   onReview,
@@ -122,8 +124,10 @@ export function SeriesFooter({
   controls: ReturnType<typeof seriesControls>;
   recurrence: SeriesRecurrence | null;
   stored: boolean;
+  mode?: SeriesDialogMode;
   conflict?: SeriesConflict | undefined;
   onCreate: (recurrence: SeriesRecurrence, event: Event) => void;
+  onAttach?: (recurrence: SeriesRecurrence, event: Event) => void;
   onSave: SeriesDialogProps["onSave"];
   onSkip: SeriesDialogProps["onSkip"];
   // While a conflict stands Save Series and Skip Occurrence send nothing: a press opens the review.
@@ -155,6 +159,7 @@ export function SeriesFooter({
           if (!recurrence) return;
           if (conflict) onReview(event);
           else if (stored) onSave(recurrence, event);
+          else if (mode === "attach" && onAttach) onAttach(recurrence, event);
           else onCreate(recurrence, event);
         })}
       >
@@ -169,6 +174,7 @@ export function SeriesFooter({
 // a refused write, because the dialog stays open.
 export function SeriesDialogBody({
   stored,
+  mode,
   start,
   today,
   locked,
@@ -187,7 +193,6 @@ export function SeriesDialogBody({
   onCreate,
   onSave,
   onAttach,
-  onDetach,
   onSkip,
   onResolve,
   finalFocus,
@@ -213,21 +218,17 @@ export function SeriesDialogBody({
       receipt.current = { interaction, outcome: "completed" };
     }
   };
+  const effectiveMode: SeriesDialogMode = stored ? "edit" : (mode ?? "create");
   const custom = isCustomRule(stored);
   const recurrence = seriesRecurrence(draft, stored);
   const controls = seriesControls({
     stored: stored !== undefined,
+    mode: effectiveMode,
+    taskStatus,
     custom,
     valid: recurrence !== null,
     locked,
     conflict: conflict !== undefined,
-  });
-  const actionControls = recurrenceControls({
-    status: taskStatus,
-    stored: stored !== undefined,
-    locked,
-    busy,
-    valid: recurrence !== null,
   });
   const attachConflict =
     conflict?.action === "attach" || (!stored && conflict?.action === "save");
@@ -331,12 +332,18 @@ export function SeriesDialogBody({
       >
         <header>
           <DialogTitle>
-            {stored ? "Series recurrence" : "Create Series"}
+            {stored
+              ? "Series recurrence"
+              : effectiveMode === "attach"
+                ? "Repeat this task"
+                : "Create Series"}
           </DialogTitle>
           <DialogDescription>
             {stored
               ? "Changes apply to this Occurrence and future Occurrences."
-              : "Create a new Series using these task details. The current task stays in this Profile."}
+              : effectiveMode === "attach"
+                ? "Assign a recurrence rule to this task."
+                : "Create a new Series using these task details. The current task stays in this Profile."}
           </DialogDescription>
           <DialogClose aria-label="Close">
             <Icon name="close" />
@@ -402,27 +409,25 @@ export function SeriesDialogBody({
                   />
                   <StartPicker
                     start={draft.start}
+                    today={today}
                     disabled={!controls.start}
                     onPick={(next) => {
                       onEdit("editRule", undefined);
                       dispatch({ type: "start", start: next });
                     }}
-                  />
-                  <SeriesTimeZoneControl
-                    start={draft.start}
-                    disabled={!controls.start}
-                    onChange={(timeZone, event) => {
+                    onTimeZone={(timeZone, event) => {
                       onEdit("editTimeZone", event);
                       dispatch({ type: "timeZone", timeZone });
                     }}
                   />
                   <SeriesExclusionsControl
                     exdates={draft.exdates ?? []}
+                    today={today}
                     disabled={!controls.start}
                     dispatch={dispatch}
                     onEdit={onEdit}
                   />
-                  {!stored && (
+                  {!stored && effectiveMode === "create" && (
                     <SeriesInitialDependencies
                       dependsOn={draft.dependsOn ?? []}
                       candidates={candidates}
@@ -449,63 +454,6 @@ export function SeriesDialogBody({
                     )}
                     {controls.note && <p className="quiet">{controls.note}</p>}
                   </div>
-                  {(onAttach || onDetach) && (
-                    <div className="series-task-recurrence">
-                      <div className="series-task-recurrence-actions">
-                        {!stored && onAttach && (
-                          <Button
-                            type="button"
-                            aria-disabled={
-                              actionControls.canAttach && !controls.held
-                                ? undefined
-                                : true
-                            }
-                            aria-describedby={
-                              conflict ? "series-conflict-reason" : undefined
-                            }
-                            onClick={press(
-                              actionControls.canAttach,
-                              (event) => {
-                                if (conflict) review(event);
-                                else if (recurrence)
-                                  onAttach(recurrence, event);
-                              },
-                            )}
-                          >
-                            {actionControls.attachLabel}
-                          </Button>
-                        )}
-                        {stored && onDetach && (
-                          <Button
-                            type="button"
-                            data-destructive=""
-                            aria-disabled={
-                              actionControls.canDetach && !controls.held
-                                ? undefined
-                                : true
-                            }
-                            aria-describedby={
-                              conflict ? "series-conflict-reason" : undefined
-                            }
-                            onClick={press(
-                              actionControls.canDetach,
-                              (event) => {
-                                if (conflict) review(event);
-                                else onDetach(event);
-                              },
-                            )}
-                          >
-                            {actionControls.detachLabel}
-                          </Button>
-                        )}
-                      </div>
-                      {actionControls.note && (
-                        <p className="series-task-recurrence-hint">
-                          {actionControls.note}
-                        </p>
-                      )}
-                    </div>
-                  )}
                   {busy && <p role="status">Pending…</p>}
                   {!conflict && alert && (
                     <p className="series-alert" role="alert">
@@ -519,10 +467,12 @@ export function SeriesDialogBody({
               controls={controls}
               recurrence={recurrence}
               stored={stored !== undefined}
+              mode={effectiveMode}
               conflict={conflict}
               onCreate={(nextRecurrence, event) =>
                 onCreate(nextRecurrence, event, draft.dependsOn)
               }
+              onAttach={onAttach}
               onSave={onSave}
               onSkip={onSkip}
               onReview={review}

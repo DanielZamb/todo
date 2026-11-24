@@ -223,8 +223,6 @@ export function TaskDetailsValue({
   profiler,
   onEdit,
   locked = true,
-  datesDirty = false,
-  onSaveDates,
   onDateChooser,
   today,
   seriesRule,
@@ -239,8 +237,6 @@ export function TaskDetailsValue({
   profiler?: ShellProfiler;
   onEdit?: EditField;
   locked?: boolean;
-  datesDirty?: boolean;
-  onSaveDates?: (event: Event) => void;
   onDateChooser?: (event: Event | undefined) => void;
   today?: string;
   seriesRule?: SeriesRule;
@@ -289,10 +285,8 @@ export function TaskDetailsValue({
             value={timeValue}
             locked={locked}
             today={today}
-            datesDirty={datesDirty}
             onEdit={onEdit}
             onDateChooser={onDateChooser}
-            onSaveDates={field.key === "scheduled_at" ? onSaveDates : undefined}
           />
         );
       }

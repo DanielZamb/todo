@@ -317,6 +317,8 @@ export function seriesRecurrence(
   } as SeriesRecurrence;
 }
 
+export type SeriesDialogMode = "create" | "edit" | "attach";
+
 export type SeriesControls = {
   patterns: boolean;
   details: boolean;
@@ -325,7 +327,7 @@ export type SeriesControls = {
   save: boolean;
   // A conflict stands: Save Series and Skip Occurrence look unavailable (dimmed) and a press opens the review.
   held: boolean;
-  saveLabel: "Create Series" | "Save Series";
+  saveLabel: "Create Series" | "Save Series" | "Repeat this task";
   ruleLabel: "RFC 5545" | "RFC 5545 · Read only";
   note: string | null;
 };
@@ -334,25 +336,35 @@ export type SeriesControls = {
 // access, a write in flight, an unknown outcome or a stale scope.
 export function seriesControls({
   stored,
+  mode = stored ? "edit" : "create",
+  taskStatus = "open",
   custom,
   valid,
   locked,
   conflict = false,
 }: {
   stored: boolean;
+  mode?: SeriesDialogMode;
+  taskStatus?: Task["status"];
   custom: boolean;
   valid: boolean;
   locked: boolean;
   conflict?: boolean;
 }): SeriesControls {
+  const attachAllowed =
+    mode !== "attach" || taskStatus === "open" || taskStatus === "snoozed";
   return {
     patterns: !locked && !custom,
     details: !locked,
     start: !locked && !custom,
     skip: stored ? (locked ? "disabled" : "enabled") : "hidden",
-    save: !locked && !custom && valid,
+    save: !locked && !custom && valid && attachAllowed,
     held: conflict,
-    saveLabel: stored ? "Save Series" : "Create Series",
+    saveLabel: stored
+      ? "Save Series"
+      : mode === "attach"
+        ? "Repeat this task"
+        : "Create Series",
     ruleLabel: custom ? "RFC 5545 · Read only" : "RFC 5545",
     note: custom
       ? "This custom rule is preserved. Preset editing is unavailable."

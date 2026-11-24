@@ -1,5 +1,6 @@
 import {
   editTask,
+  setRecurrence,
   type Task,
   type TaskCall,
   type Transition,
@@ -56,8 +57,10 @@ export function resolutionCall(
   latest: Task,
   merged: MergeValues,
   transition?: Transition,
+  detach = false,
 ): TaskCall {
   if (transition) return transitionTask(latest, transition);
+  if (detach) return setRecurrence(latest, merged, latest.version, null);
   return editTask(
     latest,
     {

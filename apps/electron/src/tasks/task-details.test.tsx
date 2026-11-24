@@ -49,7 +49,7 @@ it("renders the supported missing values alongside the Task's Priority", () => {
     '<dt>Priority</dt><dd><span class="task-detail-priority" data-priority="P3">P3</span></dd>',
   );
   expect(html).toContain(
-    'Recurrence</dt><dd><div class="series-recurrence-value"><div class="series-recurrence-summary">Once</div><button type="button" class="series-recurrence-action" aria-label="Recurrence"',
+    'Recurrence</dt><dd><div class="series-recurrence-value"><button type="button" class="series-recurrence-action" aria-label="Recurrence"',
   );
   expect(html).toContain("Create Series…");
   expect(html).toContain(
@@ -240,7 +240,7 @@ it("renders a legacy live rule only in the authorized Profile cut", () => {
   expect(
     renderIn({ ...snapshot, profile_id: Task.fields.profile_id.make("other") }),
   ).toContain(
-    '<div class="series-recurrence-summary">Once</div><button type="button" class="series-recurrence-action" aria-label="Recurrence"',
+    '<button type="button" class="series-recurrence-action" aria-label="Recurrence"',
   );
   expect(renderIn({ ...snapshot, series: new Map() })).toContain(
     "Create Series…",

@@ -257,7 +257,7 @@ it("validates I17 time zones, calendar exclusion dates, initial dependency caps,
   expect("depends_on" in withoutDepsInput.payload.task).toBe(false);
 });
 
-it("renders SeriesDialogBody with time zone, exclusions preview, and initial dependencies in SSR", () => {
+it("renders SeriesDialogBody with Starts picker, collapsed Exclusions, and initial dependencies in SSR", () => {
   const start = {
     kind: "instant",
     utc: "2026-11-18T15:00:00Z",
@@ -287,9 +287,12 @@ it("renders SeriesDialogBody with time zone, exclusions preview, and initial dep
       <SeriesDialogBody {...props} />
     </Dialog>,
   );
-  expect(html).toContain('id="series-timezone-select"');
-  expect(html).toContain("America/Bogota");
-  expect(html).toContain('aria-label="Exclude date"');
+  expect(html).toContain('aria-label="Series start"');
+  expect(html).toContain("November 18 at 10:00 AM");
+  expect(html).toContain("Exclusions");
+  expect(html).toContain('aria-expanded="false"');
+  expect(html).not.toContain('id="series-timezone-select"');
+  expect(html).not.toContain('type="date"');
   expect(html).toContain('aria-label="Add initial dependency"');
 });
 

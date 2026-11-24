@@ -298,3 +298,125 @@ it("has no standalone History button: it is a tab in Wide and a row of More abou
     /<button[^>]*data-option="dependencies"[^>]*>[\s\S]*?<span>Dependencies<\/span>/,
   );
 });
+
+it("pins the connection notice outside .task-editor-body directly above .task-editor-foot and locks controls when offline", async () => {
+  const { TaskEditor } = await import("./task-editor.tsx");
+  const { fixtureTask } = await import("./task-fixture.ts");
+  const prevMatchMedia = globalThis.matchMedia;
+  globalThis.matchMedia = ((query: string) => ({
+    matches: false,
+    media: query,
+    addEventListener() {},
+    removeEventListener() {},
+  })) as unknown as typeof matchMedia;
+  try {
+    const task = fixtureTask({});
+    const html = renderToStaticMarkup(
+      <TaskEditor
+        task={task}
+        session={{ submitTaskIntent: () => undefined } as never}
+        bridge={{ copyText: async () => {} } as never}
+        pending={false}
+        canWrite={false}
+        dismiss={() => {}}
+        openCreated={() => {}}
+        openNeighbour={() => {}}
+        conflictHost={null}
+        onConflictView={() => {}}
+        catalog={{ profile: { name: "Work" }, projects: [], tags: [] } as never}
+        connection={
+          <div className="task-scope-status" role="status">
+            <span>Offline (read only)</span>
+          </div>
+        }
+        relations={{ state: "free", dependsOn: [], blocks: [] }}
+        history={{
+          allowed: true,
+          entries: undefined,
+          context: { task: task.id, title: (id: string) => id },
+          result: { current: null },
+          open: () => {},
+          viewOpen: false,
+          watch: () => {},
+          release: () => {},
+        }}
+        initialDraft={undefined}
+        back={() => {}}
+      />,
+    );
+    const bodyIdx = html.indexOf('<div class="task-editor-body">');
+    const statusIdx = html.indexOf('<div class="task-scope-status"');
+    const footIdx = html.indexOf('<footer class="task-editor-foot"');
+    expect(bodyIdx).toBeGreaterThan(-1);
+    expect(statusIdx).toBeGreaterThan(bodyIdx);
+    const betweenBodyAndStatus = html.slice(bodyIdx, statusIdx);
+    expect(betweenBodyAndStatus.match(/<div\b/g)?.length).toBe(
+      betweenBodyAndStatus.match(/<\/div>/g)?.length,
+    );
+    expect(footIdx).toBe(
+      html.indexOf('</div><footer class="task-editor-foot"', statusIdx) +
+        "</div>".length,
+    );
+    expect(html).toContain('aria-label="Due date" disabled=""');
+    expect(html).toContain('aria-label="Scheduled date" disabled=""');
+    expect(html).toContain('aria-label="Estimate (minutes)"');
+    expect(html).toContain('disabled=""');
+  } finally {
+    globalThis.matchMedia = prevMatchMedia;
+  }
+});
+
+it("routes editorRecurrenceMenu attach/detach cleanly and carries base.version on Stop repeating", async () => {
+  const { editorRecurrenceMenu } = await import("./series-controller.ts");
+  const { fixtureTask } = await import("./task-fixture.ts");
+  const { route } = await import("./task-call-route.ts");
+  const baseTask = fixtureTask({ version: 2 as never });
+  const liveTask = fixtureTask({ version: 5 as never });
+  const submitted: unknown[] = [];
+
+  const detachAction = editorRecurrenceMenu({
+    task: liveTask,
+    base: baseTask,
+    values: baseTask,
+    hasSeriesRule: true,
+    disabled: false,
+    submit: (call) => {
+      submitted.push(route(call)[0]);
+    },
+    onStartDetach: () => {},
+    onDetached: () => {},
+    onStartAttach: () => {},
+  });
+  expect(detachAction?.kind).toBe("detach");
+  detachAction?.onSelect(new Event("click"));
+  expect(submitted[0]).toMatchObject([
+    "setRecurrence",
+    {
+      payload: { from_version: 2, recurrence: null },
+    },
+  ]);
+
+  const attachAction = editorRecurrenceMenu({
+    task: fixtureTask({ status: "snoozed", occurrence: null }),
+    values: baseTask,
+    hasSeriesRule: false,
+    disabled: false,
+    submit: () => {},
+    onStartDetach: () => {},
+    onDetached: () => {},
+    onStartAttach: () => {},
+  });
+  expect(attachAction?.kind).toBe("attach");
+
+  const doneAction = editorRecurrenceMenu({
+    task: fixtureTask({ status: "done", occurrence: null }),
+    values: baseTask,
+    hasSeriesRule: false,
+    disabled: false,
+    submit: () => {},
+    onStartDetach: () => {},
+    onDetached: () => {},
+    onStartAttach: () => {},
+  });
+  expect(doneAction).toBeUndefined();
+});

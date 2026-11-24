@@ -1,135 +1,87 @@
 import { Button } from "@ui-sdk/react/button";
-import { Input } from "@ui-sdk/react/input";
+import {
+  Collapsible,
+  CollapsiblePanel,
+  CollapsibleTrigger,
+} from "@ui-sdk/react/collapsible";
 import { Popover, PopoverContent, PopoverTrigger } from "@ui-sdk/react/popover";
 import { useState } from "react";
 import { Icon } from "../shell/icons.tsx";
 import type { Task } from "./commands.ts";
 import type { SeriesDialogEdit } from "./series-dialog-controls.tsx";
 import {
-  COMMON_TIME_ZONES,
-  isValidCalendarDate,
   MAX_INITIAL_DEPENDENCIES,
   type SeriesAction,
   type SeriesStart,
 } from "./series-dialog-state.ts";
+import { CalendarDatePopover } from "./task-date-picker.tsx";
 import { timeLabel } from "./task-time.ts";
 
 export type InitialDependencyCandidate = Pick<Task, "id" | "title" | "status">;
 
-export function SeriesTimeZoneControl({
-  start,
-  disabled,
-  onChange,
-}: {
-  readonly start: SeriesStart | null;
-  readonly disabled: boolean;
-  readonly onChange: (zone: string, event: Event) => void;
-}) {
-  const currentZone = start?.kind === "instant" ? start.time_zone : "";
-  const resolvedLocal =
-    typeof Intl === "object"
-      ? Intl.DateTimeFormat().resolvedOptions().timeZone
-      : undefined;
-  const zones = Array.from(
-    new Set([
-      ...COMMON_TIME_ZONES,
-      ...(resolvedLocal ? [resolvedLocal] : []),
-      ...(currentZone ? [currentZone] : []),
-    ]),
-  );
-
-  return (
-    <section className="series-timezone">
-      <label htmlFor="series-timezone-select">Time zone</label>
-      <div className="series-timezone-wrap">
-        <select
-          id="series-timezone-select"
-          className="series-timezone-select"
-          aria-label="Series time zone"
-          value={currentZone}
-          disabled={disabled || !start}
-          onChange={(event) => onChange(event.target.value, event.nativeEvent)}
-        >
-          <option value="">Floating (date only)</option>
-          {zones.map((zone) => (
-            <option key={zone} value={zone}>
-              {zone}
-            </option>
-          ))}
-        </select>
-        <Icon name="chevronDown" />
-      </div>
-    </section>
-  );
-}
-
 export function SeriesExclusionsControl({
   exdates,
+  today,
   disabled,
   dispatch,
   onEdit,
 }: {
   readonly exdates: readonly SeriesStart[];
+  readonly today?: string;
   readonly disabled: boolean;
   readonly dispatch: (action: SeriesAction) => void;
   readonly onEdit: (kind: SeriesDialogEdit, event: Event | undefined) => void;
 }) {
-  const [dateInput, setDateInput] = useState("");
-  const canAdd = !disabled && isValidCalendarDate(dateInput);
-
   return (
-    <section className="series-exclusions">
-      <h3>Exclusions</h3>
-      <div className="series-exclusion-entry">
-        <Input
-          type="date"
-          aria-label="Exclude date"
-          value={dateInput}
-          disabled={disabled}
-          onChange={(event) => setDateInput(event.target.value)}
-        />
-        <Button
-          type="button"
-          className="series-exclusion-add"
-          disabled={!canAdd}
-          onClick={(event) => {
-            if (!isValidCalendarDate(dateInput)) return;
-            onEdit("editExclusions", event.nativeEvent);
-            dispatch({ type: "addExclusion", date: dateInput });
-            setDateInput("");
-          }}
-        >
-          Exclude
-        </Button>
-      </div>
-      {exdates.length > 0 && (
-        <ul className="series-exclusion-list">
-          {exdates.map((item, index) => {
-            const key =
-              item.kind === "date"
-                ? `date:${item.date}`
-                : `${item.utc}:${item.time_zone}`;
-            return (
-              <li key={key} className="series-exclusion-chip">
-                <span>{timeLabel(item)}</span>
-                <Button
-                  type="button"
-                  className="series-chip-remove"
-                  aria-label={`Remove exclusion ${timeLabel(item)}`}
-                  disabled={disabled}
-                  onClick={(event) => {
-                    onEdit("editExclusions", event.nativeEvent);
-                    dispatch({ type: "removeExclusion", index });
-                  }}
-                >
-                  ×
-                </Button>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-    </section>
+    <Collapsible className="series-exclusions" defaultOpen={false}>
+      <CollapsibleTrigger className="series-exclusions-trigger">
+        <Icon name="chevronDown" />
+        <span>
+          {exdates.length > 0 ? `Exclusions (${exdates.length})` : "Exclusions"}
+        </span>
+      </CollapsibleTrigger>
+      <CollapsiblePanel>
+        <div className="series-exclusions-panel">
+          <CalendarDatePopover
+            label="Exclude date"
+            buttonLabel="Exclude date…"
+            today={today}
+            disabled={disabled}
+            onPick={(isoDate, event) => {
+              onEdit("editExclusions", event);
+              dispatch({ type: "addExclusion", date: isoDate });
+            }}
+          />
+          {exdates.length > 0 && (
+            <ul className="series-exclusion-list">
+              {exdates.map((item, index) => {
+                const key =
+                  item.kind === "date"
+                    ? `date:${item.date}`
+                    : `${item.utc}:${item.time_zone}`;
+                return (
+                  <li key={key} className="series-exclusion-chip">
+                    <span>{timeLabel(item)}</span>
+                    <Button
+                      type="button"
+                      className="series-chip-remove"
+                      aria-label={`Remove exclusion ${timeLabel(item)}`}
+                      disabled={disabled}
+                      onClick={(event) => {
+                        onEdit("editExclusions", event.nativeEvent);
+                        dispatch({ type: "removeExclusion", index });
+                      }}
+                    >
+                      ×
+                    </Button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+      </CollapsiblePanel>
+    </Collapsible>
   );
 }
 

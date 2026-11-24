@@ -1,36 +1,21 @@
 import {
-  calendarDateOf,
   editablePresets,
   glyphSlots,
   type Position,
   presetNames,
-  startOnDate,
   type Weekday,
   weekdayNames,
   weekdays,
 } from "@todo/client-core";
-import {
-  Calendar,
-  CalendarDay,
-  CalendarGrid,
-  CalendarHeading,
-  CalendarNext,
-  CalendarPrevious,
-  CalendarWeekday,
-  CalendarWeekdays,
-  CalendarWeeks,
-} from "@ui-sdk/react/calendar";
-import { Popover, PopoverContent, PopoverTrigger } from "@ui-sdk/react/popover";
 import { Radio, RadioGroup } from "@ui-sdk/react/radio";
 import { Toggle, ToggleGroup } from "@ui-sdk/react/toggle";
-import { useState } from "react";
 import { Icon } from "../shell/icons.tsx";
 import type {
   initialSeriesDraft,
   SeriesStart,
   seriesReducer,
 } from "./series-dialog-state.ts";
-import { timeLabel } from "./task-time.ts";
+import { TaskDatePicker } from "./task-date-picker.tsx";
 
 const positionNames: readonly (readonly [Position, string])[] = [
   [1, "First"],
@@ -208,53 +193,38 @@ export function PatternDetails({
 
 export function StartPicker({
   start,
+  today,
   disabled,
   onPick,
+  onTimeZone,
 }: {
   start: SeriesStart | null;
+  today?: string;
   disabled: boolean;
   onPick: (start: SeriesStart) => void;
+  onTimeZone?: (zone: string, event: Event | undefined) => void;
 }) {
-  const [open, setOpen] = useState(false);
   return (
     <section>
       <h3>Starts</h3>
-      <Popover open={open} onOpenChange={setOpen}>
-        <PopoverTrigger
-          className="series-start"
-          aria-label="Series start"
-          disabled={disabled}
-        >
-          <Icon name="calendarDays" />
-          <span>{start ? timeLabel(start) : "Choose a start"}</span>
-        </PopoverTrigger>
-        <PopoverContent className="series-start-calendar">
-          <Calendar
-            value={start ? calendarDateOf(start) : undefined}
-            onValueChange={(next) => {
-              if (typeof next !== "string" || !start) return;
-              onPick(startOnDate(start, next) as SeriesStart);
-              setOpen(false);
-            }}
-          >
-            <CalendarPrevious aria-label="Previous month">
-              <Icon name="chevronLeft" />
-            </CalendarPrevious>
-            <CalendarHeading />
-            <CalendarNext aria-label="Next month">
-              <Icon name="chevronRight" />
-            </CalendarNext>
-            <CalendarGrid>
-              <CalendarWeekdays>
-                {(index) => <CalendarWeekday index={index} />}
-              </CalendarWeekdays>
-              <CalendarWeeks>
-                {(cell) => <CalendarDay value={cell.date} />}
-              </CalendarWeeks>
-            </CalendarGrid>
-          </Calendar>
-        </PopoverContent>
-      </Popover>
+      <TaskDatePicker
+        label="Series start"
+        ariaLabel="Series start"
+        value={start}
+        locked={disabled}
+        today={today}
+        allowClear={false}
+        allowTime
+        allowFloatingZone
+        triggerClassName="series-start"
+        triggerIcon
+        placeholder="Choose a start"
+        align="start"
+        onChange={(next) => {
+          if (next) onPick(next as SeriesStart);
+        }}
+        onTimeZoneChange={onTimeZone}
+      />
     </section>
   );
 }

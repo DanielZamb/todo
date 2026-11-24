@@ -1,0 +1,334 @@
+/* c16-aligned Project, Tags, Estimate & Collapsible Extra Metadata styles. Theme tokens only. */
+
+.task-picker-field {
+  min-inline-size: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.task-picker-trigger {
+  inline-size: 100%;
+  min-block-size: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--near);
+  padding: 2px 8px;
+  margin-inline: -8px;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--foreground);
+  font-size: 14.5px;
+  font-weight: 550;
+  text-align: start;
+  cursor: pointer;
+}
+
+.task-picker-trigger:hover:not(:disabled) {
+  background: var(--muted);
+}
+
+.task-picker-trigger[data-empty] .task-picker-trigger-label {
+  color: var(--muted-foreground);
+  font-weight: 500;
+}
+
+.task-picker-trigger svg {
+  inline-size: 14px;
+  block-size: 14px;
+  flex: none;
+  color: var(--muted-foreground);
+}
+
+.task-picker-trigger:disabled {
+  color: var(--muted-foreground);
+  cursor: default;
+}
+
+.task-picker-popover {
+  z-index: 60;
+  min-inline-size: 220px;
+  max-inline-size: min(320px, calc(100vw - 24px));
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+  color: var(--card-foreground);
+  box-shadow: 0 12px 32px
+    color-mix(in oklch, var(--foreground) 15%, transparent);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.task-picker-search {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-inline: 8px;
+  block-size: 30px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-well);
+}
+
+.task-picker-search svg {
+  inline-size: 14px;
+  block-size: 14px;
+  flex: none;
+  color: var(--muted-foreground);
+}
+
+.task-picker-search [data-slot="combobox-input"] {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--foreground);
+  font-size: 13px;
+}
+
+.task-picker-search [data-slot="combobox-input"]:focus {
+  outline: none;
+}
+
+.task-picker-list {
+  max-block-size: 210px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.task-picker-item,
+.task-picker-create {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--near);
+  min-block-size: 30px;
+  padding: 4px 8px;
+  border-radius: var(--radius);
+  color: var(--foreground);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.task-picker-create {
+  justify-content: flex-start;
+  color: var(--link);
+  font-weight: 600;
+}
+
+:is(.task-picker-item, .task-picker-create):is(:hover, [data-highlighted]) {
+  background: var(--muted);
+}
+
+.task-picker-item [data-slot="combobox-item-indicator"] svg,
+.task-picker-create svg {
+  inline-size: 14px;
+  block-size: 14px;
+  flex: none;
+}
+
+.task-picker-empty {
+  padding: 8px;
+  font-size: 12.5px;
+  color: var(--muted-foreground);
+}
+
+.task-tags-control {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-block-size: 32px;
+  padding: 2px 4px 2px 8px;
+  margin-inline: -8px;
+  border-radius: var(--radius);
+}
+
+.task-tags-control:hover,
+.task-tags-control:focus-within {
+  background: var(--muted);
+}
+
+.task-tags-chips {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  border: 0;
+  padding: 0;
+  background: transparent;
+}
+
+.task-tag-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  block-size: 24px;
+  padding: 0 5px 0 8px;
+  border-radius: var(--radius);
+  background: var(--muted);
+  color: var(--foreground);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.task-tags-control:hover .task-tag-chip,
+.task-tags-control:focus-within .task-tag-chip {
+  background: var(--card);
+}
+
+.task-tag-chip[data-pending] {
+  box-shadow: inset 0 0 0 1px var(--border);
+  background: var(--tint-primary);
+}
+
+.task-tag-chip-remove {
+  inline-size: 16px;
+  block-size: 16px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 9999px;
+  background: transparent;
+  color: var(--muted-foreground);
+  cursor: pointer;
+}
+
+.task-tag-chip-remove svg {
+  inline-size: 11px;
+  block-size: 11px;
+}
+
+.task-tag-chip-remove:hover:not(:disabled) {
+  color: var(--foreground);
+}
+
+.task-tags-input {
+  flex: 1 1 72px;
+  min-inline-size: 64px;
+  block-size: 24px;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--foreground);
+  font-size: 13.5px;
+  font-weight: 500;
+}
+
+.task-tags-input::placeholder {
+  color: var(--muted-foreground);
+}
+
+.task-tags-input:focus {
+  outline: none;
+}
+
+.task-tags-toggle {
+  inline-size: 24px;
+  block-size: 24px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--muted-foreground);
+  cursor: pointer;
+}
+
+.task-tags-toggle svg {
+  inline-size: 14px;
+  block-size: 14px;
+}
+
+.task-picker-error {
+  margin: 0;
+  color: var(--destructive);
+  font-size: 12px;
+  font-weight: 550;
+}
+
+.task-estimate-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.task-estimate-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--near);
+  padding: 2px 8px;
+  margin-inline: -8px;
+  min-block-size: 32px;
+  border-radius: var(--radius);
+}
+
+.task-estimate-row:hover,
+.task-estimate-row:focus-within {
+  background: var(--muted);
+}
+
+.task-estimate-input {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--foreground);
+  font-size: 14.5px;
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
+}
+
+.task-estimate-input:focus {
+  outline: none;
+}
+
+.task-estimate-unit {
+  color: var(--muted-foreground);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.task-extra-collapsible {
+  margin-block-start: var(--group);
+}
+
+.task-extra-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.task-extra-trigger:hover {
+  color: var(--foreground);
+}
+
+.task-extra-trigger svg {
+  inline-size: 14px;
+  block-size: 14px;
+}
+
+.task-editor-extra-meta {
+  margin-block-start: var(--near);
+}
