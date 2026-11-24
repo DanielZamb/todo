@@ -4,7 +4,7 @@ import type { AttachManyReport } from "@todo/contract";
 import { Dialog } from "@ui-sdk/react/dialog";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { DesktopSession } from "../App.tsx";
-import { loadFencedAttachmentImage } from "../session/session-view.ts";
+import { loadFencedAttachmentImage } from "../session/session-types.ts";
 import { AttachManyDialogBody } from "./attach-many-dialog.tsx";
 import {
   type AttachmentEditing,

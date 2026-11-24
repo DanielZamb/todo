@@ -1,39 +1,45 @@
 import {
   ClientFailure,
   HttpRefusal,
-  type IntentOutcome,
-  type ProfileSnapshot,
-  type ProfileSync,
   type RequestOptions,
-  type SyncedProfileScope,
   type TodoHttpApi,
 } from "@todo/client-core";
 import type {
   LookupMatches as LookupMatchesSchema,
   ProfileDeletionReport as ProfileDeletionReportSchema,
 } from "@todo/contract";
-import type { ShellInteraction } from "../shell/interaction.ts";
 import {
   type connectDesktop,
   profilesCall,
   rejectedCredential,
   sessionError,
 } from "./connection.ts";
+import type { AdminScopeStore } from "./session-diagnostics.ts";
+import type { Profile, ProfileId, View } from "./session-types.ts";
+
+export type {
+  AdminScopeState,
+  AdminScopeStore,
+} from "./session-diagnostics.ts";
+export type {
+  CredentialProgress,
+  History,
+  HistoryStatus,
+  HistoryTask,
+  Profile,
+  ProfileId,
+  Receipt,
+  Recovery,
+  RecoveryRecord,
+  SignInMethod,
+  View,
+} from "./session-types.ts";
+export { readHistory, visibleRecoveryFor } from "./session-types.ts";
 
 export type LookupMatches = (typeof LookupMatchesSchema)["Type"];
 export type LookupMatch = LookupMatches[number];
 export type ProfileDeletionReport =
   (typeof ProfileDeletionReportSchema)["Type"];
-
-export type ProfileId = ProfileSnapshot["profile_id"];
-export type Profile = Pick<
-  ProfileSnapshot["catalog"]["profile"],
-  "id" | "name"
->;
-export type SignInMethod = "passphrase" | "token";
-export type CredentialProgress = "Signing in…" | "Signing out…";
-export type Recovery = Extract<IntentOutcome, { kind: "unknown" }>;
-export type HistoryTask = NonNullable<Recovery["recovery"]["task"]>;
 
 export type LookupPrefixParam = Parameters<
   TodoHttpApi["reads"]["lookup"]
@@ -41,76 +47,6 @@ export type LookupPrefixParam = Parameters<
 export type DeleteProfilePayload = Parameters<
   TodoHttpApi["reads"]["deleteProfile"]
 >[0]["payload"];
-
-export function readHistory(
-  scope: SyncedProfileScope,
-  task: HistoryTask,
-  options?: RequestOptions,
-) {
-  return scope.request(
-    (api, profile) => api.reads.history({ params: { profile, task } }),
-    options,
-  );
-}
-
-export type RecoveryRecord = {
-  readonly result: Recovery;
-  readonly profile: ProfileId;
-  readonly databaseIdentity: string | undefined;
-};
-
-export function visibleRecoveryFor(
-  recovery: RecoveryRecord | undefined,
-  snapshot: ProfileSnapshot,
-  databaseIdentity: string | undefined,
-): Recovery | undefined {
-  if (!recovery) return undefined;
-  return recovery.profile === snapshot.profile_id &&
-    recovery.databaseIdentity !== undefined &&
-    recovery.databaseIdentity === databaseIdentity
-    ? recovery.result
-    : ({
-        ...recovery.result,
-        recovery: { kind: "history" },
-      } satisfies Recovery);
-}
-
-export type HistoryStatus =
-  | { kind: "loading" }
-  | { kind: "loaded"; entries: Awaited<ReturnType<typeof readHistory>> }
-  | { kind: "failed" };
-
-export type History = HistoryStatus & { task: HistoryTask };
-
-export type View = (
-  | { kind: "starting" }
-  | {
-      kind: "signedOut";
-      error?: string;
-      busy?: CredentialProgress;
-      clearRequired?: boolean;
-    }
-  | { kind: "unavailable"; error: string; canSignOut: boolean }
-  | {
-      kind: "choosing";
-      profiles: readonly Profile[];
-      loading?: boolean;
-      error?: string;
-    }
-  | {
-      kind: "profile";
-      snapshot: ProfileSnapshot;
-      profiles: readonly Profile[];
-      recovery?: Recovery;
-      history?: History;
-      reconnecting: boolean;
-      connectionError?: string;
-      pending: ReturnType<ProfileSync["getPendingIntents"]>;
-      canWrite: boolean;
-    }
-) & { signingOut?: boolean; signOutError?: string };
-
-export type Receipt = { interaction: ShellInteraction; failed: boolean };
 
 export type ProfileDeleteRefusalCode =
   | "last_profile"
@@ -357,23 +293,14 @@ export const deleteProfileCall =
   (profile: ProfileId, payload: DeleteProfilePayload) => (api: TodoHttpApi) =>
     api.reads.deleteProfile({ params: { profile }, payload });
 
-export type AdminScopeState =
-  | {
-      readonly connection: ReturnType<typeof connectDesktop>;
-      readonly credential: string;
-      readonly scope: AdminScope;
-    }
-  | undefined;
-
 export function createProfileBridge(deps: {
   readonly getState: () => {
     readonly view: View;
     readonly connection: ReturnType<typeof connectDesktop> | undefined;
     readonly credential: string | undefined;
     readonly accessVersion: number;
-    readonly adminScope: AdminScopeState;
   };
-  readonly setAdminScope: (next: AdminScopeState) => void;
+  readonly adminScope: AdminScopeStore;
   readonly onCredentialRejected: () => Promise<void> | void;
   readonly setProfiles: (profiles: readonly Profile[]) => void;
   readonly selectProfile: (profile: ProfileId) => void;
@@ -405,20 +332,12 @@ export function createProfileBridge(deps: {
     }
   }
   function resolveScope() {
-    const { connection, credential, adminScope } = deps.getState();
+    const { connection, credential } = deps.getState();
     if (!connection || credential === undefined) {
-      deps.setAdminScope(undefined);
+      deps.adminScope.clear();
       return undefined;
     }
-    if (
-      adminScope?.connection === connection &&
-      adminScope.credential === credential
-    ) {
-      return adminScope.scope;
-    }
-    const scope = connection.admin.setScope({ credential, profile: null });
-    deps.setAdminScope({ connection, credential, scope });
-    return scope;
+    return deps.adminScope.acquire(connection, credential);
   }
 
   function context(): ProfileOpContext {

@@ -46,7 +46,7 @@ export function createAdminScopeStore() {
         state.credential === credential
       )
         return state.scope;
-      state?.connection.admin.signOut();
+      state?.connection.admin?.signOut?.();
       const scope = connection.admin.setScope({ credential, profile: null });
       state = { connection, credential, scope };
       return scope;
@@ -66,7 +66,7 @@ export function createAdminScopeStore() {
     clear() {
       const previous = state;
       state = undefined;
-      previous?.connection.admin.signOut();
+      previous?.connection.admin?.signOut?.();
     },
   };
 }

@@ -51,6 +51,7 @@ function statusLine(state: DiagnosticsViewState) {
   if (state.status.kind === "loading") return "Reading server diagnostics…";
   if (state.status.kind === "error") return state.status.message;
   if (state.status.kind === "ready") {
+    if (state.status.error) return state.status.error;
     const mode = state.detail ? "64 KiB detail" : "compact";
     const follow = state.following ? "following latest" : "pinned selection";
     return `Polling every ${state.status.snapshot.poll_interval_ms} ms · ${mode} · ${follow}`;

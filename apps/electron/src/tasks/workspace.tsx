@@ -1,43 +1,24 @@
 import { seriesRuleForTask } from "@todo/client-core";
 import { Button } from "@ui-sdk/react/button";
 import {
-  Menu,
-  MenuContent,
-  MenuSeparator,
-  MenuTrigger,
-} from "@ui-sdk/react/menu";
-import {
   useLayoutEffect,
   useMemo,
   useRef,
   useState,
   useSyncExternalStore,
 } from "react";
-import { type DesktopBridge, wideWindowWidth } from "../../desktop/bridge.ts";
+import type { DesktopBridge } from "../../desktop/bridge.ts";
 import type { DesktopSession } from "../App.tsx";
 import { TaskSearch } from "../search/task-search.tsx";
-import { DiagnosticsSection } from "../shell/diagnostics-view.tsx";
 import { Icon } from "../shell/icons.tsx";
 import { inputKind, type ShellProfiler } from "../shell/interaction.ts";
-import { type ShellAction, ShellActions } from "../shell/navigation.tsx";
-import {
-  ProfileLifecycleDialogs,
-  profileNavigationActions,
-} from "../shell/profile-lifecycle-dialogs.tsx";
+import type { ShellAction } from "../shell/navigation.tsx";
+import { profileNavigationActions } from "../shell/profile-lifecycle-dialogs.tsx";
 import { Shell } from "../shell/shell.tsx";
-import { SnapshotSettings } from "../shell/snapshot-settings.tsx";
-import { TokenSettings } from "../shell/token-settings.tsx";
-import { AddTask } from "./add-task.tsx";
-import { BatchEditDialog } from "./batch-edit-dialog.tsx";
-import { batchInteraction, importInteraction } from "./bulk-interactions.ts";
+import { WorkspaceSettings } from "../shell/workspace-settings.tsx";
 import type { Task } from "./commands.ts";
 import { dependencyLists, type RelationRow } from "./dependency-lists.ts";
-import {
-  HistoryEntry,
-  HistoryView,
-  historyPlacement,
-} from "./history-view.tsx";
-import { ImportTasksDialog } from "./import-tasks-dialog.tsx";
+import { HistoryView, historyPlacement } from "./history-view.tsx";
 import { viewDate } from "./list-signals.ts";
 import { useTaskReceipt } from "./receipt.ts";
 import { type EditorDraft, TaskEditor } from "./task-editor.tsx";
@@ -50,53 +31,21 @@ import {
 } from "./use-history-revert.ts";
 import { useTaskHistory } from "./use-task-history.ts";
 import { useTaskLifecycle } from "./use-task-lifecycle.ts";
-import { WorkspaceLifecycleDialogs } from "./workspace-lifecycle.tsx";
+import {
+  buildWorkspaceBulkActions,
+  compactNow,
+  findTaskOpener,
+  subscribeToLayout,
+  type TaskOpener,
+  WorkspaceConnectionStatus,
+  WorkspaceDialogs,
+  WorkspaceMoreMenu,
+} from "./workspace-dialogs.tsx";
 
 type ProfileView = Extract<
   ReturnType<DesktopSession["getView"]>,
   { kind: "profile" }
 >;
-
-const compactQuery = `(width < ${wideWindowWidth}px)`;
-const compactNow = () => matchMedia(compactQuery).matches;
-
-function subscribeToLayout(listener: () => void) {
-  const media = matchMedia(compactQuery);
-  media.addEventListener("change", listener);
-  return () => media.removeEventListener("change", listener);
-}
-
-type TaskOpener = {
-  id: Task["id"];
-  // The control that opened the Task; none when a Dependency row did, whose row is gone with the editor it was in.
-  button?: HTMLElement;
-  group: string | null | undefined;
-};
-
-function enabled(element: HTMLElement | undefined) {
-  return (
-    element?.isConnected && !element.matches(':disabled,[aria-disabled="true"]')
-  );
-}
-
-function findTaskOpener(surface: HTMLElement | null, opener: TaskOpener) {
-  if (enabled(opener.button)) return opener.button;
-  if (!surface) return;
-  let first: HTMLElement | undefined;
-  for (const row of surface.querySelectorAll(".task-row")) {
-    if (
-      !row.getClientRects().length ||
-      row.getAttribute("data-task-id") !== opener.id
-    )
-      continue;
-    const button = row.querySelector<HTMLElement>(".task-open");
-    if (!button || !enabled(button)) continue;
-    if (row.closest(".task-group")?.getAttribute("aria-label") === opener.group)
-      return button;
-    first ??= button;
-  }
-  return first;
-}
 
 export function TaskWorkspace({
   bridge,
@@ -345,40 +294,22 @@ export function TaskWorkspace({
   const bulkDisabled = Boolean(
     selected || quickOpen || batchOpen || importOpen,
   );
-  const bulkActions: readonly ShellAction[] = [
-    {
-      id: "edit-tasks",
-      name: "Edit Tasks…",
-      disabled: bulkDisabled,
-      select: (event) => {
-        const observation = taskInteraction(
-          profiler,
-          batchInteraction.open,
-          event,
-        );
-        if (observation)
-          receipt.current = { interaction: observation, outcome: "completed" };
-        setDeleted(false);
-        setBatchOpen(true);
-      },
+  const bulkActions = buildWorkspaceBulkActions({
+    profiler,
+    disabled: bulkDisabled,
+    recordReceipt: (observation) => {
+      if (observation)
+        receipt.current = { interaction: observation, outcome: "completed" };
     },
-    {
-      id: "import",
-      name: "Import…",
-      disabled: bulkDisabled,
-      select: (event) => {
-        const observation = taskInteraction(
-          profiler,
-          importInteraction.open,
-          event,
-        );
-        if (observation)
-          receipt.current = { interaction: observation, outcome: "completed" };
-        setDeleted(false);
-        setImportOpen(true);
-      },
+    onOpenBatch: () => {
+      setDeleted(false);
+      setBatchOpen(true);
     },
-  ];
+    onOpenImport: () => {
+      setDeleted(false);
+      setImportOpen(true);
+    },
+  });
   const reconnectAction: ShellAction = {
     id: "reconnect",
     name: "Reconnect",
@@ -386,35 +317,22 @@ export function TaskWorkspace({
     select: reconnect,
   };
   const connection = (
-    <div className={task ? "task-scope-status" : "access-connection"}>
-      {state.reconnecting && <p role="status">Reconnecting…</p>}
-      {!canWrite && !reconnecting && (
-        <div className="shell-offline">
-          <p role="status">Offline (read only)</p>
-          <Button
-            className="shell-control"
-            onClick={(event) => reconnect(event.nativeEvent)}
-          >
-            Reconnect
-          </Button>
-        </div>
-      )}
-      {state.signingOut && <p role="status">Signing out…</p>}
-      {state.connectionError && <p role="alert">{state.connectionError}</p>}
-      {state.signOutError && <p role="alert">{state.signOutError}</p>}
-      {deleted && (
-        <p role="status">The selected Task is no longer available.</p>
-      )}
-      {state.recovery && <p role="status">{state.recovery.reason}</p>}
-      {announcement && (
-        <p className="sr-only" role="status">
-          {announcement}
-        </p>
-      )}
-      {!selected && (deletedHistoryTask || recoveryTask) && (
-        <HistoryEntry disabled={!history.allowed} open={history.open} />
-      )}
-    </div>
+    <WorkspaceConnectionStatus
+      hasTask={Boolean(task)}
+      hasSelected={Boolean(selected)}
+      canWrite={canWrite}
+      reconnecting={state.reconnecting}
+      signingOut={state.signingOut}
+      connectionError={state.connectionError}
+      signOutError={state.signOutError}
+      deleted={deleted}
+      recoveryReason={state.recovery?.reason}
+      announcement={announcement}
+      hasHistoryTarget={Boolean(deletedHistoryTask || recoveryTask)}
+      historyAllowed={history.allowed}
+      onReconnect={reconnect}
+      onOpenHistory={history.open}
+    />
   );
   const host = {
     bridge,
@@ -548,30 +466,18 @@ export function TaskWorkspace({
           detail={panel}
           record={place.inShell ? historyView : undefined}
           settings={
-            <>
-              <SnapshotSettings
-                session={session}
-                profiler={profiler}
-                canWrite={canWrite}
-                compact={compact}
-                generation={snapshot.through.generation}
-              />
-              <TokenSettings
-                session={session}
-                bridge={bridge}
-                profiles={profiles}
-                profileId={snapshot.profile_id}
-                canWrite={canWrite}
-                signingOut={Boolean(state.signingOut)}
-              />
-              <DiagnosticsSection
-                readDiagnostics={session.readDiagnostics}
-                offline={Boolean(state.connectionError)}
-                reconnecting={state.reconnecting}
-                signingOut={Boolean(state.signingOut)}
-                profiler={profiler}
-              />
-            </>
+            <WorkspaceSettings
+              session={session}
+              bridge={bridge}
+              profiler={profiler}
+              profiles={profiles}
+              snapshot={snapshot}
+              canWrite={canWrite}
+              compact={compact}
+              reconnecting={state.reconnecting}
+              signingOut={Boolean(state.signingOut)}
+              connectionError={state.connectionError}
+            />
           }
           takeover={
             conflictOpen ? (
@@ -591,26 +497,11 @@ export function TaskWorkspace({
             actions: (
               <>
                 {!compact && (
-                  <Menu>
-                    <MenuTrigger
-                      ref={moreButton}
-                      className="shell-control shell-more-trigger"
-                      aria-label="More actions"
-                      title="More actions"
-                    >
-                      <Icon name="more" />
-                    </MenuTrigger>
-                    <MenuContent
-                      className="shell-menu shell-more-menu"
-                      align="end"
-                      sideOffset={8}
-                      collisionPadding={12}
-                    >
-                      <ShellActions actions={bulkActions} />
-                      <MenuSeparator />
-                      <ShellActions actions={[reconnectAction]} />
-                    </MenuContent>
-                  </Menu>
+                  <WorkspaceMoreMenu
+                    moreButton={moreButton}
+                    bulkActions={bulkActions}
+                    reconnectAction={reconnectAction}
+                  />
                 )}
                 {quickAddButton(compact)}
               </>
@@ -646,64 +537,34 @@ export function TaskWorkspace({
             ),
           })}
         />
-        <AddTask
-          profile={snapshot.profile_id}
-          profileName={name}
-          pending={pending.has(undefined)}
-          open={quickOpen}
-          onAdded={() => setQuickOpen(false)}
-          returnFocus={() => addButton.current}
-          {...host}
-        />
-        <BatchEditDialog
-          open={batchOpen}
-          snapshot={snapshot}
-          orderedTaskIds={snapshot.catalog.views.all.flatMap(
-            (group) => group.task_ids,
-          )}
+        <WorkspaceDialogs
+          bridge={bridge}
           session={session}
           profiler={profiler}
-          canWrite={canWrite}
-          pending={pending.has(undefined)}
-          onClose={() => setBatchOpen(false)}
-          returnFocus={() => moreButton.current ?? addButton.current}
-        />
-        <ImportTasksDialog
-          open={importOpen}
-          snapshot={snapshot}
-          session={session}
-          profiler={profiler}
-          canWrite={canWrite}
-          pending={pending.has(undefined)}
-          onClose={() => setImportOpen(false)}
-          returnFocus={() => moreButton.current ?? addButton.current}
-        />
-        <WorkspaceLifecycleDialogs
-          lifecycle={lifecycle}
           snapshot={snapshot}
           profiles={profiles}
-          session={session}
-          profiler={profiler}
           canWrite={canWrite}
+          pendingRoot={pending.has(undefined)}
+          quickOpen={quickOpen}
+          batchOpen={batchOpen}
+          importOpen={importOpen}
+          discoveryOpen={discoveryOpen}
+          createProfileOpen={createProfileOpen}
+          deleteProfileTarget={deleteProfileTarget}
+          lifecycle={lifecycle}
+          addButton={addButton}
+          moreButton={moreButton}
+          onCloseQuick={() => setQuickOpen(false)}
+          onCloseBatch={() => setBatchOpen(false)}
+          onCloseImport={() => setImportOpen(false)}
+          onCloseDiscovery={() => setDiscoveryOpen(false)}
+          onCloseCreateProfile={() => setCreateProfileOpen(false)}
+          onCloseDeleteProfile={() => setDeleteProfileTarget(undefined)}
+          onDismiss={dismiss}
           onDeletedTask={setDeletedHistoryTask}
           onPurgedTask={() => setDeletedHistoryTask(undefined)}
           onOpenHistory={history.open}
           onOpenTransferredTask={onOpenTransferredTask}
-        />
-        <ProfileLifecycleDialogs
-          profileId={snapshot.profile_id}
-          profiles={profiles}
-          snapshotTasks={snapshot.tasks}
-          session={session}
-          bridge={bridge}
-          profiler={profiler}
-          canWrite={canWrite}
-          discoveryOpen={discoveryOpen}
-          createProfileOpen={createProfileOpen}
-          deleteProfileTarget={deleteProfileTarget}
-          onCloseDiscovery={() => setDiscoveryOpen(false)}
-          onCloseCreateProfile={() => setCreateProfileOpen(false)}
-          onCloseDeleteProfile={() => setDeleteProfileTarget(undefined)}
           onSelectLocalTask={(taskId) => {
             setDeleted(false);
             setSelected(taskId);

@@ -10,7 +10,7 @@ import {
 import type { QuickAddInput } from "@todo/contract";
 import type { DesktopBridge, DesktopEndpoint } from "../../desktop/bridge.ts";
 import { createDesktopHttpHost } from "../../desktop/http-host.ts";
-import type { HistoryTask } from "./session-view.ts";
+import type { HistoryTask } from "./session-types.ts";
 
 export function connectDesktop(
   bridge: DesktopBridge,

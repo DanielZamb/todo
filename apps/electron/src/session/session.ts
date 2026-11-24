@@ -1,10 +1,8 @@
 import type {
-  ProfileSnapshot,
   ProfileSync,
   RequestOptions,
   SyncedProfileScope,
 } from "@todo/client-core";
-import type { QuickAddInput } from "@todo/contract";
 import type { InteractionCategory } from "@todo/profiler";
 import type { DesktopBridge } from "../../desktop/bridge.ts";
 import type { ShellInteraction, ShellProfiler } from "../shell/interaction.ts";
@@ -13,55 +11,50 @@ import {
   endDesktopSession,
   profilesCall,
   readHistory,
-  readQuickAdd,
   rejectedCredential,
   sessionError,
 } from "./connection.ts";
+import { buildSyncOptions, createSessionBridges } from "./session-bridges.ts";
+import { createAdminScopeStore } from "./session-diagnostics.ts";
 import {
-  createAdminScopeStore,
-  createDiagnosticsReader,
-} from "./session-diagnostics.ts";
-import { createProfileBridge } from "./session-profiles.ts";
-import { createProfileRequestRunner } from "./session-requests.ts";
-import type * as Snap from "./session-snapshots.ts";
-import { createSnapshotBridge } from "./session-snapshots.ts";
-import { createTokenBridge } from "./session-tokens.ts";
-import { canSettleHistory } from "./session-types.ts";
-import {
-  type AttachmentTargetId,
+  canSettleHistory,
+  type History,
+  type HistoryStatus,
   type HistoryTask,
-  loadFencedAttachmentImage,
+  type Profile,
   type ProfileId,
+  type Receipt,
   type RetainedRecovery,
+  type SignInMethod,
+  startSessionInteraction,
+  type View,
   visibleRecovery,
-} from "./session-view.ts";
+} from "./session-types.ts";
 
-export type CredentialProgress = Snap.CredentialProgress;
-export type SignInMethod = Snap.SignInMethod;
 export type { ProfileRequestResult } from "./session-requests.ts";
 export type { TokenOpResult } from "./session-tokens.ts";
+export type { CredentialProgress, SignInMethod } from "./session-types.ts";
 
 export function createDesktopSession(
   bridge: DesktopBridge,
   profiler?: ShellProfiler,
 ) {
-  let view: Snap.View = { kind: "starting" };
+  let view: View = { kind: "starting" };
   const listeners = new Set<() => void>();
-  let receipt: Snap.Receipt | undefined;
+  let receipt: Receipt | undefined;
   let observation: ShellInteraction | undefined;
   let action = new AbortController();
   let connection: ReturnType<typeof connectDesktop> | undefined;
-  let adminScope: Snap.AdminScopeState;
   let session: { value: string; stored: boolean } | undefined;
-  let profiles: readonly Snap.Profile[] = [];
-  let selection: Snap.ProfileId | undefined;
+  let profiles: readonly Profile[] = [];
+  let selection: ProfileId | undefined;
   let active: ProfileSync | undefined;
   let unsubscribe: (() => void) | undefined;
   let accessVersion = 0;
-  const diagnosticsScope = createAdminScopeStore();
+  const adminScope = createAdminScopeStore();
   let recovery: RetainedRecovery | undefined;
 
-  function publish(next: Snap.View, outcome?: "completed" | "failed") {
+  function publish(next: View, outcome?: "completed" | "failed") {
     view = next;
     if (outcome !== undefined && observation) {
       receipt = { interaction: observation, failed: outcome === "failed" };
@@ -97,8 +90,7 @@ export function createDesktopSession(
 
   function retireConnection() {
     stopProfile();
-    adminScope = undefined;
-    diagnosticsScope.clear();
+    adminScope.clear();
     connection?.close();
     connection = undefined;
   }
@@ -173,32 +165,18 @@ export function createDesktopSession(
   }
 
   function syncOptions(current: NonNullable<typeof connection>, value: string) {
-    return {
-      ...observation?.request(),
-      ...(current.endpoint.databaseIdentity === undefined
-        ? {}
-        : { databaseIdentity: current.endpoint.databaseIdentity }),
-      selectProfile: ({
-        previousProfile,
-        signal,
-      }: {
-        previousProfile: Snap.ProfileId;
-        signal: AbortSignal;
-      }) =>
-        selectReplacementProfile<ProfileId, readonly Profile[]>({
-          connection: current,
-          credential: value,
-          previousProfile,
-          signal,
-          onCommitted: (updated, hasReplacement) => {
-            profiles = updated;
-            if (!hasReplacement) publish({ kind: "choosing", profiles });
-          },
-        }),
-    };
+    return buildSyncOptions({
+      connection: current,
+      credential: value,
+      observation,
+      onProfiles: (updated, hasReplacement) => {
+        profiles = updated;
+        if (!hasReplacement) publish({ kind: "choosing", profiles });
+      },
+    });
   }
 
-  function select(id: Snap.ProfileId) {
+  function select(id: ProfileId) {
     if (!connection || !session) return;
     stopProfile();
     selection = id;
@@ -249,7 +227,7 @@ export function createDesktopSession(
 
   async function authorize(
     signal: AbortSignal,
-    input?: { method: Snap.SignInMethod; value: string },
+    input?: { method: SignInMethod; value: string },
   ) {
     const hadSaved = session !== undefined;
     try {
@@ -347,18 +325,6 @@ export function createDesktopSession(
     return intent;
   }
 
-  const readDiagnostics = createDiagnosticsReader({
-    adminScope: diagnosticsScope,
-    readAccess: () => ({
-      accessVersion,
-      connection,
-      credential: session?.value,
-      signingOut: Boolean(view.signingOut),
-      reconnecting: view.kind === "profile" && view.reconnecting,
-    }),
-    onRejectedCredential: expireSession,
-  });
-
   return {
     getView: () => view,
     subscribe(listener: () => void) {
@@ -367,7 +333,7 @@ export function createDesktopSession(
         listeners.delete(listener);
       };
     },
-    takeReceipt(rendered: Snap.View) {
+    takeReceipt(rendered: View) {
       if (view !== rendered) return;
       const result = receipt;
       receipt = undefined;
@@ -382,7 +348,7 @@ export function createDesktopSession(
       begin();
       retireConnection();
     },
-    signIn(method: Snap.SignInMethod, value: string, input: Input) {
+    signIn(method: SignInMethod, value: string, input: Input) {
       if (view.kind !== "signedOut" || view.busy || view.clearRequired) return;
       const signal = begin({ inventory_id: "I01", subtype: "signIn" }, input);
       publish({ kind: "signedOut", busy: "Signing in…" });
@@ -397,7 +363,7 @@ export function createDesktopSession(
       publish({ kind: "starting" });
       return authorize(signal);
     },
-    choose(id: Snap.ProfileId, input: Input) {
+    choose(id: ProfileId, input: Input) {
       if (
         !profiles.some((profile) => profile.id === id) ||
         (view.kind === "profile" && view.snapshot.profile_id === id)
@@ -420,8 +386,7 @@ export function createDesktopSession(
       const endpoint = connection?.endpoint;
       const retainedRecovery = recovery;
       stopProfile();
-      adminScope = undefined;
-      diagnosticsScope.clear();
+      adminScope.clear();
       recovery = retainedRecovery;
       const version = accessVersion;
       const profileView =
@@ -512,9 +477,8 @@ export function createDesktopSession(
             list.find((entry) => entry.id === profile)?.id ?? list[0]?.id;
           if (!id) {
             stopProfile();
-            diagnosticsScope.clear();
+            adminScope.clear();
             old.close();
-            adminScope = undefined;
             connection = next;
             publish({ kind: "choosing", profiles }, "completed");
             return;
@@ -525,9 +489,8 @@ export function createDesktopSession(
             { ...syncOptions(next, credential), signal },
           );
           signal.throwIfAborted();
-          diagnosticsScope.clear();
+          adminScope.clear();
           old.close();
-          adminScope = undefined;
           connection = next;
           selection = id;
           watch(sync);
@@ -551,9 +514,8 @@ export function createDesktopSession(
         }
       }
     },
-    readDiagnostics,
     submitIntent,
-    submitTaskIntent(profile: Snap.ProfileId, ...args: Submission) {
+    submitTaskIntent(profile: ProfileId, ...args: Submission) {
       if (
         view.kind !== "profile" ||
         view.snapshot.profile_id !== profile ||
@@ -562,56 +524,20 @@ export function createDesktopSession(
         return;
       return submitIntent(...args);
     },
-    submitProfileIntent(profile: Snap.ProfileId, ...args: Submission) {
+    submitProfileIntent(profile: ProfileId, ...args: Submission) {
       if (view.kind !== "profile" || view.snapshot.profile_id !== profile)
         return;
       return submitIntent(...args);
     },
-    runProfileRequest: createProfileRequestRunner(
-      () => ({
-        view,
-        scope: active?.getScope() ?? undefined,
-        connection,
-        accessVersion,
-      }),
-      clearRejected,
-    ),
-    queryTasks(
-      snapshot: ProfileSnapshot,
-      ...args: Parameters<ProfileSync["queryTasks"]>
-    ) {
-      if (active?.getSnapshot() === snapshot) return active.queryTasks(...args);
-    },
-    parseQuickAdd(
-      profile: ProfileId,
-      payload: QuickAddInput,
-      options?: RequestOptions,
-    ) {
-      if (
-        view.kind !== "profile" ||
-        view.snapshot.profile_id !== profile ||
-        view.reconnecting
-      )
-        return;
-      const scope = active?.getScope();
-      if (!scope || scope.profile !== view.snapshot.profile_id) return;
-      return readQuickAdd(scope, payload, options);
-    },
-    clearHistory(task: Snap.HistoryTask) {
-      if (view.kind !== "profile" || view.history?.task !== task) return;
-      const next = { ...view };
-      delete next.history;
-      publish(next);
-    },
-    async openHistory(selected?: Snap.HistoryTask, options?: RequestOptions) {
+    async openHistory(selected?: HistoryTask, options?: RequestOptions) {
       if (view.kind !== "profile" || view.reconnecting || view.signingOut)
         return;
       const task = selected ?? view.recovery?.recovery.task;
       const scope = active?.getScope();
       if (!task || !scope || scope.profile !== view.snapshot.profile_id) return;
-      const request: Snap.History = { task, kind: "loading" };
+      const request: History = { task, kind: "loading" };
       publish({ ...view, history: request });
-      const settle = (result: Snap.HistoryStatus) => {
+      const settle = (result: HistoryStatus) => {
         scope.commit(() => {
           if (canSettleHistory(view, request, options?.signal?.aborted))
             publish({ ...view, history: { task, ...result } });
@@ -624,66 +550,23 @@ export function createDesktopSession(
         settle({ kind: "failed" });
       }
     },
-    async readAttachmentImage(
-      profile: ProfileId,
-      task: HistoryTask,
-      attachment: AttachmentTargetId,
-      options?: RequestOptions,
-    ) {
-      return loadFencedAttachmentImage(
-        () => ({ view, scope: active?.getScope() ?? undefined }),
-        profile,
-        task,
-        attachment,
-        options,
-      );
-    },
-    ...createSnapshotBridge({
+    ...createSessionBridges({
+      adminScope,
       getState: () => ({
         view,
+        active,
         connection,
         credential: session?.value,
         accessVersion,
-        adminScope,
       }),
-      setAdminScope: (next) => {
-        adminScope = next;
+      setProfiles: (updated) => {
+        profiles = updated;
       },
-      onCredentialRejected: clearRejected,
       onProfilesUpdated: (updated) => {
         profiles = updated;
         if (view.kind === "profile" || view.kind === "choosing") {
           publish({ ...view, profiles });
         }
-      },
-    }),
-    ...createTokenBridge({
-      getState: () => ({
-        view,
-        connection,
-        credential: session?.value,
-        accessVersion,
-        adminScope,
-      }),
-      setAdminScope: (next) => {
-        adminScope = next;
-      },
-      onCredentialRejected: clearRejected,
-    }),
-    ...createProfileBridge({
-      getState: () => ({
-        view,
-        connection,
-        credential: session?.value,
-        accessVersion,
-        adminScope,
-      }),
-      setAdminScope: (next) => {
-        adminScope = next;
-      },
-      onCredentialRejected: clearRejected,
-      setProfiles: (updated) => {
-        profiles = updated;
       },
       selectProfile: select,
       clearActiveProfile: () => {
@@ -691,6 +574,8 @@ export function createDesktopSession(
         selection = undefined;
       },
       publishView: publish,
+      onCredentialRejected: clearRejected,
+      onSessionExpired: expireSession,
     }),
   };
 }

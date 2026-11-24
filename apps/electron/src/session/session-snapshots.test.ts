@@ -1,6 +1,7 @@
 import { expect, it } from "@effect/vitest";
 import { ClientFailure, HttpRefusal } from "@todo/client-core";
-import type { AdminScopeState, SnapshotManifest } from "./session-snapshots.ts";
+import { createAdminScopeStore } from "./session-diagnostics.ts";
+import type { SnapshotManifest } from "./session-snapshots.ts";
 import {
   classifySnapshotFailure,
   createSnapshotBridge,
@@ -340,7 +341,7 @@ it("creates a fresh admin scope when connection swaps with the same credential (
 
   let connection: unknown = oldConn;
   const credential = "sess_1";
-  let adminScope: AdminScopeState;
+  const adminScope = createAdminScopeStore();
 
   const bridge = createSnapshotBridge({
     getState: () => ({
@@ -348,11 +349,8 @@ it("creates a fresh admin scope when connection swaps with the same credential (
       connection: connection as never,
       credential,
       accessVersion: 1,
-      adminScope,
     }),
-    setAdminScope: (next) => {
-      adminScope = next;
-    },
+    adminScope,
     onCredentialRejected: () => {},
     onProfilesUpdated: () => {},
   });
@@ -379,5 +377,5 @@ it("creates a fresh admin scope when connection swaps with the same credential (
     value: nextPayload,
   });
   expect(nextSetScopeCalls).toBe(1);
-  expect(adminScope?.connection).toBe(nextConn as never);
+  expect(adminScope.current()?.connection).toBe(nextConn as never);
 });

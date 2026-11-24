@@ -1,7 +1,7 @@
 import { expect, it } from "@effect/vitest";
 import { ClientFailure, HttpRefusal } from "@todo/client-core";
+import { createAdminScopeStore } from "./session-diagnostics.ts";
 import {
-  type AdminScopeState,
   classifyTokenFailure,
   createTokenBridge,
   issueTokenCall,
@@ -255,7 +255,7 @@ it("distinguishes 401 invalid_request from genuine credential rejection, plus 40
 
 it("caches adminScope per connection+credential, resets on change, and wires all 3 endpoints", async () => {
   const createdScopes: Array<{ connId: number; cred: string }> = [];
-  let adminScope: AdminScopeState;
+  const adminScope = createAdminScopeStore();
   let currentConn = conn1 as unknown;
   let currentCred: string | undefined = "ses_1";
 
@@ -297,11 +297,8 @@ it("caches adminScope per connection+credential, resets on change, and wires all
       connection: currentConn as never,
       credential: currentCred,
       accessVersion: 1,
-      adminScope,
     }),
-    setAdminScope: (next) => {
-      adminScope = next;
-    },
+    adminScope,
     onCredentialRejected: () => {},
   });
 

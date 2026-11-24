@@ -1,7 +1,7 @@
 import { expect, it } from "@effect/vitest";
 import { ClientFailure, HttpRefusal } from "@todo/client-core";
+import { createAdminScopeStore } from "./session-diagnostics.ts";
 import {
-  type AdminScopeState,
   classifyProfileFailure,
   createProfileBridge,
   deleteProfileCall,
@@ -216,7 +216,7 @@ it("caches adminScope per connection+credential and wires lookup, preview/delete
   const selectedIds: string[] = [];
   let clearedCount = 0;
   const publishedViews: unknown[] = [];
-  let adminScope: AdminScopeState;
+  const adminScope = createAdminScopeStore();
   let profilesResponse: Array<{ id: string; name: string }> = [
     { id: "home", name: "Home" },
   ];
@@ -261,11 +261,8 @@ it("caches adminScope per connection+credential and wires lookup, preview/delete
       connection: currentConn,
       credential: currentCred,
       accessVersion: 1,
-      adminScope,
     }),
-    setAdminScope: (next) => {
-      adminScope = next;
-    },
+    adminScope,
     onCredentialRejected: () => {},
     setProfiles: (list) => updatedCounts.push(list.length),
     selectProfile: (id) => selectedIds.push(id),
@@ -323,7 +320,7 @@ it("guards deleteProfile post-profilesCall try and catch paths when sign-out, re
       let currentConn = conn1;
       let accessVersion = 1;
       let view = makeContext().view;
-      let adminScope: AdminScopeState;
+      const adminScope = createAdminScopeStore();
       let setProfilesCount = 0;
       let selectProfileCount = 0;
       let clearActiveCount = 0;
@@ -368,11 +365,8 @@ it("guards deleteProfile post-profilesCall try and catch paths when sign-out, re
           connection: currentConn,
           credential: "ses_1",
           accessVersion,
-          adminScope,
         }),
-        setAdminScope: (next) => {
-          adminScope = next;
-        },
+        adminScope,
         onCredentialRejected: () => {},
         setProfiles: () => {
           setProfilesCount += 1;

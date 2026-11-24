@@ -4,9 +4,14 @@ import type {
   ProfileSync,
   RequestOptions,
   SyncedProfileScope,
+  TodoHttpApi,
 } from "@todo/client-core";
+import type { AttachmentImage } from "@todo/contract";
 import type { InteractionCategory } from "@todo/profiler";
 import type { ShellInteraction, ShellProfiler } from "../shell/interaction.ts";
+import { readHistory } from "./connection.ts";
+
+export { readHistory };
 
 export function startSessionInteraction(
   profiler: ShellProfiler | undefined,
@@ -42,6 +47,9 @@ export function canSettleHistory(
 }
 
 export type ProfileId = ProfileSnapshot["profile_id"];
+export type SessionTask = NonNullable<
+  ReturnType<ProfileSnapshot["tasks"]["get"]>
+>;
 export type Profile = Pick<
   ProfileSnapshot["catalog"]["profile"],
   "id" | "name"
@@ -50,16 +58,56 @@ export type SignInMethod = "passphrase" | "token";
 export type CredentialProgress = "Signing in…" | "Signing out…";
 export type Recovery = Extract<IntentOutcome, { kind: "unknown" }>;
 export type HistoryTask = NonNullable<Recovery["recovery"]["task"]>;
+export type AttachmentTargetId = Parameters<
+  TodoHttpApi["tasks"]["attachmentImage"]
+>[0]["params"]["attachment"];
+export type SessionInput = {
+  input: "keyboard" | "pointer" | "unknown";
+  compact: boolean;
+};
 
-export function readHistory(
-  scope: SyncedProfileScope,
+export async function loadFencedAttachmentImage(
+  currentView: () => {
+    readonly view: View;
+    readonly scope: SyncedProfileScope | undefined;
+  },
+  profile: ProfileId,
   task: HistoryTask,
+  attachment: AttachmentTargetId,
   options?: RequestOptions,
-) {
-  return scope.request(
-    (api, profile) => api.reads.history({ params: { profile, task } }),
+): Promise<AttachmentImage | undefined> {
+  const before = currentView();
+  if (
+    before.view.kind !== "profile" ||
+    before.view.reconnecting ||
+    before.view.signingOut ||
+    before.view.snapshot.profile_id !== profile ||
+    !before.view.snapshot.tasks.has(task) ||
+    !before.scope ||
+    before.scope.profile !== profile
+  ) {
+    return undefined;
+  }
+  const image = await before.scope.request(
+    (api, currentProfile) =>
+      api.tasks.attachmentImage({
+        params: { profile: currentProfile, task, attachment },
+      }),
     options,
   );
+  const after = currentView();
+  if (
+    options?.signal?.aborted ||
+    after.view.kind !== "profile" ||
+    after.view.reconnecting ||
+    after.view.signingOut ||
+    after.view.snapshot.profile_id !== profile ||
+    after.scope !== before.scope ||
+    !after.view.snapshot.tasks.has(task)
+  ) {
+    return undefined;
+  }
+  return image;
 }
 
 export type HistoryStatus =
@@ -103,6 +151,10 @@ export type StoredRecovery = {
   readonly databaseIdentity: string | undefined;
 };
 
+export type RecoveryRecord = StoredRecovery;
+export type RecoveryState = StoredRecovery;
+export type RetainedRecovery = StoredRecovery;
+
 export function resolveVisibleRecovery(
   recovery: StoredRecovery | undefined,
   snapshot: ProfileSnapshot,
@@ -117,6 +169,16 @@ export function resolveVisibleRecovery(
         ...recovery.result,
         recovery: { kind: "history" },
       } satisfies Recovery);
+}
+
+export const visibleRecoveryFor = resolveVisibleRecovery;
+
+export function visibleRecovery(
+  snapshot: ProfileSnapshot,
+  recovery: StoredRecovery | undefined,
+  databaseIdentity: string | undefined,
+) {
+  return resolveVisibleRecovery(recovery, snapshot, databaseIdentity);
 }
 
 export type Receipt = { interaction: ShellInteraction; failed: boolean };
