@@ -1,4 +1,5 @@
 import { Flag } from "effect/cli";
+import { unrecognizedFlagHint } from "./flag-hints.ts";
 import { type Format, invalidArgs } from "./output.ts";
 import { isReadOnlyInvocation } from "./read-only-argv.ts";
 
@@ -269,16 +270,9 @@ export function prepareArgv(input: readonly string[]) {
         throw invalidArgs(
           `${ambiguous} requires a value; use ${ambiguous}=<value> for a value starting with --`,
         );
-      if (
-        named === "list" &&
-        !help &&
-        !humanHelp &&
-        (flags.has("--all") || flags.has("--no-all"))
-      ) {
-        const flag = flags.has("--all") ? "--all" : "--no-all";
-        throw invalidArgs(
-          `Unrecognized flag: ${flag} in command todo list. Bare todo list (or todo list --status all) already returns all statuses.`,
-        );
+      if (!help && !humanHelp) {
+        const hint = unrecognizedFlagHint({ command: traced, flags });
+        if (hint !== undefined) throw invalidArgs(hint);
       }
       if (invalidBoolean)
         throw invalidArgs(
