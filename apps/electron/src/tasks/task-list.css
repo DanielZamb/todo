@@ -64,11 +64,18 @@
   padding: 0 4px 0 6px;
   border-radius: calc(var(--radius) * 2.2);
   contain: layout style;
+  content-visibility: auto;
+  contain-intrinsic-block-size: var(--row-height);
   scroll-snap-align: start;
 }
 
 .task-row:is(:hover, :focus-within, [data-menu-open], [data-copy-visible]) {
   z-index: 2;
+  content-visibility: visible;
+}
+
+.task-row[data-write-feedback] {
+  content-visibility: visible;
 }
 
 .task-row:not([data-closed]):hover {

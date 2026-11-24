@@ -29,6 +29,7 @@ import {
   TriggerMenuStatus,
 } from "@ui-sdk/react/trigger-menu";
 import {
+  memo,
   type ReactNode,
   useCallback,
   useEffect,
@@ -44,6 +45,7 @@ import {
   type ShellProfiler,
 } from "../shell/interaction.ts";
 import { type OrderControl, planningOrders } from "../shell/navigation.tsx";
+import { latestCallback } from "../tasks/row-props.ts";
 import { displayCatalogGroups } from "./catalog-display.ts";
 import { ChipEditor } from "./chip-editor.tsx";
 import {
@@ -68,6 +70,37 @@ import {
 import "./task-search.css";
 
 const orderItems = planningOrders.map(([value, label]) => ({ value, label }));
+
+const OrderSelect = memo(function OrderSelect({
+  order,
+  onSelect,
+}: {
+  order: OrderControl["value"];
+  onSelect: OrderControl["select"];
+}) {
+  return (
+    <Select
+      items={orderItems}
+      value={order}
+      onValueChange={(next, details) => {
+        const choice = planningOrders.find(([id]) => id === next);
+        if (choice) onSelect(choice[0], details.event);
+      }}
+    >
+      <SelectLabel className="sr-only">Task order</SelectLabel>
+      <SelectTrigger className="shell-control task-toolbar-control">
+        <SelectValue placeholder="Order" />
+      </SelectTrigger>
+      <SelectContent className="task-search-suggestions">
+        {planningOrders.map(([id, label]) => (
+          <SelectItem key={id} value={id}>
+            {label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+});
 
 type CatalogView = Extract<TaskQuery["view"], { kind: "catalog" }>["name"];
 const category = {
@@ -224,6 +257,12 @@ function ProfileTaskSearch({
       event,
     });
   }
+  const [applyFiltersCallback] = useState(() => latestCallback(applyFilters));
+  const [selectOrderCallback] = useState(() => latestCallback(selectOrder));
+  useLayoutEffect(() => {
+    applyFiltersCallback.update(applyFilters);
+    selectOrderCallback.update(selectOrder);
+  });
 
   return (
     <div className="task-search">
@@ -338,29 +377,10 @@ function ProfileTaskSearch({
           tags={snapshot.catalog.tags}
           compact={compact}
           profiler={profiler}
-          apply={applyFilters}
+          apply={applyFiltersCallback.call}
         />
         {!compact && view === "all" && (
-          <Select
-            items={orderItems}
-            value={order}
-            onValueChange={(next, details) => {
-              const choice = planningOrders.find(([id]) => id === next);
-              if (choice) selectOrder(choice[0], details.event);
-            }}
-          >
-            <SelectLabel className="sr-only">Task order</SelectLabel>
-            <SelectTrigger className="shell-control task-toolbar-control">
-              <SelectValue placeholder="Order" />
-            </SelectTrigger>
-            <SelectContent className="task-search-suggestions">
-              {planningOrders.map(([id, label]) => (
-                <SelectItem key={id} value={id}>
-                  {label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <OrderSelect order={order} onSelect={selectOrderCallback.call} />
         )}
       </div>
       {draft.chips.length > 0 && (

@@ -265,3 +265,41 @@ it("builds each formatter once: reading 480 dated and undated Tasks constructs s
   expect(constructed.mock.calls.length - atLoad).toBe(7);
   constructed.mockRestore();
 });
+
+it("caches RowSignals per Task object reference, recomputes on patched Task objects, and separates today/time formatters by zone within a snapshot", () => {
+  const sameId = "t-cache" as Task["id"];
+  const before = fixtureTask({
+    id: sameId,
+    due_at: date("2026-11-21"),
+    version: 1 as Task["version"],
+  });
+  const after = fixtureTask({
+    id: sameId,
+    due_at: date("2026-11-22"),
+    version: 2 as Task["version"],
+  });
+  const utcTask = fixtureTask({
+    id: "t-utc" as Task["id"],
+    due_at: instant("2026-11-21T02:00:00Z", "UTC"),
+  });
+  const laTask = fixtureTask({
+    id: "t-la" as Task["id"],
+    due_at: instant("2026-11-21T08:00:00Z", "America/Los_Angeles"),
+  });
+  const signals = listSignals(
+    snapshot(clock("2026-11-21T02:00:00Z", "2026-11-21", "UTC"), [
+      before,
+      utcTask,
+      laTask,
+    ]),
+  );
+  const cached = signals(before);
+  expect(signals(before)).toBe(cached);
+  const recomputed = signals(after);
+  expect(recomputed).not.toBe(cached);
+  expect(plain(recomputed.date?.text)).toBe("Due Tomorrow");
+  expect(plain(signals(utcTask).date?.text)).toBe("Due Today 2:00 AM");
+  expect(plain(signals(laTask).date?.text)).toBe(
+    "Due Tomorrow 12:00 AM · America/Los_Angeles",
+  );
+});
