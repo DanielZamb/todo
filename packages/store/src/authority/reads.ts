@@ -19,6 +19,10 @@ import {
   readTagSummaries,
 } from "../queries/definition-counts.ts";
 import { readTaskList } from "../queries/list-tasks.ts";
+import {
+  readProfileSnapshot,
+  snapshotCacheForLease,
+} from "../queries/profile-snapshot-cache.ts";
 import { readTaskShow } from "../queries/show-task.ts";
 import { readTaskGraph } from "../queries/task-graph.ts";
 import { readTaskHistory } from "../queries/task-history.ts";
@@ -147,7 +151,10 @@ export function profileReads(
             stage: "database",
             metadata: { operation: "reads.view", statement: "store.read" },
           },
-          () => readVisibleTaskRows(lease, profile),
+          () =>
+            snapshotCacheForLease(lease) !== undefined
+              ? readProfileSnapshot(lease, profile).tasks
+              : readVisibleTaskRows(lease, profile),
         ),
       );
     },
