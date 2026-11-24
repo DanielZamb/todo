@@ -98,6 +98,9 @@ tasks.importTasks	http	POST	/profiles/{profile}/import	electron	gap	-	-	-	-	-	d4
 reads.history	http	GET	/profiles/{profile}/tasks/{task}/history	client-core	covered	proxy	packages/client-core/src/http.ts	HttpApiClient.makeWith(TodoApi,	packages/client-core/src/client.ts	async request<A, E>(	-	-
 reads.history	http	GET	/profiles/{profile}/tasks/{task}/history	cli	covered	command:history	apps/cli/src/task-reads.ts	api.reads.history({ params: { profile, task } })	apps/cli/src/task-reads.ts	Command.make( "history",	-	-
 reads.history	http	GET	/profiles/{profile}/tasks/{task}/history	electron	covered	ui	apps/electron/src/session/session.ts	api.reads.history({ params: { profile, task } })	apps/electron/src/tasks/task-detail-tabs.tsx	history.open(event.nativeEvent, event.currentTarget)	-	-
+reads.historyWithActors	http	GET	/profiles/{profile}/tasks/{task}/history/with-actors	client-core	covered	proxy	packages/client-core/src/http.ts	HttpApiClient.makeWith(TodoApi,	packages/client-core/src/client.ts	async request<A, E>(	-	-
+reads.historyWithActors	http	GET	/profiles/{profile}/tasks/{task}/history/with-actors	cli	excluded	-	-	-	-	-	decision:L3-2026-11-22-history-with-actors	CLI todo history keeps candidate 15 raw OpLogEntry wire shape via reads.history; actor labels belong to Electron history UI per decisions.md:1016-1019
+reads.historyWithActors	http	GET	/profiles/{profile}/tasks/{task}/history/with-actors	electron	gap	-	-	-	-	-	fd2230fc	Electron HistoryRecord still calls reads.history and has not switched to reads.historyWithActors for actor_kind/actor_label
 reads.profiles	http	GET	/profiles	client-core	covered	proxy	packages/client-core/src/http.ts	HttpApiClient.makeWith(TodoApi,	packages/client-core/src/client.ts	async request<A, E>(	-	-
 reads.profiles	http	GET	/profiles	cli	gap	-	-	-	-	-	bf9ff7ab	CLI todo profile list command not implemented yet; only internal name resolution calls reads.profiles
 reads.profiles	http	GET	/profiles	electron	covered	ui	apps/electron/src/session/connection.ts	api.reads.profiles({ query: {} })	apps/electron/src/App.tsx	session.choose(id, source(event.nativeEvent))	-	-
@@ -143,6 +146,9 @@ snapshots.restore	http	POST	/snapshots/{snapshot}/restore	electron	gap	-	-	-	-	-
 snapshots.prune	http	POST	/snapshots/prune	client-core	covered	proxy	packages/client-core/src/http.ts	HttpApiClient.makeWith(TodoApi,	packages/client-core/src/client.ts	async request<A, E>(	-	-
 snapshots.prune	http	POST	/snapshots/prune	cli	gap	-	-	-	-	-	b335e62e	CLI todo snapshot prune command not implemented yet
 snapshots.prune	http	POST	/snapshots/prune	electron	gap	-	-	-	-	-	34f6aa0f	Electron Snapshot prune UI not implemented yet
+diagnostics.read	http	GET	/diagnostics	client-core	covered	proxy	packages/client-core/src/http.ts	HttpApiClient.makeWith(TodoApi,	packages/client-core/src/client.ts	async request<A, E>(	-	-
+diagnostics.read	http	GET	/diagnostics	cli	gap	-	-	-	-	-	b05112f4	CLI todo diagnostics command not implemented yet
+diagnostics.read	http	GET	/diagnostics	electron	gap	-	-	-	-	-	1d5d3733	Electron Diagnostics and Profiler status view not implemented yet
 provisioning.init	unix-socket	SOCKET	init	client-core	covered	direct	packages/client-core/src/provisioning.ts	kind: "init",	packages/client-core/src/provisioning.ts	async initialize(	-	-
 provisioning.init	unix-socket	SOCKET	init	cli	covered	command:init	apps/cli/src/program.ts	local.initialize(	apps/cli/src/program.ts	Command.make( "init",	-	-
 provisioning.init	unix-socket	SOCKET	init	electron	gap	-	-	-	-	-	64947f00	Electron Owner setup and Profile creation UI not implemented yet (provisioning.init is the only Profile creation op)
