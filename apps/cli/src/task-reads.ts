@@ -15,6 +15,7 @@ import {
   taskView,
 } from "./task-output.ts";
 import { scopedTask, taskCut } from "./task-scope.ts";
+import { requireShowInput, resolvePrefixInCut } from "./task-show-prefix.ts";
 
 export function taskReads(host: CommandHost) {
   const show = Command.make(
@@ -23,20 +24,43 @@ export function taskReads(host: CommandHost) {
     ({ id }) =>
       Effect.gen(function* () {
         const cfg = yield* cliRoot;
-        const task = Task.fields.id.make(id);
+        const input = yield* Effect.try({
+          try: () => requireShowInput(id),
+          catch: asCliFailure,
+        });
         const text = yield* Effect.tryPromise({
           try: () =>
-            scopedTask(host, cfg, async ({ scope }) => {
-              const result = await scope.request(
-                (api, profile) => api.tasks.show({ params: { profile, task } }),
-                host.trace.request(),
-              );
-              return renderTask(
-                taskView(result, await taskCut(host, scope), "inspect"),
-                cfg.format,
-                dueDay(result.due_at),
-              );
-            }),
+            scopedTask(
+              host,
+              cfg,
+              async ({ scope, profile: selectedProfile }) => {
+                let prefetchedCut:
+                  | Awaited<ReturnType<typeof taskCut>>
+                  | undefined;
+                let task: typeof Task.fields.id.Type;
+                if (input.kind === "direct") {
+                  task = input.id;
+                } else {
+                  prefetchedCut = await taskCut(host, scope);
+                  task = resolvePrefixInCut(
+                    prefetchedCut,
+                    selectedProfile,
+                    input,
+                  );
+                }
+                const result = await scope.request(
+                  (api, profile) =>
+                    api.tasks.show({ params: { profile, task } }),
+                  host.trace.request(),
+                );
+                const cut = prefetchedCut ?? (await taskCut(host, scope));
+                return renderTask(
+                  taskView(result, cut, "inspect"),
+                  cfg.format,
+                  dueDay(result.due_at),
+                );
+              },
+            ),
           catch: asCliFailure,
         });
         yield* host.write(text);

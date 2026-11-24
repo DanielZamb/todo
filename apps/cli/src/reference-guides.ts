@@ -142,11 +142,11 @@ export const guides = {
     ],
   ),
   show: reference(
-    "Show one visible Task.",
+    "Show one visible Task. Accepts a full Task id or a unique hex id prefix within the selected Profile.",
     "todo show <task-id>",
     [],
-    "JSON returns generated_at and task.",
-    ["todo show TASK --format json"],
+    "JSON returns generated_at and task with the full Task id.",
+    ["todo show TASK --format json", "todo show 461b5b5b --format json"],
   ),
   edit: reference(
     "Edit the supplied Task fields. Other fields keep their values.",
