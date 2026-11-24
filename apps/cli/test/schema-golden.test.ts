@@ -19,6 +19,7 @@ import { schemaOutput } from "../src/reference.ts";
 const published: Readonly<Record<string, string>> = {
   add: "ba767f11dd58643ef555ba6a4e2f62b96f397f686be0842716a2acf01d5aaded",
   cancel: "ba767f11dd58643ef555ba6a4e2f62b96f397f686be0842716a2acf01d5aaded",
+  catalog: "6b7fcfc0ac4be2620b283bf75c3be38f253b2d2add3b3b45e9638e6bbf307f3b",
   config: "343789308cf13f0fd22b31346a94c6acbec182282361019f7bd4a09bca0212ba",
   "config get":
     "162aa7826e87ac54a997aa9105fa1d82ae3e6422a41f56d24ab5292bf1866beb",
