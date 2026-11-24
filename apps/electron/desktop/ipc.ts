@@ -6,10 +6,13 @@ import {
   type ManagedServerInstallInput,
   type ProvisioningInitInput,
   type ProvisioningInitResult,
+  type ProvisioningResetInput,
+  type ProvisioningResetResult,
 } from "./bridge.ts";
 import { type assetPolicy, installBrowserPolicy } from "./browser-policy.ts";
 import type { Credentials } from "./credentials.ts";
 import type { desktopTransport } from "./endpoint.ts";
+import { MAX_ACCOUNT_PASSWORD_BYTES } from "./macos-password.ts";
 
 export function isTrustedAppFrame(
   expected: { mainFrame: { url: string } },
@@ -142,6 +145,67 @@ export function validateInitializeInput(
   }
   return { ok: true, input: { profile } };
 }
+
+export function validateResetPassphraseInput(
+  value: unknown,
+):
+  | { readonly ok: true; readonly input: ProvisioningResetInput }
+  | Extract<ProvisioningResetResult, { readonly ok: false }> {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    return {
+      ok: false,
+      code: "invalid_request",
+      message: "Invalid passphrase reset request.",
+    };
+  }
+  const record = value as Record<string, unknown>;
+  if (typeof record.accountPassword !== "string") {
+    return {
+      ok: false,
+      code: "invalid_request",
+      message: "Enter your macOS login password.",
+    };
+  }
+  if (
+    record.accountPassword.length === 0 ||
+    record.accountPassword.includes("\n") ||
+    record.accountPassword.includes("\0") ||
+    Buffer.byteLength(record.accountPassword, "utf8") >
+      MAX_ACCOUNT_PASSWORD_BYTES
+  ) {
+    return {
+      ok: false,
+      code: "invalid_request",
+      message: "Enter a valid macOS login password.",
+    };
+  }
+  if (typeof record.newPassphrase !== "string") {
+    return {
+      ok: false,
+      code: "invalid_passphrase",
+      message: "Owner passphrase must be text.",
+    };
+  }
+  if (
+    record.newPassphrase.includes("\0") ||
+    record.newPassphrase.length < 12 ||
+    record.newPassphrase.length > 1024
+  ) {
+    return {
+      ok: false,
+      code: "invalid_passphrase",
+      message: "Owner passphrase must be between 12 and 1,024 characters.",
+    };
+  }
+  return {
+    ok: true,
+    input: {
+      accountPassword: record.accountPassword,
+      newPassphrase: record.newPassphrase,
+    },
+  };
+}
+
 export function installBridge({
   contents,
   policy,
@@ -196,6 +260,20 @@ export function installBridge({
     const validated = validateInitializeInput(value);
     if (!validated.ok) return validated;
     return transport.initialize(validated.input, frame.signal);
+  });
+  handle(channels.resetPassphrase, async (value) => {
+    const validated = validateResetPassphraseInput(value);
+    if (!validated.ok) return validated;
+    const result = await transport.resetPassphrase(
+      validated.input,
+      frame.signal,
+    );
+    if (result.ok) {
+      try {
+        credentials.clear();
+      } catch {}
+    }
+    return result;
   });
   handle(channels.readCredential, () => credentials.read());
   handle(channels.storeCredential, (value) =>

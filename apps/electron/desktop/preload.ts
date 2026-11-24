@@ -5,6 +5,8 @@ const bridge: DesktopBridge = {
   endpoint: () => ipcRenderer.invoke(channels.endpoint),
   provisioning: {
     initialize: (input) => ipcRenderer.invoke(channels.initialize, input),
+    resetPassphrase: (input) =>
+      ipcRenderer.invoke(channels.resetPassphrase, input),
   },
   managedServer: {
     status: () => ipcRenderer.invoke(channels.serverStatus),

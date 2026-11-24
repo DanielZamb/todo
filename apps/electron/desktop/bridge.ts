@@ -3,6 +3,7 @@ import type { ManagedServerReport } from "@todo/client-core";
 export const channels = {
   endpoint: "todo:endpoint",
   initialize: "todo:provisioning:init",
+  resetPassphrase: "todo:provisioning:reset-passphrase",
   readCredential: "todo:credential:read",
   storeCredential: "todo:credential:store",
   clearCredential: "todo:credential:clear",
@@ -108,10 +109,39 @@ export interface ManagedServerBridge {
   uninstall(): Promise<ManagedServerBridgeResult>;
 }
 
+export type ProvisioningResetInput = {
+  readonly accountPassword: string;
+  readonly newPassphrase: string;
+};
+
+export type ProvisioningResetErrorCode =
+  | "invalid_request"
+  | "invalid_passphrase"
+  | "auth_failed"
+  | "owner_missing"
+  | "busy"
+  | "server_required"
+  | "write_outcome_unknown"
+  | "failed";
+
+export type ProvisioningResetResult =
+  | {
+      readonly ok: true;
+      readonly sessionsRevoked: number;
+    }
+  | {
+      readonly ok: false;
+      readonly code: ProvisioningResetErrorCode;
+      readonly message: string;
+    };
+
 export interface DesktopBridge {
   endpoint(): Promise<DesktopEndpoint>;
   provisioning?: {
     initialize(input: ProvisioningInitInput): Promise<ProvisioningInitResult>;
+    resetPassphrase?(
+      input: ProvisioningResetInput,
+    ): Promise<ProvisioningResetResult>;
   };
   managedServer?: ManagedServerBridge;
   credential: {

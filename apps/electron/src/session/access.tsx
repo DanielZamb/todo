@@ -10,6 +10,12 @@ import {
   useRef,
   useState,
 } from "react";
+import type {
+  ProvisioningResetInput,
+  ProvisioningResetResult,
+} from "../../desktop/bridge.ts";
+import { ResetPassphraseDialog } from "./reset-passphrase-dialog.tsx";
+import { formatResetConfirmation } from "./reset-passphrase-state.ts";
 import type { CredentialProgress, SignInMethod } from "./session.ts";
 import {
   MAX_PASS_HINT,
@@ -53,6 +59,8 @@ export function SignIn({
   error,
   submit,
   onInitializeOwner,
+  onResetPassphrase,
+  initialResetState,
 }: {
   busy?: CredentialProgress;
   error?: string;
@@ -65,12 +73,28 @@ export function SignIn({
     input: { readonly profile: string; readonly passphrase: string },
     event: Event | undefined,
   ) => Promise<SetupOwnerResult>;
+  onResetPassphrase?: (
+    input: ProvisioningResetInput,
+  ) => Promise<ProvisioningResetResult>;
+  initialResetState?: {
+    readonly open?: boolean;
+    readonly notice?: string;
+    readonly error?: string;
+    readonly indeterminate?: boolean;
+    readonly busy?: boolean;
+  };
 }) {
   const [method, setMethod] = useState<SignInMethod>("passphrase");
   const [setupMode, setSetupMode] = useState(false);
   const [setupProfile, setSetupProfile] = useState("Default");
   const [setupBusy, setSetupBusy] = useState(false);
   const [setupError, setSetupError] = useState<string>();
+  const [resetOpen, setResetOpen] = useState(
+    () => initialResetState?.open ?? false,
+  );
+  const [resetNotice, setResetNotice] = useState<string | undefined>(
+    () => initialResetState?.notice,
+  );
   const [revealed, setRevealed] = useState(false);
   const field = useRef<HTMLInputElement>(null);
   const setupPassphraseField = useRef<HTMLInputElement>(null);
@@ -78,7 +102,7 @@ export function SignIn({
   const inputEvent = useRef<Event>(undefined);
   const revealId = useId();
   const label = method === "token" ? "Access Token" : "Passphrase";
-  const visibleError = setupMode ? setupError : error;
+  const visibleError = setupMode ? setupError : resetNotice ? undefined : error;
   useEffect(() => {
     mountedRef.current = true;
     return () => {
@@ -86,8 +110,8 @@ export function SignIn({
     };
   }, []);
   useLayoutEffect(() => {
-    if (!busy && !setupMode) field.current?.focus();
-  }, [busy, setupMode]);
+    if (!busy && !setupMode && !resetOpen) field.current?.focus();
+  }, [busy, setupMode, resetOpen]);
 
   async function handleSetupSubmit(event: Event | undefined) {
     if (!onInitializeOwner || setupBusy) return;
@@ -134,6 +158,15 @@ export function SignIn({
       {visibleError && (
         <p role="alert" className="access-error">
           {visibleError}
+        </p>
+      )}
+      {!setupMode && !busy && resetNotice && (
+        <p
+          role="status"
+          className="access-status"
+          data-testid="reset-passphrase-status"
+        >
+          {resetNotice}
         </p>
       )}
       {busy ? (
@@ -221,6 +254,7 @@ export function SignIn({
             const value = input.value;
             input.value = "";
             setRevealed(false);
+            setResetNotice(undefined);
             submit(method, value, inputEvent.current);
             inputEvent.current = undefined;
           }}
@@ -269,6 +303,7 @@ export function SignIn({
             data-variant="ghost"
             onClick={() => {
               setRevealed(false);
+              setResetNotice(undefined);
               setMethod(method === "passphrase" ? "token" : "passphrase");
             }}
           >
@@ -276,6 +311,21 @@ export function SignIn({
               ? "Use an Access Token"
               : "Use a passphrase"}
           </Button>
+          {onResetPassphrase && (
+            <Button
+              type="button"
+              className="access-method"
+              data-variant="ghost"
+              data-testid="reset-passphrase-open"
+              onClick={() => {
+                setRevealed(false);
+                setResetNotice(undefined);
+                setResetOpen(true);
+              }}
+            >
+              Reset passphrase…
+            </Button>
+          )}
           {onInitializeOwner && (
             <Button
               type="button"
@@ -284,6 +334,7 @@ export function SignIn({
               data-testid="owner-setup-open"
               onClick={() => {
                 setRevealed(false);
+                setResetNotice(undefined);
                 setSetupError(undefined);
                 setSetupMode(true);
               }}
@@ -292,6 +343,38 @@ export function SignIn({
             </Button>
           )}
         </form>
+      )}
+      {onResetPassphrase && (
+        <ResetPassphraseDialog
+          open={resetOpen && !setupMode && !busy}
+          onClose={() => setResetOpen(false)}
+          onReset={onResetPassphrase}
+          initial={
+            initialResetState &&
+            (initialResetState.error !== undefined ||
+              initialResetState.busy !== undefined ||
+              initialResetState.indeterminate !== undefined)
+              ? {
+                  ...(initialResetState.busy === undefined
+                    ? {}
+                    : { busy: initialResetState.busy }),
+                  ...(initialResetState.error === undefined
+                    ? {}
+                    : { error: initialResetState.error }),
+                  ...(initialResetState.indeterminate === undefined
+                    ? {}
+                    : { indeterminate: initialResetState.indeterminate }),
+                }
+              : undefined
+          }
+          onSuccess={(sessionsRevoked) => {
+            setResetOpen(false);
+            setMethod("passphrase");
+            setRevealed(false);
+            if (field.current) field.current.value = "";
+            setResetNotice(formatResetConfirmation(sessionsRevoked));
+          }}
+        />
       )}
     </AccessPane>
   );
