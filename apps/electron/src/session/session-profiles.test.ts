@@ -1,0 +1,398 @@
+import { expect, it } from "@effect/vitest";
+import { ClientFailure, HttpRefusal } from "@todo/client-core";
+import {
+  type AdminScopeState,
+  classifyProfileFailure,
+  createProfileBridge,
+  deleteProfileCall,
+  lookupTasksCall,
+  type ProfileOpContext,
+  runFencedProfileOp,
+} from "./session-profiles.ts";
+
+const conn1 = {
+  id: 1,
+  admin: { setScope: (arg: unknown) => ({ arg, scopeId: 1 }) },
+} as never;
+
+const conn2 = {
+  id: 2,
+  admin: { setScope: (arg: unknown) => ({ arg, scopeId: 2 }) },
+} as never;
+
+function makeContext(
+  overrides: Partial<ProfileOpContext> & {
+    readonly canWrite?: boolean;
+    readonly reconnecting?: boolean;
+    readonly signingOut?: boolean;
+    readonly viewKind?: "profile" | "choosing" | "signedOut";
+  } = {},
+): ProfileOpContext {
+  const view =
+    overrides.viewKind === "choosing"
+      ? ({
+          kind: "choosing",
+          profiles: [],
+          signingOut: overrides.signingOut ?? false,
+        } as unknown as ProfileOpContext["view"])
+      : overrides.viewKind === "signedOut"
+        ? ({
+            kind: "signedOut",
+            signingOut: overrides.signingOut ?? false,
+          } as unknown as ProfileOpContext["view"])
+        : ({
+            kind: "profile",
+            snapshot: { profile_id: "work" },
+            profiles: [],
+            reconnecting: overrides.reconnecting ?? false,
+            signingOut: overrides.signingOut ?? false,
+            pending: [],
+            canWrite: overrides.canWrite ?? true,
+          } as unknown as ProfileOpContext["view"]);
+  return {
+    view,
+    scope: overrides.scope ?? ({ request: async () => [] } as never),
+    credential:
+      "credential" in overrides ? overrides.credential : "ses_owner_secret",
+    connection: overrides.connection ?? conn1,
+    accessVersion: overrides.accessVersion ?? 1,
+  };
+}
+
+it("fences pre-request offline, reconnecting, signingOut, missing credential, and abort", async () => {
+  let called = 0;
+  const invoke = async () => {
+    called += 1;
+    return [];
+  };
+
+  expect(
+    await runFencedProfileOp(() => makeContext({ canWrite: false }), invoke),
+  ).toEqual({
+    kind: "offline",
+    message: "Offline (read only): reconnect to manage Profiles.",
+  });
+  expect(
+    await runFencedProfileOp(() => makeContext({ reconnecting: true }), invoke),
+  ).toEqual({ kind: "stale_scope" });
+  expect(
+    await runFencedProfileOp(() => makeContext({ signingOut: true }), invoke),
+  ).toEqual({ kind: "stale_scope" });
+  expect(
+    await runFencedProfileOp(
+      () => makeContext({ credential: undefined }),
+      invoke,
+    ),
+  ).toEqual({ kind: "stale_scope" });
+
+  const aborted = new AbortController();
+  aborted.abort();
+  expect(
+    await runFencedProfileOp(() => makeContext(), invoke, {
+      options: { signal: aborted.signal },
+    }),
+  ).toEqual({ kind: "aborted" });
+  expect(called).toBe(0);
+});
+
+it("fences post-request accessVersion/connection/credential and permits allowProfileTransition on deleteProfile", async () => {
+  let ctx = makeContext();
+  expect(
+    await runFencedProfileOp(
+      () => ctx,
+      async () => {
+        ctx = makeContext({ accessVersion: 2 });
+        return [];
+      },
+    ),
+  ).toEqual({ kind: "stale_scope" });
+
+  ctx = makeContext();
+  expect(
+    await runFencedProfileOp(
+      () => ctx,
+      async () => {
+        ctx = makeContext({ viewKind: "choosing" });
+        return "deleted";
+      },
+      { allowProfileTransition: true },
+    ),
+  ).toEqual({ kind: "ok", value: "deleted" });
+
+  ctx = makeContext();
+  expect(
+    await runFencedProfileOp(
+      () => ctx,
+      async () => {
+        ctx = makeContext({ connection: conn2 });
+        return "deleted";
+      },
+      { allowProfileTransition: true },
+    ),
+  ).toEqual({ kind: "stale_scope" });
+});
+
+it("classifies 401, 403, 404, 422 ProfileDeleteError, and offline failures", async () => {
+  expect(
+    classifyProfileFailure(
+      new HttpRefusal(403, { _tag: "Forbidden", message: "owner_required" }),
+    ),
+  ).toEqual({
+    authRejected: false,
+    result: { kind: "forbidden", message: "owner_required" },
+  });
+
+  expect(
+    classifyProfileFailure(
+      new HttpRefusal(422, {
+        code: "profile_not_empty",
+        message: "Profile has 2 visible Tasks",
+        details: { visible_task_count: 2 },
+      }),
+    ),
+  ).toEqual({
+    authRejected: false,
+    result: {
+      kind: "delete_refused",
+      code: "profile_not_empty",
+      message: "Profile has 2 visible Tasks",
+      visibleTaskCount: 2,
+    },
+  });
+
+  expect(
+    classifyProfileFailure(
+      new HttpRefusal(422, {
+        code: "last_profile",
+        message: "Last remaining Profile cannot be deleted",
+        details: { visible_task_count: 0 },
+      }),
+    ),
+  ).toEqual({
+    authRejected: false,
+    result: {
+      kind: "delete_refused",
+      code: "last_profile",
+      message: "Last remaining Profile cannot be deleted",
+      visibleTaskCount: 0,
+    },
+  });
+
+  let rejectedCalls = 0;
+  expect(
+    await runFencedProfileOp(
+      () => makeContext(),
+      async () => {
+        throw new HttpRefusal(401, {
+          _tag: "Unauthorized",
+          message: "expired",
+        });
+      },
+      {
+        onCredentialRejected: () => {
+          rejectedCalls += 1;
+        },
+      },
+    ),
+  ).toEqual({ kind: "stale_scope" });
+  expect(rejectedCalls).toBe(1);
+
+  expect(
+    await runFencedProfileOp(
+      () => makeContext(),
+      async () => {
+        throw new ClientFailure(
+          { code: "server_required", exitCode: 1 },
+          "Server down",
+        );
+      },
+    ),
+  ).toEqual({ kind: "offline", message: "Server down" });
+});
+
+it("caches adminScope per connection+credential and wires lookup, preview/delete, and refreshProfiles", async () => {
+  const scopes: Array<{ connId: number; cred: string }> = [];
+  const updatedCounts: number[] = [];
+  const selectedIds: string[] = [];
+  let clearedCount = 0;
+  const publishedViews: unknown[] = [];
+  let adminScope: AdminScopeState;
+  let profilesResponse: Array<{ id: string; name: string }> = [
+    { id: "home", name: "Home" },
+  ];
+
+  const calls: Array<{ op: string; arg?: unknown }> = [];
+  const mockApi = {
+    reads: {
+      lookup: (arg: unknown) => {
+        calls.push({ op: "lookup", arg });
+        return [];
+      },
+      deleteProfile: (arg: unknown) => {
+        calls.push({ op: "deleteProfile", arg });
+        return { dry_run: arg };
+      },
+      profiles: () => {
+        calls.push({ op: "profiles" });
+        return profilesResponse;
+      },
+    },
+  };
+
+  const makeMockConn = (connId: number) =>
+    ({
+      id: connId,
+      admin: {
+        setScope: ({ credential }: { credential: string }) => {
+          scopes.push({ connId, cred: credential });
+          return {
+            request: async (call: (api: unknown) => unknown) => call(mockApi),
+          };
+        },
+      },
+    }) as never;
+
+  let currentConn = makeMockConn(1);
+  const currentCred: string | undefined = "ses_1";
+
+  const bridge = createProfileBridge({
+    getState: () => ({
+      view: makeContext().view,
+      connection: currentConn,
+      credential: currentCred,
+      accessVersion: 1,
+      adminScope,
+    }),
+    setAdminScope: (next) => {
+      adminScope = next;
+    },
+    onCredentialRejected: () => {},
+    setProfiles: (list) => updatedCounts.push(list.length),
+    selectProfile: (id) => selectedIds.push(id),
+    clearActiveProfile: () => {
+      clearedCount += 1;
+    },
+    publishView: (next) => publishedViews.push(next),
+  });
+
+  await bridge.lookupTasks("ab12");
+  await bridge.previewDeleteProfile("work" as never, false);
+  await bridge.deleteProfile("work" as never, true);
+  expect(scopes).toEqual([{ connId: 1, cred: "ses_1" }]);
+  expect(selectedIds).toEqual(["home"]);
+  expect(clearedCount).toBe(0);
+
+  profilesResponse = [];
+  await bridge.deleteProfile("work" as never, true);
+  expect(clearedCount).toBe(1);
+  expect(publishedViews.at(-1)).toEqual({ kind: "choosing", profiles: [] });
+
+  profilesResponse = [{ id: "home", name: "Home" }];
+  currentConn = makeMockConn(2);
+  await bridge.refreshProfiles();
+  expect(scopes).toEqual([
+    { connId: 1, cred: "ses_1" },
+    { connId: 2, cred: "ses_1" },
+  ]);
+  expect(updatedCounts).toEqual([1, 0, 1]);
+
+  lookupTasksCall("ff00")(mockApi as never);
+  deleteProfileCall("work" as never, { with_tasks: true, dry_run: false })(
+    mockApi as never,
+  );
+  expect(calls.slice(-2)).toEqual([
+    { op: "lookup", arg: { query: { prefix: "ff00" } } },
+    {
+      op: "deleteProfile",
+      arg: {
+        params: { profile: "work" },
+        payload: { with_tasks: true, dry_run: false },
+      },
+    },
+  ]);
+});
+
+it("guards deleteProfile post-profilesCall try and catch paths when sign-out, reconnect, or accessVersion changes in flight", async () => {
+  for (const mode of ["resolve", "reject"] as const) {
+    for (const transition of [
+      "signingOut",
+      "signedOut",
+      "reconnect",
+      "accessVersion",
+    ] as const) {
+      let currentConn = conn1;
+      let accessVersion = 1;
+      let view = makeContext().view;
+      let adminScope: AdminScopeState;
+      let setProfilesCount = 0;
+      let selectProfileCount = 0;
+      let clearActiveCount = 0;
+      let publishViewCount = 0;
+
+      const makeMockConn = (id: number) =>
+        ({
+          id,
+          admin: {
+            setScope: () => ({
+              request: async (call: (api: unknown) => unknown) => {
+                const api = {
+                  reads: {
+                    deleteProfile: () => ({ dry_run: false }),
+                    profiles: async () => {
+                      if (transition === "signingOut") {
+                        view = { ...view, signingOut: true };
+                      } else if (transition === "signedOut") {
+                        view = { kind: "signedOut" } as never;
+                      } else if (transition === "reconnect") {
+                        currentConn = conn2;
+                      } else {
+                        accessVersion += 1;
+                      }
+                      if (mode === "reject") {
+                        throw new Error("profiles failed after transition");
+                      }
+                      return [{ id: "home", name: "Home" }];
+                    },
+                  },
+                };
+                return await call(api);
+              },
+            }),
+          },
+        }) as never;
+
+      currentConn = makeMockConn(1);
+      const bridge = createProfileBridge({
+        getState: () => ({
+          view,
+          connection: currentConn,
+          credential: "ses_1",
+          accessVersion,
+          adminScope,
+        }),
+        setAdminScope: (next) => {
+          adminScope = next;
+        },
+        onCredentialRejected: () => {},
+        setProfiles: () => {
+          setProfilesCount += 1;
+        },
+        selectProfile: () => {
+          selectProfileCount += 1;
+        },
+        clearActiveProfile: () => {
+          clearActiveCount += 1;
+        },
+        publishView: () => {
+          publishViewCount += 1;
+        },
+      });
+
+      await bridge.deleteProfile("work" as never, true);
+      expect(setProfilesCount, `${mode}:${transition}`).toBe(0);
+      expect(selectProfileCount, `${mode}:${transition}`).toBe(0);
+      expect(clearActiveCount, `${mode}:${transition}`).toBe(0);
+      expect(publishViewCount, `${mode}:${transition}`).toBe(0);
+    }
+  }
+});

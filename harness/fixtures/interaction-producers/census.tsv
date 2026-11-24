@@ -153,18 +153,18 @@ I23	graphZoom	gap	electron.renderer	-	-	-	-	-	4d661598	the Dependency graph stag
 I23	graphReset	gap	electron.renderer	-	-	-	-	-	4d661598	the Dependency graph stage is not on main; Open Task has no subtype in the vocabulary, so it has no row
 I23	retryGraph	gap	electron.renderer	-	-	-	-	-	4d661598	the Dependency graph stage is not on main; Open Task has no subtype in the vocabulary, so it has no row
 I23	closeGraph	gap	electron.renderer	-	-	-	-	-	4d661598	the Dependency graph stage is not on main; Open Task has no subtype in the vocabulary, so it has no row
-I24	openDiscovery	gap	electron.renderer	-	-	-	-	-	M6-9	no discovery screen
-I24	expandDiscovery	gap	electron.renderer	-	-	-	-	-	M6-9	no discovery screen
-I24	copyDiscovery	gap	electron.renderer	-	-	-	-	-	M6-9	no discovery screen
-I24	editLookup	gap	electron.renderer	-	-	-	-	-	M6-9	no discovery screen
-I24	findTask	gap	electron.renderer	-	-	-	-	-	M6-9	no discovery screen
-I24	retryLookup	gap	electron.renderer	-	-	-	-	-	M6-9	no discovery screen
-I24	showDiscoveredTask	gap	electron.renderer	-	-	-	-	-	M6-9	no discovery screen
-I24	closeDiscovery	gap	electron.renderer	-	-	-	-	-	M6-9	no discovery screen
-I25	deleteProfile	gap	electron.renderer	-	-	-	-	-	M6-9	the shell menu has a deleteProfile slot nothing fills
-I25	confirmDeleteProfileTasks	gap	electron.renderer	-	-	-	-	-	M6-9	the shell menu has a deleteProfile slot nothing fills
-I25	cancelDeleteProfile	gap	electron.renderer	-	-	-	-	-	M6-9	the shell menu has a deleteProfile slot nothing fills
-I25	retryDeleteProfile	gap	electron.renderer	-	-	-	-	-	M6-9	the shell menu has a deleteProfile slot nothing fills
+I24	openDiscovery	claimed	electron.renderer	apps/electron/src/shell/profile-lifecycle-interactions.ts	pair	-	-	-	-	-
+I24	expandDiscovery	claimed	electron.renderer	apps/electron/src/shell/profile-lifecycle-interactions.ts	pair	-	-	-	-	-
+I24	copyDiscovery	claimed	electron.renderer	apps/electron/src/shell/profile-lifecycle-interactions.ts	pair	-	-	-	-	-
+I24	editLookup	claimed	electron.renderer	apps/electron/src/shell/profile-lifecycle-interactions.ts	pair	-	-	-	-	-
+I24	findTask	claimed	electron.renderer	apps/electron/src/shell/profile-lifecycle-interactions.ts	pair	-	-	-	-	-
+I24	retryLookup	claimed	electron.renderer	apps/electron/src/shell/profile-lifecycle-interactions.ts	pair	-	-	-	-	-
+I24	showDiscoveredTask	claimed	electron.renderer	apps/electron/src/shell/profile-lifecycle-interactions.ts	pair	-	-	-	-	-
+I24	closeDiscovery	claimed	electron.renderer	apps/electron/src/shell/profile-lifecycle-interactions.ts	pair	-	-	-	-	-
+I25	deleteProfile	claimed	electron.renderer	apps/electron/src/shell/profile-lifecycle-interactions.ts	pair	-	-	-	-	-
+I25	confirmDeleteProfileTasks	claimed	electron.renderer	apps/electron/src/shell/profile-lifecycle-interactions.ts	pair	-	-	-	-	-
+I25	cancelDeleteProfile	claimed	electron.renderer	apps/electron/src/shell/profile-lifecycle-interactions.ts	pair	-	-	-	-	-
+I25	retryDeleteProfile	claimed	electron.renderer	apps/electron/src/shell/profile-lifecycle-interactions.ts	pair	-	-	-	-	-
 I26	listSnapshots	gap	electron.renderer	-	-	-	-	-	M6-9	no Snapshots screen
 I26	retrySnapshots	gap	electron.renderer	-	-	-	-	-	M6-9	no Snapshots screen
 I26	createSnapshot	gap	electron.renderer	-	-	-	-	-	M6-9	no Snapshots screen
