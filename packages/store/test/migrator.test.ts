@@ -5,11 +5,13 @@ import {
   mkdirSync,
   readdirSync,
   readFileSync,
+  realpathSync,
   symlinkSync,
   unlinkSync,
   writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { afterEach, describe, expect, it } from "@effect/vitest";
 import { vi } from "vitest";
 
@@ -28,6 +30,7 @@ import {
   verifyMigratedStore,
 } from "../src/migrator/index.ts";
 import { sha256File } from "../src/migrator/staging.ts";
+import { collectHistoryOraclePairs } from "../src/migrator/verify.ts";
 import { createRichC15Fixture, SAMPLE_PNG } from "./fixtures/c15-fixture.ts";
 
 describe("M7-4 migrator (lease-free synthetic c15 user_version 7 -> rewrite v10)", () => {
@@ -118,10 +121,13 @@ describe("M7-4 migrator (lease-free synthetic c15 user_version 7 -> rewrite v10)
     ).toBe(true);
 
     // Inspect target tasks payload (Q4 relocated paths + { version } without entity_version/row_version)
-    const db = new Database(`file://${encodeURI(f.targetDbPath)}?immutable=1`, {
-      readonly: true,
-      strict: true,
-    });
+    const db = new Database(
+      `${pathToFileURL(f.targetDbPath).href}?immutable=1`,
+      {
+        readonly: true,
+        strict: true,
+      },
+    );
     try {
       expect(pendingMigration(db)).toBeUndefined();
       const t1Row = db
@@ -193,10 +199,13 @@ describe("M7-4 migrator (lease-free synthetic c15 user_version 7 -> rewrite v10)
     expect(sha256File(walPath).sha256).toBe(walBefore.sha256);
     expect(sha256File(f.sourceDbPath).sha256).toBe(dbBefore.sha256);
 
-    const db = new Database(`file://${encodeURI(f.targetDbPath)}?immutable=1`, {
-      readonly: true,
-      strict: true,
-    });
+    const db = new Database(
+      `${pathToFileURL(f.targetDbPath).href}?immutable=1`,
+      {
+        readonly: true,
+        strict: true,
+      },
+    );
     try {
       const walTask = db
         .query<{ payload: string }, []>(
@@ -248,10 +257,13 @@ describe("M7-4 migrator (lease-free synthetic c15 user_version 7 -> rewrite v10)
     expect(receipt.purged.healed_from_journal).toEqual(["t_heal_purge"]);
     expect(receipt.purged.db_count).toBe(2);
 
-    const db = new Database(`file://${encodeURI(f.targetDbPath)}?immutable=1`, {
-      readonly: true,
-      strict: true,
-    });
+    const db = new Database(
+      `${pathToFileURL(f.targetDbPath).href}?immutable=1`,
+      {
+        readonly: true,
+        strict: true,
+      },
+    );
     try {
       expect(
         db.query("SELECT 1 FROM tasks WHERE id = 't_heal_purge'").get(),
@@ -506,5 +518,283 @@ describe("M7-4 migrator (lease-free synthetic c15 user_version 7 -> rewrite v10)
         ),
       ),
     ).toEqual(SAMPLE_PNG);
+  });
+
+  it("canonicalizes non-existent targets under symlinked ancestors and refuses symlink-ancestor overlap", () => {
+    const f = withFixture();
+    const realBase = join(f.scratchRoot, "real-base");
+    mkdirSync(realBase, { mode: 0o700 });
+    const linkBase = join(f.scratchRoot, "link-base");
+    symlinkSync(realBase, linkBase);
+
+    const symlinkedTarget = join(linkBase, "new-home", "todo.db");
+    const receipt = migrateLegacyStore({
+      sourcePath: f.sourceDbPath,
+      targetPath: symlinkedTarget,
+    });
+    const canonicalBase = realpathSync(realBase);
+    expect(receipt.target.path).toBe(
+      join(canonicalBase, "new-home", "todo.db"),
+    );
+    expect(receipt.target.attachments_dir).toBe(
+      join(canonicalBase, "new-home", "attachments"),
+    );
+
+    const verifiedViaLink = verifyMigratedStore({
+      sourcePath: f.sourceDbPath,
+      targetPath: symlinkedTarget,
+    });
+    expect(verifiedViaLink.target.path).toBe(receipt.target.path);
+
+    const verifiedViaReal = verifyMigratedStore({
+      sourcePath: f.sourceDbPath,
+      targetPath: receipt.target.path,
+    });
+    expect(verifiedViaReal.target.path).toBe(receipt.target.path);
+
+    // Symlink-ancestor overlap refusal even when nested dir does not exist yet
+    const fOverlap = withFixture();
+    const srcLink = join(fOverlap.scratchRoot, "src-link");
+    symlinkSync(fOverlap.sourceDir, srcLink);
+    let overlapErr: unknown;
+    try {
+      migrateLegacyStore({
+        sourcePath: fOverlap.sourceDbPath,
+        targetPath: join(srcLink, "nested-new", "todo.db"),
+      });
+    } catch (error) {
+      overlapErr = error;
+    }
+    expect(overlapErr).toBeInstanceOf(MigrationRefusal);
+    expect((overlapErr as MigrationRefusal).code).toBe("invalid_args");
+    expect((overlapErr as MigrationRefusal).exitCode).toBe(2);
+    expect((overlapErr as MigrationRefusal).message).toContain("overlap");
+  });
+
+  it("rolls back target.db, attachments, snapshots, and custom --target-attachments parent dirs when source changes before publish", () => {
+    const f = withFixture();
+    const customParent = join(f.scratchRoot, "custom-att-parent");
+    const customTargetAtt = join(customParent, "sub", "attachments");
+    let caught: unknown;
+    try {
+      migrateLegacyStore({
+        sourcePath: f.sourceDbPath,
+        targetPath: f.targetDbPath,
+        targetAttachmentsDir: customTargetAtt,
+        hooks: {
+          beforePublishTargetDb() {
+            writeFileSync(
+              `${f.sourceDbPath}-wal`,
+              Buffer.from("concurrent-source-write-before-publish"),
+            );
+          },
+        },
+      });
+    } catch (error) {
+      caught = error;
+    }
+    expect(caught).toBeInstanceOf(MigrationRefusal);
+    expect((caught as MigrationRefusal).code).toBe(
+      "source_modified_concurrently",
+    );
+    expect((caught as MigrationRefusal).exitCode).toBe(2);
+    expect(existsSync(f.targetDbPath)).toBe(false);
+    expect(existsSync(f.targetDir)).toBe(false);
+    expect(existsSync(customTargetAtt)).toBe(false);
+    expect(existsSync(customParent)).toBe(false);
+  });
+
+  it("heals and verifies purged.json tasks already absent from c15.tasks without TaskPurged op_log rows", () => {
+    const f = withFixture();
+    const src = new Database(f.sourceDbPath, { readwrite: true, strict: true });
+    src
+      .prepare(
+        "INSERT INTO op_log(seq, actor, profile, entity_version, event, from_version, to_version, outcome, reason) VALUES (36, 'cred-tok-1', 'p1', 1, ?, 1, NULL, 'rejected', 'too_many_dependencies')",
+      )
+      .run(
+        JSON.stringify({
+          kind: "TaskAttemptRejected",
+          entity_version: 1,
+          occurred_at: "2026-10-08T09:00:00Z",
+          attempted_kind: "DependencyAdded",
+          task_id: "t_absent_heal",
+          violations: [
+            {
+              field: "event",
+              received: { dependent_id: "t_absent_heal", blocker_id: "t1" },
+              code: "dependency_cycle",
+            },
+          ],
+          details: {
+            truncated: false,
+            total: 120,
+            witness: {
+              generated_at: "2026-10-08T09:00:00Z",
+              message:
+                "This Task depends on 14 Tasks. That's a lot for one Task. It might be a whole Project, or it might be clearer split under a few more parent Tasks.",
+              code: "too_many_dependencies",
+              details: {
+                dependent_id: "t_absent_heal",
+                count: 14,
+                limit: 13,
+              },
+            },
+          },
+        }),
+      );
+    src.exec("PRAGMA wal_checkpoint(TRUNCATE);");
+    src.close(true);
+    chmodSync(f.sourceDbPath, 0o600);
+    writeFileSync(
+      join(f.sourceSnapshotsDir, "purged.json"),
+      JSON.stringify(["t_absent_heal", "t_purged"]),
+      { mode: 0o600 },
+    );
+
+    const receipt = migrateLegacyStore({
+      sourcePath: f.sourceDbPath,
+      targetPath: f.targetDbPath,
+    });
+    expect(receipt.purged.healed_from_journal).toEqual(["t_absent_heal"]);
+    expect(receipt.purged.db_count).toBe(2);
+
+    const verified = verifyMigratedStore({
+      sourcePath: f.sourceDbPath,
+      targetPath: f.targetDbPath,
+    });
+    expect(verified.purged.healed_from_journal).toEqual(["t_absent_heal"]);
+    expect(verified.verified.purge_redaction_complete).toBe(true);
+  });
+
+  it("enforces independent task_history oracle, rejects replay.tasks purge leaks, and supports # in target path", () => {
+    // 1. Missing (profile, task_id) in task_history cannot evade independent oracle
+    const fOracle = withFixture();
+    let oracleErr: unknown;
+    try {
+      migrateLegacyStore({
+        sourcePath: fOracle.sourceDbPath,
+        targetPath: fOracle.targetDbPath,
+        hooks: {
+          afterStageBuilt(stagedPath) {
+            const db = new Database(stagedPath, {
+              readwrite: true,
+              strict: true,
+            });
+            if ("function" in db && typeof db.function === "function") {
+              db.function("domain_write_allowed", () => 1);
+            }
+            db.exec(
+              "DELETE FROM task_history WHERE profile = 'p1' AND task_id = 't1'",
+            );
+            db.close(true);
+          },
+        },
+      });
+    } catch (error) {
+      oracleErr = error;
+    }
+    expect(oracleErr).toBeInstanceOf(MigrationRefusal);
+    expect((oracleErr as MigrationRefusal).code).toBe("verification_failed");
+    expect((oracleErr as MigrationRefusal).exitCode).toBe(1);
+    expect(existsSync(fOracle.targetDir)).toBe(false);
+
+    // Direct independent oracle candidate-pair coverage when task_history is empty
+    const oracleDb = new Database(":memory:", {
+      readwrite: true,
+      strict: true,
+    });
+    try {
+      oracleDb.exec(
+        "CREATE TABLE task_history(profile TEXT, task_id TEXT); CREATE TABLE op_log(seq INTEGER, profile TEXT, event TEXT);",
+      );
+      oracleDb
+        .prepare("INSERT INTO op_log(seq, profile, event) VALUES (1, 'p2', ?)")
+        .run(JSON.stringify({ kind: "TaskMovedIn", task: { id: "t_moved" } }));
+      const pairs = collectHistoryOraclePairs(oracleDb, {
+        profiles: [{ id: "p1" }, { id: "p2" }],
+        deletedProfiles: [],
+        tasks: [{ id: "t1", profile_id: "p1" }],
+        purged: ["t_purged"],
+      });
+      expect(pairs).toContainEqual({ profile: "p1", task_id: "t1" });
+      expect(pairs).toContainEqual({ profile: "p1", task_id: "t_purged" });
+      expect(pairs).toContainEqual({ profile: "p2", task_id: "t_moved" });
+    } finally {
+      oracleDb.close(true);
+    }
+
+    // 2. TaskHistoryRedacted.replay.tasks retaining a purged task ID fails Step 6 check
+    const fLeak = withFixture({ extraUnredactedInPurgedJson: true });
+    let leakErr: unknown;
+    try {
+      migrateLegacyStore({
+        sourcePath: fLeak.sourceDbPath,
+        targetPath: fLeak.targetDbPath,
+        hooks: {
+          afterStageBuilt(stagedPath) {
+            const db = new Database(stagedPath, {
+              readwrite: true,
+              strict: true,
+            });
+            if ("function" in db && typeof db.function === "function") {
+              db.function("domain_write_allowed", () => 1);
+              db.function("purge_history_allowed", () => 1);
+            }
+            const row = db
+              .query<{ event: string }, []>(
+                "SELECT event FROM op_log WHERE seq = 30",
+              )
+              .get();
+            const parsed = JSON.parse(row?.event ?? "{}") as {
+              replay: {
+                tasks: Array<{
+                  before: Record<string, unknown> | null;
+                  after: Record<string, unknown> | null;
+                }>;
+              };
+            };
+            const firstBefore = parsed.replay.tasks[0]?.before;
+            if (firstBefore) {
+              parsed.replay.tasks.push({
+                before: { ...firstBefore, id: "t_purged" },
+                after: null,
+              });
+            }
+            db.prepare("UPDATE op_log SET event = ? WHERE seq = 30").run(
+              JSON.stringify(parsed),
+            );
+            db.close(true);
+          },
+        },
+      });
+    } catch (error) {
+      leakErr = error;
+    }
+    expect(leakErr).toBeInstanceOf(MigrationRefusal);
+    expect((leakErr as MigrationRefusal).code).toBe("verification_failed");
+    expect((leakErr as MigrationRefusal).message).toContain(
+      "replay.tasks leaks purged task id t_purged",
+    );
+    expect(existsSync(fLeak.targetDir)).toBe(false);
+
+    // 3. Target path containing '#' works cleanly end-to-end (pathToFileURL URI encoding)
+    const fHash = withFixture();
+    const hashTargetPath = join(
+      fHash.scratchRoot,
+      "rewrite#hash-dir",
+      "todo.db",
+    );
+    const receipt = migrateLegacyStore({
+      sourcePath: fHash.sourceDbPath,
+      targetPath: hashTargetPath,
+    });
+    expect(receipt.target.path).toContain("rewrite#hash-dir");
+    const verified = verifyMigratedStore({
+      sourcePath: fHash.sourceDbPath,
+      targetPath: hashTargetPath,
+    });
+    expect(verified.op_log.canonical_sha256).toBe(
+      receipt.op_log.canonical_sha256,
+    );
   });
 });

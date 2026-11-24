@@ -80,13 +80,30 @@ const c15Relevant = `CASE json_extract(event,'$.kind') ${Object.entries(
   .map(([kind, predicate]) => `WHEN '${kind}' THEN (${predicate})`)
   .join(" ")} ELSE 0 END`;
 
-function referencesTaskId(value: unknown, id: string): boolean {
+const taskSlotKeys = new Set(["task", "before", "after", "next_occurrences"]);
+const containerKeys = new Set([
+  "tasks",
+  "replay",
+  "dependencies",
+  "added",
+  "removed",
+  "violations",
+  "received",
+  "details",
+  "witness",
+]);
+
+export function referencesTaskId(
+  value: unknown,
+  id: string,
+  inTaskSlot = false,
+): boolean {
   if (Array.isArray(value))
-    return value.some((item) => referencesTaskId(item, id));
+    return value.some((item) => referencesTaskId(item, id, inTaskSlot));
   if (value === null || typeof value !== "object") return false;
   const record = value as Record<string, unknown>;
   if (
-    record.id === id ||
+    (inTaskSlot && record.id === id) ||
     record.task_id === id ||
     record.dependent_id === id ||
     record.blocker_id === id
@@ -94,10 +111,52 @@ function referencesTaskId(value: unknown, id: string): boolean {
     return true;
   }
   if (Array.isArray(record.path) && record.path.includes(id)) return true;
-  for (const key of ["task", "before", "after", "next_occurrences", "tasks"]) {
-    if (key in record && referencesTaskId(record[key], id)) return true;
+  for (const key of Object.keys(record)) {
+    if (taskSlotKeys.has(key) && referencesTaskId(record[key], id, true)) {
+      return true;
+    }
+    if (containerKeys.has(key) && referencesTaskId(record[key], id, false)) {
+      return true;
+    }
   }
   return false;
+}
+
+function collectReferencedTaskIds(
+  value: unknown,
+  out: Set<string>,
+  inTaskSlot = false,
+): void {
+  if (Array.isArray(value)) {
+    for (const item of value) collectReferencedTaskIds(item, out, inTaskSlot);
+    return;
+  }
+  if (value === null || typeof value !== "object") return;
+  const record = value as Record<string, unknown>;
+  if (inTaskSlot && typeof record.id === "string" && record.id.length > 0) {
+    out.add(record.id);
+  }
+  for (const key of ["task_id", "dependent_id", "blocker_id"] as const) {
+    const val = record[key];
+    if (typeof val === "string" && val.length > 0) out.add(val);
+  }
+  if (Array.isArray(record.path)) {
+    for (const entry of record.path) {
+      if (typeof entry === "string" && entry.length > 0) out.add(entry);
+    }
+  }
+  if (Array.isArray(record.task_ids)) {
+    for (const entry of record.task_ids) {
+      if (typeof entry === "string" && entry.length > 0) out.add(entry);
+    }
+  }
+  for (const key of Object.keys(record)) {
+    if (taskSlotKeys.has(key)) {
+      collectReferencedTaskIds(record[key], out, true);
+    } else if (containerKeys.has(key)) {
+      collectReferencedTaskIds(record[key], out, false);
+    }
+  }
 }
 
 function assertDeepEqual(label: string, actual: unknown, expected: unknown) {
@@ -369,6 +428,72 @@ function readNormalizedC15Source(input: {
   };
 }
 
+export function collectHistoryOraclePairs(
+  targetDb: Database,
+  targetView: {
+    readonly profiles: readonly { readonly id: string }[];
+    readonly deletedProfiles: readonly string[];
+    readonly tasks: readonly {
+      readonly id: string;
+      readonly profile_id: string;
+    }[];
+    readonly purged: readonly string[];
+  },
+) {
+  const pairKeys = new Set<string>();
+  const allProfiles = new Set<string>([
+    ...targetView.profiles.map((p) => p.id),
+    ...targetView.deletedProfiles,
+  ]);
+  const allTaskIds = new Set<string>([
+    ...targetView.tasks.map((t) => t.id),
+    ...targetView.purged,
+  ]);
+  for (const row of targetDb
+    .query<{ profile: string; task_id: string }, []>(
+      "SELECT DISTINCT profile, task_id FROM task_history",
+    )
+    .all()) {
+    pairKeys.add(`${row.profile}\0${row.task_id}`);
+    allProfiles.add(row.profile);
+    allTaskIds.add(row.task_id);
+  }
+  for (const t of targetView.tasks) {
+    pairKeys.add(`${t.profile_id}\0${t.id}`);
+  }
+  for (const row of targetDb
+    .query<{ profile: string; event: string }, []>(
+      "SELECT profile, event FROM op_log WHERE profile IS NOT NULL",
+    )
+    .all()) {
+    allProfiles.add(row.profile);
+    const ids = new Set<string>();
+    collectReferencedTaskIds(JSON.parse(row.event), ids);
+    for (const id of ids) {
+      allTaskIds.add(id);
+      pairKeys.add(`${row.profile}\0${id}`);
+    }
+  }
+  for (const profile of allProfiles) {
+    for (const taskId of allTaskIds) {
+      pairKeys.add(`${profile}\0${taskId}`);
+    }
+  }
+  return [...pairKeys]
+    .map((key) => {
+      const sepIdx = key.indexOf("\0");
+      return {
+        profile: key.slice(0, sepIdx),
+        task_id: key.slice(sepIdx + 1),
+      };
+    })
+    .sort(
+      (a, b) =>
+        (a.profile < b.profile ? -1 : a.profile > b.profile ? 1 : 0) ||
+        (a.task_id < b.task_id ? -1 : a.task_id > b.task_id ? 1 : 0),
+    );
+}
+
 export function verifyMigration(input: {
   readonly sourceDb: Database;
   readonly targetDb: Database;
@@ -632,11 +757,7 @@ export function verifyMigration(input: {
   }
 
   // 4. Independent task_history check against c15 history-reads predicates on target op_log
-  const candidatePairs = targetDb
-    .query<{ profile: string; task_id: string }, []>(
-      "SELECT DISTINCT profile, task_id FROM task_history ORDER BY profile, task_id",
-    )
-    .all();
+  const candidatePairs = collectHistoryOraclePairs(targetDb, targetView);
   const c15Query = targetDb.prepare<
     { seq: number },
     { profile: string; id: string }
@@ -901,7 +1022,7 @@ export function verifyMigration(input: {
         );
       }
     }
-    // Check op_log: no non-redacted event row may reference any purged task id
+    // Check op_log: no non-redacted event row or TaskHistoryRedacted.replay.tasks may reference a purged task id
     const nonRedactedRows = targetDb
       .query<{ seq: number; event: string }, []>(
         "SELECT seq, event FROM op_log WHERE json_extract(event, '$.kind') <> 'TaskHistoryRedacted'",
@@ -916,6 +1037,35 @@ export function verifyMigration(input: {
             `Unredacted op_log seq=${r.seq} leaks purged task id ${id}`,
             1,
           );
+        }
+      }
+    }
+    const redactedRows = targetDb
+      .query<{ seq: number; event: string }, []>(
+        "SELECT seq, event FROM op_log WHERE json_extract(event, '$.kind') = 'TaskHistoryRedacted'",
+      )
+      .all();
+    for (const r of redactedRows) {
+      const parsed = JSON.parse(r.event) as {
+        replay?: {
+          tasks?: Array<{
+            before?: { id?: string } | null;
+            after?: { id?: string } | null;
+          }>;
+        };
+      };
+      for (const change of parsed.replay?.tasks ?? []) {
+        for (const candidate of [change.before?.id, change.after?.id]) {
+          if (
+            typeof candidate === "string" &&
+            purgedSet.has(candidate as TaskId)
+          ) {
+            throw new MigrationRefusal(
+              "verification_failed",
+              `Redacted op_log seq=${r.seq} replay.tasks leaks purged task id ${candidate}`,
+              1,
+            );
+          }
         }
       }
     }

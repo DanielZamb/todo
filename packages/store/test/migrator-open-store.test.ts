@@ -1,4 +1,7 @@
 import { Database } from "bun:sqlite";
+import { mkdirSync, realpathSync, symlinkSync } from "node:fs";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { afterEach, describe, expect, it } from "@effect/vitest";
 import {
   AttachmentId,
@@ -58,7 +61,7 @@ describe("M7-4 migrated store live openStore + Authority + Purge + Snapshot oper
     expect(receipt.baseline_snapshot?.reason).toBe("post-migration");
 
     const preOpenDb = new Database(
-      `file://${encodeURI(f.targetDbPath)}?immutable=1`,
+      `${pathToFileURL(f.targetDbPath).href}?immutable=1`,
       { readonly: true, strict: true },
     );
     try {
@@ -210,6 +213,51 @@ describe("M7-4 migrated store live openStore + Authority + Purge + Snapshot oper
               );
               expect(dryRestore.kind).toBe("restored");
             }
+          }
+        }),
+      ),
+    );
+  });
+
+  it("opens cleanly via openStore and serves relocated attachments when created under a symlinked ancestor directory", async () => {
+    const f = createRichC15Fixture();
+    cleanups.push(f.cleanup);
+
+    const realBase = join(f.scratchRoot, "real-base");
+    mkdirSync(realBase, { mode: 0o700 });
+    const linkBase = join(f.scratchRoot, "link-base");
+    symlinkSync(realBase, linkBase);
+
+    const symTargetDb = join(linkBase, "new-home", "todo.db");
+    const receipt = migrateLegacyStore({
+      sourcePath: f.sourceDbPath,
+      targetPath: symTargetDb,
+      now: () => Date.parse("2026-11-24T12:00:00.000Z"),
+    });
+    expect(receipt.target.path).toBe(
+      join(realpathSync(realBase), "new-home", "todo.db"),
+    );
+
+    await Effect.runPromise(
+      Effect.scoped(
+        Effect.gen(function* () {
+          const store = yield* openStore({
+            path: receipt.target.path,
+            walByteLimit: 8 * 1024 * 1024,
+          });
+          const authority = createAuthority(store, {
+            now: () => Date.parse("2026-11-24T13:00:00.000Z"),
+          });
+          const img = authority.attachmentImage(
+            { credential: f.activeTokenSecret, profile: ProfileId.make("p1") },
+            TaskId.make("t1"),
+            AttachmentId.make("att-png"),
+          );
+          expect(img.kind).toBe("read");
+          if (img.kind === "read" && img.value.kind === "image") {
+            expect(Buffer.from(img.value.image.data, "base64")).toEqual(
+              SAMPLE_PNG,
+            );
           }
         }),
       ),

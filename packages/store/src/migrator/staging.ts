@@ -85,6 +85,23 @@ function insideOrSame(a: string, b: string) {
   );
 }
 
+function canonicalizePath(p: string): string {
+  let cursor = resolve(p);
+  const tail: string[] = [];
+  for (;;) {
+    if (lstatSync(cursor, { throwIfNoEntry: false }) !== undefined) {
+      const real = realpathSync(cursor);
+      return tail.length === 0 ? real : join(real, ...tail.reverse());
+    }
+    const parent = dirname(cursor);
+    if (parent === cursor) {
+      return tail.length === 0 ? cursor : join(cursor, ...tail.reverse());
+    }
+    tail.push(basename(cursor));
+    cursor = parent;
+  }
+}
+
 function checkPrivateDir(path: string, stats: Stats, label: string) {
   if (
     !stats.isDirectory() ||
@@ -262,17 +279,14 @@ export function validateMigrationPaths(input: {
 
   const resolvedTargetDir = resolve(dirname(input.targetPath));
   const targetDirStat = lstatSync(resolvedTargetDir, { throwIfNoEntry: false });
-  const targetParent = targetDirStat
-    ? targetDirStat.isSymbolicLink()
-      ? (() => {
-          throw new MigrationRefusal(
-            "invalid_args",
-            `Target directory must not be a symbolic link: ${resolvedTargetDir}`,
-            2,
-          );
-        })()
-      : realpathSync(resolvedTargetDir)
-    : resolvedTargetDir;
+  if (targetDirStat?.isSymbolicLink()) {
+    throw new MigrationRefusal(
+      "invalid_args",
+      `Target directory must not be a symbolic link: ${resolvedTargetDir}`,
+      2,
+    );
+  }
+  const targetParent = canonicalizePath(resolvedTargetDir);
   const targetPath = join(targetParent, basename(input.targetPath));
 
   if (sourcePath === targetPath || sourceParent === targetParent) {
@@ -311,7 +325,8 @@ export function validateMigrationPaths(input: {
       2,
     );
   }
-  const sourceAttStat = lstatSync(rawSourceAtt, { throwIfNoEntry: false });
+  const resolvedSourceAtt = resolve(rawSourceAtt);
+  const sourceAttStat = lstatSync(resolvedSourceAtt, { throwIfNoEntry: false });
   if (sourceAttStat?.isSymbolicLink()) {
     throw new MigrationRefusal(
       "source_invalid",
@@ -319,10 +334,17 @@ export function validateMigrationPaths(input: {
       2,
     );
   }
-  const sourceAttachmentsDir = sourceAttStat
-    ? realpathSync(rawSourceAtt)
-    : resolve(rawSourceAtt);
-  const targetAttachmentsDir = resolve(rawTargetAtt);
+  const sourceAttachmentsDir = canonicalizePath(resolvedSourceAtt);
+  const resolvedTargetAtt = resolve(rawTargetAtt);
+  const targetAttStat = lstatSync(resolvedTargetAtt, { throwIfNoEntry: false });
+  if (targetAttStat?.isSymbolicLink()) {
+    throw new MigrationRefusal(
+      "invalid_args",
+      `Target attachments directory must not be a symbolic link: ${rawTargetAtt}`,
+      2,
+    );
+  }
+  const targetAttachmentsDir = canonicalizePath(resolvedTargetAtt);
   if (
     insideOrSame(sourceAttachmentsDir, targetAttachmentsDir) ||
     insideOrSame(targetAttachmentsDir, sourceAttachmentsDir)

@@ -11,6 +11,7 @@ import {
   rmSync,
 } from "node:fs";
 import { dirname, join, resolve, sep } from "node:path";
+import { pathToFileURL } from "node:url";
 import { Profile, type ProfileId, Task, TaskId } from "@todo/domain";
 import type { Event, TaskHistoryRedacted } from "@todo/domain/history";
 import { Schema } from "effect";
@@ -44,7 +45,7 @@ import {
   MigrationRefusal,
   type VerifyOptions,
 } from "./types.ts";
-import { verifyMigration } from "./verify.ts";
+import { referencesTaskId, verifyMigration } from "./verify.ts";
 
 const decodeProfile = Schema.decodeUnknownSync(Profile);
 const decodeTask = Schema.decodeUnknownSync(Task);
@@ -740,9 +741,19 @@ export function migrateLegacyStore(options: MigrateOptions): MigrationReceipt {
         syncFile(paths.targetAttachmentsDir);
       } else {
         const attParent = dirname(paths.targetAttachmentsDir);
-        const attParentExisted = existsSync(attParent);
-        if (!attParentExisted) {
+        const missingParents: string[] = [];
+        let probe = attParent;
+        while (!existsSync(probe)) {
+          missingParents.push(probe);
+          const up = dirname(probe);
+          if (up === probe) break;
+          probe = up;
+        }
+        if (missingParents.length > 0) {
           mkdirSync(attParent, { recursive: true, mode: 0o700 });
+          for (const dir of missingParents.reverse()) {
+            if (!createdDirs.includes(dir)) createdDirs.push(dir);
+          }
         }
         renameSync(stagedAttachmentsDir, paths.targetAttachmentsDir);
         rollbackPaths.push(paths.targetAttachmentsDir);
@@ -803,9 +814,11 @@ export function migrateLegacyStore(options: MigrateOptions): MigrationReceipt {
     );
 
     options.hooks?.beforePublishTargetDb?.();
+    sourceHandle.verifySourceUnchanged();
 
     // 4. COMMIT POINT: publish target.db atomically
     renameSync(stagedTargetPath, paths.targetPath);
+    rollbackPaths.push(paths.targetPath);
     syncFile(dirname(paths.targetPath));
 
     const finalTargetDigest = sha256File(
@@ -994,7 +1007,7 @@ export function verifyMigratedStore(options: VerifyOptions): MigrationReceipt {
     targetDb = new Database(
       targetHasSidecars
         ? paths.targetPath
-        : `file://${encodeURI(paths.targetPath)}?immutable=1`,
+        : `${pathToFileURL(paths.targetPath).href}?immutable=1`,
       {
         readonly: true,
         strict: true,
@@ -1032,16 +1045,41 @@ export function verifyMigratedStore(options: VerifyOptions): MigrationReceipt {
         .all()
         .map((r) => r.id),
     );
-    const sourceUnredactedPurged = new Set(
-      sourceDb
-        .query<{ id: string }, []>(
-          "SELECT json_extract(event, '$.task_id') AS id FROM op_log WHERE json_extract(event, '$.kind') = 'TaskPurged'",
-        )
-        .all()
-        .map((r) => r.id),
-    );
+    const expectedPurgedSet = new Set<string>(expectedPurged);
+    const sourceUnredactedIds = new Set<string>();
+    for (const row of sourceDb
+      .query<{ event: string }, []>("SELECT event FROM op_log")
+      .all()) {
+      const parsed = JSON.parse(row.event) as {
+        kind?: string;
+        replay?: {
+          tasks?: Array<{
+            before?: { id?: string } | null;
+            after?: { id?: string } | null;
+          }>;
+        };
+      };
+      if (parsed.kind !== "TaskHistoryRedacted") {
+        for (const id of expectedPurged) {
+          if (referencesTaskId(parsed, id)) {
+            sourceUnredactedIds.add(id);
+          }
+        }
+      } else {
+        for (const change of parsed.replay?.tasks ?? []) {
+          for (const candidate of [change.before?.id, change.after?.id]) {
+            if (
+              typeof candidate === "string" &&
+              expectedPurgedSet.has(candidate)
+            ) {
+              sourceUnredactedIds.add(candidate);
+            }
+          }
+        }
+      }
+    }
     const healedFromJournal = expectedPurged.filter(
-      (id) => sourceTaskSet.has(id) || sourceUnredactedPurged.has(id),
+      (id) => sourceTaskSet.has(id) || sourceUnredactedIds.has(id),
     );
 
     const verification = verifyMigration({
