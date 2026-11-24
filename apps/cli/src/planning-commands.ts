@@ -17,7 +17,7 @@ import {
   CliFailure,
   generatedAt,
   invalidArgs,
-  json,
+  printJson,
 } from "./output.ts";
 import {
   renderExport,
@@ -184,15 +184,13 @@ export function planningCommands(host: CommandHost) {
                 return note;
               });
               return cfg.format === "json"
-                ? json(
-                    Schema.encodeSync(ObsidianResponse)({
-                      ...(outside.length > 0 && {
-                        outside_projection: outside,
-                      }),
-                      generated_at: generatedAt(),
-                      path,
+                ? printJson(ObsidianResponse, {
+                    ...(outside.length > 0 && {
+                      outside_projection: outside,
                     }),
-                  )
+                    generated_at: generatedAt(),
+                    path,
+                  })
                 : `${path}\n`;
             }),
           catch: asCliFailure,

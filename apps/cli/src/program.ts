@@ -2,11 +2,12 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { BunServices } from "@effect/platform-bun";
 import { CONTRACT_ID } from "@todo/contract";
-import { Console, Effect, Option, Schema } from "effect";
+import { Console, Effect, Option, type Schema } from "effect";
 import { Argument, CliError, Command, Flag } from "effect/cli";
 import { booleanFlag, prepareArgv } from "./argv.ts";
 import { commandHost, cliRoot as root } from "./command-context.ts";
 import { configKey, readConfig, writeConfig } from "./config.ts";
+import { renderFailure } from "./failure-output.ts";
 import { firstRun } from "./first-run.ts";
 import {
   asCliFailure,
@@ -14,8 +15,7 @@ import {
   type Format,
   generatedAt,
   invalidArgs,
-  json,
-  renderFailure,
+  printJson,
   terminalSafe,
 } from "./output.ts";
 import { readPassphrase } from "./passphrase.ts";
@@ -23,6 +23,7 @@ import {
   ConfigResponse,
   InitResponse,
   manualPage,
+  SchemaDocument,
   StatusResponse,
   schemaOutput,
   TextResponse,
@@ -93,7 +94,7 @@ export async function runCli(input: readonly string[], build: string) {
     schema: S,
     value: S["Type"],
     text: string,
-  ) => write(format === "json" ? json(Schema.encodeSync(schema)(value)) : text);
+  ) => write(format === "json" ? printJson(schema, value) : text);
 
   const status = (format: Format, status: string) =>
     response(
@@ -208,7 +209,7 @@ export async function runCli(input: readonly string[], build: string) {
     ({ command, list }) => {
       const value = schemaOutput(command, list);
       return value
-        ? write(json(value))
+        ? write(printJson(SchemaDocument, value as never))
         : Effect.fail(
             invalidArgs("use todo schema <command> or todo schema --list"),
           );
