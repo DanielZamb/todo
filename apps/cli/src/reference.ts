@@ -1,11 +1,50 @@
-import { CreateTask, DeleteTask, TaskFilters } from "@todo/contract";
+import {
+  CreateTask,
+  DeleteTask,
+  QuickAddDraft,
+  QuickAddInput,
+  TaskFilters,
+} from "@todo/contract";
 import { Schema } from "effect";
 import { Command } from "effect/cli";
 import { WriteMode } from "./config.ts";
 import { CliErrorResponse } from "./error-shape.ts";
 import { ObsidianResponse } from "./obsidian-note.ts";
 import { generatedAt } from "./output.ts";
-import { OperationPosition15 } from "./output-shapes.ts";
+import { OperationPosition15, pickInOrder } from "./output-shapes.ts";
+
+type Source<Fields extends Schema.Struct.Fields> = {
+  readonly fields: Fields;
+  readonly ast: { readonly annotations?: object | undefined };
+};
+type Has<Keys extends string> = Schema.Struct.Fields &
+  Record<Keys, Schema.Struct.Fields[string]>;
+
+/** Build the frozen `parse` response schema from a `QuickAddDraft`-shaped struct. */
+export const parseResponse15 = <
+  Draft extends Has<
+    "title" | "due_at" | "scheduled_at" | "priority" | "tags" | "project"
+  >,
+>(
+  draft: Source<Draft>,
+) =>
+  Schema.Struct({
+    generated_at: Schema.String,
+    ...pickInOrder(draft.fields, ["title"]),
+    due_at: Schema.NullOr(Schema.String),
+    scheduled_at: Schema.NullOr(Schema.String),
+    ...pickInOrder(draft.fields, ["priority", "tags", "project"]),
+  });
+
+/** Frozen JSON response schema for `todo parse`. */
+export const ParseResponse15 = Schema.Struct({
+  generated_at: Schema.String,
+  ...pickInOrder(QuickAddDraft.fields, ["title"]),
+  due_at: Schema.NullOr(Schema.String),
+  scheduled_at: Schema.NullOr(Schema.String),
+  ...pickInOrder(QuickAddDraft.fields, ["priority", "tags", "project"]),
+});
+
 import { ExportResponse, ReviewResponse } from "./planning-output.ts";
 import { RemoveResponse } from "./remove-shape.ts";
 import {
@@ -354,6 +393,16 @@ const guides = {
       "todo sync obsidian --vault ./vault --file Tasks.md",
     ],
   ),
+  parse: reference(
+    "Parse quick-add Task text through the server without creating a Task.",
+    "todo parse <text...>",
+    [],
+    "JSON returns generated_at, title, due_at, scheduled_at, priority, tags, and project. Markdown and table print the parsed fields.",
+    [
+      "todo parse Buy milk tomorrow p1 #home",
+      "todo parse 'Review PR @work due:2030-11-25' --format json",
+    ],
+  ),
   config: reference(
     "Read or write CLI settings.",
     "todo config show | get | set",
@@ -404,6 +453,7 @@ const schemas = new Map<string, Schema.Constraint>([
   ["export", ExportResponse],
   ["sync", TextResponse],
   ["sync obsidian", ObsidianResponse],
+  ["parse", ParseResponse15],
   ["help", TextResponse],
   ["init", InitResponse],
   ["man", TextResponse],
@@ -414,6 +464,7 @@ const inputSchemas = new Map<string, Schema.Constraint>([
   ["add-input", CreateTask],
   ["list-input", TaskFilters],
   ["rm-input", DeleteTask],
+  ["parse-input", QuickAddInput],
 ]);
 
 export function schemaOutput(name: string, list: boolean) {
@@ -476,6 +527,7 @@ export function manualPage(name: string) {
     "export",
     "sync",
     "sync obsidian",
+    "parse",
   ].includes(name);
   return `# todo man ${name}\n\n## Synopsis\n\n${guide.synopsis}\n\n## Detailed behavior\n\n${guide.purpose}\n\n## Flags\n\n${[...globals, ...guide.flags].map((flag) => `- ${flag}`).join("\n")}\n\n## Output contracts\n\n${guide.output}\n\n## Agent contract\n\n${agentContract}\n\n## Concurrency\n\n${["edit", "done", "cancel", "reopen", "rm", "move", "copy", "revert"].includes(name) ? "Pass the Task's current Version. A Conflict returns the latest Task and the Version to retry with." : name === "add" ? "A new Task starts at Version 1." : "No Task Versions change."}\n\n## Auth\n\n${needsCredential ? `A stored credential is required. ${credentialSelection}` : name === "login" ? `Use the Owner passphrase to sign in. ${credentialSelection}` : name === "logout" ? credentialSelection : name === "init" ? "No Session required. The Owner can be configured only once." : "No Session required."}\n\n## Practical examples\n\n${guide.examples.map((example) => `- ${example}`).join("\n")}\n\n## Exit codes\n\n${exitCodes}\n`;
 }
