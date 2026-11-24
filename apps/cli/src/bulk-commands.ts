@@ -16,8 +16,14 @@ import {
   renderImport,
 } from "./bulk-shape.ts";
 import { type CommandHost, cliRoot } from "./command-context.ts";
+import {
+  BATCH_EDIT_ITEM_FIELDS,
+  IMPORT_ITEM_FIELDS,
+  resolveFieldOptions,
+} from "./field-selection.ts";
 import { asCliFailure, invalidArgs, PrintedFailure } from "./output.ts";
 import { withGuide } from "./reference.ts";
+import { optionalString } from "./task-input.ts";
 import { scopedTask, type TaskSettings, taskNotFound } from "./task-scope.ts";
 
 const defaultRead = (file: string) =>
@@ -112,10 +118,17 @@ export function bulkCommands(
     {
       file: Argument.String("file"),
       dryRun: booleanFlag("dry-run"),
+      fields: optionalString("fields"),
+      compact: booleanFlag("compact"),
     },
-    ({ file, dryRun }) =>
+    ({ file, dryRun, fields, compact }) =>
       Effect.gen(function* () {
         const cfg = yield* cliRoot;
+        const selection = yield* Effect.try({
+          try: () =>
+            resolveFieldOptions(fields, compact, BATCH_EDIT_ITEM_FIELDS),
+          catch: asCliFailure,
+        });
         const report = yield* Effect.tryPromise({
           try: () =>
             scopedTask(host, cfg, async ({ scope, profile }) => {
@@ -149,7 +162,7 @@ export function bulkCommands(
         });
         const failed = report.totals.rejected > 0;
         yield* host.write(
-          renderBatchEdit(report, cfg.format),
+          renderBatchEdit(report, cfg.format, selection),
           process.stdout,
           !failed,
         );
@@ -170,10 +183,16 @@ export function bulkCommands(
       file: Argument.String("file"),
       dryRun: booleanFlag("dry-run"),
       closeMissing: booleanFlag("close-missing"),
+      fields: optionalString("fields"),
+      compact: booleanFlag("compact"),
     },
-    ({ file, dryRun, closeMissing }) =>
+    ({ file, dryRun, closeMissing, fields, compact }) =>
       Effect.gen(function* () {
         const cfg = yield* cliRoot;
+        const selection = yield* Effect.try({
+          try: () => resolveFieldOptions(fields, compact, IMPORT_ITEM_FIELDS),
+          catch: asCliFailure,
+        });
         const report = yield* Effect.tryPromise({
           try: () =>
             scopedTask(host, cfg, async ({ scope, profile }) => {
@@ -208,7 +227,7 @@ export function bulkCommands(
         });
         const failed = report.totals.rejected > 0;
         yield* host.write(
-          renderImport(report, cfg.format),
+          renderImport(report, cfg.format, selection),
           process.stdout,
           !failed,
         );

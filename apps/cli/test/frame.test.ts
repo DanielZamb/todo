@@ -219,9 +219,11 @@ it("publishes the init synopsis and the real local database default in the manua
   expect(manualPage("init")).toContain(
     "todo init [--username <name>] [--password <passphrase> | --password-stdin]",
   );
-  expect(manualPage("init")).toContain(
+  expect(manualPage("index")).toContain(
     "--db <path> (default TODO_DB, config db.path, then ~/.todo/todo.db)",
   );
+  expect(manualPage("init")).toContain("todo man index");
+  expect(manualPage("init")).not.toContain("--direct | --require-server");
   expect(manualPage("index")).toContain("- todo man 'config get'\n");
   expect(manualPage("profile list")).toContain(
     "todo profile list [--projects]",

@@ -1,16 +1,26 @@
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import { expect, it } from "@effect/vitest";
 import { createScratchDirectory } from "../../../scripts/scratch-directory.ts";
 import { prepareArgv } from "../src/argv.ts";
 import { firstRun, firstRunNotice } from "../src/first-run.ts";
+import {
+  hasNonReadOnlyFlag,
+  isNonReadOnlyFlag,
+} from "../src/read-only-argv.ts";
 import { manualPage } from "../src/reference.ts";
 
-// P1 f9e70b82. A read-only invocation writes nothing under the Todo home (L3, decisions.md 2026-11-22 04:06),
-// so the first-run marker and the notice belong to the commands that would show the notice. This file tests the
-// two pure pieces: which argv is read-only, and what `firstRun` writes into a directory the test made itself.
-// It never calls `runCli` and never touches `homedir()`: the proof that the compiled CLI leaves a fresh HOME
-// empty is the packaged test `read-only-home.test.ts`.
+// P1 f9e70b82 + P3 2c48a8d1. A read-only or command-less/group-only usage invocation writes nothing under the Todo home,
+// so the first-run marker and the notice belong to runnable non-read-only commands (or invocations with write flags or
+// trailing `-- <args>`). Never touches `homedir()`: `runCli` checks run inside isolated scratch `HOME` directories.
 
 const readOnly = (argv: readonly string[]) => prepareArgv(argv).readOnly;
 
@@ -84,6 +94,27 @@ it("treats exactly the commands that print text or read local metadata as read-o
       "--after",
       "22222222-2222-4222-8222-222222222222",
     ],
+    // P3 2c48a8d1: command-less and parent-only group calls with no write/interactive flag or trailing `-- <args>`.
+    ["--format", "json"],
+    ["--no-color"],
+    ["--profile", "work"],
+    ["--credential-profile", "ops"],
+    ["--format", "json", "--no-color"],
+    ["--unknown-flag"],
+    ["--json"],
+    ["-x"],
+    ["--"],
+    ["--format", "json", "--"],
+    ["config"],
+    ["config", "--format", "json"],
+    ["profile"],
+    ["profile", "--no-color"],
+    ["server"],
+    ["snapshot"],
+    ["profiler"],
+    ["token"],
+    ["review"],
+    ["sync"],
   ];
   for (const argv of read) expect(readOnly(argv), argv.join(" ")).toBe(true);
 });
@@ -122,7 +153,6 @@ it("leaves every command that can write, and every argv it cannot place, not rea
     ["parse", "buy milk"],
     ["review", "daily"],
     ["sync", "obsidian"],
-    ["snapshot"],
     ["snapshot", "create"],
     ["snapshot", "create", "--reason", "manual"],
     ["snapshot", "list"],
@@ -132,12 +162,9 @@ it("leaves every command that can write, and every argv it cannot place, not rea
     ["profile", "list"],
     ["profile", "delete", "work"],
     ["lookup", "--prefix", "ab"],
-    ["profiler"],
     ["profiler", "ingest", "batch.json"],
     ["profiler", "ingest", "batch.json", "--dry-run"],
-    ["config"],
     ["config", "set", "write-mode", "direct"],
-    ["server"],
     ["server", "install"],
     ["server", "update"],
     ["server", "repair"],
@@ -155,6 +182,9 @@ it("leaves every command that can write, and every argv it cannot place, not rea
     ["manual"],
     ["schemas"],
     ["completions"],
+    ["config", "bogus"],
+    ["profile", "bogus"],
+    ["server", "bogus"],
     // `--version` and `-v` count only alone, as the runner treats them.
     ["--version", "list"],
     ["list", "--version"],
@@ -163,13 +193,29 @@ it("leaves every command that can write, and every argv it cannot place, not rea
     ["list", "--", "--help"],
     ["add", "--", "-h"],
     ["config", "set", "db.path", "--", "--help"],
+    ["--", "list"],
+    ["--", "--help"],
+    ["config", "--", "--help"],
     // A value that looks like a flag is a value.
     ["add", "--title", "-h"],
     ["add", "--title=-h"],
     ["add", "--title=--help"],
-    // No command, only options.
-    ["--format", "json"],
+    // Command-less or group-only invocations carrying write, routing, interactive, or negated write flags stay non-read-only.
+    ["--db", "/tmp/x"],
+    ["config", "--db", "/tmp/x"],
+    ["--wizard"],
+    ["config", "--wizard"],
+    ["--direct"],
     ["--direct", "list"],
+    ["--require-server"],
+    ["--title", "x"],
+    ["--password-stdin"],
+    ["--force"],
+    ["--no-direct"],
+    ["--no-require-server"],
+    ["--no-wizard"],
+    ["--no-force"],
+    ["config", "--no-direct"],
   ];
   for (const argv of write) expect(readOnly(argv), argv.join(" ")).toBe(false);
 });
@@ -258,16 +304,24 @@ it("is read-only for the manual's commands exactly where the set says, so a new 
   const reads = names.filter((name) => readOnly(name.split(" "))).sort();
   expect(reads).toEqual([
     "completion",
+    "config",
     "config get",
     "config show",
     "diagnostics",
     "man",
+    "profile",
+    "profiler",
     "profiler compare",
     "profiler export",
     "profiler runs",
     "profiler show",
+    "review",
     "schema",
+    "server",
     "server status",
+    "snapshot",
+    "sync",
+    "token",
     "top",
     "whoami",
   ]);
@@ -361,4 +415,112 @@ it("shows the notice once and writes exactly the marker into a directory it crea
   } finally {
     scratch.remove();
   }
-});
+}, 60_000);
+
+it("classifies negated write flags directly and keeps command-less/group-only usage errors out of scratch HOME", () => {
+  expect(isNonReadOnlyFlag("--no-color")).toBe(false);
+  expect(isNonReadOnlyFlag("--no-direct")).toBe(true);
+  expect(isNonReadOnlyFlag("--no-wizard")).toBe(true);
+  expect(hasNonReadOnlyFlag(new Map([["--format", ["json"]]]))).toBe(false);
+  expect(hasNonReadOnlyFlag(new Map([["--db", ["/tmp/x"]]]))).toBe(true);
+
+  const scratch = createScratchDirectory("todo-commandless-");
+  try {
+    const runner = join(scratch.path, "run.ts");
+    const programUrl = new URL("../src/program.ts", import.meta.url).href;
+    writeFileSync(
+      runner,
+      `import { runCli } from ${JSON.stringify(programUrl)}; process.exitCode = await runCli(process.argv.slice(2), "test");\n`,
+    );
+
+    const refusals: ReadonlyArray<{
+      readonly argv: readonly string[];
+      readonly format: "json" | "md";
+      readonly message: string;
+    }> = [
+      {
+        argv: ["config"],
+        format: "md",
+        message: "a subcommand is required; run todo --help",
+      },
+      {
+        argv: ["profile"],
+        format: "md",
+        message: "a subcommand is required; run todo --help",
+      },
+      {
+        argv: ["server"],
+        format: "md",
+        message: "a subcommand is required; run todo --help",
+      },
+      {
+        argv: ["--format", "json"],
+        format: "json",
+        message: "a subcommand is required; run todo --help",
+      },
+      {
+        argv: ["--no-color"],
+        format: "md",
+        message: "a subcommand is required; run todo --help",
+      },
+      {
+        argv: ["--profile", "work"],
+        format: "md",
+        message: "a subcommand is required; run todo --help",
+      },
+      {
+        argv: ["--unknown-flag"],
+        format: "md",
+        message: "Unrecognized flag: --unknown-flag in command todo",
+      },
+    ];
+
+    for (const [index, entry] of refusals.entries()) {
+      const home = join(scratch.path, `home-${index}`);
+      mkdirSync(home, { recursive: true, mode: 0o700 });
+      const res = spawnSync("bun", ["--no-install", runner, ...entry.argv], {
+        cwd: scratch.path,
+        encoding: "utf8",
+        env: { HOME: home, NO_COLOR: "1", PATH: process.env.PATH ?? "" },
+      });
+      expect(res.status, entry.argv.join(" ")).toBe(2);
+      expect(res.stderr).not.toContain(firstRunNotice);
+      expect(existsSync(join(home, ".todo"))).toBe(false);
+      expect(readdirSync(home).filter((name) => name !== "Library")).toEqual(
+        [],
+      );
+      if (entry.format === "json") {
+        expect(res.stderr).toBe("");
+        expect(JSON.parse(res.stdout)).toMatchObject({
+          code: "invalid_args",
+          message: entry.message,
+          exit_code: 2,
+        });
+      } else {
+        expect(res.stdout).toBe("");
+        expect(res.stderr).toContain("- code: invalid_args");
+        expect(res.stderr).toContain(`- message: ${entry.message}`);
+      }
+    }
+
+    // Runnable non-read-only command still writes marker + notice once.
+    const writeHome = join(scratch.path, "home-write");
+    mkdirSync(writeHome, { recursive: true, mode: 0o700 });
+    const writeRes = spawnSync(
+      "bun",
+      ["--no-install", runner, "config", "set", "write-mode", "direct"],
+      {
+        cwd: scratch.path,
+        encoding: "utf8",
+        env: { HOME: writeHome, NO_COLOR: "1", PATH: process.env.PATH ?? "" },
+      },
+    );
+    expect(writeRes.status).toBe(0);
+    expect(writeRes.stderr).toBe(firstRunNotice);
+    expect(
+      existsSync(join(writeHome, ".todo", ".first_run_disclaimer_seen")),
+    ).toBe(true);
+  } finally {
+    scratch.remove();
+  }
+}, 60_000);

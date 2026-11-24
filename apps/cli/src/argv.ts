@@ -1,5 +1,7 @@
 import { Flag } from "effect/cli";
+import { unrecognizedFlagHint } from "./flag-hints.ts";
 import { type Format, invalidArgs } from "./output.ts";
+import { isReadOnlyInvocation } from "./read-only-argv.ts";
 
 export const booleanFlag = (name: string) =>
   Flag.Boolean(name).pipe(Flag.withDefault(false));
@@ -26,6 +28,7 @@ const valueFlags = new Set([
   "--password",
   "--title",
   "--desc",
+  "--append-desc",
   "--external-id",
   "--project",
   "--priority",
@@ -49,6 +52,7 @@ const valueFlags = new Set([
   "--text",
   "--filter",
   "--prefix",
+  "--fields",
   "--scope",
   "--template",
   "--output",
@@ -105,47 +109,6 @@ const commandGroups = new Set([
 const trueWords = new Set(["true", "yes", "on", "1", "y"]);
 const falseWords = new Set(["false", "no", "off", "0", "n"]);
 const tracedFlags = new Set(["--force", "--follow"]);
-
-/**
- * Whether an invocation only prints text or reads local metadata without writing under the Todo home,
- * the first-run marker included (L3, decisions.md 2026-11-22 04:06; P1 f9e70b82). The set: `--help`
- * or `-h` ahead of a `--`, a bare `todo`, a lone `--version` or `-v`, `--help-human-flag`, `schema`, `man`,
- * `completion`, `server status`, `whoami`, `diagnostics`, `top`, `profiler runs|show|export|compare`, and `config show` or
- * `config get`. Anything else, `config set` and `profiler ingest` included, is not read-only, and so is any argv this cannot place.
- */
-function readOnlyInvocation(facts: {
-  readonly args: readonly string[];
-  readonly help: boolean;
-  readonly humanHelp: boolean;
-  readonly positional: readonly string[];
-}) {
-  const { args, help, humanHelp, positional } = facts;
-  if (args.length === 0 || help || humanHelp) return true;
-  if (args.length === 1 && (args[0] === "--version" || args[0] === "-v"))
-    return true;
-  const [command, subcommand] = positional;
-  if (
-    command === "schema" ||
-    command === "man" ||
-    command === "completion" ||
-    command === "whoami" ||
-    command === "diagnostics" ||
-    command === "top"
-  )
-    return true;
-  if (
-    command === "profiler" &&
-    (subcommand === "runs" ||
-      subcommand === "show" ||
-      subcommand === "export" ||
-      subcommand === "compare")
-  )
-    return true;
-  if (command === "server" && subcommand === "status") return true;
-  return (
-    command === "config" && (subcommand === "show" || subcommand === "get")
-  );
-}
 
 export function prepareArgv(input: readonly string[]) {
   const args = input[0] === "help" ? [...input.slice(1), "--help"] : [...input];
@@ -283,8 +246,9 @@ export function prepareArgv(input: readonly string[]) {
     format,
     graphMermaid,
     humanHelp,
-    readOnly: readOnlyInvocation({
+    readOnly: isReadOnlyInvocation({
       args,
+      flags,
       help,
       humanHelp: humanHelp === true,
       positional,
@@ -306,16 +270,9 @@ export function prepareArgv(input: readonly string[]) {
         throw invalidArgs(
           `${ambiguous} requires a value; use ${ambiguous}=<value> for a value starting with --`,
         );
-      if (
-        named === "list" &&
-        !help &&
-        !humanHelp &&
-        (flags.has("--all") || flags.has("--no-all"))
-      ) {
-        const flag = flags.has("--all") ? "--all" : "--no-all";
-        throw invalidArgs(
-          `Unrecognized flag: ${flag} in command todo list. Bare todo list (or todo list --status all) already returns all statuses.`,
-        );
+      if (!help && !humanHelp) {
+        const hint = unrecognizedFlagHint({ command: traced, flags });
+        if (hint !== undefined) throw invalidArgs(hint);
       }
       if (invalidBoolean)
         throw invalidArgs(
