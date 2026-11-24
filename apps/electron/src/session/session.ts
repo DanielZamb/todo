@@ -1,5 +1,4 @@
 import type {
-  IntentOutcome,
   ProfileSnapshot,
   ProfileSync,
   RequestOptions,
@@ -12,60 +11,24 @@ import {
   connectDesktop,
   endDesktopSession,
   profilesCall,
+  readHistory,
   rejectedCredential,
   sessionError,
 } from "./connection.ts";
+import type {
+  CredentialProgress,
+  History,
+  HistoryStatus,
+  HistoryTask,
+  Profile,
+  ProfileId,
+  Receipt,
+  Recovery,
+  SignInMethod,
+  View,
+} from "./session-view.ts";
 
-type ProfileId = ProfileSnapshot["profile_id"];
-type Profile = Pick<ProfileSnapshot["catalog"]["profile"], "id" | "name">;
-export type SignInMethod = "passphrase" | "token";
-export type CredentialProgress = "Signing in…" | "Signing out…";
-type Recovery = Extract<IntentOutcome, { kind: "unknown" }>;
-type HistoryTask = NonNullable<Recovery["recovery"]["task"]>;
-function readHistory(
-  scope: SyncedProfileScope,
-  task: HistoryTask,
-  options?: RequestOptions,
-) {
-  return scope.request(
-    (api, profile) => api.reads.history({ params: { profile, task } }),
-    options,
-  );
-}
-type HistoryStatus =
-  | { kind: "loading" }
-  | { kind: "loaded"; entries: Awaited<ReturnType<typeof readHistory>> }
-  | { kind: "failed" };
-type History = HistoryStatus & { task: HistoryTask };
-type View = (
-  | { kind: "starting" }
-  | {
-      kind: "signedOut";
-      error?: string;
-      busy?: CredentialProgress;
-      clearRequired?: boolean;
-    }
-  | { kind: "unavailable"; error: string; canSignOut: boolean }
-  | {
-      kind: "choosing";
-      profiles: readonly Profile[];
-      loading?: boolean;
-      error?: string;
-    }
-  | {
-      kind: "profile";
-      snapshot: ProfileSnapshot;
-      profiles: readonly Profile[];
-      recovery?: Recovery;
-      history?: History;
-      reconnecting: boolean;
-      connectionError?: string;
-      pending: ReturnType<ProfileSync["getPendingIntents"]>;
-      canWrite: boolean;
-    }
-) & { signingOut?: boolean; signOutError?: string };
-
-type Receipt = { interaction: ShellInteraction; failed: boolean };
+export type { CredentialProgress, SignInMethod };
 
 export function createDesktopSession(
   bridge: DesktopBridge,

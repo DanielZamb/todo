@@ -1,13 +1,13 @@
 import { expect, it } from "@effect/vitest";
-import type { OpLogEntry } from "@todo/contract";
+import type { ActedOpLogEntry } from "@todo/contract";
 import { renderToStaticMarkup } from "react-dom/server";
 import {
-  history,
+  actedHistory,
   instant,
 } from "../../../../packages/contract/test/fixture/data.ts";
 import { HistoryRecord } from "./history-record.tsx";
 
-const [edited, rejected] = history;
+const [edited, rejected] = actedHistory;
 if (edited?.outcome !== "committed" || edited.event.kind !== "TaskEdited")
   throw new Error("Expected a committed edit in the History fixture.");
 if (
@@ -15,11 +15,11 @@ if (
   rejected.event.kind !== "TaskAttemptRejected"
 )
   throw new Error("Expected a rejected edit in the History fixture.");
-const { actor, profile, seq, event } = edited;
+const { actor, actor_kind, profile, seq, event } = edited;
 const task = event.before;
 const fields = { entity_version: 1, occurred_at: event.occurred_at } as const;
 const at = Date.parse(instant);
-const render = (entry: OpLogEntry, now = at) =>
+const render = (entry: ActedOpLogEntry, now = at) =>
   renderToStaticMarkup(<HistoryRecord entry={entry} now={now} />);
 
 it("labels creation and identifies the source of a copied Task", () => {
@@ -109,6 +109,7 @@ it("keeps the attempted or original label for redacted History", () => {
   } as const;
   const row = {
     actor,
+    actor_kind,
     profile,
     seq,
     from_version: null,
@@ -149,7 +150,7 @@ const context = {
   task: "task-1",
   title: (id: string) => (id === "task-2" ? "Publish the launch post" : id),
 };
-const draw = (entry: OpLogEntry, reverted = new Set<number>()) =>
+const draw = (entry: ActedOpLogEntry, reverted = new Set<number>()) =>
   renderToStaticMarkup(
     <HistoryRecord
       entry={entry}
@@ -159,18 +160,67 @@ const draw = (entry: OpLogEntry, reverted = new Set<number>()) =>
     />,
   );
 
-it("draws who did it under the label, a credential id cut and whole on hover", () => {
-  expect(draw({ ...edited, actor: "owner" } as OpLogEntry)).toContain(
-    '<p class="history-actor">by owner</p>',
+it("draws actor kind and token label without leaking opaque credential ids, falling back on unknown rows", () => {
+  expect(
+    draw({ ...edited, actor: "owner", actor_kind: "owner" } as ActedOpLogEntry),
+  ).toContain('<p class="history-actor">by owner</p>');
+
+  const tokenHtml = draw(rejected);
+  expect(tokenHtml).toContain('<p class="history-actor">by token ci</p>');
+  expect(tokenHtml).not.toContain("01234567");
+
+  const unlabelledTokenHtml = draw({
+    ...edited,
+    actor: "3f9b6c1e-6b34-4f5e-9d2a-3c1f7a8e5b10",
+    actor_kind: "token",
+  } as ActedOpLogEntry);
+  expect(unlabelledTokenHtml).toContain(
+    '<p class="history-actor">by token</p>',
   );
+  expect(unlabelledTokenHtml).not.toContain("3f9b6c1e");
+
+  const sessionHtml = draw({
+    ...edited,
+    actor: "3f9b6c1e-6b34-4f5e-9d2a-3c1f7a8e5b10",
+    actor_kind: "session",
+  } as ActedOpLogEntry);
+  expect(sessionHtml).toContain('<p class="history-actor">by session</p>');
+  expect(sessionHtml).not.toContain("3f9b6c1e");
+
+  expect(
+    draw({
+      ...edited,
+      actor: "scheduler",
+      actor_kind: "scheduler",
+    } as ActedOpLogEntry),
+  ).toContain('<p class="history-actor">by scheduler</p>');
+  expect(
+    draw({
+      ...edited,
+      actor: "anonymous",
+      actor_kind: "anonymous",
+    } as ActedOpLogEntry),
+  ).toContain('<p class="history-actor">by anonymous</p>');
+
   expect(
     draw({
       ...edited,
       actor: "3f9b6c1e-6b34-4f5e-9d2a-3c1f7a8e5b10",
-    } as OpLogEntry),
+      actor_kind: "unknown",
+    } as ActedOpLogEntry),
   ).toContain(
     '<p class="history-actor" title="3f9b6c1e-6b34-4f5e-9d2a-3c1f7a8e5b10">by 3f9b6c1e</p>',
   );
+  expect(
+    draw({
+      ...edited,
+      actor: "snapshot-restore",
+      actor_kind: "unknown",
+    } as ActedOpLogEntry),
+  ).toContain('<p class="history-actor">by snapshot-restore</p>');
+  expect(
+    draw({ ...edited, actor: "", actor_kind: "unknown" } as ActedOpLogEntry),
+  ).toContain('<p class="history-actor">by unknown</p>');
 });
 
 it("draws a field change as the old value struck through, then the new one", () => {
@@ -181,7 +231,7 @@ it("draws a field change as the old value struck through, then the new one", () 
       before: { ...task, title: "Before" },
       after: { ...task, title: "After" },
     },
-  } as OpLogEntry);
+  } as ActedOpLogEntry);
   expect(html).toContain(
     '<dl class="history-changes"><div><dt>Title</dt><dd><del>Before</del><span aria-hidden="true"> → </span><span class="sr-only"> changed to </span><span>After</span></dd></div></dl>',
   );

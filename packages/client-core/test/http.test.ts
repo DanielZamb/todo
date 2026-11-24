@@ -2,7 +2,11 @@ import { expect, it } from "@effect/vitest";
 import { ProfileId, TaskId, Version } from "@todo/domain";
 import { DiagnosticRequestId, DiagnosticTraceId } from "@todo/profiler";
 import { Effect } from "effect";
-import { edited } from "../../contract/test/fixture/data.ts";
+import {
+  actedHistory,
+  edited,
+  history,
+} from "../../contract/test/fixture/data.ts";
 import { createClient, type HttpHost, RequestNotSent } from "../src/index.ts";
 
 const work = ProfileId.make("work");
@@ -518,4 +522,44 @@ it("discards a decoded HTTP refusal if its Scope is replaced before delivery", a
       api.tasks.show({ params: { profile, task } }),
     ),
   ).rejects.toMatchObject({ code: "stale_scope" });
+});
+
+it("decodes ActedOpLogEntry rows on reads.historyWithActors and classifies the route as history", async () => {
+  const trace = {
+    trace_id: DiagnosticTraceId.make("2c88d238-da38-4596-94b0-9dea24f68efc"),
+    request_id: DiagnosticRequestId.make(
+      "080fdd26-9bd1-4b60-88a8-a23f190cd070",
+    ),
+  };
+  let body: unknown = actedHistory;
+  const started: { method?: string; operation?: string }[] = [];
+  const client = createClient({
+    baseUrl: origin,
+    http: async (request) => {
+      expect(request.url).toBe(
+        "http://fixture.invalid/profiles/work/tasks/task-1/history/with-actors",
+      );
+      return json(body);
+    },
+    observeRequest(event) {
+      if (event.name === "request.started")
+        started.push({ method: event.method, operation: event.operation });
+    },
+  });
+  const scope = client.setScope({ credential: "fixture", profile: work });
+  await expect(
+    scope.request(
+      (api, profile) =>
+        api.reads.historyWithActors({ params: { profile, task } }),
+      { trace },
+    ),
+  ).resolves.toEqual(actedHistory);
+  expect(started).toEqual([{ method: "GET", operation: "history" }]);
+
+  body = history;
+  await expect(
+    scope.request((api, profile) =>
+      api.reads.historyWithActors({ params: { profile, task } }),
+    ),
+  ).rejects.toMatchObject({ code: "invalid_response" });
 });
