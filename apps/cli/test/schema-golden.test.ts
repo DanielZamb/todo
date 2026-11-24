@@ -49,6 +49,17 @@ const published: Readonly<Record<string, string>> = {
   rm: "d8b15893f702be65660b21e8ff0ba37edea0efc2160c7ab73d42d2dc625885ad",
   schema: "26fb2b156a6d372f36317a9552e7a1992cc5e6a9e737886f63fcd35f2eed258f",
   show: "05fce447f775e2e3135217180e1a2ee3134c77d4939e1ffcb79cf6abd5877395",
+  snapshot: "343789308cf13f0fd22b31346a94c6acbec182282361019f7bd4a09bca0212ba",
+  "snapshot create":
+    "74bb56e2b3b423a6b2d11dd19ecb6c2a3d2e7b0cefbc2a45a551ee4757523867",
+  "snapshot list":
+    "cfab5f0168d922f6ad8bfae8ce2b37242814f515db0cb9366135d7a0de5657c9",
+  "snapshot prune":
+    "deeecf8d992891912a78dcab2dc5f7e27c3336930eb5974065235d3e091068c3",
+  "snapshot restore":
+    "04acde61a47078cd5cef7eb12dbefa328af3811de0d2c5cb4237ae8f957a0bc2",
+  "snapshot show":
+    "74bb56e2b3b423a6b2d11dd19ecb6c2a3d2e7b0cefbc2a45a551ee4757523867",
   sync: "343789308cf13f0fd22b31346a94c6acbec182282361019f7bd4a09bca0212ba",
   "sync obsidian":
     "8a99fbd2cddb545a915d0eaf1edf18007f1ec2144df7cedccac0d2b0055254c1",
