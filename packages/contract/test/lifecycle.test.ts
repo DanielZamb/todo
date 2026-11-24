@@ -1,9 +1,14 @@
 import { it } from "@effect/vitest";
+import { reservedPorts as rootReservedPorts } from "@todo/contract";
 import {
   formatServerVersion,
   isManagedServiceLabel,
+  ManagedServerOutput,
+  ManagedServerRefusal,
+  ManagedServerRefusalReason,
   ManagedServerStatus,
   parseServerVersion,
+  reservedPorts,
 } from "@todo/contract/lifecycle";
 import { Schema } from "effect";
 import { expect } from "vitest";
@@ -114,4 +119,37 @@ it("prints and reads the one-line identity `todo-server --version` gives", () =>
     " todo-server build=abc123 contract=7bb20faa",
   ])
     expect(parseServerVersion(text), JSON.stringify(text)).toBeNull();
+});
+
+it("exports reservedPorts [4310, 14310] from both @todo/contract and @todo/contract/lifecycle", () => {
+  expect(reservedPorts).toEqual([4310, 14310]);
+  expect(rootReservedPorts).toBe(reservedPorts);
+});
+
+it("decodes ManagedServerRefusal and ManagedServerOutput for status and ownership refusals only", () => {
+  const decodeReason = Schema.decodeUnknownSync(ManagedServerRefusalReason);
+  const decodeRefusal = Schema.decodeUnknownSync(ManagedServerRefusal);
+  const decodeOutput = Schema.decodeUnknownSync(ManagedServerOutput);
+
+  for (const reason of ["not_managed_label", "foreign_plist"] as const) {
+    expect(decodeReason(reason)).toBe(reason);
+    const refusal = { refused: reason };
+    expect(decodeRefusal(refusal)).toEqual(refusal);
+    expect(decodeOutput(refusal)).toEqual(refusal);
+  }
+  expect(decodeOutput(installed)).toEqual(installed);
+  expect(decodeOutput(absent)).toEqual(absent);
+
+  for (const bad of [
+    {},
+    { refused: "other" },
+    { refused: "" },
+    { refused: null },
+    { refused: 1 },
+    null,
+    "not_managed_label",
+  ]) {
+    expect(() => decodeRefusal(bad)).toThrow();
+    expect(() => decodeOutput(bad)).toThrow();
+  }
 });

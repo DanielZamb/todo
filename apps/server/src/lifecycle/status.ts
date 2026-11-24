@@ -18,7 +18,10 @@ export function installed(service: Service): boolean {
     !stat.isFile() ||
     !readFileSync(service.path, "utf8").includes(labelLine(service.label))
   )
-    throw new Refused(`Refusing to manage a foreign plist at ${service.path}`);
+    throw new Refused(
+      `Refusing to manage a foreign plist at ${service.path}`,
+      "foreign_plist",
+    );
   return true;
 }
 

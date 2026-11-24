@@ -4,7 +4,11 @@ import { appendFileSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { CONTRACT_ID, TaskRead, TaskWrite } from "@todo/contract";
-import { DiagnosticEvent } from "@todo/profiler";
+import {
+  DiagnosticEvent,
+  DiagnosticRunId,
+  RecordingStatus,
+} from "@todo/profiler";
 import { Schema } from "effect";
 import { createScratchDirectory } from "../../../scripts/scratch-directory.ts";
 import { provision } from "./fixtures/discover-http.ts";
@@ -30,9 +34,11 @@ const decodePages = Schema.decodeUnknownSync(
   Schema.Array(
     Schema.Struct({
       kind: Schema.Literal("page"),
+      batch_id: DiagnosticRunId,
       next: Schema.Null,
       run: Schema.Unknown,
       events: Schema.Array(DiagnosticEvent),
+      status: RecordingStatus,
     }),
   ),
   { onExcessProperty: "error" },
@@ -249,8 +255,10 @@ describe.skipIf(!packageDir)("packaged authenticated Task Trace", () => {
 
       expect(write.map((span) => span.stage)).toEqual(
         expect.arrayContaining([
+          "entry",
           "authentication",
           "wal.queue",
+          "writer_lock_wait",
           "wal.begin",
           "wal.body",
           "wal.commit",
@@ -283,6 +291,7 @@ describe.skipIf(!packageDir)("packaged authenticated Task Trace", () => {
         timing(write, [
           ["handler", "todo-handler"],
           ["authentication", "todo-auth"],
+          ["writer_lock_wait", "todo-queue"],
           ["domain", "todo-domain"],
           ["encoding", "todo-encode"],
         ]),

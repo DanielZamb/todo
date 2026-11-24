@@ -12,6 +12,7 @@ import type { HttpSpans } from "../http/tracing.ts";
 import { inspect, type Publications, type Subscription } from "./connection.ts";
 import type { CoveredCut, ReplayCoverage } from "./coverage.ts";
 import type { createCursorCodec } from "./cursor.ts";
+import type { StreamDeliveryHandle } from "./delivery.ts";
 import { patchFrame, resumeComment } from "./wire.ts";
 
 const viewSchema = 2;
@@ -29,6 +30,7 @@ export async function* patchPublications(
   { codec, coverage, clock, observe }: PatchFeed,
   profile: ProfileId,
   last: string | undefined,
+  delivery?: StreamDeliveryHandle,
 ): Publications {
   const scope = `profile:${profile}`;
   const cursor = (
@@ -56,12 +58,14 @@ export async function* patchPublications(
     patch: Patch,
     state: CoveredCut,
     prior: CoveredCut,
+    handedOff?: (bytes: number) => void,
   ) => ({
     fence,
     bytes: patchFrame(
       { event: "patch", id: patch.cursor, data: patch },
       observe,
     ),
+    ...(handedOff ? { handedOff } : {}),
     sent: coverage.retain(state, prior),
   });
 
@@ -202,7 +206,12 @@ export async function* patchPublications(
         facts: step.facts,
         view_clock,
       };
-      if (!(yield publish(fence, step.patch, next, state))) continue scan;
+      const tracked = delivery?.track(
+        page.position.through.generation,
+        entry.seq,
+      );
+      if (!(yield publish(fence, step.patch, next, state, tracked?.onEnqueue)))
+        continue scan;
       after = entry.seq;
       state = next;
     }

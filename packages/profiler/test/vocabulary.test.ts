@@ -64,10 +64,21 @@ it("accepts every route and every job operation as Span metadata, with the wire 
 });
 
 it("keeps request.started to the route operations, so a job word is not a request", () => {
-  for (const operation of ["tasks.list", "snapshots", "health"])
+  for (const operation of [
+    "tasks.list",
+    "snapshots",
+    "health",
+    "profiler.ingest",
+    "profiler.runs",
+    "profiler.show",
+    "profiler.export",
+    "profiler.compare",
+  ]) {
+    expect(route).toContain(operation);
     expect(decodeDiagnosticEvent(started(operation)).kind, operation).toBe(
       "known",
     );
+  }
   for (const operation of ["credentials", "reminders", "jobs"])
     expect(decodeDiagnosticEvent(started(operation)).kind, operation).toBe(
       "unknown",

@@ -78,7 +78,11 @@ export interface RecorderStatus {
  * failed or dropped anything. Nothing when it is well, and a row when there is
  * no recorder at all.
  */
-export function recorderTrouble(status: RecorderStatus | undefined) {
+export function recorderTrouble(
+  status: RecorderStatus | undefined,
+  enabled = true,
+) {
+  if (!enabled) return [];
   if (!status)
     return [
       {
@@ -89,6 +93,7 @@ export function recorderTrouble(status: RecorderStatus | undefined) {
   const unwell =
     status.condition === "unavailable" ||
     status.condition === "closed" ||
+    status.reason !== null ||
     status.failures > 0 ||
     status.dropped_batches > 0 ||
     status.dropped_events > 0;

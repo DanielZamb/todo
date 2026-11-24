@@ -118,6 +118,16 @@ it("states the window, the run, the budget and what is not measured, and never a
     budget_bytes: 49_152,
   });
   expect(profiler?.unobserved).toEqual([...diagnosticUnobserved]);
+  expect(profiler?.unobserved).toEqual([
+    "socket_accept_to_entry",
+    "response_handoff",
+    "body_completion",
+    "client_receipt",
+    "cross_process_commit",
+  ]);
+  for (const measured of ["entry", "writer_lock_wait", "stream_delivery"]) {
+    expect(profiler?.unobserved).not.toContain(measured);
+  }
   for (const key of [
     "started",
     "unfinished",

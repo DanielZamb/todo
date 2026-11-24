@@ -16,6 +16,7 @@ import { createScratchDirectory } from "../../../scripts/scratch-directory.ts";
 import {
   buildProfiler,
   buildProfilerSample,
+  emptyRecordingAdmission,
   measureSpan,
   readTraceJoins,
 } from "../src/index.ts";
@@ -163,15 +164,20 @@ describe.skipIf(!testLibrary || process.platform !== "darwin")(
       const event = payload(1);
       const original = batch([event]);
       const send = () => JSON.stringify(original);
-      expect(await owner.ingest("owner", send)).toEqual({
+      const expectedAdmission = emptyRecordingAdmission();
+      expect(await owner.ingest("owner", send)).toMatchObject({
         kind: "stored",
         duplicate: false,
         events: 1,
+        admission: expectedAdmission,
+        status: { batches: 1 },
       });
-      expect(await owner.ingest("owner", send)).toEqual({
+      expect(await owner.ingest("owner", send)).toMatchObject({
         kind: "stored",
         duplicate: true,
         events: 1,
+        admission: expectedAdmission,
+        status: { batches: 1, loss: { duplicate_batches: 1 } },
       });
       await recorder.close();
 
@@ -182,20 +188,24 @@ describe.skipIf(!testLibrary || process.platform !== "darwin")(
         run: {
           ...run,
           engine,
-          admission: {
-            schema_version: 1,
-            policy: "whole_batch",
-            refused_batches: 0,
-            unadmitted_events: 0,
-            incomplete: false,
-          },
+          admission: expectedAdmission,
         },
+        batch_id: original.batch_id,
         events: [event],
         next: null,
+        status: {
+          bytes: expect.any(Number),
+          queued_bytes: 0,
+          batches: 1,
+          admission_bytes: 4096,
+          loss: expect.objectContaining({ duplicate_batches: 1 }),
+        },
       });
       expect(await reopened.runs("owner")).toMatchObject({
         kind: "runs",
         loss: { duplicate_batches: 1 },
+        items: [expect.objectContaining({ events: 1, batches: 1 })],
+        status: { batches: 1, loss: { duplicate_batches: 1 } },
       });
     });
 
@@ -233,7 +243,7 @@ describe.skipIf(!testLibrary || process.platform !== "darwin")(
         await reopened.ingest("owner", () =>
           JSON.stringify(batch([payload(2)])),
         ),
-      ).toEqual({
+      ).toMatchObject({
         kind: "stored",
         duplicate: false,
         events: 1,
@@ -528,7 +538,7 @@ describe.skipIf(!testLibrary || process.platform !== "darwin")(
         JSON.stringify(batch([payload(2)])),
       );
       expect(await second).toEqual({ kind: "queue_full" });
-      expect(await first).toEqual({
+      expect(await first).toMatchObject({
         kind: "stored",
         duplicate: false,
         events: 1,
@@ -787,6 +797,308 @@ describe.skipIf(!testLibrary || process.platform !== "darwin")(
         { ...fields, stage: "wal.commit", sequence: 2 },
       ]);
       expect(first.events[0]?.span_id).not.toBe(second.events[0]?.span_id);
+    });
+
+    it("supports dryRun, show with recoveredThrough, compare, and ownerPermit checks in worker", async () => {
+      const comparison = {
+        fixture_hash: "1".repeat(64),
+        script_hash: "2".repeat(64),
+        environment_hash: "3".repeat(64),
+        configuration: "release" as const,
+        render_stage: "presented_frame" as const,
+        concurrency: 2,
+      };
+      const compareContract = "c".repeat(64);
+      const makeActionRun = (build_id: string) => {
+        const base = cli();
+        const run = {
+          ...base.run,
+          build_id,
+          contract_id: compareContract,
+          comparison,
+        };
+        const startEvent = {
+          schema_version: 1,
+          run_id: run.run_id,
+          process_role: "cli",
+          build_id,
+          contract_id: compareContract,
+          category: { inventory_id: "C02", subtype: "list" },
+          mode: "terminal",
+          input_kind: "command",
+          workload: "warm",
+          sequence: 1,
+          monotonic_ms: 10,
+          clock_unit: "ms",
+          trace_id: trace,
+          span_id: randomUUID(),
+          action_id: action,
+          name: "ui.input.observed",
+        };
+        const commitEvent = {
+          ...startEvent,
+          sequence: 2,
+          monotonic_ms: 25,
+          span_id: randomUUID(),
+          name: "ui.result.committed",
+          duration_ms: 15,
+          outcome: "completed",
+          render_stage: "layout_complete",
+          correct: true,
+        };
+        return {
+          run,
+          batch: {
+            schema_version: 1,
+            batch_id: randomUUID(),
+            run,
+            events: [startEvent, commitEvent],
+          },
+        };
+      };
+
+      const { recorder, owner } = open();
+      const first = makeActionRun("aaaa1111");
+      const second = makeActionRun("bbbb2222");
+
+      expect(
+        await owner.ingest("owner", () => JSON.stringify(first.batch), {
+          dryRun: true,
+        }),
+      ).toMatchObject({
+        kind: "validated",
+        duplicate: false,
+        events: 2,
+        status: { batches: 0 },
+      });
+      expect(await owner.show("owner", first.run.run_id)).toEqual({
+        kind: "missing",
+      });
+
+      expect(
+        await owner.ingest("owner", () => JSON.stringify(first.batch)),
+      ).toMatchObject({ kind: "stored", events: 2 });
+      expect(
+        await owner.ingest("owner", () => JSON.stringify(second.batch)),
+      ).toMatchObject({ kind: "stored", events: 2 });
+
+      expect(await owner.show("owner", first.run.run_id)).toMatchObject({
+        kind: "show",
+        recovery_uncertain: false,
+        summary: [{ completed_samples: 1, evidence: "sparse" }],
+      });
+      expect(
+        await owner.compare("owner", first.run.run_id, second.run.run_id),
+      ).toMatchObject({
+        kind: "compare",
+        comparable: true,
+      });
+
+      await recorder.close();
+      const reopened = open();
+      expect(
+        await reopened.owner.show("owner", first.run.run_id),
+      ).toMatchObject({
+        kind: "show",
+        recovery_uncertain: true,
+        summary: [{ evidence: "incomplete" }],
+      });
+
+      let admitted = true;
+      const session = reopened.recorder.owner(() =>
+        admitted ? "current-owner-session" : "denied",
+      );
+      const pendingShow = session.show("owner", first.run.run_id);
+      admitted = false;
+      expect(await pendingShow).toEqual({ kind: "denied" });
+      const pendingCompare = session.compare(
+        "owner",
+        first.run.run_id,
+        second.run.run_id,
+      );
+      expect(await pendingCompare).toEqual({ kind: "denied" });
+    });
+
+    it("paginates runs, keeps empty incomplete export deterministic, paginates multi-batch reads, fast-fails compare, and skips dryRun conflict mutations", async () => {
+      const { owner } = open();
+      const comparison = {
+        fixture_hash: "1".repeat(64),
+        script_hash: "2".repeat(64),
+        environment_hash: "3".repeat(64),
+        configuration: "release" as const,
+        render_stage: "presented_frame" as const,
+        concurrency: 4,
+      };
+
+      const dryRun = cli();
+      expect(
+        await owner.ingest("owner", () =>
+          JSON.stringify(dryRun.batch([dryRun.payload(1)])),
+        ),
+      ).toMatchObject({ kind: "stored", events: 1 });
+      expect(
+        await owner.ingest(
+          "owner",
+          () =>
+            JSON.stringify(
+              dryRun.batch([{ ...dryRun.payload(1), duration_ms: 9 }]),
+            ),
+          { dryRun: true },
+        ),
+      ).toMatchObject({ kind: "sequence_conflict" });
+      expect(await owner.show("owner", dryRun.run.run_id)).toMatchObject({
+        kind: "show",
+        run: {
+          admission: {
+            incomplete: false,
+            refused_batches: 0,
+            unadmitted_events: 0,
+          },
+        },
+        status: { loss: { dropped_batches: 0, dropped_events: 0 } },
+      });
+
+      const compareContract = "c".repeat(64);
+      const emptyRun = {
+        ...cli().run,
+        contract_id: compareContract,
+        comparison,
+        admission: { ...emptyRecordingAdmission(), incomplete: true },
+      };
+      expect(
+        await owner.ingest("owner", () =>
+          JSON.stringify({
+            schema_version: 1,
+            batch_id: randomUUID(),
+            run: emptyRun,
+            events: [],
+          }),
+        ),
+      ).toMatchObject({ kind: "stored", events: 0 });
+      const readEmptyA = await owner.read("owner", emptyRun.run_id);
+      const readEmptyB = await owner.read("owner", emptyRun.run_id);
+      expect(readEmptyA).toEqual({
+        kind: "page",
+        run: expect.objectContaining({
+          run_id: emptyRun.run_id,
+          admission: expect.objectContaining({ incomplete: true }),
+        }),
+        batch_id: emptyRun.run_id,
+        events: [],
+        next: null,
+        status: expect.objectContaining({ batches: 1 }),
+      });
+      expect(readEmptyB).toEqual(readEmptyA);
+
+      const multi = cli();
+      const multiRun = {
+        ...multi.run,
+        contract_id: compareContract,
+        comparison,
+      };
+      const batchOneId = randomUUID();
+      const batchTwoId = randomUUID();
+      await owner.ingest("owner", () =>
+        JSON.stringify({
+          schema_version: 1,
+          batch_id: batchOneId,
+          run: multiRun,
+          events: [{ ...multi.payload(1), contract_id: compareContract }],
+        }),
+      );
+      await owner.ingest("owner", () =>
+        JSON.stringify({
+          schema_version: 1,
+          batch_id: batchTwoId,
+          run: multiRun,
+          events: [{ ...multi.payload(2), contract_id: compareContract }],
+        }),
+      );
+      const page1 = await owner.read("owner", multiRun.run_id);
+      expect(page1).toMatchObject({
+        kind: "page",
+        batch_id: batchOneId,
+        events: [{ sequence: 1 }],
+        next: expect.any(Number),
+      });
+      if (page1.kind !== "page" || page1.next === null) {
+        throw new Error("Expected page 1 with non-null next cursor");
+      }
+      const page2 = await owner.read("owner", multiRun.run_id, page1.next);
+      expect(page2).toMatchObject({
+        kind: "page",
+        batch_id: batchTwoId,
+        events: [{ sequence: 2 }],
+        next: null,
+      });
+
+      const listAll = await owner.runs("owner", 0);
+      expect(listAll).toMatchObject({ kind: "runs", next: null });
+      if (listAll.kind !== "runs") throw new Error("Expected runs list");
+      expect(listAll.items).toHaveLength(3);
+      const listOffset = await owner.runs("owner", 1);
+      if (listOffset.kind !== "runs") throw new Error("Expected runs list");
+      expect(listOffset.items).toEqual(listAll.items.slice(1));
+      const listPast = await owner.runs("owner", 3);
+      expect(listPast).toMatchObject({ kind: "runs", items: [], next: null });
+
+      const macosRun = {
+        run_id: randomUUID(),
+        app: "macos",
+        build_id: build,
+        contract_id: compareContract,
+        comparison,
+      };
+      await owner.ingest("owner", () =>
+        JSON.stringify({
+          schema_version: 1,
+          batch_id: randomUUID(),
+          run: macosRun,
+          events: [
+            {
+              ...multi.payload(1),
+              run_id: macosRun.run_id,
+              process_role: "macos",
+              contract_id: compareContract,
+            },
+          ],
+        }),
+      );
+      const mismatchRun = {
+        ...cli().run,
+        contract_id: compareContract,
+        comparison: { ...comparison, fixture_hash: "9".repeat(64) },
+      };
+      await owner.ingest("owner", () =>
+        JSON.stringify({
+          schema_version: 1,
+          batch_id: randomUUID(),
+          run: mismatchRun,
+          events: [
+            {
+              ...multi.payload(1),
+              run_id: mismatchRun.run_id,
+              contract_id: compareContract,
+            },
+          ],
+        }),
+      );
+
+      expect(
+        await owner.compare("owner", randomUUID(), multiRun.run_id),
+      ).toEqual({ kind: "missing" });
+      expect(
+        await owner.compare("owner", dryRun.run.run_id, multiRun.run_id),
+      ).toEqual({ kind: "incomparable", reason: "missing_comparison" });
+      expect(
+        await owner.compare("owner", emptyRun.run_id, multiRun.run_id),
+      ).toEqual({ kind: "incomparable", reason: "incomplete_run" });
+      expect(
+        await owner.compare("owner", multiRun.run_id, macosRun.run_id),
+      ).toEqual({ kind: "incomparable", reason: "app_mismatch" });
+      expect(
+        await owner.compare("owner", multiRun.run_id, mismatchRun.run_id),
+      ).toEqual({ kind: "incomparable", reason: "fixture_mismatch" });
     });
   },
 );

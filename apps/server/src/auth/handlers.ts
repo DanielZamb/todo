@@ -10,6 +10,7 @@ import {
 } from "@todo/contract";
 import type { Authority, AuthRefusal } from "@todo/store";
 import { Effect, Layer, Redacted, Schema } from "effect";
+import { HttpServerResponse } from "effect/http";
 import { HttpApiBuilder, HttpApiMiddleware } from "effect/http-api";
 import { accessError, storageFailure } from "../http/errors.ts";
 import { type HttpSpans, httpSpans, noteBearer } from "../http/tracing.ts";
@@ -69,7 +70,12 @@ export const authorityHttpMiddleware = Layer.merge(
 export function authorityHttpHandlers(
   authority: Pick<
     Authority,
-    "signIn" | "signOut" | "issueToken" | "listTokens" | "revokeToken"
+    | "signIn"
+    | "signOut"
+    | "whoami"
+    | "issueToken"
+    | "listTokens"
+    | "revokeToken"
   >,
   spans: HttpSpans = httpSpans(),
 ) {
@@ -90,6 +96,30 @@ export function authorityHttpHandlers(
     HttpApiBuilder.group(TodoApi, "credentials", (handlers) =>
       handlers
         .handle("signOut", () => owner(authority.signOut).pipe(Effect.asVoid))
+        .handle("whoami", () =>
+          Effect.gen(function* () {
+            const credential = yield* BearerCredential;
+            const value = yield* Effect.try({
+              try: () => authority.whoami(credential),
+              catch: storageFailure,
+            });
+            if (isAuthRefusal(value)) {
+              return yield* Effect.fail(
+                new Unauthorized({ message: value.detail }),
+              );
+            }
+            return value.credential;
+          }).pipe(
+            spans.encode(CredentialInfo),
+            Effect.map((response) =>
+              HttpServerResponse.setHeader(
+                response,
+                "cache-control",
+                "no-store",
+              ),
+            ),
+          ),
+        )
         .handle("issueToken", ({ payload }) =>
           owner((credential) => authority.issueToken(credential, payload)).pipe(
             Effect.map(({ issued, position }) => ({
