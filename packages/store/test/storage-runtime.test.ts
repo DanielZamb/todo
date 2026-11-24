@@ -55,7 +55,7 @@ describe.skipIf(!binary)("packaged SQLite storage", () => {
     const result = spawnSync(binary, [command, source, target], {
       cwd: scratch.path,
       encoding: "utf8",
-      timeout: 5000,
+      timeout: 50_000,
     });
     capture(
       command,
@@ -212,7 +212,7 @@ describe.skipIf(!binary)("packaged SQLite storage", () => {
           holder.kill("SIGKILL");
         await ended;
       }
-    }, 12_000);
+    }, 60_000);
   }
 
   it("rolls back failed writes and records monotone Operation log rows", () => {

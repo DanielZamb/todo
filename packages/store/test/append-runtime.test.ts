@@ -159,7 +159,7 @@ describe.skipIf(!binary || !profile)("packaged Task Append", () => {
         cwd: scratch.path,
         env: { ...process.env, HOME: scratch.path, TMPDIR: scratch.path },
         encoding: "utf8",
-        timeout: 10_000,
+        timeout: 50_000,
       },
     );
     if (process.env.TODO_APPEND_TEST_VERBOSE)

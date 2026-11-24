@@ -1,5 +1,8 @@
 import { existsSync } from "node:fs";
-import { redactHistory } from "../append/redact-history.ts";
+import {
+  insertPurgedTasks,
+  redactHistoryMany,
+} from "../append/redact-history.ts";
 import { queueTaskCleanup } from "../attachments/purge-cleanup.ts";
 import { redactOwnerSnapshots } from "../sqlite/owner-snapshot-redaction.ts";
 import {
@@ -44,17 +47,12 @@ export function reconcilePurgedIds(store: Store) {
   if (missing.length > 0) {
     const files = attachmentFilesOf(store);
     withPurgeWriter(store, ({ writer, redact }) => {
-      for (const id of missing) {
-        redact(() =>
-          redactHistory(writer, id, (task) =>
-            queueTaskCleanup(writer, files, task),
-          ),
-        );
-        writer.run(
-          "INSERT INTO purged_tasks (id) VALUES (?) ON CONFLICT DO NOTHING",
-          id,
-        );
-      }
+      redact(() =>
+        redactHistoryMany(writer, missing, (task) =>
+          queueTaskCleanup(writer, files, task),
+        ),
+      );
+      insertPurgedTasks(writer, missing);
     });
     completePurgeCleanup(store);
   }
@@ -63,9 +61,7 @@ export function reconcilePurgedIds(store: Store) {
   catchUpJournal(store.databasePath, union);
   if (!openedByMigration(store)) return;
   if (union.length === 0) return;
-  redactOwnerSnapshots(store.databasePath, (copy) => {
-    let changed = false;
-    for (const id of union) if (redactHistory(copy, id)) changed = true;
-    return changed;
-  });
+  redactOwnerSnapshots(store.databasePath, (copy) =>
+    redactHistoryMany(copy, union),
+  );
 }

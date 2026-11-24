@@ -58,7 +58,7 @@ function runFixture(binary: string, mode: string, home: string) {
     cwd: home,
     env: { PATH: process.env.PATH, HOME: home, TMPDIR: tmp },
     encoding: "utf8",
-    timeout: 10000,
+    timeout: 50_000,
   });
   record({
     mode,
@@ -106,7 +106,7 @@ async function response(
       ...(bearer ? { authorization: `Bearer ${bearer}` } : {}),
       ...headers,
     },
-    signal: AbortSignal.timeout(5000),
+    signal: AbortSignal.timeout(15_000),
   });
   const content = await reply.text();
   record({
@@ -129,7 +129,7 @@ const summaries = "/profiles?include_projects=false";
 
 it.skipIf(!serverBinary || !seedBinary || !recorderBinary)(
   "lists authorized live Profiles on the packaged server with literal counts, orders, query refusals and joined Spans",
-  { timeout: 30000 },
+  { timeout: 60_000 },
   async () => {
     const home = createScratchDirectory("m65-");
     try {

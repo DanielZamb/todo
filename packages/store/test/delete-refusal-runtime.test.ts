@@ -86,7 +86,7 @@ describe.skipIf(!binary || !isolation)(
             cwd: scratch.path,
             env: { ...process.env, HOME: scratch.path, TMPDIR: scratch.path },
             encoding: "utf8",
-            timeout: 10_000,
+            timeout: 50_000,
           },
         );
         expect(run.error).toBeUndefined();

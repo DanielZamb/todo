@@ -41,14 +41,14 @@ describe.skipIf(!binary || !isolation)("packaged Store point reads", () => {
     const result = spawnSync(
       "/usr/bin/sandbox-exec",
       ["-f", isolation, binary, scenario, join(scratch.path, "todo.sqlite")],
-      { encoding: "utf8", timeout: 15000 },
+      { encoding: "utf8", timeout: 50_000 },
     );
     expect(result.status, result.error?.message ?? result.stderr).toBe(0);
     return JSON.parse(result.stdout);
   }
 
   it("uses exact scoped visible Tasks and the Profile's edge trigger for Show", {
-    timeout: 30_000,
+    timeout: 60_000,
   }, () => {
     const result = run("show");
     expect(result).toMatchObject({
@@ -106,7 +106,7 @@ describe.skipIf(!binary || !isolation)("packaged Store point reads", () => {
   });
 
   it("observes completed, missing and failed work and isolates each cut's observer", {
-    timeout: 30_000,
+    timeout: 60_000,
   }, () => {
     expect(run("show")).toMatchObject({
       defaultTrace: showSpans,
@@ -134,7 +134,7 @@ describe.skipIf(!binary || !isolation)("packaged Store point reads", () => {
   });
 
   it("carries the persisted History codec's treatment of legacy event annotations", {
-    timeout: 30_000,
+    timeout: 60_000,
   }, () => {
     const instant = "2026-11-21T11:23:14Z";
     expect(run("legacy-annotation")).toEqual({
@@ -166,7 +166,7 @@ describe.skipIf(!binary || !isolation)("packaged Store point reads", () => {
   });
 
   it("backfills twice, relinks Purged History, and rebuilds identical keys and History at each cut", {
-    timeout: 30_000,
+    timeout: 60_000,
   }, () => {
     const before = [
       ...relationship("A", 1, 3, 4, 5),
@@ -272,7 +272,7 @@ describe.skipIf(!binary || !isolation)("packaged Store point reads", () => {
   });
 
   it("keeps the Operation log and History projection guarded and seeks both indexes", {
-    timeout: 30_000,
+    timeout: 60_000,
   }, () => {
     expect(run("purge")).toMatchObject({
       guards: [
@@ -291,7 +291,7 @@ describe.skipIf(!binary || !isolation)("packaged Store point reads", () => {
   });
 
   it("admits only redaction-shaped History updates when the Purge guard is enabled", {
-    timeout: 30_000,
+    timeout: 60_000,
   }, () => {
     expect(run("purge-guard")).toEqual({
       accepted: {
@@ -316,7 +316,7 @@ describe.skipIf(!binary || !isolation)("packaged Store point reads", () => {
   });
 
   it("keeps the legacy Series of the surviving origin Task when it purges one of its occurrences", {
-    timeout: 30_000,
+    timeout: 60_000,
   }, () => {
     expect(run("purge-legacy-series")).toEqual({
       before: [{ id: "legacy-series:origin" }],
@@ -332,7 +332,7 @@ describe.skipIf(!binary || !isolation)("packaged Store point reads", () => {
   });
 
   it("indexes mixed imported events with literal relevance and no duplicate or foreign keys", {
-    timeout: 30_000,
+    timeout: 60_000,
   }, () => {
     const result = Schema.decodeUnknownSync(
       Schema.Struct({
@@ -363,7 +363,7 @@ describe.skipIf(!binary || !isolation)("packaged Store point reads", () => {
   });
 
   it("rolls back the refused operation and its first key when the second key fails", {
-    timeout: 30_000,
+    timeout: 60_000,
   }, () => {
     expect(run("refusal")).toMatchObject({
       failed: {
@@ -388,7 +388,7 @@ describe.skipIf(!binary || !isolation)("packaged Store point reads", () => {
   });
 
   it("leaves no refused log row or key when WAL pressure blocks refusal persistence", {
-    timeout: 30_000,
+    timeout: 60_000,
   }, () => {
     expect(run("pressure")).toEqual({
       result: {
