@@ -1,5 +1,16 @@
-import type { IntentOutcome } from "@todo/client-core";
+import type {
+  IntentOutcome,
+  ProfileSnapshot,
+  TaskQueryRow,
+} from "@todo/client-core";
+import type { DesktopSession } from "../App.tsx";
 import type { Task, TaskCall } from "./commands.ts";
+
+export type SettledPosition = Extract<
+  IntentOutcome,
+  { kind: "settled" }
+>["operation_position"];
+
 import {
   type DependencyDirection,
   type Drawn,
@@ -211,5 +222,92 @@ export function pressWrite(
   return {
     call,
     dependent: state.direction === "dependsOn" ? root : candidate,
+  };
+}
+
+/**
+ * Projects live query results back onto the snapshot captured when the dialog opened,
+ * keeping highlighted matches while preserving drawn Task Versions and hiding newly
+ * arrived external Tasks until an explicit Reload.
+ */
+export function projectDrawnCandidates(
+  rows: readonly TaskQueryRow[],
+  drawnSnapshot: Pick<ProfileSnapshot, "tasks">,
+): {
+  readonly tasks: readonly Task[];
+  readonly matches: ReadonlyMap<Task["id"], TaskQueryRow["search_matches"]>;
+} {
+  const tasks: Task[] = [];
+  const matches = new Map<Task["id"], TaskQueryRow["search_matches"]>();
+  for (const row of rows) {
+    const drawnTask = drawnSnapshot.tasks.get(row.id);
+    if (!drawnTask) continue;
+    tasks.push(drawnTask);
+    matches.set(row.id, row.search_matches);
+  }
+  return { tasks, matches };
+}
+
+/** Whether `through` has incorporated `position` on the same snapshot generation. */
+export function coversOperationPosition(
+  through: ProfileSnapshot["through"] | undefined,
+  position: SettledPosition,
+): boolean {
+  if (through === undefined) return true;
+  return (
+    through.generation === position.generation && through.seq >= position.seq
+  );
+}
+
+/** Whether a live snapshot update should advance the frozen dialog snapshot after a committed write. */
+export function shouldRefreshDrawnSnapshot(
+  liveSnapshot: Pick<ProfileSnapshot, "through">,
+  awaitingPosition: SettledPosition | null,
+): boolean {
+  return (
+    awaitingPosition !== null &&
+    coversOperationPosition(liveSnapshot.through, awaitingPosition)
+  );
+}
+
+export type DrawnCandidateSearch =
+  | {
+      readonly kind: "list";
+      readonly tasks: readonly Task[];
+      readonly matches: ReadonlyMap<Task["id"], TaskQueryRow["search_matches"]>;
+    }
+  | { readonly kind: "error"; readonly message: string };
+
+/**
+ * Queries live `snapshot` (required by session-bridges), then projects returned rows onto
+ * `drawnSnapshot` so candidates keep the Version the dialog opened on.
+ */
+export async function searchDrawnCandidates(
+  session: Pick<DesktopSession, "queryTasks">,
+  liveSnapshot: ProfileSnapshot,
+  drawnSnapshot: Pick<ProfileSnapshot, "tasks">,
+  query: string,
+): Promise<DrawnCandidateSearch | undefined> {
+  const answer = await session.queryTasks(
+    liveSnapshot,
+    {
+      view: { kind: "list" },
+      ...(query ? { input: { kind: "text", text: query } } : {}),
+    },
+    {},
+  );
+  if (!answer) return undefined;
+  if (answer.kind === "list") {
+    return {
+      kind: "list",
+      ...projectDrawnCandidates(answer.tasks, drawnSnapshot),
+    };
+  }
+  return {
+    kind: "error",
+    message:
+      answer.kind === "too_broad"
+        ? answer.error.message
+        : "Couldn't search Tasks. Try again.",
   };
 }

@@ -12,13 +12,14 @@ import {
   writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
+import {
+  type AuthSelection,
+  missingCredentialMessage,
+} from "./auth-recovery.ts";
 import { CliFailure } from "./output.ts";
 import { withSessionFileLock } from "./session-file-lock.ts";
 
-export type CredentialSelection = {
-  readonly profile: string;
-  readonly credentialProfile?: string;
-};
+export type CredentialSelection = AuthSelection;
 
 export function sessionFile(database: string, selection: CredentialSelection) {
   const name = selection.credentialProfile ?? selection.profile;
@@ -65,9 +66,7 @@ export function sessionFile(database: string, selection: CredentialSelection) {
     throw new CliFailure(
       3,
       "auth_required",
-      selection.credentialProfile === undefined
-        ? "run todo login"
-        : `No stored credential for credential Profile ${JSON.stringify(name)}. Run todo login with --credential-profile.`,
+      missingCredentialMessage(selection),
     );
   }
 

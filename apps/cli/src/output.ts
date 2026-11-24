@@ -1,6 +1,7 @@
 import { ClientFailure, HttpRefusal } from "@todo/client-core";
 import { exitStatus, Forbidden } from "@todo/contract";
 import { Option, Schema } from "effect";
+import { type AuthSelection, expiredSessionMessage } from "./auth-recovery.ts";
 import type { FailureDetails } from "./error-shape.ts";
 
 export type Format = "md" | "json" | "table";
@@ -13,6 +14,7 @@ export class CliFailure extends Error {
     message: string,
     readonly details?: FailureDetails,
     readonly humanDetails?: (format: Exclude<Format, "json">) => string,
+    readonly expiredSession = false,
   ) {
     super(message);
   }
@@ -45,15 +47,49 @@ export function profileScopeRefusal(error: unknown) {
     : undefined;
 }
 
-export function asCliFailure(error: unknown) {
-  if (error instanceof CliFailure) return error;
+/** Enriches an expired-Session HTTP failure with the command needed to sign in again. */
+export function attachAuthRecovery(
+  failure: CliFailure,
+  selection: AuthSelection,
+): CliFailure {
+  if (
+    !failure.expiredSession ||
+    failure.code !== "auth_required" ||
+    failure.message !== "invalid or expired session"
+  ) {
+    return failure;
+  }
+  return new CliFailure(
+    failure.exitCode,
+    failure.code,
+    expiredSessionMessage(selection),
+    failure.details,
+    failure.humanDetails,
+    false,
+  );
+}
+
+export function asCliFailure(error: unknown, selection?: AuthSelection) {
+  if (error instanceof CliFailure) {
+    return selection ? attachAuthRecovery(error, selection) : error;
+  }
   if (error instanceof ClientFailure)
     return new CliFailure(error.exitCode, error.code, error.message);
   const scope = profileScopeRefusal(error);
   if (scope) return scope;
   if (error instanceof HttpRefusal) {
-    if (error.status === 401 || error.status === 403)
-      return new CliFailure(3, "auth_required", "invalid or expired session");
+    if (error.status === 401 || error.status === 403) {
+      return selection !== undefined
+        ? new CliFailure(3, "auth_required", expiredSessionMessage(selection))
+        : new CliFailure(
+            3,
+            "auth_required",
+            "invalid or expired session",
+            undefined,
+            undefined,
+            true,
+          );
+    }
     if (error.status === 404) return profileNotFound();
     if (error.status === 400 || error.status === 422)
       return invalidArgs(

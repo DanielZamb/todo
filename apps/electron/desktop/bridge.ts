@@ -18,6 +18,17 @@ export const channels = {
   serverRepair: "todo:server:repair",
   serverRestart: "todo:server:restart",
   serverUninstall: "todo:server:uninstall",
+  notificationStatus: "todo:notification:status",
+  notificationSetEnabled: "todo:notification:set-enabled",
+  notificationShowReminder: "todo:notification:show-reminder",
+  notificationShowTest: "todo:notification:show-test",
+  notificationClear: "todo:notification:clear",
+  notificationFocus: "todo:notification:focus",
+  notificationOpened: "todo:notification:opened",
+  notificationStatusChanged: "todo:notification:status-changed",
+  openAttachment: "todo:desktop:open-attachment",
+  revealAttachment: "todo:desktop:reveal-attachment",
+  revealSnapshot: "todo:desktop:reveal-snapshot",
 } as const;
 
 export const maxRequestBytes = 29 * 1024 * 1024;
@@ -135,6 +146,104 @@ export type ProvisioningResetResult =
       readonly message: string;
     };
 
+export type NotificationPermissionState = "granted" | "denied" | "unsupported";
+
+export type NotificationStatus = {
+  readonly enabled: boolean;
+  readonly supported: boolean;
+  readonly permission: NotificationPermissionState;
+  readonly failureGuidance?: string;
+};
+
+export type ReminderNotificationInput = {
+  readonly seq: number;
+  readonly generation: string;
+  readonly profileId: string;
+  readonly profileName: string;
+  readonly taskId: string;
+  readonly title: string;
+  readonly dueAt: string;
+};
+
+export type NotificationShowResult =
+  | { readonly kind: "shown"; readonly id: string }
+  | { readonly kind: "duplicate" }
+  | { readonly kind: "disabled" }
+  | { readonly kind: "unsupported"; readonly message: string }
+  | { readonly kind: "failed"; readonly message: string };
+
+export type NotificationOpenEvent = {
+  readonly id: string;
+  readonly kind: "reminder" | "test";
+  readonly profileId?: string;
+  readonly taskId?: string;
+  readonly seq?: number;
+  readonly title: string;
+};
+
+export function formatReminderNotificationBody(
+  profileName: string,
+  profileId: string,
+) {
+  const label = profileName.trim() || profileId;
+  return `Due now · ${label}`;
+}
+
+export interface DesktopNotificationsBridge {
+  status(): Promise<NotificationStatus>;
+  setEnabled(enabled: boolean): Promise<NotificationStatus>;
+  showReminder(
+    input: ReminderNotificationInput,
+  ): Promise<NotificationShowResult>;
+  showTest(input?: {
+    readonly profileName?: string;
+  }): Promise<NotificationShowResult>;
+  clear(generation?: string): Promise<void>;
+  focus(): Promise<void>;
+  onOpened(listener: (event: NotificationOpenEvent) => void): () => void;
+  onStatusChanged(listener: (status: NotificationStatus) => void): () => void;
+}
+
+export type DesktopShellActionErrorCode =
+  | "invalid_path"
+  | "invalid_url"
+  | "outside_root"
+  | "symlink_refused"
+  | "executable_refused"
+  | "not_found"
+  | "unavailable"
+  | "failed";
+
+export type DesktopShellActionResult =
+  | { readonly ok: true }
+  | {
+      readonly ok: false;
+      readonly code: DesktopShellActionErrorCode;
+      readonly message: string;
+    };
+
+export type AttachmentOpenInput =
+  | { readonly kind: "link"; readonly url: string }
+  | { readonly kind: "file" | "image"; readonly path: string };
+
+export type AttachmentRevealInput = {
+  readonly kind: "file" | "image";
+  readonly path: string;
+};
+
+export type SnapshotRevealInput = {
+  readonly id: string;
+  readonly path?: string;
+};
+
+export interface DesktopShellBridge {
+  openAttachment(input: AttachmentOpenInput): Promise<DesktopShellActionResult>;
+  revealAttachment(
+    input: AttachmentRevealInput,
+  ): Promise<DesktopShellActionResult>;
+  revealSnapshot(input: SnapshotRevealInput): Promise<DesktopShellActionResult>;
+}
+
 export interface DesktopBridge {
   endpoint(): Promise<DesktopEndpoint>;
   provisioning?: {
@@ -144,6 +253,7 @@ export interface DesktopBridge {
     ): Promise<ProvisioningResetResult>;
   };
   managedServer?: ManagedServerBridge;
+  desktop?: DesktopShellBridge;
   credential: {
     read(): Promise<string | null>;
     store(value: string): Promise<void>;
@@ -156,6 +266,7 @@ export interface DesktopBridge {
     read(exchange: HttpExchange): Promise<Uint8Array<ArrayBuffer> | null>;
     cancel(exchange: HttpExchange): Promise<void>;
   };
+  notifications?: DesktopNotificationsBridge;
 }
 
 declare global {

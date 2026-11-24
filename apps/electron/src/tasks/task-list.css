@@ -254,6 +254,9 @@
 .task-energy i[data-on] {
   background: currentColor;
 }
+.task-status {
+  flex: none;
+}
 .task-row-date,
 .task-project,
 .task-tags {
@@ -422,4 +425,30 @@
   outline: 2px solid var(--focus-outline);
   outline-offset: 2px;
   border-radius: var(--radius);
+}
+
+.task-row[data-dragging] {
+  opacity: 0.6;
+  outline: 1.5px dashed var(--primary);
+  outline-offset: -2px;
+}
+
+.task-row[data-drop-target] {
+  background: var(--tint-primary);
+  box-shadow: inset 0 0 0 2px var(--primary);
+}
+
+.task-drag-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--near);
+  margin-block-end: var(--near);
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--foreground);
+  font-size: 12.5px;
 }

@@ -5,6 +5,7 @@ import { CONTRACT_ID } from "@todo/contract";
 import { Console, Effect, Option, type Schema } from "effect";
 import { Argument, CliError, Command, Flag } from "effect/cli";
 import { booleanFlag, prepareArgv } from "./argv.ts";
+import { parseCredentialSelectionFromArgv } from "./auth-recovery.ts";
 import {
   type CliWriter,
   type CommandHost,
@@ -18,6 +19,7 @@ import { renderFailure } from "./failure-output.ts";
 import { firstRun } from "./first-run.ts";
 import {
   asCliFailure,
+  attachAuthRecovery,
   CliFailure,
   type Format,
   generatedAt,
@@ -325,7 +327,10 @@ export async function runCli(input: readonly string[], build: string) {
                 "a subcommand is required; run todo --help"
             : String(error),
         )
-      : asCliFailure(error);
+      : attachAuthRecovery(
+          asCliFailure(error),
+          parseCredentialSelectionFromArgv(input),
+        );
     result =
       failure.exitCode === 4
         ? "conflicted"

@@ -107,6 +107,43 @@
   --warning-foreground: oklch(0.279 0.077 45.635);
 }
 
+@layer components {
+  :root[data-appearance="dark"]
+    :is(
+      [data-slot="button"],
+      [data-slot="dialog-trigger"],
+      [data-slot="dialog-close"],
+      [data-slot="alert-dialog-trigger"],
+      [data-slot="alert-dialog-close"],
+      [data-slot="drawer-trigger"],
+      [data-slot="drawer-close"],
+      [data-slot="popover-trigger"],
+      [data-slot="popover-close"],
+      [data-slot="menu-trigger"]
+    ):not([data-variant="solid"], [data-variant="destructive"]) {
+    border-color: var(--input);
+    background: var(--card);
+  }
+
+  :root[data-appearance="dark"]
+    :is(
+      [data-slot="button"],
+      [data-slot="dialog-trigger"],
+      [data-slot="dialog-close"],
+      [data-slot="alert-dialog-trigger"],
+      [data-slot="alert-dialog-close"],
+      [data-slot="drawer-trigger"],
+      [data-slot="drawer-close"],
+      [data-slot="popover-trigger"],
+      [data-slot="popover-close"],
+      [data-slot="menu-trigger"]
+    ):not([data-variant="solid"], [data-variant="destructive"]):hover:not(
+      [data-disabled]
+    ) {
+    background: var(--muted);
+  }
+}
+
 body {
   font-size: 14.5px;
   background: var(--background);

@@ -2,6 +2,7 @@ import { HttpRefusal } from "@todo/client-core";
 import { Forbidden, QueryRejected, Unauthorized } from "@todo/contract";
 import { Effect, Option, Schema } from "effect";
 import { Argument, Command, Flag } from "effect/cli";
+import { type AuthSelection, selectionFromConfig } from "./auth-recovery.ts";
 import {
   type CommandHost,
   cliRoot,
@@ -19,7 +20,11 @@ import {
 
 type TokenOp = "issue" | "list" | "revoke";
 
-function tokenFailure(error: unknown, operation: TokenOp) {
+function tokenFailure(
+  error: unknown,
+  operation: TokenOp,
+  selection?: AuthSelection,
+) {
   if (error instanceof HttpRefusal) {
     if (error.status === 400) {
       const rejected = Schema.decodeUnknownOption(QueryRejected)(error.body);
@@ -59,7 +64,7 @@ function tokenFailure(error: unknown, operation: TokenOp) {
         "Access Token not found; run todo token list",
       );
   }
-  return asCliFailure(error);
+  return asCliFailure(error, selection);
 }
 
 type OwnerSettings = Parameters<CommandHost["local"]>[0] &
@@ -84,7 +89,7 @@ async function scopedOwner<A>(
   try {
     return await run(scope);
   } catch (error) {
-    throw tokenFailure(error, operation);
+    throw tokenFailure(error, operation, selectionFromConfig(cfg));
   } finally {
     client.signOut();
   }

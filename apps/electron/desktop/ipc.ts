@@ -1,6 +1,10 @@
 import type { WebContents } from "electron";
 import {
+  type AttachmentOpenInput,
+  type AttachmentRevealInput,
   channels,
+  type DesktopShellActionResult,
+  type DesktopShellBridge,
   type ManagedServerBridge,
   type ManagedServerBridgeResult,
   type ManagedServerInstallInput,
@@ -8,11 +12,23 @@ import {
   type ProvisioningInitResult,
   type ProvisioningResetInput,
   type ProvisioningResetResult,
+  type SnapshotRevealInput,
 } from "./bridge.ts";
 import { type assetPolicy, installBrowserPolicy } from "./browser-policy.ts";
 import type { Credentials } from "./credentials.ts";
+import {
+  MAX_DESKTOP_PATH_BYTES,
+  MAX_EXTERNAL_URL_BYTES,
+  SNAPSHOT_ID_PATTERN,
+} from "./desktop-shell-paths.ts";
 import type { desktopTransport } from "./endpoint.ts";
 import { MAX_ACCOUNT_PASSWORD_BYTES } from "./macos-password.ts";
+import {
+  type NotificationController,
+  validateClearGenerationInput,
+  validateReminderNotificationInput,
+  validateTestNotificationInput,
+} from "./notifications.ts";
 
 export function isTrustedAppFrame(
   expected: { mainFrame: { url: string } },
@@ -206,6 +222,138 @@ export function validateResetPassphraseInput(
   };
 }
 
+const unavailableDesktopShell: DesktopShellActionResult = {
+  ok: false,
+  code: "unavailable",
+  message: "Desktop file actions are unavailable.",
+};
+
+export function validateAttachmentOpenInput(
+  value: unknown,
+):
+  | { readonly ok: true; readonly input: AttachmentOpenInput }
+  | Extract<DesktopShellActionResult, { readonly ok: false }> {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    return {
+      ok: false,
+      code: "invalid_path",
+      message: "Invalid Attachment open request.",
+    };
+  }
+  const record = value as Record<string, unknown>;
+  if (record.kind === "link") {
+    if (
+      typeof record.url !== "string" ||
+      record.url.length === 0 ||
+      record.url.includes("\0") ||
+      Buffer.byteLength(record.url, "utf8") > MAX_EXTERNAL_URL_BYTES
+    ) {
+      return {
+        ok: false,
+        code: "invalid_url",
+        message: "Enter a valid HTTP or HTTPS link.",
+      };
+    }
+    return { ok: true, input: { kind: "link", url: record.url } };
+  }
+  if (record.kind !== "file" && record.kind !== "image") {
+    return {
+      ok: false,
+      code: "invalid_path",
+      message: "Invalid Attachment kind.",
+    };
+  }
+  if (
+    typeof record.path !== "string" ||
+    record.path.length === 0 ||
+    record.path.includes("\0") ||
+    Buffer.byteLength(record.path, "utf8") > MAX_DESKTOP_PATH_BYTES
+  ) {
+    return {
+      ok: false,
+      code: "invalid_path",
+      message: "Choose a valid Attachment file path.",
+    };
+  }
+  return { ok: true, input: { kind: record.kind, path: record.path } };
+}
+
+export function validateAttachmentRevealInput(
+  value: unknown,
+):
+  | { readonly ok: true; readonly input: AttachmentRevealInput }
+  | Extract<DesktopShellActionResult, { readonly ok: false }> {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    return {
+      ok: false,
+      code: "invalid_path",
+      message: "Invalid Attachment reveal request.",
+    };
+  }
+  const record = value as Record<string, unknown>;
+  if (record.kind !== "file" && record.kind !== "image") {
+    return {
+      ok: false,
+      code: "invalid_path",
+      message: "Only local file Attachments can be revealed in Finder.",
+    };
+  }
+  if (
+    typeof record.path !== "string" ||
+    record.path.length === 0 ||
+    record.path.includes("\0") ||
+    Buffer.byteLength(record.path, "utf8") > MAX_DESKTOP_PATH_BYTES
+  ) {
+    return {
+      ok: false,
+      code: "invalid_path",
+      message: "Choose a valid Attachment file path.",
+    };
+  }
+  return { ok: true, input: { kind: record.kind, path: record.path } };
+}
+
+export function validateSnapshotRevealInput(
+  value: unknown,
+):
+  | { readonly ok: true; readonly input: SnapshotRevealInput }
+  | Extract<DesktopShellActionResult, { readonly ok: false }> {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    return {
+      ok: false,
+      code: "invalid_path",
+      message: "Invalid Snapshot reveal request.",
+    };
+  }
+  const record = value as Record<string, unknown>;
+  if (typeof record.id !== "string" || !SNAPSHOT_ID_PATTERN.test(record.id)) {
+    return {
+      ok: false,
+      code: "invalid_path",
+      message: "Snapshot id must be a UUID.",
+    };
+  }
+  if (record.path !== undefined) {
+    if (
+      typeof record.path !== "string" ||
+      record.path.length === 0 ||
+      record.path.includes("\0") ||
+      Buffer.byteLength(record.path, "utf8") > MAX_DESKTOP_PATH_BYTES
+    ) {
+      return {
+        ok: false,
+        code: "invalid_path",
+        message: "Invalid Snapshot path.",
+      };
+    }
+    return {
+      ok: true,
+      input: { id: record.id, path: record.path },
+    };
+  }
+  return { ok: true, input: { id: record.id } };
+}
+
 export function installBridge({
   contents,
   policy,
@@ -213,8 +361,10 @@ export function installBridge({
   credentials,
   copyText,
   setCompact,
+  notifications,
   observe,
   managedServer,
+  desktopShell,
 }: {
   contents: WebContents;
   policy: ReturnType<typeof assetPolicy>;
@@ -222,22 +372,33 @@ export function installBridge({
   credentials: Credentials;
   copyText(value: string): void;
   setCompact(compact: boolean): void;
+  notifications?: NotificationController;
   observe: Parameters<typeof installBrowserPolicy>[2];
   managedServer?: ManagedServerBridge;
+  desktopShell?: DesktopShellBridge;
 }) {
   const pipe = transport.http;
   let frame = new AbortController();
   function closeFrame() {
     frame.abort();
     pipe.close();
+    notifications?.clear();
   }
+
+  let unsubOpened: (() => void) | undefined;
+  let unsubStatus: (() => void) | undefined;
 
   contents.on("did-start-navigation", ({ isMainFrame, isSameDocument }) => {
     if (!isMainFrame || isSameDocument) return;
     closeFrame();
     frame = new AbortController();
   });
-  contents.once("destroyed", closeFrame);
+  contents.once("destroyed", () => {
+    closeFrame();
+    unsubOpened?.();
+    unsubStatus?.();
+    notifications?.dispose();
+  });
   contents.on("render-process-gone", closeFrame);
 
   function handle(channel: string, operation: (value: unknown) => unknown) {
@@ -313,5 +474,57 @@ export function installBridge({
   handle(channels.serverUninstall, () =>
     managedServer ? managedServer.uninstall() : unavailableServer,
   );
+  if (notifications) {
+    handle(channels.notificationStatus, () => notifications.getStatus());
+    handle(channels.notificationSetEnabled, (value) => {
+      if (typeof value !== "boolean")
+        throw new Error("Todo notification toggle must be a boolean.");
+      return notifications.setEnabled(value);
+    });
+    handle(channels.notificationShowReminder, (value) =>
+      notifications.showReminder(validateReminderNotificationInput(value)),
+    );
+    handle(channels.notificationShowTest, (value) =>
+      notifications.showTest(validateTestNotificationInput(value)),
+    );
+    handle(channels.notificationClear, (value) =>
+      notifications.clear(validateClearGenerationInput(value)),
+    );
+    handle(channels.notificationFocus, () => notifications.focus());
+
+    const canSend = () =>
+      !contents.isDestroyed() &&
+      !frame.signal.aborted &&
+      Boolean(contents.mainFrame) &&
+      policy.entryPage(contents.mainFrame.url);
+
+    unsubOpened = notifications.subscribeOpened((event) => {
+      if (canSend()) contents.send(channels.notificationOpened, event);
+    });
+    unsubStatus = notifications.subscribeStatusChanged((status) => {
+      if (canSend()) contents.send(channels.notificationStatusChanged, status);
+    });
+  }
+  handle(channels.openAttachment, (value) => {
+    const validated = validateAttachmentOpenInput(value);
+    if (!validated.ok) return validated;
+    return desktopShell
+      ? desktopShell.openAttachment(validated.input)
+      : unavailableDesktopShell;
+  });
+  handle(channels.revealAttachment, (value) => {
+    const validated = validateAttachmentRevealInput(value);
+    if (!validated.ok) return validated;
+    return desktopShell
+      ? desktopShell.revealAttachment(validated.input)
+      : unavailableDesktopShell;
+  });
+  handle(channels.revealSnapshot, (value) => {
+    const validated = validateSnapshotRevealInput(value);
+    if (!validated.ok) return validated;
+    return desktopShell
+      ? desktopShell.revealSnapshot(validated.input)
+      : unavailableDesktopShell;
+  });
   installBrowserPolicy(contents, policy, observe);
 }

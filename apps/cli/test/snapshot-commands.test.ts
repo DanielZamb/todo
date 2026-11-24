@@ -320,7 +320,7 @@ describe("snapshot list and show", () => {
       expect(denied.signedOutCount).toBe(1);
       expect(JSON.parse(denied.stdout)).toMatchObject({
         code: "auth_required",
-        message: "invalid or expired session",
+        message: "invalid or expired session; run todo login --profile default",
       });
     }
   });

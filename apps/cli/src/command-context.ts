@@ -38,6 +38,7 @@ export type CommandHost = {
   readonly trace: ReturnType<typeof cliTrace>;
   readonly write: CliWriter;
   readonly graphMermaid: boolean;
+  readonly now?: () => number;
   local(cfg: {
     readonly db: Option.Option<string>;
   }): ReturnType<typeof localServer>;

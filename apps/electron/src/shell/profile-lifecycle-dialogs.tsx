@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import type { DesktopBridge } from "../../desktop/bridge.ts";
 import type { DesktopSession } from "../App.tsx";
 import type { Task } from "../tasks/commands.ts";
@@ -7,6 +8,7 @@ import type { ShellAction } from "./navigation.tsx";
 import { ProfileCreateDialog } from "./profile-create-dialog.tsx";
 import { ProfileDeleteDialog } from "./profile-delete-dialog.tsx";
 import { discoveryInteraction } from "./profile-lifecycle-interactions.ts";
+import { useLocalDiscoveryShow } from "./use-discovery-show.ts";
 
 type ProfileList = Extract<
   ReturnType<DesktopSession["getView"]>,
@@ -104,8 +106,14 @@ export function ProfileLifecycleDialogs({
     event: Event,
   ) => void;
 }) {
+  const discoverySurfaceRef = useRef<HTMLSpanElement>(null);
+  const localDiscoveryShow = useLocalDiscoveryShow(
+    profiler,
+    discoverySurfaceRef,
+  );
   return (
     <>
+      <span ref={discoverySurfaceRef} hidden aria-hidden="true" />
       <DiscoveryDialog
         open={discoveryOpen}
         session={session}
@@ -115,6 +123,7 @@ export function ProfileLifecycleDialogs({
         onClose={onCloseDiscovery}
         onOpenTask={(targetProfile, taskId, event) => {
           if (targetProfile === profileId && snapshotTasks.has(taskId)) {
+            localDiscoveryShow.begin(targetProfile, taskId, event);
             onSelectLocalTask(taskId);
             return;
           }

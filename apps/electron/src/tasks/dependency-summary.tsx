@@ -19,12 +19,15 @@ import "./dependency-summary.css";
 // main list row's, shown on hover and keyboard focus and in the row's menu, through the same in-memory copy path.
 // Add dependency opens the Dependency dialog when the editor can write; without it, and the graph, it is drawn disabled,
 // with the reason.
+export type OpenGraph = (event: Event, trigger: HTMLElement) => void;
+
 export function DependencySummary({
   lists,
   open,
   copyText,
   profiler,
   editing,
+  openGraph,
 }: {
   lists: DependencyLists;
   open: (row: RelationRow, trigger: HTMLElement, event: Event) => void;
@@ -32,6 +35,7 @@ export function DependencySummary({
   profiler?: ShellProfiler;
   // What the Dependency dialog needs; without it the button stays disabled.
   editing?: DependencyEditing;
+  openGraph?: OpenGraph;
 }) {
   const list = (title: string, rows: readonly RelationRow[], empty: string) => (
     <section className="dependency-list" aria-label={title}>
@@ -100,16 +104,28 @@ export function DependencySummary({
             Add dependency
           </Button>
         )}
-        <Button
-          type="button"
-          aria-disabled="true"
-          title="Not available yet"
-          onClick={(event) => event.preventDefault()}
-        >
-          <Icon name="network" />
-          View Dependencies
-        </Button>
-        <small>Not available yet</small>
+        {openGraph ? (
+          <Button
+            type="button"
+            onClick={(event) =>
+              openGraph(event.nativeEvent, event.currentTarget)
+            }
+          >
+            <Icon name="network" />
+            View Dependencies
+          </Button>
+        ) : (
+          <Button
+            type="button"
+            aria-disabled="true"
+            title="Not available yet"
+            onClick={(event) => event.preventDefault()}
+          >
+            <Icon name="network" />
+            View Dependencies
+          </Button>
+        )}
+        {(!editing || !openGraph) && <small>Not available yet</small>}
       </div>
     </div>
   );

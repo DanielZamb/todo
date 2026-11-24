@@ -295,6 +295,43 @@ export function WorkspaceMoreMenu({
   );
 }
 
+export function workspaceCounts(snapshot: ProfileSnapshot) {
+  return {
+    ...snapshot.catalog.counts,
+    all: snapshot.catalog.views.all.reduce(
+      (total, group) => total + group.task_ids.length,
+      0,
+    ),
+  };
+}
+
+export function WorkspaceQuickAddButton({
+  compact,
+  disabled,
+  addButton,
+  onOpen,
+}: {
+  readonly compact: boolean;
+  readonly disabled: boolean;
+  readonly addButton: RefObject<HTMLButtonElement | null>;
+  readonly onOpen: (event: Event) => void;
+}) {
+  return (
+    <Button
+      ref={addButton}
+      className="quick-add-trigger"
+      data-variant="solid"
+      aria-label={compact ? "Quick add" : undefined}
+      title={compact ? "Quick add" : undefined}
+      disabled={disabled}
+      onClick={(event) => onOpen(event.nativeEvent)}
+    >
+      <Icon name="add" />
+      {!compact && "Quick add"}
+    </Button>
+  );
+}
+
 export function WorkspaceDialogs({
   bridge,
   session,

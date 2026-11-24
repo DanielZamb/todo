@@ -3,6 +3,7 @@ import { ProfileDeleteError, ProfileNotFound, Task } from "@todo/contract";
 import { Effect, Option, Schema } from "effect";
 import { Argument, Command, Flag } from "effect/cli";
 import { booleanFlag } from "./argv.ts";
+import { type AuthSelection, selectionFromConfig } from "./auth-recovery.ts";
 import {
   type CommandHost,
   cliRoot,
@@ -37,7 +38,10 @@ async function openDiscoveryScope(host: CommandHost, cfg: TaskSettings) {
   return client.setScope({ credential, profile: null });
 }
 
-export function profileDeleteFailure(error: unknown) {
+export function profileDeleteFailure(
+  error: unknown,
+  selection?: AuthSelection,
+) {
   if (error instanceof HttpRefusal) {
     const refused = Schema.decodeUnknownOption(ProfileDeleteError)(error.body);
     if (Option.isSome(refused))
@@ -48,7 +52,7 @@ export function profileDeleteFailure(error: unknown) {
     if (Option.isSome(missing))
       return new CliFailure(3, missing.value.code, missing.value.message);
   }
-  return asCliFailure(error);
+  return asCliFailure(error, selection);
 }
 
 /** `profile` (`profile list`, `profile delete`) and `lookup` commands (`d9a9ef9a:apps/cli/src/main.ts:2327-2439`). */
@@ -59,6 +63,7 @@ export function profileCommands(host: CommandHost) {
     ({ projects }) =>
       Effect.gen(function* () {
         const cfg = yield* cliRoot;
+        const selection = selectionFromConfig(cfg);
         const profiles = yield* Effect.tryPromise({
           try: async () => {
             const scope = await openDiscoveryScope(host, cfg);
@@ -70,7 +75,7 @@ export function profileCommands(host: CommandHost) {
               host.trace.request(),
             );
           },
-          catch: asCliFailure,
+          catch: (error) => asCliFailure(error, selection),
         });
         yield* host.write(
           cfg.format === "json"
@@ -119,7 +124,8 @@ export function profileCommands(host: CommandHost) {
               host.trace.request(),
             );
           },
-          catch: profileDeleteFailure,
+          catch: (error) =>
+            profileDeleteFailure(error, selectionFromConfig(cfg)),
         });
         yield* host.write(
           cfg.format === "json"
@@ -163,7 +169,7 @@ export function profileCommands(host: CommandHost) {
               host.trace.request(),
             );
           },
-          catch: asCliFailure,
+          catch: (error) => asCliFailure(error, selectionFromConfig(cfg)),
         });
         yield* host.write(
           cfg.format === "json"

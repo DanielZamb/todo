@@ -51,9 +51,9 @@
 .task-search-field [data-slot="token-input-editor"] {
   min-height: 36px;
   padding: var(--bound) var(--near) var(--bound) 32px;
-  border: 1px solid var(--input);
-  border-radius: var(--radius);
-  background: var(--background);
+  border: 1px solid transparent;
+  border-radius: var(--radius-lg);
+  background: var(--surface-sunk);
   color: var(--foreground);
   overflow-wrap: anywhere;
 }

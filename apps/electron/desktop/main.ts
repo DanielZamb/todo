@@ -3,15 +3,32 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { isAbsolute, join, resolve } from "node:path";
 import { createInterface } from "node:readline";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { app, BrowserWindow, clipboard, Menu, safeStorage } from "electron";
+import {
+  app,
+  BrowserWindow,
+  clipboard,
+  Menu,
+  Notification,
+  safeStorage,
+  shell,
+} from "electron";
 import { assetPolicy } from "./asset-policy.ts";
 import { encryptedCredentials, memoryCredentials } from "./credentials.ts";
+import {
+  createDesktopShellActions,
+  isHeadlessOrTestShellEnv,
+} from "./desktop-shell-paths.ts";
 import { desktopTransport } from "./endpoint.ts";
 import { installBridge } from "./ipc.ts";
 import {
   createDesktopManagedServer,
   resolveManagedServerHome,
 } from "./managed-server.ts";
+import {
+  createElectronNotificationAdapter,
+  createNotificationController,
+  createScratchNotificationAdapter,
+} from "./notifications.ts";
 import { configureScratch, scratchRecord } from "./scratch.ts";
 import { loadDesktopWindow } from "./window-load.ts";
 import { windowMode } from "./window-mode.ts";
@@ -87,17 +104,58 @@ async function main() {
       process.env.TODO_MANAGED_SERVER_BIN ??
       join(process.resourcesPath ?? resolve("."), "bin", "todo-server"),
   });
+  const stubOsShell = isHeadlessOrTestShellEnv(Boolean(scratch), process.env);
+  const recordDesktopShell = (action: string, target: string) => {
+    observe("desktop-shell-action", {
+      action,
+      sha256: createHash("sha256").update(target).digest("hex"),
+    });
+  };
+  const desktopShell = createDesktopShellActions({
+    database: resolve(database),
+    openPath: stubOsShell
+      ? async (path) => {
+          recordDesktopShell("openPath", path);
+          return "";
+        }
+      : (path) => shell.openPath(path),
+    showItemInFolder: stubOsShell
+      ? (path) => {
+          recordDesktopShell("showItemInFolder", path);
+        }
+      : (path) => shell.showItemInFolder(path),
+    openExternal: stubOsShell
+      ? async (url) => {
+          recordDesktopShell("openExternal", url);
+        }
+      : (url) => shell.openExternal(url),
+  });
   startupPhase = "load-window";
+  const notifications = createNotificationController({
+    adapter: scratch
+      ? createScratchNotificationAdapter((event) =>
+          observe("notification", event),
+        )
+      : createElectronNotificationAdapter(Notification),
+    focusWindow() {
+      if (window.isDestroyed()) return;
+      if (window.isMinimized()) window.restore();
+      window.show();
+      window.focus();
+    },
+  });
   installBridge({
     contents: window.webContents,
     credentials,
     policy,
     transport,
     managedServer,
+    desktopShell,
     copyText: scratch
       ? scratchClipboard.store
       : (value) => clipboard.writeText(value),
     setCompact: windowMode(window),
+    notifications,
     observe(decision) {
       observe("browser-policy", decision);
       if (scratch && decision.kind === "blocked")
@@ -164,6 +222,7 @@ async function main() {
     observe("window-closed", { phase: result });
   } finally {
     input?.close();
+    notifications.dispose();
     if (scratch) {
       credentials.clear();
       scratchClipboard.clear();

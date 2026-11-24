@@ -6,6 +6,7 @@ import {
   type MenuFinalFocus,
   MenuItem,
   type MenuOpenChangeReason,
+  MenuSeparator,
   MenuTrigger,
 } from "@ui-sdk/react/menu";
 import { type KeyboardEvent, type Ref, useState } from "react";
@@ -210,12 +211,96 @@ export function ListRowActions({
   );
 }
 
+export type RowMenuDependencyDrag = {
+  readonly activeSource?: Task;
+  readonly canStart: (task: Task) => boolean;
+  readonly canDrop: (task: Task) => boolean;
+  readonly onStart: (task: Task, event: Event) => void;
+  readonly onDrop: (task: Task, event: Event) => void;
+  readonly onCancel: () => void;
+};
+
+export function SharedRowMenuItems({
+  payload,
+  open,
+  copyMessage,
+  onCopy,
+  drag,
+}: {
+  readonly payload: Task;
+  readonly open: boolean;
+  readonly copyMessage: string | undefined;
+  readonly onCopy: (taskId: Task["id"], event: Event) => void;
+  readonly drag?: RowMenuDependencyDrag;
+}) {
+  const feedback = copyFeedbackPlacement(copyMessage, open);
+  const showStart = drag && !drag.activeSource && drag.canStart(payload);
+  const showDrop =
+    drag?.activeSource &&
+    drag.activeSource.id !== payload.id &&
+    drag.canDrop(payload);
+  const showCancel = Boolean(drag?.activeSource);
+  return (
+    <>
+      <MenuItem
+        value="copy-id"
+        label="Copy Task id"
+        aria-label="Copy Task id"
+        aria-description={payload.id}
+        closeOnSelect={false}
+        onSelect={(event) => onCopy(payload.id, event)}
+      >
+        <Icon name="copy" />
+        <span className="task-row-menu-copy-label">
+          <span>
+            Copy Task id <code>{payload.id}</code>
+          </span>
+          <span className="task-row-menu-copy-status" aria-hidden="true">
+            {feedback.menu}
+          </span>
+        </span>
+      </MenuItem>
+      {(showStart || showDrop || showCancel) && <MenuSeparator />}
+      {showStart && drag && (
+        <MenuItem
+          value="drag-dependency-start"
+          label="Start dependency drag"
+          onSelect={(event) => drag.onStart(payload, event)}
+        >
+          <Icon name="network" />
+          <span>Start dependency drag (blocks…)</span>
+        </MenuItem>
+      )}
+      {showDrop && drag?.activeSource && (
+        <MenuItem
+          value="drag-dependency-drop"
+          label={`Drop ${drag.activeSource.title} as blocker`}
+          onSelect={(event) => drag.onDrop(payload, event)}
+        >
+          <Icon name="add" />
+          <span>Drop &ldquo;{drag.activeSource.title}&rdquo; as blocker</span>
+        </MenuItem>
+      )}
+      {showCancel && drag && (
+        <MenuItem
+          value="drag-dependency-cancel"
+          label="Cancel dependency drag"
+          onSelect={() => drag.onCancel()}
+        >
+          <span>Cancel dependency drag</span>
+        </MenuItem>
+      )}
+    </>
+  );
+}
+
 export function SharedRowMenu({
   controller,
   onOpenChange,
   finalFocus,
   copyMessageFor,
   onCopy,
+  drag,
 }: {
   controller: MenuController<Task>;
   onOpenChange: (
@@ -225,6 +310,7 @@ export function SharedRowMenu({
   finalFocus: MenuFinalFocus;
   copyMessageFor: (id: string) => string | undefined;
   onCopy: (taskId: Task["id"], event: Event) => void;
+  drag?: RowMenuDependencyDrag;
 }) {
   return (
     <Menu controller={controller} onOpenChange={onOpenChange}>
@@ -237,29 +323,14 @@ export function SharedRowMenu({
       >
         {({ payload, open }) => {
           if (!payload) return null;
-          const feedback = copyFeedbackPlacement(
-            copyMessageFor(payload.id),
-            open,
-          );
           return (
-            <MenuItem
-              value="copy-id"
-              label="Copy Task id"
-              aria-label="Copy Task id"
-              aria-description={payload.id}
-              closeOnSelect={false}
-              onSelect={(event) => onCopy(payload.id, event)}
-            >
-              <Icon name="copy" />
-              <span className="task-row-menu-copy-label">
-                <span>
-                  Copy Task id <code>{payload.id}</code>
-                </span>
-                <span className="task-row-menu-copy-status" aria-hidden="true">
-                  {feedback.menu}
-                </span>
-              </span>
-            </MenuItem>
+            <SharedRowMenuItems
+              payload={payload}
+              open={open}
+              copyMessage={copyMessageFor(payload.id)}
+              onCopy={onCopy}
+              drag={drag}
+            />
           );
         }}
       </MenuContent>

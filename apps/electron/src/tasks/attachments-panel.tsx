@@ -28,6 +28,7 @@ import {
 import type { Task } from "./commands.ts";
 import type { DependencyEditing } from "./dependency-dialog.tsx";
 import { taskInteraction, useTaskWrite } from "./task-write.ts";
+import { useAttachmentDesktop } from "./use-attachment-desktop.ts";
 import "./attachments.css";
 
 export type AttachmentEditing = DependencyEditing;
@@ -71,6 +72,12 @@ export function AttachmentsPanel({
     editing.snapshot.profile_id,
     editing.profiler,
   );
+  const desktop = useAttachmentDesktop({
+    desktop: editing.desktop,
+    profiler: editing.profiler,
+    scopeKey: `${editing.snapshot.profile_id}:${editing.task.id}`,
+    surfaceRef: write.surface,
+  });
   const [drawn, setDrawn] = useState<AttachmentDrawn>(() =>
     captureAttachmentDrawn(editing.snapshot, editing.task),
   );
@@ -485,6 +492,7 @@ export function AttachmentsPanel({
               onSaveLabel={(event) => saveLabel(attachment.id, event)}
               onCancelEditLabel={() => setEditingLabelId(undefined)}
               onDetach={(event) => detachAttachment(attachment.id, event)}
+              desktop={desktop.rowProps(attachment)}
             />
           ))}
         </dl>
