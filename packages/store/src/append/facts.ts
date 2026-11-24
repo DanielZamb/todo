@@ -68,26 +68,25 @@ type DeleteEvent = Omit<EventTime, "entity_version"> &
       }
   );
 
+export type TaskEditedEvent = EventTime & {
+  readonly kind: "TaskEdited";
+  readonly before: StoredTask;
+  readonly after: StoredTask;
+  readonly series_before: Series | null;
+  readonly series_after: Series | null;
+  readonly project_before: TaskDefinitions["project"];
+  readonly project_after: TaskDefinitions["project"];
+  readonly tags_before: TaskDefinitions["tags"];
+  readonly tags_after: TaskDefinitions["tags"];
+};
+
 export type TaskEvent =
   | TransitionEvent
   | DeleteEvent
   | TaskCreated
   | AttachmentEvent
-  | (EventTime &
-      (
-        | {
-            readonly kind: "TaskEdited";
-            readonly before: StoredTask;
-            readonly after: StoredTask;
-            readonly series_before: Series | null;
-            readonly series_after: Series | null;
-            readonly project_before: TaskDefinitions["project"];
-            readonly project_after: TaskDefinitions["project"];
-            readonly tags_before: TaskDefinitions["tags"];
-            readonly tags_after: TaskDefinitions["tags"];
-          }
-        | DependencyEvent
-      ));
+  | TaskEditedEvent
+  | (EventTime & DependencyEvent);
 
 type TaskCreated = Omit<EventTime, "entity_version"> &
   TaskDefinitions & {
@@ -205,7 +204,8 @@ export type TaskRefusalFact =
   | StaleDeleteAttempt
   | ReopenAttempt
   | FinishAttempt
-  | TransitionEvent;
+  | TransitionEvent
+  | TaskEditedEvent;
 
 export function taskAttempt<K extends MissingTaskAttempt["kind"]>(
   kind: K,
@@ -287,7 +287,7 @@ export function taskEdited(
   next: TaskDefinitions,
   seriesBefore: Series | null = null,
   seriesAfter: Series | null = null,
-): TaskEvent {
+): TaskEditedEvent {
   return {
     kind: "TaskEdited",
     entity_version: 1,

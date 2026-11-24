@@ -501,7 +501,7 @@ describe.skipIf(!binary || !profile)("packaged Task Append", () => {
                 task_id: "task-1",
                 violations: [
                   {
-                    received: { truncated: true, characters: 32875 },
+                    received: { truncated: true, characters: 32916 },
                     code: "validation",
                   },
                 ],

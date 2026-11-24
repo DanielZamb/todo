@@ -31,6 +31,7 @@ import {
 import {
   missingTaskRefusal,
   type StaleEditAttempt,
+  type TaskEditedEvent,
   type TaskEvent,
   taskAttempt,
   taskCreated,
@@ -39,7 +40,11 @@ import {
 import { resolveInitialAttachments } from "./initial-attachments.ts";
 import { resolveInitialDependencies } from "./initial-dependencies.ts";
 import type { AppendObservations } from "./observations.ts";
-import { resolveMetadata, taskDefinitions } from "./resolve-metadata.ts";
+import {
+  knownTaskDefinitions,
+  resolveMetadata,
+  taskDefinitions,
+} from "./resolve-metadata.ts";
 import {
   canChangeSeriesKind,
   changeSeries,
@@ -88,6 +93,11 @@ export type TaskDecision =
       readonly kind: "refused";
       readonly reason: "conflict" | "validation";
       readonly received: StaleEditAttempt | ReturnType<typeof taskAttempt>;
+    }
+  | {
+      readonly kind: "refused";
+      readonly reason: "validation" | "conflict" | "external_id_conflict";
+      readonly received: TaskEditedEvent;
     }
   | { readonly kind: "refused"; readonly reason: "external_id_conflict" }
   | {
@@ -223,7 +233,8 @@ function edit(
     : command.kind === "SetRecurrence"
       ? decodeSetRecurrence(command)
       : decodeEdit(command);
-  if (parsed._tag === "None") return invalid;
+  if (parsed._tag === "None")
+    return { ...invalid, received: seriesEdit ? attempt : received };
   const recurrence =
     "recurrence" in parsed.value ? parsed.value.recurrence : undefined;
   const seriesBefore =
@@ -251,7 +262,7 @@ function edit(
   )
     return { ...invalid, received };
   const previous = taskDefinitions(reader, before);
-  if (!previous) return invalid;
+  if (!previous) return { ...invalid, received };
   const {
     project_name: _projectName,
     tag_names: _tagNames,
@@ -264,10 +275,28 @@ function edit(
     parsed.value.changes,
     occurredAt,
   );
-  if (metadata.kind === "refused") return metadata;
+  if (metadata.kind === "refused") {
+    const recurring =
+      recurrence === null
+        ? detachSeries(candidate, seriesBefore)
+        : recurrence && first
+          ? changeSeries(candidate, seriesBefore, recurrence, first)
+          : undefined;
+    const afterCandidate = recurring?.task ?? candidate;
+    return {
+      kind: "refused",
+      reason: metadata.reason,
+      received: taskEdited(
+        before,
+        afterCandidate,
+        previous,
+        knownTaskDefinitions(reader, afterCandidate),
+        seriesBefore,
+        recurring?.series ?? null,
+      ),
+    };
+  }
   const { task: base, definitions, added } = metadata;
-  const refusal = checkResolvedTask(reader, base, before.tags.length);
-  if (refusal) return refusal;
 
   const recurring =
     recurrence === null
@@ -277,18 +306,21 @@ function edit(
         : undefined;
   if (recurring === null) return { ...invalid, received };
   const task = recurring?.task ?? base;
+  const event = taskEdited(
+    before,
+    task,
+    previous,
+    definitions,
+    seriesBefore,
+    recurring?.series ?? null,
+  );
+  const refusal = checkResolvedTask(reader, task, before.tags.length);
+  if (refusal) return { ...refusal, received: event };
   return {
     kind: "accepted",
     before,
     task,
-    event: taskEdited(
-      before,
-      task,
-      previous,
-      definitions,
-      seriesBefore,
-      recurring?.series,
-    ),
+    event,
     newDefinitions: added,
   };
 }
