@@ -8,6 +8,10 @@ export {
 export type { TaskCommand } from "./append/command.ts";
 export type { AppendObserver } from "./append/observations.ts";
 export { type Authority, createAuthority } from "./authority/authority.ts";
+export {
+  nextCredentialExpiry,
+  pruneExpiredCredentials,
+} from "./authority/cleanup.ts";
 export { initializeOwnerAndProfile } from "./authority/initialize.ts";
 export type {
   AuthorityOptions,
@@ -15,6 +19,7 @@ export type {
   ProfileAccess,
 } from "./authority/model.ts";
 export type { ProfileGrant } from "./authority/reads.ts";
+export { type ResetResult, resetOwnerPassphrase } from "./authority/reset.ts";
 export type { SnapshotRefused } from "./authority/snapshots.ts";
 export type { FeedBatch } from "./feed/batch.ts";
 export type { FeedCut } from "./feed/cut.ts";
