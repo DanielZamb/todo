@@ -11,6 +11,7 @@ import {
   commandHost,
   cliRoot as root,
 } from "./command-context.ts";
+import { completionScript, parseCompletionShell } from "./completion.ts";
 import { configKey, readConfig, writeConfig } from "./config.ts";
 import { renderFailure } from "./failure-output.ts";
 import { firstRun } from "./first-run.ts";
@@ -182,6 +183,20 @@ export function cliCommandTree(host: CommandHost, directory: string) {
     },
   ).pipe(withGuide("schema"));
 
+  const completion = Command.make(
+    "completion",
+    { shell: Argument.String("shell").pipe(Argument.optional) },
+    ({ shell }) =>
+      Effect.gen(function* () {
+        const cfg = yield* root;
+        const target = yield* Effect.try({
+          try: () => parseCompletionShell(Option.getOrUndefined(shell)),
+          catch: asCliFailure,
+        });
+        yield* textResponse(cfg.format, completionScript(target));
+      }),
+  ).pipe(withGuide("completion"));
+
   const app = root.pipe(
     Command.withSubcommands([
       init,
@@ -193,6 +208,7 @@ export function cliCommandTree(host: CommandHost, directory: string) {
       config,
       manual,
       schema,
+      completion,
     ]),
   );
 

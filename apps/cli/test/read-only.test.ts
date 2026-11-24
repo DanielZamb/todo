@@ -48,6 +48,11 @@ it("treats exactly the commands that print text or read local metadata as read-o
     ["man", "list"],
     ["man", "snapshot list"],
     ["--format", "json", "man"],
+    ["completion"],
+    ["completion", "bash"],
+    ["completion", "zsh"],
+    ["completion", "fish"],
+    ["--format", "json", "completion", "zsh"],
     // Onboarding text and local metadata: the brief's "anything else that only reads local metadata".
     ["--help-human-flag"],
     ["list", "--help-human-flag"],
@@ -105,12 +110,14 @@ it("leaves every command that can write, and every argv it cannot place, not rea
     ["lookup", "--prefix", "ab"],
     ["config"],
     ["config", "set", "write-mode", "direct"],
-    // `schema`, `man` and `config show` only read when they are the command, not when a command precedes them.
+    // `schema`, `man`, `completion` and `config show` only read when they are the command, not when a command precedes them.
     ["list", "schema"],
     ["list", "man"],
+    ["list", "completion"],
     ["list", "config", "get"],
     ["manual"],
     ["schemas"],
+    ["completions"],
     // `--version` and `-v` count only alone, as the runner treats them.
     ["--version", "list"],
     ["list", "--version"],
@@ -192,9 +199,16 @@ it("is read-only for the manual's commands exactly where the set says, so a new 
     "config set",
     "man",
     "schema",
+    "completion",
   ]);
   const reads = names.filter((name) => readOnly(name.split(" "))).sort();
-  expect(reads).toEqual(["config get", "config show", "man", "schema"]);
+  expect(reads).toEqual([
+    "completion",
+    "config get",
+    "config show",
+    "man",
+    "schema",
+  ]);
 });
 
 it("names the command the trace uses by its subcommand, config included", () => {

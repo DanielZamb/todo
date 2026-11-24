@@ -126,6 +126,7 @@ it("publishes the status, error pair and command index as Draft 2020-12", () => 
       "batch-edit",
       "cancel",
       "catalog",
+      "completion",
       "config",
       "config get",
       "config set",
@@ -232,6 +233,13 @@ it("publishes the init synopsis and the real local database default in the manua
   expect(manualPage("import")).toContain(
     "Apply creates an owner Snapshot first.",
   );
+  expect(manualPage("completion")).toContain("todo completion <bash|zsh|fish>");
+  expect(manualPage("completion")).toContain("No Task Versions change.");
+  expect(manualPage("completion")).toContain("No Session required.");
+  expect(schemaOutput("completion", false)).toMatchObject({
+    type: "object",
+    required: ["generated_at", "text"],
+  });
   expect(manualPage("missing")).toBeUndefined();
 });
 

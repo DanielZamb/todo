@@ -79,6 +79,7 @@ const expected: Record<string, string> = {
   "config.set": "C07",
   man: "C07",
   schema: "C07",
+  completion: "C07",
 };
 // Subtypes of the vocabulary whose command the program does not have yet. The unit that adds the command adds its name to
 // `commandNames`, and this list loses the subtype in the same change: the test fails while a listed subtype is registered.
@@ -94,8 +95,6 @@ const withoutInteraction: Record<string, string> = {
   version:
     "`--version` prints text and starts nothing, for the same reason as `--help`",
   parse: "the program has no `parse` command, so a mistyped one is a refusal",
-  completion:
-    "the program has no `completion` command, so a mistyped one is a refusal",
 };
 // Registered subcommands outside `@todo/profiler`'s current vocabulary (`packages/profiler` and `command-names.ts` stay
 // untouched under strict ownership so `census.tsv` remains 1:1 with `commandNames`).
@@ -186,6 +185,8 @@ it("names the words that look like a command but are not", () => {
   );
   expect(prepareArgv(["help", "config", "show"]).command).toBe("config.show");
   expect(prepareArgv(["config"]).command).toBe("config");
+  expect(prepareArgv(["completion", "zsh"]).command).toBe("completion");
+  expect(prepareArgv(["completion"]).command).toBe("completion");
   expect(prepareArgv([]).command).toBeUndefined();
 });
 
