@@ -18,6 +18,7 @@ import {
   TaskConflict,
 } from "@todo/contract";
 import { Effect, Option, Schema } from "effect";
+import { selectionFromConfig } from "./auth-recovery.ts";
 import { type CommandHost, selectedSession } from "./command-context.ts";
 import { asCliFailure, CliFailure, profileNotFound } from "./output.ts";
 import { dueDay, renderTask, taskView } from "./task-output.ts";
@@ -53,14 +54,22 @@ export async function resolveVisibleProfile(
 
 export async function taskScope(host: CommandHost, cfg: TaskSettings) {
   const local = host.local(cfg);
+  const selection = selectionFromConfig(cfg);
   const credential = selectedSession(local.database, cfg).read();
   const { client } = await local.connect();
   const unscoped = client.setScope({ credential, profile: null });
-  const { requested, found } = await resolveVisibleProfile(
-    unscoped,
-    cfg.profile,
-    host.trace.request(),
-  );
+  let resolved: Awaited<ReturnType<typeof resolveVisibleProfile>>;
+  try {
+    resolved = await resolveVisibleProfile(
+      unscoped,
+      cfg.profile,
+      host.trace.request(),
+    );
+  } catch (error) {
+    client.signOut();
+    throw asCliFailure(error, selection);
+  }
+  const { requested, found } = resolved;
   // The list turns a name into an id, and nothing more. A Profile the credential cannot list is
   // not refused here: the user's real operation goes to it as named, and the server decides (a
   // Token of another Profile gets 403 `profile_scope`, an absent Profile 404), and records the
@@ -236,7 +245,7 @@ export async function taskFailure(
     if (Option.isSome(invalid))
       return new CliFailure(2, "update_failed", invalid.value.message);
   }
-  return asCliFailure(error);
+  return asCliFailure(error, selectionFromConfig(cfg));
 }
 
 export async function scopedTask<A>(
