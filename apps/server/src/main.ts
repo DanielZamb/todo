@@ -6,6 +6,7 @@ import { Cause, Effect, Exit } from "effect";
 import { parseCommand } from "./command.ts";
 import { serverConfig } from "./config.ts";
 import { initializeEngine } from "./initialize-engine.ts";
+import { lifecycleRefusalLine } from "./lifecycle/failure.ts";
 import { launchctl } from "./lifecycle/launchctl.ts";
 import { runLifecycle } from "./lifecycle/run.ts";
 import { serveTodo } from "./lifetime.ts";
@@ -35,8 +36,12 @@ async function lifecycle(verb: "install" | "uninstall" | "status") {
       compiled: Bun.main.startsWith("/$bunfs/"),
     }),
   );
-  if (Exit.isFailure(exit)) failed(Cause.squash(exit.cause), 1);
-  else process.stdout.write(`${JSON.stringify(exit.value)}\n`);
+  if (Exit.isFailure(exit)) {
+    const cause = Cause.squash(exit.cause);
+    const line = lifecycleRefusalLine(cause);
+    if (line !== null) process.stdout.write(line);
+    failed(cause, 1);
+  } else process.stdout.write(`${JSON.stringify(exit.value)}\n`);
 }
 
 async function serve() {

@@ -86,6 +86,7 @@ export {
 } from "./http/middleware.ts";
 export { ProfileList, ProfileSummary } from "./http/profiles.ts";
 export { Health } from "./http/system.ts";
+export { type ReservedPort, reservedPorts } from "./ports.ts";
 export {
   DeleteProfile,
   LookupMatch,
