@@ -228,6 +228,58 @@ it("names only runner scripts that exist in this checkout", () => {
   }
 });
 
+it("keeps m54-pair.ts's pinned Scenario sha256 equal to cli-m54-set-recurrence.json", () => {
+  const repo = fileURLToPath(new URL("../..", import.meta.url)).replace(
+    /\/$/u,
+    "",
+  );
+  const runner = readFileSync(
+    join(repo, "harness/scripts/m54-pair.ts"),
+    "utf8",
+  );
+  const match = runner.match(
+    /verifyDigest\(\s*resolve\(scenarioFile\),\s*"([0-9a-f]{64})",?\s*\)/u,
+  );
+  expect(
+    match?.[1],
+    "verifyDigest literal in harness/scripts/m54-pair.ts",
+  ).toBe(
+    createHash("sha256")
+      .update(
+        readFileSync(
+          join(repo, "harness/scenarios/cli-m54-set-recurrence.json"),
+        ),
+      )
+      .digest("hex"),
+  );
+});
+
+it("keeps search-oracle.ts's pinned Scenario sha256 equal to m52-cli-legacy-search.json", () => {
+  const repo = fileURLToPath(new URL("../..", import.meta.url)).replace(
+    /\/$/u,
+    "",
+  );
+  const runner = readFileSync(
+    join(repo, "apps/cli/test/packaged/search-oracle.ts"),
+    "utf8",
+  );
+  const match = runner.match(
+    /createHash\("sha256"\)\.update\(scenarioBytes\)\.digest\("hex"\),\s*"([0-9a-f]{64})",?\s*\)/u,
+  );
+  expect(
+    match?.[1],
+    "pinned Scenario sha256 literal in apps/cli/test/packaged/search-oracle.ts",
+  ).toBe(
+    createHash("sha256")
+      .update(
+        readFileSync(
+          join(repo, "harness/scenarios/m52-cli-legacy-search.json"),
+        ),
+      )
+      .digest("hex"),
+  );
+});
+
 const every = new Set([
   "/builds/c15/todo",
   "/builds/c15/todo-server",
@@ -313,6 +365,157 @@ it("refuses to start, before it makes a folder or runs a child, when a build fil
     expect(none.code).toBe(0);
   }));
 
+it("prints and journals the method counts a unit's result carries, and totals them in the summary; a result without them adds none", () =>
+  withScratch("position-batch", async (root) => {
+    const folder = join(root, "batch");
+    const printed: string[] = [];
+    const exit = await runBatch({
+      scenarios: names,
+      runners: small,
+      context,
+      exists: () => true,
+      folder,
+      allowMissing: true,
+      spawn: fakeSpawner(
+        (unit) =>
+          unit === "http-a"
+            ? { methodCounts: { "position-order": 3 } }
+            : unit === "http-c"
+              ? { methodCounts: { "position-order": 2, "clock-tie": 1 } }
+              : undefined,
+        [],
+      ),
+      now: clock(),
+      print: (line) => printed.push(line),
+    });
+    // A method difference never changes a verdict.
+    expect(exit.code).toBe(0);
+    expect(exit.records.map(({ verdict }) => verdict)).toEqual([
+      "matched",
+      "matched",
+      "matched",
+      "matched",
+      "no-runner",
+    ]);
+    expect(exit.records.map(({ methodCounts }) => methodCounts)).toEqual([
+      { "position-order": 3, "refusal-row": 0, "clock-tie": 0 },
+      undefined,
+      undefined,
+      { "position-order": 2, "refusal-row": 0, "clock-tie": 1 },
+      undefined,
+    ]);
+    expect(printed).toContain(
+      "matched\thttp-a\t12.3s\tmethod: position-order 3",
+    );
+    expect(printed).toContain(
+      "matched\thttp-c\t12.3s\tmethod: position-order 2, clock-tie 1",
+    );
+    expect(printed).toContain("matched\thttp-b\t12.3s");
+    const summary = JSON.parse(
+      readFileSync(join(folder, "summary.json"), "utf8"),
+    );
+    expect(summary.methodCounts).toEqual({
+      "position-order": 5,
+      "refusal-row": 0,
+      "clock-tie": 1,
+    });
+    expect(summary.records[0].methodCounts).toEqual({
+      "position-order": 3,
+      "refusal-row": 0,
+      "clock-tie": 0,
+    });
+    expect(summary.records[1].methodCounts).toBeUndefined();
+    const journal = readFileSync(join(folder, "position-batch.jsonl"), "utf8")
+      .trim()
+      .split("\n")
+      .map((line) => JSON.parse(line) as { methodCounts?: unknown });
+    expect(journal[0]?.methodCounts).toEqual({
+      "position-order": 3,
+      "refusal-row": 0,
+      "clock-tie": 0,
+    });
+    expect(journal[1]?.methodCounts).toBeUndefined();
+  }));
+
+it("prints, journals and totals the refusals no audit read could judge, 0 included for a result with audit reads, and nothing for a result without", () =>
+  withScratch("position-batch", async (root) => {
+    const folder = join(root, "batch");
+    const printed: string[] = [];
+    const exit = await runBatch({
+      scenarios: names,
+      runners: small,
+      context,
+      exists: () => true,
+      folder,
+      allowMissing: true,
+      spawn: fakeSpawner(
+        (unit) =>
+          unit === "http-a"
+            ? { unjudged: { candidate: 2, rewrite: 1 } }
+            : unit === "http-c"
+              ? { unjudged: { candidate: 0, rewrite: 0 } }
+              : undefined,
+        [],
+      ),
+      now: clock(),
+      print: (line) => printed.push(line),
+    });
+    // A refusal no read could judge never changes a verdict.
+    expect(exit.code).toBe(0);
+    expect(
+      exit.records.map(({ unjudgedRefusals }) => unjudgedRefusals),
+    ).toEqual([
+      { candidate: 2, rewrite: 1 },
+      undefined,
+      undefined,
+      { candidate: 0, rewrite: 0 },
+      undefined,
+    ]);
+    expect(printed).toContain(
+      "matched\thttp-a\t12.3s\tunjudged refusals: candidate 2, rewrite 1",
+    );
+    expect(printed).toContain(
+      "matched\thttp-c\t12.3s\tunjudged refusals: candidate 0, rewrite 0",
+    );
+    expect(printed).toContain("matched\thttp-b\t12.3s");
+    const summary = JSON.parse(
+      readFileSync(join(folder, "summary.json"), "utf8"),
+    );
+    expect(summary.unjudgedRefusals).toEqual({ candidate: 2, rewrite: 1 });
+    expect(summary.records[0].unjudgedRefusals).toEqual({
+      candidate: 2,
+      rewrite: 1,
+    });
+    expect(summary.records[1].unjudgedRefusals).toBeUndefined();
+    const journal = readFileSync(join(folder, "position-batch.jsonl"), "utf8")
+      .trim()
+      .split("\n")
+      .map((line) => JSON.parse(line) as { unjudgedRefusals?: unknown });
+    expect(journal[0]?.unjudgedRefusals).toEqual({ candidate: 2, rewrite: 1 });
+    expect(journal[1]?.unjudgedRefusals).toBeUndefined();
+  }));
+
+it("totals no unjudged refusals as 0 on each build when no result has audit reads", () =>
+  withScratch("position-batch", async (root) => {
+    const folder = join(root, "batch");
+    const exit = await runBatch({
+      scenarios: names,
+      runners: small,
+      context,
+      exists: () => true,
+      folder,
+      allowMissing: true,
+      spawn: fakeSpawner(() => undefined, []),
+      now: clock(),
+      print: () => undefined,
+    });
+    expect(exit.code).toBe(0);
+    const summary = JSON.parse(
+      readFileSync(join(folder, "summary.json"), "utf8"),
+    );
+    expect(summary.unjudgedRefusals).toEqual({ candidate: 0, rewrite: 0 });
+  }));
+
 it("reads the kind of the result a runner prints, in either of the two shapes", () => {
   const log = '{"role":"candidate","kind":"scratch-created"}\n';
   expect(
@@ -344,6 +547,12 @@ type Script = {
   readonly files?: readonly string[] | undefined;
   readonly stdout?: string | undefined;
   readonly leave?: string | undefined;
+  /** The `methodCounts` the unit's result files carry (an Oracle result under `parity: "outcome"`). */
+  readonly methodCounts?: { readonly [name: string]: number } | undefined;
+  /** The refusals no audit read could judge on each build, as the unit's Oracle result carries them (one entry per refusal). */
+  readonly unjudged?:
+    | { readonly candidate: number; readonly rewrite: number }
+    | undefined;
 };
 function fakeSpawner(
   script: (unit: string) => Script | undefined,
@@ -369,7 +578,33 @@ function fakeSpawner(
     (plan.files ?? names.map(() => "matched")).forEach((kind, at) => {
       const name = names[at];
       if (kind !== "skip" && name !== undefined)
-        writeFileSync(join(evidence, name), `${JSON.stringify({ kind })}\n`);
+        writeFileSync(
+          join(evidence, name),
+          `${JSON.stringify({
+            kind,
+            ...(plan.methodCounts && { methodCounts: plan.methodCounts }),
+            ...(plan.unjudged && {
+              candidate: {
+                result: {
+                  auditReads: [],
+                  unjudgedRefusals: Array.from(
+                    { length: plan.unjudged.candidate },
+                    () => ({}),
+                  ),
+                },
+              },
+              rewrite: {
+                result: {
+                  auditReads: [],
+                  unjudgedRefusals: Array.from(
+                    { length: plan.unjudged.rewrite },
+                    () => ({}),
+                  ),
+                },
+              },
+            }),
+          })}\n`,
+        );
     });
     if (plan.leave) writeFileSync(plan.leave, "x");
     const result: SpawnResult = {

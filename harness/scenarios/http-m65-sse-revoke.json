@@ -1,5 +1,6 @@
 {
   "id": "http-m65-sse-revoke",
+  "parity": "outcome",
   "boundary": "Both builds run the same step list, each against its own server and scratch HOME, with the credentials of the M6-3 session: the Owner, a writer and a reader of m63-a, a Token of m63-b and an unscoped one. m63-a holds a Task and the reader's Token is a read credential under its own Profile. The reader and the Owner each open the event stream of m63-a and read its backlog, which holds only the Profile's own entries (the issue of the writer's and the reader's Tokens and the Task, at positions 3, 4 and 7; the issue of the Token of m63-b and the unscoped Token are in neither stream); a write after the opens is the very next frame of each stream. The Owner then revokes the reader's Token directly: the reader's stream, with no further write, shows the Unauthorized \"revoked\" failure and ends, and the Owner's stream shows no frame for the revocation, only the next write. Handshake errors are observed apart from the stream: the revoked reader, no credential, a writer of m63-a on another Profile's stream, an unsupported X-Todo-Client value and a wrong-case one are each refused with their own status and body, an absent Profile's stream opens, and the three accepted client values (electron, swiftui, cli) each open a stream that is ready. The client labels change nothing observable on the wire. The Operation log's rows for m63-a close the Scenario. Not shown here: the rows of a Profile that is deleted and the stream open after a deletion (the cut and cli-profile-scope).",
   "steps": [
     {
@@ -97,19 +98,6 @@
         {
           "path": "/body/updated_at",
           "from": "/body/created_at"
-        }
-      ]
-    },
-    {
-      "id": "sr-window",
-      "surface": "http",
-      "input": {
-        "kind": "auth-window"
-      },
-      "expect": [
-        {
-          "path": "/ready",
-          "value": true
         }
       ]
     },

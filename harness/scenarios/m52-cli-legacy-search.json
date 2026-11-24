@@ -1,5 +1,6 @@
 {
   "id": "m52-cli-legacy-search",
+  "parity": "outcome",
   "steps": [
     {
       "id": "add-later",
