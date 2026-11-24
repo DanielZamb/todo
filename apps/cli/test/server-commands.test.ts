@@ -89,6 +89,7 @@ async function runTree(
       Effect.sync(() => {
         output.push(text);
       }),
+    false,
     {
       home: scratchHome,
       managedServer(label) {

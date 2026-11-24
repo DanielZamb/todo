@@ -4,6 +4,11 @@ import {
   DiagnosticsSnapshot,
   IssuedCredential,
   OpLogEntry,
+  RecordingCompare,
+  RecordingExport,
+  RecordingReceipt,
+  RecordingRunList,
+  RecordingShow,
   Task,
 } from "@todo/contract";
 import { SnapshotManifest } from "@todo/domain";
@@ -188,4 +193,84 @@ export const diagnostics = Schema.decodeUnknownSync(DiagnosticsSnapshot)({
     last_reminder_fired: null,
   },
   omitted: {},
+});
+
+const recordingAdmission = {
+  schema_version: 1,
+  policy: "whole_batch",
+  refused_batches: 0,
+  unadmitted_events: 0,
+  incomplete: false,
+} as const;
+
+const recordingStatus = {
+  bytes: 0,
+  queued_bytes: 0,
+  batches: 0,
+  loss: {
+    dropped_batches: 0,
+    dropped_events: 0,
+    expired_events: 0,
+    capacity_events: 0,
+    storage_failures: 0,
+    duplicate_batches: 0,
+    admission_bytes: 0,
+  },
+  admission_bytes: 0,
+} as const;
+
+const recordedRun = {
+  run_id: "11111111-1111-4111-8111-111111111111",
+  app: "cli",
+  build_id: "contract-fixture".replace("contract-fixture", "deadbeef"),
+  contract_id: "unknown",
+  engine: {
+    version: "1.0.0",
+    sourceId: `2026-11-21 09:19:48 ${"a".repeat(64)}`,
+  },
+  admission: recordingAdmission,
+} as const;
+
+export const recordingReceipt = Schema.decodeUnknownSync(RecordingReceipt)({
+  generated_at: instant,
+  accepted: true,
+  durability: "stored",
+  duplicate: false,
+  dry_run: false,
+  events: 1,
+  admission: recordingAdmission,
+  status: recordingStatus,
+});
+
+export const recordingRunList = Schema.decodeUnknownSync(RecordingRunList)({
+  generated_at: instant,
+  runs: [{ run: recordedRun, events: 0, bytes: 0, batches: 0 }],
+  next_cursor: null,
+  status: recordingStatus,
+});
+
+export const recordingShow = Schema.decodeUnknownSync(RecordingShow)({
+  generated_at: instant,
+  run: recordedRun,
+  summary: [],
+  omitted_groups: 0,
+  clock_discontinuities: 0,
+  sequence_gaps: 0,
+  recovery_uncertain: false,
+  unattributed_lost_starts: 0,
+  status: recordingStatus,
+});
+
+export const recordingExport = Schema.decodeUnknownSync(RecordingExport)({
+  generated_at: instant,
+  batches: [],
+  next_cursor: null,
+  status: recordingStatus,
+});
+
+export const recordingCompare = Schema.decodeUnknownSync(RecordingCompare)({
+  generated_at: instant,
+  before: recordingShow,
+  after: recordingShow,
+  comparable: true,
 });

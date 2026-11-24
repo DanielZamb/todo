@@ -10,6 +10,7 @@ import {
 } from "../../../../harness/src/isolation.ts";
 import { runGroup, stopGroup } from "../../../../harness/src/process-group.ts";
 import { withScratch } from "../../../../harness/src/scratch.ts";
+import { readOpenApiOperationCount } from "./openapi-operations.ts";
 
 const bin = resolve(process.argv[2] ?? ".scratch/bin");
 const cli = process.argv[3] ? resolve(process.argv[3]) : join(bin, "todo");
@@ -283,16 +284,17 @@ const root = await withScratch("m41", async (root, env) => {
       `todo 0.1.0 build=${first.endpoint.build} contract=${first.endpoint.health.contract}\n`,
     );
     assert.equal(version.stderr, "");
+    const expectedOperations = readOpenApiOperationCount(openapi);
     const published = (
       await probe(database, [
         "contract",
-        "15",
+        String(expectedOperations),
         digest(openapi),
         first.endpoint.health.contract,
       ])
     )[1];
     assert.deepEqual(published, {
-      operations: 15,
+      operations: expectedOperations,
       fingerprint: first.endpoint.health.contract,
       documentDigest: digest(openapi),
     });

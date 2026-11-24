@@ -20,6 +20,7 @@ import {
   authorityHttpMiddleware,
 } from "../auth/handlers.ts";
 import { DiagnosticsCollector } from "../diagnostics/index.ts";
+import { routeLabel } from "../diagnostics/routes.ts";
 import { type FeedRoutes, feedRoutes } from "../feed/routes.ts";
 import { admitRequest } from "./admission.ts";
 import { attachmentHandlers } from "./attachments.ts";
@@ -30,6 +31,7 @@ import { type DiagnosticsSources, diagnosticsHandler } from "./diagnostics.ts";
 import { planningReadHandlers } from "./planning-reads.ts";
 import { profileDeleteHandler } from "./profile-delete.ts";
 import { profileListHandler } from "./profile-list.ts";
+import { type ProfilerRecorderSource, profilerHandlers } from "./profiler.ts";
 import { purgeHandler } from "./purge.ts";
 import { quickAddHandler } from "./quick-add.ts";
 import { snapshotHandlers } from "./snapshots.ts";
@@ -41,7 +43,7 @@ import {
   taskReadHandlers,
 } from "./task-reads.ts";
 import { taskWriteHandlers } from "./task-writes.ts";
-import type { HttpSpans } from "./tracing.ts";
+import { type HttpSpans, traceRequest, withRequestId } from "./tracing.ts";
 import { transferHandlers } from "./transfer.ts";
 import { validationHistory } from "./validation.ts";
 
@@ -52,6 +54,7 @@ export function todoRoutes({
   build,
   feeds,
   diagnostics,
+  profilerRecorder,
 }: {
   readonly authority: Authority;
   readonly store: Store;
@@ -60,6 +63,8 @@ export function todoRoutes({
   readonly feeds: FeedRoutes;
   /** What Diagnostics reads beside the store; a fresh collector and no wake when absent. */
   readonly diagnostics?: DiagnosticsSources;
+  /** Persistent worker-backed recorder used by `/diagnostics/profiler/*` when started. */
+  readonly profilerRecorder?: ProfilerRecorderSource | undefined;
 }) {
   const system = HttpApiBuilder.group(TodoApi, "system", (handlers) =>
     handlers.handle("health", () =>
@@ -131,6 +136,11 @@ export function todoRoutes({
         read: diagnosticsHandler({ authority, store, spans, build, sources }),
       }),
   );
+  const profilerGroup = HttpApiBuilder.group(TodoApi, "profiler", (handlers) =>
+    handlers.handleAll(
+      profilerHandlers({ authority, spans, recorder: profilerRecorder }),
+    ),
+  );
   const api = HttpApiBuilder.layer(TodoApi).pipe(
     Layer.provide([
       authorityHttpHandlers(authority, spans),
@@ -139,6 +149,7 @@ export function todoRoutes({
       reads,
       snapshots,
       diagnosticsGroup,
+      profilerGroup,
       ...feedRoutes(authority, feeds),
     ]),
     Layer.provide(authorityHttpMiddleware),
@@ -153,6 +164,14 @@ export function todoRoutes({
     }),
   );
   return Layer.merge(api, publication);
+}
+
+function entryOutcome(status: number, aborted: boolean) {
+  if (aborted || status === 499) return "cancelled" as const;
+  if (status === 409) return "conflicted" as const;
+  if (status >= 500) return "failed" as const;
+  if (status >= 400) return "refused" as const;
+  return "completed" as const;
 }
 
 export function webHandler(
@@ -170,8 +189,45 @@ export function webHandler(
     const run = router
       .asHttpEffect()
       .pipe(options.spans.handler, admitRequest(options.allowedHosts));
-    return HttpEffect.toWebHandler(run, (effect) =>
-      withContractMajor(options.spans.withTiming(effect)),
+    const inner = HttpEffect.toWebHandler(run, (effect) =>
+      withContractMajor(withRequestId(options.spans.withTiming(effect))),
     );
+    const visited = new Set<string>();
+    const routeKey = (request: Request) => {
+      const pathname = new URL(request.url, "http://127.0.0.1").pathname;
+      if (
+        request.method.toUpperCase() === "GET" &&
+        pathname === "/openapi.json"
+      )
+        return "GET /openapi.json";
+      return routeLabel(request.method, pathname);
+    };
+    return (request: Request) =>
+      traceRequest(request, async () => {
+        const started = performance.now();
+        const key = routeKey(request);
+        const first_use = !visited.has(key);
+        visited.add(key);
+        try {
+          const response = await inner(request);
+          options.spans.observe({
+            stage: "entry",
+            start_ms: started,
+            duration_ms: Math.max(0, performance.now() - started),
+            outcome: entryOutcome(response.status, request.signal.aborted),
+            metadata: { first_use },
+          });
+          return response;
+        } catch (error) {
+          options.spans.observe({
+            stage: "entry",
+            start_ms: started,
+            duration_ms: Math.max(0, performance.now() - started),
+            outcome: request.signal.aborted ? "cancelled" : "failed",
+            metadata: { first_use },
+          });
+          throw error;
+        }
+      });
   });
 }

@@ -629,6 +629,10 @@
       "id": "server-packaged-profile-lookup",
       "mode": "outer"
     },
+    "apps/server/test/packaged-profiler.test.ts": {
+      "id": "server-packaged-profiler",
+      "mode": "outer"
+    },
     "apps/server/test/packaged-purge-erasure.test.ts": {
       "id": "server-packaged-purge-erasure",
       "mode": "outer"

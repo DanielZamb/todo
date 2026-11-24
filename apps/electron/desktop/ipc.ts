@@ -4,6 +4,8 @@ import {
   type ManagedServerBridge,
   type ManagedServerBridgeResult,
   type ManagedServerInstallInput,
+  type ProvisioningInitInput,
+  type ProvisioningInitResult,
 } from "./bridge.ts";
 import { type assetPolicy, installBrowserPolicy } from "./browser-policy.ts";
 import type { Credentials } from "./credentials.ts";
@@ -87,6 +89,59 @@ const unavailableServer: ManagedServerBridgeResult = {
   message: "Managed server controls are unavailable.",
 };
 
+export function validateInitializeInput(
+  value: unknown,
+):
+  | { readonly ok: true; readonly input: ProvisioningInitInput }
+  | Extract<ProvisioningInitResult, { readonly ok: false }> {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    return {
+      ok: false,
+      code: "invalid_request",
+      message: "Invalid provisioning request.",
+    };
+  }
+  const record = value as Record<string, unknown>;
+  if (typeof record.profile !== "string") {
+    return {
+      ok: false,
+      code: "invalid_profile",
+      message: "Enter a Profile name.",
+    };
+  }
+  const profile = record.profile.trim();
+  if (profile.length === 0 || profile.length > 200) {
+    return {
+      ok: false,
+      code: "invalid_profile",
+      message:
+        profile.length === 0
+          ? "Enter a Profile name."
+          : "Profile names must be at most 200 characters.",
+    };
+  }
+  if (record.passphrase !== undefined) {
+    if (typeof record.passphrase !== "string") {
+      return {
+        ok: false,
+        code: "invalid_passphrase",
+        message: "Owner passphrase must be text.",
+      };
+    }
+    if (record.passphrase.length < 12 || record.passphrase.length > 1024) {
+      return {
+        ok: false,
+        code: "invalid_passphrase",
+        message: "Owner passphrase must be between 12 and 1,024 characters.",
+      };
+    }
+    return {
+      ok: true,
+      input: { profile, passphrase: record.passphrase },
+    };
+  }
+  return { ok: true, input: { profile } };
+}
 export function installBridge({
   contents,
   policy,
@@ -137,6 +192,11 @@ export function installBridge({
   }
 
   handle(channels.endpoint, () => transport.discover(frame.signal));
+  handle(channels.initialize, async (value) => {
+    const validated = validateInitializeInput(value);
+    if (!validated.ok) return validated;
+    return transport.initialize(validated.input, frame.signal);
+  });
   handle(channels.readCredential, () => credentials.read());
   handle(channels.storeCredential, (value) =>
     credentials.store(textInput(value, 16 * 1024, false)),

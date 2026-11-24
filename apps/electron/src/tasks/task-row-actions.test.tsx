@@ -1,7 +1,11 @@
 import { expect, it } from "@effect/vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { fixtureTask } from "./task-fixture.ts";
-import { copyFeedbackPlacement, RowActions } from "./task-row-actions.tsx";
+import {
+  copyFeedbackPlacement,
+  ListRowActions,
+  RowActions,
+} from "./task-row-actions.tsx";
 
 const task = fixtureTask();
 const copied = "Task id copied";
@@ -94,4 +98,67 @@ it("holds a Copy Task id item, with the id, in the open menu, and not in the clo
   expect(open).toContain(`aria-description="${task.id}"`);
   expect(open).toContain(`Copy Task id <code>${task.id}</code>`);
   expect(render(undefined, false)).not.toContain("aria-description");
+});
+
+it("gives RowActions explicit state attributes for CSS without :has()", () => {
+  expect(render(undefined, false)).not.toContain("data-menu-open");
+  expect(render(undefined, true)).toContain("data-menu-open");
+  expect(render(copied, false)).toContain("data-copy-visible");
+  expect(render(copied, true)).not.toContain("data-copy-visible");
+});
+
+it("renders ListRowActions with lightweight native slot buttons, menu-trigger attributes, and a single live region", () => {
+  const closedHtml = renderToStaticMarkup(
+    <ListRowActions
+      task={task}
+      menuOpen={false}
+      copyMessage={undefined}
+      onCopy={() => undefined}
+      onMenuClick={() => undefined}
+      onMenuKeyDown={() => undefined}
+    />,
+  );
+  expect(closedHtml).toContain('data-slot="button"');
+  expect(closedHtml).toContain('data-slot="menu-trigger"');
+  expect(closedHtml).toContain('aria-haspopup="menu"');
+  expect(closedHtml).toContain('aria-expanded="false"');
+  expect(closedHtml).toContain('data-closed=""');
+  expect(closedHtml).not.toContain("data-open");
+  expect(closedHtml).not.toContain("data-menu-open");
+  expect(closedHtml).not.toContain("data-copy-visible");
+  expect(liveRegions(closedHtml)).toHaveLength(1);
+
+  const openCopiedHtml = renderToStaticMarkup(
+    <ListRowActions
+      task={task}
+      menuOpen={true}
+      copyMessage={copied}
+      onCopy={() => undefined}
+      onMenuClick={() => undefined}
+      onMenuKeyDown={() => undefined}
+    />,
+  );
+  expect(openCopiedHtml).toContain("data-menu-open");
+  expect(openCopiedHtml).toContain('aria-expanded="true"');
+  expect(openCopiedHtml).toContain('data-open=""');
+  expect(openCopiedHtml).not.toContain("data-closed");
+  expect(openCopiedHtml).not.toContain("data-copy-visible");
+  expect(openCopiedHtml).toContain(
+    `<span class="task-row-copy-status" role="status" data-covered="true">${copied}</span>`,
+  );
+
+  const closedCopiedHtml = renderToStaticMarkup(
+    <ListRowActions
+      task={task}
+      menuOpen={false}
+      copyMessage={copied}
+      onCopy={() => undefined}
+      onMenuClick={() => undefined}
+      onMenuKeyDown={() => undefined}
+    />,
+  );
+  expect(closedCopiedHtml).toContain("data-copy-visible");
+  expect(closedCopiedHtml).toContain(
+    `<span class="task-row-copy-status" role="status">${copied}</span>`,
+  );
 });

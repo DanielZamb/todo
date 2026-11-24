@@ -10,12 +10,17 @@ import {
   clientKind,
 } from "../diagnostics/clients.ts";
 import { accessError, missingProfile, storage } from "../http/errors.ts";
+import { currentTraceJoins } from "../http/tracing.ts";
 import {
   feedResponse,
   inspect,
   type Publications,
   type Subscription,
 } from "./connection.ts";
+import type {
+  StreamDeliveryHandle,
+  StreamDeliveryTracker,
+} from "./delivery.ts";
 import { legacyPublications, legacySequence } from "./legacy.ts";
 import { type PatchFeed, patchPublications } from "./patches.ts";
 
@@ -25,11 +30,12 @@ export type FeedRoutes = {
   readonly signal: AbortSignal;
   /** Where Diagnostics lists the open streams; none when nobody lists them. */
   readonly clients?: ClientRegistry;
+  readonly delivery?: StreamDeliveryTracker;
 };
 
 export function feedRoutes(
   authority: Authority,
-  { wake, patch, signal, clients }: FeedRoutes,
+  { wake, patch, signal, clients, delivery }: FeedRoutes,
 ) {
   const feed = authority.feed;
   function respond(
@@ -40,9 +46,11 @@ export function feedRoutes(
     read: (
       subscription: Subscription,
       delivered: (eventId: string) => void,
+      streamDelivery?: StreamDeliveryHandle,
     ) => Publications,
   ) {
     return Effect.gen(function* () {
+      const traceJoins = currentTraceJoins();
       const credential = yield* BearerCredential;
       const request =
         source instanceof Request
@@ -85,8 +93,10 @@ export function feedRoutes(
           lifetime,
           request,
           mode,
-          read: read({ feed, grant, signal: lifetime.signal }, (eventId) =>
-            clients?.delivered(listed, eventId),
+          read: read(
+            { feed, grant, signal: lifetime.signal },
+            (eventId) => clients?.delivered(listed, eventId),
+            delivery?.openStream(traceJoins),
           ),
         });
         if (lifetime.signal.aborted) clients?.disconnect(listed);
@@ -123,13 +133,14 @@ export function feedRoutes(
             kind: clientKind(headers["x-todo-client"]),
             lastEventId: headers["last-event-id"] ?? null,
           },
-          (subscription, delivered) =>
+          (subscription, delivered, streamDelivery) =>
             legacyPublications(
               subscription,
               wake,
               after,
               headers["x-todo-generation"],
               delivered,
+              streamDelivery,
             ),
         );
       }),
@@ -142,13 +153,14 @@ export function feedRoutes(
           params.profile,
           "patch",
           { kind: clientKind(headers["x-todo-client"]), lastEventId: null },
-          (subscription) =>
+          (subscription, _delivered, streamDelivery) =>
             patchPublications(
               subscription,
               wake,
               patch,
               params.profile,
               headers["last-event-id"],
+              streamDelivery,
             ),
         ),
       ),

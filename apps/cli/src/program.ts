@@ -11,6 +11,7 @@ import {
   commandHost,
   cliRoot as root,
 } from "./command-context.ts";
+import { completionScript, parseCompletionShell } from "./completion.ts";
 import { configKey, readConfig, writeConfig } from "./config.ts";
 import { renderFailure } from "./failure-output.ts";
 import { firstRun } from "./first-run.ts";
@@ -24,6 +25,7 @@ import {
   terminalSafe,
 } from "./output.ts";
 import { readPassphrase } from "./passphrase.ts";
+import { profileCommands } from "./profile-commands.ts";
 import {
   ConfigResponse,
   InitResponse,
@@ -36,7 +38,9 @@ import {
 } from "./reference.ts";
 import { serverCommands } from "./server-commands.ts";
 import { sessionCommands } from "./session-commands.ts";
+import { snapshotCommands } from "./snapshot-commands.ts";
 import { taskCommands } from "./task-commands.ts";
+import { tokenCommand } from "./token-commands.ts";
 import { cliTrace } from "./trace.ts";
 
 const passwordNotice =
@@ -180,15 +184,33 @@ export function cliCommandTree(host: CommandHost, directory: string) {
     },
   ).pipe(withGuide("schema"));
 
+  const completion = Command.make(
+    "completion",
+    { shell: Argument.String("shell").pipe(Argument.optional) },
+    ({ shell }) =>
+      Effect.gen(function* () {
+        const cfg = yield* root;
+        const target = yield* Effect.try({
+          try: () => parseCompletionShell(Option.getOrUndefined(shell)),
+          catch: asCliFailure,
+        });
+        yield* textResponse(cfg.format, completionScript(target));
+      }),
+  ).pipe(withGuide("completion"));
+
   const app = root.pipe(
     Command.withSubcommands([
       init,
       ...sessionCommands(host),
+      tokenCommand(host),
       ...taskCommands(host),
+      snapshotCommands(host),
+      ...profileCommands(host),
       config,
       serverCommands(host, directory),
       manual,
       schema,
+      completion,
     ]),
   );
 
@@ -200,6 +222,7 @@ export async function runCli(input: readonly string[], build: string) {
     args,
     command,
     format,
+    graphMermaid,
     direct,
     requireServer,
     humanHelp,
@@ -244,7 +267,7 @@ export async function runCli(input: readonly string[], build: string) {
       catch: asCliFailure,
     });
 
-  const host = commandHost(directory, trace, write);
+  const host = commandHost(directory, trace, write, graphMermaid);
 
   const { textResponse } = responders(write);
 

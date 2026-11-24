@@ -61,9 +61,9 @@ it.skipIf(!fixture)(
         "2026-11-11",
       ]);
       // A failure records `failed`, leaves no file, and retries a minute later.
-      // An unwritable Snapshot folder is refused by a plain Error that carries
-      // only a message (no code, no cause), so its kind is internal, not storage.
-      // A failed pass records the kind of the fault, never its message.
+      // An existing Snapshot folder whose mode/owner fails privatePath carries
+      // an EACCES storage cause, so its kind is storage, not internal.
+      // A failed pass records only the kind of the fault, never its message.
       const job = (outcome: string, error?: string) => ({
         stage: "job",
         outcome,
@@ -74,7 +74,7 @@ it.skipIf(!fixture)(
       });
       expect(result.failed).toEqual({
         unchanged: true,
-        outcomes: [job("completed"), job("failed", "internal")],
+        outcomes: [job("completed"), job("failed", "storage")],
       });
       // The fault stays: each retry is exactly a minute after the one before
       // and is recorded again, the same kind each time.
@@ -82,9 +82,9 @@ it.skipIf(!fixture)(
         passes: 3,
         unchanged: true,
         outcomes: [
-          job("failed", "internal"),
-          job("failed", "internal"),
-          job("failed", "internal"),
+          job("failed", "storage"),
+          job("failed", "storage"),
+          job("failed", "storage"),
         ],
       });
       expect(result.retried.outcomes).toEqual([job("completed")]);

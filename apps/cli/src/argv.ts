@@ -54,8 +54,25 @@ const valueFlags = new Set([
   "--output",
   "--vault",
   "--file",
+  "--mime",
+  "--name",
   "--to",
   "--port",
+  "--on",
+  "--from",
+  "--reason",
+  "--view",
+  "--tasks",
+  "--project-id",
+  "--tag-id",
+  "--now",
+  "--time-zone",
+  "--known-generation",
+  "--known-seq",
+  "--known-day",
+  "--known-stamp",
+  "--target-profile",
+  "--expires-at",
 ]);
 
 /**
@@ -69,6 +86,7 @@ const commandGroups = new Set([
   "profile",
   "snapshot",
   "diagnostics",
+  "token",
   "server",
 ]);
 
@@ -87,8 +105,8 @@ const tracedFlags = new Set(["--force", "--follow"]);
  * Whether an invocation only prints text or reads local metadata. Such an invocation writes nothing under the
  * Todo home, the first-run marker included (L3, decisions.md 2026-11-22 04:06; P1 f9e70b82). The set: `--help`
  * or `-h` ahead of a `--`, a bare `todo`, a lone `--version` or `-v`, `--help-human-flag`, `schema`, `man`,
- * and `config show` or `config get`. Anything else, `config set` included, is not read-only, and so is any
- * argv this cannot place.
+ * `completion`, `server status`, and `config show` or `config get`. Anything else, `config set` included, is
+ * not read-only, and so is any argv this cannot place.
  */
 function readOnlyInvocation(facts: {
   readonly args: readonly string[];
@@ -101,7 +119,8 @@ function readOnlyInvocation(facts: {
   if (args.length === 1 && (args[0] === "--version" || args[0] === "-v"))
     return true;
   const [command, subcommand] = positional;
-  if (command === "schema" || command === "man") return true;
+  if (command === "schema" || command === "man" || command === "completion")
+    return true;
   if (command === "server" && subcommand === "status") return true;
   return (
     command === "config" && (subcommand === "show" || subcommand === "get")
@@ -118,6 +137,7 @@ export function prepareArgv(input: readonly string[]) {
   const positional: string[] = [];
   let invalidBoolean: string | undefined;
   let unknownShort: string | undefined;
+  let mermaidReplace: { index: number; equals: boolean } | undefined;
   for (let index = 0; index < args.length; index++) {
     const arg = args[index];
     if (arg === undefined || arg === "--") break;
@@ -140,6 +160,12 @@ export function prepareArgv(input: readonly string[]) {
     const equals = arg.indexOf("=");
     const name = equals < 0 ? arg : arg.slice(0, equals);
     let value = equals < 0 ? "true" : arg.slice(equals + 1);
+    if (name === "--format" && mermaidReplace === undefined) {
+      if (equals >= 0 && value === "mermaid")
+        mermaidReplace = { index, equals: true };
+      else if (equals < 0 && args[index + 1] === "mermaid")
+        mermaidReplace = { index: index + 1, equals: false };
+    }
     if (name === "--parse" && command === "add") {
       let end = equals < 0 ? index + 1 : index;
       const first = equals < 0 ? args[end] : value;
@@ -225,11 +251,17 @@ export function prepareArgv(input: readonly string[]) {
       : traced === "diagnostics" && once("--follow")
         ? "diagnostics.follow"
         : traced;
+  const graphMermaid =
+    named === "graph" && formats.length === 1 && first === "mermaid";
+  if (graphMermaid && mermaidReplace) {
+    args[mermaidReplace.index] = mermaidReplace.equals ? "--format=md" : "md";
+  }
 
   return {
     args,
     command: named,
     format,
+    graphMermaid,
     humanHelp,
     readOnly: readOnlyInvocation({
       args,

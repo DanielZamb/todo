@@ -39,6 +39,7 @@ const expected: Record<string, string> = {
   init: "C01",
   login: "C01",
   logout: "C01",
+  "reset-passphrase": "C01",
   add: "C03",
   edit: "C03",
   done: "C03",
@@ -49,54 +50,76 @@ const expected: Record<string, string> = {
   move: "C03",
   copy: "C03",
   revert: "C03",
+  depend: "C04",
+  undepend: "C04",
+  "batch-depend": "C04",
+  "batch-edit": "C04",
+  import: "C04",
+  attach: "C04",
+  detach: "C04",
+  "label-attachment": "C04",
+  "attach-many": "C04",
   list: "C02",
   show: "C02",
   history: "C02",
   "review.daily": "C02",
   "review.weekly": "C02",
+  graph: "C02",
   export: "C07",
   "sync.obsidian": "C07",
+  "snapshot.create": "C06",
+  "snapshot.list": "C06",
+  "snapshot.show": "C06",
+  "snapshot.restore": "C06",
+  "snapshot.prune": "C06",
+  "profile.list": "C05",
+  "profile.delete": "C05",
+  lookup: "C05",
+  parse: "C07",
   "config.show": "C07",
   "config.get": "C07",
   "config.set": "C07",
   man: "C07",
   schema: "C07",
+  completion: "C07",
 };
 // Subtypes of the vocabulary whose command the program does not have yet. The unit that adds the command adds its name to
 // `commandNames`, and this list loses the subtype in the same change: the test fails while a listed subtype is registered.
-const notBuilt = [
-  "whoami",
-  "reset-passphrase",
-  "graph",
-  "attach",
-  "detach",
-  "label-attachment",
-  "attach-many",
-  "batch-edit",
-  "depend",
-  "undepend",
-  "batch-depend",
-  "import",
-  "profile.list",
-  "profile.delete",
-  "lookup",
-  "snapshot.create",
-  "snapshot.list",
-  "snapshot.show",
-  "snapshot.restore",
-  "snapshot.prune",
-  "diagnostics",
-  "diagnostics.follow",
-  "top",
-];
+const notBuilt = ["whoami", "diagnostics", "diagnostics.follow", "top"];
 // Subtypes the vocabulary names that the CLI does not start an Interaction for, and why.
 const withoutInteraction: Record<string, string> = {
   help: "`--help` and `todo help` print text and start nothing: a `--help` under the real HOME once created ~/.todo (04:03 incident), and an Interaction may write a journal",
   version:
     "`--version` prints text and starts nothing, for the same reason as `--help`",
-  parse: "the program has no `parse` command, so a mistyped one is a refusal",
-  completion:
-    "the program has no `completion` command, so a mistyped one is a refusal",
+};
+// Registered subcommands outside `@todo/profiler`'s current vocabulary (`packages/profiler` and `command-names.ts` stay
+// untouched under strict ownership so `census.tsv` remains 1:1 with `commandNames`).
+const outsideVocabulary: Record<string, string> = {
+  catalog:
+    "`catalog` has no C02 vocabulary subtype yet; registered in `taskCommands` without modifying `@todo/profiler` or `command-names.ts`",
+  "token.issue":
+    "`token` subcommands live on `matrix.tsv` and have no C01 vocabulary rows yet",
+  "token.list":
+    "`token` subcommands live on `matrix.tsv` and have no C01 vocabulary rows yet",
+  "token.revoke":
+    "`token` subcommands live on `matrix.tsv` and have no C01 vocabulary rows yet",
+  "upload-attachment":
+    "P2 1ba7ce3b covers tasks.uploadAttachment without modifying packages/profiler or command-names.ts",
+  "attachment-image":
+    "P2 1ba7ce3b covers tasks.attachmentImage without modifying packages/profiler or command-names.ts",
+  skip: "P2 f9b2d0e4 covers HTTP tasks.skipOccurrence (I17 Electron only in profiler vocabulary) without changing packages/profiler or command-names.ts",
+  "server.status":
+    "P2 36eba94c manages local LaunchAgent server without C01-C08 vocabulary rows",
+  "server.install":
+    "P2 36eba94c manages local LaunchAgent server without C01-C08 vocabulary rows",
+  "server.update":
+    "P2 36eba94c manages local LaunchAgent server without C01-C08 vocabulary rows",
+  "server.repair":
+    "P2 36eba94c manages local LaunchAgent server without C01-C08 vocabulary rows",
+  "server.restart":
+    "P2 36eba94c manages local LaunchAgent server without C01-C08 vocabulary rows",
+  "server.uninstall":
+    "P2 36eba94c manages local LaunchAgent server without C01-C08 vocabulary rows",
 };
 
 const clientSubtypes = interactionCategories
@@ -109,13 +132,21 @@ it("registers exactly the commands the trace names", () => {
   const names = registered.map((path) => prepareArgv(path).command ?? "(none)");
   expect(names).toEqual(registered.map((path) => path.join(".")));
   expect(new Set([...names, "purge"])).toEqual(
-    new Set([...commandNames, ...extraCommandNames]),
+    new Set([...commandNames, ...Object.keys(outsideVocabulary)]),
+  );
+  expect(new Set(commandNames).size).toBe(commandNames.length);
+  expect(new Set(extraCommandNames).size).toBe(extraCommandNames.length);
+  expect(new Set(extraCommandNames)).toEqual(
+    new Set(Object.keys(outsideVocabulary)),
   );
   expect(
     extraCommandNames.filter((name) => commandNames.includes(name)),
   ).toEqual([]);
-  expect(new Set(commandNames).size).toBe(commandNames.length);
-  expect(new Set(extraCommandNames).size).toBe(extraCommandNames.length);
+  for (const name of Object.keys(outsideVocabulary))
+    expect(cliCategory(name), name).toEqual(Option.none());
+  expect(
+    prepareArgv(["skip", "task-1", "--expected-version", "2"]).command,
+  ).toBe("skip");
 });
 
 it("puts every registered command in its category, by the vocabulary", () => {
@@ -169,6 +200,9 @@ it("names the words that look like a command but are not", () => {
   );
   expect(prepareArgv(["help", "config", "show"]).command).toBe("config.show");
   expect(prepareArgv(["config"]).command).toBe("config");
+  expect(prepareArgv(["completion", "zsh"]).command).toBe("completion");
+  expect(prepareArgv(["completion"]).command).toBe("completion");
+  expect(prepareArgv(["parse", "buy", "milk"]).command).toBe("parse");
   expect(prepareArgv([]).command).toBeUndefined();
 });
 
@@ -183,9 +217,9 @@ it("starts an Interaction of its category for a registered command and none for 
   try {
     for (const name of [
       ...commandNames,
-      ...extraCommandNames,
       ...notBuilt,
       ...Object.keys(withoutInteraction),
+      ...Object.keys(outsideVocabulary),
       "nothing",
     ])
       cliTrace(name, "dev").end("refused");

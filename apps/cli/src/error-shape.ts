@@ -56,6 +56,11 @@ export const ConflictDetails = Schema.Struct({
   latest: ListTaskView,
 });
 
+/** The visible Task count a `profile delete` refusal reports (`d9a9ef9a:presentation.ts:196`). */
+export const ProfileDeleteDetails = Schema.Struct({
+  visible_task_count: Schema.Int,
+});
+
 /**
  * The words of `--filter` that name no filter (a rewrite addition: candidate 15 has no typed filter, so it has no list to
  * follow). The keys are the ones the parser reports for each word, in the order it builds them.
@@ -79,9 +84,10 @@ export const FilterWordErrors = Schema.Struct({
 /** The `details` of a transfer row: candidate 15's `external_id` conflict, Task lookup and Dependency errors. */
 export const RowDetails = Schema.Union([externalId, lookup, ...dependency]);
 
-/** The `details` of an error: the Task that changed, the Task lookup and the Dependency errors. */
+/** The `details` of an error: the Task that changed, Profile deletion count, the Task lookup and the Dependency errors. */
 export const CliErrorDetails = Schema.Union([
   ConflictDetails,
+  ProfileDeleteDetails,
   lookup,
   ...dependency,
   FilterWordErrors,

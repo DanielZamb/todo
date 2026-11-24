@@ -1,8 +1,15 @@
 /**
- * Registered CLI commands whose operations are live without a matching `@todo/profiler` client vocabulary subtype (`C01`–`C08`).
- * Kept separate from `command-names.ts` so `census.tsv` remains 1:1 with `commandNames`.
+ * Registered CLI commands whose surface operations are live without a matching `@todo/profiler` client vocabulary subtype yet.
+ * Kept separate from `command-names.ts` so `census.tsv` stays 1:1 with `commandNames`.
  */
 export const extraCommandNames: readonly string[] = [
+  "catalog",
+  "token.issue",
+  "token.list",
+  "token.revoke",
+  "upload-attachment",
+  "attachment-image",
+  "skip",
   "server.status",
   "server.install",
   "server.update",

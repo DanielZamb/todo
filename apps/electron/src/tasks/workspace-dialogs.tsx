@@ -1,0 +1,353 @@
+import type { ProfileSnapshot } from "@todo/client-core";
+import { Button } from "@ui-sdk/react/button";
+import {
+  Menu,
+  MenuContent,
+  MenuSeparator,
+  MenuTrigger,
+} from "@ui-sdk/react/menu";
+import type { RefObject } from "react";
+import { type DesktopBridge, wideWindowWidth } from "../../desktop/bridge.ts";
+import type { DesktopSession } from "../App.tsx";
+import type { Profile } from "../session/session-types.ts";
+import { Icon } from "../shell/icons.tsx";
+import type { ShellProfiler } from "../shell/interaction.ts";
+import { type ShellAction, ShellActions } from "../shell/navigation.tsx";
+import { ProfileLifecycleDialogs } from "../shell/profile-lifecycle-dialogs.tsx";
+import { AddTask } from "./add-task.tsx";
+import { BatchEditDialog } from "./batch-edit-dialog.tsx";
+import { batchInteraction, importInteraction } from "./bulk-interactions.ts";
+import type { Task } from "./commands.ts";
+import { HistoryEntry } from "./history-view.tsx";
+import { ImportTasksDialog } from "./import-tasks-dialog.tsx";
+import { taskInteraction } from "./task-write.ts";
+import type { useTaskLifecycle } from "./use-task-lifecycle.ts";
+import { WorkspaceLifecycleDialogs } from "./workspace-lifecycle.tsx";
+
+const compactQuery = `(width < ${wideWindowWidth}px)`;
+export const compactNow = () => matchMedia(compactQuery).matches;
+
+export function subscribeToLayout(listener: () => void) {
+  const media = matchMedia(compactQuery);
+  media.addEventListener("change", listener);
+  return () => media.removeEventListener("change", listener);
+}
+
+export type TaskOpener = {
+  id: Task["id"];
+  // The control that opened the Task; none when a Dependency row did, whose row is gone with the editor it was in.
+  button?: HTMLElement;
+  group: string | null | undefined;
+};
+
+function enabled(element: HTMLElement | undefined) {
+  return (
+    element?.isConnected && !element.matches(':disabled,[aria-disabled="true"]')
+  );
+}
+
+export function findTaskOpener(
+  surface: HTMLElement | null,
+  opener: TaskOpener,
+) {
+  if (enabled(opener.button)) return opener.button;
+  if (!surface) return;
+  let first: HTMLElement | undefined;
+  for (const row of surface.querySelectorAll(".task-row")) {
+    if (
+      !row.getClientRects().length ||
+      row.getAttribute("data-task-id") !== opener.id
+    )
+      continue;
+    const button = row.querySelector<HTMLElement>(".task-open");
+    if (!button || !enabled(button)) continue;
+    if (row.closest(".task-group")?.getAttribute("aria-label") === opener.group)
+      return button;
+    first ??= button;
+  }
+  return first;
+}
+
+export function buildWorkspaceBulkActions({
+  profiler,
+  disabled,
+  recordReceipt,
+  onOpenBatch,
+  onOpenImport,
+}: {
+  readonly profiler?: ShellProfiler;
+  readonly disabled: boolean;
+  readonly recordReceipt: (
+    interaction: ReturnType<typeof taskInteraction>,
+  ) => void;
+  readonly onOpenBatch: () => void;
+  readonly onOpenImport: () => void;
+}): readonly ShellAction[] {
+  return [
+    {
+      id: "edit-tasks",
+      name: "Edit Tasks…",
+      disabled,
+      select: (event) => {
+        recordReceipt(taskInteraction(profiler, batchInteraction.open, event));
+        onOpenBatch();
+      },
+    },
+    {
+      id: "import",
+      name: "Import…",
+      disabled,
+      select: (event) => {
+        recordReceipt(taskInteraction(profiler, importInteraction.open, event));
+        onOpenImport();
+      },
+    },
+  ];
+}
+
+export function WorkspaceConnectionStatus({
+  hasTask,
+  hasSelected,
+  canWrite,
+  reconnecting,
+  signingOut,
+  connectionError,
+  signOutError,
+  deleted,
+  recoveryReason,
+  announcement,
+  hasHistoryTarget,
+  historyAllowed,
+  onReconnect,
+  onOpenHistory,
+}: {
+  readonly hasTask: boolean;
+  readonly hasSelected: boolean;
+  readonly canWrite: boolean;
+  readonly reconnecting: boolean;
+  readonly signingOut?: boolean;
+  readonly connectionError?: string;
+  readonly signOutError?: string;
+  readonly deleted: boolean;
+  readonly recoveryReason?: string;
+  readonly announcement: string;
+  readonly hasHistoryTarget: boolean;
+  readonly historyAllowed: boolean;
+  readonly onReconnect: (event: Event) => void;
+  readonly onOpenHistory: (event: Event, button: HTMLElement) => void;
+}) {
+  return (
+    <div className={hasTask ? "task-scope-status" : "access-connection"}>
+      {reconnecting && <p role="status">Reconnecting…</p>}
+      {!canWrite && !reconnecting && (
+        <div className="shell-offline">
+          <p role="status">Offline (read only)</p>
+          <Button
+            className="shell-control"
+            onClick={(event) => onReconnect(event.nativeEvent)}
+          >
+            Reconnect
+          </Button>
+        </div>
+      )}
+      {signingOut && <p role="status">Signing out…</p>}
+      {connectionError && <p role="alert">{connectionError}</p>}
+      {signOutError && <p role="alert">{signOutError}</p>}
+      {deleted && (
+        <p role="status">The selected Task is no longer available.</p>
+      )}
+      {recoveryReason && <p role="status">{recoveryReason}</p>}
+      {announcement && (
+        <p className="sr-only" role="status">
+          {announcement}
+        </p>
+      )}
+      {!hasSelected && hasHistoryTarget && (
+        <HistoryEntry disabled={!historyAllowed} open={onOpenHistory} />
+      )}
+    </div>
+  );
+}
+
+export function WorkspaceMoreMenu({
+  moreButton,
+  bulkActions,
+  reconnectAction,
+}: {
+  readonly moreButton: RefObject<HTMLButtonElement | null>;
+  readonly bulkActions: readonly ShellAction[];
+  readonly reconnectAction: ShellAction;
+}) {
+  return (
+    <Menu>
+      <MenuTrigger
+        ref={moreButton}
+        className="shell-control shell-more-trigger"
+        aria-label="More actions"
+        title="More actions"
+      >
+        <Icon name="more" />
+      </MenuTrigger>
+      <MenuContent
+        className="shell-menu shell-more-menu"
+        align="end"
+        sideOffset={8}
+        collisionPadding={12}
+      >
+        <ShellActions actions={bulkActions} />
+        <MenuSeparator />
+        <ShellActions actions={[reconnectAction]} />
+      </MenuContent>
+    </Menu>
+  );
+}
+
+export function WorkspaceDialogs({
+  bridge,
+  session,
+  profiler,
+  snapshot,
+  profiles,
+  canWrite,
+  pendingRoot,
+  quickOpen,
+  batchOpen,
+  importOpen,
+  discoveryOpen,
+  createProfileOpen,
+  deleteProfileTarget,
+  lifecycle,
+  addButton,
+  moreButton,
+  onCloseQuick,
+  onCloseBatch,
+  onCloseImport,
+  onCloseDiscovery,
+  onCloseCreateProfile,
+  onCloseDeleteProfile,
+  onDismiss,
+  onDeletedTask,
+  onPurgedTask,
+  onOpenHistory,
+  onOpenTransferredTask,
+  onSelectLocalTask,
+  onOpenDiscoveredTask,
+  onSwitchProfile,
+}: {
+  readonly bridge: DesktopBridge;
+  readonly session: DesktopSession;
+  readonly profiler?: ShellProfiler;
+  readonly snapshot: ProfileSnapshot;
+  readonly profiles: readonly Profile[];
+  readonly canWrite: boolean;
+  readonly pendingRoot: boolean;
+  readonly quickOpen: boolean;
+  readonly batchOpen: boolean;
+  readonly importOpen: boolean;
+  readonly discoveryOpen: boolean;
+  readonly createProfileOpen: boolean;
+  readonly deleteProfileTarget:
+    | { readonly id: Task["profile_id"]; readonly name: string }
+    | undefined;
+  readonly lifecycle: ReturnType<typeof useTaskLifecycle>;
+  readonly addButton: RefObject<HTMLButtonElement | null>;
+  readonly moreButton: RefObject<HTMLButtonElement | null>;
+  readonly onCloseQuick: () => void;
+  readonly onCloseBatch: () => void;
+  readonly onCloseImport: () => void;
+  readonly onCloseDiscovery: () => void;
+  readonly onCloseCreateProfile: () => void;
+  readonly onCloseDeleteProfile: () => void;
+  readonly onDismiss: (event: Event | undefined) => void;
+  readonly onDeletedTask: (taskId: Task["id"]) => void;
+  readonly onPurgedTask: () => void;
+  readonly onOpenHistory: (event: Event, button: HTMLElement) => void;
+  readonly onOpenTransferredTask?: (
+    profile: Task["profile_id"],
+    task: Task["id"],
+    event: Event | undefined,
+  ) => void;
+  readonly onSelectLocalTask: (taskId: Task["id"]) => void;
+  readonly onOpenDiscoveredTask?: (
+    profile: Task["profile_id"],
+    task: Task["id"],
+    event: Event | undefined,
+  ) => void;
+  readonly onSwitchProfile: (
+    profileId: Task["profile_id"],
+    event: Event,
+  ) => void;
+}) {
+  const orderedTaskIds = snapshot.catalog.views.all.flatMap(
+    (group) => group.task_ids,
+  );
+  const bulkReturnFocus = () => moreButton.current ?? addButton.current;
+
+  return (
+    <>
+      <AddTask
+        profile={snapshot.profile_id}
+        profileName={snapshot.catalog.profile.name}
+        pending={pendingRoot}
+        open={quickOpen}
+        onAdded={onCloseQuick}
+        returnFocus={() => addButton.current}
+        session={session}
+        profiler={profiler}
+        canWrite={canWrite}
+        dismiss={onDismiss}
+      />
+      <BatchEditDialog
+        open={batchOpen}
+        snapshot={snapshot}
+        orderedTaskIds={orderedTaskIds}
+        session={session}
+        profiler={profiler}
+        canWrite={canWrite}
+        pending={pendingRoot}
+        onClose={onCloseBatch}
+        returnFocus={bulkReturnFocus}
+      />
+      <ImportTasksDialog
+        open={importOpen}
+        snapshot={snapshot}
+        session={session}
+        profiler={profiler}
+        canWrite={canWrite}
+        pending={pendingRoot}
+        onClose={onCloseImport}
+        returnFocus={bulkReturnFocus}
+      />
+      <WorkspaceLifecycleDialogs
+        lifecycle={lifecycle}
+        snapshot={snapshot}
+        profiles={profiles}
+        session={session}
+        profiler={profiler}
+        canWrite={canWrite}
+        onDeletedTask={onDeletedTask}
+        onPurgedTask={onPurgedTask}
+        onOpenHistory={onOpenHistory}
+        onOpenTransferredTask={onOpenTransferredTask}
+      />
+      <ProfileLifecycleDialogs
+        profileId={snapshot.profile_id}
+        profiles={profiles}
+        snapshotTasks={snapshot.tasks}
+        session={session}
+        bridge={bridge}
+        profiler={profiler}
+        canWrite={canWrite}
+        discoveryOpen={discoveryOpen}
+        createProfileOpen={createProfileOpen}
+        deleteProfileTarget={deleteProfileTarget}
+        onCloseDiscovery={onCloseDiscovery}
+        onCloseCreateProfile={onCloseCreateProfile}
+        onCloseDeleteProfile={onCloseDeleteProfile}
+        onSelectLocalTask={onSelectLocalTask}
+        onOpenDiscoveredTask={onOpenDiscoveredTask}
+        onSwitchProfile={onSwitchProfile}
+      />
+    </>
+  );
+}

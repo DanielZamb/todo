@@ -2,6 +2,7 @@ import type { ManagedServerReport } from "@todo/client-core";
 
 export const channels = {
   endpoint: "todo:endpoint",
+  initialize: "todo:provisioning:init",
   readCredential: "todo:credential:read",
   storeCredential: "todo:credential:store",
   clearCredential: "todo:credential:clear",
@@ -54,6 +55,31 @@ export type HttpReply =
       readonly streaming: boolean;
     };
 
+export type ProvisioningInitInput = {
+  readonly profile: string;
+  readonly passphrase?: string;
+};
+
+export type ProvisioningInitErrorCode =
+  | "invalid_profile"
+  | "invalid_passphrase"
+  | "invalid_request"
+  | "auth_rejected"
+  | "server_required"
+  | "failed";
+
+export type ProvisioningInitResult =
+  | {
+      readonly ok: true;
+      readonly profileName: string;
+      readonly ownerInitialized: boolean;
+    }
+  | {
+      readonly ok: false;
+      readonly code: ProvisioningInitErrorCode;
+      readonly message: string;
+    };
+
 export type ManagedServerBridgeErrorCode =
   | "real_home_refused"
   | "managed_server_refused"
@@ -84,6 +110,9 @@ export interface ManagedServerBridge {
 
 export interface DesktopBridge {
   endpoint(): Promise<DesktopEndpoint>;
+  provisioning?: {
+    initialize(input: ProvisioningInitInput): Promise<ProvisioningInitResult>;
+  };
   managedServer?: ManagedServerBridge;
   credential: {
     read(): Promise<string | null>;

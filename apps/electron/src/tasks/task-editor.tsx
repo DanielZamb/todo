@@ -1,13 +1,5 @@
 import type { ProfileSnapshot } from "@todo/client-core";
 import { Button } from "@ui-sdk/react/button";
-import {
-  Menu,
-  MenuContent,
-  MenuGroup,
-  MenuGroupLabel,
-  MenuItem,
-  MenuTrigger,
-} from "@ui-sdk/react/menu";
 import { useShortcut } from "@ui-sdk/react/shortcuts";
 import {
   type FormEvent,
@@ -78,6 +70,10 @@ import {
 } from "./task-editor-interactions.ts";
 import { EditorContext, LeadFields } from "./task-editor-lead.tsx";
 import {
+  TaskEditorMenu,
+  type TaskLifecycleTriggers,
+} from "./task-editor-menu.tsx";
+import {
   type CloseTrigger,
   type CompactField,
   closeRequest,
@@ -121,11 +117,6 @@ export type TaskEditorHost = {
 export type { EditorDraft };
 
 const formId = "task-editor-form";
-const transitionLabels = {
-  complete: "Complete task",
-  cancel: "Cancel task",
-  reopen: "Reopen task",
-} satisfies Record<Transition, string>;
 const compactQuery = `(width < ${wideWindowWidth}px)`;
 
 const compactNow = () => matchMedia(compactQuery).matches;
@@ -154,6 +145,7 @@ export function TaskEditor({
   relations,
   history,
   snapshot,
+  lifecycle,
   initialDraft,
   back,
 }: TaskEditorHost & {
@@ -168,6 +160,7 @@ export function TaskEditor({
   relations: DependencyLists;
   // The Profile as the list draws it: the Dependency dialog lists its Tasks and edges. Without it there is no dialog.
   snapshot?: ProfileSnapshot;
+  lifecycle?: TaskLifecycleTriggers;
   history: HistoryTab & {
     watch: (event: Event | undefined) => void;
     release: () => void;
@@ -604,53 +597,21 @@ export function TaskEditor({
             <span className="sr-only">{task.status} · </span>Version{" "}
             {task.version}
           </p>
-          <Menu open={menuOpen} onOpenChange={setMenuOpen}>
-            <MenuTrigger
-              className="shell-control"
-              aria-label="Task actions"
-              disabled={menu.triggerDisabled}
-            >
-              <Icon name="more" />
-            </MenuTrigger>
-            <MenuContent className="shell-menu" align="end">
-              <MenuGroup>
-                {compact && (
-                  <MenuGroupLabel>Version {task.version}</MenuGroupLabel>
-                )}
-                {actions.map((action) => (
-                  <MenuItem
-                    key={action}
-                    value={action}
-                    disabled={menu.transitionsDisabled}
-                    onSelect={(event) => transition(action, event)}
-                  >
-                    {transitionLabels[action]}
-                  </MenuItem>
-                ))}
-                <MenuItem
-                  value="copy-id"
-                  closeOnSelect={false}
-                  onSelect={(event) => {
-                    void copyId.copy(event);
-                  }}
-                >
-                  Copy Task id
-                  <span className="task-editor-menu-status" aria-hidden="true">
-                    {feedback.menu}
-                  </span>
-                </MenuItem>
-                {menu.canDiscard && (
-                  <MenuItem
-                    value="discard"
-                    data-destructive=""
-                    onSelect={(event) => close("discard", event)}
-                  >
-                    Discard changes
-                  </MenuItem>
-                )}
-              </MenuGroup>
-            </MenuContent>
-          </Menu>
+          <TaskEditorMenu
+            task={task}
+            compact={compact}
+            open={menuOpen}
+            onOpenChange={setMenuOpen}
+            menu={menu}
+            actions={actions}
+            onTransition={transition}
+            copyFeedback={feedback.menu}
+            onCopyId={(event) => {
+              void copyId.copy(event);
+            }}
+            onDiscard={(event) => close("discard", event)}
+            lifecycle={lifecycle}
+          />
         </header>
         <ResolvedNotice
           version={task.version}
@@ -741,6 +702,7 @@ export function TaskEditor({
               locked={locked}
               activeField={activeField}
               omit={compact ? [] : ["Attachments"]}
+              attachments={dependencyEditing}
             />
             {view.kind === "field" &&
               !writableFields.has(view.field) &&
@@ -862,20 +824,6 @@ function WriteAlerts({
 }: {
   state: ReturnType<typeof useTaskWrite>["state"];
 }) {
-  switch (state.kind) {
-    case "refused":
-      return state.current ? null : <p role="alert">{state.reason}</p>;
-    case "failed":
-      return <p role="alert">{state.error.message}</p>;
-    case "unknown":
-      return <p role="alert">{state.reason}</p>;
-    case "stale_scope":
-      return (
-        <p role="alert">
-          The authorized scope changed. Check History before trying again.
-        </p>
-      );
-    default:
-      return null;
-  }
+  const message = writeErrorText(state);
+  return message ? <p role="alert">{message}</p> : null;
 }

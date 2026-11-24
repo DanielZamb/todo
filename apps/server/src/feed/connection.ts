@@ -22,6 +22,7 @@ type Refusal = Extract<
 export type Publication = {
   readonly fence: FeedDelivery<unknown>;
   readonly bytes: Uint8Array;
+  readonly handedOff?: (bytes: number) => void;
   readonly sent?: () => void;
 };
 
@@ -76,6 +77,7 @@ export function feedResponse({
             const delivery = frame.fence.deliver(() => {
               if (lifetime.signal.aborted) return false;
               controller.enqueue(frame.bytes);
+              frame.handedOff?.(frame.bytes.byteLength);
               frame.sent?.();
               return true;
             });

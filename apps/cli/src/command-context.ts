@@ -38,6 +38,7 @@ export function commandHost(
   directory: string,
   trace: ReturnType<typeof cliTrace>,
   write: CliWriter,
+  graphMermaid = false,
   options: {
     readonly home?: string;
     readonly managedServer?: (label?: string) => ManagedServerTarget;
@@ -47,6 +48,7 @@ export function commandHost(
   return {
     trace,
     write,
+    graphMermaid,
     local(cfg: { readonly db: Option.Option<string> }) {
       const database = resolveDatabase(
         Option.getOrUndefined(cfg.db),

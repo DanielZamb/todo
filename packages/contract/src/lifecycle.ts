@@ -1,5 +1,7 @@
 import { Schema } from "effect";
 
+export { type ReservedPort, reservedPorts } from "./ports.ts";
+
 /**
  * The managed server: the LaunchAgent `todo-server install` writes, and what
  * `todo-server status`, `install` and `uninstall` print about it. These are the
@@ -53,6 +55,27 @@ export const ManagedServerStatus = Schema.Struct({
   ),
 );
 export type ManagedServerStatus = typeof ManagedServerStatus.Type;
+
+/**
+ * Typed stdout refusals for managed LaunchAgent lifecycle verbs when a foreign
+ * label or foreign plist is encountered so callers never touch c15 state.
+ */
+export const ManagedServerRefusalReason = Schema.Literals([
+  "not_managed_label",
+  "foreign_plist",
+]);
+export type ManagedServerRefusalReason = typeof ManagedServerRefusalReason.Type;
+
+export const ManagedServerRefusal = Schema.Struct({
+  refused: ManagedServerRefusalReason,
+});
+export type ManagedServerRefusal = typeof ManagedServerRefusal.Type;
+
+export const ManagedServerOutput = Schema.Union([
+  ManagedServerStatus,
+  ManagedServerRefusal,
+]);
+export type ManagedServerOutput = typeof ManagedServerOutput.Type;
 
 /** The identity `todo-server --version` prints. */
 export const ServerVersion = Schema.Struct({

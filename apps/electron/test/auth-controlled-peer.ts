@@ -58,10 +58,11 @@ const workProfile = { ...work, name: "Shared" };
 const homeProfile = { ...home, name: "Shared" };
 const homePath = `/profiles/${home.id}`;
 const draftPath = `${homePath}/tasks/draft`;
-const otherPath = `${homePath}/tasks/other/history`;
+const otherPath = `${homePath}/tasks/other/history/with-actors`;
 const otherHistory = {
   seq: 24,
   actor: "scratch-author",
+  actor_kind: "unknown",
   profile: home.id,
   from_version: 1,
   to_version: null,
@@ -249,7 +250,7 @@ function withPeer(name: "A" | "B") {
           });
         });
       }
-      if (path === `${draftPath}/history` && name === "B") {
+      if (path === `${draftPath}/history/with-actors` && name === "B") {
         counts.bHistory++;
         if (!holdHistory) return encode([]);
         holdHistory = false;

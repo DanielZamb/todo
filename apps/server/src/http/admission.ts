@@ -1,4 +1,5 @@
 import { exitStatus, TodoApi } from "@todo/contract";
+import { recordingLimits } from "@todo/profiler";
 import { Effect } from "effect";
 import { HttpServerRequest, HttpServerResponse } from "effect/http";
 import { OpenApi } from "effect/http-api";
@@ -30,6 +31,33 @@ const queryRoutes = Object.entries(OpenApi.fromApi(TodoApi).paths).flatMap(
 
 const loopbackHosts = new Set(["127.0.0.1", "localhost", "[::1]"]);
 const hostname = /^(\[[0-9a-f:.]+\]|[a-z0-9.-]+)(?::\d{1,5})?$/u;
+const proxyHeaders = [
+  "forwarded",
+  "x-forwarded-for",
+  "x-forwarded-host",
+  "x-forwarded-proto",
+] as const;
+
+export function hasDirectLoopback(
+  headers: HttpServerRequest.HttpServerRequest["headers"],
+) {
+  const host =
+    (headers.host ?? "").trim().toLowerCase().match(hostname)?.[1] ?? "";
+  return (
+    loopbackHosts.has(host) &&
+    proxyHeaders.every((header) => headers[header] === undefined)
+  );
+}
+function requestPathname(request: HttpServerRequest.HttpServerRequest) {
+  return new URL(request.url, "http://127.0.0.1").pathname;
+}
+
+function isProfilerRoute(pathname: string) {
+  return (
+    pathname === "/diagnostics/profiler" ||
+    pathname.startsWith("/diagnostics/profiler/")
+  );
+}
 
 function refusal(
   status: 400 | 403 | 415,
@@ -53,10 +81,23 @@ function requestRefusal(
   allowedHosts: ReadonlySet<string>,
 ) {
   const { headers } = request;
+  const profiler = isProfilerRoute(requestPathname(request));
   const host =
     (headers.host ?? "").trim().toLowerCase().match(hostname)?.[1] ?? "";
-  if (!loopbackHosts.has(host) && !allowedHosts.has(host))
-    return refusal(403, "forbidden_host", "Host is not allowed");
+  if (!loopbackHosts.has(host) && (profiler || !allowedHosts.has(host)))
+    return refusal(
+      403,
+      "forbidden_host",
+      profiler
+        ? "Profiler routes require a direct loopback Host"
+        : "Host is not allowed",
+    );
+  if (profiler && !hasDirectLoopback(headers))
+    return refusal(
+      403,
+      "forbidden_proxy",
+      "Profiler routes refuse proxied requests",
+    );
   const fetchSite = headers["sec-fetch-site"];
   if (
     headers.origin !== undefined ||
@@ -123,17 +164,26 @@ export const admitRequest =
       const request = yield* HttpServerRequest.HttpServerRequest;
       const refused = requestRefusal(request, allowedHosts);
       if (refused) return refused;
+      const pathname = requestPathname(request);
+      const bodyLimit =
+        request.method === "POST" &&
+        (pathname === "/diagnostics/profiler/ingest" ||
+          pathname === "/diagnostics/profiler/ingest/")
+          ? recordingLimits.batchBytes
+          : maxRequestBodyBytes;
       const declaredLength = request.headers["content-length"];
       if (
         declaredLength !== undefined &&
         /^[0-9]+$/u.test(declaredLength) &&
-        Number(declaredLength) > maxRequestBodyBytes
+        Number(declaredLength) > bodyLimit
       )
         return HttpServerResponse.empty({ status: 413 });
       const source = request.source;
       const body = source instanceof Request ? source.body : null;
       if (source instanceof Request && body) {
-        const content = yield* Effect.tryPromise(() => boundedBody(body));
+        const content = yield* Effect.tryPromise(() =>
+          boundedBody(body, bodyLimit),
+        );
         if (content === null) return HttpServerResponse.empty({ status: 413 });
         const admitted = HttpServerRequest.fromWeb(
           new Request(source.url, {

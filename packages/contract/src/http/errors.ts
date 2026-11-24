@@ -1,4 +1,9 @@
 import { ProfileId, Task } from "@todo/domain";
+import {
+  RecordingBadRequestReason,
+  RecordingConflictReason,
+  RecordingUnavailableReason,
+} from "@todo/profiler";
 import { Schema, Struct } from "effect";
 import { DependencyError } from "../task/dependencies.ts";
 import { exitStatusFields } from "./exit-status.ts";
@@ -119,3 +124,34 @@ export const QueryRejected = Schema.Union([
     message: Schema.String,
   }),
 ]).annotate({ httpApiStatus: 400, identifier: "QueryRejected" });
+
+export class RecordingBadRequest extends Schema.TaggedError<RecordingBadRequest>()(
+  "RecordingBadRequest",
+  {
+    reason: RecordingBadRequestReason,
+    message: Schema.String,
+    ...exitStatusFields(2),
+  },
+  { httpApiStatus: 400 },
+) {}
+
+export class RecordingConflict extends Schema.TaggedError<RecordingConflict>()(
+  "RecordingConflict",
+  {
+    reason: RecordingConflictReason,
+    message: Schema.String,
+    recovery: Schema.optionalKey(Schema.String),
+    ...exitStatusFields(4),
+  },
+  { httpApiStatus: 409 },
+) {}
+
+export class ServiceUnavailable extends Schema.TaggedError<ServiceUnavailable>()(
+  "ServiceUnavailable",
+  {
+    reason: RecordingUnavailableReason,
+    message: Schema.String,
+    ...exitStatusFields(1),
+  },
+  { httpApiStatus: 503 },
+) {}
