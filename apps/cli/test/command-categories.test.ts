@@ -108,6 +108,10 @@ const outsideVocabulary: Record<string, string> = {
     "`token` subcommands live on `matrix.tsv` and have no C01 vocabulary rows yet",
   "token.revoke":
     "`token` subcommands live on `matrix.tsv` and have no C01 vocabulary rows yet",
+  "upload-attachment":
+    "P2 1ba7ce3b covers tasks.uploadAttachment without modifying packages/profiler or command-names.ts",
+  "attachment-image":
+    "P2 1ba7ce3b covers tasks.attachmentImage without modifying packages/profiler or command-names.ts",
 };
 
 const clientSubtypes = interactionCategories
@@ -195,6 +199,7 @@ it("starts an Interaction of its category for a registered command and none for 
       ...Object.keys(outsideVocabulary),
       ...notBuilt,
       ...Object.keys(withoutInteraction),
+      ...Object.keys(outsideVocabulary),
       "nothing",
     ])
       cliTrace(name, "dev").end("refused");

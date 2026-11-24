@@ -54,6 +54,8 @@ const valueFlags = new Set([
   "--output",
   "--vault",
   "--file",
+  "--mime",
+  "--name",
   "--to",
   "--on",
   "--from",

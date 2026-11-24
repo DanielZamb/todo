@@ -121,6 +121,7 @@ it("publishes the status, error pair and command index as Draft 2020-12", () => 
       "add",
       "attach",
       "attach-many",
+      "attachment-image",
       "batch-depend",
       "batch-edit",
       "cancel",
@@ -173,6 +174,7 @@ it("publishes the status, error pair and command index as Draft 2020-12", () => 
       "token list",
       "token revoke",
       "undepend",
+      "upload-attachment",
     ],
     inputs: [
       "add-input",
@@ -185,6 +187,7 @@ it("publishes the status, error pair and command index as Draft 2020-12", () => 
       "rm-input",
       "token-issue-input",
       "undepend-input",
+      "upload-attachment-input",
     ],
   });
   expect(schemaOutput("missing", false)).toBeUndefined();
@@ -296,6 +299,26 @@ it("publishes the live Task Version and the typed Conflict details in the CLI sc
     const tokenPage = manualPage(name) ?? "";
     expect(tokenPage, name).toContain("A stored credential is required.");
   }
+  const uploadSchema = JSON.stringify(schemaOutput("upload-attachment", false));
+  expect(uploadSchema).toContain('"attachments"');
+  expect(uploadSchema).toContain('"version"');
+  expect(uploadSchema).not.toContain('"row_version"');
+  expect(uploadSchema).not.toContain('"entity_version"');
+  const downloadSchema = JSON.stringify(
+    schemaOutput("attachment-image", false),
+  );
+  expect(downloadSchema).toContain('"mime_type"');
+  expect(downloadSchema).toContain('"data"');
+  expect(manualPage("upload-attachment")).toContain(
+    "Pass the Task's current Version.",
+  );
+  expect(manualPage("upload-attachment")).toContain(
+    "A stored credential is required.",
+  );
+  expect(manualPage("attachment-image")).toContain("No Task Versions change.");
+  expect(manualPage("attachment-image")).toContain(
+    "A stored credential is required.",
+  );
 });
 
 it("keeps Quick add words together and does not consume the next flag", () => {

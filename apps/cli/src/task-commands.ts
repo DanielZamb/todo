@@ -1,4 +1,5 @@
 import { attachmentCommands } from "./attachment-commands.ts";
+import { attachmentImageCommands } from "./attachment-image-commands.ts";
 import { bulkCommands } from "./bulk-commands.ts";
 import { catalogCommand } from "./catalog-commands.ts";
 import type { CommandHost } from "./command-context.ts";
@@ -19,6 +20,7 @@ export const taskCommands = (host: CommandHost) =>
     ...taskDependencies(host),
     ...bulkCommands(host),
     ...attachmentCommands(host),
+    ...attachmentImageCommands(host),
     ...taskReads(host),
     catalogCommand(host),
     ...planningCommands(host),

@@ -24,6 +24,8 @@ const published: Readonly<Record<string, string>> = {
   attach: "c3758fa44c4443d8d591bbb7efbb664b1cb666ff33d1699745130667b828c8f6",
   "attach-many":
     "0e3869c69e8c8e17885305e1e01232b5c80ac1f03cc9a94ee043bac4d6ce72bc",
+  "attachment-image":
+    "3f436ebd35022194bee17f5f82d2b1222bab3e46b413975a575d09714d1c0fb5",
   "batch-depend":
     "dfe71f8078a2e03b3adec310d148dfbc77286e814136f16617b35191a5fb7dfe",
   "batch-edit":
@@ -96,6 +98,8 @@ const published: Readonly<Record<string, string>> = {
   "token revoke":
     "fcbe4ae3b7ae3e0e6de1cb919a6a4d21887ee83474bc3bf00d0944c6d2a135dc",
   undepend: "5f2d6286be9e5716344cb809db67297598e7ea16b6f8a7cd36e0f9b9f130fe33",
+  "upload-attachment":
+    "0474657a53b5557b67b007cccc29c46b28f10dc8ee3f677250e7b7e6ff395755",
 };
 
 const publishedInputs: Readonly<Record<string, string>> = {
