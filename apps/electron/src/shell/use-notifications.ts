@@ -31,6 +31,7 @@ export type NotificationSettingsController = {
     >,
     event?: Event,
   ): Promise<void>;
+  dismissActiveReminder?: () => void;
 };
 
 export function useDesktopNotifications({
@@ -169,5 +170,6 @@ export function useDesktopNotifications({
     setEnabled: (next, event) => controller.setEnabled(next, event),
     sendTest: (profileName, event) => controller.sendTest(profileName, event),
     openNotification: (item, event) => controller.openNotification(item, event),
+    dismissActiveReminder: () => controller.dismissActiveReminder(),
   };
 }

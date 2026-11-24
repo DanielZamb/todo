@@ -14,6 +14,7 @@ import {
   defaultServerPort,
   type ServerAction,
   type ServerSettingsState,
+  sanitizeManagedServerDisplayError,
   serverInteractions,
   serverSettingsView,
 } from "./server-settings-state.ts";
@@ -70,15 +71,19 @@ export function applyManagedServerResult(
   if (result.code === "real_home_refused") {
     return { kind: "real_home" };
   }
+  const safeMessage = sanitizeManagedServerDisplayError(
+    result.message,
+    result.code,
+  );
   if (previous.kind === "report") {
     return {
       ...previous,
       busy: null,
-      error: result.message,
+      error: safeMessage,
       confirmUninstall: false,
     };
   }
-  return { kind: "unavailable", message: result.message };
+  return { kind: "unavailable", message: safeMessage };
 }
 
 type PendingReceipt = {
@@ -155,13 +160,20 @@ export function createManagedServerController({
     try {
       result = managedServer ? await call(managedServer) : unavailableResult;
     } catch (error) {
+      const errorCode =
+        typeof error === "object" &&
+        error !== null &&
+        "code" in error &&
+        typeof error.code === "string"
+          ? error.code
+          : undefined;
       result = {
         ok: false,
         code: "managed_server_failed",
-        message:
-          error instanceof Error && error.message.length > 0
-            ? error.message
-            : "Managed server operation failed.",
+        message: sanitizeManagedServerDisplayError(
+          error instanceof Error ? error.message : "",
+          errorCode,
+        ),
       };
     }
     if (disposed || requestGeneration !== generation) return result;

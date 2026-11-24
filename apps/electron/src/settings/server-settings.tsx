@@ -38,6 +38,7 @@ export function ServerSettings({
       <Button
         key={item.id}
         type="button"
+        data-variant={item.id === "install" ? "solid" : "outline"}
         data-testid={`server-${item.id}`}
         aria-disabled="true"
         title={notAvailableYet}
@@ -49,6 +50,7 @@ export function ServerSettings({
       <Button
         key={item.id}
         type="button"
+        data-variant={item.id === "install" ? "solid" : "outline"}
         data-testid={`server-${item.id}`}
         disabled={item.state === "disabled"}
         title={item.title}
@@ -118,6 +120,7 @@ export function ServerSettings({
           <p>{view.confirm.question}</p>
           <Button
             type="button"
+            data-variant="solid"
             data-testid="server-confirm"
             onClick={(event) => onConfirm(event.nativeEvent)}
           >
@@ -125,6 +128,7 @@ export function ServerSettings({
           </Button>
           <Button
             type="button"
+            data-variant="outline"
             data-testid="server-cancel"
             onClick={(event) => onCancel(event.nativeEvent)}
           >

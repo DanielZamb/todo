@@ -11,87 +11,37 @@ import {
   type ShellProfiler,
 } from "./interaction.ts";
 import { notificationInteraction } from "./notification-interactions.ts";
+import {
+  appendRecentNotification,
+  type DeliveredNotificationItem,
+  filterRecentForGeneration,
+  type NotificationNavigationResult,
+  type NotificationReceipt,
+  type NotificationUiState,
+  UNAVAILABLE_HOST_STATUS,
+} from "./notification-types.ts";
 
-export const MAX_RECENT_NOTIFICATIONS = 10;
-
-export const UNAVAILABLE_HOST_STATUS: NotificationStatus = {
-  enabled: false,
-  supported: false,
-  permission: "unsupported",
-  failureGuidance: "Desktop notifications are unavailable in this host.",
-};
-
-export type DeliveredNotificationItem = {
-  readonly id: string;
-  readonly kind: "reminder" | "test";
-  readonly title: string;
-  readonly body: string;
-  readonly profileId?: string;
-  readonly profileName?: string;
-  readonly taskId?: string;
-  readonly seq?: number;
-  readonly generation?: string;
-};
-
-export type NotificationNavigationResult =
-  | "same-profile"
-  | "switching-profile"
-  | "missing-profile";
-
-export type NotificationUiState = {
-  readonly status: NotificationStatus;
-  readonly busy: boolean;
-  readonly notice?: string;
-  readonly error?: string;
-  readonly recent: readonly DeliveredNotificationItem[];
-  readonly hostAvailable: boolean;
-};
+export {
+  appendRecentNotification,
+  canOpenNotificationItem,
+  type DeliveredNotificationItem,
+  filterRecentForGeneration,
+  MAX_RECENT_NOTIFICATIONS,
+  type NotificationNavigationResult,
+  type NotificationReceipt,
+  type NotificationUiState,
+  permissionBadgeLabel,
+  permissionBadgeTone,
+  shouldShowPermissionBadge,
+  UNAVAILABLE_HOST_STATUS,
+} from "./notification-types.ts";
 
 type InteractionSlot = "permission" | "test" | "open";
-
-export type NotificationReceipt = {
-  readonly slot: InteractionSlot;
-  readonly interaction: ShellInteraction;
-  readonly outcome: "completed" | "failed";
-  readonly targetProfileId?: string;
-};
 
 type InFlightSlot = {
   readonly id: number;
   readonly interaction: ShellInteraction | undefined;
 };
-
-export function appendRecentNotification(
-  list: readonly DeliveredNotificationItem[],
-  item: DeliveredNotificationItem,
-): readonly DeliveredNotificationItem[] {
-  const deduped = list.filter((entry) => entry.id !== item.id);
-  return [item, ...deduped].slice(0, MAX_RECENT_NOTIFICATIONS);
-}
-
-export function filterRecentForGeneration(
-  list: readonly DeliveredNotificationItem[],
-  generation: string,
-): readonly DeliveredNotificationItem[] {
-  return list.filter(
-    (entry) => entry.kind !== "reminder" || entry.generation === generation,
-  );
-}
-
-export function permissionBadgeLabel(status: NotificationStatus) {
-  if (!status.supported || status.permission === "unsupported")
-    return "Unavailable";
-  if (!status.enabled) return "Disabled";
-  return status.permission === "granted" ? "Enabled" : "Action needed";
-}
-
-export function permissionBadgeTone(
-  status: NotificationStatus,
-): "active" | "muted" | "error" {
-  if (!status.supported || status.permission === "unsupported") return "muted";
-  if (status.failureGuidance) return "error";
-  return status.enabled ? "active" : "muted";
-}
 
 export function createNotificationControllerState({
   bridge,
@@ -132,7 +82,11 @@ export function createNotificationControllerState({
 
   function publish(
     patch: Partial<NotificationUiState>,
-    clear?: { readonly error?: boolean; readonly notice?: boolean },
+    clear?: {
+      readonly error?: boolean;
+      readonly notice?: boolean;
+      readonly activeReminder?: boolean;
+    },
   ) {
     if (disposed) return;
     let next: NotificationUiState = { ...state, ...patch };
@@ -142,6 +96,10 @@ export function createNotificationControllerState({
     }
     if (clear?.notice) {
       const { notice: _ignoredNotice, ...rest } = next;
+      next = rest;
+    }
+    if (clear?.activeReminder) {
+      const { activeReminder: _ignoredActive, ...rest } = next;
       next = rest;
     }
     state = next;
@@ -183,7 +141,11 @@ export function createNotificationControllerState({
     outcome: "completed" | "failed",
     patch: Partial<NotificationUiState>,
     targetProfileId?: string,
-    clear?: { readonly error?: boolean; readonly notice?: boolean },
+    clear?: {
+      readonly error?: boolean;
+      readonly notice?: boolean;
+      readonly activeReminder?: boolean;
+    },
   ) {
     if (disposed || inFlight[slot]?.id !== id) return false;
     const interaction = inFlight[slot]?.interaction;
@@ -247,21 +209,20 @@ export function createNotificationControllerState({
         });
         if (disposed || epoch !== lifecycleEpoch) return;
         if (result.kind === "shown") {
+          const delivered: DeliveredNotificationItem = {
+            id: result.id,
+            kind: "reminder",
+            title: event.title,
+            body: formatReminderNotificationBody(profileName, event.profileId),
+            profileId: event.profileId,
+            profileName,
+            taskId: event.taskId,
+            seq: event.seq,
+            generation: event.generation,
+          };
           publish({
-            recent: appendRecentNotification(state.recent, {
-              id: result.id,
-              kind: "reminder",
-              title: event.title,
-              body: formatReminderNotificationBody(
-                profileName,
-                event.profileId,
-              ),
-              profileId: event.profileId,
-              profileName,
-              taskId: event.taskId,
-              seq: event.seq,
-              generation: event.generation,
-            }),
+            activeReminder: delivered,
+            recent: appendRecentNotification(state.recent, delivered),
           });
         } else if (result.kind === "failed" || result.kind === "unsupported") {
           publish({
@@ -288,12 +249,25 @@ export function createNotificationControllerState({
         : nextGeneration !== undefined
           ? filterRecentForGeneration(state.recent, nextGeneration)
           : state.recent;
-      if (nextRecent !== state.recent || clearAllRecent) {
+      const keepActive =
+        !clearAllRecent &&
+        state.activeReminder !== undefined &&
+        (nextGeneration === undefined ||
+          state.activeReminder.kind !== "reminder" ||
+          state.activeReminder.generation === nextGeneration);
+      if (
+        nextRecent !== state.recent ||
+        clearAllRecent ||
+        (!keepActive && state.activeReminder !== undefined)
+      ) {
         const next: NotificationUiState = {
           status: state.status,
           busy: state.busy,
           recent: nextRecent,
           hostAvailable: state.hostAvailable,
+          ...(keepActive && state.activeReminder !== undefined
+            ? { activeReminder: state.activeReminder }
+            : {}),
           ...(state.status.failureGuidance
             ? { error: state.status.failureGuidance }
             : {}),
@@ -301,6 +275,11 @@ export function createNotificationControllerState({
         state = next;
         onStateChange?.(state);
       }
+    },
+
+    dismissActiveReminder() {
+      if (disposed || state.activeReminder === undefined) return;
+      publish({}, { activeReminder: true });
     },
 
     async setEnabled(next: boolean, event?: Event) {
@@ -521,7 +500,10 @@ export function createNotificationControllerState({
           "completed",
           { notice: `Opened "${item.title}".` },
           item.profileId,
-          { error: true },
+          {
+            error: true,
+            activeReminder: state.activeReminder?.id === item.id,
+          },
         );
         return;
       }

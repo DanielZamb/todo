@@ -4,7 +4,10 @@
   display: flex;
   flex-direction: column;
   gap: var(--group);
+  min-width: 0;
+  width: 100%;
   max-width: 920px;
+  overflow-wrap: anywhere;
 }
 
 .snapshot-settings-head {
@@ -13,19 +16,22 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--near);
+  min-width: 0;
 }
 
 .snapshot-settings-head h2 {
   margin: 0;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 650;
   line-height: 22px;
+  letter-spacing: -0.015em;
 }
 
 .snapshot-settings-meta {
   margin: 2px 0 0;
   color: var(--muted-foreground);
   font-size: 12.5px;
+  overflow-wrap: anywhere;
 }
 
 .snapshot-settings-actions {
@@ -41,11 +47,13 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--near);
-  padding: 10px 12px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--muted);
+  padding: 10px 14px;
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: var(--surface-well);
   font-size: 13px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .snapshot-settings-banner p {
@@ -58,12 +66,14 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--near);
-  padding: 10px 12px;
+  padding: 10px 14px;
   border: 1px dashed var(--destructive);
-  border-radius: var(--radius);
+  border-radius: var(--radius-lg);
   background: var(--tint-danger);
   color: var(--destructive);
   font-size: 13px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .snapshot-settings-alert p {
@@ -75,15 +85,24 @@
   flex-wrap: wrap;
   align-items: flex-end;
   gap: var(--near);
-  padding: 12px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  background: color-mix(in oklch, var(--muted) 45%, transparent);
+  padding: 14px 16px;
+  border: 0;
+  border-radius: var(--radius-xl);
+  background: var(--surface-sunk);
+  min-width: 0;
+  max-width: 100%;
 }
 
 .snapshot-create-field {
-  flex: 1 1 260px;
+  flex: 1 1 180px;
   min-width: 0;
+}
+
+.snapshot-create-field input,
+.snapshot-create-field [data-slot="input"] {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .snapshot-list {
@@ -93,6 +112,7 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
+  min-width: 0;
 }
 
 .snapshot-row {
@@ -101,10 +121,12 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 10px 12px;
-  border: 1px solid var(--border);
+  padding: 12px 14px;
+  border: 0;
   border-radius: var(--radius-lg);
-  background: var(--card);
+  background: var(--surface-sunk);
+  min-width: 0;
+  max-width: 100%;
 }
 
 .snapshot-row-main {
@@ -112,7 +134,7 @@
   flex-direction: column;
   gap: 4px;
   min-width: 0;
-  flex: 1 1 240px;
+  flex: 1 1 180px;
 }
 
 .snapshot-row-title {
@@ -127,16 +149,15 @@
   display: inline-flex;
   align-items: center;
   padding: 1px 8px;
-  border: 1px solid var(--border);
+  border: 0;
   border-radius: 9999px;
-  background: var(--muted);
+  background: var(--surface-well);
   color: var(--muted-foreground);
   font-size: 11px;
   font-weight: 600;
 }
 
 .snapshot-badge[data-kind="pre-change"] {
-  border-color: var(--ring);
   background: var(--tint-primary);
   color: var(--foreground);
 }
@@ -151,16 +172,19 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding: 14px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  background: var(--card);
+  padding: 16px;
+  border: 0;
+  border-radius: var(--radius-xl);
+  background: var(--surface-sunk);
+  min-width: 0;
+  max-width: 100%;
 }
 
 .snapshot-detail-grid {
   display: grid;
   gap: 8px;
   margin: 0;
+  min-width: 0;
 }
 
 .snapshot-detail-grid > div {
@@ -168,6 +192,7 @@
   grid-template-columns: 8.5rem minmax(0, 1fr);
   gap: var(--near);
   align-items: start;
+  min-width: 0;
 }
 
 .snapshot-detail-grid dt {
@@ -179,6 +204,7 @@
 .snapshot-detail-grid dd {
   margin: 0;
   font-size: 13px;
+  min-width: 0;
   overflow-wrap: anywhere;
 }
 
@@ -204,8 +230,10 @@
 
 .snapshot-impact-table {
   width: 100%;
+  table-layout: fixed;
   border-collapse: collapse;
   font-size: 13px;
+  overflow-wrap: anywhere;
 }
 
 .snapshot-impact-table th,
@@ -221,4 +249,11 @@
   justify-content: flex-end;
   gap: 8px;
   padding-block-start: 6px;
+}
+
+@media (max-width: 560px) {
+  .snapshot-detail-grid > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
 }

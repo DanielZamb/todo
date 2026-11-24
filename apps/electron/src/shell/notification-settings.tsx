@@ -2,8 +2,10 @@ import { Button } from "@ui-sdk/react/button";
 import { Field, FieldDescription, FieldLabel } from "@ui-sdk/react/field";
 import { Switch, SwitchThumb } from "@ui-sdk/react/switch";
 import {
+  canOpenNotificationItem,
   permissionBadgeLabel,
   permissionBadgeTone,
+  shouldShowPermissionBadge,
 } from "./notification-state.ts";
 import type { NotificationSettingsController } from "./use-notifications.ts";
 import "./notification-settings.css";
@@ -17,8 +19,9 @@ export function NotificationSettings({
   readonly profileName: string;
   readonly compact?: boolean;
 }) {
-  const { status, busy, notice, error, recent, hostAvailable } =
+  const { status, busy, notice, error, activeReminder, recent, hostAvailable } =
     controller.state;
+  const showBadge = shouldShowPermissionBadge(status);
   const badgeTone = permissionBadgeTone(status);
   const badgeText = permissionBadgeLabel(status);
   const alertText = error ?? status.failureGuidance;
@@ -39,13 +42,15 @@ export function NotificationSettings({
           </p>
         </div>
         <div className="notification-settings-actions">
-          <span
-            className="notification-badge"
-            data-tone={badgeTone}
-            data-testid="notification-permission-badge"
-          >
-            {badgeText}
-          </span>
+          {showBadge && (
+            <span
+              className="notification-badge"
+              data-tone={badgeTone}
+              data-testid="notification-permission-badge"
+            >
+              {badgeText}
+            </span>
+          )}
           <Button
             type="button"
             data-variant="outline"
@@ -59,6 +64,49 @@ export function NotificationSettings({
           </Button>
         </div>
       </div>
+
+      {activeReminder && (
+        <div
+          className="notification-live-alert"
+          role="status"
+          data-testid="notification-live-alert"
+        >
+          <div className="notification-live-alert-copy">
+            <span className="notification-live-eyebrow">Due reminder</span>
+            <strong className="notification-live-title">
+              {activeReminder.title}
+            </strong>
+            <span className="notification-live-body">
+              {activeReminder.body}
+            </span>
+          </div>
+          <div className="notification-live-actions">
+            {canOpenNotificationItem(activeReminder) && (
+              <Button
+                type="button"
+                data-variant="solid"
+                data-testid="notification-live-open"
+                onClick={(event) => {
+                  void controller.openNotification(
+                    activeReminder,
+                    event.nativeEvent,
+                  );
+                }}
+              >
+                Open task
+              </Button>
+            )}
+            <Button
+              type="button"
+              data-variant="outline"
+              data-testid="notification-live-dismiss"
+              onClick={() => controller.dismissActiveReminder?.()}
+            >
+              Dismiss
+            </Button>
+          </div>
+        </div>
+      )}
 
       {alertText && (
         <div
@@ -123,16 +171,25 @@ export function NotificationSettings({
                   </strong>
                   <span className="notification-recent-body">{item.body}</span>
                 </div>
-                <Button
-                  type="button"
-                  data-variant="outline"
-                  data-testid="notification-open-button"
-                  onClick={(event) => {
-                    void controller.openNotification(item, event.nativeEvent);
-                  }}
-                >
-                  Open
-                </Button>
+                {canOpenNotificationItem(item) ? (
+                  <Button
+                    type="button"
+                    data-variant="outline"
+                    data-testid="notification-open-button"
+                    onClick={(event) => {
+                      void controller.openNotification(item, event.nativeEvent);
+                    }}
+                  >
+                    Open
+                  </Button>
+                ) : (
+                  <span
+                    className="notification-item-kind"
+                    data-testid="notification-test-tag"
+                  >
+                    Test
+                  </span>
+                )}
               </li>
             ))}
           </ul>

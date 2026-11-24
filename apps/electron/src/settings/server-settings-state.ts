@@ -69,6 +69,50 @@ export type ServerSettingsView = {
 export const notAvailableYet = "Not available yet";
 export const defaultServerPort = "4311";
 
+const bundledServerMissingMessage =
+  "The bundled local server is not available in this desktop build. Reinstall Todo or configure a Server URL above.";
+const serverPermissionMessage =
+  "Todo does not have permission to run the bundled local server. Check app permissions or configure a Server URL above.";
+const genericServerErrorMessage =
+  "Could not reach the managed local server. Try refreshing or check your Server URL above.";
+
+const posixErrorPattern =
+  /\b(?:ENOENT|EACCES|EPERM|ECONNREFUSED|ETIMEDOUT|EADDRINUSE|ENOTDIR|EISDIR|ESRCH|EPIPE|EMFILE|ENFILE|ENAMETOOLONG|EXDEV|EROFS)\b/iu;
+const unixPathPattern = /(?:^|[\s"'(:=])\/[A-Za-z0-9._-]+\/[^\s'":)]+/u;
+const windowsPathPattern = /[A-Za-z]:\\[^\s'":)]+/u;
+const spawnPrefixPattern = /\bspawn\s+/iu;
+
+/** Strips raw POSIX error codes, spawn commands, and filesystem paths from Managed local server errors before display. */
+export function sanitizeManagedServerDisplayError(
+  message: string,
+  errorCode?: string,
+): string {
+  const trimmed = message.trim();
+  const normalizedCode = errorCode?.trim().toUpperCase();
+  if (normalizedCode === "ENOENT" || /\bENOENT\b/iu.test(trimmed)) {
+    return bundledServerMissingMessage;
+  }
+  if (
+    normalizedCode === "EACCES" ||
+    normalizedCode === "EPERM" ||
+    /\b(?:EACCES|EPERM)\b/iu.test(trimmed)
+  ) {
+    return serverPermissionMessage;
+  }
+  if (trimmed.length === 0) {
+    return "Managed server operation failed.";
+  }
+  if (
+    posixErrorPattern.test(trimmed) ||
+    spawnPrefixPattern.test(trimmed) ||
+    unixPathPattern.test(trimmed) ||
+    windowsPathPattern.test(trimmed)
+  ) {
+    return genericServerErrorMessage;
+  }
+  return trimmed;
+}
+
 const footnote =
   "Uninstall stops the LaunchAgent and removes its plist. The database and server logs remain. No installation runs automatically.";
 const formNote =

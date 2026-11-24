@@ -33,6 +33,7 @@ function makeUiController(
     setEnabled: async () => {},
     sendTest: async () => {},
     openNotification: async () => {},
+    dismissActiveReminder: () => {},
   };
 }
 
@@ -86,8 +87,9 @@ it("renders NotificationSettings enabled, disabled, unsupported, recent items, a
     />,
   );
   expect(enabledHtml).toContain("Notifications");
-  expect(enabledHtml).toContain('data-testid="notification-permission-badge"');
-  expect(enabledHtml).toContain("Enabled");
+  expect(enabledHtml).not.toContain(
+    'data-testid="notification-permission-badge"',
+  );
   expect(enabledHtml).toContain('role="switch"');
   expect(enabledHtml).toContain('aria-checked="true"');
   expect(enabledHtml).toContain('data-testid="notification-test-button"');
@@ -98,6 +100,44 @@ it("renders NotificationSettings enabled, disabled, unsupported, recent items, a
   expect(enabledHtml).toContain("Due now · Work");
   expect(enabledHtml).toContain('data-testid="notification-open-button"');
   expect(enabledHtml).toContain('role="status"');
+
+  const testAndLiveHtml = renderToStaticMarkup(
+    <NotificationSettings
+      profileName="Work"
+      controller={makeUiController({
+        hostAvailable: true,
+        busy: false,
+        status: { enabled: true, supported: true, permission: "granted" },
+        activeReminder: {
+          id: "rem-live-1",
+          kind: "reminder",
+          title: "Overdue reminder audit alert",
+          body: "Due now · Work",
+          profileId: "work",
+          taskId: "task-live-1",
+          seq: 13,
+          generation: "initial",
+        },
+        recent: [
+          {
+            id: "test-1",
+            kind: "test",
+            title: "Todo reminder test",
+            body: "Notifications are enabled for Work.",
+            profileName: "Work",
+          },
+        ],
+      })}
+    />,
+  );
+  expect(testAndLiveHtml).toContain('data-testid="notification-live-alert"');
+  expect(testAndLiveHtml).toContain("Overdue reminder audit alert");
+  expect(testAndLiveHtml).toContain('data-testid="notification-live-open"');
+  expect(testAndLiveHtml).toContain('data-testid="notification-live-dismiss"');
+  expect(testAndLiveHtml).toContain('data-testid="notification-test-tag"');
+  expect(testAndLiveHtml).not.toContain(
+    'data-testid="notification-open-button"',
+  );
 
   const disabledHtml = renderToStaticMarkup(
     <NotificationSettings
@@ -116,13 +156,29 @@ it("renders NotificationSettings enabled, disabled, unsupported, recent items, a
       })}
     />,
   );
-  expect(disabledHtml).toContain("Disabled");
+  expect(disabledHtml).toContain('data-testid="notification-permission-badge"');
+  expect(disabledHtml).toContain("Action needed");
   expect(disabledHtml).toContain('aria-checked="false"');
   expect(disabledHtml).toMatch(
     /data-testid="notification-test-button"[^>]*disabled=""/,
   );
   expect(disabledHtml).toContain('role="alert"');
   expect(disabledHtml).toContain("No reminders delivered in this session.");
+
+  const cleanDisabledHtml = renderToStaticMarkup(
+    <NotificationSettings
+      profileName="Work"
+      controller={makeUiController({
+        hostAvailable: true,
+        busy: false,
+        status: { enabled: false, supported: true, permission: "denied" },
+        recent: [],
+      })}
+    />,
+  );
+  expect(cleanDisabledHtml).not.toContain(
+    'data-testid="notification-permission-badge"',
+  );
 
   const unsupportedHtml = renderToStaticMarkup(
     <NotificationSettings
@@ -266,6 +322,26 @@ it("manages I28 notificationPermission, testNotification, and openNotification l
     body: "Due now · Home",
     generation: "initial",
   });
+  expect(controller.getState().activeReminder).toMatchObject({
+    id: "rem-21",
+    title: "Water plants",
+  });
+
+  controller.dismissActiveReminder();
+  expect(controller.getState().activeReminder).toBeUndefined();
+
+  await controller.handleReminder(
+    {
+      seq: 21,
+      generation: "initial",
+      profileId: "home" as never,
+      taskId: "t-home" as never,
+      dueAt: "2026-11-24T12:00:00.000Z",
+      title: "Water plants",
+    },
+    "Home",
+  );
+  expect(controller.getState().activeReminder?.id).toBe("rem-21");
 
   navResult = "switching-profile";
   const openEvent: NotificationOpenEvent = {
@@ -277,6 +353,7 @@ it("manages I28 notificationPermission, testNotification, and openNotification l
     title: "Water plants",
   };
   await controller.openNotification(openEvent);
+  expect(controller.getState().activeReminder).toBeUndefined();
   expect(focuses).toBe(1);
   expect(navigated.at(-1)).toEqual({ profileId: "home", taskId: "t-home" });
   expect(controller.takeReadyReceipts("work", false)).toHaveLength(0);

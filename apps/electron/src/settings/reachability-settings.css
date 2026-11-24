@@ -4,14 +4,18 @@
   display: flex;
   flex-direction: column;
   gap: var(--group);
+  min-width: 0;
+  width: 100%;
   max-width: 920px;
+  overflow-wrap: anywhere;
 }
 
 .reachability-settings-head h2 {
   margin: 0;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 650;
   line-height: 22px;
+  letter-spacing: -0.015em;
 }
 
 .reachability-settings-meta {
@@ -23,17 +27,20 @@
 .reachability-card {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  padding: 14px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  background: var(--card);
+  gap: var(--group);
+  padding: 16px;
+  border: 0;
+  border-radius: var(--radius-xl);
+  background: var(--surface-sunk);
+  min-width: 0;
+  max-width: 100%;
 }
 
 .reachability-row {
   display: flex;
   flex-direction: column;
   gap: 6px;
+  min-width: 0;
 }
 
 .reachability-label {
@@ -47,58 +54,108 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+  min-width: 0;
+  max-width: 100%;
 }
 
-.reachability-input,
-.reachability-select {
-  height: 32px;
+.reachability-input {
+  flex: 1 1 180px;
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  height: 34px;
   padding: 0 10px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--input);
   border-radius: var(--radius);
   background: var(--background);
   color: var(--foreground);
   font-size: 13px;
 }
 
-.reachability-input {
-  flex: 1 1 260px;
+.reachability-select-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   min-width: 0;
+  width: 100%;
+  max-width: 320px;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--input);
+  border-radius: var(--radius);
+  background: var(--background);
+  color: var(--foreground);
+  font-size: 13px;
+  text-align: start;
 }
 
-.reachability-select {
-  min-width: 200px;
-  max-width: 320px;
+.reachability-select-trigger svg {
+  width: 14px;
+  height: 14px;
+  color: var(--muted-foreground);
+  flex: none;
+}
+
+.reachability-select-content {
+  z-index: 60;
+  min-width: var(--anchor-width);
+  max-block-size: 240px;
+  overflow: auto;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+  color: var(--card-foreground);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.16);
+}
+
+.reachability-select-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: var(--radius);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.reachability-select-item[data-highlighted],
+.reachability-select-item:hover {
+  background: var(--surface-well);
 }
 
 .reachability-hint {
   margin: 0;
   color: var(--muted-foreground);
   font-size: 12px;
+  overflow-wrap: anywhere;
 }
 
 .reachability-error {
   margin: 0;
   color: var(--destructive);
   font-size: 12.5px;
+  overflow-wrap: anywhere;
 }
 
 .reachability-status {
-  padding: 10px 12px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--muted);
+  padding: 10px 14px;
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: var(--surface-well);
   font-size: 13px;
+  overflow-wrap: anywhere;
 }
 
 .reachability-status[data-kind="compatible"] {
-  border-color: var(--ring);
   background: var(--tint-primary);
 }
 
 .reachability-status[data-kind="incompatible"],
 .reachability-status[data-kind="unreachable"] {
-  border-style: dashed;
-  border-color: var(--destructive);
+  border: 1px dashed var(--destructive);
   background: var(--tint-danger);
   color: var(--destructive);
 }

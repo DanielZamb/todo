@@ -457,6 +457,7 @@ export function SnapshotSettings({
         <div className="snapshot-settings-actions">
           <Button
             type="button"
+            data-variant="outline"
             disabled={!canWrite || status === "loading" || busy}
             onClick={(event) => void refreshList("list", event.nativeEvent)}
           >
@@ -464,6 +465,7 @@ export function SnapshotSettings({
           </Button>
           <Button
             type="button"
+            data-variant="outline"
             data-testid="snapshot-prune-open"
             disabled={adminDisabled}
             onClick={(event) => void handlePrune(true, event.nativeEvent)}
@@ -503,6 +505,7 @@ export function SnapshotSettings({
           <p>{error}</p>
           <Button
             type="button"
+            data-variant="outline"
             disabled={!canWrite || status === "loading"}
             onClick={(event) => void refreshList("retry", event.nativeEvent)}
           >

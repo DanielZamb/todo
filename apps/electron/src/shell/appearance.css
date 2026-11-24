@@ -1,20 +1,28 @@
 .appearance-settings {
+  min-width: 0;
+  width: 100%;
   max-width: 920px;
+  overflow-wrap: anywhere;
 }
 
 .appearance-settings h2 {
-  font-size: 15px;
+  margin: 0;
+  font-size: 16px;
   font-weight: 650;
   line-height: 22px;
+  letter-spacing: -0.015em;
 }
 
 .appearance-options[data-slot] {
   display: inline-flex;
   flex-direction: row;
+  flex-wrap: wrap;
   gap: var(--bound);
   padding: var(--bound);
+  border: 0;
   border-radius: var(--radius-lg);
-  background: var(--muted);
+  background: var(--surface-sunk);
+  max-width: 100%;
 }
 
 .appearance-option[data-slot] {
@@ -41,7 +49,7 @@
   content: none;
 }
 
-@media (max-width: 360px) {
+@media (max-width: 480px) {
   .appearance-settings {
     align-items: flex-start;
     flex-direction: column;
