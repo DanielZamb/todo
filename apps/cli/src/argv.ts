@@ -72,6 +72,10 @@ const valueFlags = new Set([
   "--known-stamp",
   "--target-profile",
   "--expires-at",
+  "--interval",
+  "--cursor",
+  "--before",
+  "--after",
 ]);
 
 /**
@@ -86,6 +90,7 @@ const commandGroups = new Set([
   "snapshot",
   "diagnostics",
   "token",
+  "profiler",
 ]);
 
 /**
@@ -103,8 +108,8 @@ const tracedFlags = new Set(["--force", "--follow"]);
  * Whether an invocation only prints text or reads local metadata without writing under the Todo home,
  * the first-run marker included (L3, decisions.md 2026-11-22 04:06; P1 f9e70b82). The set: `--help`
  * or `-h` ahead of a `--`, a bare `todo`, a lone `--version` or `-v`, `--help-human-flag`, `schema`, `man`,
- * `completion`, `whoami`, and `config show` or `config get`. Anything else, `config set` included, is not
- * read-only, and so is any argv this cannot place.
+ * `completion`, `whoami`, `diagnostics`, `top`, `profiler runs|show|export|compare`, and `config show` or
+ * `config get`. Anything else, `config set` and `profiler ingest` included, is not read-only, and so is any argv this cannot place.
  */
 function readOnlyInvocation(facts: {
   readonly args: readonly string[];
@@ -121,7 +126,17 @@ function readOnlyInvocation(facts: {
     command === "schema" ||
     command === "man" ||
     command === "completion" ||
-    command === "whoami"
+    command === "whoami" ||
+    command === "diagnostics" ||
+    command === "top"
+  )
+    return true;
+  if (
+    command === "profiler" &&
+    (subcommand === "runs" ||
+      subcommand === "show" ||
+      subcommand === "export" ||
+      subcommand === "compare")
   )
     return true;
   return (

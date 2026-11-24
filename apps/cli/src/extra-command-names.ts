@@ -10,4 +10,9 @@ export const extraCommandNames: readonly string[] = [
   "upload-attachment",
   "attachment-image",
   "skip",
+  "profiler.ingest",
+  "profiler.runs",
+  "profiler.show",
+  "profiler.export",
+  "profiler.compare",
 ];

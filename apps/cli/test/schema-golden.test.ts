@@ -44,6 +44,8 @@ const published: Readonly<Record<string, string>> = {
   copy: "af02893e427f0048a160a34e21f8d915fcfd7beacc6417b101c16b926173182d",
   depend: "5f2d6286be9e5716344cb809db67297598e7ea16b6f8a7cd36e0f9b9f130fe33",
   detach: "c3758fa44c4443d8d591bbb7efbb664b1cb666ff33d1699745130667b828c8f6",
+  diagnostics:
+    "216e7ce36577fdc72b33c495fc9ed6a07a543ccdadc02c1633046dbf7aa46b9d",
   done: "ba767f11dd58643ef555ba6a4e2f62b96f397f686be0842716a2acf01d5aaded",
   edit: "ba767f11dd58643ef555ba6a4e2f62b96f397f686be0842716a2acf01d5aaded",
   error: "27443dfc90c16a486c2fd5ddb46cb0746d7aca1d28c859404bb5f93adffd6d64",
@@ -67,6 +69,17 @@ const published: Readonly<Record<string, string>> = {
     "773fca19d4f4f71a478d59cf22d3fdb8070f7cb9af0cf49153ec8868a5ff648a",
   "profile list":
     "891944503f8746cf901a3779717e3bb02c7b65699b864b803ee78ef30c9c7985",
+  profiler: "343789308cf13f0fd22b31346a94c6acbec182282361019f7bd4a09bca0212ba",
+  "profiler compare":
+    "d730d6453c9dd24c7df2e919c53f46b4fcc939d59a3048f5876d6d1866c3ce55",
+  "profiler export":
+    "b1a65695645fbc97ba3eecefddbc84e9b6b893a8c28cb1af7c3e191493ebf8d1",
+  "profiler ingest":
+    "425b638c64eba4919be4a72d4b45716f9c056b2671d1370c467072e680b3149c",
+  "profiler runs":
+    "3e821f598d2f70e102dba92f56e24ac73543fc2e32a8bbdd2d3772bbc97cd912",
+  "profiler show":
+    "c74064ce727e91703b76e7cde0d8098d2418a771d2b3d89fe8152db68eb3248e",
   reopen: "ba767f11dd58643ef555ba6a4e2f62b96f397f686be0842716a2acf01d5aaded",
   "reset-passphrase":
     "35dc9df935935d2999dff54ad115067bbde1aa63cff3af5e54b3b2b3ab141c64",
@@ -101,6 +114,7 @@ const published: Readonly<Record<string, string>> = {
     "4777a832b4592af6dc6d38a4d1aa60acebeeda09d3c467e470ffe3bdac3de669",
   "token revoke":
     "fcbe4ae3b7ae3e0e6de1cb919a6a4d21887ee83474bc3bf00d0944c6d2a135dc",
+  top: "216e7ce36577fdc72b33c495fc9ed6a07a543ccdadc02c1633046dbf7aa46b9d",
   undepend: "5f2d6286be9e5716344cb809db67297598e7ea16b6f8a7cd36e0f9b9f130fe33",
   "upload-attachment":
     "0474657a53b5557b67b007cccc29c46b28f10dc8ee3f677250e7b7e6ff395755",
@@ -124,6 +138,8 @@ const publishedInputs: Readonly<Record<string, string>> = {
     "a9b1345f0f59d4c9aec56643824df4fea29c5b5de6445e3f22792ab1036a4b66",
   "parse-input":
     "a928fe9ec8da2b571e7cc8ad8b4efd00ab0ad00a581a554c4b8fd95fb813d7ef",
+  "profiler-ingest-input":
+    "50cff76be9eb31c109a55c93ac801238b153ca3828b8efaf8919127a45605a6f",
   "rm-input":
     "e54a244491a92b8a2c47f9eaccb90e18227b163c4fe4b89c52a44291f52fc043",
   "skip-input":

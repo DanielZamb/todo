@@ -134,6 +134,7 @@ it("publishes the status, error pair and command index as Draft 2020-12", () => 
       "copy",
       "depend",
       "detach",
+      "diagnostics",
       "done",
       "edit",
       "error",
@@ -154,6 +155,12 @@ it("publishes the status, error pair and command index as Draft 2020-12", () => 
       "profile",
       "profile delete",
       "profile list",
+      "profiler",
+      "profiler compare",
+      "profiler export",
+      "profiler ingest",
+      "profiler runs",
+      "profiler show",
       "reopen",
       "reset-passphrase",
       "revert",
@@ -176,6 +183,7 @@ it("publishes the status, error pair and command index as Draft 2020-12", () => 
       "token issue",
       "token list",
       "token revoke",
+      "top",
       "undepend",
       "upload-attachment",
       "whoami",
@@ -189,6 +197,7 @@ it("publishes the status, error pair and command index as Draft 2020-12", () => 
       "import-item",
       "list-input",
       "parse-input",
+      "profiler-ingest-input",
       "rm-input",
       "skip-input",
       "token-issue-input",
@@ -353,6 +362,26 @@ it("publishes the live Task Version and the typed Conflict details in the CLI sc
   expect(parseInput).toContain('"time_zone"');
   expect(manualPage("parse")).toContain("No Task Versions change.");
   expect(manualPage("parse")).toContain("A stored credential is required.");
+  for (const name of [
+    "diagnostics",
+    "top",
+    "profiler",
+    "profiler ingest",
+    "profiler runs",
+    "profiler show",
+    "profiler export",
+    "profiler compare",
+  ]) {
+    const diagPage = manualPage(name) ?? "";
+    expect(diagPage, name).toContain("No Task Versions change.");
+    expect(diagPage, name).toContain("A stored credential is required.");
+  }
+  expect(JSON.stringify(schemaOutput("diagnostics", false))).toContain(
+    '"poll_interval_ms"',
+  );
+  expect(
+    JSON.stringify(schemaOutput("profiler-ingest-input", false)),
+  ).toContain('"batch_id"');
 });
 
 it("keeps Quick add words together and does not consume the next flag", () => {

@@ -252,6 +252,6 @@ C07	man	claimed	cli	apps/cli/src/command-names.ts	command	"man",	-	-	-	-
 C07	help	excluded	cli	-	-	-	-	-	decision:L2-2026-11-22	--help and --version start nothing: a read-only run may not write under HOME (L2 21:19, from the 04:03 incident)
 C07	version	excluded	cli	-	-	-	-	-	decision:L2-2026-11-22	--help and --version start nothing: a read-only run may not write under HOME (L2 21:19, from the 04:03 incident)
 C07	completion	claimed	cli	apps/cli/src/command-names.ts	command	"completion",	-	-	-	-
-C08	diagnostics	gap	cli	-	-	-	-	-	M6-8	the command is not registered in apps/cli
-C08	diagnostics.follow	gap	cli	-	-	-	-	-	M6-8	the command is not registered in apps/cli
-C08	top	gap	cli	-	-	-	-	-	M6-8	the command is not registered in apps/cli
+C08	diagnostics	claimed	cli	apps/cli/src/command-names.ts	command	"diagnostics",	-	-	-	-
+C08	diagnostics.follow	claimed	cli	apps/cli/src/command-names.ts	command	"diagnostics.follow",	-	-	-	-
+C08	top	claimed	cli	apps/cli/src/command-names.ts	command	"top",	-	-	-	-

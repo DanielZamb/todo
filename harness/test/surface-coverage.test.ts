@@ -39,7 +39,7 @@ import {
 
 const pinnedGapsBySurface = {
   "client-core": 0,
-  cli: 6,
+  cli: 0,
   electron: 8,
 } as const;
 const pinnedExcludedBySurface = {

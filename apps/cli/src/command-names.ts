@@ -52,4 +52,7 @@ export const commandNames: readonly string[] = [
   "man",
   "schema",
   "completion",
+  "diagnostics",
+  "diagnostics.follow",
+  "top",
 ];

@@ -3,7 +3,9 @@ import { attachmentGuides } from "./attachment-shape.ts";
 import { bulkGuides } from "./bulk-shape.ts";
 import { catalogGuide } from "./catalog-shape.ts";
 import { dependencyGuides } from "./dependency-shape.ts";
+import { diagnosticsGuides } from "./diagnostics-shape.ts";
 import { profileGuides } from "./profile-shape.ts";
+import { profilerGuides } from "./profiler-shape.ts";
 import { snapshotGuides } from "./snapshot-shape.ts";
 import { tokenGuides } from "./token-shape.ts";
 
@@ -326,6 +328,8 @@ export const guides = {
       "todo parse 'Review PR @work due:2030-11-25' --format json",
     ],
   ),
+  ...diagnosticsGuides,
+  ...profilerGuides,
   config: reference(
     "Read or write CLI settings.",
     "todo config show | get | set",
