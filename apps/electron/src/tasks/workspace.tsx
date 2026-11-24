@@ -6,7 +6,13 @@ import {
   MenuSeparator,
   MenuTrigger,
 } from "@ui-sdk/react/menu";
-import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import {
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { type DesktopBridge, wideWindowWidth } from "../../desktop/bridge.ts";
 import type { DesktopSession } from "../App.tsx";
 import { TaskSearch } from "../search/task-search.tsx";
@@ -16,7 +22,12 @@ import { type ShellAction, ShellActions } from "../shell/navigation.tsx";
 import { Shell } from "../shell/shell.tsx";
 import { AddTask } from "./add-task.tsx";
 import type { Task } from "./commands.ts";
-import { HistoryEntry, HistoryView } from "./history-view.tsx";
+import { dependencyLists, type RelationRow } from "./dependency-lists.ts";
+import {
+  HistoryEntry,
+  HistoryView,
+  historyPlacement,
+} from "./history-view.tsx";
 import { viewDate } from "./list-signals.ts";
 import { useTaskReceipt } from "./receipt.ts";
 import { type EditorDraft, TaskEditor } from "./task-editor.tsx";
@@ -56,7 +67,8 @@ function subscribeToLayout(listener: () => void) {
 
 type TaskOpener = {
   id: Task["id"];
-  button: HTMLElement;
+  // The control that opened the Task; none when a Dependency row did, whose row is gone with the editor it was in.
+  button?: HTMLElement;
   group: string | null | undefined;
 };
 
@@ -122,6 +134,19 @@ export function TaskWorkspace({
     target: historyTask,
   });
   const compact = useSyncExternalStore(subscribeToLayout, compactNow);
+  // The selected Task's Dependencies come from the same snapshot as the list's rows, so a patch redraws both.
+  // What History lines say about other Tasks: today's title from the same snapshot, the id when it holds none.
+  const historyContext = useMemo(
+    () => ({
+      task: selected ?? "",
+      title: (id: string) => snapshot.tasks.get(id as Task["id"])?.title ?? id,
+    }),
+    [snapshot, selected],
+  );
+  const relations = useMemo(
+    () => (task ? dependencyLists(snapshot, task.id) : undefined),
+    [snapshot, task],
+  );
   const pending = new Set(state.pending.map(({ task }) => task));
   const canWrite = state.canWrite && !state.reconnecting && !state.signingOut;
   const keyboard = (event: Event | undefined, compact: boolean) => ({
@@ -180,6 +205,31 @@ export function TaskWorkspace({
     setAnnouncement(message);
     setDeleted(false);
     setSelected(created);
+  }
+
+  // A Dependency row opens the Task it names, from the Task's own editor: the draft is parked as for Create Series, and
+  // the opening is a selection like any other (I07). Back later returns to that Task's row in the list.
+  function openNeighbour(
+    row: RelationRow,
+    draft: EditorDraft | undefined,
+    event: Event,
+  ) {
+    if (!row.task || quickOpen) return;
+    const observation = taskInteraction(
+      profiler,
+      {
+        inventory_id: "I07",
+        subtype:
+          inputKind(event) === "keyboard"
+            ? "task.selection.keyboard"
+            : "task.selection.pointer",
+      },
+      event,
+    );
+    if (observation)
+      receipt.current = { interaction: observation, outcome: "completed" };
+    returnTo.current = { id: row.id, group: undefined };
+    openCreated(row.id, draft, `Opened ${row.title}`);
   }
 
   function back(event: Event, draft: EditorDraft | undefined) {
@@ -263,12 +313,8 @@ export function TaskWorkspace({
           {announcement}
         </p>
       )}
-      {historyTask && (
-        <HistoryEntry
-          disabled={!history.allowed}
-          drill={compact && Boolean(selected)}
-          open={history.open}
-        />
+      {!selected && recoveryTask && (
+        <HistoryEntry disabled={!history.allowed} open={history.open} />
       )}
     </div>
   );
@@ -306,13 +352,26 @@ export function TaskWorkspace({
       {!compact && "Quick add"}
     </Button>
   );
-  const panel = task && (
+  const panel = task && relations && (
     <TaskEditor
       key={task.id}
       task={task}
       seriesRule={seriesRuleForTask(task, snapshot)}
       catalog={snapshot.catalog}
       connection={connection}
+      relations={relations}
+      snapshot={snapshot}
+      history={{
+        allowed: history.allowed,
+        entries: history.tab,
+        context: historyContext,
+        result: history.tabResult,
+        open: history.open,
+        viewOpen: Boolean(history.history),
+        watch: history.watch,
+        release: history.release,
+      }}
+      openNeighbour={openNeighbour}
       initialDraft={parked.get(task.id)}
       back={back}
       pending={pending.has(task.id)}
@@ -320,9 +379,28 @@ export function TaskWorkspace({
     />
   );
 
+  // The full History view: Wide puts it in the Shell's main pane beside the details, Compact gives it the window.
+  const place = historyPlacement(compact, Boolean(history.history));
+  const historyView = history.history && (
+    <HistoryView
+      history={history.history}
+      task={task || snapshot.tasks.get(history.history.task)}
+      context={{ ...historyContext, task: history.history.task }}
+      compact={compact}
+      intoEditor={Boolean(task)}
+      result={history.result}
+      recovery={
+        historyTask === recoveryTask ? state.recovery?.reason : undefined
+      }
+      back={history.back}
+      copyText={bridge.copyText}
+      profiler={profiler}
+    />
+  );
+
   return (
     <div ref={surface}>
-      <div hidden={Boolean(history.history)}>
+      <div hidden={place.overWindow}>
         <Shell
           focusOnMount
           setCompact={bridge.setCompact}
@@ -353,6 +431,7 @@ export function TaskWorkspace({
             },
           }}
           detail={panel}
+          record={place.inShell ? historyView : undefined}
           takeover={
             conflictOpen ? (
               <div className="conflict-host" ref={setConflictHost} />
@@ -406,10 +485,10 @@ export function TaskWorkspace({
                 profiler={profiler}
                 viewInteraction={observation}
                 onVisibleCount={setVisibleCount}
-                renderResults={(result) => (
+                renderResults={(result, rowsSnapshot) => (
                   <TaskList
                     result={result}
-                    snapshot={snapshot}
+                    snapshot={rowsSnapshot}
                     bridge={bridge}
                     session={session}
                     profiler={profiler}
@@ -433,21 +512,7 @@ export function TaskWorkspace({
           {...host}
         />
       </div>
-      {history.history && (
-        <HistoryView
-          history={history.history}
-          task={task || snapshot.tasks.get(history.history.task)}
-          compact={compact}
-          intoEditor={Boolean(task)}
-          result={history.result}
-          recovery={
-            historyTask === recoveryTask ? state.recovery?.reason : undefined
-          }
-          back={history.back}
-          copyText={bridge.copyText}
-          profiler={profiler}
-        />
-      )}
+      {place.overWindow && historyView}
     </div>
   );
 }

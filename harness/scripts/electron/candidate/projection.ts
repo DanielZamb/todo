@@ -12,6 +12,8 @@ export type TaskProjection = {
   readonly version: number;
   readonly occurrence: string | null;
   readonly rrule: string | null;
+  // The titles of the Tasks this one depends on, sorted: only the Dependency journey reads them back (P1 8ee817a3).
+  readonly depends_on?: readonly string[];
 };
 export type HistoryStep = string;
 
@@ -19,6 +21,7 @@ export function projectTask(
   task: Obj,
   versionKey: "row_version" | "version",
   rrule: string | null = null,
+  dependsOn?: readonly string[],
 ): TaskProjection {
   const version = task[versionKey];
   assert.equal(typeof version, "number", `The Task has a ${versionKey}`);
@@ -29,6 +32,7 @@ export function projectTask(
     version: version as number,
     occurrence: occurrence ? String(occurrence.date) : null,
     rrule,
+    ...(dependsOn && { depends_on: [...dependsOn].sort() }),
   };
 }
 

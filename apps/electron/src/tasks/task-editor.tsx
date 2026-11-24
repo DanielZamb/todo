@@ -1,3 +1,4 @@
+import type { ProfileSnapshot } from "@todo/client-core";
 import { Button } from "@ui-sdk/react/button";
 import {
   Menu,
@@ -44,16 +45,36 @@ import {
 import { type MergeValues, valuesOf } from "./conflict-merge.ts";
 import { ConflictResolution } from "./conflict-resolution.tsx";
 import { type Resolution, resolvedShown } from "./conflict-view-model.ts";
+import type { DependencyEditing } from "./dependency-dialog.tsx";
+import {
+  type DependencyLists,
+  type RelationRow,
+  relationCount,
+} from "./dependency-lists.ts";
+import { DependencySummary } from "./dependency-summary.tsx";
 import { seriesController } from "./series-controller.ts";
 import { seriesAction, seriesAlert } from "./series-dialog-state.ts";
 import { ResolvedNotice, TaskConflict } from "./task-conflict.tsx";
+import {
+  type DetailTab,
+  type HistoryTab,
+  TaskDetailTabs,
+  tabForView,
+  tabSwitch,
+} from "./task-detail-tabs.tsx";
 import { TaskDetails } from "./task-details.tsx";
 import { CompactNav, CompactOverview } from "./task-editor-compact.tsx";
-import { writableFields } from "./task-editor-fields.ts";
+import {
+  opensHistoryView,
+  sectionFields,
+  sectionHeading,
+  writableFields,
+} from "./task-editor-fields.ts";
 import { EditorFooter } from "./task-editor-footer.tsx";
 import {
   drillInteraction,
   editInteraction,
+  tabInteraction,
 } from "./task-editor-interactions.ts";
 import { EditorContext, LeadFields } from "./task-editor-lead.tsx";
 import {
@@ -124,15 +145,33 @@ export function TaskEditor({
   canWrite,
   dismiss,
   openCreated,
+  openNeighbour,
   conflictHost,
   onConflictView,
   catalog,
   seriesRule,
   connection,
+  relations,
+  history,
+  snapshot,
   initialDraft,
   back,
 }: TaskEditorHost & {
   task: Task;
+  // A Dependency row opens the Task it names; the Task being left keeps its draft parked, as with Create Series.
+  openNeighbour: (
+    row: RelationRow,
+    draft: EditorDraft | undefined,
+    event: Event,
+  ) => void;
+  // The Task's direct Dependencies, read from the snapshot, and what the History tab and the full view need.
+  relations: DependencyLists;
+  // The Profile as the list draws it: the Dependency dialog lists its Tasks and edges. Without it there is no dialog.
+  snapshot?: ProfileSnapshot;
+  history: HistoryTab & {
+    watch: (event: Event | undefined) => void;
+    release: () => void;
+  };
   seriesRule?: Parameters<typeof TaskDetails>[0]["seriesRule"];
   catalog: Parameters<typeof TaskDetails>[0]["catalog"] & {
     profile: { name: string };
@@ -163,12 +202,16 @@ export function TaskEditor({
   const [seriesOpen, setSeriesOpen] = useState(false);
   // Counts the requests to open the Series dialog on its parked draft: the editor's Save, and Review conflict.
   const [seriesRequest, setSeriesRequest] = useState(0);
+  const [detailTab, setDetailTab] = useState<DetailTab>("attachments");
   const copyId = useCopyTaskId({
     id: task.id,
     copyText: bridge.copyText,
     profiler,
   });
   const entering = useRef<CompactField | null>(null);
+  // The editor going away takes its History tab with it: the entries it asked for are released.
+  const { release: releaseHistory } = history;
+  useEffect(() => releaseHistory, [releaseHistory]);
   const compact = useSyncExternalStore(
     subscribeToLayout,
     compactNow,
@@ -176,6 +219,10 @@ export function TaskEditor({
   );
   const view = editorView(state, compact);
   const activeField = view.kind === "field" ? view.field : null;
+  // A drilled section (Dependencies) has candidate 16's own header: the Task's title as the way back, the section's name on
+  // the right, then the menu; the field chips are for fields.
+  const heading = sectionHeading(compact, activeField, task.title);
+  const sectionView = heading?.section ?? null;
 
   useLayoutEffect(() => {
     write.surface.current?.focus();
@@ -255,6 +302,22 @@ export function TaskEditor({
     canWrite,
     dirty,
   });
+  // The Dependency dialog writes on this Task at the Version it drew, so it opens only on a Task with no unsaved change, no
+  // standing Conflict and no write in flight: the Task the dialog starts from is the Task the person sees. `busy` goes to the dialog
+  // apart from `canWrite`: its own write makes the Task busy, which holds its rows but does not make the Task read-only.
+  const dependencyEditing: DependencyEditing | undefined = snapshot && {
+    session,
+    snapshot,
+    task,
+    canWrite: canWrite && !dirty && !conflict && !unknown,
+    busy,
+    reason: !canWrite
+      ? "Dependencies are read-only while offline or writes are unavailable."
+      : busy
+        ? "A change is still being saved."
+        : "Save or discard your changes first.",
+    profiler,
+  };
   const feedback = copyFeedbackPlacement(copyId.message, menuOpen);
   const footer = footerState({
     busy,
@@ -308,6 +371,11 @@ export function TaskEditor({
   useLayoutEffect(() => {
     if (viewOpen && conflictHost) viewHeading.current?.focus();
   }, [viewOpen, conflictHost]);
+  const shownTab = tabForView(history.viewOpen, compact, detailTab);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: selectTab reads the tab it is leaving, which is shownTab's input
+  useLayoutEffect(() => {
+    if (shownTab) selectTab(shownTab, undefined);
+  }, [shownTab]);
   const wasOpen = useRef(false);
   useEffect(() => {
     // Back returns focus to the control that opened the view; when that control is gone (the resolution
@@ -356,10 +424,24 @@ export function TaskEditor({
     else dismiss(event);
   }
 
-  function openField(field: CompactField, event: Event) {
+  function openField(field: CompactField, event: Event, trigger: HTMLElement) {
+    // History is not a view of the editor: its row opens the full History view and Back returns to this row.
+    if (opensHistoryView(field)) {
+      history.open(event, trigger);
+      return;
+    }
     commit(taskInteraction(profiler, drillInteraction.open, event));
     entering.current = field;
     dispatch({ type: state.field === null ? "open" : "next", field });
+  }
+
+  function selectTab(next: DetailTab, event: Event | undefined) {
+    const change = tabSwitch(detailTab, next);
+    if (!change.changed) return;
+    commit(taskInteraction(profiler, tabInteraction, event));
+    if (change.release) history.release();
+    setDetailTab(next);
+    if (change.watch) history.watch(event);
   }
 
   function leaveField(event: Event) {
@@ -491,18 +573,33 @@ export function TaskEditor({
         data-view={view.kind}
         tabIndex={-1}
       >
-        <header className="task-editor-heading">
+        <header
+          className="task-editor-heading"
+          data-section={sectionView ?? undefined}
+        >
           <Button
             className="shell-control"
-            aria-label="Back to tasks"
+            aria-label={heading?.backLabel ?? "Back to tasks"}
             disabled={busy || unknown}
-            onClick={(event) => close("back", event.nativeEvent)}
+            onClick={(event) =>
+              sectionView
+                ? leaveField(event.nativeEvent)
+                : close("back", event.nativeEvent)
+            }
           >
             <Icon name={compact ? "back" : "close"} />
+            {heading && (
+              <span className="task-editor-back-title">
+                {heading.backTitle}
+              </span>
+            )}
           </Button>
           <h2 id="task-editor-title" className="sr-only">
             Edit task
           </h2>
+          {heading && (
+            <p className="task-editor-section-name">{heading.name}</p>
+          )}
           <p className="task-version">
             <span className="sr-only">{task.status} · </span>Version{" "}
             {task.version}
@@ -582,10 +679,11 @@ export function TaskEditor({
                   task={task}
                   values={values}
                   catalog={catalog}
+                  relations={relationCount(relations)}
                   onOpen={openField}
                 />
               )}
-              {view.kind === "field" && (
+              {view.kind === "field" && !sectionView && (
                 <CompactNav
                   task={task}
                   field={view.field}
@@ -642,10 +740,13 @@ export function TaskEditor({
               onEdit={change}
               locked={locked}
               activeField={activeField}
+              omit={compact ? [] : ["Attachments"]}
             />
-            {view.kind === "field" && !writableFields.has(view.field) && (
-              <p className="task-editor-readonly">Read only here</p>
-            )}
+            {view.kind === "field" &&
+              !writableFields.has(view.field) &&
+              !sectionFields.has(view.field) && (
+                <p className="task-editor-readonly">Read only here</p>
+              )}
             {dirty && !conflict && draft?.base.version !== task.version && (
               <p role="status">
                 The Task changed while you were editing Version{" "}
@@ -655,6 +756,35 @@ export function TaskEditor({
             {!compact && conflictPanel}
             <WriteAlerts state={write.state} />
           </form>
+          {!compact && (
+            <TaskDetailTabs
+              task={task}
+              catalog={catalog}
+              tab={detailTab}
+              onTab={selectTab}
+              relations={relations}
+              history={history}
+              openNeighbour={(row, _trigger, event) =>
+                openNeighbour(row, draft, event)
+              }
+              copyText={bridge.copyText}
+              profiler={profiler}
+              dependencyEditing={dependencyEditing}
+            />
+          )}
+          {compact && activeField === "dependencies" && (
+            <section className="task-editor-section" aria-label="Dependencies">
+              <DependencySummary
+                lists={relations}
+                open={(row, _trigger, event) =>
+                  openNeighbour(row, draft, event)
+                }
+                copyText={bridge.copyText}
+                profiler={profiler}
+                editing={dependencyEditing}
+              />
+            </section>
+          )}
           {connection}
           <div className="task-editor-record">
             <TaskIdRecord

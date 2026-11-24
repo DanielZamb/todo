@@ -1,0 +1,14 @@
+{
+  "about": "Test files that reach harness/src/isolation.ts#proveIsolation or #prepareIsolation, which run the isolation controls that listen on 14310. They run only under the 14310 lease. Generated: bun harness/scripts/port-free-leased.ts --write",
+  "leased": {
+    "test/cli-driver.test.ts": "test/cli-driver.test.ts -> src/cli/on-demand.ts -> src/isolation.ts#proveIsolation",
+    "test/cli-lifecycle.test.ts": "test/cli-lifecycle.test.ts -> src/cli/on-demand.ts -> src/isolation.ts#proveIsolation",
+    "test/electron-control-lease.test.ts": "test/electron-control-lease.test.ts -> src/isolation.ts#proveIsolation",
+    "test/process-group.test.ts": "test/process-group.test.ts -> src/isolation.ts#proveIsolation",
+    "test/receipt-version.test.ts": "test/receipt-version.test.ts -> scripts/electron/candidate/receipt-version.ts -> src/isolation.ts#prepareIsolation",
+    "test/rewrite-adapter.test.ts": "test/rewrite-adapter.test.ts -> src/isolation.ts#proveIsolation",
+    "test/session-servers-lifecycle.test.ts": "test/session-servers-lifecycle.test.ts -> src/cli/on-demand.ts -> src/isolation.ts#proveIsolation",
+    "test/sse-connection.test.ts": "test/sse-connection.test.ts -> test/sse-owned-fixture.ts -> src/isolation.ts#proveIsolation",
+    "test/sse-contract.test.ts": "test/sse-contract.test.ts -> test/sse-owned-fixture.ts -> src/isolation.ts#proveIsolation"
+  }
+}

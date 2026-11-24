@@ -11,6 +11,7 @@ import {
 } from "./protocol.ts";
 import { readPage, runs } from "./read.ts";
 import { CapacityError, count, expire } from "./retain.ts";
+import { recentSpans, windowSummary } from "./summary.ts";
 
 const limit = DiagnosticCount.check(Schema.isGreaterThan(0));
 const Boot = Schema.Struct({
@@ -173,6 +174,32 @@ export function runRecorderWorker(): boolean {
         case "read":
           maintain(now, true);
           result(readPage(db, cutoff, command.run, command.after));
+          break;
+        case "summary": {
+          maintain(now, true);
+          const summary = windowSummary(
+            db,
+            command.run,
+            Math.max(command.since, cutoff),
+          );
+          summary.loss.dropped_batches += droppedBatches;
+          summary.loss.dropped_events += droppedEvents;
+          summary.loss.capacity_events += capacityEvents;
+          summary.loss.storage_failures += failures;
+          result({ kind: "summary", ...summary });
+          break;
+        }
+        case "recent":
+          maintain(now, true);
+          result({
+            kind: "recent",
+            ...recentSpans(
+              db,
+              command.run,
+              Math.max(command.since, cutoff),
+              command.limit,
+            ),
+          });
           break;
       }
     } catch (error) {

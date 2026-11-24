@@ -60,7 +60,12 @@ export const Patches = HttpApiGroup.make("patches")
   .add(
     HttpApiEndpoint.get("stream", "/profiles/:profile/patches", {
       params: { profile: ProfileId },
-      headers: resume,
+      headers: {
+        ...resume,
+        "x-todo-client": Schema.optionalKey(
+          Schema.Literals(["electron", "swiftui", "cli"]),
+        ),
+      },
       success: HttpApiSchema.WithHeaders(
         HttpApiSchema.StreamSse({ events: PatchEvent }),
         cacheControl,

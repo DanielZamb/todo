@@ -1,4 +1,5 @@
 import { Database } from "bun:sqlite";
+import { spawnSync } from "node:child_process";
 import {
   copyFileSync,
   existsSync,
@@ -6,6 +7,7 @@ import {
   mkdirSync,
   readdirSync,
   readFileSync,
+  renameSync,
   rmdirSync,
   rmSync,
   statSync,
@@ -359,8 +361,9 @@ async function openOld() {
   };
 }
 
-// The Purged-id journal beside the database (P1 7fd79a4f). Nothing below imports
-// a symbol that the base commit lacks, so the same file builds against it.
+// The Purged-id journal beside the database (P1 7fd79a4f). It built against the
+// base commit of that unit; since M6-8a the two faulted-Purge cases also read
+// `store.journalPending()`, which that base lacks.
 const erased = "P1_PURGE_JOURNAL_MARKER";
 const snapshotsFolder = join(scratch, "snapshots");
 const journalFile = join(snapshotsFolder, "purged.json");
@@ -470,8 +473,14 @@ async function faultedPurge(store: Store, attachment: boolean) {
   await fixture.remove("gone");
   mkdirSync(snapshotsFolder, { recursive: true, mode: 0o700 });
   mkdirSync(journalFile);
+  const pendingBefore = store.journalPending();
   const purge = await fixture.purge("gone");
-  return { fixture, kind: purge.result.kind };
+  return {
+    fixture,
+    kind: purge.result.kind,
+    pendingBefore,
+    pendingAfter: store.journalPending(),
+  };
 }
 
 // The journal write fails after the commit; the next write heals it first, or is refused.
@@ -479,9 +488,13 @@ async function purgeFault() {
   const log = captureLog();
   try {
     return await using(4 * 1024 * 1024, async (store) => {
-      const { fixture, kind } = await faultedPurge(store, true);
+      const { fixture, kind, pendingBefore, pendingAfter } = await faultedPurge(
+        store,
+        true,
+      );
       const blocked = await fixture.attempt("blocked", "blocked");
       const rawBlocked = refused(() => withWriter(store, () => 1));
+      const pendingWhileRefused = store.journalPending();
       const readsStillWork = store.readCut(() => "read").value;
       const stillFaulted = statSync(journalFile).isDirectory();
       rmdirSync(journalFile);
@@ -491,10 +504,17 @@ async function purgeFault() {
         }),
       );
       const healedBeforeItsBody = journalValue();
+      const pendingAfterHeal = store.journalPending();
       const next = (await fixture.create("later", "later")).kind;
       return {
         case: "purge-fault",
         kind,
+        pending: {
+          before: pendingBefore,
+          afterPurge: pendingAfter,
+          whileRefused: pendingWhileRefused,
+          afterHeal: pendingAfterHeal,
+        },
         log: log.lines,
         attachmentFolder: existsSync(taskFolder("gone")),
         blocked,
@@ -521,8 +541,8 @@ async function crashReopen() {
   const first = await (async () => {
     try {
       return await using(4 * 1024 * 1024, async (store) => {
-        const { kind } = await faultedPurge(store, false);
-        return { kind, log: log.lines.length };
+        const { kind, pendingAfter } = await faultedPurge(store, false);
+        return { kind, log: log.lines.length, pendingAtClose: pendingAfter };
       });
     } finally {
       log.stop();
@@ -530,8 +550,9 @@ async function crashReopen() {
   })();
   const faulted = statSync(journalFile).isDirectory();
   rmdirSync(journalFile);
-  const reopened = await using(4 * 1024 * 1024, async () => ({
+  const reopened = await using(4 * 1024 * 1024, async (store) => ({
     journal: journalValue(),
+    pending: store.journalPending(),
     purged: read("SELECT id FROM purged_tasks ORDER BY id"),
     leaks: leaks(),
   }));
@@ -564,9 +585,12 @@ async function rollback() {
       { mode: 0o600 },
     );
     const listing = readdirSync(snapshotsFolder).sort();
-    const refusal = await fixture.purge("gone-b").then(() => null, message);
+    const refusal = await fixture
+      .purge("gone-b")
+      .then(({ result }) => result, message);
     return {
       case: "rollback",
+      corrupt: base.id,
       refusal,
       unchanged: before.equals(readFileSync(journalFile)),
       journal: journalValue(),
@@ -576,6 +600,63 @@ async function rollback() {
       ),
       folderUnchanged:
         readdirSync(snapshotsFolder).sort().join() === listing.join(),
+    };
+  });
+}
+
+// A Purge that a fault of the Snapshots folder stops, before anything commits:
+// the typed refusal or the storage fault, and the folder, the journal and the
+// Operation log stay as they were.
+async function refuse() {
+  const [fault = "symlink"] = extra;
+  const named = "01234567-89ab-4cde-8f01-23456789abcd";
+  return using(4 * 1024 * 1024, async (store) => {
+    const fixture = await setup(store);
+    for (const id of ["gone-a", "gone-b"]) {
+      await fixture.create(id, `title ${erased}`);
+      await fixture.remove(id);
+    }
+    await fixture.purge("gone-a");
+    const base = createOwnerSnapshot(store, "base", now);
+    let folder = snapshotsFolder;
+    const manifestOf = (id: string) => join(snapshotsFolder, `${id}.json`);
+    if (fault === "symlink" || fault === "file") {
+      folder = `${snapshotsFolder}-real`;
+      renameSync(snapshotsFolder, folder);
+      if (fault === "symlink") symlinkSync(folder, snapshotsFolder);
+      else writeFileSync(snapshotsFolder, "", { mode: 0o600 });
+    } else if (fault === "directory-manifest")
+      mkdirSync(manifestOf(named), { mode: 0o700 });
+    else if (fault === "mismatch")
+      copyFileSync(manifestOf(base.id), manifestOf(named));
+    else if (fault === "garbage")
+      writeFileSync(manifestOf(named), "not json {", { mode: 0o600 });
+    else if (fault === "sidecar")
+      writeFileSync(`${base.path}-wal`, "", { mode: 0o600 });
+    else throw new Error(`Unknown fault ${fault}`);
+    const journal = readFileSync(join(folder, "purged.json"));
+    const listing = readdirSync(folder).sort();
+    const operations = () =>
+      read("SELECT count(*) AS rows, max(seq) AS last FROM op_log");
+    const before = operations();
+    const refusal = await fixture
+      .purge("gone-b")
+      .then(({ result }) => result, message);
+    return {
+      case: "refuse",
+      fault,
+      named,
+      refusal,
+      journalUnchanged: journal.equals(
+        readFileSync(join(folder, "purged.json")),
+      ),
+      folderUnchanged: readdirSync(folder).sort().join() === listing.join(),
+      operationsUnchanged:
+        JSON.stringify(operations()) === JSON.stringify(before),
+      purged: read("SELECT id FROM purged_tasks ORDER BY id"),
+      second: read(
+        "SELECT id, json_extract(payload, '$.deleted_at') IS NOT NULL AS deleted FROM tasks WHERE id = 'gone-b'",
+      ),
     };
   });
 }
@@ -695,13 +776,124 @@ async function sweepSymlink() {
   return { case: "sweep-symlink", ...opened };
 }
 
+// P3 128d243b: the staged Snapshot copies that a killed process leaves in the
+// snapshots folder, each with the files SQLite keeps beside a database.
+const stagedCopies = [`${U5}.sqlite.tmp`, `.restore-${U6}.sqlite`]
+  .flatMap((name) =>
+    ["", "-wal", "-shm", "-journal"].map((suffix) => `${name}${suffix}`),
+  )
+  .sort();
+const stageLookalikes = [
+  `${U5}.sqlite-wal`,
+  `${U5}.sqlite.tmp.bak`,
+  `${U5}.sqlite.tmp-other`,
+  `${U5}0.sqlite.tmp`,
+  `${UP.toUpperCase()}.sqlite.tmp`,
+  `.restore-${UP.toUpperCase()}.sqlite`,
+  `.restore-${U6}.sqlite.bak`,
+  `.restore-${U6}.tmp`,
+  `restore-${U6}.sqlite`,
+  `x.restore-${U6}.sqlite`,
+] as const;
+
+// A killed process left every staged copy, with look-alikes among them: only the
+// copies go, at open and before the first write, and no row of the Operation log
+// changes. Nothing here calls loadManifests, which would sweep them too.
+async function sweepStaged() {
+  const base = await using(4 * 1024 * 1024, async (store) => {
+    const fixture = await setup(store);
+    await fixture.create("kept", "kept");
+    return createOwnerSnapshot(store, "base", now).id;
+  });
+  for (const name of [...stagedCopies, ...stageLookalikes])
+    plantFile(snapshotsFolder, name);
+  mkdirSync(join(snapshotsFolder, "nested"), { mode: 0o700 });
+  for (const name of stagedCopies)
+    plantFile(join(snapshotsFolder, "nested"), name);
+  plantFile(scratch, `.restore-${U6}.sqlite`);
+  const before = readdirSync(snapshotsFolder).sort();
+  const seqBefore = read("SELECT max(seq) AS seq FROM op_log");
+  const log = captureLog();
+  let opened: string[];
+  try {
+    opened = await using(4 * 1024 * 1024, async () =>
+      readdirSync(snapshotsFolder).sort(),
+    );
+  } finally {
+    log.stop();
+  }
+  return {
+    case: "sweep-staged",
+    removed: before.filter((name) => !opened.includes(name)),
+    added: opened.filter((name) => !before.includes(name)),
+    kept: opened.filter((name) =>
+      (stageLookalikes as readonly string[]).includes(name),
+    ),
+    real: {
+      manifest: opened.includes(`${base}.json`),
+      copy: opened.includes(`${base}.sqlite`),
+    },
+    nested: readdirSync(join(snapshotsFolder, "nested")).sort(),
+    beside: existsSync(join(scratch, `.restore-${U6}.sqlite`)),
+    seq: {
+      before: seqBefore,
+      after: read("SELECT max(seq) AS seq FROM op_log"),
+    },
+    warnings: log.lines.filter((line) => line.startsWith("todo-store:")),
+  };
+}
+
+// Two strays that cannot be removed, one for each sweep: a directory named like
+// a staged copy, and a staged JSON file that its owner cannot unlink. The open
+// goes on, says so on stderr, keeps both and removes every other stray.
+async function sweepUndeletable() {
+  await using(4 * 1024 * 1024, async (store) => {
+    await setup(store);
+  });
+  mkdirSync(snapshotsFolder, { recursive: true, mode: 0o700 });
+  const stuckCopy = `${U5}.sqlite.tmp`;
+  const stuckJson = `${U6}.json.tmp`;
+  const goes = [
+    dead.journal,
+    `.restore-${U7}.sqlite`,
+    `.restore-${U7}.sqlite-wal`,
+  ];
+  mkdirSync(join(snapshotsFolder, stuckCopy));
+  for (const name of [stuckJson, ...goes]) plantFile(snapshotsFolder, name);
+  const flagged = join(snapshotsFolder, stuckJson);
+  const immutable = spawnSync("/usr/bin/chflags", ["uchg", flagged]).status;
+  const seqBefore = read("SELECT max(seq) AS seq FROM op_log");
+  const before = readdirSync(snapshotsFolder).sort();
+  const log = captureLog();
+  let opened: string[];
+  try {
+    opened = await using(4 * 1024 * 1024, async () =>
+      readdirSync(snapshotsFolder).sort(),
+    );
+  } finally {
+    log.stop();
+    spawnSync("/usr/bin/chflags", ["nouchg", flagged]);
+  }
+  return {
+    case: "sweep-undeletable",
+    immutable,
+    removed: before.filter((name) => !opened.includes(name)),
+    kept: opened,
+    seq: {
+      before: seqBefore,
+      after: read("SELECT max(seq) AS seq FROM op_log"),
+    },
+    warnings: log.lines.filter((line) => line.startsWith("todo-store:")),
+  };
+}
+
 // A second Store is refused at the claim, and the sweep must come after it: the
 // first Store's files are never touched by a process that does not own them.
 async function sweepOwned() {
   return using(4 * 1024 * 1024, async (store) => {
     await setup(store);
     mkdirSync(snapshotsFolder, { recursive: true, mode: 0o700 });
-    for (const name of [dead.journal, dead.staged])
+    for (const name of [dead.journal, dead.staged, ...stagedCopies])
       plantFile(snapshotsFolder, name);
     const second = refused(() =>
       Effect.runSync(
@@ -796,10 +988,13 @@ const cases = {
   "purge-fault": purgeFault,
   "crash-reopen": crashReopen,
   rollback,
+  refuse,
   damaged,
   "open-reads": openReads,
   "sweep-temporaries": sweepTemporaries,
   "sweep-symlink": sweepSymlink,
+  "sweep-staged": sweepStaged,
+  "sweep-undeletable": sweepUndeletable,
   "sweep-owned": sweepOwned,
   populate,
   "purge-cost": purgeCost,

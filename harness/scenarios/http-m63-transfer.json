@@ -1,6 +1,7 @@
 {
   "id": "http-m63-transfer",
   "boundary": "Purge is fixture setup. Each build performs it on its own surface (candidate 15 through todo rm --force, the rewrite through its additive POST) so that the same-surface History, Show and Revert reads after it can be compared. The Purge steps assert only that it succeeded and what it did to files. They are not parity evidence for http.tasks.purge, whose credit waits for the CLI-to-CLI Scenario cli-rm-force.",
+  "parity": "outcome",
   "steps": [
     {
       "id": "fixture",
@@ -1121,19 +1122,6 @@
           "inputPath": "/segments/3",
           "step": "create-transfer",
           "path": "/body/id"
-        }
-      ]
-    },
-    {
-      "id": "tr-window",
-      "surface": "http",
-      "input": {
-        "kind": "auth-window"
-      },
-      "expect": [
-        {
-          "path": "/ready",
-          "value": true
         }
       ]
     },

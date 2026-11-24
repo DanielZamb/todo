@@ -1,0 +1,327 @@
+/* The Dependency dialog (candidate 16, app.css:736-830 and :1075-1200). Tokens only. */
+
+.dependency-backdrop {
+  background: rgb(0 0 0 / 0.3);
+  backdrop-filter: blur(4px);
+}
+
+.dependency-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  /* c16: shadcn's max-w-md (28rem) wins over its own 560, and below that the dialog leaves 1rem each side. */
+  inline-size: min(448px, calc(100vw - 32px));
+  max-block-size: calc(100dvh - 24px);
+  min-block-size: 0;
+  padding: 24px;
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius) * 2.2);
+  background: var(--card);
+  color: var(--card-foreground);
+  font-size: 14px;
+  line-height: 1.4286;
+}
+
+.dependency-dialog:focus,
+.dependency-dialog:focus-visible {
+  outline: none;
+}
+
+.dependency-dialog > * {
+  flex-shrink: 0;
+}
+
+.dependency-dialog header h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+
+/* c16's direction switch is a compact pill group, not a full-width bar: no border, full radius, 14 px labels, 10 px item padding
+   (shadcn toggle px-2.5 less the group's 2 px). */
+.dependency-dialog [data-slot="segmented-control"] {
+  align-self: flex-start;
+  inline-size: fit-content;
+  gap: 0;
+  padding: 2px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--muted);
+}
+
+.dependency-dialog [data-slot="segmented-control-item"] {
+  flex: 0 0 auto;
+  block-size: 29px;
+  padding-inline: 9px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.dependency-dialog [data-slot="segmented-control-indicator"] {
+  border: 0;
+  border-radius: 999px;
+  background: var(--background);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
+}
+
+/* c16's search box (shadcn Input: h-8, rounded-2xl, bg-input/50, text-sm) with the focus outline the app already draws. */
+.dependency-dialog [data-slot="input"] {
+  border-color: transparent;
+  border-radius: 16px;
+  background: color-mix(in oklch, var(--input) 50%, transparent);
+  font-size: 14px;
+}
+
+.dependency-notices {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 0 1 auto;
+  min-block-size: 0;
+  max-block-size: 166px;
+  overflow: auto;
+}
+
+.dependency-notices > * {
+  flex-shrink: 0;
+}
+
+/* c16 draws this region only when it has something to say; empty, it would still add one flex gap between the search box and the list. */
+.dependency-notices:empty {
+  display: none;
+}
+
+.dependency-notices p {
+  margin: 0;
+}
+
+.dependency-failure,
+.dependency-warning {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: var(--radius-xl);
+  background: var(--tint-warning);
+  overflow-wrap: anywhere;
+}
+
+/* A Conflict is caution; a refused or failed write is a rejected outcome, so danger. The attempted row's ring takes the same role. */
+.dependency-failure[data-role="caution"] {
+  background: var(--tint-warning);
+}
+
+.dependency-failure[data-role="danger"] {
+  background: var(--tint-danger);
+}
+
+.dependency-failure > button {
+  align-self: flex-start;
+}
+
+/* c16 puts the dismiss at the top right, out of the flow, so the card needs no room below its text for it. */
+.dependency-failure > .dependency-failure-dismiss {
+  position: absolute;
+  inset-block-start: 6px;
+  inset-inline-end: 6px;
+  inline-size: 28px;
+  block-size: 28px;
+  min-inline-size: 0;
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+
+.dependency-failure:has(> .dependency-failure-dismiss) > p:first-child {
+  padding-inline-end: 28px;
+}
+
+.dependency-failure-attempted {
+  font-weight: 600;
+}
+
+.dependency-witness {
+  display: flex;
+  flex-direction: column;
+  max-block-size: 60px;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+
+.dependency-witness[data-loop="true"] li {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dependency-scroll {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 12px;
+  min-block-size: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.dependency-scroll p {
+  margin: 0;
+}
+
+.dependency-choices {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dependency-choice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-block-size: 44px;
+  padding: 4px;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+/* c16's box: a small rounded square, filled, with no border (shadcn's Checkbox on the app's tokens). */
+.dependency-choice [data-slot="checkbox"] {
+  flex: none;
+  inline-size: 16px;
+  block-size: 16px;
+  margin: 2px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: color-mix(in oklch, var(--foreground) 10%, transparent);
+  color: var(--primary-foreground);
+}
+
+.dependency-choice [data-slot="checkbox"][data-checked] {
+  background: var(--primary);
+}
+
+.dependency-choice [data-slot="checkbox-indicator"] svg {
+  inline-size: 12px;
+  block-size: 12px;
+}
+
+.dependency-choice[data-pending] [data-slot="checkbox"] {
+  opacity: 0.4;
+}
+
+.dependency-choice
+  [data-slot="checkbox"][aria-invalid="true"][data-failure-role="caution"] {
+  box-shadow: 0 0 0 2px var(--warning);
+}
+
+.dependency-choice
+  [data-slot="checkbox"][aria-invalid="true"][data-failure-role="danger"] {
+  box-shadow: 0 0 0 2px var(--destructive);
+}
+
+/* c16's empty state: a centred title in a tall block. */
+.dependency-empty {
+  margin: 0;
+  padding-block: 56px;
+  color: var(--foreground);
+  font-size: 16px;
+  font-weight: 500;
+  text-align: center;
+}
+
+.dependency-choice-text {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+.dependency-choice-title {
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.dependency-choice-meta {
+  color: var(--muted-foreground);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.dependency-choice-busy {
+  margin-inline-start: auto;
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+
+.dependency-dialog footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-block: 8px;
+}
+
+/* The three controls stay on one line; when the hint cannot share it, the whole group drops below the hint. */
+.dependency-footer-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  margin-inline-start: auto;
+}
+
+.dependency-dialog footer button {
+  font-size: 14px;
+}
+
+/* Batch… is a text button in c16; Close keeps its outline. It is not available yet, so it is dimmed as the Dependencies tab behind
+   it dims its own (opacity .55) and says so in words beside it, not only in its title. */
+.dependency-dialog footer .dependency-unavailable {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  opacity: 0.55;
+}
+
+.dependency-unavailable-note {
+  color: var(--muted-foreground);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.dependency-save-hint {
+  flex: 1 1 auto;
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+/* c16 declares calc(100vw - 16px) but renders calc(100vw - 32px): shadcn's max-w-[calc(100%-2rem)] wins, so the base width stays. Its
+   later rule sets 12 px padding, a 6 px gap and no padding on the footer. */
+@media (max-width: 500px) {
+  .dependency-dialog {
+    max-block-size: calc(100dvh - 16px);
+    padding: 12px;
+    gap: 6px;
+  }
+
+  .dependency-dialog footer {
+    padding-block: 0;
+  }
+
+  .dependency-save-hint {
+    flex-basis: 100%;
+  }
+}

@@ -1,4 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
+import { isFrameIdPointer, isPositionKey, seqKeys } from "./position-key.ts";
+
+export { isPositionKey };
 
 /**
  * Which Scenarios compare an Operation-log position, and in which steps.
@@ -13,20 +16,22 @@ import { readdirSync, readFileSync } from "node:fs";
 export const positionRules = [
   /** A pointer with a segment `operation_position`: the position a write answers with. */
   "operation-position",
-  /** A pointer with a `seq` segment (`seq`, `original_seq`, `seq_before`, `known_seq`, ...): a row, an event or a frame of the Operation log. */
+  /** A pointer with one of the closed `seq` keys (`seq`, `seq_before`, `seq_after`, `original_seq`, `known_seq`; never `seq_delta`, which is a difference): a row, an event or a frame of the Operation log. */
   "seq-field",
   /** A pointer with a `position` or `known_generation` segment: the catalog's position and the generation it was read at. */
   "position-field",
   /** A `lastEventId` in an answer, or a `lastEventId` or Last-Event-ID in what a step sends: a stream's resume position. */
   "last-event-id",
+  /** A stream frame's `id` (`/frame/id`): the decimal position of the Operation the frame carries (P1 79f92716, D0). */
+  "frame-id",
   /** An expected value bound to another step's position, plus an offset. */
   "seq-offset",
   /** A binding into `since`: the rows after a position. */
   "position-input",
-  /** `audit-span`: the number of operations between two positions. */
-  "audit-span",
   /** `auth-rejections` or `rejections` rows, which carry `seq` unless the step leaves it out and names no `since`. */
   "rejection-rows",
+  /** An expected literal that holds a position key at any depth: a whole reply written out, whose position leaves no pointer names. */
+  "literal-position",
 ] as const;
 export type PositionRule = (typeof positionRules)[number];
 
@@ -68,17 +73,29 @@ const segments = (pointer: string) =>
     .split("/")
     .slice(1)
     .map((part) => part.replaceAll("~1", "/").replaceAll("~0", "~"));
-const seqSegment = /(?:^|_)seq(?:_|$)/u;
+
+/** Whether an expected literal holds a position key, at any depth, in an object or in an array. */
+function holdsPosition(value: Json): boolean {
+  if (Array.isArray(value)) return value.some(holdsPosition);
+  const object = record(value);
+  return (
+    object !== undefined &&
+    Object.entries(object).some(
+      ([key, each]) => isPositionKey(key) || holdsPosition(each),
+    )
+  );
+}
 
 /** The rules that one JSON pointer, into a reply or into an input, brings. */
 export function pointerRules(pointer: string): PositionRule[] {
   const parts = segments(pointer);
   const rules: PositionRule[] = [];
   if (parts.includes("operation_position")) rules.push("operation-position");
-  if (parts.some((part) => seqSegment.test(part))) rules.push("seq-field");
+  if (parts.some((part) => seqKeys.has(part))) rules.push("seq-field");
   if (parts.includes("position") || parts.includes("known_generation"))
     rules.push("position-field");
   if (parts.includes("lastEventId")) rules.push("last-event-id");
+  if (isFrameIdPointer(pointer)) rules.push("frame-id");
   return rules;
 }
 
@@ -94,6 +111,12 @@ export function stepRules(step: Json): PositionRule[] {
   for (const expectation of list(body.expect)) {
     const entry = record(expectation) ?? {};
     add(entry.path);
+    // An expectation whose pointer already names a position is covered by that rule; the literal rule is for the whole reply written out.
+    if (
+      pointerRules(text(entry.path) ?? "").length === 0 &&
+      holdsPosition(entry.value)
+    )
+      found.add("literal-position");
     for (const bound of list(entry.bindings)) {
       const binding = record(bound) ?? {};
       add(binding.valuePath);
@@ -122,7 +145,6 @@ export function stepRules(step: Json): PositionRule[] {
     for (const rule of pointerRules(pointer)) found.add(rule);
   const input = record(body.input) ?? {};
   const kind = text(input.kind);
-  if (kind === "audit-span") found.add("audit-span");
   if (
     (kind === "auth-rejections" || kind === "rejections") &&
     (input.bare !== true || input.since !== undefined || bindsSince)

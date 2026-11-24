@@ -1,9 +1,5 @@
 import { expect, it } from "@effect/vitest";
-import {
-  dailySeqPaths,
-  purgeJournalFilesPath,
-  snapshotFaultPaths,
-} from "../ledger/witness-specs-snapshots.ts";
+import { purgeJournalFilesPath } from "../ledger/witness-specs-snapshots.ts";
 import {
   m63CliPlan,
   m63Plan,
@@ -76,7 +72,7 @@ it("plans the 21 steps exactly, and every rule it uses is registered", () => {
     expect(
       registeredNormalization(find(name), path, scenario.id),
     ).toBeDefined();
-  expect(oracleRules(scenario).witnesses).toHaveLength(25);
+  expect(oracleRules(scenario).witnesses).toHaveLength(16);
 });
 
 it("states what each rule covers", () => {
@@ -85,7 +81,7 @@ it("states what each rule covers", () => {
     ties: sum((s) => (s.equalsCapture ?? []).length),
     normalizations: scenario.normalize.length,
     expectations: sum((s) => s.expect.length),
-  }).toEqual({ captures: 10, ties: 3, normalizations: 30, expectations: 550 });
+  }).toEqual({ captures: 10, ties: 3, normalizations: 30, expectations: 559 });
   // What each normalization is, by the kind of value it reads.
   const kinds: Record<string, number> = {};
   for (const { step: name, path } of scenario.normalize) {
@@ -130,13 +126,13 @@ it("shows what each listing of the Snapshot folder holds, on both builds, step b
   expect(value("snap-files-existing", "/files")).toBe(4);
   expect(listing("snap-files-existing", 2)).toEqual([
     ["m63-existing", 1, true, 7],
-    ["daily", 0, true, undefined],
+    ["daily", 0, true, 0],
   ]);
   expect(value("snap-files-newer", "/files")).toBe(6);
   expect(listing("snap-files-newer", 3)).toEqual([
     ["m63-newer", 1, true, 8],
     ["m63-existing", 1, true, 7],
-    ["daily", 0, true, undefined],
+    ["daily", 0, true, 0],
   ]);
   // The fault: the newest copy was redacted first, the older one (its manifest
   // damaged) still holds the Task; the failed pre-purge copy is gone.
@@ -144,7 +140,7 @@ it("shows what each listing of the Snapshot folder holds, on both builds, step b
   expect(listing("snap-files-fault", 3)).toEqual([
     ["m63-newer", 0, true, 8],
     ["m63-existing", 1, false, 7],
-    ["daily", 0, true, undefined],
+    ["daily", 0, true, 0],
   ]);
   // After the apply: no copy holds the Task, every manifest is true again, and a
   // pre-purge copy stands at the Delete's position. The entry count carries no expectation: its witness holds both
@@ -156,7 +152,7 @@ it("shows what each listing of the Snapshot folder holds, on both builds, step b
     ["pre-purge", 0, true, 8],
     ["m63-newer", 0, true, 8],
     ["m63-existing", 0, true, 7],
-    ["daily", 0, true, undefined],
+    ["daily", 0, true, 0],
   ]);
   expect(value("snap-delete", "/body/operation_position/seq")).toBe(8);
   // Every copy's size and path are the manifest's own, in every listing.
@@ -171,7 +167,7 @@ it("shows what each listing of the Snapshot folder holds, on both builds, step b
         expect(value(name, `/snapshots/${at}/${field}`)).toBe(true);
 });
 
-it("runs the Purge arms as candidate 15 does, and leaves the fault's own bytes to the witness", () => {
+it("runs the Purge arms as candidate 15 does, and expects the fault as candidate 15 words it", () => {
   for (const name of [
     "snap-preview-owner",
     "snap-preview-writer",
@@ -188,17 +184,31 @@ it("runs the Purge arms as candidate 15 does, and leaves the fault's own bytes t
   expect(value("snap-show-purged", "/status")).toBe(404);
   expect(value("snap-corrupt-older", "/mode")).toBe("corrupt");
   expect(value("snap-restore-older", "/mode")).toBe("restore");
-  // The fault step carries no expectation where its witness stands, and every other byte of it is expected.
-  for (const [path] of snapshotFaultPaths)
-    expect(
-      find("snap-force-fault").expect.some((entry) => entry.path === path),
-    ).toBe(false);
+  // P2 fc31e89c: the fault is parity, as candidate 15 prints it (its archived stock run, row 15): exit 2, `invalid_snapshot`,
+  // the message that names the Snapshot, `exit_code` 2 and its meaning. No witness stands on these paths any more, so each
+  // is an expectation; the message carries the Driver's token for the one Snapshot the step's `m63.snapshot` binding names.
   expect(find("snap-force-fault").expect.map(({ path }) => path)).toEqual([
+    "/exitCode",
     "/signal",
     "/output/kind",
+    "/output/value/code",
+    "/output/value/message",
+    "/output/value/exit_code",
+    "/output/value/exit_meaning",
     "/output/stderr/encoding",
     "/output/stderr/data",
   ]);
+  expect(value("snap-force-fault", "/exitCode")).toBe(2);
+  expect(value("snap-force-fault", "/output/value/code")).toBe(
+    "invalid_snapshot",
+  );
+  expect(value("snap-force-fault", "/output/value/message")).toBe(
+    "Snapshot <snapshot> checksum mismatch; Purge stopped",
+  );
+  expect(value("snap-force-fault", "/output/value/exit_code")).toBe(2);
+  expect(value("snap-force-fault", "/output/value/exit_meaning")).toBe(
+    "validation or usage",
+  );
   // The mask binds the Snapshot id the refusal must name.
   expect(find("snap-force-fault").bindings).toEqual([
     { inputPath: "/argv/1", step: "snap-create-task", path: "/body/id" },
@@ -210,25 +220,11 @@ it("runs the Purge arms as candidate 15 does, and leaves the fault's own bytes t
   ]);
 });
 
-it("witnesses the temporary Snapshot refusal on one step, the daily position on four and the Purge journal on one, with fixed literals", () => {
+it("witnesses the Purge journal on one step, with fixed literals, and no difference at the Snapshot refusal (the daily position is a record now, D2)", () => {
   const rows = new Map<string, number>();
   for (const { row, step, path, candidate, rewrite } of scenario.differences ??
     []) {
     rows.set(row, (rows.get(row) ?? 0) + 1);
-    if (row === "cli.rm-force.snapshot-checksum") {
-      expect(step).toBe("snap-force-fault");
-      const spec = snapshotFaultPaths.find(([at]) => at === path);
-      expect(spec).toBeDefined();
-      expect(candidate).toEqual({ kind: "value", value: spec?.[1] });
-      expect(rewrite).toEqual({ kind: "value", value: spec?.[2] });
-    }
-    if (row === "http.snapshots.daily-after-init") {
-      expect(dailySeqPaths.some(([at, p]) => at === step && p === path)).toBe(
-        true,
-      );
-      expect(candidate).toEqual({ kind: "value", value: 0 });
-      expect(rewrite).toEqual({ kind: "value", value: 1 });
-    }
     // P1 7fd79a4f: the rewrite also writes snapshots/purged.json at Purge, so the one listing after it counts one entry more.
     if (row === "http.snapshots.purged-journal-at-purge") {
       expect([step, path]).toEqual([...purgeJournalFilesPath]);
@@ -236,9 +232,13 @@ it("witnesses the temporary Snapshot refusal on one step, the daily position on 
       expect(rewrite).toEqual({ kind: "value", value: 9 });
     }
   }
+  // P2 fc31e89c retired the temporary row: nothing is witnessed at the Snapshot refusal.
+  expect(
+    (scenario.differences ?? []).some(
+      ({ step }) => step === "snap-force-fault",
+    ),
+  ).toBe(false);
   expect(Object.fromEntries(rows)).toEqual({
-    "cli.rm-force.snapshot-checksum": 5,
-    "http.snapshots.daily-after-init": 4,
     "http.snapshots.purged-journal-at-purge": 1,
     "http.header.contract-major": 9,
     "http.task-version.tasks-create.200.body": 3,

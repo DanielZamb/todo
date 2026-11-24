@@ -1,5 +1,6 @@
 {
   "id": "http-m61-attachments",
+  "parity": "outcome",
   "normalize": [
     {
       "step": "batch-dry",
@@ -14189,19 +14190,6 @@
         {
           "path": "/body/exit_meaning",
           "value": "runtime failure"
-        }
-      ]
-    },
-    {
-      "id": "at-window",
-      "surface": "http",
-      "input": {
-        "kind": "auth-window"
-      },
-      "expect": [
-        {
-          "path": "/ready",
-          "value": true
         }
       ]
     },

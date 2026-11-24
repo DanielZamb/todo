@@ -16,6 +16,7 @@ export async function* legacyPublications(
   wake: FeedWake,
   last: number,
   suppliedGeneration: string | undefined,
+  delivered?: (eventId: string) => void,
 ): Publications {
   let after = last;
   let generation = "initial";
@@ -90,6 +91,8 @@ export async function* legacyPublications(
               id: String(entry.seq),
               data: entry,
             }),
+            // Diagnostics lists the id of the last event a stream sent.
+            sent: () => delivered?.(String(entry.seq)),
           })
         )
           continue scan;

@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { expect, it } from "@effect/vitest";
 import {
   formatPositionScenarios,
+  isPositionKey,
   listPositionScenarios,
   oneSided,
   type PositionRule,
@@ -77,7 +78,7 @@ it("pins every step of the list and the rules that put it there", () => {
   const scenarios = listPositionScenarios();
   expect(formatPositionScenarios(scenarios)).toBe(fixture("list.txt"));
   expect(formatPositionScenarios(scenarios, true)).toBe(fixture("why.txt"));
-  expect(scenarios.reduce((n, { steps }) => n + steps.length, 0)).toBe(432);
+  expect(scenarios.reduce((n, { steps }) => n + steps.length, 0)).toBe(429);
 });
 
 it("classifies every Scenario file: listed, one-sided or position-free, and nothing else", () => {
@@ -180,7 +181,6 @@ it("seq-field: a row, event or frame of the Operation log, by any seq-named segm
     "/body/0/event/original_seq",
     "/body/seq_before",
     "/body/seq_after",
-    "/body/seq_delta",
     "/query/known_seq",
   ])
     expect(pointerRules(pointer)).toContain("seq-field");
@@ -189,6 +189,9 @@ it("seq-field: a row, event or frame of the Operation log, by any seq-named segm
     "/body/sequences/0",
     "/body/seqs",
     "/body/subsequent",
+    // A difference of two positions is not a position (D0c); a key that merely holds a `seq` segment is none until it is named in position-key.ts.
+    "/body/seq_delta",
+    "/body/x_seq_y",
     "/body/title",
     "",
     "/",
@@ -267,8 +270,9 @@ it("position-input: rows after a position, bound or literal", () => {
   ).toEqual([]);
 });
 
-it("audit-span: the operations between two positions", () => {
-  expect(rulesOf({ input: { kind: "audit-span" } })).toEqual(["audit-span"]);
+it("audit-span: no longer a rule, since the step kind is retired (a build's operation count is its own)", () => {
+  expect(positionRules).not.toContain("audit-span");
+  expect(rulesOf({ input: { kind: "audit-span" } })).toEqual([]);
   expect(rulesOf({ input: { kind: "audit-spanner" } })).toEqual([]);
 });
 
@@ -291,6 +295,81 @@ it("rejection-rows: rows carry seq unless the step leaves it out and names no si
     ).toEqual(["position-input", "rejection-rows"]);
   }
   expect(rulesOf({ input: { kind: "other-rejections" } })).toEqual([]);
+});
+
+it("literal-position: an expected literal that holds a position key at any depth, when its pointer names none", () => {
+  const holds = (value: unknown, path = "/body") =>
+    rulesOf({ expect: [{ path, value }] });
+  // The whole reply written out: an object, a nested object, an array of objects, whatever the depth.
+  expect(holds({ operation_position: { generation: "g", seq: 3 } })).toEqual([
+    "literal-position",
+  ]);
+  expect(holds({ a: { b: [{ c: { original_seq: 1 } }] } })).toEqual([
+    "literal-position",
+  ]);
+  expect(holds([{ seq: 1 }])).toEqual(["literal-position"]);
+  const keys = [
+    "operation_position",
+    "seq",
+    "original_seq",
+    "seq_before",
+    "known_seq",
+    "position",
+    "known_generation",
+    "lastEventId",
+  ];
+  for (const key of keys)
+    expect(holds({ [key]: 1 }), key).toEqual(["literal-position"]);
+  // Not a position: a longer word, a value that merely says so, a text, a null, a number, an empty list.
+  for (const value of [
+    { sequence: 1 },
+    { seqs: 1 },
+    { positions: 1 },
+    { title: "seq" },
+    { text: "operation_position" },
+    null,
+    "seq",
+    3,
+    [],
+  ])
+    expect(holds(value), JSON.stringify(value)).toEqual([]);
+  // An expectation whose pointer already names a position is covered by that rule alone.
+  expect(holds({ seq: 3 }, "/body/operation_position")).toEqual([
+    "operation-position",
+  ]);
+  expect(holds({ seq: 3 }, "/body/seq")).toEqual(["seq-field"]);
+  // The literal and the pointer agree on what a position key is.
+  for (const key of [...keys, "sequence", "seqs", "positions", "version"])
+    expect(isPositionKey(key), key).toBe(pointerRules(`/${key}`).length > 0);
+  // Only the expected literal is read: a bytes template or a binding is not.
+  expect(
+    rulesOf({
+      expect: [
+        { path: "/body", bytes: ["seq", { step: "a", path: "/body/n" }] },
+      ],
+    }),
+  ).toEqual([]);
+  // It comes after the other rules, in the order of positionRules.
+  expect(
+    rulesOf({
+      input: { kind: "auth-rejections" },
+      expect: [{ path: "/body", value: { seq: 1 } }],
+    }),
+  ).toEqual(["rejection-rows", "literal-position"]);
+  // The three steps it adds today, each in a Scenario that is already listed, and no Scenario it adds.
+  const rulesAt = (scenario: string, step: string) =>
+    listPositionScenarios()
+      .find((each) => each.scenario === scenario)
+      ?.steps.find(({ id }) => id === step)?.rules;
+  expect(rulesAt("cli-m54-set-recurrence", "history")).toEqual([
+    "literal-position",
+  ]);
+  expect(rulesAt("http-m61-attachments", "history-a-repeat")).toEqual([
+    "literal-position",
+  ]);
+  expect(rulesAt("http-m62-import", "close-conflict-history-repeat")).toEqual([
+    "literal-position",
+  ]);
 });
 
 it("reports the rules of a step in the order of positionRules and nothing for a step that compares none", () => {
@@ -323,13 +402,13 @@ it("formats one line per Scenario, or one per step with --why, tab separated", (
       scenario: "a",
       steps: [
         { id: "x", rules: ["seq-field"] as const },
-        { id: "y", rules: ["audit-span", "rejection-rows"] as const },
+        { id: "y", rules: ["position-input", "rejection-rows"] as const },
       ],
     },
     { scenario: "b", steps: [{ id: "z", rules: ["last-event-id"] as const }] },
   ];
   expect(formatPositionScenarios(scenarios)).toBe("a\tx,y\nb\tz\n");
   expect(formatPositionScenarios(scenarios, true)).toBe(
-    "a\tx\tseq-field\na\ty\taudit-span,rejection-rows\nb\tz\tlast-event-id\n",
+    "a\tx\tseq-field\na\ty\tposition-input,rejection-rows\nb\tz\tlast-event-id\n",
   );
 });

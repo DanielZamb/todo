@@ -42,6 +42,7 @@ export function createLocalClient(options: LocalClientOptions) {
           );
         case "invalid_passphrase":
         case "owner_exists":
+        case "owner_missing":
           throw authRequired();
         case "invalid_request":
           throw invalidResponse(

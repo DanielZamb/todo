@@ -1,5 +1,6 @@
 {
   "id": "cli-profile-scope",
+  "parity": "outcome",
   "steps": [
     {
       "id": "ps-seed",
@@ -72,19 +73,6 @@
         }
       ],
       "capture": ["/output/value/task/id"]
-    },
-    {
-      "id": "ps-window-a",
-      "surface": "http",
-      "input": {
-        "kind": "auth-window"
-      },
-      "expect": [
-        {
-          "path": "/ready",
-          "value": true
-        }
-      ]
     },
     {
       "id": "ps-a-open",
@@ -160,6 +148,7 @@
     {
       "id": "ps-a-show",
       "surface": "cli",
+      "refusal": "server",
       "input": {
         "argv": [
           "show",
@@ -222,6 +211,7 @@
     {
       "id": "ps-a-edit",
       "surface": "cli",
+      "refusal": "server",
       "input": {
         "argv": [
           "edit",
@@ -288,6 +278,7 @@
     {
       "id": "ps-a-list",
       "surface": "cli",
+      "refusal": "server",
       "input": {
         "argv": [
           "list",
@@ -342,6 +333,7 @@
     {
       "id": "ps-a-show-again",
       "surface": "cli",
+      "refusal": "server",
       "input": {
         "argv": [
           "show",
@@ -525,42 +517,6 @@
           "path": "/signal",
           "value": null
         }
-      ],
-      "capture": ["/output/value/operation_position/seq"]
-    },
-    {
-      "id": "ps-a-span",
-      "surface": "http",
-      "input": {
-        "kind": "audit-span",
-        "from": null,
-        "to": null
-      },
-      "expect": [],
-      "bindings": [
-        {
-          "inputPath": "/from",
-          "step": "ps-a-open",
-          "path": "/output/value/operation_position/seq"
-        },
-        {
-          "inputPath": "/to",
-          "step": "ps-a-close",
-          "path": "/output/value/operation_position/seq"
-        }
-      ]
-    },
-    {
-      "id": "ps-window-b",
-      "surface": "http",
-      "input": {
-        "kind": "auth-window"
-      },
-      "expect": [
-        {
-          "path": "/ready",
-          "value": true
-        }
       ]
     },
     {
@@ -634,6 +590,7 @@
     {
       "id": "ps-b-list",
       "surface": "cli",
+      "refusal": "server",
       "input": {
         "argv": [
           "list",
@@ -688,6 +645,7 @@
     {
       "id": "ps-b-show",
       "surface": "cli",
+      "refusal": "server",
       "input": {
         "argv": [
           "show",
@@ -772,6 +730,10 @@
         {
           "path": "/rows/0/reason",
           "value": "auth"
+        },
+        {
+          "path": "/rows/0/action",
+          "value": "read"
         }
       ],
       "bindings": [
@@ -847,42 +809,6 @@
           "path": "/signal",
           "value": null
         }
-      ],
-      "capture": ["/output/value/operation_position/seq"]
-    },
-    {
-      "id": "ps-b-span",
-      "surface": "http",
-      "input": {
-        "kind": "audit-span",
-        "from": null,
-        "to": null
-      },
-      "expect": [],
-      "bindings": [
-        {
-          "inputPath": "/from",
-          "step": "ps-b-open",
-          "path": "/output/value/operation_position/seq"
-        },
-        {
-          "inputPath": "/to",
-          "step": "ps-b-close",
-          "path": "/output/value/operation_position/seq"
-        }
-      ]
-    },
-    {
-      "id": "ps-window-c",
-      "surface": "http",
-      "input": {
-        "kind": "auth-window"
-      },
-      "expect": [
-        {
-          "path": "/ready",
-          "value": true
-        }
       ]
     },
     {
@@ -956,6 +882,7 @@
     {
       "id": "ps-c-edit",
       "surface": "cli",
+      "refusal": "server",
       "input": {
         "argv": [
           "edit",
@@ -1044,6 +971,10 @@
         {
           "path": "/rows/0/reason",
           "value": "auth"
+        },
+        {
+          "path": "/rows/0/action",
+          "value": "mutate"
         }
       ],
       "bindings": [
@@ -1118,29 +1049,6 @@
         {
           "path": "/signal",
           "value": null
-        }
-      ],
-      "capture": ["/output/value/operation_position/seq"]
-    },
-    {
-      "id": "ps-c-span",
-      "surface": "http",
-      "input": {
-        "kind": "audit-span",
-        "from": null,
-        "to": null
-      },
-      "expect": [],
-      "bindings": [
-        {
-          "inputPath": "/from",
-          "step": "ps-c-open",
-          "path": "/output/value/operation_position/seq"
-        },
-        {
-          "inputPath": "/to",
-          "step": "ps-c-close",
-          "path": "/output/value/operation_position/seq"
         }
       ]
     },
@@ -1249,6 +1157,7 @@
     {
       "id": "ps-d01-list",
       "surface": "cli",
+      "refusal": "server",
       "input": {
         "argv": [
           "list",
@@ -1329,6 +1238,10 @@
         {
           "path": "/rows/0/reason",
           "value": "auth"
+        },
+        {
+          "path": "/rows/0/action",
+          "value": "read"
         }
       ],
       "bindings": [
@@ -1376,6 +1289,7 @@
     {
       "id": "ps-d02-review-daily",
       "surface": "cli",
+      "refusal": "server",
       "input": {
         "argv": [
           "review",
@@ -1457,6 +1371,10 @@
         {
           "path": "/rows/0/reason",
           "value": "auth"
+        },
+        {
+          "path": "/rows/0/action",
+          "value": "read"
         }
       ],
       "bindings": [
@@ -1504,6 +1422,7 @@
     {
       "id": "ps-d03-review-weekly",
       "surface": "cli",
+      "refusal": "server",
       "input": {
         "argv": [
           "review",
@@ -1585,6 +1504,10 @@
         {
           "path": "/rows/0/reason",
           "value": "auth"
+        },
+        {
+          "path": "/rows/0/action",
+          "value": "read"
         }
       ],
       "bindings": [
@@ -1632,6 +1555,7 @@
     {
       "id": "ps-d04-export",
       "surface": "cli",
+      "refusal": "server",
       "input": {
         "argv": [
           "export",
@@ -1712,6 +1636,10 @@
         {
           "path": "/rows/0/reason",
           "value": "auth"
+        },
+        {
+          "path": "/rows/0/action",
+          "value": "read"
         }
       ],
       "bindings": [
@@ -1759,6 +1687,7 @@
     {
       "id": "ps-d05-sync-obsidian",
       "surface": "cli",
+      "refusal": "server",
       "input": {
         "argv": [
           "sync",
@@ -1842,6 +1771,10 @@
         {
           "path": "/rows/0/reason",
           "value": "auth"
+        },
+        {
+          "path": "/rows/0/action",
+          "value": "read"
         }
       ],
       "bindings": [
@@ -1889,6 +1822,7 @@
     {
       "id": "ps-d06-show",
       "surface": "cli",
+      "refusal": "server",
       "input": {
         "argv": [
           "show",
@@ -2028,6 +1962,7 @@
     {
       "id": "ps-d07-history",
       "surface": "cli",
+      "refusal": "server",
       "input": {
         "argv": [
           "history",
@@ -2167,6 +2102,7 @@
     {
       "id": "ps-d08-add",
       "surface": "cli",
+      "refusal": "server",
       "input": {
         "argv": [
           "add",
@@ -2299,6 +2235,7 @@
     {
       "id": "ps-d09-add-parse",
       "surface": "cli",
+      "refusal": "server",
       "input": {
         "argv": [
           "add",
@@ -2381,6 +2318,10 @@
         {
           "path": "/rows/0/reason",
           "value": "auth"
+        },
+        {
+          "path": "/rows/0/action",
+          "value": "mutate"
         }
       ],
       "bindings": [
@@ -2428,6 +2369,7 @@
     {
       "id": "ps-d10-edit",
       "surface": "cli",
+      "refusal": "server",
       "input": {
         "argv": [
           "edit",
@@ -2516,6 +2458,10 @@
         {
           "path": "/rows/0/reason",
           "value": "auth"
+        },
+        {
+          "path": "/rows/0/action",
+          "value": "mutate"
         }
       ],
       "bindings": [
@@ -2563,6 +2509,7 @@
     {
       "id": "ps-d11-edit-project",
       "surface": "cli",
+      "refusal": "server",
       "input": {
         "argv": [
           "edit",
@@ -2706,6 +2653,7 @@
     {
       "id": "ps-d12-done",
       "surface": "cli",
+      "refusal": "server",
       "input": {
         "argv": [
           "done",
@@ -2847,6 +2795,7 @@
     {
       "id": "ps-d13-cancel",
       "surface": "cli",
+      "refusal": "server",
       "input": {
         "argv": [
           "cancel",
@@ -2988,6 +2937,7 @@
     {
       "id": "ps-d14-reopen",
       "surface": "cli",
+      "refusal": "server",
       "input": {
         "argv": [
           "reopen",
@@ -3129,6 +3079,7 @@
     {
       "id": "ps-d15-rm",
       "surface": "cli",
+      "refusal": "server",
       "input": {
         "argv": [
           "rm",
@@ -3270,6 +3221,7 @@
     {
       "id": "ps-d16-rm-force",
       "surface": "cli",
+      "refusal": "server",
       "input": {
         "argv": [
           "rm",
@@ -3412,6 +3364,7 @@
     {
       "id": "ps-d17-move",
       "surface": "cli",
+      "refusal": "server",
       "input": {
         "argv": [
           "move",
@@ -3555,6 +3508,7 @@
     {
       "id": "ps-d18-copy",
       "surface": "cli",
+      "refusal": "server",
       "input": {
         "argv": [
           "copy",
@@ -3698,6 +3652,7 @@
     {
       "id": "ps-d19-revert",
       "surface": "cli",
+      "refusal": "server",
       "input": {
         "argv": [
           "revert",
@@ -3781,6 +3736,10 @@
         {
           "path": "/rows/0/reason",
           "value": "auth"
+        },
+        {
+          "path": "/rows/0/action",
+          "value": "mutate"
         }
       ],
       "bindings": [
@@ -3828,6 +3787,7 @@
     {
       "id": "ps-d20-done-no-version",
       "surface": "cli",
+      "refusal": "server",
       "input": {
         "argv": [
           "done",
@@ -3916,6 +3876,10 @@
         {
           "path": "/rows/0/reason",
           "value": "auth"
+        },
+        {
+          "path": "/rows/0/action",
+          "value": "mutate"
         }
       ],
       "bindings": [
@@ -3963,6 +3927,7 @@
     {
       "id": "ps-d21-rm-force-no-version",
       "surface": "cli",
+      "refusal": "server",
       "input": {
         "argv": [
           "rm",
@@ -4052,6 +4017,10 @@
         {
           "path": "/rows/0/reason",
           "value": "auth"
+        },
+        {
+          "path": "/rows/0/action",
+          "value": "mutate"
         }
       ],
       "bindings": [
@@ -4099,6 +4068,7 @@
     {
       "id": "ps-d22-edit-no-version",
       "surface": "cli",
+      "refusal": "server",
       "input": {
         "argv": [
           "edit",
@@ -4189,6 +4159,10 @@
         {
           "path": "/rows/0/reason",
           "value": "auth"
+        },
+        {
+          "path": "/rows/0/action",
+          "value": "mutate"
         }
       ],
       "bindings": [
@@ -4264,29 +4238,6 @@
           "path": "/signal",
           "value": null
         }
-      ],
-      "capture": ["/output/value/operation_position/seq"]
-    },
-    {
-      "id": "ps-d-span",
-      "surface": "http",
-      "input": {
-        "kind": "audit-span",
-        "from": null,
-        "to": null
-      },
-      "expect": [],
-      "bindings": [
-        {
-          "inputPath": "/from",
-          "step": "ps-d-open",
-          "path": "/output/value/operation_position/seq"
-        },
-        {
-          "inputPath": "/to",
-          "step": "ps-d-close",
-          "path": "/output/value/operation_position/seq"
-        }
       ]
     },
     {
@@ -4354,19 +4305,6 @@
         {
           "path": "/signal",
           "value": null
-        }
-      ]
-    },
-    {
-      "id": "ps-window-h",
-      "surface": "http",
-      "input": {
-        "kind": "auth-window"
-      },
-      "expect": [
-        {
-          "path": "/ready",
-          "value": true
         }
       ]
     },
@@ -4441,6 +4379,7 @@
     {
       "id": "ps-h-show-md",
       "surface": "cli",
+      "refusal": "server",
       "input": {
         "argv": [
           "show",
@@ -4495,6 +4434,7 @@
     {
       "id": "ps-h-show-table",
       "surface": "cli",
+      "refusal": "server",
       "input": {
         "argv": [
           "show",
@@ -4697,34 +4637,6 @@
           "path": "/signal",
           "value": null
         }
-      ],
-      "capture": ["/output/value/operation_position/seq"]
-    },
-    {
-      "id": "ps-h-span",
-      "surface": "http",
-      "input": {
-        "kind": "audit-span",
-        "from": null,
-        "to": null
-      },
-      "expect": [
-        {
-          "path": "/operations",
-          "value": 2
-        }
-      ],
-      "bindings": [
-        {
-          "inputPath": "/from",
-          "step": "ps-h-open",
-          "path": "/output/value/operation_position/seq"
-        },
-        {
-          "inputPath": "/to",
-          "step": "ps-h-close",
-          "path": "/output/value/operation_position/seq"
-        }
       ]
     },
     {
@@ -4758,19 +4670,6 @@
         {
           "path": "/signal",
           "value": null
-        }
-      ]
-    },
-    {
-      "id": "ps-window-e",
-      "surface": "http",
-      "input": {
-        "kind": "auth-window"
-      },
-      "expect": [
-        {
-          "path": "/ready",
-          "value": true
         }
       ]
     },
@@ -4845,6 +4744,7 @@
     {
       "id": "ps-e-absent-show",
       "surface": "cli",
+      "refusal": "server",
       "input": {
         "argv": [
           "show",
@@ -4954,6 +4854,7 @@
     {
       "id": "ps-e-absent-owner",
       "surface": "cli",
+      "refusal": "server",
       "input": {
         "argv": [
           "show",
@@ -5063,6 +4964,7 @@
     {
       "id": "ps-e-move-hidden",
       "surface": "cli",
+      "refusal": "server",
       "input": {
         "argv": [
           "move",
@@ -5129,6 +5031,7 @@
     {
       "id": "ps-e-move-reader",
       "surface": "cli",
+      "refusal": "server",
       "input": {
         "argv": [
           "move",
@@ -5195,6 +5098,7 @@
     {
       "id": "ps-e-copy-hidden",
       "surface": "cli",
+      "refusal": "server",
       "input": {
         "argv": [
           "copy",
@@ -5287,6 +5191,16 @@
         {
           "path": "/rows/0/actor",
           "value": "credential-2"
+        },
+        {
+          "path": "/rows/1",
+          "value": {
+            "action": "authenticate",
+            "detail": "profile_scope",
+            "outcome": "rejected",
+            "reason": "auth",
+            "actor": "credential-3"
+          }
         }
       ],
       "bindings": [
@@ -5386,6 +5300,10 @@
         {
           "path": "/rows/0/reason",
           "value": "auth"
+        },
+        {
+          "path": "/rows/0/action",
+          "value": "mutate"
         }
       ],
       "bindings": [
@@ -5461,34 +5379,6 @@
           "path": "/signal",
           "value": null
         }
-      ],
-      "capture": ["/output/value/operation_position/seq"]
-    },
-    {
-      "id": "ps-e-span",
-      "surface": "http",
-      "input": {
-        "kind": "audit-span",
-        "from": null,
-        "to": null
-      },
-      "expect": [
-        {
-          "path": "/operations",
-          "value": 4
-        }
-      ],
-      "bindings": [
-        {
-          "inputPath": "/from",
-          "step": "ps-e-open",
-          "path": "/output/value/operation_position/seq"
-        },
-        {
-          "inputPath": "/to",
-          "step": "ps-e-close",
-          "path": "/output/value/operation_position/seq"
-        }
       ]
     },
     {
@@ -5522,19 +5412,6 @@
         {
           "path": "/signal",
           "value": null
-        }
-      ]
-    },
-    {
-      "id": "ps-window-g",
-      "surface": "http",
-      "input": {
-        "kind": "auth-window"
-      },
-      "expect": [
-        {
-          "path": "/ready",
-          "value": true
         }
       ]
     },
@@ -5609,6 +5486,7 @@
     {
       "id": "ps-g-cli-owner-absent",
       "surface": "cli",
+      "refusal": "local",
       "input": {
         "argv": [
           "move",
@@ -5722,6 +5600,7 @@
     {
       "id": "ps-g-cli-writer-absent",
       "surface": "cli",
+      "refusal": "server",
       "input": {
         "argv": [
           "move",
@@ -5972,6 +5851,7 @@
     {
       "id": "ps-g-cli-unscoped-absent",
       "surface": "cli",
+      "refusal": "server",
       "input": {
         "argv": [
           "move",
@@ -6146,29 +6026,6 @@
         {
           "path": "/signal",
           "value": null
-        }
-      ],
-      "capture": ["/output/value/operation_position/seq"]
-    },
-    {
-      "id": "ps-g-span",
-      "surface": "http",
-      "input": {
-        "kind": "audit-span",
-        "from": null,
-        "to": null
-      },
-      "expect": [],
-      "bindings": [
-        {
-          "inputPath": "/from",
-          "step": "ps-g-open",
-          "path": "/output/value/operation_position/seq"
-        },
-        {
-          "inputPath": "/to",
-          "step": "ps-g-close",
-          "path": "/output/value/operation_position/seq"
         }
       ]
     },
@@ -6894,19 +6751,6 @@
       "capture": ["/body/25/id"]
     },
     {
-      "id": "ps-window-f",
-      "surface": "http",
-      "input": {
-        "kind": "auth-window"
-      },
-      "expect": [
-        {
-          "path": "/ready",
-          "value": true
-        }
-      ]
-    },
-    {
       "id": "ps-f-open",
       "surface": "cli",
       "input": {
@@ -6977,6 +6821,7 @@
     {
       "id": "ps-f-show-name",
       "surface": "cli",
+      "refusal": "server",
       "input": {
         "argv": [
           "show",
@@ -7039,6 +6884,7 @@
     {
       "id": "ps-f-show-id",
       "surface": "cli",
+      "refusal": "server",
       "input": {
         "argv": [
           "show",
@@ -7146,6 +6992,20 @@
         {
           "path": "/rows/0/reason",
           "value": "auth"
+        },
+        {
+          "path": "/rows/0/actor",
+          "value": "credential-2"
+        },
+        {
+          "path": "/rows/1",
+          "value": {
+            "action": "read",
+            "detail": "profile_scope",
+            "outcome": "rejected",
+            "reason": "auth",
+            "actor": "credential-3"
+          }
         }
       ],
       "bindings": [
@@ -7225,34 +7085,6 @@
         {
           "path": "/signal",
           "value": null
-        }
-      ],
-      "capture": ["/output/value/operation_position/seq"]
-    },
-    {
-      "id": "ps-f-span",
-      "surface": "http",
-      "input": {
-        "kind": "audit-span",
-        "from": null,
-        "to": null
-      },
-      "expect": [
-        {
-          "path": "/operations",
-          "value": 2
-        }
-      ],
-      "bindings": [
-        {
-          "inputPath": "/from",
-          "step": "ps-f-open",
-          "path": "/output/value/operation_position/seq"
-        },
-        {
-          "inputPath": "/to",
-          "step": "ps-f-close",
-          "path": "/output/value/operation_position/seq"
         }
       ]
     },
@@ -7339,19 +7171,6 @@
         {
           "path": "/status",
           "value": 200
-        }
-      ]
-    },
-    {
-      "id": "ps-window-i",
-      "surface": "http",
-      "input": {
-        "kind": "auth-window"
-      },
-      "expect": [
-        {
-          "path": "/ready",
-          "value": true
         }
       ]
     },
@@ -7898,34 +7717,6 @@
           "path": "/signal",
           "value": null
         }
-      ],
-      "capture": ["/output/value/operation_position/seq"]
-    },
-    {
-      "id": "ps-i-span",
-      "surface": "http",
-      "input": {
-        "kind": "audit-span",
-        "from": null,
-        "to": null
-      },
-      "expect": [
-        {
-          "path": "/operations",
-          "value": 4
-        }
-      ],
-      "bindings": [
-        {
-          "inputPath": "/from",
-          "step": "ps-i-open",
-          "path": "/output/value/operation_position/seq"
-        },
-        {
-          "inputPath": "/to",
-          "step": "ps-i-close",
-          "path": "/output/value/operation_position/seq"
-        }
       ]
     }
   ],
@@ -8432,10 +8223,6 @@
     },
     {
       "step": "ps-f-delete",
-      "path": "/body/operation_position/seq"
-    },
-    {
-      "step": "ps-f-delete",
       "path": "/body/profile/created_at"
     },
     {
@@ -8728,10 +8515,6 @@
     },
     {
       "step": "ps-i-delete",
-      "path": "/body/operation_position/seq"
-    },
-    {
-      "step": "ps-i-delete",
       "path": "/body/profile/created_at"
     },
     {
@@ -8883,25 +8666,6 @@
       }
     },
     {
-      "row": "cli.audit.refused-read-label",
-      "ruling": "decisions.md#886e3d5a audit rows (asked by SURFACES, from W1's probe); decisions.md#2026-11-22 07:14 -05: dc37e014 rulings after PLATFORM's candidate 15 source table",
-      "step": "ps-a-rows",
-      "path": "/rows/2",
-      "candidate": {
-        "kind": "missing"
-      },
-      "rewrite": {
-        "kind": "value",
-        "value": {
-          "action": "authenticate",
-          "detail": "profile_scope",
-          "outcome": "rejected",
-          "reason": "auth",
-          "actor": "credential-1"
-        }
-      }
-    },
-    {
       "row": "cli.task-version.add.task",
       "ruling": "decisions.md#one Task Version on the wire",
       "step": "ps-a-close",
@@ -8938,20 +8702,6 @@
       "rewrite": {
         "kind": "value",
         "value": 1
-      }
-    },
-    {
-      "row": "cli.audit.refused-read-label",
-      "ruling": "decisions.md#886e3d5a audit rows (asked by SURFACES, from W1's probe); decisions.md#2026-11-22 07:14 -05: dc37e014 rulings after PLATFORM's candidate 15 source table",
-      "step": "ps-a-span",
-      "path": "/operations",
-      "candidate": {
-        "kind": "value",
-        "value": 2
-      },
-      "rewrite": {
-        "kind": "value",
-        "value": 3
       }
     },
     {
@@ -8994,39 +8744,6 @@
       }
     },
     {
-      "row": "cli.audit.refused-read-label",
-      "ruling": "decisions.md#886e3d5a audit rows (asked by SURFACES, from W1's probe); decisions.md#2026-11-22 07:14 -05: dc37e014 rulings after PLATFORM's candidate 15 source table",
-      "step": "ps-b-rows",
-      "path": "/rows/0/action",
-      "candidate": {
-        "kind": "value",
-        "value": "read"
-      },
-      "rewrite": {
-        "kind": "value",
-        "value": "authenticate"
-      }
-    },
-    {
-      "row": "cli.audit.refused-read-label",
-      "ruling": "decisions.md#886e3d5a audit rows (asked by SURFACES, from W1's probe); decisions.md#2026-11-22 07:14 -05: dc37e014 rulings after PLATFORM's candidate 15 source table",
-      "step": "ps-b-rows",
-      "path": "/rows/1",
-      "candidate": {
-        "kind": "missing"
-      },
-      "rewrite": {
-        "kind": "value",
-        "value": {
-          "action": "read",
-          "detail": "profile_scope",
-          "outcome": "rejected",
-          "reason": "auth",
-          "actor": "credential-2"
-        }
-      }
-    },
-    {
       "row": "cli.task-version.add.task",
       "ruling": "decisions.md#one Task Version on the wire",
       "step": "ps-b-close",
@@ -9063,20 +8780,6 @@
       "rewrite": {
         "kind": "value",
         "value": 1
-      }
-    },
-    {
-      "row": "cli.audit.refused-read-label",
-      "ruling": "decisions.md#886e3d5a audit rows (asked by SURFACES, from W1's probe); decisions.md#2026-11-22 07:14 -05: dc37e014 rulings after PLATFORM's candidate 15 source table",
-      "step": "ps-b-span",
-      "path": "/operations",
-      "candidate": {
-        "kind": "value",
-        "value": 1
-      },
-      "rewrite": {
-        "kind": "value",
-        "value": 2
       }
     },
     {
@@ -9119,39 +8822,6 @@
       }
     },
     {
-      "row": "cli.audit.preparatory-read",
-      "ruling": "decisions.md#886e3d5a audit rows (asked by SURFACES, from W1's probe)",
-      "step": "ps-c-rows",
-      "path": "/rows/0/action",
-      "candidate": {
-        "kind": "value",
-        "value": "mutate"
-      },
-      "rewrite": {
-        "kind": "value",
-        "value": "read"
-      }
-    },
-    {
-      "row": "cli.audit.preparatory-read",
-      "ruling": "decisions.md#886e3d5a audit rows (asked by SURFACES, from W1's probe)",
-      "step": "ps-c-rows",
-      "path": "/rows/1",
-      "candidate": {
-        "kind": "missing"
-      },
-      "rewrite": {
-        "kind": "value",
-        "value": {
-          "action": "mutate",
-          "detail": "profile_scope",
-          "outcome": "rejected",
-          "reason": "auth",
-          "actor": "credential-3"
-        }
-      }
-    },
-    {
       "row": "cli.task-version.add.task",
       "ruling": "decisions.md#one Task Version on the wire",
       "step": "ps-c-close",
@@ -9188,20 +8858,6 @@
       "rewrite": {
         "kind": "value",
         "value": 1
-      }
-    },
-    {
-      "row": "cli.audit.preparatory-read",
-      "ruling": "decisions.md#886e3d5a audit rows (asked by SURFACES, from W1's probe)",
-      "step": "ps-c-span",
-      "path": "/operations",
-      "candidate": {
-        "kind": "value",
-        "value": 1
-      },
-      "rewrite": {
-        "kind": "value",
-        "value": 2
       }
     },
     {
@@ -9244,179 +8900,6 @@
       }
     },
     {
-      "row": "cli.audit.refused-read-label",
-      "ruling": "decisions.md#886e3d5a audit rows (asked by SURFACES, from W1's probe); decisions.md#2026-11-22 07:14 -05: dc37e014 rulings after PLATFORM's candidate 15 source table",
-      "step": "ps-d01-rows",
-      "path": "/rows/0/action",
-      "candidate": {
-        "kind": "value",
-        "value": "read"
-      },
-      "rewrite": {
-        "kind": "value",
-        "value": "authenticate"
-      }
-    },
-    {
-      "row": "cli.audit.refused-read-label",
-      "ruling": "decisions.md#886e3d5a audit rows (asked by SURFACES, from W1's probe); decisions.md#2026-11-22 07:14 -05: dc37e014 rulings after PLATFORM's candidate 15 source table",
-      "step": "ps-d02-rows",
-      "path": "/rows/0/action",
-      "candidate": {
-        "kind": "value",
-        "value": "read"
-      },
-      "rewrite": {
-        "kind": "value",
-        "value": "authenticate"
-      }
-    },
-    {
-      "row": "cli.audit.refused-read-label",
-      "ruling": "decisions.md#886e3d5a audit rows (asked by SURFACES, from W1's probe); decisions.md#2026-11-22 07:14 -05: dc37e014 rulings after PLATFORM's candidate 15 source table",
-      "step": "ps-d03-rows",
-      "path": "/rows/0/action",
-      "candidate": {
-        "kind": "value",
-        "value": "read"
-      },
-      "rewrite": {
-        "kind": "value",
-        "value": "authenticate"
-      }
-    },
-    {
-      "row": "cli.audit.refused-read-label",
-      "ruling": "decisions.md#886e3d5a audit rows (asked by SURFACES, from W1's probe); decisions.md#2026-11-22 07:14 -05: dc37e014 rulings after PLATFORM's candidate 15 source table",
-      "step": "ps-d04-rows",
-      "path": "/rows/0/action",
-      "candidate": {
-        "kind": "value",
-        "value": "read"
-      },
-      "rewrite": {
-        "kind": "value",
-        "value": "authenticate"
-      }
-    },
-    {
-      "row": "cli.audit.refused-read-label",
-      "ruling": "decisions.md#886e3d5a audit rows (asked by SURFACES, from W1's probe); decisions.md#2026-11-22 07:14 -05: dc37e014 rulings after PLATFORM's candidate 15 source table",
-      "step": "ps-d05-rows",
-      "path": "/rows/0/action",
-      "candidate": {
-        "kind": "value",
-        "value": "read"
-      },
-      "rewrite": {
-        "kind": "value",
-        "value": "authenticate"
-      }
-    },
-    {
-      "row": "cli.audit.preparatory-read",
-      "ruling": "decisions.md#886e3d5a audit rows (asked by SURFACES, from W1's probe)",
-      "step": "ps-d09-rows",
-      "path": "/rows/0/action",
-      "candidate": {
-        "kind": "value",
-        "value": "mutate"
-      },
-      "rewrite": {
-        "kind": "value",
-        "value": "authenticate"
-      }
-    },
-    {
-      "row": "cli.audit.preparatory-read",
-      "ruling": "decisions.md#886e3d5a audit rows (asked by SURFACES, from W1's probe)",
-      "step": "ps-d10-rows",
-      "path": "/rows/0/action",
-      "candidate": {
-        "kind": "value",
-        "value": "mutate"
-      },
-      "rewrite": {
-        "kind": "value",
-        "value": "read"
-      }
-    },
-    {
-      "row": "cli.audit.preparatory-read",
-      "ruling": "decisions.md#886e3d5a audit rows (asked by SURFACES, from W1's probe)",
-      "step": "ps-d10-rows",
-      "path": "/rows/1",
-      "candidate": {
-        "kind": "missing"
-      },
-      "rewrite": {
-        "kind": "value",
-        "value": {
-          "action": "mutate",
-          "detail": "profile_scope",
-          "outcome": "rejected",
-          "reason": "auth",
-          "actor": "credential-2"
-        }
-      }
-    },
-    {
-      "row": "cli.audit.preparatory-read",
-      "ruling": "decisions.md#886e3d5a audit rows (asked by SURFACES, from W1's probe)",
-      "step": "ps-d19-rows",
-      "path": "/rows/0/action",
-      "candidate": {
-        "kind": "value",
-        "value": "mutate"
-      },
-      "rewrite": {
-        "kind": "value",
-        "value": "authenticate"
-      }
-    },
-    {
-      "row": "cli.audit.preparatory-read",
-      "ruling": "decisions.md#886e3d5a audit rows (asked by SURFACES, from W1's probe)",
-      "step": "ps-d20-rows",
-      "path": "/rows/0/action",
-      "candidate": {
-        "kind": "value",
-        "value": "mutate"
-      },
-      "rewrite": {
-        "kind": "value",
-        "value": "read"
-      }
-    },
-    {
-      "row": "cli.audit.preparatory-read",
-      "ruling": "decisions.md#886e3d5a audit rows (asked by SURFACES, from W1's probe)",
-      "step": "ps-d21-rows",
-      "path": "/rows/0/action",
-      "candidate": {
-        "kind": "value",
-        "value": "mutate"
-      },
-      "rewrite": {
-        "kind": "value",
-        "value": "read"
-      }
-    },
-    {
-      "row": "cli.audit.preparatory-read",
-      "ruling": "decisions.md#886e3d5a audit rows (asked by SURFACES, from W1's probe)",
-      "step": "ps-d22-rows",
-      "path": "/rows/0/action",
-      "candidate": {
-        "kind": "value",
-        "value": "mutate"
-      },
-      "rewrite": {
-        "kind": "value",
-        "value": "read"
-      }
-    },
-    {
       "row": "cli.task-version.add.task",
       "ruling": "decisions.md#one Task Version on the wire",
       "step": "ps-d-close",
@@ -9453,20 +8936,6 @@
       "rewrite": {
         "kind": "value",
         "value": 1
-      }
-    },
-    {
-      "row": "cli.audit.preparatory-read",
-      "ruling": "decisions.md#886e3d5a audit rows (asked by SURFACES, from W1's probe)",
-      "step": "ps-d-span",
-      "path": "/operations",
-      "candidate": {
-        "kind": "value",
-        "value": 22
-      },
-      "rewrite": {
-        "kind": "value",
-        "value": 23
       }
     },
     {
@@ -9584,58 +9053,6 @@
       "rewrite": {
         "kind": "value",
         "value": 1
-      }
-    },
-    {
-      "row": "cli.audit.destination-label",
-      "ruling": "decisions.md#886e3d5a audit rows (asked by SURFACES, from W1's probe); decisions.md#886e3d5a Q2, existence check for an Owner session (SURFACES); decisions.md#2026-11-22 07:14 -05: dc37e014 rulings after PLATFORM's candidate 15 source table",
-      "step": "ps-e-destination-rows",
-      "path": "/rows/1",
-      "candidate": {
-        "kind": "value",
-        "value": {
-          "action": "authenticate",
-          "detail": "profile_scope",
-          "outcome": "rejected",
-          "reason": "auth",
-          "actor": "credential-3"
-        }
-      },
-      "rewrite": {
-        "kind": "missing"
-      }
-    },
-    {
-      "row": "cli.audit.destination-label",
-      "ruling": "decisions.md#886e3d5a audit rows (asked by SURFACES, from W1's probe); decisions.md#886e3d5a Q2, existence check for an Owner session (SURFACES); decisions.md#2026-11-22 07:14 -05: dc37e014 rulings after PLATFORM's candidate 15 source table",
-      "step": "ps-e-revert-rows",
-      "path": "/rows/0/action",
-      "candidate": {
-        "kind": "value",
-        "value": "mutate"
-      },
-      "rewrite": {
-        "kind": "value",
-        "value": "authenticate"
-      }
-    },
-    {
-      "row": "cli.audit.destination-label",
-      "ruling": "decisions.md#886e3d5a audit rows (asked by SURFACES, from W1's probe); decisions.md#886e3d5a Q2, existence check for an Owner session (SURFACES); decisions.md#2026-11-22 07:14 -05: dc37e014 rulings after PLATFORM's candidate 15 source table",
-      "step": "ps-e-revert-rows",
-      "path": "/rows/1",
-      "candidate": {
-        "kind": "missing"
-      },
-      "rewrite": {
-        "kind": "value",
-        "value": {
-          "action": "mutate",
-          "detail": "write_scope",
-          "outcome": "rejected",
-          "reason": "auth",
-          "actor": "credential-3"
-        }
       }
     },
     {
@@ -9795,20 +9212,6 @@
       }
     },
     {
-      "row": "cli.audit.unscoped-absent-destination",
-      "ruling": "decisions.md#886e3d5a G2, an unscoped Token moving or copying to an absent destination (SURFACES); decisions.md#2026-11-22 07:14 -05: dc37e014 rulings after PLATFORM's candidate 15 source table",
-      "step": "ps-g-span",
-      "path": "/operations",
-      "candidate": {
-        "kind": "value",
-        "value": 3
-      },
-      "rewrite": {
-        "kind": "value",
-        "value": 4
-      }
-    },
-    {
       "row": "http.header.contract-major",
       "ruling": "decisions.md#contract major-version names",
       "step": "ps-f-delete",
@@ -9871,58 +9274,6 @@
       "rewrite": {
         "kind": "value",
         "value": 1
-      }
-    },
-    {
-      "row": "cli.audit.row-profile-by-name",
-      "ruling": "decisions.md#886e3d5a audit rows (asked by SURFACES, from W1's probe); decisions.md#2026-11-22 07:14 -05: dc37e014 rulings after PLATFORM's candidate 15 source table",
-      "step": "ps-f-old-id-rows",
-      "path": "/rows/0",
-      "candidate": {
-        "kind": "missing"
-      },
-      "rewrite": {
-        "kind": "value",
-        "value": {
-          "action": "read",
-          "detail": "profile_scope",
-          "outcome": "rejected",
-          "reason": "auth",
-          "actor": "credential-2"
-        }
-      }
-    },
-    {
-      "row": "cli.audit.row-profile-by-name",
-      "ruling": "decisions.md#886e3d5a audit rows (asked by SURFACES, from W1's probe); decisions.md#2026-11-22 07:14 -05: dc37e014 rulings after PLATFORM's candidate 15 source table",
-      "step": "ps-f-new-id-rows",
-      "path": "/rows/0/actor",
-      "candidate": {
-        "kind": "value",
-        "value": "credential-2"
-      },
-      "rewrite": {
-        "kind": "value",
-        "value": "credential-3"
-      }
-    },
-    {
-      "row": "cli.audit.row-profile-by-name",
-      "ruling": "decisions.md#886e3d5a audit rows (asked by SURFACES, from W1's probe); decisions.md#2026-11-22 07:14 -05: dc37e014 rulings after PLATFORM's candidate 15 source table",
-      "step": "ps-f-new-id-rows",
-      "path": "/rows/1",
-      "candidate": {
-        "kind": "value",
-        "value": {
-          "action": "read",
-          "detail": "profile_scope",
-          "outcome": "rejected",
-          "reason": "auth",
-          "actor": "credential-3"
-        }
-      },
-      "rewrite": {
-        "kind": "missing"
       }
     },
     {

@@ -13,6 +13,7 @@ export const journeys = [
   "series-skip",
   "conflict",
   "conflict-series",
+  "dependency",
 ] as const;
 export type Journey = (typeof journeys)[number];
 
@@ -41,6 +42,12 @@ export const seriesConflictTitle = "Review the release metrics";
 export const seriesConflictMine = "FREQ=WEEKLY;BYDAY=MO,TU,WE,FR";
 export const seriesConflictTheirs = "FREQ=WEEKLY;BYDAY=MO,WE,FR,SU";
 
+// The Dependency journey (P1 8ee817a3): the dialog adds two Dependencies to "Prepare launch notes", removes one, and is refused a
+// loop. The titles are candidate 16's fixture (design/reference/c16/dependencies/).
+export const dependentTitle = "Prepare launch notes";
+export const blockerTitle = "Write the release checklist";
+export const otherTitle = "Publish the launch post";
+
 export const sessionLabels = {
   title: (journey: Journey) =>
     ({
@@ -49,6 +56,7 @@ export const sessionLabels = {
       "series-skip": "Parity skip",
       conflict: conflictTitle,
       "conflict-series": seriesConflictTitle,
+      dependency: dependentTitle,
     })[journey as "series-create"] ?? fixtureTitle,
 } as const;
 
@@ -140,7 +148,10 @@ export type Segment =
   | { readonly cli: readonly string[] }
   // Keyboard focus, asserted (focus-check.ts), and a key pressed in the window.
   | { readonly focus: Focus }
-  | { readonly key: "Escape" };
+  | { readonly key: "Escape" }
+  // A click on the checkbox whose accessible name starts with this title, found when it is drawn (the Dependency dialog's rows:
+  // candidate 15 names a box by its label's whole text, the Status after the title).
+  | { readonly checkbox: string };
 
 // The stale write: open the Task, retitle it, let another client retitle it (Version 2), then Save. Candidate 15
 // opens its "Resolve task conflict" dialog at once; the rewrite says so in the Task details and opens the view
@@ -223,6 +234,86 @@ export function conflictSegments(
   ];
 }
 
+// The step that checks or unchecks a Dependency row once its accessible name is known.
+export const checkboxStep = (id: string, name: string) =>
+  step(id, "click", "checkbox", name);
+
+// The Dependency dialog, one run on each build: open the Task, open the dialog (the rewrite through its Dependencies tab, candidate 15
+// from the editor's own button), search and check the release checklist (a Dependency added, Version 2), search and check the launch
+// post (Version 3), uncheck the checklist (removed, Version 4), then, in the Blocks direction, check the launch post: it would make a loop,
+// and is refused with the reason. Dismiss, Close. The two Dependencies the Task keeps are read back through the public CLI. The
+// rewrite's direction is a radio group and candidate 15's a pair of toggle buttons (a documented row); the rewrite alone asserts focus.
+export function dependencySegments(
+  side: Side,
+  rows: Readonly<Record<string, string>>,
+): Segment[] {
+  const search = (id: string, text: string) =>
+    step(id, "fill", "textbox", "Search Tasks in this Profile", text);
+  const noticed = (id: string, text: string) =>
+    step(id, "read", "StaticText", text);
+  const searchBox = {
+    role: "textbox",
+    name: "Search Tasks in this Profile",
+  } as const;
+  const trigger = { role: "button", name: "Add dependency" } as const;
+  return [
+    {
+      steps: [
+        step(
+          "open-task",
+          "click",
+          "button",
+          rowName(side, dependentTitle, rows),
+        ),
+        ...(side === "rewrite"
+          ? [step("open-dependencies", "click", "tab", "Dependencies")]
+          : []),
+        step("open-dialog", "click", trigger.role, trigger.name),
+        step(
+          "dependency-dialog",
+          "read",
+          "dialog",
+          `${dependentTitle} depends on…`,
+        ),
+      ],
+    },
+    ...(side === "rewrite" ? [{ focus: searchBox } as Segment] : []),
+    { steps: [search("search-checklist", "release checklist")] },
+    { checkbox: blockerTitle },
+    {
+      steps: [
+        noticed("added-checklist", "Dependency added"),
+        search("search-post", "launch post"),
+      ],
+    },
+    { checkbox: otherTitle },
+    { steps: [noticed("added-post", "Dependency added")] },
+    // The checklist is linked, so it is listed whatever the search says; unchecking it removes the Dependency.
+    { checkbox: blockerTitle },
+    {
+      steps: [
+        noticed("removed-checklist", "Dependency removed"),
+        side === "rewrite"
+          ? step("direction-blocks", "click", "radio", "Blocks")
+          : step("direction-blocks", "click", "button", "Blocks"),
+      ],
+    },
+    { checkbox: otherTitle },
+    {
+      steps: [
+        noticed(
+          "loop-refused",
+          "This Dependency would create a loop. Choose another Task.",
+        ),
+        step("dismiss", "click", "button", "Dismiss"),
+        step("close", "click", "button", "Close"),
+        step("dialog-closed", "absent", "dialog", `${dependentTitle} blocks…`),
+      ],
+    },
+    ...(side === "rewrite" ? [{ focus: trigger } as Segment] : []),
+  ];
+}
+
 export function seriesConflictSegments(
   side: Side,
   rows: Readonly<Record<string, string>>,
@@ -301,6 +392,13 @@ export function seeds(journey: Journey): Seed[] {
       return [{ role: "fixture", argv: ["add", fixtureTitle] }];
     case "conflict":
       return [{ role: "conflict", argv: ["add", conflictTitle] }];
+    // Three Tasks at Version 1; the last is the one the journey opens (the supervisor's seed id).
+    case "dependency":
+      return [
+        { role: "blocker", argv: ["add", blockerTitle] },
+        { role: "other", argv: ["add", otherTitle] },
+        { role: "dependent", argv: ["add", dependentTitle] },
+      ];
     case "conflict-series":
       return [
         {

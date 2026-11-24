@@ -1,25 +1,18 @@
-import {
-  CreateTask,
-  DeleteTask,
-  DependencyRejected,
-  NotFound,
-  OperationPosition,
-  TaskFilters,
-  Version,
-} from "@todo/contract";
+import { CreateTask, DeleteTask, TaskFilters } from "@todo/contract";
 import { Schema } from "effect";
 import { Command } from "effect/cli";
 import { WriteMode } from "./config.ts";
+import { CliErrorResponse } from "./error-shape.ts";
 import { ObsidianResponse } from "./obsidian-note.ts";
-import { ErrorResponse, generatedAt } from "./output.ts";
+import { generatedAt } from "./output.ts";
+import { OperationPosition15 } from "./output-shapes.ts";
 import { ExportResponse, ReviewResponse } from "./planning-output.ts";
+import { RemoveResponse } from "./remove-shape.ts";
 import {
   HistoryResponse,
   ListResponse,
-  RemoveResponse,
   TaskCommandResponse,
   TaskResponse,
-  TaskView,
 } from "./task-output.ts";
 import { TransferResponse } from "./transfer-schema.ts";
 
@@ -31,7 +24,7 @@ export const StatusResponse = Schema.Struct({
 
 export const InitResponse = Schema.Struct({
   ...StatusResponse.fields,
-  operation_position: Schema.optionalKey(OperationPosition),
+  operation_position: Schema.optionalKey(OperationPosition15),
 });
 
 export const LoginResponse = Schema.Struct({
@@ -64,6 +57,12 @@ export const SchemaResponse = Schema.StructWithRest(
   Schema.Struct({ generated_at: Schema.String, $schema: Schema.String }),
   [Schema.Record(Schema.String, Schema.Json)],
 );
+
+/** What `todo schema` prints: the document of a command, or the list of commands and inputs. */
+export const SchemaDocument = Schema.Union([
+  SchemaResponse,
+  SchemaListResponse,
+]);
 
 const agentContract =
   'With --format json, each command writes one JSON object to stdout with generated_at. Diagnostics go to stderr. Errors use {"generated_at","code","message","exit_code","exit_meaning","details"?} on stdout. The --format flag can be supplied only once. Run todo schema --list to discover command names, todo schema <command> for its JSON Schema, or todo schema error for errors.';
@@ -379,17 +378,6 @@ const guides = {
   ),
 };
 
-const cliErrorDetails = Schema.Union([
-  Schema.Struct({ current_version: Version, latest: TaskView }),
-  NotFound.fields.details.schema,
-  ...DependencyRejected.members.map(({ fields }) => fields.details),
-]);
-const CliErrorResponse = Schema.Union(
-  ErrorResponse.members.map(({ fields }) =>
-    Schema.Struct({ ...fields, details: Schema.optionalKey(cliErrorDetails) }),
-  ),
-);
-
 const schemas = new Map<string, Schema.Constraint>([
   ["config", TextResponse],
   ["config get", ConfigResponse],
@@ -419,7 +407,7 @@ const schemas = new Map<string, Schema.Constraint>([
   ["help", TextResponse],
   ["init", InitResponse],
   ["man", TextResponse],
-  ["schema", Schema.Union([SchemaResponse, SchemaListResponse])],
+  ["schema", SchemaDocument],
 ]);
 
 const inputSchemas = new Map<string, Schema.Constraint>([

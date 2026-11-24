@@ -4,6 +4,7 @@ import {
   createAuthority,
   initializeOwnerAndProfile,
   openStore,
+  resetOwnerPassphrase,
   type Store,
   type StoreOptions,
 } from "@todo/store";
@@ -22,6 +23,16 @@ export function openProvisioning(
         listenForProvisioning(
           store,
           async (request) => {
+            if (request.kind === "reset-passphrase") {
+              const reset = await resetOwnerPassphrase(store, request, now);
+              return reset.kind === "reset"
+                ? {
+                    kind: "passphrase_reset",
+                    sessions_revoked: reset.sessions_revoked,
+                    operation_position: reset.operation_position,
+                  }
+                : reset;
+            }
             const result = await initializeOwnerAndProfile(store, request, now);
             if (result.kind === "initialized") afterInitialized?.();
             return result;

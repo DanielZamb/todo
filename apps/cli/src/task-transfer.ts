@@ -10,14 +10,16 @@ import { Effect, Option, Schema } from "effect";
 import { Argument, Command, Flag } from "effect/cli";
 import { booleanFlag } from "./argv.ts";
 import { type CommandHost, cliRoot } from "./command-context.ts";
+import { type ConflictDetails, RowDetails } from "./error-shape.ts";
 import { listInput } from "./list-input.ts";
 import {
   asCliFailure,
   CliFailure,
+  type Format,
   generatedAt,
   invalidArgs,
-  json,
   PrintedFailure,
+  printJson,
 } from "./output.ts";
 import { withGuide } from "./reference.ts";
 import { optionalString } from "./task-input.ts";
@@ -29,6 +31,7 @@ import {
   taskCut,
   taskNotFound,
 } from "./task-scope.ts";
+import { TransferPrint, type TransferRow } from "./transfer-schema.ts";
 
 type Kind = "move" | "copy";
 
@@ -42,43 +45,14 @@ const targetNotFound = () =>
     "target Profile not found; run todo init --profile <name>",
   );
 
-/** One Task's outcome, in candidate 15's field order. */
-export type TransferResult = {
-  source_id: string;
-  target_id: string | null;
-  outcome: string;
-  occurrence_as_plain_task: boolean;
-  managed_image_count?: number;
-  managed_image_bytes?: number;
-  current_version?: number;
-  message?: string;
-  details?: Record<string, unknown>;
-  removed_dependencies?: TaskWrite["removed_dependencies"];
-  affected_versions?: TaskWrite["affected_versions"];
-};
+/** One Task's outcome: candidate 15's row, which the print writes in its order and cuts to its keys. */
+export type TransferResult = typeof TransferRow.Type;
 
-/** Candidate 15 encodes a row through its schema, so the keys come out in the schema's order. */
-const inSchemaOrder = (row: TransferResult): TransferResult => ({
-  source_id: row.source_id,
-  target_id: row.target_id,
-  outcome: row.outcome,
-  occurrence_as_plain_task: row.occurrence_as_plain_task,
-  ...(row.managed_image_count !== undefined && {
-    managed_image_count: row.managed_image_count,
-  }),
-  ...(row.managed_image_bytes !== undefined && {
-    managed_image_bytes: row.managed_image_bytes,
-  }),
-  ...(row.current_version !== undefined && {
-    current_version: row.current_version,
-  }),
-  ...(row.message !== undefined && { message: row.message }),
-  ...(row.details && { details: row.details }),
-  ...(row.removed_dependencies && {
-    removed_dependencies: row.removed_dependencies,
-  }),
-  ...(row.affected_versions && { affected_versions: row.affected_versions }),
-});
+/** The `details` of a row: what the refusal named, if candidate 15's union has it; any other record is not printed. */
+const rowDetails = (details: unknown) =>
+  details === undefined
+    ? undefined
+    : Option.getOrUndefined(Schema.decodeUnknownOption(RowDetails)(details));
 
 type Position = { readonly generation: string; readonly seq: number };
 
@@ -92,7 +66,7 @@ export const higherPosition = (
 export const conflictDetails = (
   latest: Parameters<typeof taskView>[0] & { readonly version: number },
   cut: Parameters<typeof taskView>[1],
-) => ({
+): typeof ConflictDetails.Type => ({
   current_version: latest.version,
   latest: taskView(latest, cut, "sparse"),
 });
@@ -125,14 +99,24 @@ export function transferText(
   return `${lines.join("\n")}\n${failed ? `error ${exit} - ${exitStatus(exit).exit_meaning}\n` : ""}`;
 }
 
+/** What `move` and `copy` write: the report through candidate 15's schema, or its lines. */
+export const renderTransfer = (
+  report: ReturnType<typeof transferReport>["report"],
+  failed: boolean,
+  format: Format,
+) =>
+  format === "json"
+    ? printJson(TransferPrint, report)
+    : transferText(report.results, failed);
+
 /** The batch report: candidate 15's fields, with the failure fields only when a Task failed. */
 export function transferReport(
   rows: readonly TransferResult[],
   dryRun: boolean,
-  conflict: { current_version: number; latest: unknown } | undefined,
+  conflict: typeof ConflictDetails.Type | undefined,
   position?: Position,
 ) {
-  const results = rows.map(inSchemaOrder);
+  const results = rows;
   const failed = results.some(({ outcome }) => !done.has(outcome));
   const exit = exitFor(results);
   const rejection = results.find((result) => result.details)?.details;
@@ -173,6 +157,23 @@ const record = (value: unknown) =>
     ? (value as Record<string, unknown>)
     : undefined;
 
+/** A Task the Profile does not hold, for the server's 404 and for an id the query did not list. */
+export function missingResult(
+  id: string,
+  notFound: () => CliFailure,
+): TransferResult {
+  const { message, details } = notFound();
+  const named = rowDetails(details);
+  return {
+    source_id: id,
+    target_id: null,
+    outcome: "not-found",
+    occurrence_as_plain_task: false,
+    message,
+    ...(named && { details: named }),
+  };
+}
+
 /** A refused move or copy of one Task, as candidate 15 reports it. */
 export function refusedResult(
   error: HttpRefusal,
@@ -196,16 +197,8 @@ export function refusedResult(
     };
   if (error.status === 409)
     return { ...base, outcome: "conflict" } satisfies TransferResult;
-  if (Option.isSome(Schema.decodeUnknownOption(NotFound)(error.body))) {
-    const { message, details } = notFound();
-    return {
-      ...base,
-      occurrence_as_plain_task: false,
-      outcome: "not-found",
-      message,
-      ...(details && { details }),
-    };
-  }
+  if (Option.isSome(Schema.decodeUnknownOption(NotFound)(error.body)))
+    return missingResult(id, notFound);
   if (error.status === 422) {
     const body = record(error.body);
     const details = record(body?.details);
@@ -215,12 +208,13 @@ export function refusedResult(
       details?.external_id !== undefined
         ? "external_id_conflict"
         : "validation";
+    const named = rowDetails(details);
     return {
       ...base,
       outcome: reason,
       current_version: sent,
       ...(message && message !== reason && { message }),
-      ...(details && { details }),
+      ...(named && { details: named }),
     };
   }
   return undefined;
@@ -363,9 +357,7 @@ function transfer(host: CommandHost, kind: Kind) {
           catch: asCliFailure,
         });
         yield* host.write(
-          cfg.format === "json"
-            ? json(report)
-            : transferText(report.results, failed),
+          renderTransfer(report, failed, cfg.format),
           process.stdout,
           false,
         );
@@ -422,21 +414,13 @@ async function run(
     if (kind === "move" && destination.id === profile.id)
       throw invalidArgs("--to must name another Profile");
     const results: TransferResult[] = [];
-    let conflict: { current_version: number; latest: unknown } | undefined;
+    let conflict: typeof ConflictDetails.Type | undefined;
     let position: Position | undefined;
     for (const id of chosen) {
       const task = tasks.find((row) => row.id === id);
       const lookup = () => taskNotFound(cfg, profile, id);
       if (!task) {
-        const { message, details } = lookup();
-        results.push({
-          source_id: id,
-          target_id: null,
-          outcome: "not-found",
-          occurrence_as_plain_task: false,
-          message,
-          ...(details && { details }),
-        });
+        results.push(missingResult(id, lookup));
         continue;
       }
       const occurrence =

@@ -1,5 +1,6 @@
 {
   "id": "http-m54-series-occurrences",
+  "parity": "outcome",
   "normalize": [],
   "steps": [
     {

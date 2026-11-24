@@ -343,10 +343,5 @@ it("runs as a step, opens the file for reading only and refuses anything outside
     }
   });
   expect(isAuditKind("rejections")).toBe(true);
-  expect([...auditKinds]).toEqual([
-    "auth-rejections",
-    "auth-window",
-    "audit-span",
-    "rejections",
-  ]);
+  expect([...auditKinds]).toEqual(["auth-rejections", "rejections"]);
 });

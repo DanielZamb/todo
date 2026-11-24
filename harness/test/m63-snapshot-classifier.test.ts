@@ -3,10 +3,8 @@ import { expect, it } from "@effect/vitest";
 import { Schema } from "effect";
 import { witnessSpecProblem } from "../ledger/witness-specs.ts";
 import {
-  dailySeqPaths,
+  m63CliSpecs,
   purgeJournalFilesPath,
-  snapshotFaultPaths,
-  snapshotFaultStep,
 } from "../ledger/witness-specs-snapshots.ts";
 import { m63CliDriver, snapshotToken } from "../src/m63-driver.ts";
 import { m63Accepts, m63Capture, m63Normalization } from "../src/oracle-m63.ts";
@@ -87,7 +85,7 @@ it("plans the 15 HTTP and 6 CLI steps of cli-rm-force-snapshots, each once, apar
       true,
     );
   expect(m63SnapshotCliPlans.filter((plan) => plan.snapshot)).toEqual([
-    expect.objectContaining({ id: snapshotFaultStep }),
+    expect.objectContaining({ id: "snap-force-fault" }),
   ]);
 });
 
@@ -321,113 +319,90 @@ it("puts a token where a refusal names the Snapshot the step carries, and nowher
   ).rejects.toThrow("JSON refusal");
 });
 
-it("witnesses the temporary Snapshot refusal on the one step and its five paths, with fixed literals", () => {
-  const fault = cliStep(snapshotFaultStep);
-  // The five paths, each with candidate 15's value and the rewrite's, as literals of their own.
-  expect(snapshotFaultPaths).toEqual([
-    ["/exitCode", 2, 1],
-    ["/output/value/code", "invalid_snapshot", "runtime_error"],
-    [
-      "/output/value/message",
-      "Snapshot <snapshot> checksum mismatch; Purge stopped",
-      "The Todo command failed.",
-    ],
-    ["/output/value/exit_code", 2, 1],
-    ["/output/value/exit_meaning", "validation or usage", "runtime failure"],
+it("retires the temporary Snapshot refusal: no witness, no row, and the step is not a witnessed one", () => {
+  // P2 fc31e89c: the server refuses with a typed 422 and the CLI prints candidate 15's `invalid_snapshot`, so the step is
+  // parity. The five witnesses of `cli.rm-force.snapshot-checksum` are gone from the specs, the rulings and the Scenario.
+  expect(m63CliSpecs.map(([row]) => row)).toEqual([
+    "cli.json.empty-attachments-key",
+    "http.snapshots.purged-journal-at-purge",
   ]);
-  const row = "cli.rm-force.snapshot-checksum";
-  const witness = (
-    path: string,
-    candidate: unknown,
-    rewrite: unknown,
-    step = fault,
-  ) =>
-    witnessSpecProblem(step, {
-      row,
-      ruling: "x",
-      step: step.id,
-      path: pointer(path),
-      candidate: { kind: "value", value: candidate },
-      rewrite: { kind: "value", value: rewrite },
-    } as never);
-  for (const [path, candidate, rewrite] of snapshotFaultPaths)
-    expect(witness(path, candidate, rewrite)).toBeUndefined();
-  // Not another value, another path, another direction, another step.
-  expect(witness("/exitCode", 2, 3)).toBeDefined();
-  expect(witness("/exitCode", 1, 2)).toBeDefined();
-  expect(
-    witness("/output/value/message", "x", "The Todo command failed."),
-  ).toBeDefined();
-  expect(witness("/output/value/details", 2, 1)).toBeDefined();
-  expect(witness("/output/stderr/data", "", "e")).toBeDefined();
-  expect(witness("/exitCode", 2, 1, cliStep("snap-force-apply"))).toBeDefined();
-  expect(witness("/exitCode", 2, 1, cliStep("snap-force-again"))).toBeDefined();
-});
-
-it("names the Task that retires the temporary row, in full", () => {
+  const fault = cliStep("snap-force-fault");
+  for (const [row, spec] of m63CliSpecs)
+    expect(spec.appliesTo(fault), row).toBe(false);
+  const rulings = readFileSync(
+    new URL("../ledger/data/contract-rulings.tsv", import.meta.url),
+    "utf8",
+  );
+  expect(rulings).not.toContain("cli.rm-force.snapshot-checksum");
   const source = readFileSync(
     new URL("../ledger/witness-specs-snapshots.ts", import.meta.url),
     "utf8",
   );
-  expect(source).toContain("TEMPORARY");
-  expect(source).toContain(
-    "PLATFORM P2\n * fc31e89c-a6a5-4f5b-ba48-2d11447f73b9",
-  );
+  expect(source).not.toContain("snapshotFault");
+  expect(source).not.toContain("TEMPORARY");
 });
 
-it("witnesses only the daily Snapshot's position, at its place in each of its twelve listings", () => {
-  const row = "http.snapshots.daily-after-init";
-  expect(dailySeqPaths).toEqual([
-    ["snap-files-existing", "/snapshots/1/seq"],
-    ["snap-files-newer", "/snapshots/2/seq"],
-    ["snap-files-fault", "/snapshots/2/seq"],
-    ["snap-files-purged", "/snapshots/3/seq"],
-    ["dr-files", "/snapshots/0/seq"],
-    ["dl-files-before", "/snapshots/0/seq"],
-    ["dl-files-dry", "/snapshots/0/seq"],
-    ["dl-files-after", "/snapshots/1/seq"],
-    ["dl-files-restored", "/snapshots/2/seq"],
-    ["dl-files-second", "/snapshots/3/seq"],
-    ["dl-files-end", "/snapshots/3/seq"],
-    ["dl-files-matrix", "/snapshots/3/seq"],
-  ]);
-  const witness = (
-    name: string,
-    path: string,
-    candidate: unknown,
-    rewrite: unknown,
-  ) =>
-    witnessSpecProblem(httpStep(name), {
-      row,
-      ruling: "x",
-      step: name,
-      path: pointer(path),
-      candidate: { kind: "value", value: candidate },
-      rewrite: { kind: "value", value: rewrite },
-    } as never);
-  for (const [name, path] of dailySeqPaths)
-    expect(witness(name, path, 0, 1)).toBeUndefined();
-  // Not another literal, direction, listing position, step, or field.
-  expect(
-    witness("snap-files-existing", "/snapshots/1/seq", 1, 0),
-  ).toBeDefined();
-  expect(
-    witness("snap-files-existing", "/snapshots/1/seq", 0, 2),
-  ).toBeDefined();
-  expect(
-    witness("snap-files-existing", "/snapshots/0/seq", 0, 1),
-  ).toBeDefined();
-  expect(
-    witness("snap-files-existing", "/snapshots/2/seq", 0, 1),
-  ).toBeDefined();
-  expect(witness("snap-files-newer", "/snapshots/1/seq", 0, 1)).toBeDefined();
-  expect(witness("snap-files-purged", "/snapshots/2/seq", 0, 1)).toBeDefined();
-  expect(
-    witness("snap-files-existing", "/snapshots/1/rows", 0, 1),
-  ).toBeDefined();
-  expect(
-    witness("snap-history-before", "/snapshots/1/seq", 0, 1),
-  ).toBeDefined();
+// P1 79f92716, unit D2. The daily Snapshot's position is each build's own (the owner, 2026-11-22 12:30): candidate 15 takes its daily Snapshot when its server starts, before the first `init`
+// (seq 0), and the rewrite right after the first `init` commits (seq 1). The three Scenarios carry `"parity": "outcome"`, so the difference at each of the twelve listings is a
+// `position-order` record, and the Ledger row `http.snapshots.daily-after-init` (12 witnesses, its spec and its evidence key) is retired. This table is the twelve places the witnesses stood at: it
+// keeps the candidate's literal, the seq the Ledger fixed for candidate 15, stated in each listing.
+const retiredDailyPlaces = [
+  ["cli-rm-force-snapshots", "snap-files-existing", "/snapshots/1/seq"],
+  ["cli-rm-force-snapshots", "snap-files-newer", "/snapshots/2/seq"],
+  ["cli-rm-force-snapshots", "snap-files-fault", "/snapshots/2/seq"],
+  ["cli-rm-force-snapshots", "snap-files-purged", "/snapshots/3/seq"],
+  ["http-m65-delete-rules", "dr-files", "/snapshots/0/seq"],
+  ["http-m65-delete", "dl-files-before", "/snapshots/0/seq"],
+  ["http-m65-delete", "dl-files-dry", "/snapshots/0/seq"],
+  ["http-m65-delete", "dl-files-after", "/snapshots/1/seq"],
+  ["http-m65-delete", "dl-files-restored", "/snapshots/2/seq"],
+  ["http-m65-delete", "dl-files-second", "/snapshots/3/seq"],
+  ["http-m65-delete", "dl-files-end", "/snapshots/3/seq"],
+  ["http-m65-delete", "dl-files-matrix", "/snapshots/3/seq"],
+] as const;
+
+it("retires the daily-after-init row: no row, spec, evidence key or witness, and the candidate's seq 0 is a literal in each of the twelve listings", () => {
+  const read = (relative: string) =>
+    readFileSync(new URL(relative, import.meta.url), "utf8");
+  expect(read("../ledger/data/contract-rulings.tsv")).not.toContain(
+    "http.snapshots.daily-after-init",
+  );
+  expect(read("../ledger/evidence.json")).not.toContain(
+    "http.snapshots.daily-after-init",
+  );
+  expect(read("../ledger/witness-specs-snapshots.ts")).not.toContain(
+    "snapshotDailySeq",
+  );
+  expect(retiredDailyPlaces).toHaveLength(12);
+  const documents = new Map<
+    string,
+    {
+      parity?: string;
+      differences?: { row: string }[];
+      steps: { id: string; expect: { path: string; value?: unknown }[] }[];
+    }
+  >();
+  for (const [scenario, step, path] of retiredDailyPlaces) {
+    if (!documents.has(scenario))
+      documents.set(
+        scenario,
+        JSON.parse(read(`../scenarios/${scenario}.json`)),
+      );
+    const found = documents
+      .get(scenario)
+      ?.steps.find(({ id }) => id === step)
+      ?.expect.find((entry) => entry.path === path);
+    expect(found, `${scenario} ${step} ${path}`).toEqual({ path, value: 0 });
+  }
+  for (const [scenario, document] of documents) {
+    expect(document.parity, scenario).toBe("outcome");
+    expect(
+      (document.differences ?? []).filter(({ row }) =>
+        row.startsWith("http.snapshots.daily"),
+      ),
+      scenario,
+    ).toEqual([]);
+  }
 });
 
 it("witnesses the Purge journal only on the one listing after the Purge, at 8 and 9", () => {
@@ -456,31 +431,4 @@ it("witnesses the Purge journal only on the one listing after the Purge, at 8 an
   expect(witness("snap-files-newer", "/files", 8, 9)).toBeDefined();
   expect(witness("snap-files-purged", "/snapshots/0/seq", 8, 9)).toBeDefined();
   expect(witness("snap-history-purged", "/files", 8, 9)).toBeDefined();
-});
-
-it("names, in the Ledger row of the daily Snapshot, each listing its witness stands at, with its index, and no other", () => {
-  const rows = readFileSync(
-    new URL("../ledger/data/contract-rulings.tsv", import.meta.url),
-    "utf8",
-  ).split("\n");
-  const cells = rows
-    .find((line) => line.startsWith("http.snapshots.daily-after-init\t"))
-    ?.split("\t");
-  expect(cells).toHaveLength(8);
-  const proof = cells?.[7] ?? "";
-  expect(proof).toContain("each of 12 listings");
-  expect(dailySeqPaths).toHaveLength(12);
-  for (const [step, path] of dailySeqPaths) {
-    const index = /^\/snapshots\/(\d+)\/seq$/u.exec(path)?.[1];
-    expect(index).toBeDefined();
-    expect(proof).toContain(`${step} at index ${index}`);
-  }
-  // No listing the witnesses do not stand at is named, so the text and the paths cannot drift apart.
-  expect((proof.match(/ at index \d+/gu) ?? []).length).toBe(12);
-  for (const scenario of [
-    "cli-rm-force-snapshots",
-    "http-m65-delete-rules",
-    "http-m65-delete",
-  ])
-    expect(proof).toContain(scenario);
 });

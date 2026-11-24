@@ -1,10 +1,11 @@
 import type { ProfileId, Version } from "@todo/domain";
 import type { Event, TaskAttemptRejected } from "@todo/domain/history";
+import type { Actor } from "../authority/actor.ts";
 import type { WriteLease } from "../sqlite/transactions.ts";
 
 export function record(
   writer: WriteLease,
-  actor: string,
+  actor: Actor,
   entry:
     | {
         readonly outcome: "committed";
@@ -26,9 +27,11 @@ export function record(
   const { profile, event, fromVersion } =
     entry.outcome === "committed" ? entry : entry.refusal;
   const { lastInsertRowid } = writer.run(
-    `INSERT INTO op_log(actor, profile, entity_version, event, from_version, to_version, outcome, reason)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-    actor,
+    `INSERT INTO op_log(actor, actor_kind, actor_label, profile, entity_version, event, from_version, to_version, outcome, reason)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    actor.id,
+    actor.kind,
+    actor.label ?? null,
     profile,
     event.entity_version,
     JSON.stringify(event),

@@ -4,6 +4,7 @@ import {
   InvalidTask,
   PurgeReport,
   PurgeRequiresDelete,
+  PurgeStoppedBySnapshot,
   TaskConflict,
   TodoApi,
 } from "@todo/contract";
@@ -22,6 +23,7 @@ import { type HttpSpans, noteTaskOperation } from "./tracing.ts";
 
 const conflict = HttpServerResponse.schemaJson(TaskConflict);
 const requiresDelete = HttpServerResponse.schemaJson(PurgeRequiresDelete);
+const stoppedBySnapshot = HttpServerResponse.schemaJson(PurgeStoppedBySnapshot);
 
 export function purgeHandler({
   authority,
@@ -86,6 +88,20 @@ export function purgeHandler({
                 ...exitStatus(2),
                 message: "validation",
                 latest: result.latest,
+              },
+              { status: 422 },
+            ).pipe(Effect.orDie);
+          case "snapshot_refused":
+            return yield* stoppedBySnapshot(
+              {
+                _tag: "InvalidTask",
+                ...exitStatus(2),
+                message: result.message,
+                code: result.code,
+                details:
+                  result.snapshot_id === undefined
+                    ? {}
+                    : { snapshot_id: result.snapshot_id },
               },
               { status: 422 },
             ).pipe(Effect.orDie);

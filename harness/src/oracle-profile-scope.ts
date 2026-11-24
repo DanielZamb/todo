@@ -11,15 +11,16 @@ import { type M63Plan, plan } from "./oracle-m63-plan.ts";
  * observed literals around these inputs; a test keeps the two together.
  *
  * Every arm is bracketed by two `add`s of the Owner: the first gives the position its rows are
- * counted after (`since`), the second gives the position after it, which shows how many operations
- * the arm wrote. Rows are read one Profile at a time and without their positions (`bare`), so an
+ * counted after (`since`). The second closes the arm; it once gave the position that made a span of how many operations
+ * the arm wrote, and the span and the `auth-window` that began each arm were retired with the rows' counts
+ * (P1 79f92716, D1: a count of refusal rows is the builds' own now), but the `add` stays because it is a write and removing it
+ * would move every later position. Rows are read one Profile at a time and without their positions (`bare`), so an
  * arm that writes an extra row moves only its own Profile's rows, never a later arm's.
  *
  * - A, B and C stand on one (credential, Profile) pair each, because a build writes one rejected
  *   row per credential, Profile, action and UTC minute. A: a foreign Token shows, edits, lists and
  *   shows again (the repeats write nothing). B: the same refusal where the FIRST request is a list.
- *   C: an edit first, whose own read of the Task is the extra request. Each follows an
- *   `auth-window`, so no arm straddles a minute.
+ *   C: an edit first, whose own read of the Task is the extra request.
  * - D gives every command its own fresh Profile, so its row shows which action that command
  *   records, and the command is the only thing that wrote it.
  * - H: the same refusal read as Markdown and as a table, on a fresh Profile each.
@@ -154,12 +155,6 @@ const request = (
     bindings,
   );
 
-const window = (id: string): ScopeStep => ({
-  id,
-  surface: "http",
-  input: { kind: "auth-window" },
-});
-
 /** The position an arm's rows are counted after: its opening `add`. */
 const positionOf = (step: string) =>
   slot({ step, path: "/output/value/operation_position/seq" });
@@ -193,23 +188,13 @@ function rowsOf(
 }
 
 /**
- * The two `add`s that bracket an arm, the steps between, and the count of operations between the
- * two `add`s. The positions of the `add`s themselves are not compared (each follows every row an
- * earlier arm wrote); the count is.
+ * The two `add`s that bracket an arm and the steps between. The positions of the `add`s themselves are not
+ * compared by value (each follows every row an earlier arm wrote): the Oracle ranks them with every other position.
  */
 const arm = (name: string, ...between: readonly ScopeStep[]) => [
   cliStep(`ps-${name}-open`, ["add", `Scope ${name} open`]),
   ...between,
   cliStep(`ps-${name}-close`, ["add", `Scope ${name} close`]),
-  {
-    id: `ps-${name}-span`,
-    surface: "http",
-    input: { kind: "audit-span", from: null, to: null } as Json,
-    bindings: [
-      { ...positionOf(`ps-${name}-open`), inputPath: "/from" },
-      { ...positionOf(`ps-${name}-close`), inputPath: "/to" },
-    ],
-  } satisfies ScopeStep,
 ];
 
 /** Every command that works inside a Profile, with the flags that let it reach the server, in the order of candidate 15's help. */
@@ -318,7 +303,6 @@ export const profileScopeSteps: readonly ScopeStep[] = [
   cliStep("ps-seed", ["add", "Scope seed"]),
 
   // A: one foreign pair; the repeats of a refusal write nothing.
-  window("ps-window-a"),
   ...arm(
     "a",
     cliStep("ps-a-show", ["show", null], { cred: other, bindings: onTask }),
@@ -336,7 +320,6 @@ export const profileScopeSteps: readonly ScopeStep[] = [
   ),
 
   // B: the first request on a fresh pair is a list.
-  window("ps-window-b"),
   ...arm(
     "b",
     cliStep("ps-b-list", ["list"], { cred: writer, profile: "m63-b" }),
@@ -349,7 +332,6 @@ export const profileScopeSteps: readonly ScopeStep[] = [
   ),
 
   // C: the first request on a fresh pair is an edit, which reads the Task first.
-  window("ps-window-c"),
   ...arm(
     "c",
     cliStep("ps-c-edit", ["edit", null, "--title", "Scope edited"], {
@@ -385,7 +367,6 @@ export const profileScopeSteps: readonly ScopeStep[] = [
   // H: the same refusal in the other two formats, each on a fresh Profile.
   cliStep("ps-h1-init", ["init"], { profile: "ps-h1", cred: null }),
   cliStep("ps-h2-init", ["init"], { profile: "ps-h2", cred: null }),
-  window("ps-window-h"),
   ...arm(
     "h",
     cliStep("ps-h-show-md", ["show", null], {
@@ -409,7 +390,6 @@ export const profileScopeSteps: readonly ScopeStep[] = [
   // same action as arm B's refused list, and a build writes one row for each credential, Profile,
   // action, detail and minute, so a destination shared with an earlier arm could lose its row to it.
   cliStep("ps-e-dest-init", ["init"], { profile: "ps-dest", cred: null }),
-  window("ps-window-e"),
   ...arm(
     "e",
     cliStep("ps-e-absent-show", ["show", null], {
@@ -441,7 +421,6 @@ export const profileScopeSteps: readonly ScopeStep[] = [
 
   // G: a destination that is not there or that a Token cannot see.
   cliStep("ps-g-hid-init", ["init"], { profile: "ps-hid", cred: null }),
-  window("ps-window-g"),
   ...arm(
     "g",
     moveTo("ps-g-cli-owner-absent", owner, "ps-nodest"),
@@ -463,7 +442,6 @@ export const profileScopeSteps: readonly ScopeStep[] = [
   }),
   cliStep("ps-f-recreate", ["init"], { profile: "ps-gone", cred: null }),
   request("ps-f-profiles", "GET", ["profiles"], "owner"),
-  window("ps-window-f"),
   ...arm(
     "f",
     cliStep("ps-f-show-name", ["show", null], {
@@ -497,7 +475,6 @@ export const profileScopeSteps: readonly ScopeStep[] = [
     with_tasks: true,
     dry_run: false,
   }),
-  window("ps-window-i"),
   ...arm(
     "i",
     request("ps-i-list", "GET", ["profiles", "ps-del", "tasks"], "unscoped"),
@@ -568,8 +545,9 @@ export const profileScopeHttpPlans: readonly M63Plan[] = profileScopeSteps
 
 /**
  * True for the one leaf of a write that depends on how many rows every earlier arm wrote: its
- * operation position. The Scenario normalizes it (a positive integer) and compares each arm by the
- * count of operations between the arm's two `add`s instead.
+ * operation position. It is what the Scenario CAPTURES at each arm's opening `add` (a positive integer) for that arm's rows to
+ * count after (`since`); the Oracle ranks every other position by order (P1 79f92716, D1: the span that compared each arm
+ * by the count of its operations, and the normalization of two delete steps' positions, are retired).
  */
 const positionIds = new Set(
   profileScopeSteps

@@ -50,7 +50,7 @@ export function cancelMissingImport(
         ...event,
         ...(attempted
           ? {
-              actor,
+              actor: actor.id,
               profile,
               from_version,
               action,

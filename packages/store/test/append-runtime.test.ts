@@ -243,6 +243,8 @@ describe.skipIf(!binary || !profile)("packaged Task Append", () => {
 
   it("reopens stale Edit refusals with the attempted event and bounded changes", () => {
     const rejection = {
+      // The caller named no credential, so the row records no kind.
+      actor_kind: "unknown",
       profile: "work",
       from_version: 1,
       to_version: null,
@@ -681,7 +683,7 @@ describe.skipIf(!binary || !profile)("packaged Task Append", () => {
       },
       schema: {
         identity: { application_id: 1414480975 },
-        version: { user_version: 9 },
+        version: { user_version: 10 },
         profiles: ["personal", "work"].map((id) => ({
           id,
           name: id,

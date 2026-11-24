@@ -14,12 +14,15 @@ export {
   Version,
 } from "@todo/domain";
 export {
+  ActedOpLogEntry,
+  ActorKind,
   CommittedOperation,
   Event,
   HistoricalTask,
   OpLogEntry,
   RejectedOperation,
 } from "@todo/domain/history";
+export { DiagnosticsSnapshot } from "@todo/profiler";
 export { TodoApi } from "./api.ts";
 export { CONTRACT_ID } from "./contract-id.ts";
 export {
@@ -142,5 +145,9 @@ export {
   TransitionTask,
 } from "./task/intents.ts";
 export { listRequest } from "./task/list-request.ts";
-export { PurgeReport, PurgeRequiresDelete } from "./task/purge.ts";
+export {
+  PurgeReport,
+  PurgeRequiresDelete,
+  PurgeStoppedBySnapshot,
+} from "./task/purge.ts";
 export { TaskRead, TaskWrite } from "./task/replies.ts";

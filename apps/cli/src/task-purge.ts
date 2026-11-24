@@ -7,7 +7,8 @@ import {
 } from "@todo/contract";
 import { Option, Schema } from "effect";
 import type { CommandHost } from "./command-context.ts";
-import { type Format, generatedAt, invalidArgs, json } from "./output.ts";
+import { type Format, generatedAt, invalidArgs, printJson } from "./output.ts";
+import { StatusResponse } from "./reference.ts";
 import { taskCut, withCurrent } from "./task-scope.ts";
 
 const missingVersion =
@@ -17,14 +18,17 @@ const missingVersion =
 export function renderPurge(report: typeof PurgeReport.Type, format: Format) {
   if (report.status === "would_purge")
     return format === "json"
-      ? json({
+      ? printJson(StatusResponse, {
           dry_run: true,
           generated_at: generatedAt(),
           status: "would_purge",
         })
       : "Dry run: would Purge Task\n";
   return format === "json"
-    ? json({ generated_at: generatedAt(), status: "deleted" })
+    ? printJson(StatusResponse, {
+        generated_at: generatedAt(),
+        status: "deleted",
+      })
     : "deleted\n";
 }
 

@@ -7,9 +7,12 @@ import { EngineIdentity, requireEngineIdentity } from "./engine-identity.ts";
 
 let verifiedEngine: Readonly<EngineIdentity> | undefined;
 
+/** The Engine's file name: it must sit in the same folder as the server binary. */
+export const engineSidecarName = "libtodo-sqlite3.dylib";
+
 export function loadPackagedEngine(): Readonly<EngineIdentity> {
   if (verifiedEngine) return verifiedEngine;
-  const path = join(dirname(process.execPath), "libtodo-sqlite3.dylib");
+  const path = join(dirname(process.execPath), engineSidecarName);
   if (!statSync(path, { throwIfNoEntry: false })?.isFile()) {
     throw new Error(
       `SQLite Engine sidecar must be a file beside the server: ${path}`,

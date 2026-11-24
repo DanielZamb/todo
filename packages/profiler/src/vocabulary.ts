@@ -109,6 +109,12 @@ export const CarriedSpanStage = Schema.Literals([
   "history_decode",
   "task_materialization",
 ]);
+/**
+ * The operations of an HTTP route, as the Span metadata and the request events
+ * name them. The background jobs have their own list, DiagnosticJobOperation:
+ * `snapshots` is the one word in both, because the daily Snapshot job and the
+ * Snapshot routes both record Spans for it, told apart by the Span's stage.
+ */
 export const DiagnosticRouteOperation = Schema.Literals([
   "health",
   "diagnostics",
@@ -154,6 +160,22 @@ export const DiagnosticRouteOperation = Schema.Literals([
   "other",
   "unmatched",
 ]);
+/**
+ * The operations of a background job, the `operation` of the `job` Spans:
+ * the daily Snapshot, the cleanup of expired credentials and the reminder
+ * scheduler. The wire strings are those the Spans carried before this list
+ * existed. `snapshots` is also a route operation (see
+ * DiagnosticRouteOperation); the Span metadata accepts either list.
+ */
+export const DiagnosticJobOperation = Schema.Literals([
+  "snapshots",
+  "credentials",
+  "reminders",
+]);
+const DiagnosticOperation = Schema.Union([
+  DiagnosticRouteOperation,
+  DiagnosticJobOperation,
+]);
 export const DiagnosticStatement = Schema.Literals([
   "auth.credential",
   "store.read",
@@ -180,7 +202,7 @@ export const DiagnosticMetadata = Schema.Struct({
   lock_holder: Schema.optionalKey(
     Schema.Literals(["external_or_unknown", "none"]),
   ),
-  operation: Schema.optionalKey(DiagnosticRouteOperation),
+  operation: Schema.optionalKey(DiagnosticOperation),
   statement: Schema.optionalKey(DiagnosticStatement),
   rows: Schema.optionalKey(DiagnosticCount),
   bytes: Schema.optionalKey(DiagnosticCount),
@@ -195,6 +217,7 @@ export const DiagnosticMetadata = Schema.Struct({
       "conflict",
       "validation",
       "not_found",
+      "storage",
       "internal",
       "aborted",
       "unknown",

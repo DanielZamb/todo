@@ -7,6 +7,11 @@ import { type GroupEvidence, runGroup } from "./process-group.ts";
 
 export const sandboxExec = "/usr/bin/sandbox-exec";
 
+// P1 13717444: the port trap of a port-free test run (harness/test/support/port-trap.ts) puts this variable in the environment of
+// every child it lets through. The controls listen on 14310 and need the 14310 lease, so a run that has it set may not prepare them.
+// The guard fails closed: it can only stop an isolation proof, never make one pass.
+const portTrapVariable = "TODO_PORT_TRAP";
+
 export async function proveIsolation(
   root: string,
   env: Record<string, string>,
@@ -34,6 +39,10 @@ export async function prepareIsolation(
   env: Record<string, string>,
   mode: "outside" | "outside-cli" | "outside-electron",
 ) {
+  if (process.env[portTrapVariable] === "1")
+    throw new Error(
+      `Refusing to prepare the isolation controls: ${portTrapVariable} is set, so this is a port-free run. They listen on 14310 and need the 14310 lease.`,
+    );
   const node = Bun.which("node");
   if (!node) throw new Error("Node is required for the sandbox controls");
   const homedir = execFileSync(

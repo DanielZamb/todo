@@ -15,6 +15,7 @@ export {
   type ClientProfilerOptions,
   createClientProfiler,
 } from "./client-profiler.ts";
+export { dependencyRefusal } from "./dependency-refusal.ts";
 export type { ConnectOptions, StartServer } from "./discovery.ts";
 export {
   ClientFailure,
@@ -39,6 +40,8 @@ export type {
 } from "./intents.ts";
 export type { LocalClientOptions, SocketExchange } from "./local-socket.ts";
 export type {
+  RequestEvent,
+  RequestObserver,
   RequestOptions,
   RequestTrace,
   SpanObserver,
@@ -46,6 +49,7 @@ export type {
 export { type OperationReadOptions, revertTarget } from "./operation-read.ts";
 export type { PatchFeedOptions } from "./patch-feed.ts";
 export {
+  applyPatch as applyProfilePatch,
   dependencyKey,
   fromBootstrap as profileSnapshotFromBootstrap,
   type ProfileSnapshot,
@@ -64,6 +68,8 @@ export type {
   TaskQueryResult,
   TaskQueryRow,
 } from "./query/types.ts";
+export { requestOutcome } from "./request-events.ts";
+export { knownRoutes, routeOperation } from "./route-operation.ts";
 export {
   calendarDateOf,
   defaultRuleDraft,

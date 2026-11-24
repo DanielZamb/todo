@@ -15,7 +15,7 @@ export async function expectControlRadius(
     if (!element.getClientRects().length ||
       style.visibility !== 'visible' ||
       element.closest('[hidden], [inert]') ||
-      element.closest('.task-editor-ask, .task-editor-drills, .task-editor-nav')) return [];
+      element.closest('.task-editor-ask, .task-editor-drills, .task-editor-nav, .task-check')) return [];
     return [{
       name: element.getAttribute('aria-label') ?? element.textContent.trim(),
       slot: element.getAttribute('data-slot'),

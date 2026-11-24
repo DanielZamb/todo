@@ -1,12 +1,15 @@
 import { expect, it } from "@effect/vitest";
-import type { TaskCall, TaskDraft } from "./commands.ts";
+import type { Task, TaskCall, TaskDraft } from "./commands.ts";
 import {
+  addDependency,
   createSeries,
   editSeries,
   editTask,
+  removeDependency,
   type SeriesRecurrence,
   skipOccurrence,
 } from "./commands.ts";
+import { route } from "./task-call-route.ts";
 import { fixtureTask } from "./task-fixture.ts";
 
 const base = fixtureTask();
@@ -230,4 +233,30 @@ it("skips an Occurrence at the Version it is given, with nothing else", () => {
       },
     ],
   ]);
+});
+
+// A Dependency write is about the dependent (the Task that waits): its id is the path's, the blocker is in the payload, and
+// `from_version` is the dependent's Version, the one it is given and no other.
+const dependent = "dependent-task" as Task["id"];
+const blocker = "blocker-task" as Task["id"];
+const request = (name: string, version: number) => [
+  [
+    name,
+    {
+      params: { profile: "profile-1", task: dependent },
+      payload: { blocker_id: blocker, from_version: version },
+    },
+  ],
+];
+
+it("adds a Dependency on the dependent, naming the blocker, at the Version it is given", () => {
+  expect(route(addDependency(dependent, blocker, 5 as never))).toEqual(
+    request("depend", 5),
+  );
+});
+
+it("removes a Dependency the same way, through undepend", () => {
+  expect(route(removeDependency(dependent, blocker, 5 as never))).toEqual(
+    request("undepend", 5),
+  );
 });

@@ -17,18 +17,17 @@ saw it until e4215ea6's cross-line pairs, because `http-m63-transfer` was not on
 
 `harness/scripts/position-scenarios.ts [--why] [--count]` reads `harness/scenarios/*.json` as plain JSON (no build, no port, no HOME)
 and prints each two-sided Scenario that compares a position with the steps that do it. Today that is **24 Scenarios and 432 steps**:
-23 on main and `http-m65-sse-revoke`. Eight rules decide it, and the steps that bring each:
+23 on main and `http-m65-sse-revoke`. Eight rules decided it when this was written (a ninth, `literal-position`, and a tenth, `frame-id`, came later, and the eighth, `audit-span`, is retired: see the later changes), and the steps that brought each:
 
 | Rule | What it matches | Steps | Scenarios |
 | --- | --- | --- | --- |
-| `seq-field` | a pointer segment `seq`, `original_seq`, `seq_before`, `seq_after`, `seq_delta`, `known_seq` (never `sequence`) | 405 | 21 |
+| `seq-field` | a pointer segment `seq`, `original_seq`, `seq_before`, `seq_after`, `known_seq` (never `sequence`, and since D0c never `seq_delta`, a difference of two positions) | 405 | 21 |
 | `operation-position` | `operation_position`, in an expectation, a capture, a tie or a binding | 308 | 24 |
 | `rejection-rows` | `auth-rejections` or `rejections` rows, unless `bare` and no `since` | 41 | 5 |
 | `position-input` | a binding or a literal into `since` | 37 | 1 |
 | `last-event-id` | a `lastEventId` in an answer, or sent as an input or a Last-Event-ID header | 30 | 2 |
 | `position-field` | the catalog's `position` and `known_generation` | 15 | 3 |
 | `seq-offset` | an expected value bound to another step's position plus an offset | 15 | 5 |
-| `audit-span` | the operations between two positions | 9 | 1 |
 
 A step can match several. Two cases the brief did not name turned up: `seqOffset` bindings (`m7-9-refused-delete`) and the catalog
 `position`. Three sets are pinned by name in `position-scenarios.test.ts`, and a Scenario file in none of them fails it:
@@ -42,6 +41,30 @@ A step can match several. Two cases the brief did not name turned up: `seqOffset
 The test has 14 tests. **33 mutants**, one per rule and per place a pointer is read (expectation path, expectation binding, capture, tie,
 step binding), the one-sided entries and the filters, are red (`mutants/out-position-20261122-093950.jsonl`); a first run left two green
 (a tie's `path` side and an expectation binding's `valuePath`), now asserted.
+
+### Later change: the `literal-position` rule (2026-11-22, L2 12:17)
+
+The Oracle compares every leaf of a step's observed output (`harness/src/oracle.ts:98` `visit`: equal leaves leave no record, a differing leaf without a rule is
+`unexpected`), so a position that no pointer names is still compared. The one place the list could not see it was an expected literal: a step that writes a whole
+reply out as `value` holds `operation_position` or `seq` where no pointer, binding, capture or tie names it. The ninth rule, `literal-position`, matches an
+expectation whose `value` holds a position key at any depth (the same keys `pointerRules` reads: `operation_position`, a `seq` segment, `position`, `known_generation`,
+`lastEventId`), **when that expectation's own pointer names none** (a pointer that already names a position is that other rule's). It adds 8 steps in 6 Scenarios, all already
+listed: `cli-m54-set-recurrence` `history`, `http-m61-attachments` `history-a-repeat` and `http-m62-import` `close-conflict-history-repeat` are new to the list, and
+`http-m51-catalog-views-ordinary` `unchanged`, `http-m62-import` `cap-apply-history-repeat` and `m7-9-missing-targets` / `m7-9-refused-delete` `history-literals` and `history` gain the
+rule name. **The list is still 24 Scenarios; it is now 435 steps; the rerun set does not change.** Measured at the same time: of the 31 Scenario files, 24 are listed, 4 are one-sided and 3 are
+position-free, and those three expect each reply's whole `/body` as a literal with no position key. `harness/fixtures/position-scenarios/list.txt` and `why.txt` are regenerated.
+
+Four mutants, one change each, restored by `git checkout --` with an empty `git status --short` after each, every one red on a named assertion in `position-scenarios.test.ts`:
+the key list loses `seq` (`:77` the pinned list, `:302` the nested key), the walk stops at depth 1 (`:302`), the rule is left out of `positionRules` (`:77` and `:299`), the pointer skip is
+removed (`:78` the pinned why-listing and `:332` the pointer-named expectation reports one rule, not two).
+
+### Later change: `audit-span` is retired (P1 79f92716, unit D1)
+
+The `audit-span` step kind counted the operations between two positions, a count that is each build's own (the owner, 2026-11-22 12:30). Unit D1 removed the nine span steps of `cli-profile-scope` with the kind's decoder and this rule, so **the list is still 24 Scenarios and was 426 steps** (435 before); D2 part 2 made it 429 (see below). The rerun set does not change. A Scenario that still named the kind would be refused as an unknown step. Current steps per rule (`why.txt`): `seq-field` 387 in 21 Scenarios, `operation-position` 299 in 24, `rejection-rows` 41 in 5, `position-input` 37 in 1, `last-event-id` 30 in 2, `frame-id` 19 in 2, `position-field` 15 in 3, `seq-offset` 15 in 5, `literal-position` 8 in 6.
+
+### Later change: three steps join (P1 79f92716, unit D2 part 2)
+
+The daily Snapshot's `seq` was witnessed (never stated) at 12 listings; retiring the witnesses, D2 states the candidate's literal 0 there, so three listing steps that carried no position expectation (`dr-files` of `http-m65-delete-rules`; `dl-files-before` and `dl-files-dry` of `http-m65-delete`) now compare one: **24 Scenarios and 429 steps**. Per rule (`why.txt`): `seq-field` 390 in 21 Scenarios, `operation-position` 299 in 24, `rejection-rows` 41 in 5, `position-input` 37 in 1, `last-event-id` 30 in 2, `frame-id` 19 in 2, `position-field` 15 in 3, `seq-offset` 15 in 5, `literal-position` 8 in 6. The rerun set does not change.
 
 ## The runner map
 

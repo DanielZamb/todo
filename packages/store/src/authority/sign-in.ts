@@ -2,6 +2,7 @@ import { inputLimits } from "@todo/domain";
 import type { Store } from "../sqlite/store.ts";
 import { withWriter } from "../sqlite/store.ts";
 import type { ReadLease } from "../sqlite/transactions.ts";
+import { anonymousActor, ownerActor } from "./actor.ts";
 import { authChanged, authRejected } from "./audit.ts";
 import { insertCredential } from "./credentials.ts";
 import { instant, refused } from "./model.ts";
@@ -71,7 +72,7 @@ export function signInFor(store: Store, now: () => number) {
     const time = now();
     const attempt = {
       action: "signIn",
-      actor: "anonymous",
+      actor: anonymousActor,
       profile: null,
       time,
     } as const;
@@ -113,7 +114,7 @@ export function signInFor(store: Store, now: () => number) {
           scope: "read-write",
           expires_at: instant(time + sessionDuration),
         });
-        authChanged(writer, { ...attempt, actor: "owner" }, issued.id);
+        authChanged(writer, { ...attempt, actor: ownerActor }, issued.id);
         return { kind: "issued", issued } as const;
       });
     });

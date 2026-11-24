@@ -434,8 +434,8 @@ its own area. Two scripts keep that rule cheap.
 
 `bun harness/scripts/position-scenarios.ts [--why] [--count]` prints those Scenarios, one line each, `id<TAB>step,step,...`. It
 reads `harness/scenarios/*.json` only: no build, no port. `--why` prints one line per step with the rules that matched
-(`operation-position`, `seq-field`, `position-field`, `last-event-id`, `seq-offset`, `position-input`, `audit-span`,
-`rejection-rows`; see `src/position-scenarios.ts`). Scenarios with no candidate 15 side are named in `oneSided` with the reason,
+(`operation-position`, `seq-field`, `position-field`, `last-event-id`, `frame-id`, `seq-offset`, `position-input`,
+`rejection-rows`, `literal-position`; see `src/position-scenarios.ts`). Scenarios with no candidate 15 side are named in `oneSided` with the reason,
 and are not listed. `test/position-scenarios.test.ts` pins the ids as literals and both full listings in
 `fixtures/position-scenarios/`, and fails for a Scenario file that is neither listed, one-sided nor named position-free, so a new
 Scenario has to be classified on purpose. After adding or changing one, regenerate the fixtures with

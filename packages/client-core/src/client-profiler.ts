@@ -16,6 +16,7 @@ import {
   type SpanSample,
 } from "@todo/profiler";
 import type {
+  RequestObserver,
   RequestOptions,
   RequestTrace,
   SpanObserver,
@@ -134,6 +135,16 @@ export function createClientProfiler({
       { ...sample.value, name: "span.finished" },
       joins,
       owner?.trace.action_id === joins?.action_id ? owner : undefined,
+    );
+  };
+
+  /** A request's own events join an Interaction by the same rule as a Span: its trace and action ids must be the owner's. */
+  const observeRequest: RequestObserver = (event, joins) => {
+    const owner = active.get(joins.trace_id);
+    emit(
+      event,
+      joins,
+      owner?.trace.action_id === joins.action_id ? owner : undefined,
     );
   };
 
@@ -257,5 +268,5 @@ export function createClientProfiler({
     };
   }
 
-  return { startInteraction, observeSpan };
+  return { startInteraction, observeSpan, observeRequest };
 }

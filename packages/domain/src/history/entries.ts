@@ -140,8 +140,7 @@ const opLogFields = {
   from_version: Schema.NullOr(Version),
 };
 
-export const CommittedOperation = Schema.Struct({
-  ...opLogFields,
+const committedFields = {
   event: Schema.Union([
     Event,
     AuthChanged,
@@ -153,9 +152,8 @@ export const CommittedOperation = Schema.Struct({
   to_version: Schema.NullOr(Version),
   outcome: Schema.Literal("committed"),
   reason: Schema.Null,
-});
-export const RejectedOperation = Schema.Struct({
-  ...opLogFields,
+};
+const rejectedFields = {
   event: Schema.Union([
     TaskAttemptRejected,
     AuthAttemptRejected,
@@ -165,9 +163,69 @@ export const RejectedOperation = Schema.Struct({
   to_version: Schema.Null,
   outcome: Schema.Literal("rejected"),
   reason: Schema.NonEmptyString,
+};
+
+export const CommittedOperation = Schema.Struct({
+  ...opLogFields,
+  ...committedFields,
+});
+export const RejectedOperation = Schema.Struct({
+  ...opLogFields,
+  ...rejectedFields,
 });
 export const OpLogEntry = Schema.Union([
   CommittedOperation,
   RejectedOperation,
 ]).annotate({ identifier: "OpLogEntry" });
 export type OpLogEntry = typeof OpLogEntry.Type;
+
+/**
+ * What kind of actor wrote an Operation log row, recorded when it was written.
+ * `unknown` is a row written before the kind was recorded, or by a trusted
+ * caller that named no credential.
+ */
+export const ActorKind = Schema.Literals([
+  "session",
+  "token",
+  "owner",
+  "scheduler",
+  "anonymous",
+  "unknown",
+]);
+export type ActorKind = typeof ActorKind.Type;
+
+const actorFields = {
+  actor_kind: ActorKind,
+  actor_label: Schema.optionalKey(
+    Schema.NonEmptyString.annotate({
+      description:
+        "A Token's name when the row was written, kept if the Token is later renamed or deleted. Absent for every other kind.",
+    }),
+  ),
+};
+
+/**
+ * A History entry as candidate 15 reports it plus who acted. The extra fields
+ * are an additive extension; `OpLogEntry` is unchanged.
+ */
+export const ActedCommittedOperation = Schema.Struct({
+  seq: Sequence,
+  actor: ActorId,
+  ...actorFields,
+  profile: opLogFields.profile,
+  from_version: opLogFields.from_version,
+  ...committedFields,
+});
+export const ActedRejectedOperation = Schema.Struct({
+  seq: Sequence,
+  actor: ActorId,
+  ...actorFields,
+  profile: opLogFields.profile,
+  from_version: opLogFields.from_version,
+  ...rejectedFields,
+});
+export const ActedOpLogEntry = Schema.Union([
+  ActedCommittedOperation,
+  ActedRejectedOperation,
+]).annotate({ identifier: "ActedOpLogEntry" });
+export type ActedOpLogEntry = typeof ActedOpLogEntry.Type;

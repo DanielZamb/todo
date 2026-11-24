@@ -25,6 +25,7 @@ import { readTaskHistory } from "../queries/task-history.ts";
 import type { StorageObserver } from "../sqlite/measurements.ts";
 import type { Store } from "../sqlite/store.ts";
 import type { ReadLease } from "../sqlite/transactions.ts";
+import { credentialActor } from "./actor.ts";
 import type { AuthObservation, ProfileAccess } from "./model.ts";
 import { refused } from "./model.ts";
 import type { ProfileGrant, ProfileGrants } from "./profile-grants.ts";
@@ -75,7 +76,7 @@ export function profileReads(
         if (authority.profile?.kind === "deleted")
           return {
             kind: "profile_deleted",
-            actor: authority.credential.id,
+            actor: credentialActor(authority.credential),
           } as const;
         if (authority.profile?.kind !== "present")
           return { kind: "profile_absent" } as const;

@@ -1,5 +1,6 @@
 {
   "id": "cli-rm-force-snapshots",
+  "parity": "outcome",
   "boundary": "Both builds are driven by the stock candidate-15 and the compiled rewrite CLI, each against its own server and scratch HOME, as the owner of Profile m63-a and, where a step names one, as the writer, reader or unscoped Token. The Task and its two Snapshots are made over HTTP; the Purge runs on the CLI; the two Snapshot step kinds look at the session's own Snapshot folder (and, in one step, damage one manifest and put it back). Every Version in an argv is a literal; every id comes from an earlier step. Not shown: GET /snapshots (the rewrite's daily manifest lists one Profile fewer than candidate 15's, ruled in M6-4), Restore, prune and the Snapshot routes themselves. The one step that differs is the Purge refused by an older Snapshot's bad checksum (snap-force-fault): see the temporary Ledger row cli.rm-force.snapshot-checksum.",
   "steps": [
     {
@@ -1439,6 +1440,10 @@
           "value": true
         },
         {
+          "path": "/snapshots/1/seq",
+          "value": 0
+        },
+        {
           "path": "/snapshots/1/reason",
           "value": "daily"
         },
@@ -1659,6 +1664,10 @@
           ]
         },
         {
+          "path": "/snapshots/2/seq",
+          "value": 0
+        },
+        {
           "path": "/snapshots/2/reason",
           "value": "daily"
         },
@@ -1741,12 +1750,32 @@
       },
       "expect": [
         {
+          "path": "/exitCode",
+          "value": 2
+        },
+        {
           "path": "/signal",
           "value": null
         },
         {
           "path": "/output/kind",
           "value": "json"
+        },
+        {
+          "path": "/output/value/code",
+          "value": "invalid_snapshot"
+        },
+        {
+          "path": "/output/value/message",
+          "value": "Snapshot <snapshot> checksum mismatch; Purge stopped"
+        },
+        {
+          "path": "/output/value/exit_code",
+          "value": 2
+        },
+        {
+          "path": "/output/value/exit_meaning",
+          "value": "validation or usage"
         },
         {
           "path": "/output/stderr/encoding",
@@ -1895,6 +1924,10 @@
               "path": "/snapshots/1/created_at"
             }
           ]
+        },
+        {
+          "path": "/snapshots/2/seq",
+          "value": 0
         },
         {
           "path": "/snapshots/2/reason",
@@ -2614,6 +2647,10 @@
               "path": "/snapshots/1/created_at"
             }
           ]
+        },
+        {
+          "path": "/snapshots/3/seq",
+          "value": 0
         },
         {
           "path": "/snapshots/3/reason",
@@ -3531,20 +3568,6 @@
       }
     },
     {
-      "row": "http.snapshots.daily-after-init",
-      "ruling": "M6-4.md#Differences from candidate 15: the first daily Snapshot follows the first init (L2 and L3, 2026-11-22)",
-      "step": "snap-files-existing",
-      "path": "/snapshots/1/seq",
-      "candidate": {
-        "kind": "value",
-        "value": 0
-      },
-      "rewrite": {
-        "kind": "value",
-        "value": 1
-      }
-    },
-    {
       "row": "http.header.contract-major",
       "ruling": "decisions.md#contract major-version names",
       "step": "snap-create-newer",
@@ -3558,104 +3581,6 @@
       }
     },
     {
-      "row": "http.snapshots.daily-after-init",
-      "ruling": "M6-4.md#Differences from candidate 15: the first daily Snapshot follows the first init (L2 and L3, 2026-11-22)",
-      "step": "snap-files-newer",
-      "path": "/snapshots/2/seq",
-      "candidate": {
-        "kind": "value",
-        "value": 0
-      },
-      "rewrite": {
-        "kind": "value",
-        "value": 1
-      }
-    },
-    {
-      "row": "cli.rm-force.snapshot-checksum",
-      "ruling": "decisions.md#Purge refused by an older Snapshot's bad checksum (asked by SURFACES, from bbc3bbd9)",
-      "step": "snap-force-fault",
-      "path": "/exitCode",
-      "candidate": {
-        "kind": "value",
-        "value": 2
-      },
-      "rewrite": {
-        "kind": "value",
-        "value": 1
-      }
-    },
-    {
-      "row": "cli.rm-force.snapshot-checksum",
-      "ruling": "decisions.md#Purge refused by an older Snapshot's bad checksum (asked by SURFACES, from bbc3bbd9)",
-      "step": "snap-force-fault",
-      "path": "/output/value/code",
-      "candidate": {
-        "kind": "value",
-        "value": "invalid_snapshot"
-      },
-      "rewrite": {
-        "kind": "value",
-        "value": "runtime_error"
-      }
-    },
-    {
-      "row": "cli.rm-force.snapshot-checksum",
-      "ruling": "decisions.md#Purge refused by an older Snapshot's bad checksum (asked by SURFACES, from bbc3bbd9)",
-      "step": "snap-force-fault",
-      "path": "/output/value/message",
-      "candidate": {
-        "kind": "value",
-        "value": "Snapshot <snapshot> checksum mismatch; Purge stopped"
-      },
-      "rewrite": {
-        "kind": "value",
-        "value": "The Todo command failed."
-      }
-    },
-    {
-      "row": "cli.rm-force.snapshot-checksum",
-      "ruling": "decisions.md#Purge refused by an older Snapshot's bad checksum (asked by SURFACES, from bbc3bbd9)",
-      "step": "snap-force-fault",
-      "path": "/output/value/exit_code",
-      "candidate": {
-        "kind": "value",
-        "value": 2
-      },
-      "rewrite": {
-        "kind": "value",
-        "value": 1
-      }
-    },
-    {
-      "row": "cli.rm-force.snapshot-checksum",
-      "ruling": "decisions.md#Purge refused by an older Snapshot's bad checksum (asked by SURFACES, from bbc3bbd9)",
-      "step": "snap-force-fault",
-      "path": "/output/value/exit_meaning",
-      "candidate": {
-        "kind": "value",
-        "value": "validation or usage"
-      },
-      "rewrite": {
-        "kind": "value",
-        "value": "runtime failure"
-      }
-    },
-    {
-      "row": "http.snapshots.daily-after-init",
-      "ruling": "M6-4.md#Differences from candidate 15: the first daily Snapshot follows the first init (L2 and L3, 2026-11-22)",
-      "step": "snap-files-fault",
-      "path": "/snapshots/2/seq",
-      "candidate": {
-        "kind": "value",
-        "value": 0
-      },
-      "rewrite": {
-        "kind": "value",
-        "value": 1
-      }
-    },
-    {
       "row": "http.header.contract-major",
       "ruling": "decisions.md#contract major-version names",
       "step": "snap-history-fault",
@@ -3666,20 +3591,6 @@
       "rewrite": {
         "kind": "value",
         "value": "1"
-      }
-    },
-    {
-      "row": "http.snapshots.daily-after-init",
-      "ruling": "M6-4.md#Differences from candidate 15: the first daily Snapshot follows the first init (L2 and L3, 2026-11-22)",
-      "step": "snap-files-purged",
-      "path": "/snapshots/3/seq",
-      "candidate": {
-        "kind": "value",
-        "value": 0
-      },
-      "rewrite": {
-        "kind": "value",
-        "value": 1
       }
     },
     {
