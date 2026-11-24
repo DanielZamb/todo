@@ -61,6 +61,7 @@ function RelationRow({
 }) {
   const entry = taskOf(report, id);
   if (!entry) return <li>{id}</li>;
+  const edit = actions.editGate(id);
   const project = entry.task.project_id
     ? projects.get(entry.task.project_id)
     : undefined;
@@ -87,6 +88,8 @@ function RelationRow({
         }
         onAction={(value, details) => {
           if (value === "show") actions.showDependencies(id, details.event);
+          if (value === "edit" && edit.allowed)
+            actions.editDependencies(id, details.event);
           if (value === "expand") actions.expand(id, details.event);
         }}
       >
@@ -95,6 +98,13 @@ function RelationRow({
         </MenuTrigger>
         <MenuContent>
           <MenuItem value="show">Show this Task's Dependencies</MenuItem>
+          <MenuItem
+            value="edit"
+            disabled={!edit.allowed}
+            title={edit.allowed ? undefined : edit.reason}
+          >
+            Add dependency…
+          </MenuItem>
           {diagram && <MenuItem value="expand">Expand in diagram</MenuItem>}
         </MenuContent>
       </Menu>
@@ -173,6 +183,7 @@ function Card({
   if (!previewed) return null;
   const { task } = previewed;
   const isRoot = task.id === state.root;
+  const edit = actions.editGate(task.id);
   const project = task.project_id ? projects.get(task.project_id) : undefined;
   const closed = task.status === "done" || task.status === "cancelled";
   return (
@@ -214,10 +225,12 @@ function Card({
             Show its Dependencies
           </Button>
         )}
-        {isRoot && actions.editDependencies ? (
+        {edit.allowed ? (
           <Button
             type="button"
-            onClick={(event) => actions.editDependencies?.(event.nativeEvent)}
+            onClick={(event) =>
+              actions.editDependencies(task.id, event.nativeEvent)
+            }
           >
             Edit Dependencies…
           </Button>
@@ -225,11 +238,10 @@ function Card({
           <Button
             type="button"
             aria-disabled="true"
-            title={
-              isRoot
-                ? "Read-only session: reconnect with write access to edit"
-                : "Show its Dependencies to edit"
+            aria-describedby={
+              edit.kind === "dirty" ? "graph-edit-dirty-reason" : undefined
             }
+            title={edit.reason}
             onClick={(event) => event.preventDefault()}
           >
             Edit Dependencies…
@@ -244,8 +256,8 @@ function Card({
             if (value === "open") actions.openTask(task);
             if (value === "show")
               actions.showDependencies(task.id, details.event);
-            if (value === "edit" && isRoot)
-              actions.editDependencies?.(details.event);
+            if (value === "edit" && edit.allowed)
+              actions.editDependencies(task.id, details.event);
           }}
         >
           <MenuTrigger aria-label="More actions for this Task">
@@ -256,13 +268,23 @@ function Card({
             {!isRoot && <MenuItem value="show">Show its Dependencies</MenuItem>}
             <MenuItem
               value="edit"
-              disabled={!isRoot || !actions.editDependencies}
+              disabled={!edit.allowed}
+              title={edit.allowed ? undefined : edit.reason}
             >
-              Edit Dependencies…
+              Add dependency…
             </MenuItem>
           </MenuContent>
         </Menu>
       </div>
+      {!edit.allowed && edit.kind === "dirty" && (
+        <p
+          id="graph-edit-dirty-reason"
+          className="graph-hint quiet"
+          data-testid="dependency-graph-edit-reason"
+        >
+          {edit.reason}
+        </p>
+      )}
       <p className="graph-hint quiet">
         Click a node to preview it. Double-click or press Enter to open it.
         Right-click for more.

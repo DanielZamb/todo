@@ -16,11 +16,24 @@ import {
 } from "./graph-stage-view.tsx";
 
 const none = () => undefined;
+const gateFor =
+  (report: GraphStageViewProps["report"]): GraphStageActions["editGate"] =>
+  (taskId) => {
+    const entry = report?.nodes.find((node) => node.task.id === taskId);
+    return entry
+      ? { allowed: true, task: entry.task }
+      : { allowed: false, kind: "missing", reason: "Task not found." };
+  };
 const actions: GraphStageActions = {
   close: none,
   openTask: none,
   showDependencies: none,
-  editDependencies: undefined,
+  editGate: () => ({
+    allowed: false,
+    kind: "missing",
+    reason: "Task not found.",
+  }),
+  editDependencies: none,
   focusNode: none,
   preview: none,
   activate: none,
@@ -61,8 +74,14 @@ function draw(
       handle={createGraphCanvasHandle()}
       menuOpen={false}
       copied={false}
-      actions={actions}
       {...overrides}
+      actions={{
+        ...actions,
+        editGate: gateFor(
+          overrides.report === undefined ? report : overrides.report,
+        ),
+        ...overrides.actions,
+      }}
     />,
   );
 }
@@ -316,4 +335,60 @@ it("draws 'Search these Tasks' strictly above 10 Tasks, filters all lists with h
   expect(nextSection).toContain("No matching Tasks");
   expect(noMatchRail).not.toContain("Prepare release notes");
   expect(noMatchRail).toContain("Tasks in diagram · 0");
+});
+
+it("enables Edit Dependencies and Add dependency for both root and non-root Tasks, and disables with reason when gated", () => {
+  const { report } = graphOf(diamond.tasks, diamond.waits, "top");
+  const rootHtml = draw({ menuOpen: true });
+  expect(rootHtml).toContain("Edit Dependencies…");
+  expect(rootHtml).not.toContain("Show its Dependencies to edit");
+  expect(rootHtml).not.toContain("Not available yet");
+
+  // Non-root selected Task ("left") has an enabled Edit Dependencies button & menu item.
+  const leftState: StageState = {
+    ...openStage(id("top")),
+    selected: id("left"),
+  };
+  const leftHtml = draw({ menuOpen: true }, leftState);
+  const leftButton =
+    leftHtml.match(/<button[^>]*>Edit Dependencies…<\/button>/)?.[0] ?? "";
+  expect(leftButton).not.toContain("aria-disabled");
+  const addDepItem = (html: string) =>
+    html.match(/<div[^>]*role="menuitem"[^>]*>Add dependency…<\/div>/)?.[0] ??
+    "";
+  expect(addDepItem(leftHtml)).toContain("Add dependency…");
+  expect(addDepItem(leftHtml)).not.toContain('aria-disabled="true"');
+
+  // Dirty draft gate disables both button and menu item and renders explanatory reason.
+  const dirtyHtml = draw(
+    {
+      menuOpen: true,
+      actions: {
+        ...actions,
+        editGate: (taskId) => {
+          if (taskId === id("left")) {
+            return {
+              allowed: false,
+              kind: "dirty",
+              reason:
+                "This Task has unsaved changes in the editor. Save or discard them first.",
+            };
+          }
+          const entry = report.nodes.find((n) => n.task.id === taskId);
+          return entry
+            ? { allowed: true, task: entry.task }
+            : { allowed: false, kind: "missing", reason: "Task not found." };
+        },
+      },
+    },
+    leftState,
+  );
+  const dirtyButton =
+    dirtyHtml.match(/<button[^>]*>Edit Dependencies…<\/button>/)?.[0] ?? "";
+  expect(dirtyButton).toContain('aria-disabled="true"');
+  expect(addDepItem(dirtyHtml)).toContain('aria-disabled="true"');
+  expect(dirtyHtml).toContain('data-testid="dependency-graph-edit-reason"');
+  expect(dirtyHtml).toContain(
+    "This Task has unsaved changes in the editor. Save or discard them first.",
+  );
 });

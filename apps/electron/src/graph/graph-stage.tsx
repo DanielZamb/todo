@@ -11,7 +11,16 @@ import type { DesktopBridge } from "../../desktop/bridge.ts";
 import type { DesktopSession } from "../App.tsx";
 import type { ShellInteraction, ShellProfiler } from "../shell/interaction.ts";
 import type { Task } from "../tasks/commands.ts";
+import { DependencyDialog } from "../tasks/dependency-dialog.tsx";
+import { dependencyInteraction } from "../tasks/task-editor-interactions.ts";
+import { taskInteraction } from "../tasks/task-write.ts";
 import { createGraphCanvasHandle } from "./graph-canvas.ts";
+import {
+  graphEditGate,
+  openGraphEditTarget,
+  resolveGraphTask,
+  shouldCloseStageOnEscape,
+} from "./graph-dependency-edit.ts";
 import {
   flushGraphReceipts,
   type GraphInteractionKey,
@@ -56,30 +65,36 @@ export function GraphStage({
   compact,
   online,
   canWrite,
+  dirtyDrafts,
+  pendingTasks,
   profiler,
   takeInitialObservation,
   close,
   openTask,
-  editDependencies,
   copyText,
 }: {
-  session?: Pick<DesktopSession, "readTaskGraph">;
+  session?: Pick<
+    DesktopSession,
+    "readTaskGraph" | "queryTasks" | "submitTaskIntent"
+  >;
   snapshot: ProfileSnapshot;
   root: Id;
   compact: boolean;
   online: boolean;
   canWrite: boolean;
+  dirtyDrafts?: ReadonlySet<Id>;
+  pendingTasks?: ReadonlySet<Id>;
   profiler?: ShellProfiler;
   takeInitialObservation?: () => ShellInteraction | undefined;
   close: (event?: Event) => void;
   openTask: (task: Task) => void;
-  editDependencies?: (event?: Event) => void;
   copyText: DesktopBridge["copyText"];
 }) {
   const [state, setState] = useState(() => openStage(root));
   const [load, setLoad] = useState<GraphLoadState>({ kind: "idle", root });
   const [diagram, setDiagram] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  const [editTarget, setEditTarget] = useState<Task | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [, setReceiptTick] = useState(0);
@@ -244,18 +259,45 @@ export function GraphStage({
     setState(cameraMoved);
   };
 
+  const openEditDependencies = (id: Id, event?: Event) => {
+    const target = openGraphEditTarget(id, snapshot, report, {
+      canWrite,
+      online,
+      dirtyDrafts,
+      pendingTasks,
+      hasSession: Boolean(session),
+    });
+    if (!target) return;
+    setMenuOpen(false);
+    queueReceipt(
+      taskInteraction(profiler, dependencyInteraction.open, event),
+      "completed",
+      false,
+    );
+    setEditTarget(target);
+  };
+
   const actions = {
     close,
     openTask,
     showDependencies: (id: Id) => {
       setMenuOpen(false);
+      setEditTarget(null);
       setCopied(false);
       setSearchQuery("");
       setState(openStage(id));
       loadGraph(id);
     },
-    editDependencies:
-      canWrite && state.root === root ? editDependencies : undefined,
+    editGate: (id: Id) =>
+      graphEditGate({
+        task: resolveGraphTask(id, snapshot, report),
+        canWrite,
+        online,
+        dirtyDrafts,
+        pendingTasks,
+        hasSession: Boolean(session),
+      }),
+    editDependencies: openEditDependencies,
     focusNode: (id: Id, event?: Event) => {
       if (!report) return;
       setState((now) => {
@@ -282,13 +324,17 @@ export function GraphStage({
     },
     context: (id: Id, event?: Event) => {
       if (!report) return;
-      recordInstant("menu", event, false);
       setState((now) => {
         const next = preview(now, report, id);
         if (next.selected !== now.selected)
           recordInstant("select", event, false);
         return next;
       });
+      if (compact && diagram) {
+        openEditDependencies(id, event);
+        return;
+      }
+      recordInstant("menu", event, false);
       setMenuOpen(true);
     },
     expand: (id: Id, event?: Event) => {
@@ -352,7 +398,14 @@ export function GraphStage({
       className="graph-host"
       tabIndex={-1}
       onKeyDown={(event) => {
-        if (event.key === "Escape" && !event.defaultPrevented && !menuOpen)
+        if (
+          shouldCloseStageOnEscape({
+            key: event.key,
+            defaultPrevented: event.defaultPrevented,
+            menuOpen,
+            editOpen: editTarget !== null,
+          })
+        )
           close(event.nativeEvent);
       }}
     >
@@ -376,6 +429,26 @@ export function GraphStage({
         copied={copied}
         actions={actions}
       />
+      {session && (
+        <DependencyDialog
+          session={session}
+          snapshot={snapshot}
+          task={editTarget ?? undefined}
+          open={editTarget !== null}
+          hideTrigger
+          canWrite={Boolean(
+            editTarget &&
+              online &&
+              canWrite &&
+              !dirtyDrafts?.has(editTarget.id),
+          )}
+          busy={Boolean(editTarget && pendingTasks?.has(editTarget.id))}
+          profiler={profiler}
+          onOpenChange={(next) => {
+            if (!next) setEditTarget(null);
+          }}
+        />
+      )}
     </div>
   );
 }

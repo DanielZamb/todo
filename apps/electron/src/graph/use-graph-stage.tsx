@@ -12,6 +12,7 @@ import {
   leaveGraph,
 } from "../tasks/graph-opening.ts";
 import type { EditorDraft } from "../tasks/task-editor.tsx";
+import { dirtyDraftTaskIds, pendingTaskIds } from "./graph-dependency-edit.ts";
 import {
   createObservationSlot,
   startGraphInteraction,
@@ -45,30 +46,20 @@ export function useGraphStage(
   selected: Task["id"] | undefined,
   quickOpen: boolean,
   compact: boolean,
+  parked: ReadonlyMap<Task["id"], EditorDraft> = new Map(),
 ) {
   const [graph, setGraph] = useState<GraphLaunch<EditorDraft | undefined>>();
   const triggerRef = useRef<HTMLElement | null>(null);
-  const focusReturn = useRef(false);
-  const focusEditTrigger = useRef(false);
   const openSlot = useRef(createObservationSlot());
   const closeObservation = useRef<ShellInteraction | undefined>(undefined);
 
   useLayoutEffect(() => {
-    if (graph || !focusReturn.current) return;
-    focusReturn.current = false;
-    const editNow = focusEditTrigger.current;
-    focusEditTrigger.current = false;
+    if (graph || !triggerRef.current) return;
     const trigger = triggerRef.current;
     triggerRef.current = null;
-    const doc = trigger?.ownerDocument ?? document;
+    const doc = trigger.ownerDocument ?? document;
     const fallback = doc.querySelector<HTMLElement>(".quick-add-trigger");
-    const editTarget = editNow
-      ? doc.querySelector<HTMLElement>('[data-testid="dependency-add"]')
-      : null;
-    const target =
-      editTarget && usableControl(editTarget)
-        ? editTarget
-        : focusAfterGraph(trigger, usableControl, fallback);
+    const target = focusAfterGraph(trigger, usableControl, fallback);
     target?.focus();
     (target ?? doc.body).getBoundingClientRect();
     commitLayout(closeObservation.current);
@@ -94,12 +85,11 @@ export function useGraphStage(
     const launch = launchGraph(selected, quickOpen, draft);
     if (!launch) return;
     triggerRef.current = trigger;
-    focusEditTrigger.current = false;
     openSlot.current.set(startGraphInteraction(host.profiler, "show", event));
     setGraph(launch);
   }
 
-  function closeStage(event?: Event, focusEdit = false) {
+  function closeStage(event?: Event) {
     if (!graph) return;
     openSlot.current.dispose();
     closeObservation.current?.end("superseded");
@@ -108,8 +98,6 @@ export function useGraphStage(
       "close",
       event,
     );
-    focusReturn.current = true;
-    focusEditTrigger.current = focusEdit;
     setGraph(undefined);
   }
 
@@ -121,8 +109,6 @@ export function useGraphStage(
       return;
     }
     triggerRef.current = null;
-    focusReturn.current = false;
-    focusEditTrigger.current = false;
     openSlot.current.dispose();
     setGraph(undefined);
     host.openCreated(
@@ -131,6 +117,9 @@ export function useGraphStage(
       `Opened ${opened.title ?? state.snapshot.tasks.get(leave.id)?.title ?? leave.id}`,
     );
   }
+
+  const dirtyDrafts = graph ? dirtyDraftTaskIds(parked, graph) : undefined;
+  const pendingTasks = graph ? pendingTaskIds(state.pending) : undefined;
 
   const stage = graph ? (
     <GraphStage
@@ -141,13 +130,12 @@ export function useGraphStage(
       compact={compact}
       online={!state.reconnecting}
       canWrite={host.canWrite}
+      dirtyDrafts={dirtyDrafts}
+      pendingTasks={pendingTasks}
       profiler={host.profiler}
       takeInitialObservation={takeInitialObservation}
-      close={(event) => closeStage(event, false)}
+      close={(event) => closeStage(event)}
       openTask={openTask}
-      editDependencies={
-        host.canWrite ? (event) => closeStage(event, true) : undefined
-      }
       copyText={host.bridge.copyText}
     />
   ) : null;

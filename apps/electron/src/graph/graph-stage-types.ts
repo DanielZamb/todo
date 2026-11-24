@@ -1,6 +1,7 @@
 import type { DependencyGraph } from "@todo/client-core";
 import type { Task } from "../tasks/commands.ts";
 import type { GraphCanvasController } from "./graph-canvas.ts";
+import type { GraphEditGate } from "./graph-dependency-edit.ts";
 import type { Layout } from "./graph-layout.ts";
 import type { StageState } from "./graph-stage-state.ts";
 
@@ -11,7 +12,8 @@ export type GraphStageActions = {
   close(event?: Event): void;
   openTask(task: Task): void;
   showDependencies(id: Id, event?: Event): void;
-  editDependencies: ((event?: Event) => void) | undefined;
+  editGate(id: Id): GraphEditGate;
+  editDependencies(id: Id, event?: Event): void;
   focusNode(id: Id, event?: Event): void;
   preview(id: Id, event?: Event): void;
   activate(id: Id): void;
