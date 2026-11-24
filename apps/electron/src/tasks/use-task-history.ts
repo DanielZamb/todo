@@ -14,11 +14,13 @@ import {
   openView,
   reconcile,
   release as releaseTab,
+  retryRead,
   type Step,
   tabSettled,
   viewSettled,
   watch as watchTab,
 } from "./history-access.ts";
+import { historyInteraction } from "./history-interactions.ts";
 import { taskInteraction } from "./task-write.ts";
 
 type ProfileView = Extract<
@@ -164,6 +166,21 @@ export function useTaskHistory({
     [profiler, run],
   );
 
+  const retry = useCallback(
+    (event: Event) => {
+      const facts = live.current;
+      const step = retryRead(facts.access, {
+        ...facts,
+        failed: facts.held?.kind === "failed",
+      });
+      if (step.effects.length === 0) return;
+      run(step, () =>
+        taskInteraction(profiler, historyInteraction.retry, event),
+      );
+    },
+    [profiler, run],
+  );
+
   // Another tab was chosen, or the editor went away.
   const release = useCallback(() => {
     const step = releaseTab(live.current.access);
@@ -178,6 +195,7 @@ export function useTaskHistory({
     allowed,
     history,
     open,
+    retry,
     back,
     result,
     tab,

@@ -1,10 +1,22 @@
 import { Button } from "@ui-sdk/react/button";
 import { Radio, RadioGroup } from "@ui-sdk/react/radio";
-import { type ReactNode, type Ref, useId } from "react";
+import {
+  type ReactNode,
+  type Ref,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+} from "react";
 import { RevealSwitch, useReveal } from "../shell/hidden-value.tsx";
 import { Icon } from "../shell/icons.tsx";
-import type { ShellProfiler } from "../shell/interaction.ts";
+import {
+  commitLayout,
+  type ShellInteraction,
+  type ShellProfiler,
+} from "../shell/interaction.ts";
 import { newerNotice } from "./conflict-guard.ts";
+import { conflictInteraction } from "./conflict-interactions.ts";
 import {
   allChosen,
   type Choice,
@@ -25,6 +37,7 @@ import {
 } from "./conflict-view-model.ts";
 import { RuleCard } from "./rule-card.tsx";
 import { ruleWords } from "./series-dialog-state.ts";
+import { taskInteraction } from "./task-write.ts";
 import "./conflict-view.css";
 
 // The words of one side with the part that differs from the other marked, on both sides alike.
@@ -66,7 +79,7 @@ function Cards({
   row: ConflictRow;
   choice: Choice | undefined;
   locked: boolean;
-  onChoose: (choice: Choice) => void;
+  onChoose: (choice: Choice, event?: Event) => void;
   reveal: Reveal;
 }) {
   const group = useId();
@@ -98,8 +111,9 @@ function Cards({
         aria-labelledby={`${group}-legend`}
         value={choice ?? ""}
         disabled={locked}
-        onValueChange={(value) => {
-          if (value === "mine" || value === "latest") onChoose(value);
+        onValueChange={(value, details) => {
+          if (value === "mine" || value === "latest")
+            onChoose(value, details.event);
         }}
       >
         {sides.map(({ choice: side, name }) => {
@@ -182,7 +196,7 @@ export function ConflictView({
   rows: readonly ConflictRow[];
   result: readonly ResultRow[];
   choices: Choices;
-  onChoose: (choices: Choices) => void;
+  onChoose: (choices: Choices, event?: Event) => void;
   pending: boolean;
   readOnly: boolean;
   error?: string | undefined;
@@ -201,6 +215,30 @@ export function ConflictView({
 }) {
   const title = useId();
   const reveal = useReveal(profiler);
+  const resolveReceipt = useRef<ShellInteraction | undefined>(undefined);
+  useLayoutEffect(() => {
+    const current = resolveReceipt.current;
+    if (!current) return;
+    resolveReceipt.current = undefined;
+    reveal.surface.current?.getBoundingClientRect();
+    commitLayout(current, "completed");
+  });
+  useEffect(
+    () => () => {
+      resolveReceipt.current?.end("superseded");
+      resolveReceipt.current = undefined;
+    },
+    [],
+  );
+  function choose(next: Choices, event?: Event) {
+    resolveReceipt.current?.end("superseded");
+    resolveReceipt.current = taskInteraction(
+      profiler,
+      conflictInteraction.resolveField,
+      event,
+    );
+    onChoose(next, event);
+  }
   const choosing = mode === "retry" ? [] : overlapping(rows);
   const chosen = choosing.filter((key) => choices[key] !== undefined).length;
   const ready = allChosen(choosing, choices);
@@ -309,14 +347,18 @@ export function ConflictView({
               <Button
                 type="button"
                 disabled={locked}
-                onClick={() => onChoose(chooseAll(choosing, "mine"))}
+                onClick={(event) =>
+                  choose(chooseAll(choosing, "mine"), event.nativeEvent)
+                }
               >
                 Keep all mine
               </Button>
               <Button
                 type="button"
                 disabled={locked}
-                onClick={() => onChoose(chooseAll(choosing, "latest"))}
+                onClick={(event) =>
+                  choose(chooseAll(choosing, "latest"), event.nativeEvent)
+                }
               >
                 Keep all theirs
               </Button>
@@ -329,7 +371,9 @@ export function ConflictView({
                   row={row}
                   choice={choices[key]}
                   locked={locked}
-                  onChoose={(choice) => onChoose({ ...choices, [key]: choice })}
+                  onChoose={(choice, event) =>
+                    choose({ ...choices, [key]: choice }, event)
+                  }
                   reveal={reveal}
                 />
               ) : null;

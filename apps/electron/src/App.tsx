@@ -10,6 +10,10 @@ import {
 } from "react";
 import { type DesktopBridge, wideWindowWidth } from "../desktop/bridge.ts";
 import { AccessPane, SignIn } from "./session/access.tsx";
+import {
+  recoveryInteraction,
+  useRecoveryEdgeInteraction,
+} from "./session/recovery-interactions.ts";
 import { createDesktopSession } from "./session/session.ts";
 import type { ProfileId } from "./session/session-profiles.ts";
 import {
@@ -54,6 +58,17 @@ export function DesktopApp({
     root.current?.getBoundingClientRect();
     commitLayout(receipt.interaction, receipt.failed ? "failed" : "completed");
   }, [session, state]);
+  const isMismatch =
+    (state.kind === "unavailable" ||
+      state.kind === "choosing" ||
+      state.kind === "profile") &&
+    Boolean(state.mismatch);
+  useRecoveryEdgeInteraction(
+    profiler,
+    isMismatch,
+    recoveryInteraction.serverMismatch,
+    root,
+  );
 
   function source(event: Event | undefined) {
     return {
@@ -151,6 +166,15 @@ export function DesktopApp({
           >
             {state.loading && <p role="status">Loading Profile…</p>}
             {state.error && <p role="alert">{state.error}</p>}
+            {state.error && !state.loading && (
+              <Button
+                onClick={(event) => {
+                  void session.retryLoad(source(event.nativeEvent));
+                }}
+              >
+                Retry load
+              </Button>
+            )}
             {signOutStatus}
             {state.profiles.length > 0 ? (
               <div className="access-profiles">

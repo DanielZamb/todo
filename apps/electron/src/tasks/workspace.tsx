@@ -20,6 +20,7 @@ import type { Task } from "./commands.ts";
 import { dependencyLists, type RelationRow } from "./dependency-lists.ts";
 import { HistoryView, historyPlacement } from "./history-view.tsx";
 import { viewDate } from "./list-signals.ts";
+import { useInspectorOpenReceipt } from "./quick-add-interactions.ts";
 import { useTaskReceipt } from "./receipt.ts";
 import { type EditorDraft, TaskEditor } from "./task-editor.tsx";
 import { parkedAfterClose } from "./task-editor-state.ts";
@@ -125,6 +126,11 @@ export function TaskWorkspace({
     () => (task ? dependencyLists(snapshot, task.id) : undefined),
     [snapshot, task],
   );
+  const inspectorOpen = useInspectorOpenReceipt(
+    profiler,
+    Boolean(task && relations),
+    surface,
+  );
   const pending = useMemo(
     () => new Set(state.pending.map(({ task }) => task)),
     [state.pending],
@@ -190,8 +196,7 @@ export function TaskWorkspace({
     );
     if (observation)
       receipt.current = { interaction: observation, outcome: "completed" };
-    if (quickOpen) setQuickOpen(false);
-    else closeEditor();
+    closeEditor();
   }
 
   function closeEditor(draft?: EditorDraft) {
@@ -270,6 +275,7 @@ export function TaskWorkspace({
     );
     if (observation)
       receipt.current = { interaction: observation, outcome: "completed" };
+    if (!selected) inspectorOpen.begin(event);
     returnTo.current = {
       id: task.id,
       button: trigger,
@@ -330,6 +336,7 @@ export function TaskWorkspace({
       announcement={announcement}
       hasHistoryTarget={Boolean(deletedHistoryTask || recoveryTask)}
       historyAllowed={history.allowed}
+      profiler={profiler}
       onReconnect={reconnect}
       onOpenHistory={history.open}
     />
@@ -384,6 +391,7 @@ export function TaskWorkspace({
         context: historyContext,
         result: history.tabResult,
         open: history.open,
+        retry: history.retry,
         viewOpen: Boolean(history.history),
         watch: history.watch,
         release: history.release,
@@ -411,6 +419,7 @@ export function TaskWorkspace({
         historyTask === recoveryTask ? state.recovery?.reason : undefined
       }
       back={history.back}
+      onRetry={history.retry}
       copyText={bridge.copyText}
       profiler={profiler}
       revert={revertControl}
@@ -560,12 +569,12 @@ export function TaskWorkspace({
           onCloseDiscovery={() => setDiscoveryOpen(false)}
           onCloseCreateProfile={() => setCreateProfileOpen(false)}
           onCloseDeleteProfile={() => setDeleteProfileTarget(undefined)}
-          onDismiss={dismiss}
           onDeletedTask={setDeletedHistoryTask}
           onPurgedTask={() => setDeletedHistoryTask(undefined)}
           onOpenHistory={history.open}
           onOpenTransferredTask={onOpenTransferredTask}
-          onSelectLocalTask={(taskId) => {
+          onSelectLocalTask={(taskId, event) => {
+            if (!selected) inspectorOpen.begin(event);
             setDeleted(false);
             setSelected(taskId);
           }}

@@ -1,4 +1,6 @@
+import { Button } from "@ui-sdk/react/button";
 import type { Ref } from "react";
+import type { ShellProfiler } from "../shell/interaction.ts";
 import type { HistoryContext } from "./history-record.tsx";
 import { HistoryEntries } from "./history-view.tsx";
 import type { HistoryRevertControl } from "./use-history-revert.ts";
@@ -12,12 +14,16 @@ export function HistoryPanel({
   context,
   result,
   revert,
+  onRetry,
+  profiler,
 }: {
   history: History | undefined;
   allowed: boolean;
   context: HistoryContext;
   result: Ref<HTMLDivElement>;
   revert?: HistoryRevertControl;
+  onRetry?: (event: Event) => void;
+  profiler?: ShellProfiler;
 }) {
   return (
     <div className="history-panel" ref={result}>
@@ -31,7 +37,18 @@ export function HistoryPanel({
           Loading History…
         </p>
       ) : history.kind === "failed" ? (
-        <p role="alert">Could not load History.</p>
+        <div className="history-failed">
+          <p role="alert">Could not load History.</p>
+          {onRetry && (
+            <Button
+              type="button"
+              className="shell-control history-retry"
+              onClick={(event) => onRetry(event.nativeEvent)}
+            >
+              Retry History
+            </Button>
+          )}
+        </div>
       ) : history.entries.length === 0 ? (
         <p role="status" className="quiet">
           No History entries.
@@ -41,6 +58,7 @@ export function HistoryPanel({
           entries={history.entries}
           context={context}
           revert={revert}
+          profiler={profiler}
         />
       )}
     </div>

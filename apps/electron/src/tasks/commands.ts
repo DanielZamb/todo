@@ -71,6 +71,7 @@ export function createSeries(
   base: Task,
   draft: TaskDraft,
   recurrence: SeriesRecurrence,
+  dependsOn: readonly Task["id"][] = [],
 ): TaskCall {
   const task = {
     title: draft.title,
@@ -82,6 +83,7 @@ export function createSeries(
     tags: base.tags,
     scheduled_at: base.scheduled_at,
     due_at: base.due_at,
+    ...(dependsOn.length > 0 ? { depends_on: [...dependsOn] } : {}),
     source: "manual" as const,
   };
   return (api, profile) =>

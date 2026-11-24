@@ -14,6 +14,7 @@ import {
 import { createPortal } from "react-dom";
 import { type DesktopBridge, wideWindowWidth } from "../../desktop/bridge.ts";
 import type { DesktopSession } from "../App.tsx";
+import { recordDisabledWriteIntent } from "../session/recovery-interactions.ts";
 import { Icon } from "../shell/icons.tsx";
 import type { ShellProfiler } from "../shell/interaction.ts";
 import { TaskIdRecord, useCopyTaskId } from "../shell/task-id.tsx";
@@ -27,13 +28,15 @@ import {
 import {
   conflictLatest,
   conflictPanelShown,
-  escapeIsBack,
-  focusTarget,
   resolutionCall,
   saveGate,
   savePlan,
   standingConflict,
 } from "./conflict-guard.ts";
+import {
+  conflictInteraction,
+  useConflictResolutionPane,
+} from "./conflict-interactions.ts";
 import { type MergeValues, valuesOf } from "./conflict-merge.ts";
 import { ConflictResolution } from "./conflict-resolution.tsx";
 import { type Resolution, resolvedShown } from "./conflict-view-model.ts";
@@ -43,6 +46,7 @@ import {
   type RelationRow,
   relationCount,
 } from "./dependency-lists.ts";
+import { useDependencyOpenReceipt } from "./dependency-search.ts";
 import { DependencySummary } from "./dependency-summary.tsx";
 import { seriesController } from "./series-controller.ts";
 import { seriesAction, seriesAlert } from "./series-dialog-state.ts";
@@ -66,7 +70,9 @@ import { EditorFooter } from "./task-editor-footer.tsx";
 import {
   drillInteraction,
   editInteraction,
+  primaryTransitionFor,
   tabInteraction,
+  transitionInteraction,
 } from "./task-editor-interactions.ts";
 import { EditorContext, LeadFields } from "./task-editor-lead.tsx";
 import {
@@ -179,16 +185,12 @@ export function TaskEditor({
     initialEditorState,
   );
   const [attemptedTransition, setAttemptedTransition] = useState<Transition>();
-  // The Conflict resolution view is open, and the control that opened it, which takes focus back.
-  const [viewOpen, setViewOpen] = useState(false);
-  const reviewButton = useRef<HTMLButtonElement>(null);
-  const opener = useRef<HTMLElement | null>(null);
-  const viewHeading = useRef<HTMLHeadingElement>(null);
   const [seriesAttempt, setSeriesAttempt] = useState<string>();
   // What the last settled resolution kept, said in the Task details until dismissed or the next edit.
   const [resolved, setResolved] = useState<Resolution>();
   const body = useRef<HTMLDivElement>(null);
   const write = useTaskWrite(session, task.profile_id, profiler);
+  const startDependencyOpen = useDependencyOpenReceipt(profiler, write.surface);
   const form = useRef<HTMLFormElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [seriesWriting, setSeriesWriting] = useState(false);
@@ -243,6 +245,10 @@ export function TaskEditor({
       when: () => focusWithin(write.surface.current, document.activeElement),
     },
   );
+  useShortcut("mod+enter", (event) => submitQuickTransition(event), {
+    allowInInput: true,
+    when: () => focusWithin(write.surface.current, document.activeElement),
+  });
   useShortcut(
     "escape",
     (event) => {
@@ -329,25 +335,15 @@ export function TaskEditor({
   });
   // A draft is never resent against a Task that moved on (conflict-guard.ts): while a conflict
   // stands Save opens the Conflict resolution view.
-  // The view's own state: it opens from Review conflict and from Save, and closes on Back, on Escape and
-  // when the conflict is gone (the resolution settled, or the Task was reloaded).
-  // The conflict is the dialog's when a Series write brought it and either a rule draft is parked (the rule is a key only the
-  // dialog's view has) or it was a Skip (a retry): Review conflict reopens the dialog, in the view. Otherwise the pane's opens.
-  function reviewConflict(from: HTMLElement | null) {
-    if (dialogOwnsConflict) setSeriesRequest((count) => count + 1);
-    else openView(from);
-  }
-  function openView(from: HTMLElement | null) {
-    opener.current = from;
-    setViewOpen(true);
-    onConflictView(true);
-  }
-  function closeView() {
-    setViewOpen(false);
-    onConflictView(false);
-  }
-  useEffect(() => {
-    if (viewOpen && !standing) closeView();
+  const conflictPane = useConflictResolutionPane({
+    profiler,
+    standing,
+    conflictHost,
+    surface: write.surface,
+    dialogOwnsConflict,
+    pending,
+    onConflictView,
+    openSeries: () => setSeriesRequest((count) => count + 1),
   });
   // After a resolution the details open at their top, under the confirmation: the note that brought the person
   // here had scrolled them down, and the breadcrumb and the headline must not stay above the fold.
@@ -358,43 +354,11 @@ export function TaskEditor({
   useEffect(() => {
     if (dirty) setResolved(undefined);
   }, [dirty]);
-  // The editor going away (another Task, Back) takes its view with it: nothing is left open in the window.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the host's setter is stable
-  useEffect(() => () => onConflictView(false), []);
-  useLayoutEffect(() => {
-    if (viewOpen && conflictHost) viewHeading.current?.focus();
-  }, [viewOpen, conflictHost]);
   const shownTab = tabForView(history.viewOpen, compact, detailTab);
   // biome-ignore lint/correctness/useExhaustiveDependencies: selectTab reads the tab it is leaving, which is shownTab's input
   useLayoutEffect(() => {
     if (shownTab) selectTab(shownTab, undefined);
   }, [shownTab]);
-  const wasOpen = useRef(false);
-  useEffect(() => {
-    // Back returns focus to the control that opened the view; when that control is gone (the resolution
-    // settled and the note went with it) focus goes to the editor.
-    if (wasOpen.current && !viewOpen) {
-      const target = focusTarget(opener.current, write.surface.current);
-      // The editor itself is taller than its pane: focusing it must not scroll the Task's title out of sight.
-      target?.focus({ preventScroll: target === write.surface.current });
-    }
-    wasOpen.current = viewOpen;
-  }, [viewOpen, write.surface]);
-  useShortcut(
-    "escape",
-    (event) => {
-      event.preventDefault();
-      if (!pending) closeView();
-    },
-    {
-      allowInInput: true,
-      when: () =>
-        escapeIsBack(
-          viewOpen,
-          focusWithin(conflictHost, document.activeElement),
-        ),
-    },
-  );
 
   function commit(interaction: ReturnType<typeof taskInteraction>) {
     if (interaction)
@@ -424,6 +388,7 @@ export function TaskEditor({
       return;
     }
     commit(taskInteraction(profiler, drillInteraction.open, event));
+    if (field === "dependencies") startDependencyOpen(event);
     entering.current = field;
     dispatch({ type: state.field === null ? "open" : "next", field });
   }
@@ -432,6 +397,7 @@ export function TaskEditor({
     const change = tabSwitch(detailTab, next);
     if (!change.changed) return;
     commit(taskInteraction(profiler, tabInteraction, event));
+    if (next === "dependencies") startDependencyOpen(event);
     if (change.release) history.release();
     setDetailTab(next);
     if (change.watch) history.watch(event);
@@ -452,7 +418,11 @@ export function TaskEditor({
       attemptedTransition: Boolean(attemptedTransition),
       ruleOnly,
     });
-    if (plan === "none") return;
+    if (plan === "none") {
+      if (!canWrite)
+        recordDisabledWriteIntent(profiler, event, write.surface.current);
+      return;
+    }
     if (plan === "series") {
       // A parked rule has no field to send: the dialog opens on it, and Save Series sends it at its base Version.
       setSeriesRequest((count) => count + 1);
@@ -460,7 +430,10 @@ export function TaskEditor({
     }
     if (plan === "review") {
       if (!dialogOwnsConflict) setSeriesWriting(false);
-      reviewConflict(document.activeElement as HTMLElement | null);
+      conflictPane.reviewConflict(
+        document.activeElement as HTMLElement | null,
+        event,
+      );
       return;
     }
     setSeriesWriting(false);
@@ -485,14 +458,28 @@ export function TaskEditor({
       task.id,
       attemptedTransition
         ? { inventory_id: "I16", subtype: "retryAction" }
-        : { inventory_id: "I12", subtype: "save" },
+        : conflictInteraction.saveResolution,
       event,
       () => {
         if (attemptedTransition) setAttemptedTransition(undefined);
         else dispatch({ type: "savedFields" });
         setResolved(resolution);
-        closeView();
+        conflictPane.closeView();
       },
+    );
+  }
+
+  function submitQuickTransition(event: Event) {
+    if (menu.transitionsDisabled) return;
+    const nextAction = primaryTransitionFor(task.status);
+    setSeriesWriting(false);
+    setAttemptedTransition(nextAction);
+    write.submit(
+      transitionTask(task, nextAction),
+      task.id,
+      transitionInteraction,
+      event,
+      () => setAttemptedTransition(undefined),
     );
   }
 
@@ -520,14 +507,16 @@ export function TaskEditor({
     conflict && conflictPanelShown(conflict, seriesOpen) ? (
       <TaskConflict
         latest={conflict}
-        reviewRef={reviewButton}
-        onReview={() => reviewConflict(reviewButton.current)}
+        reviewRef={conflictPane.reviewButton}
+        onReview={(event) =>
+          conflictPane.reviewConflict(conflictPane.reviewButton.current, event)
+        }
       />
     ) : null;
   const draftTask = { ...(fields?.base ?? task), ...values };
   const writeError = writeErrorText(write.state);
   const resolution =
-    viewOpen && standing && conflictHost
+    conflictPane.viewOpen && standing && conflictHost
       ? createPortal(
           <ConflictResolution
             mode={attemptedTransition ? "retry" : "edit"}
@@ -548,8 +537,8 @@ export function TaskEditor({
             pending={busy}
             readOnly={!canWrite}
             error={writeError}
-            headingRef={viewHeading}
-            onBack={() => closeView()}
+            headingRef={conflictPane.viewHeading}
+            onBack={conflictPane.cancelView}
             onSave={resolve}
             profiler={profiler}
           />,
@@ -679,6 +668,20 @@ export function TaskEditor({
                   : undefined,
                 compact,
                 names: { projects: catalog.projects, tags: catalog.tags },
+                candidates: snapshot
+                  ? [...snapshot.tasks.values()]
+                      .filter((candidate) => candidate.id !== task.id)
+                      .map((candidate) => ({
+                        id: candidate.id,
+                        title: candidate.title,
+                        status: candidate.status,
+                      }))
+                      .toSorted(
+                        (left, right) =>
+                          left.title.localeCompare(right.title) ||
+                          left.id.localeCompare(right.id),
+                      )
+                  : [],
                 today: new Date().toLocaleDateString("en-CA"),
                 dialog: setSeriesOpen,
                 park: (rule) => dispatch({ type: "park", rule }),
@@ -773,6 +776,9 @@ export function TaskEditor({
           onSave={(event) => {
             if (form.current?.reportValidity()) save(event);
           }}
+          onDisabledIntent={(event) =>
+            recordDisabledWriteIntent(profiler, event, write.surface.current)
+          }
         />
       </section>
       {resolution}

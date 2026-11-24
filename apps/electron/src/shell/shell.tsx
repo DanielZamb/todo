@@ -18,6 +18,10 @@ import {
   type ShellProfiler,
 } from "./interaction.ts";
 import {
+  useDetailDivider,
+  useViewportFrameInteractions,
+} from "./layout-interactions.ts";
+import {
   CompactNavigation,
   type OrderControl,
   type PlanningOrder,
@@ -110,6 +114,8 @@ export function Shell({
       : "light",
   );
   const [error, setError] = useState("");
+  const shell = useRef<HTMLDivElement>(null);
+  const pane = useRef<HTMLElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const settingsButton = useRef<HTMLButtonElement>(null);
   const modeButton = useRef<HTMLButtonElement>(null);
@@ -118,6 +124,8 @@ export function Shell({
   const pending = useRef<Pending | undefined>(undefined);
   const resizing = useRef(false);
   const focusAfterResize = useRef(false);
+  useViewportFrameInteractions({ profiler, paneRef: pane, compact });
+  const divider = useDetailDivider({ profiler, shellRef: shell, compact });
   const page = settingsOpen ? "settings" : view;
   const project = projects?.find(({ id }) => id === projectId);
   const recordShown = !compact && !settingsOpen && Boolean(record);
@@ -262,6 +270,7 @@ export function Shell({
 
   return (
     <div
+      ref={shell}
       className="todo-shell flex h-dvh overflow-hidden"
       data-layout={compact ? "compact" : "full"}
     >
@@ -278,6 +287,7 @@ export function Shell({
         />
       )}
       <main
+        ref={pane}
         hidden={
           Boolean(takeover) ||
           recordShown ||
@@ -410,6 +420,20 @@ export function Shell({
         )}
       </main>
       {recordShown && <div className="shell-record">{record}</div>}
+      {!compact && !settingsOpen && detail && !takeover && (
+        <hr
+          ref={divider.separatorRef}
+          className="shell-divider"
+          aria-orientation="vertical"
+          aria-label="Resize detail pane"
+          aria-valuemin={280}
+          aria-valuemax={640}
+          aria-valuenow={divider.currentWidth()}
+          tabIndex={0}
+          onPointerDown={divider.onPointerDown}
+          onKeyDown={divider.onKeyDown}
+        />
+      )}
       {!settingsOpen && detail && (
         <aside
           className="shell-detail"

@@ -121,6 +121,30 @@ export function reconcile(
   return stay(access);
 }
 
+export function retryRead(
+  access: Access,
+  { target, allowed, held, failed }: Facts & { readonly failed?: boolean },
+): Step {
+  if (!target || !allowed || (held && !failed)) return stay(access);
+  if (access.opened === target) {
+    return access.viewReading
+      ? stay(access)
+      : {
+          access: { ...access, viewReading: true },
+          effects: [{ type: "read", task: target, for: "view" }],
+        };
+  }
+  if (access.watching === target) {
+    return access.tabReading
+      ? stay(access)
+      : {
+          access: { ...access, tabReading: true },
+          effects: [{ type: "read", task: target, for: "tab" }],
+        };
+  }
+  return stay(access);
+}
+
 export const tabSettled = (access: Access): Access =>
   access.tabReading ? { ...access, tabReading: false } : access;
 

@@ -10,9 +10,11 @@ export function activateSave(
   canSave: boolean,
   event: { preventDefault(): void; nativeEvent: Event },
   onSave: (event: Event) => void,
+  onDisabledIntent?: (event: Event) => void,
 ) {
   event.preventDefault();
   if (canSave) onSave(event.nativeEvent);
+  else onDisabledIntent?.(event.nativeEvent);
 }
 
 // While a conflict stands Save sends nothing: it looks unavailable (dimmed, aria-disabled), gives the note as its reason, and a
@@ -26,6 +28,7 @@ export function EditorFooter({
   reasonId,
   label,
   onSave,
+  onDisabledIntent,
 }: {
   state: FooterState;
   form: string;
@@ -36,6 +39,7 @@ export function EditorFooter({
   reasonId?: string | undefined;
   label: string;
   onSave: (event: Event) => void;
+  onDisabledIntent?: (event: Event) => void;
 }) {
   return (
     <footer className="task-editor-foot">
@@ -50,7 +54,14 @@ export function EditorFooter({
         aria-describedby={held ? reasonId : undefined}
         data-disabled={unavailable ? "" : undefined}
         data-held={held ? "" : undefined}
-        onClick={(event) => activateSave(canSave, event, onSave)}
+        onClick={(event) =>
+          activateSave(
+            canSave,
+            event,
+            onSave,
+            unavailable ? onDisabledIntent : undefined,
+          )
+        }
       >
         <Icon name="check" />
         {label}

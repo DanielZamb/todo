@@ -2,6 +2,15 @@ import { ClientFailure, HttpRefusal } from "@todo/client-core";
 import type { QuickAddDraft, QuickAddInput, Task } from "@todo/contract";
 import { timeLabel } from "./task-time.ts";
 
+export const QUICK_ADD_PRIORITIES = ["P1", "P2", "P3", "P4"] as const;
+
+export function adjustQuickAddPriority(
+  draft: QuickAddDraft,
+  priority: QuickAddDraft["priority"],
+): QuickAddDraft {
+  return { ...draft, priority };
+}
+
 export type QuickAddChip = {
   id: string;
   kind: "priority" | "project" | "tag" | "due" | "scheduled";
