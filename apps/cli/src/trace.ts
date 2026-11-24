@@ -17,25 +17,33 @@ import {
   type SpanSample,
 } from "@todo/profiler";
 import { Option, Schema } from "effect";
+import { commandNames } from "./command-names.ts";
 
 const spans = channel("todo.cli.span");
 const interactions = channel("todo.cli.interaction");
 type Result = "completed" | "refused" | "conflicted" | "failed";
 
-export function cliTrace(command?: string, build = "dev") {
+/**
+ * The Diagnostics category of a registered command, from the vocabulary's client categories C01 to C08 (the first whose subtypes name
+ * it). The `C` filter leaves out the interface categories I01 to I30, which share words with commands: `cancel` and `reopen` are
+ * subtypes of I12 and `revert` of I15, and the first match would name the wrong category. A word that is not a registered command
+ * (`parse` and `completion` have none, and `--help` and `--version` start nothing) has none.
+ */
+export function cliCategory(command: string | undefined) {
+  if (command === undefined || !commandNames.includes(command))
+    return Option.none();
   const inventory = interactionCategories.find(
     ({ id, subtypes }) =>
-      (id === "C01" ||
-        id === "C02" ||
-        id === "C03" ||
-        (id === "C07" &&
-          (command === "export" || command === "sync.obsidian"))) &&
-      subtypes.some((subtype) => subtype === command),
+      id.startsWith("C") && subtypes.some((subtype) => subtype === command),
   );
-  const category = Schema.decodeUnknownOption(InteractionCategory)({
+  return Schema.decodeUnknownOption(InteractionCategory)({
     inventory_id: inventory?.id,
     subtype: command,
   });
+}
+
+export function cliTrace(command?: string, build = "dev") {
+  const category = cliCategory(command);
   const profiler = createClientProfiler({
     run: {
       run_id: DiagnosticRunId.make(randomUUID()),

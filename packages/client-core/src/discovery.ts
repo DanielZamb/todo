@@ -28,7 +28,7 @@ const retryIntervalMs = 25;
 
 export function localDiscovery(
   request: ReturnType<typeof localSocket>,
-  { http, observe }: LocalClientOptions,
+  { http, observe, observeRequest }: LocalClientOptions,
 ) {
   async function discover(options: RequestOptions = {}) {
     const endpoint = await request(
@@ -51,6 +51,7 @@ export function localDiscovery(
       baseUrl: `http://127.0.0.1:${endpoint.port}`,
       ...(http && { http }),
       ...(observe && { observe }),
+      ...(observeRequest && { observeRequest }),
     });
     const publicScope = client.setScope({ credential: null, profile: null });
     const health = await publicScope.request(

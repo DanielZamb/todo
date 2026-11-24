@@ -21,11 +21,17 @@ import {
 } from "./failures.ts";
 import {
   observeAsync,
+  type RequestObserver,
   type RequestOptions,
   type SpanObserver,
   setTraceHeaders,
   startSpan,
 } from "./observation.ts";
+import {
+  type RequestEvents,
+  requestEvents,
+  requestOutcome,
+} from "./request-events.ts";
 import { discardBody, readBody } from "./response-body.ts";
 
 export type HttpHost = (request: Request) => Promise<Response>;
@@ -45,6 +51,8 @@ export type ClientOptions = {
   readonly baseUrl: string | URL;
   readonly http?: HttpHost;
   readonly observe?: SpanObserver;
+  /** Where a request tells its own journey (`request.started`, `request.headers`, `request.finished`, `decode.finished`). */
+  readonly observeRequest?: RequestObserver;
 };
 
 export type ScopeIdentity<P extends ProfileId | null = ProfileId | null> = {
@@ -57,7 +65,12 @@ type RequestLifetime = {
   assertCurrent(): void;
 };
 
-export function createHttp({ baseUrl, http, observe }: ClientOptions) {
+export function createHttp({
+  baseUrl,
+  http,
+  observe,
+  observeRequest,
+}: ClientOptions) {
   let base: URL;
   try {
     base = new URL(baseUrl);
@@ -77,12 +90,14 @@ export function createHttp({ baseUrl, http, observe }: ClientOptions) {
   return {
     base,
     observe,
+    observeRequest,
     async exchange(
       encoded: Request,
       identity: ScopeIdentity,
       lifetime: RequestLifetime,
       options: RequestOptions,
       onDispatch?: () => void,
+      events?: RequestEvents,
     ) {
       lifetime.assertCurrent();
       const request = new Request(encoded, {
@@ -111,6 +126,7 @@ export function createHttp({ baseUrl, http, observe }: ClientOptions) {
       const response = await observeAsync(
         () => {
           onDispatch?.();
+          events?.started(request.method, url.pathname);
           const pending = send(request, write, options.freshConnection);
           // The host can deliver headers after cancellation. Release that body too.
           void pending.then(
@@ -123,6 +139,7 @@ export function createHttp({ baseUrl, http, observe }: ClientOptions) {
         },
         startSpan(observe, options.trace, "response_handoff", lifetime.signal),
       );
+      events?.headers(response.status);
       try {
         lifetime.assertCurrent();
         if (write && response.status === 421) throw unknownWriteOutcome();
@@ -162,6 +179,41 @@ export async function runRequest<P extends ProfileId | null, A, E>(
   options: RequestOptions,
   call: (api: TodoHttpApi, profile: P) => Effect.Effect<A, E>,
 ): Promise<A> {
+  const events = requestEvents(http.observeRequest, options.trace);
+  const seen: { status?: number } = {};
+  try {
+    const value = await performRequest(
+      http,
+      identity,
+      lifetime,
+      options,
+      call,
+      events,
+      seen,
+    );
+    events?.finished(requestOutcome({ status: seen.status }));
+    return value;
+  } catch (error) {
+    events?.finished(
+      requestOutcome({
+        status: seen.status,
+        error,
+        aborted: lifetime.signal.aborted,
+      }),
+    );
+    throw error;
+  }
+}
+
+async function performRequest<P extends ProfileId | null, A, E>(
+  http: Http,
+  identity: ScopeIdentity<P>,
+  lifetime: RequestLifetime,
+  options: RequestOptions,
+  call: (api: TodoHttpApi, profile: P) => Effect.Effect<A, E>,
+  events: RequestEvents | undefined,
+  seen: { status?: number },
+): Promise<A> {
   let attempted = false;
   let pendingWrite = false;
   let status: number | undefined;
@@ -190,8 +242,10 @@ export async function runRequest<P extends ProfileId | null, A, E>(
                 attempted = true;
                 pendingWrite = write;
               },
+              events,
             );
             status = response.status;
+            seen.status = status;
             let body: Uint8Array<ArrayBuffer> | null = null;
             if (response.body !== null) {
               try {
@@ -252,9 +306,11 @@ export async function runRequest<P extends ProfileId | null, A, E>(
       transformResponse: (decoded) =>
         Effect.suspend(() => {
           const finish = startSpan(http.observe, options.trace, "decode");
+          const decodeDone = events?.decoding();
           return Effect.onExit(decoded, (exit) =>
             Effect.sync(() => {
               finish(Exit.isSuccess(exit) ? "completed" : "failed");
+              decodeDone?.(Exit.isSuccess(exit));
             }),
           );
         }),

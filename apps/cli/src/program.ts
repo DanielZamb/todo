@@ -5,7 +5,12 @@ import { CONTRACT_ID } from "@todo/contract";
 import { Console, Effect, Option, Schema } from "effect";
 import { Argument, CliError, Command, Flag } from "effect/cli";
 import { booleanFlag, prepareArgv } from "./argv.ts";
-import { commandHost, cliRoot as root } from "./command-context.ts";
+import {
+  type CliWriter,
+  type CommandHost,
+  commandHost,
+  cliRoot as root,
+} from "./command-context.ts";
 import { configKey, readConfig, writeConfig } from "./config.ts";
 import { firstRun } from "./first-run.ts";
 import {
@@ -37,57 +42,7 @@ const passwordNotice =
 const onboarding =
   "# Human Onboarding\n\nPipe the passphrase to todo init --password-stdin, then to todo login --password-stdin. Add tasks and read their Version before editing.\n\nTip for humans: retry occ_conflict using the latest Version.\n";
 
-export async function runCli(input: readonly string[], build: string) {
-  const {
-    args,
-    command,
-    format,
-    direct,
-    requireServer,
-    humanHelp,
-    readOnly,
-    validate,
-  } = prepareArgv(input);
-  const trace = cliTrace(
-    humanHelp || args.includes("--help") || args.includes("-h")
-      ? undefined
-      : command,
-    build,
-  );
-  const finishCommand = trace.start("command");
-  let result: "completed" | "refused" | "conflicted" | "failed" = "completed";
-  const directory = join(homedir(), ".todo");
-  const version = `0.1.0 build=${build} contract=${CONTRACT_ID}`;
-
-  const write = (
-    text: string,
-    stream: NodeJS.WriteStream = process.stdout,
-    final = true,
-  ) =>
-    Effect.tryPromise({
-      try: () => {
-        const finish = trace.start("stdout");
-        return new Promise<void>((resolve, reject) => {
-          stream.write(terminalSafe(text), (error) => {
-            finish(error ? "failed" : "completed");
-            if (error) {
-              if (final) trace.end("failed");
-              reject(error);
-            } else {
-              if (final) {
-                if (stream === process.stdout) trace.drained(result);
-                else trace.end(result);
-              }
-              resolve();
-            }
-          });
-        });
-      },
-      catch: asCliFailure,
-    });
-
-  const host = commandHost(directory, trace, write);
-
+function responders(write: CliWriter) {
   const response = <S extends Schema.ConstraintEncoder<unknown>>(
     format: Format,
     schema: S,
@@ -104,6 +59,14 @@ export async function runCli(input: readonly string[], build: string) {
     );
   const textResponse = (format: Format, text: string) =>
     response(format, TextResponse, { generated_at: generatedAt(), text }, text);
+
+  return { response, status, textResponse };
+}
+
+/** Every command the program registers. A test walks this tree, so it is built apart from the run. */
+export function cliCommandTree(host: CommandHost, directory: string) {
+  const { trace, write } = host;
+  const { response, status, textResponse } = responders(write);
 
   const init = Command.make(
     "init",
@@ -225,6 +188,64 @@ export async function runCli(input: readonly string[], build: string) {
       schema,
     ]),
   );
+
+  return app;
+}
+
+export async function runCli(input: readonly string[], build: string) {
+  const {
+    args,
+    command,
+    format,
+    direct,
+    requireServer,
+    humanHelp,
+    readOnly,
+    validate,
+  } = prepareArgv(input);
+  const trace = cliTrace(
+    humanHelp || args.includes("--help") || args.includes("-h")
+      ? undefined
+      : command,
+    build,
+  );
+  const finishCommand = trace.start("command");
+  let result: "completed" | "refused" | "conflicted" | "failed" = "completed";
+  const directory = join(homedir(), ".todo");
+  const version = `0.1.0 build=${build} contract=${CONTRACT_ID}`;
+
+  const write = (
+    text: string,
+    stream: NodeJS.WriteStream = process.stdout,
+    final = true,
+  ) =>
+    Effect.tryPromise({
+      try: () => {
+        const finish = trace.start("stdout");
+        return new Promise<void>((resolve, reject) => {
+          stream.write(terminalSafe(text), (error) => {
+            finish(error ? "failed" : "completed");
+            if (error) {
+              if (final) trace.end("failed");
+              reject(error);
+            } else {
+              if (final) {
+                if (stream === process.stdout) trace.drained(result);
+                else trace.end(result);
+              }
+              resolve();
+            }
+          });
+        });
+      },
+      catch: asCliFailure,
+    });
+
+  const host = commandHost(directory, trace, write);
+
+  const { textResponse } = responders(write);
+
+  const app = cliCommandTree(host, directory);
 
   try {
     validate();
