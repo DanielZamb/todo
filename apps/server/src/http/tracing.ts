@@ -42,6 +42,11 @@ type TaskOperation =
   | "profiles.lookup"
   | "profiles.delete"
   | "diagnostics"
+  | "profiler.ingest"
+  | "profiler.runs"
+  | "profiler.show"
+  | "profiler.export"
+  | "profiler.compare"
   | "snapshots";
 
 type RequestTrace = {

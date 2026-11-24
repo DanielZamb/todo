@@ -3,6 +3,8 @@
  * HTTP routes (M6-8c, L3 Q1 status mapping).
  */
 
+import { Schema } from "effect";
+
 export const recordingRefusalRecovery =
   "The whole batch was refused. Retry its non-conflicting events unchanged with a new batch id.";
 
@@ -80,14 +82,53 @@ export const recordingRefusals = {
   ...recordingUnavailableRefusals,
 } as const;
 
-export type RecordingConflictReason = keyof typeof recordingConflictRefusals;
+export const RecordingConflictReason = Schema.Literals([
+  "action_conflict",
+  "sequence_conflict",
+  "batch_conflict",
+  "run_conflict",
+  "admission_action_conflict",
+  "admission_sequence_conflict",
+  "admission_batch_conflict",
+  "admission_run_conflict",
+  "recording_changed",
+]).annotate({ identifier: "RecordingConflictReason" });
+export type RecordingConflictReason = typeof RecordingConflictReason.Type;
+
 export type RecordingNotFoundReason = keyof typeof recordingNotFoundRefusals;
 export type RecordingComparisonRefusalReason =
   keyof typeof recordingComparisonRefusals;
-export type RecordingBadRequestReason =
-  keyof typeof recordingBadRequestRefusals;
-export type RecordingUnavailableReason =
-  keyof typeof recordingUnavailableRefusals;
+
+export const RecordingBadRequestReason = Schema.Literals([
+  "incomplete_run",
+  "missing_comparison",
+  "unknown_build",
+  "unknown_contract",
+  "unknown_configuration",
+  "unknown_render_stage",
+  "app_mismatch",
+  "contract_mismatch",
+  "fixture_mismatch",
+  "script_mismatch",
+  "environment_mismatch",
+  "configuration_mismatch",
+  "render_stage_mismatch",
+  "concurrency_mismatch",
+  "expired_cursor",
+]).annotate({ identifier: "RecordingBadRequestReason" });
+export type RecordingBadRequestReason = typeof RecordingBadRequestReason.Type;
+
+export const RecordingUnavailableReason = Schema.Literals([
+  "unavailable",
+  "deadline",
+  "queue_full",
+  "held_reader",
+  "capacity",
+  "metadata_unavailable",
+  "admission_storage_failure",
+  "run_capacity",
+]).annotate({ identifier: "RecordingUnavailableReason" });
+export type RecordingUnavailableReason = typeof RecordingUnavailableReason.Type;
 export type RecordingRefusalReason = keyof typeof recordingRefusals;
 
 export class RecordingRefusal extends Error {

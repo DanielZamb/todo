@@ -30,6 +30,7 @@ import { type DiagnosticsSources, diagnosticsHandler } from "./diagnostics.ts";
 import { planningReadHandlers } from "./planning-reads.ts";
 import { profileDeleteHandler } from "./profile-delete.ts";
 import { profileListHandler } from "./profile-list.ts";
+import { profilerHandlers } from "./profiler.ts";
 import { purgeHandler } from "./purge.ts";
 import { quickAddHandler } from "./quick-add.ts";
 import { snapshotHandlers } from "./snapshots.ts";
@@ -131,6 +132,9 @@ export function todoRoutes({
         read: diagnosticsHandler({ authority, store, spans, build, sources }),
       }),
   );
+  const profilerGroup = HttpApiBuilder.group(TodoApi, "profiler", (handlers) =>
+    handlers.handleAll(profilerHandlers({ authority, spans })),
+  );
   const api = HttpApiBuilder.layer(TodoApi).pipe(
     Layer.provide([
       authorityHttpHandlers(authority, spans),
@@ -139,6 +143,7 @@ export function todoRoutes({
       reads,
       snapshots,
       diagnosticsGroup,
+      profilerGroup,
       ...feedRoutes(authority, feeds),
     ]),
     Layer.provide(authorityHttpMiddleware),

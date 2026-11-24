@@ -192,6 +192,26 @@ const operationInventory = {
     "200,400,401,403,404,500",
   ],
   "GET /diagnostics": ["diagnostics.read", "200,400,401,403,500"],
+  "POST /diagnostics/profiler/ingest": [
+    "profiler.ingest",
+    "200,400,401,403,409,500,503",
+  ],
+  "GET /diagnostics/profiler/runs": [
+    "profiler.runs",
+    "200,400,401,403,500,503",
+  ],
+  "GET /diagnostics/profiler/runs/{run}": [
+    "profiler.show",
+    "200,400,401,403,404,409,500,503",
+  ],
+  "GET /diagnostics/profiler/runs/{run}/export": [
+    "profiler.export",
+    "200,400,401,403,404,500,503",
+  ],
+  "GET /diagnostics/profiler/compare": [
+    "profiler.compare",
+    "200,400,401,403,404,409,500,503",
+  ],
 };
 const operations = Object.entries(document.paths).flatMap(([path, methods]) =>
   Object.entries(methods).map(([method, operation]) => ({
@@ -202,12 +222,76 @@ const operations = Object.entries(document.paths).flatMap(([path, methods]) =>
 
 it("pins the published OpenAPI bytes and contract ID", () => {
   const generated = `${JSON.stringify(OpenApi.fromApi(TodoApi), null, 2)}\n`;
-  expect(Buffer.byteLength(generated)).toBe(2_359_233);
+  expect(Buffer.byteLength(generated)).toBe(3_279_279);
   expect(createHash("sha256").update(generated).digest("hex")).toBe(
-    "ab658283a216de345d5d4d0621e4876500782d4a49052a0fb1fa70d3f85ee727",
+    "ef1de829687d4be39a1aeb306452a0e64666da139d985a1d1d0b4d4212943e8e",
   );
   expect(CONTRACT_ID).toBe(
-    "61b4964a3891ca0e31d3c3d84c470930829ab08be86b3c9fb20aa8ed8e19fe06",
+    "5c957bfb583b46a96bdc4934465f2321be3b60249c50361b72485d71e3c80b1c",
+  );
+});
+
+const schemasBeforeProfiler = [
+  "UnauthorizedEncoded",
+  "InternalErrorEncoded",
+  "ForbiddenEncoded",
+  "BadRequestEncoded",
+  "QueryRejected",
+  "DiagnosticsSnapshot",
+  "InvalidTaskInput",
+  "SnapshotPruneReport",
+  "SnapshotManifest",
+  "SnapshotDryRun",
+  "NotFoundEncoded",
+  "SnapshotRestoreReport",
+  "CreateSnapshot",
+  "SnapshotList",
+  "Attachment",
+  "HistoricalTask",
+  "FilterUsageError",
+  "CatalogUnchanged",
+  "Catalog",
+  "ProfileDeleteError",
+  "ActedOpLogEntry",
+  "StoredDependencyError",
+  "OpLogEntry",
+  "TaskConflict",
+  "TaskWrite",
+  "PurgeStoppedBySnapshot",
+  "PurgeRequiresDelete",
+  "PurgeReport",
+  "InvalidTaskEncoded",
+  "CreateConflict",
+  "TaskRead",
+  "TooManySignInsEncoded",
+];
+
+function beforeProfiler() {
+  const previous = structuredClone(document);
+  for (const path of Object.keys(previous.paths))
+    if (path.startsWith("/diagnostics/profiler"))
+      Reflect.deleteProperty(previous.paths, path);
+  Reflect.set(
+    previous,
+    "tags",
+    previous.tags.filter(({ name }) => name !== "profiler"),
+  );
+  const published: Record<string, unknown> = previous.components.schemas;
+  Reflect.set(
+    previous.components,
+    "schemas",
+    Object.fromEntries(
+      schemasBeforeProfiler.map((name) => [name, published[name]]),
+    ),
+  );
+  return previous;
+}
+
+it("preserves every previous OpenAPI byte after removing the five Profiler routes", () => {
+  const previous = `${JSON.stringify(beforeProfiler(), null, 2)}\n`;
+  expect(Buffer.byteLength(previous)).toBe(2_359_233);
+  expect(createHash("sha256").update(previous).digest("hex")).toBe(
+    "ab658283a216de345d5d4d0621e4876500782d4a49052a0fb1fa70d3f85ee727",
   );
 });
 
@@ -249,7 +333,7 @@ const schemasBeforeDiagnostics = [
   "TooManySignInsEncoded",
 ];
 function beforeDiagnostics() {
-  const previous = structuredClone(document);
+  const previous = beforeProfiler();
   Reflect.deleteProperty(previous.paths, "/diagnostics");
   Reflect.set(
     previous,

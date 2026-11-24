@@ -1,3 +1,8 @@
+import {
+  RecordingBadRequestReason,
+  RecordingConflictReason,
+  RecordingUnavailableReason,
+} from "@todo/contract";
 import document from "@todo/contract/openapi.json";
 
 type JsonShape = {
@@ -107,12 +112,38 @@ const blankTag = body(
   message,
 );
 const unauthorized = body('_tag:"Unauthorized"', ...authExit, message);
+const reasonLabel = (literals: readonly string[]) =>
+  `reason:${literals
+    .map((value) => JSON.stringify(value))
+    .sort()
+    .join("|")}`;
+
 const forbidden = body('_tag:"Forbidden"', ...authExit, message);
+const recordingBadRequest = body(
+  '_tag:"RecordingBadRequest"',
+  ...validationExit,
+  message,
+  reasonLabel(RecordingBadRequestReason.literals),
+);
+const recordingConflict = body(
+  '_tag:"RecordingConflict"',
+  ...conflictExit,
+  message,
+  reasonLabel(RecordingConflictReason.literals),
+  "recovery?:string",
+);
 const storage = body(
   '_tag:"InternalError"',
   "exit_code:1",
   'exit_meaning:"runtime failure"',
   message,
+);
+const serviceUnavailable = body(
+  '_tag:"ServiceUnavailable"',
+  "exit_code:1",
+  'exit_meaning:"runtime failure"',
+  message,
+  reasonLabel(RecordingUnavailableReason.literals),
 );
 const locked = body(
   '_tag:"TooManySignIns"',
@@ -389,4 +420,35 @@ export const errorBodies: Readonly<
   "changes.stream": scoped,
   "patches.stream": scoped,
   "diagnostics.read": { 400: [...rawQuery, decoded], ...owner },
+  "profiler.ingest": {
+    400: [...rawQuery, decoded],
+    ...owner,
+    409: [recordingConflict],
+    503: [serviceUnavailable],
+  },
+  "profiler.runs": {
+    400: [...rawQuery, decoded],
+    ...owner,
+    503: [serviceUnavailable],
+  },
+  "profiler.show": {
+    400: [...rawQuery, decoded],
+    ...owner,
+    404: [snapshotNotFound],
+    409: [recordingConflict],
+    503: [serviceUnavailable],
+  },
+  "profiler.export": {
+    400: [...rawQuery, decoded, recordingBadRequest],
+    ...owner,
+    404: [snapshotNotFound],
+    503: [serviceUnavailable],
+  },
+  "profiler.compare": {
+    400: [...rawQuery, decoded, recordingBadRequest],
+    ...owner,
+    404: [snapshotNotFound],
+    409: [recordingConflict],
+    503: [serviceUnavailable],
+  },
 };

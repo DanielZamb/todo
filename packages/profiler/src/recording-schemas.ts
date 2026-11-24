@@ -60,7 +60,7 @@ export const RecordingComparison = Schema.Struct({
   concurrency: Schema.Int.check(
     Schema.isBetween({ minimum: 1, maximum: 1024 }),
   ),
-});
+}).annotate({ identifier: "RecordingComparison" });
 export type RecordingComparison = typeof RecordingComparison.Type;
 
 export const RecordingAdmission = Schema.Struct({
@@ -69,7 +69,7 @@ export const RecordingAdmission = Schema.Struct({
   refused_batches: Schema.NullOr(DiagnosticCount),
   unadmitted_events: Schema.NullOr(DiagnosticCount),
   incomplete: Schema.Boolean,
-});
+}).annotate({ identifier: "RecordingAdmission" });
 export type RecordingAdmission = typeof RecordingAdmission.Type;
 
 /** Fresh complete admission state before any refusal or expiry. */
@@ -127,7 +127,7 @@ export const IncomingRecordingRun = Schema.Struct({
   ...sharedRunFields,
   app: RecordingClientApp,
   admission: Schema.optionalKey(RecordingAdmission),
-});
+}).annotate({ identifier: "IncomingRecordingRun" });
 export type IncomingRecordingRun = typeof IncomingRecordingRun.Type;
 
 /** Run descriptor stored in the recorder and returned by read/export/show/compare routes. */
@@ -136,7 +136,7 @@ export const RecordedRun = Schema.Struct({
   app: RecordingApp,
   engine: EngineMetadata,
   admission: RecordingAdmission,
-});
+}).annotate({ identifier: "RecordedRun" });
 export type RecordedRun = typeof RecordedRun.Type;
 
 const batchEnvelopeFields = {
@@ -154,28 +154,32 @@ const batchEnvelopeFields = {
 export const IncomingRecordingBatch = Schema.Struct({
   ...batchEnvelopeFields,
   run: IncomingRecordingRun,
-}).check(
-  Schema.makeFilter(
-    (value) =>
-      value.events.length > 0 ||
-      admissionIncomplete(value.run.admission) ||
-      "Empty recording batch requires an incomplete admission mark",
-  ),
-);
+})
+  .check(
+    Schema.makeFilter(
+      (value) =>
+        value.events.length > 0 ||
+        admissionIncomplete(value.run.admission) ||
+        "Empty recording batch requires an incomplete admission mark",
+    ),
+  )
+  .annotate({ identifier: "IncomingRecordingBatch" });
 export type IncomingRecordingBatch = typeof IncomingRecordingBatch.Type;
 
 /** Stored batch returned inside GET /diagnostics/profiler/runs/:run/export. */
 export const RecordedRecordingBatch = Schema.Struct({
   ...batchEnvelopeFields,
   run: RecordedRun,
-}).check(
-  Schema.makeFilter(
-    (value) =>
-      value.events.length > 0 ||
-      admissionIncomplete(value.run.admission) ||
-      "Empty recording batch requires an incomplete admission mark",
-  ),
-);
+})
+  .check(
+    Schema.makeFilter(
+      (value) =>
+        value.events.length > 0 ||
+        admissionIncomplete(value.run.admission) ||
+        "Empty recording batch requires an incomplete admission mark",
+    ),
+  )
+  .annotate({ identifier: "RecordedRecordingBatch" });
 export type RecordedRecordingBatch = typeof RecordedRecordingBatch.Type;
 
 /**
@@ -188,7 +192,7 @@ export const RecordingStatus = Schema.Struct({
   batches: DiagnosticCount,
   loss: DiagnosticLoss,
   admission_bytes: DiagnosticCount,
-});
+}).annotate({ identifier: "RecordingStatus" });
 export type RecordingStatus = typeof RecordingStatus.Type;
 
 export const RecordingReceipt = Schema.Struct({
@@ -200,7 +204,7 @@ export const RecordingReceipt = Schema.Struct({
   events: DiagnosticCount,
   admission: RecordingAdmission,
   status: RecordingStatus,
-});
+}).annotate({ identifier: "RecordingReceipt" });
 export type RecordingReceipt = typeof RecordingReceipt.Type;
 
 export const RecordingRunItem = Schema.Struct({
@@ -208,7 +212,7 @@ export const RecordingRunItem = Schema.Struct({
   events: DiagnosticCount,
   bytes: DiagnosticCount,
   batches: DiagnosticCount,
-});
+}).annotate({ identifier: "RecordingRunItem" });
 export type RecordingRunItem = typeof RecordingRunItem.Type;
 
 export const RecordingRunList = Schema.Struct({
@@ -218,7 +222,7 @@ export const RecordingRunList = Schema.Struct({
   ),
   next_cursor: Schema.NullOr(DiagnosticCount),
   status: RecordingStatus,
-});
+}).annotate({ identifier: "RecordingRunList" });
 export type RecordingRunList = typeof RecordingRunList.Type;
 
 export const RecordingExport = Schema.Struct({
@@ -226,7 +230,7 @@ export const RecordingExport = Schema.Struct({
   batches: Schema.Array(RecordedRecordingBatch).check(Schema.isMaxLength(1)),
   next_cursor: Schema.NullOr(DiagnosticCount),
   status: RecordingStatus,
-});
+}).annotate({ identifier: "RecordingExport" });
 export type RecordingExport = typeof RecordingExport.Type;
 
 export const RecordingOutcomes = Schema.Struct({
@@ -241,7 +245,7 @@ export const RecordingOutcomes = Schema.Struct({
   crashed: DiagnosticCount,
   timed_out: DiagnosticCount,
   lost: DiagnosticCount,
-});
+}).annotate({ identifier: "RecordingOutcomes" });
 export type RecordingOutcomes = typeof RecordingOutcomes.Type;
 
 export const RecordingSummaryRow = Schema.Struct({
@@ -263,7 +267,7 @@ export const RecordingSummaryRow = Schema.Struct({
   fraction_by_300_ms: Schema.NullOr(DiagnosticMetric),
   oldest_incomplete_ms: Schema.NullOr(DiagnosticMetric),
   evidence: Schema.Literals(["incomplete", "unproven", "sparse", "complete"]),
-});
+}).annotate({ identifier: "RecordingSummaryRow" });
 export type RecordingSummaryRow = typeof RecordingSummaryRow.Type;
 
 export const RecordingShow = Schema.Struct({
@@ -278,7 +282,7 @@ export const RecordingShow = Schema.Struct({
   recovery_uncertain: Schema.Boolean,
   unattributed_lost_starts: DiagnosticCount,
   status: RecordingStatus,
-});
+}).annotate({ identifier: "RecordingShow" });
 export type RecordingShow = typeof RecordingShow.Type;
 
 export const RecordingCompare = Schema.Struct({
@@ -286,5 +290,5 @@ export const RecordingCompare = Schema.Struct({
   before: RecordingShow,
   after: RecordingShow,
   comparable: Schema.Literal(true),
-});
+}).annotate({ identifier: "RecordingCompare" });
 export type RecordingCompare = typeof RecordingCompare.Type;

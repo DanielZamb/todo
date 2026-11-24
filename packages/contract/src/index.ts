@@ -22,7 +22,29 @@ export {
   OpLogEntry,
   RejectedOperation,
 } from "@todo/domain/history";
-export { DiagnosticsSnapshot } from "@todo/profiler";
+export {
+  DiagnosticsSnapshot,
+  IncomingRecordingBatch,
+  IncomingRecordingRun,
+  RecordedRecordingBatch,
+  RecordedRun,
+  RecordingAdmission,
+  RecordingApp,
+  RecordingBadRequestReason,
+  RecordingClientApp,
+  RecordingCompare,
+  RecordingComparison,
+  RecordingConflictReason,
+  RecordingExport,
+  RecordingOutcomes,
+  RecordingReceipt,
+  RecordingRunItem,
+  RecordingRunList,
+  RecordingShow,
+  RecordingStatus,
+  RecordingSummaryRow,
+  RecordingUnavailableReason,
+} from "@todo/profiler";
 export { TodoApi } from "./api.ts";
 export { CONTRACT_ID } from "./contract-id.ts";
 export {
@@ -64,7 +86,10 @@ export {
   NotFound,
   ProfileNotFound,
   QueryRejected,
+  RecordingBadRequest,
+  RecordingConflict,
   SearchTooBroadResponse,
+  ServiceUnavailable,
   TaskConflict,
   TooManySignIns,
   Unauthorized,
