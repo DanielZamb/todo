@@ -93,6 +93,7 @@ export function recorderTrouble(
   const unwell =
     status.condition === "unavailable" ||
     status.condition === "closed" ||
+    status.reason !== null ||
     status.failures > 0 ||
     status.dropped_batches > 0 ||
     status.dropped_events > 0;

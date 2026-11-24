@@ -43,6 +43,12 @@ export type {
   ShowReply,
   SummaryReply,
 } from "./protocol.ts";
+export {
+  RecorderQueue,
+  type RecorderQueueRuntime,
+  type RecorderWorkerLike,
+  type WorkerReportCondition,
+} from "./queue.ts";
 export { type ServerRunSummaryReply, serverRunSummary } from "./read.ts";
 export { runRecorderWorker } from "./worker.ts";
 
