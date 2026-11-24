@@ -68,7 +68,7 @@
       "input": {
         "kind": "click",
         "role": "button",
-        "name": "Add task"
+        "name": "Quick add"
       },
       "expect": [
         {
@@ -76,7 +76,7 @@
           "value": {
             "kind": "click",
             "role": "button",
-            "name": "Add task"
+            "name": "Quick add"
           }
         }
       ]
@@ -271,40 +271,20 @@
       ]
     },
     {
-      "id": "open-history",
+      "id": "history-tab",
       "surface": "electron",
       "input": {
         "kind": "click",
-        "role": "button",
-        "name": "Open History"
+        "role": "tab",
+        "name": "History"
       },
       "expect": [
         {
           "path": "",
           "value": {
             "kind": "click",
-            "role": "button",
-            "name": "Open History"
-          }
-        }
-      ]
-    },
-    {
-      "id": "history-title",
-      "surface": "electron",
-      "input": {
-        "kind": "read",
-        "role": "heading",
-        "name": "M48 History card edited"
-      },
-      "expect": [
-        {
-          "path": "",
-          "value": {
-            "kind": "read",
-            "role": "heading",
-            "name": "M48 History card edited",
-            "value": null
+            "role": "tab",
+            "name": "History"
           }
         }
       ]
@@ -384,6 +364,45 @@
             "kind": "read",
             "role": "StaticText",
             "name": "Completed",
+            "value": null
+          }
+        }
+      ]
+    },
+    {
+      "id": "open-history",
+      "surface": "electron",
+      "input": {
+        "kind": "click",
+        "role": "button",
+        "name": "Open History view"
+      },
+      "expect": [
+        {
+          "path": "",
+          "value": {
+            "kind": "click",
+            "role": "button",
+            "name": "Open History view"
+          }
+        }
+      ]
+    },
+    {
+      "id": "history-title",
+      "surface": "electron",
+      "input": {
+        "kind": "read",
+        "role": "heading",
+        "name": "M48 History card edited"
+      },
+      "expect": [
+        {
+          "path": "",
+          "value": {
+            "kind": "read",
+            "role": "heading",
+            "name": "M48 History card edited",
             "value": null
           }
         }
