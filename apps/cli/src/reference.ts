@@ -1,6 +1,16 @@
-import { CreateTask, DeleteTask, TaskFilters } from "@todo/contract";
+import {
+  CreateTask,
+  DeleteTask,
+  TaskFilters,
+  UploadAttachment,
+} from "@todo/contract";
 import { Schema } from "effect";
 import { Command } from "effect/cli";
+import {
+  AttachmentImageResponse15,
+  attachmentImageGuides,
+  UploadAttachmentResponse15,
+} from "./attachment-image-shape.ts";
 import { WriteMode } from "./config.ts";
 import { CliErrorResponse } from "./error-shape.ts";
 import { ObsidianResponse } from "./obsidian-note.ts";
@@ -291,6 +301,7 @@ const guides = {
     "JSON returns the Task as todo show does, after the inverse commits.",
     ["todo revert 42 --expected-version 3 --format json"],
   ),
+  ...attachmentImageGuides,
   history: reference(
     "Read accepted and rejected Task History.",
     "todo history <task-id>",
@@ -397,6 +408,8 @@ const schemas = new Map<string, Schema.Constraint>([
   ["move", TransferResponse],
   ["copy", TransferResponse],
   ["revert", TaskCommandResponse],
+  ["upload-attachment", UploadAttachmentResponse15],
+  ["attachment-image", AttachmentImageResponse15],
   ["history", HistoryResponse],
   ["review", TextResponse],
   ["review daily", ReviewResponse],
@@ -414,6 +427,7 @@ const inputSchemas = new Map<string, Schema.Constraint>([
   ["add-input", CreateTask],
   ["list-input", TaskFilters],
   ["rm-input", DeleteTask],
+  ["upload-attachment-input", UploadAttachment],
 ]);
 
 export function schemaOutput(name: string, list: boolean) {
@@ -469,6 +483,8 @@ export function manualPage(name: string) {
     "cancel",
     "reopen",
     "rm",
+    "upload-attachment",
+    "attachment-image",
     "history",
     "review",
     "review daily",
@@ -477,5 +493,5 @@ export function manualPage(name: string) {
     "sync",
     "sync obsidian",
   ].includes(name);
-  return `# todo man ${name}\n\n## Synopsis\n\n${guide.synopsis}\n\n## Detailed behavior\n\n${guide.purpose}\n\n## Flags\n\n${[...globals, ...guide.flags].map((flag) => `- ${flag}`).join("\n")}\n\n## Output contracts\n\n${guide.output}\n\n## Agent contract\n\n${agentContract}\n\n## Concurrency\n\n${["edit", "done", "cancel", "reopen", "rm", "move", "copy", "revert"].includes(name) ? "Pass the Task's current Version. A Conflict returns the latest Task and the Version to retry with." : name === "add" ? "A new Task starts at Version 1." : "No Task Versions change."}\n\n## Auth\n\n${needsCredential ? `A stored credential is required. ${credentialSelection}` : name === "login" ? `Use the Owner passphrase to sign in. ${credentialSelection}` : name === "logout" ? credentialSelection : name === "init" ? "No Session required. The Owner can be configured only once." : "No Session required."}\n\n## Practical examples\n\n${guide.examples.map((example) => `- ${example}`).join("\n")}\n\n## Exit codes\n\n${exitCodes}\n`;
+  return `# todo man ${name}\n\n## Synopsis\n\n${guide.synopsis}\n\n## Detailed behavior\n\n${guide.purpose}\n\n## Flags\n\n${[...globals, ...guide.flags].map((flag) => `- ${flag}`).join("\n")}\n\n## Output contracts\n\n${guide.output}\n\n## Agent contract\n\n${agentContract}\n\n## Concurrency\n\n${["edit", "done", "cancel", "reopen", "rm", "move", "copy", "revert", "upload-attachment"].includes(name) ? "Pass the Task's current Version. A Conflict returns the latest Task and the Version to retry with." : name === "add" ? "A new Task starts at Version 1." : "No Task Versions change."}\n\n## Auth\n\n${needsCredential ? `A stored credential is required. ${credentialSelection}` : name === "login" ? `Use the Owner passphrase to sign in. ${credentialSelection}` : name === "logout" ? credentialSelection : name === "init" ? "No Session required. The Owner can be configured only once." : "No Session required."}\n\n## Practical examples\n\n${guide.examples.map((example) => `- ${example}`).join("\n")}\n\n## Exit codes\n\n${exitCodes}\n`;
 }

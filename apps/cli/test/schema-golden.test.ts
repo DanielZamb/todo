@@ -18,6 +18,8 @@ import { schemaOutput } from "../src/reference.ts";
 // They change again only when a printed shape does.
 const published: Readonly<Record<string, string>> = {
   add: "ba767f11dd58643ef555ba6a4e2f62b96f397f686be0842716a2acf01d5aaded",
+  "attachment-image":
+    "3f436ebd35022194bee17f5f82d2b1222bab3e46b413975a575d09714d1c0fb5",
   cancel: "ba767f11dd58643ef555ba6a4e2f62b96f397f686be0842716a2acf01d5aaded",
   config: "343789308cf13f0fd22b31346a94c6acbec182282361019f7bd4a09bca0212ba",
   "config get":
@@ -52,6 +54,8 @@ const published: Readonly<Record<string, string>> = {
   sync: "343789308cf13f0fd22b31346a94c6acbec182282361019f7bd4a09bca0212ba",
   "sync obsidian":
     "8a99fbd2cddb545a915d0eaf1edf18007f1ec2144df7cedccac0d2b0055254c1",
+  "upload-attachment":
+    "0474657a53b5557b67b007cccc29c46b28f10dc8ee3f677250e7b7e6ff395755",
 };
 
 const hash = (name: string) => {

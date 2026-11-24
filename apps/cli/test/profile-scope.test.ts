@@ -199,6 +199,11 @@ const commands: readonly {
     route: "patches.stream",
   },
   { name: "show", argv: ["show", "task-1"], route: "tasks.show" },
+  {
+    name: "attachment-image",
+    argv: ["attachment-image", "task-1", "att-1"],
+    route: "tasks.attachmentImage",
+  },
   { name: "history", argv: ["history", "task-1"], route: "reads.history" },
   { name: "add", argv: ["add", "Pay rent"], route: "tasks.create" },
   {
