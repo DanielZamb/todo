@@ -3,9 +3,20 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { isAbsolute, join, resolve } from "node:path";
 import { createInterface } from "node:readline";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { app, BrowserWindow, clipboard, Menu, safeStorage } from "electron";
+import {
+  app,
+  BrowserWindow,
+  clipboard,
+  Menu,
+  safeStorage,
+  shell,
+} from "electron";
 import { assetPolicy } from "./asset-policy.ts";
 import { encryptedCredentials, memoryCredentials } from "./credentials.ts";
+import {
+  createDesktopShellActions,
+  isHeadlessOrTestShellEnv,
+} from "./desktop-shell-paths.ts";
 import { desktopTransport } from "./endpoint.ts";
 import { installBridge } from "./ipc.ts";
 import {
@@ -87,6 +98,32 @@ async function main() {
       process.env.TODO_MANAGED_SERVER_BIN ??
       join(process.resourcesPath ?? resolve("."), "bin", "todo-server"),
   });
+  const stubOsShell = isHeadlessOrTestShellEnv(Boolean(scratch), process.env);
+  const recordDesktopShell = (action: string, target: string) => {
+    observe("desktop-shell-action", {
+      action,
+      sha256: createHash("sha256").update(target).digest("hex"),
+    });
+  };
+  const desktopShell = createDesktopShellActions({
+    database: resolve(database),
+    openPath: stubOsShell
+      ? async (path) => {
+          recordDesktopShell("openPath", path);
+          return "";
+        }
+      : (path) => shell.openPath(path),
+    showItemInFolder: stubOsShell
+      ? (path) => {
+          recordDesktopShell("showItemInFolder", path);
+        }
+      : (path) => shell.showItemInFolder(path),
+    openExternal: stubOsShell
+      ? async (url) => {
+          recordDesktopShell("openExternal", url);
+        }
+      : (url) => shell.openExternal(url),
+  });
   startupPhase = "load-window";
   installBridge({
     contents: window.webContents,
@@ -94,6 +131,7 @@ async function main() {
     policy,
     transport,
     managedServer,
+    desktopShell,
     copyText: scratch
       ? scratchClipboard.store
       : (value) => clipboard.writeText(value),

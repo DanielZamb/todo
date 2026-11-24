@@ -19,6 +19,7 @@ import {
   SegmentedControlItem,
 } from "@ui-sdk/react/segmented-control";
 import { type ReactNode, useId, useRef, useState } from "react";
+import type { DesktopShellBridge } from "../../desktop/bridge.ts";
 import type { DesktopSession } from "../App.tsx";
 import { MatchText } from "../search/match-text.tsx";
 import { Icon } from "../shell/icons.tsx";
@@ -77,6 +78,7 @@ export type DependencyEditing = {
   // Why the Add button is off, as its title.
   readonly reason?: string;
   readonly profiler?: ShellProfiler;
+  readonly desktop?: DesktopShellBridge;
 };
 
 export function DependencyDialog(props: DependencyEditing): ReactNode {

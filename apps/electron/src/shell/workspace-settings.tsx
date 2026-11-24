@@ -51,6 +51,7 @@ export function WorkspaceSettings({
       />
       <SnapshotSettings
         session={session}
+        bridge={bridge}
         profiler={profiler}
         canWrite={canWrite}
         compact={compact}

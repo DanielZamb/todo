@@ -32,16 +32,20 @@ import {
   snapshotReasonKind,
   totalSnapshotTasks,
 } from "./snapshot-state.ts";
+import type { SnapshotRevealProps } from "./use-snapshot-reveal.ts";
 
 export function SnapshotDetailCard({
   manifest,
   profiler,
+  reveal,
   onClose,
 }: {
   readonly manifest: SnapshotManifest;
   readonly profiler?: ShellProfiler;
+  readonly reveal?: SnapshotRevealProps;
   readonly onClose: () => void;
 }) {
+  const revealing = reveal?.revealingId === manifest.id;
   return (
     <section
       className="snapshot-detail-card"
@@ -53,9 +57,22 @@ export function SnapshotDetailCard({
           <h3>Snapshot details</h3>
           <p className="snapshot-settings-meta snapshot-mono">{manifest.id}</p>
         </div>
-        <Button type="button" onClick={onClose}>
-          Close
-        </Button>
+        <div className="snapshot-settings-actions">
+          {reveal && (
+            <Button
+              type="button"
+              data-testid="snapshot-detail-reveal"
+              aria-label={`Reveal Snapshot ${manifest.id} in Finder`}
+              disabled={!reveal.canReveal || revealing}
+              onClick={(event) => reveal.onReveal(manifest, event.nativeEvent)}
+            >
+              {revealing ? "Revealing…" : "Reveal"}
+            </Button>
+          )}
+          <Button type="button" onClick={onClose}>
+            Close
+          </Button>
+        </div>
       </header>
 
       <dl className="snapshot-detail-grid">
@@ -334,12 +351,14 @@ export function SnapshotListView({
   snapshots,
   adminDisabled,
   loadingDetailId,
+  reveal,
   onShow,
   onPreviewRestore,
 }: {
   readonly snapshots: readonly SnapshotManifest[];
   readonly adminDisabled: boolean;
   readonly loadingDetailId?: string;
+  readonly reveal?: SnapshotRevealProps;
   readonly onShow: (snap: SnapshotManifest, event: Event | undefined) => void;
   readonly onPreviewRestore: (
     snap: SnapshotManifest,
@@ -351,6 +370,7 @@ export function SnapshotListView({
       {snapshots.map((snap) => {
         const kind = snapshotReasonKind(snap.reason);
         const count = totalSnapshotTasks(snap.task_counts);
+        const revealing = reveal?.revealingId === snap.id;
         return (
           <li key={snap.id} className="snapshot-row" data-snapshot-id={snap.id}>
             <div className="snapshot-row-main">
@@ -367,6 +387,17 @@ export function SnapshotListView({
               </div>
             </div>
             <div className="snapshot-settings-actions">
+              {reveal && (
+                <Button
+                  type="button"
+                  data-testid={`snapshot-reveal-${snap.id}`}
+                  aria-label={`Reveal ${snap.reason} in Finder`}
+                  disabled={!reveal.canReveal || revealing}
+                  onClick={(event) => reveal.onReveal(snap, event.nativeEvent)}
+                >
+                  {revealing ? "Revealing…" : "Reveal"}
+                </Button>
+              )}
               <Button
                 type="button"
                 disabled={adminDisabled}

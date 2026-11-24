@@ -5,7 +5,7 @@ I01	retrySession	claimed	electron.renderer	apps/electron/src/session/session.ts	
 I02	signOut	claimed	electron.renderer	apps/electron/src/session/session.ts	pair	-	-	-	-	-
 I02	sessionExpiry	claimed	electron.renderer	apps/electron/src/session/session.ts	pair	-	-	-	-	-
 I03	profileSwitch	claimed	electron.renderer	apps/electron/src/session/session.ts	pair	-	-	-	-	-
-I03	discoveryShow	gap	electron.renderer	-	-	-	-	-	M6-9	Profile discovery screen: the Profile switcher has no discovery entry yet
+I03	discoveryShow	claimed	electron.renderer	apps/electron/src/shell/profile-lifecycle-interactions.ts	pair	-	-	-	-	-
 I04	viewSwitch	claimed	electron.renderer	apps/electron/src/shell/shell.tsx	pair	-	-	-	-	-
 I05	filters	claimed	electron.renderer	apps/electron/src/search/search-interactions.ts	pair	-	-	-	-	-
 I05	openFilters	claimed	electron.renderer	apps/electron/src/search/search-interactions.ts	pair	-	-	-	-	-
@@ -112,8 +112,8 @@ I18	labelAttachment	claimed	electron.renderer	apps/electron/src/tasks/attachment
 I18	detach	claimed	electron.renderer	apps/electron/src/tasks/attachment-interactions.ts	pair	-	-	-	-	-
 I18	previewAttachments	claimed	electron.renderer	apps/electron/src/tasks/attachment-interactions.ts	pair	-	-	-	-	-
 I18	applyAttachments	claimed	electron.renderer	apps/electron/src/tasks/attachment-interactions.ts	pair	-	-	-	-	-
-I18	openAttachment	gap	electron.renderer	-	-	-	-	-	M6-9	no DesktopBridge OS open or reveal handler yet
-I18	revealAttachment	gap	electron.renderer	-	-	-	-	-	M6-9	no DesktopBridge OS open or reveal handler yet
+I18	openAttachment	claimed	electron.renderer	apps/electron/src/tasks/attachment-interactions.ts	pair	-	-	-	-	-
+I18	revealAttachment	claimed	electron.renderer	apps/electron/src/tasks/attachment-interactions.ts	pair	-	-	-	-	-
 I18	previewImage	claimed	electron.renderer	apps/electron/src/tasks/attachment-interactions.ts	pair	-	-	-	-	-
 I19	openBatch	claimed	electron.renderer	apps/electron/src/tasks/bulk-interactions.ts	pair	-	-	-	-	-
 I19	chooseBatchTasks	claimed	electron.renderer	apps/electron/src/tasks/bulk-interactions.ts	pair	-	-	-	-	-
@@ -136,8 +136,8 @@ I21	dependencySearch	claimed	electron.renderer	apps/electron/src/tasks/task-edit
 I21	dependencyPrefix	claimed	electron.renderer	apps/electron/src/tasks/task-editor-interactions.ts	pair	-	-	-	-	-
 I21	initialEdge	claimed	electron.renderer	apps/electron/src/tasks/task-editor-interactions.ts	pair	-	-	-	-	-
 I21	closeDependencyPicker	claimed	electron.renderer	apps/electron/src/tasks/task-editor-interactions.ts	pair	-	-	-	-	-
-I22	dependencyDrag	gap	electron.renderer	-	-	-	-	-	M6-9	no drag-and-drop Dependency editing yet
-I22	dependencyDrop	gap	electron.renderer	-	-	-	-	-	M6-9	no drag-and-drop Dependency editing yet
+I22	dependencyDrag	claimed	electron.renderer	apps/electron/src/tasks/dependency-drag-interactions.ts	pair	-	-	-	-	-
+I22	dependencyDrop	claimed	electron.renderer	apps/electron/src/tasks/dependency-drag-interactions.ts	pair	-	-	-	-	-
 I22	reviewDependency	claimed	electron.renderer	apps/electron/src/tasks/batch-depend-interactions.ts	pair	-	-	-	-	-
 I22	cancelDependency	claimed	electron.renderer	apps/electron/src/tasks/batch-depend-interactions.ts	pair	-	-	-	-	-
 I22	confirmDependency	claimed	electron.renderer	apps/electron/src/tasks/batch-depend-interactions.ts	pair	-	-	-	-	-
@@ -173,7 +173,7 @@ I26	previewRestore	claimed	electron.renderer	apps/electron/src/shell/snapshot-in
 I26	restoreSnapshot	claimed	electron.renderer	apps/electron/src/shell/snapshot-interactions.ts	pair	-	-	-	-	-
 I26	cancelRestore	claimed	electron.renderer	apps/electron/src/shell/snapshot-interactions.ts	pair	-	-	-	-	-
 I26	pruneSnapshots	claimed	electron.renderer	apps/electron/src/shell/snapshot-interactions.ts	pair	-	-	-	-	-
-I26	revealSnapshot	gap	electron.renderer	-	-	-	-	-	M6-9	no DesktopBridge OS reveal handler yet
+I26	revealSnapshot	claimed	electron.renderer	apps/electron/src/shell/snapshot-interactions.ts	pair	-	-	-	-	-
 I27	openDiagnostics	claimed	electron.renderer	apps/electron/src/shell/diagnostics-interactions.ts	pair	-	-	-	-	-
 I27	closeDiagnostics	claimed	electron.renderer	apps/electron/src/shell/diagnostics-interactions.ts	pair	-	-	-	-	-
 I27	diagnosticsPane	claimed	electron.renderer	apps/electron/src/shell/diagnostics-interactions.ts	pair	-	-	-	-	-

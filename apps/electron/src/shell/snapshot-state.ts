@@ -121,6 +121,28 @@ export function snapshotErrorMessage<T>(
   }
 }
 
+export type SnapshotSettingsInitialState = {
+  readonly status?: "loading" | "ready" | "error";
+  readonly snapshots?: readonly SnapshotManifest[];
+  readonly lastSnapshotAt?: string | null;
+  readonly error?: string;
+  readonly forbidden?: boolean;
+  readonly reasonDraft?: string;
+  readonly reasonError?: string;
+  readonly detail?: SnapshotManifest;
+  readonly restoreTarget?: SnapshotManifest;
+  readonly restorePreview?: SnapshotRestoreReport;
+  readonly restoreResult?: SnapshotRestoreReport;
+  readonly restoreBusy?: boolean;
+  readonly restoreError?: string;
+  readonly pruneOpen?: boolean;
+  readonly prunePreview?: SnapshotPruneReport;
+  readonly pruneResult?: SnapshotPruneReport;
+  readonly pruneBusy?: boolean;
+  readonly pruneError?: string;
+  readonly notice?: string;
+};
+
 export function dismissRestoreDialog(params: {
   readonly busy: boolean;
   readonly hasTarget: boolean;

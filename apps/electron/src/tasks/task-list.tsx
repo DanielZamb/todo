@@ -1,4 +1,5 @@
 import type { ProfileSnapshot } from "@todo/client-core";
+import { Button } from "@ui-sdk/react/button";
 import { createMenuController } from "@ui-sdk/react/menu";
 import {
   type KeyboardEvent,
@@ -33,6 +34,7 @@ import {
 import { TaskRow } from "./task-row.tsx";
 import { SharedRowMenu } from "./task-row-actions.tsx";
 import { taskInteraction, useTaskListWrites } from "./task-write.ts";
+import { useDependencyDrag } from "./use-dependency-drag.ts";
 import "./task-list.css";
 
 export const TaskList = memo(function TaskList({
@@ -114,6 +116,16 @@ export const TaskList = memo(function TaskList({
 
   const copy = useCopyListTaskId({ copyText: bridge.copyText, profiler });
   const writes = useTaskListWrites(session, profiler, listSurface);
+  const drag = useDependencyDrag({
+    snapshot,
+    byId,
+    canWrite,
+    pending,
+    writeStateFor: writes.stateFor,
+    profiler,
+    submitWrite: writes.submit,
+    listSurface,
+  });
 
   const [openRow] = useState(() => latestCallback(open));
   const [submitRowWrite] = useState(() => latestCallback(writes.submit));
@@ -167,9 +179,39 @@ export const TaskList = memo(function TaskList({
     copyId: copyRowId.call,
     onMenuClick: menuClick.call,
     onMenuKeyDown: menuKeyDown.call,
+    canDragFor: drag.canDrag,
+    draggingTaskId: drag.activeDragId,
+    dropTargetTaskId: drag.dropTargetId,
+    onDragStart: drag.onDragStart,
+    onDragOver: drag.onDragOver,
+    onDragLeave: drag.onDragLeave,
+    onDrop: drag.onDrop,
+    onDragEnd: drag.onDragEnd,
   };
   return (
     <>
+      {drag.announcement && (
+        <div
+          className="task-drag-banner"
+          role="status"
+          data-testid={
+            drag.activeSource
+              ? "dependency-drag-banner"
+              : "dependency-drag-status"
+          }
+        >
+          <span>{drag.announcement}</span>
+          {drag.activeSource && (
+            <Button
+              type="button"
+              data-testid="dependency-drag-cancel"
+              onClick={() => drag.cancelDrag()}
+            >
+              Cancel drag
+            </Button>
+          )}
+        </div>
+      )}
       {tasks.length === 0 && (
         <p className="task-list-empty">No Tasks in this view.</p>
       )}
@@ -212,6 +254,14 @@ export const TaskList = memo(function TaskList({
         copyMessageFor={copy.messageFor}
         onCopy={(taskId, event) => {
           void copy.copy(taskId, event);
+        }}
+        drag={{
+          activeSource: drag.activeSource,
+          canStart: drag.canDrag,
+          canDrop: drag.canDropOn,
+          onStart: (task, event) => drag.startDrag(task, "keyboard", event),
+          onDrop: (task, event) => drag.dropOnTarget(task, event, null),
+          onCancel: () => drag.cancelDrag(),
         }}
       />
     </>

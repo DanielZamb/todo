@@ -331,6 +331,7 @@ export function TaskEditor({
         ? "A change is still being saved."
         : "Save or discard your changes first.",
     profiler,
+    desktop: bridge.desktop,
   };
   const feedback = copyFeedbackPlacement(copyId.message, menuOpen);
   const footer = footerState({

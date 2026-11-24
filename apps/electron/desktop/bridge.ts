@@ -18,6 +18,9 @@ export const channels = {
   serverRepair: "todo:server:repair",
   serverRestart: "todo:server:restart",
   serverUninstall: "todo:server:uninstall",
+  openAttachment: "todo:desktop:open-attachment",
+  revealAttachment: "todo:desktop:reveal-attachment",
+  revealSnapshot: "todo:desktop:reveal-snapshot",
 } as const;
 
 export const maxRequestBytes = 29 * 1024 * 1024;
@@ -135,6 +138,46 @@ export type ProvisioningResetResult =
       readonly message: string;
     };
 
+export type DesktopShellActionErrorCode =
+  | "invalid_path"
+  | "invalid_url"
+  | "outside_root"
+  | "symlink_refused"
+  | "executable_refused"
+  | "not_found"
+  | "unavailable"
+  | "failed";
+
+export type DesktopShellActionResult =
+  | { readonly ok: true }
+  | {
+      readonly ok: false;
+      readonly code: DesktopShellActionErrorCode;
+      readonly message: string;
+    };
+
+export type AttachmentOpenInput =
+  | { readonly kind: "link"; readonly url: string }
+  | { readonly kind: "file" | "image"; readonly path: string };
+
+export type AttachmentRevealInput = {
+  readonly kind: "file" | "image";
+  readonly path: string;
+};
+
+export type SnapshotRevealInput = {
+  readonly id: string;
+  readonly path?: string;
+};
+
+export interface DesktopShellBridge {
+  openAttachment(input: AttachmentOpenInput): Promise<DesktopShellActionResult>;
+  revealAttachment(
+    input: AttachmentRevealInput,
+  ): Promise<DesktopShellActionResult>;
+  revealSnapshot(input: SnapshotRevealInput): Promise<DesktopShellActionResult>;
+}
+
 export interface DesktopBridge {
   endpoint(): Promise<DesktopEndpoint>;
   provisioning?: {
@@ -144,6 +187,7 @@ export interface DesktopBridge {
     ): Promise<ProvisioningResetResult>;
   };
   managedServer?: ManagedServerBridge;
+  desktop?: DesktopShellBridge;
   credential: {
     read(): Promise<string | null>;
     store(value: string): Promise<void>;

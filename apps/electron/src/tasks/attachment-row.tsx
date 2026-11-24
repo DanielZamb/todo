@@ -9,6 +9,10 @@ import {
   imageDataUrl,
   type TaskAttachment,
 } from "./attachment-state.ts";
+import {
+  type AttachmentDesktopRowState,
+  attachmentMarkedMissing,
+} from "./use-attachment-desktop.ts";
 
 export function AttachmentRow({
   attachment,
@@ -28,6 +32,7 @@ export function AttachmentRow({
   onSaveLabel,
   onCancelEditLabel,
   onDetach,
+  desktop,
 }: {
   readonly attachment: TaskAttachment;
   readonly index: number;
@@ -46,10 +51,13 @@ export function AttachmentRow({
   readonly onSaveLabel: (event: Event | undefined) => void;
   readonly onCancelEditLabel: () => void;
   readonly onDetach: (event: Event | undefined) => void;
+  readonly desktop?: AttachmentDesktopRowState;
 }) {
   const name = attachmentDisplayName(attachment, index);
   const target = attachmentTarget(attachment);
   const previewUrl = preview ? imageDataUrl(preview) : undefined;
+  const missingFile =
+    attachmentMarkedMissing(attachment) || Boolean(desktop?.missing);
 
   return (
     <div data-attachment-id={attachment.id}>
@@ -65,8 +73,43 @@ export function AttachmentRow({
         ) : (
           target
         )}
+        {missingFile && (
+          <span
+            className="attachments-status"
+            data-testid={`missing-attachment-${attachment.id}`}
+          >
+            {" "}
+            Missing file
+          </span>
+        )}
 
         <div className="attachments-row-actions">
+          {desktop && (
+            <>
+              <Button
+                type="button"
+                data-testid={`open-attachment-${attachment.id}`}
+                aria-label={`Open ${name}`}
+                disabled={!desktop.canOpen || desktop.busyAction !== undefined}
+                onClick={(event) => desktop.onOpen(event.nativeEvent)}
+              >
+                {desktop.busyAction === "open" ? "Opening…" : "Open"}
+              </Button>
+              {attachment.kind !== "link" && (
+                <Button
+                  type="button"
+                  data-testid={`reveal-attachment-${attachment.id}`}
+                  aria-label={`Reveal ${name} in Finder`}
+                  disabled={
+                    !desktop.canReveal || desktop.busyAction !== undefined
+                  }
+                  onClick={(event) => desktop.onReveal(event.nativeEvent)}
+                >
+                  {desktop.busyAction === "reveal" ? "Revealing…" : "Reveal"}
+                </Button>
+              )}
+            </>
+          )}
           {attachment.kind === "image" && (
             <Button
               type="button"
@@ -125,6 +168,11 @@ export function AttachmentRow({
         {previewError && (
           <p className="attachments-error" role="alert">
             {previewError}
+          </p>
+        )}
+        {desktop?.error && (
+          <p className="attachments-error" role="alert">
+            {desktop.error}
           </p>
         )}
         {previewUrl && (

@@ -16,6 +16,14 @@ const bridge: DesktopBridge = {
     restart: () => ipcRenderer.invoke(channels.serverRestart),
     uninstall: () => ipcRenderer.invoke(channels.serverUninstall),
   },
+  desktop: {
+    openAttachment: (input) =>
+      ipcRenderer.invoke(channels.openAttachment, input),
+    revealAttachment: (input) =>
+      ipcRenderer.invoke(channels.revealAttachment, input),
+    revealSnapshot: (input) =>
+      ipcRenderer.invoke(channels.revealSnapshot, input),
+  },
   credential: {
     read: () => ipcRenderer.invoke(channels.readCredential),
     store: (value) => ipcRenderer.invoke(channels.storeCredential, value),
