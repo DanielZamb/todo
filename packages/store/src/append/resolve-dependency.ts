@@ -7,8 +7,10 @@ import {
   type Task,
   TaskGraph,
 } from "@todo/domain";
-import { readDependencies } from "../projection/dependencies.ts";
-import { readProfileTasks } from "../projection/tasks.ts";
+import {
+  readDirectDependencySubgraph,
+  readUpstreamSubgraph,
+} from "../projection/upstream-graph.ts";
 import type { ReadLease } from "../sqlite/transactions.ts";
 import { type DependencyCommand, dependencyIntent } from "./command.ts";
 import type {
@@ -65,13 +67,16 @@ export function resolveDependency(
   occurredAt: Instant,
   command: DependencyCommand,
 ): DependencyResolution {
-  const graph = TaskGraph.from({
-    profile_id: profile,
-    tasks: readProfileTasks(reader, profile),
-    edges: readDependencies(reader, profile),
-  });
   const intent = dependencyIntent(command);
   const { dependent_id, blocker_id } = intent;
+  const subgraph =
+    intent.action === "remove"
+      ? readDirectDependencySubgraph(reader, profile, dependent_id, blocker_id)
+      : readUpstreamSubgraph(reader, profile, [dependent_id, blocker_id]);
+  const graph = TaskGraph.from({
+    profile_id: profile,
+    ...subgraph,
+  });
   const attempt: DependencyAttempt = {
     kind:
       command.kind === "AddDependency"
