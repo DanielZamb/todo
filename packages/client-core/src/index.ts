@@ -47,6 +47,7 @@ export type {
 export { type OperationReadOptions, revertTarget } from "./operation-read.ts";
 export type { PatchFeedOptions } from "./patch-feed.ts";
 export {
+  applyPatch as applyProfilePatch,
   dependencyKey,
   fromBootstrap as profileSnapshotFromBootstrap,
   type ProfileSnapshot,

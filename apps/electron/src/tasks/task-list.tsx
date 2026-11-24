@@ -1,11 +1,12 @@
 import type { ProfileSnapshot } from "@todo/client-core";
-import { useMemo } from "react";
+import { useLayoutEffect, useMemo, useState } from "react";
 import type { DesktopBridge } from "../../desktop/bridge.ts";
 import type { DesktopSession } from "../App.tsx";
 import type { CatalogSearchResult } from "../search/use-search-results.ts";
 import type { ShellProfiler } from "../shell/interaction.ts";
 import type { Task } from "./commands.ts";
 import { listSignals } from "./list-signals.ts";
+import { type ListContext, latestCallback, rowPropsFor } from "./row-props.ts";
 import { TaskRow } from "./task-row.tsx";
 import "./task-list.css";
 
@@ -33,6 +34,20 @@ export function TaskList({
   const { groups, tasks } = result;
   const byId = new Map(tasks.map((task) => [task.id, task]));
   const signals = useMemo(() => listSignals(snapshot), [snapshot]);
+  const [openRow] = useState(() => latestCallback(open));
+  useLayoutEffect(() => {
+    openRow.update(open);
+  }, [openRow, open]);
+  const context: ListContext = {
+    signals,
+    selected,
+    pending,
+    canWrite,
+    open: openRow.call,
+    copyText: bridge.copyText,
+    session,
+    profiler,
+  };
   return (
     <>
       {tasks.length === 0 && (
@@ -51,18 +66,7 @@ export function TaskList({
             </div>
             <ul>
               {rows.map((task) => (
-                <TaskRow
-                  key={task.id}
-                  task={task}
-                  signals={signals(task)}
-                  selected={selected === task.id}
-                  pending={pending.has(task.id)}
-                  canWrite={canWrite}
-                  open={open}
-                  copyText={bridge.copyText}
-                  session={session}
-                  profiler={profiler}
-                />
+                <TaskRow key={task.id} {...rowPropsFor(task, context)} />
               ))}
             </ul>
           </section>
