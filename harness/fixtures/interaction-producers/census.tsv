@@ -224,10 +224,10 @@ C03	purge	claimed	cli	apps/cli/src/command-names.ts	command	"purge",	-	-	-	-
 C03	revert	claimed	cli	apps/cli/src/command-names.ts	command	"revert",	-	-	-	-
 C03	move	claimed	cli	apps/cli/src/command-names.ts	command	"move",	-	-	-	-
 C03	copy	claimed	cli	apps/cli/src/command-names.ts	command	"copy",	-	-	-	-
-C04	attach	gap	cli	-	-	-	-	-	26b557b0	the command is not registered in apps/cli
-C04	detach	gap	cli	-	-	-	-	-	26b557b0	the command is not registered in apps/cli
-C04	label-attachment	gap	cli	-	-	-	-	-	26b557b0	the command is not registered in apps/cli
-C04	attach-many	gap	cli	-	-	-	-	-	26b557b0	the command is not registered in apps/cli
+C04	attach	claimed	cli	apps/cli/src/command-names.ts	command	"attach",	-	-	-	-
+C04	detach	claimed	cli	apps/cli/src/command-names.ts	command	"detach",	-	-	-	-
+C04	label-attachment	claimed	cli	apps/cli/src/command-names.ts	command	"label-attachment",	-	-	-	-
+C04	attach-many	claimed	cli	apps/cli/src/command-names.ts	command	"attach-many",	-	-	-	-
 C04	batch-edit	gap	cli	-	-	-	-	-	6f5e8cc3	the command is not registered in apps/cli
 C04	depend	gap	cli	-	-	-	-	-	90cc3111	the command is not registered in apps/cli
 C04	undepend	gap	cli	-	-	-	-	-	90cc3111	the command is not registered in apps/cli
