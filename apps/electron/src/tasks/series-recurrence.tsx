@@ -44,7 +44,7 @@ export type SeriesConflict = {
   values: TaskDraft;
   // A newer Version reached the snapshot after the refusal named `latest` (conflict-guard.ts).
   newer: boolean;
-  action: "save" | "skip";
+  action: "save" | "skip" | "attach" | "detach";
 };
 
 export type SeriesController = {
@@ -61,6 +61,7 @@ export type SeriesController = {
   busy: boolean;
   compact: boolean;
   alert?: string;
+  taskStatus?: Task["status"];
   conflict?: SeriesConflict | undefined;
   // The names a Project or Tag card shows in the Conflict resolution view.
   names: Pick<TextContext, "projects" | "tags">;
@@ -74,10 +75,17 @@ export type SeriesController = {
     done: () => void,
     openedAt?: Task["version"],
   ) => void;
+  attach?: (
+    recurrence: Recurrence,
+    event: Event,
+    done: () => void,
+    openedAt?: Task["version"],
+  ) => void;
+  detach?: (event: Event, done: () => void, openedAt?: Task["version"]) => void;
   skip: (event: Event, done: () => void, openedAt?: Task["version"]) => void;
   // Save resolution (or Retry action for a Skip): written at the latest accepted Version.
   resolve: (
-    recurrence: Recurrence,
+    recurrence: Recurrence | null,
     merged: MergeValues,
     event: Event,
     done: () => void,
@@ -103,6 +111,7 @@ const readOnlySeries = (): SeriesController => ({
   locked: true,
   busy: false,
   compact: false,
+  taskStatus: "open",
   names: { projects: [], tags: [] },
   create: () => {},
   save: () => {},
@@ -132,6 +141,9 @@ export function SeriesRecurrence({
   const [open, setOpen] = useState<string | null>(null);
   // The Conflict resolution view stands in place of the controls; Escape goes back to them.
   const [resolving, setResolving] = useState(false);
+  const [pendingAction, setPendingAction] = useState<
+    "attach" | "detach" | undefined
+  >(undefined);
   // The Task the dialog opened on: a Save Series or a Skip Occurrence is a change to that Version, whatever the Task has become
   // since. The rule it started from and the draft as it stands go with it, so a close on a conflict can park them.
   const openedTask = useRef(controller.opened);
@@ -143,6 +155,7 @@ export function SeriesRecurrence({
   }, []);
   const opened = atOpened(controller, openedTask);
   function begin() {
+    setPendingAction(undefined);
     openedTask.current = controller.opened;
     fromParked.current = controller.parked !== undefined;
     openedOn.current = controller.parked
@@ -152,6 +165,7 @@ export function SeriesRecurrence({
   }
   // The dialog closes without a settled write: a draft the conflict refused is parked with the Task, not lost.
   function leave() {
+    setPendingAction(undefined);
     const decision = closeDecision({
       draft: draftNow.current,
       openedOn: openedOn.current,
@@ -187,10 +201,23 @@ export function SeriesRecurrence({
 
   const label = rule && presetNames[ruleDraft(rule.recurrence.rrule).preset];
   const finish = (message: string) => {
+    setPendingAction(undefined);
     setOpen(null);
     setResolving(false);
     setAnnouncement(message);
   };
+  const effectiveConflict =
+    controller.conflict &&
+    conflictBase(
+      openedTask.current,
+      controller.conflict.action === "save"
+        ? pendingAction
+          ? { ...controller.conflict, action: pendingAction }
+          : !rule
+            ? { ...controller.conflict, action: "attach" }
+            : controller.conflict
+        : controller.conflict,
+    );
   // An Occurrence with no rule in the snapshot has nothing to edit or create.
   const actionable = rule !== undefined || !date;
   return (
@@ -250,11 +277,9 @@ export function SeriesRecurrence({
           locked={controller.locked}
           busy={controller.busy}
           compact={controller.compact}
+          taskStatus={controller.taskStatus ?? "open"}
           alert={controller.alert}
-          conflict={
-            controller.conflict &&
-            conflictBase(openedTask.current, controller.conflict)
-          }
+          conflict={effectiveConflict}
           names={controller.names}
           resolving={resolving}
           onResolving={setResolving}
@@ -262,15 +287,38 @@ export function SeriesRecurrence({
           onDraft={track}
           profiler={profiler}
           finalFocus={() => trigger.current ?? returnFocus()}
-          onCreate={(recurrence, event) =>
-            controller.create(recurrence, event, () => finish("Series created"))
+          onCreate={(recurrence, event) => {
+            setPendingAction(undefined);
+            controller.create(recurrence, event, () =>
+              finish("Series created"),
+            );
+          }}
+          onSave={(recurrence, event) => {
+            setPendingAction(undefined);
+            opened.save(recurrence, event, () => finish("Series saved"));
+          }}
+          onAttach={
+            opened.attach
+              ? (recurrence, event) => {
+                  setPendingAction("attach");
+                  opened.attach?.(recurrence, event, () =>
+                    finish("Recurrence saved"),
+                  );
+                }
+              : undefined
           }
-          onSave={(recurrence, event) =>
-            opened.save(recurrence, event, () => finish("Series saved"))
+          onDetach={
+            opened.detach
+              ? (event) => {
+                  setPendingAction("detach");
+                  opened.detach?.(event, () => finish("Recurrence removed"));
+                }
+              : undefined
           }
-          onSkip={(event) =>
-            opened.skip(event, () => finish("Occurrence skipped"))
-          }
+          onSkip={(event) => {
+            setPendingAction(undefined);
+            opened.skip(event, () => finish("Occurrence skipped"));
+          }}
           onResolve={(recurrence, merged, event, resolution) =>
             controller.resolve(
               recurrence,
@@ -278,9 +326,11 @@ export function SeriesRecurrence({
               event,
               () =>
                 finish(
-                  controller.conflict?.action === "skip"
+                  effectiveConflict?.action === "skip"
                     ? "Occurrence skipped"
-                    : "Series saved",
+                    : merged.rule === null
+                      ? "Recurrence removed"
+                      : "Series saved",
                 ),
               resolution,
             )

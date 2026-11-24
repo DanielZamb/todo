@@ -31,3 +31,28 @@
 .series-recurrence-action:hover {
   background: var(--muted);
 }
+
+.series-task-recurrence {
+  display: grid;
+  gap: var(--close);
+  margin-block-start: var(--near);
+  padding-block-start: var(--near);
+  border-block-start: 1px solid var(--border);
+}
+
+.series-task-recurrence-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--near);
+}
+
+.series-task-recurrence [data-destructive] {
+  color: var(--destructive);
+}
+
+.series-task-recurrence-hint {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 12px;
+}

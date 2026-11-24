@@ -1,13 +1,18 @@
 import { expect, it } from "@effect/vitest";
-import type { Task, TaskCall, TaskDraft } from "./commands.ts";
+import type { QuickAddDraft } from "@todo/contract";
 import {
   addDependency,
+  createQuickAddTask,
   createSeries,
   editSeries,
   editTask,
   removeDependency,
   type SeriesRecurrence,
+  setRecurrence,
   skipOccurrence,
+  type Task,
+  type TaskCall,
+  type TaskDraft,
 } from "./commands.ts";
 import { route } from "./task-call-route.ts";
 import { fixtureTask } from "./task-fixture.ts";
@@ -259,4 +264,98 @@ it("removes a Dependency the same way, through undepend", () => {
   expect(route(removeDependency(dependent, blocker, 5 as never))).toEqual(
     request("undepend", 5),
   );
+});
+
+it("creates a Task from a QuickAddDraft including all structured fields and omitting empty ones", () => {
+  const fullDraft: QuickAddDraft = {
+    title: "Pay rent" as QuickAddDraft["title"],
+    priority: "P1" as QuickAddDraft["priority"],
+    project: "Home" as NonNullable<QuickAddDraft["project"]>,
+    tags: ["bills", "monthly"] as unknown as QuickAddDraft["tags"],
+    due_at: { kind: "date", date: "2026-12-01" } as QuickAddDraft["due_at"],
+    scheduled_at: {
+      kind: "instant",
+      utc: "2026-11-30T15:00:00Z",
+      time_zone: "UTC",
+    } as QuickAddDraft["scheduled_at"],
+  };
+  expect(route(createQuickAddTask(fullDraft))).toEqual([
+    [
+      "create",
+      {
+        params: { profile: "profile-1" },
+        payload: {
+          title: "Pay rent",
+          priority: "P1",
+          due_at: { kind: "date", date: "2026-12-01" },
+          scheduled_at: {
+            kind: "instant",
+            utc: "2026-11-30T15:00:00Z",
+            time_zone: "UTC",
+          },
+          tag_names: ["bills", "monthly"],
+          project_name: "Home",
+        },
+      },
+    ],
+  ]);
+
+  const minimalDraft: QuickAddDraft = {
+    title: "Plain" as QuickAddDraft["title"],
+    priority: "P3" as QuickAddDraft["priority"],
+    project: null,
+    tags: [] as unknown as QuickAddDraft["tags"],
+    due_at: null,
+    scheduled_at: null,
+  };
+  expect(route(createQuickAddTask(minimalDraft))).toEqual([
+    [
+      "create",
+      {
+        params: { profile: "profile-1" },
+        payload: { title: "Plain", priority: "P3" },
+      },
+    ],
+  ]);
+});
+
+it("attaches and detaches task recurrence at the exact Version with only changed fields", () => {
+  expect(
+    seriesCalls(
+      setRecurrence(
+        seriesBase,
+        { ...values, title: "Renamed" },
+        4 as never,
+        weekly,
+      ),
+    ),
+  ).toEqual([
+    [
+      "setRecurrence",
+      {
+        params: { profile: "profile-1", task: seriesBase.id },
+        payload: {
+          from_version: 4,
+          changes: { title: "Renamed" },
+          recurrence: weekly,
+        },
+      },
+    ],
+  ]);
+
+  expect(
+    seriesCalls(setRecurrence(seriesBase, values, 7 as never, null)),
+  ).toEqual([
+    [
+      "setRecurrence",
+      {
+        params: { profile: "profile-1", task: seriesBase.id },
+        payload: {
+          from_version: 7,
+          changes: {},
+          recurrence: null,
+        },
+      },
+    ],
+  ]);
 });

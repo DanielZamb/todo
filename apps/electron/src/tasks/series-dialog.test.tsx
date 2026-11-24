@@ -690,3 +690,91 @@ it("says the count, then Ready to save, in the footer, and puts no stale-Version
   expect(footer).not.toContain('role="alert"');
   expect(footer).not.toContain("Version is stale");
 });
+
+it("offers Repeat this task for a single open Task and disables it when completed or cancelled", () => {
+  const openHtml = render({
+    stored: undefined,
+    taskStatus: "open",
+    onAttach: () => {},
+  });
+  expect(button(openHtml, "Repeat this task")).not.toContain(
+    'aria-disabled="true"',
+  );
+
+  const completedHtml = render({
+    stored: undefined,
+    taskStatus: "done",
+    onAttach: () => {},
+  });
+  expect(button(completedHtml, "Repeat this task")).toContain(
+    'aria-disabled="true"',
+  );
+  expect(text(completedHtml)).toContain(
+    "Only open or snoozed tasks can repeat.",
+  );
+});
+
+it("offers Stop repeating for a stored or custom Series without calling it Detach", () => {
+  const storedHtml = render({
+    stored: stored("FREQ=DAILY"),
+    taskStatus: "open",
+    onDetach: () => {},
+  });
+  const stop = button(storedHtml, "Stop repeating");
+  expect(stop).toContain('data-destructive=""');
+  expect(stop).not.toContain('aria-disabled="true"');
+  expect(storedHtml).not.toContain("Detach");
+
+  const customHtml = render({
+    stored: stored("FREQ=DAILY;BYHOUR=9"),
+    taskStatus: "open",
+    onDetach: () => {},
+  });
+  expect(button(customHtml, "Stop repeating")).not.toContain(
+    'aria-disabled="true"',
+  );
+  expect(customHtml).not.toContain("Detach");
+});
+
+it("renders ConflictResolution for attach and detach conflicts with No rule cleanly", () => {
+  const attachConflictHtml = render({
+    stored: undefined,
+    conflict: {
+      latest: secondVersion,
+      base: firstVersion,
+      values: draftValues(firstVersion),
+      newer: false,
+      action: "attach",
+    },
+    resolving: true,
+    onAttach: () => {},
+  });
+  expect(text(attachConflictHtml)).toContain("Resolve task conflict");
+  expect(text(attachConflictHtml)).toContain("Rule Only you");
+  expect(text(attachConflictHtml)).toContain("Daily (FREQ=DAILY)");
+  expect(text(attachConflictHtml)).toContain("Ready to save");
+
+  const detachConflictHtml = render({
+    stored: stored("FREQ=WEEKLY;BYDAY=MO,WE"),
+    parked: {
+      draft: {
+        rule: ruleDraft("FREQ=DAILY"),
+        start: bogota("2026-11-18T15:00:00Z") as never,
+      },
+      openedOn: stored("FREQ=DAILY").recurrence,
+      base: firstVersion,
+    },
+    conflict: {
+      latest: secondVersion,
+      base: firstVersion,
+      values: draftValues(firstVersion),
+      newer: false,
+      action: "detach",
+    },
+    resolving: true,
+    onDetach: () => {},
+  });
+  expect(text(detachConflictHtml)).toContain("Choose the rule to keep");
+  expect(text(detachConflictHtml)).toContain("No rule");
+  expect(detachConflictHtml.match(/class="rule-card"/g)).toHaveLength(1);
+});
