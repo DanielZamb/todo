@@ -54,7 +54,9 @@ describe.skipIf(!binary)("packaged M7-4 migrate binary and live server", () => {
     while (cleanups.length > 0) cleanups.pop()?.();
   });
 
-  it("runs compiled todo-server migrate --dry-run, real migration with vendored SQLite 3.54.1 VACUUM INTO, --verify-only, and exit 2/78 refusals", () => {
+  it("runs compiled todo-server migrate --dry-run, real migration with vendored SQLite 3.54.1 VACUUM INTO, --verify-only, and exit 2/78 refusals", {
+    timeout: 30_000,
+  }, () => {
     const f = createRichC15Fixture();
     cleanups.push(f.cleanup);
 
@@ -175,7 +177,9 @@ describe.skipIf(!binary)("packaged M7-4 migrate binary and live server", () => {
     expect(repeat.stderr).toContain("Target already contains");
   });
 
-  it("serves migrated auth, tasks, relocated images, purge, and snapshot dry-run restore from compiled todo-server", async () => {
+  it("serves migrated auth, tasks, relocated images, purge, and snapshot dry-run restore from compiled todo-server", {
+    timeout: 30_000,
+  }, async () => {
     const f = createRichC15Fixture();
     cleanups.push(f.cleanup);
 

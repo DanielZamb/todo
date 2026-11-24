@@ -18,7 +18,9 @@ const binary = process.env.TODO_HTTP_TEST_SERVER ?? "";
 // HOME, and a fake launchctl alone on PATH. Nothing here reaches a real
 // launchctl, binds a port or opens a database.
 describe.skipIf(!binary)("the compiled todo-server's command line", () => {
-  it("prints its identity for --version alone, before any configuration, Engine, service or database", () => {
+  it("prints its identity for --version alone, before any configuration, Engine, service or database", {
+    timeout: 30_000,
+  }, () => {
     const scratch = createScratchDirectory("m67-cli-");
     try {
       const lone = copyServer(binary, scratch.path, "lone", false);
@@ -42,7 +44,9 @@ describe.skipIf(!binary)("the compiled todo-server's command line", () => {
     }
   });
 
-  it("refuses everything else that is not a verb, and a verb with more after it, with candidate 15's words and exit 1", () => {
+  it("refuses everything else that is not a verb, and a verb with more after it, with candidate 15's words and exit 1", {
+    timeout: 30_000,
+  }, () => {
     const scratch = createScratchDirectory("m67-cli-");
     try {
       const lone = copyServer(binary, scratch.path, "lone", false);

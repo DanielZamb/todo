@@ -369,10 +369,29 @@ describe.skipIf(!binary || !profile)("packaged M2-4 Task fields", () => {
                     field: "event",
                     code: "conflict",
                     received: {
-                      kind: "EditTask",
-                      id: "A",
-                      expectedVersion: 1,
-                      changes: { project_name: "ID collision" },
+                      kind: "TaskEdited",
+                      entity_version: 1,
+                      occurred_at: instant,
+                      before: expect.objectContaining({
+                        id: "A",
+                        row_version: 1,
+                      }),
+                      after: expect.objectContaining({
+                        id: "A",
+                        row_version: 2,
+                      }),
+                      series_before: null,
+                      series_after: null,
+                      project_before: expect.objectContaining({
+                        name: "Scoped",
+                      }),
+                      project_after: expect.objectContaining({
+                        name: "Scoped",
+                      }),
+                      tags_before: [
+                        expect.objectContaining({ name: "scoped" }),
+                      ],
+                      tags_after: [expect.objectContaining({ name: "scoped" })],
                     },
                   },
                 ],

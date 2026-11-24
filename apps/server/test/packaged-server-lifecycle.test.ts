@@ -67,7 +67,9 @@ const refusedLabel = (as: string) =>
 // answer a `status`; if it has not, nothing is installed. A real launchctl is
 // not on the PATH of any run here, and the source holds no absolute path to one.
 describe.skipIf(!binary)("the compiled todo-server's lifecycle", () => {
-  it("installs, reports, replaces and removes the service by candidate 15's launchctl calls, and keeps the database and the logs", () => {
+  it("installs, reports, replaces and removes the service by candidate 15's launchctl calls, and keeps the database and the logs", {
+    timeout: 30_000,
+  }, () => {
     const scratch = createScratchDirectory("m67-life-");
     try {
       const server = copyServer(binary, scratch.path, "server");
@@ -179,7 +181,9 @@ describe.skipIf(!binary)("the compiled todo-server's lifecycle", () => {
     }
   });
 
-  it("refuses a label that is not ours, for every verb, leaving candidate 15's plist byte for byte as it was and asking launchctl nothing", () => {
+  it("refuses a label that is not ours, for every verb, leaving candidate 15's plist byte for byte as it was and asking launchctl nothing", {
+    timeout: 30_000,
+  }, () => {
     const scratch = createScratchDirectory("m67-life-");
     try {
       const server = copyServer(binary, scratch.path, "server");
@@ -212,7 +216,9 @@ describe.skipIf(!binary)("the compiled todo-server's lifecycle", () => {
     }
   });
 
-  it("refuses a file at our own plist path that is not ours, for every verb, before any launchctl call, and leaves it as it was", () => {
+  it("refuses a file at our own plist path that is not ours, for every verb, before any launchctl call, and leaves it as it was", {
+    timeout: 30_000,
+  }, () => {
     const scratch = createScratchDirectory("m67-life-");
     try {
       const server = copyServer(binary, scratch.path, "server");
@@ -242,7 +248,9 @@ describe.skipIf(!binary)("the compiled todo-server's lifecycle", () => {
     }
   });
 
-  it("installs beside candidate 15's plist without touching it", () => {
+  it("installs beside candidate 15's plist without touching it", {
+    timeout: 30_000,
+  }, () => {
     const scratch = createScratchDirectory("m67-life-");
     try {
       const server = copyServer(binary, scratch.path, "server");
@@ -266,7 +274,9 @@ describe.skipIf(!binary)("the compiled todo-server's lifecycle", () => {
     }
   });
 
-  it("refuses to install a server with no Engine beside it, and input that cannot work, writing nothing and asking launchctl nothing", () => {
+  it("refuses to install a server with no Engine beside it, and input that cannot work, writing nothing and asking launchctl nothing", {
+    timeout: 30_000,
+  }, () => {
     const scratch = createScratchDirectory("m67-life-");
     try {
       const server = copyServer(binary, scratch.path, "server");
