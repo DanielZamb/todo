@@ -119,6 +119,7 @@ it("publishes the status, error pair and command index as Draft 2020-12", () => 
   expect(schemaOutput("", true)).toMatchObject({
     commands: [
       "add",
+      "batch-edit",
       "cancel",
       "config",
       "config get",
@@ -131,6 +132,7 @@ it("publishes the status, error pair and command index as Draft 2020-12", () => 
       "export",
       "help",
       "history",
+      "import",
       "init",
       "list",
       "login",
@@ -148,7 +150,13 @@ it("publishes the status, error pair and command index as Draft 2020-12", () => 
       "sync",
       "sync obsidian",
     ],
-    inputs: ["add-input", "list-input", "rm-input"],
+    inputs: [
+      "add-input",
+      "batch-edit-input",
+      "import-item",
+      "list-input",
+      "rm-input",
+    ],
   });
   expect(schemaOutput("missing", false)).toBeUndefined();
 });
@@ -161,6 +169,22 @@ it("publishes the init synopsis and the real local database default in the manua
     "--db <path> (default TODO_DB, config db.path, then ~/.todo/todo.db)",
   );
   expect(manualPage("index")).toContain("- todo man 'config get'\n");
+  expect(manualPage("batch-edit")).toContain(
+    "todo batch-edit <file|-> [--dry-run]",
+  );
+  expect(manualPage("batch-edit")).toContain(
+    "A stored credential is required.",
+  );
+  expect(manualPage("batch-edit")).toContain(
+    "Input contains items with task_id and from_version",
+  );
+  expect(manualPage("import")).toContain(
+    "todo import <file|-> [--dry-run] [--close-missing] [--format json]",
+  );
+  expect(manualPage("import")).toContain("A stored credential is required.");
+  expect(manualPage("import")).toContain(
+    "Apply creates an owner Snapshot first.",
+  );
   expect(manualPage("missing")).toBeUndefined();
 });
 
