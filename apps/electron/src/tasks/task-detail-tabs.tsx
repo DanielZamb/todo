@@ -16,6 +16,7 @@ import { DependencySummary } from "./dependency-summary.tsx";
 import { HistoryPanel } from "./history-panel.tsx";
 import type { HistoryContext } from "./history-record.tsx";
 import { TaskDetailsValue } from "./task-details-values.tsx";
+import type { HistoryRevertControl } from "./use-history-revert.ts";
 import type { History } from "./use-task-history.ts";
 import "./task-detail-tabs.css";
 
@@ -58,6 +59,7 @@ export type HistoryTab = {
   open: (event: Event, trigger: HTMLElement) => void;
   // The full view is open beside the details: the History tab is the one selected while it is.
   viewOpen: boolean;
+  revert?: HistoryRevertControl;
 };
 
 // Candidate 16's tab strip, below Effort (DESIGN.md: "History and Dependencies are tabs in the detail panel"):
@@ -162,6 +164,7 @@ export function TaskDetailTabs({
           allowed={history.allowed}
           context={history.context}
           result={history.result}
+          revert={history.revert}
         />
       </TabsPanel>
     </Tabs>

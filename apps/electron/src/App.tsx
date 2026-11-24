@@ -1,4 +1,4 @@
-import { createClientProfiler } from "@todo/client-core";
+import { createClientProfiler, type ProfileSnapshot } from "@todo/client-core";
 import { DiagnosticRunId } from "@todo/profiler";
 import { Button } from "@ui-sdk/react/button";
 import {
@@ -16,9 +16,11 @@ import {
   inputKind,
   type ShellProfiler,
 } from "./shell/interaction.ts";
+import type { Task } from "./tasks/commands.ts";
 import { TaskWorkspace } from "./tasks/workspace.tsx";
 
 export type DesktopSession = ReturnType<typeof createDesktopSession>;
+type ProfileId = ProfileSnapshot["profile_id"];
 
 export function DesktopApp({
   bridge,
@@ -31,6 +33,10 @@ export function DesktopApp({
 }) {
   const state = useSyncExternalStore(session.subscribe, session.getView);
   const root = useRef<HTMLDivElement>(null);
+  const [transferred, setTransferred] = useState<{
+    readonly profile: ProfileId;
+    readonly task: Task["id"];
+  }>();
   useEffect(() => {
     void session.restore();
     return session.close;
@@ -148,6 +154,16 @@ export function DesktopApp({
             session={session}
             profiler={profiler}
             state={state}
+            initialSelected={
+              transferred?.profile === state.snapshot.profile_id
+                ? transferred.task
+                : undefined
+            }
+            onConsumeInitialSelected={() => setTransferred(undefined)}
+            onOpenTransferredTask={(profile, task, event) => {
+              setTransferred({ profile, task });
+              session.choose(profile, source(event));
+            }}
           />
         );
     }
