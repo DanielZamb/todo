@@ -62,6 +62,9 @@ export function listSignals(snapshot: ProfileSnapshot) {
   };
 }
 
+/** What a list row draws about its Task besides the Task itself. */
+export type RowSignals = ReturnType<ReturnType<typeof listSignals>>;
+
 // One formatter for each locale, shape of options and zone, made when first needed and kept. A row's date is read for every Task in
 // the list each time the model is published, and building an `Intl` formatter costs far more than using one. The keys are locale x
 // options x zone, never a Task: this file uses five shapes, and the zones are the Profile's and those of the Tasks' own instants, so
