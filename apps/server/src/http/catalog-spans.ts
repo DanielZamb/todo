@@ -1,4 +1,4 @@
-import { taskSearchExecution } from "@todo/domain";
+import { prepareField, taskSearchExecution } from "@todo/domain";
 import type { HttpSpans } from "./tracing.ts";
 
 type Operation = "reads.catalog" | "reads.view";
@@ -45,13 +45,11 @@ export function catalogSpans(spans: HttpSpans, operation: Operation) {
     measure,
     search: {
       work: execution.work,
+      prepareSync(text: string) {
+        return measure("search_preparation", () => prepareField(text));
+      },
       *prepare(text: string) {
-        return measure("search_preparation", () => {
-          const preparation = execution.prepare(text);
-          let step = preparation.next();
-          while (!step.done) step = preparation.next();
-          return step.value;
-        });
+        return measure("search_preparation", () => prepareField(text));
       },
     },
   };
