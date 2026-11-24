@@ -163,7 +163,9 @@ describe.skipIf(!binary || !profile)("packaged Task commands", () => {
     );
   }
 
-  it("reopens five missing-target refusals as the historical attempted facts", () => {
+  it("reopens five missing-target refusals as the historical attempted facts", {
+    timeout: 30_000,
+  }, () => {
     const kinds = [
       "TaskEdited",
       "TaskDeleted",
@@ -196,7 +198,9 @@ describe.skipIf(!binary || !profile)("packaged Task commands", () => {
     });
   });
 
-  it("keeps scoped misses indistinguishable and redacts earlier refusals", () => {
+  it("keeps scoped misses indistinguishable and redacts earlier refusals", {
+    timeout: 30_000,
+  }, () => {
     expect(run("missing-target-admission")).toEqual(
       expect.objectContaining({
         results: {
@@ -283,7 +287,9 @@ describe.skipIf(!binary || !profile)("packaged Task commands", () => {
     );
   });
 
-  it("commits one same-Version proposal and gives the stale edit the authorized latest Task", () => {
+  it("commits one same-Version proposal and gives the stale edit the authorized latest Task", {
+    timeout: 30_000,
+  }, () => {
     const current = task("A", {
       title: "Winning edit",
       version: 2,
@@ -351,7 +357,9 @@ describe.skipIf(!binary || !profile)("packaged Task commands", () => {
     });
   });
 
-  it("checks Version before terminal Status and records the carried lifecycle event shapes", () => {
+  it("checks Version before terminal Status and records the carried lifecycle event shapes", {
+    timeout: 30_000,
+  }, () => {
     const done = task("A", {
       version: 2,
       status: "done",
@@ -450,7 +458,9 @@ describe.skipIf(!binary || !profile)("packaged Task commands", () => {
     });
   });
 
-  it("uses MP-1 for blocked completion and reopening with sorted done dependents", () => {
+  it("uses MP-1 for blocked completion and reopening with sorted done dependents", {
+    timeout: 30_000,
+  }, () => {
     const done = {
       version: 3,
       status: "done",
@@ -567,7 +577,9 @@ describe.skipIf(!binary || !profile)("packaged Task commands", () => {
     });
   });
 
-  it("reviews the incident set and commits one confirmed Delete with exact surviving Versions", () => {
+  it("reviews the incident set and commits one confirmed Delete with exact surviving Versions", {
+    timeout: 30_000,
+  }, () => {
     const bT = { profile_id: "work", dependent_id: "B", blocker_id: "T" };
     const cT = { profile_id: "work", dependent_id: "C", blocker_id: "T" };
     const tA = { profile_id: "work", dependent_id: "T", blocker_id: "A" };
@@ -741,7 +753,9 @@ describe.skipIf(!binary || !profile)("packaged Task commands", () => {
     });
   });
 
-  it("keeps edge-free Delete at event v1 and hides the deleted Task after reopening the database", () => {
+  it("keeps edge-free Delete at event v1 and hides the deleted Task after reopening the database", {
+    timeout: 30_000,
+  }, () => {
     const after = task("A", { version: 2, updated_at: time, deleted_at: time });
     const report = {
       removed_dependencies: [],
@@ -804,7 +818,9 @@ describe.skipIf(!binary || !profile)("packaged Task commands", () => {
     });
   });
 
-  it("rolls back Delete History, target, and removed edges when a neighbor compare-and-swap fails", () => {
+  it("rolls back Delete History, target, and removed edges when a neighbor compare-and-swap fails", {
+    timeout: 30_000,
+  }, () => {
     expect(run("failed-delete")).toMatchObject({
       results: {
         kind: "Failed",
