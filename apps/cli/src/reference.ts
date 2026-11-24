@@ -1,6 +1,13 @@
-import { CreateTask, DeleteTask, TaskFilters } from "@todo/contract";
+import {
+  BatchEditRequest,
+  CreateTask,
+  DeleteTask,
+  ImportItem,
+  TaskFilters,
+} from "@todo/contract";
 import { Schema } from "effect";
 import { Command } from "effect/cli";
+import { BatchEditReport15, bulkGuides, ImportReport15 } from "./bulk-shape.ts";
 import { WriteMode } from "./config.ts";
 import { CliErrorResponse } from "./error-shape.ts";
 import { ObsidianResponse } from "./obsidian-note.ts";
@@ -291,6 +298,7 @@ const guides = {
     "JSON returns the Task as todo show does, after the inverse commits.",
     ["todo revert 42 --expected-version 3 --format json"],
   ),
+  ...bulkGuides,
   history: reference(
     "Read accepted and rejected Task History.",
     "todo history <task-id>",
@@ -397,6 +405,8 @@ const schemas = new Map<string, Schema.Constraint>([
   ["move", TransferResponse],
   ["copy", TransferResponse],
   ["revert", TaskCommandResponse],
+  ["batch-edit", BatchEditReport15],
+  ["import", ImportReport15],
   ["history", HistoryResponse],
   ["review", TextResponse],
   ["review daily", ReviewResponse],
@@ -412,6 +422,8 @@ const schemas = new Map<string, Schema.Constraint>([
 
 const inputSchemas = new Map<string, Schema.Constraint>([
   ["add-input", CreateTask],
+  ["batch-edit-input", BatchEditRequest],
+  ["import-item", ImportItem],
   ["list-input", TaskFilters],
   ["rm-input", DeleteTask],
 ]);
@@ -469,6 +481,8 @@ export function manualPage(name: string) {
     "cancel",
     "reopen",
     "rm",
+    "batch-edit",
+    "import",
     "history",
     "review",
     "review daily",
@@ -477,5 +491,5 @@ export function manualPage(name: string) {
     "sync",
     "sync obsidian",
   ].includes(name);
-  return `# todo man ${name}\n\n## Synopsis\n\n${guide.synopsis}\n\n## Detailed behavior\n\n${guide.purpose}\n\n## Flags\n\n${[...globals, ...guide.flags].map((flag) => `- ${flag}`).join("\n")}\n\n## Output contracts\n\n${guide.output}\n\n## Agent contract\n\n${agentContract}\n\n## Concurrency\n\n${["edit", "done", "cancel", "reopen", "rm", "move", "copy", "revert"].includes(name) ? "Pass the Task's current Version. A Conflict returns the latest Task and the Version to retry with." : name === "add" ? "A new Task starts at Version 1." : "No Task Versions change."}\n\n## Auth\n\n${needsCredential ? `A stored credential is required. ${credentialSelection}` : name === "login" ? `Use the Owner passphrase to sign in. ${credentialSelection}` : name === "logout" ? credentialSelection : name === "init" ? "No Session required. The Owner can be configured only once." : "No Session required."}\n\n## Practical examples\n\n${guide.examples.map((example) => `- ${example}`).join("\n")}\n\n## Exit codes\n\n${exitCodes}\n`;
+  return `# todo man ${name}\n\n## Synopsis\n\n${guide.synopsis}\n\n## Detailed behavior\n\n${guide.purpose}\n\n## Flags\n\n${[...globals, ...guide.flags].map((flag) => `- ${flag}`).join("\n")}\n\n## Output contracts\n\n${guide.output}\n\n## Agent contract\n\n${agentContract}\n\n## Concurrency\n\n${name === "batch-edit" ? "Input contains items with task_id and from_version, plus changes with exactly one field. Preview writes nothing. Apply reports each success and Conflict. Reload stale Tasks before applying again." : name === "import" ? "Preview captures from_version. Apply rejects stale Versions per Task. JSON exits 4 for any Conflict, 2 for other rejected Tasks and 0 when all Tasks are accepted. Apply creates an owner Snapshot first." : ["edit", "done", "cancel", "reopen", "rm", "move", "copy", "revert"].includes(name) ? "Pass the Task's current Version. A Conflict returns the latest Task and the Version to retry with." : name === "add" ? "A new Task starts at Version 1." : "No Task Versions change."}\n\n## Auth\n\n${needsCredential ? `A stored credential is required. ${credentialSelection}` : name === "login" ? `Use the Owner passphrase to sign in. ${credentialSelection}` : name === "logout" ? credentialSelection : name === "init" ? "No Session required. The Owner can be configured only once." : "No Session required."}\n\n## Practical examples\n\n${guide.examples.map((example) => `- ${example}`).join("\n")}\n\n## Exit codes\n\n${exitCodes}\n`;
 }

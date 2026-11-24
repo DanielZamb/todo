@@ -24,6 +24,8 @@ it("treats exactly the commands that print text or read local metadata as read-o
     ["help", "list"],
     ["help", "config", "get"],
     ["list", "--help"],
+    ["batch-edit", "--help"],
+    ["import", "--help"],
     ["add", "-h"],
     ["review", "daily", "--help"],
     ["init", "--help"],
@@ -58,6 +60,8 @@ it("leaves every command that can write, and every argv it cannot place, not rea
     ["list"],
     ["list", "--format", "json"],
     ["add", "--title", "x"],
+    ["batch-edit", "changes.json"],
+    ["import", "tasks.json"],
     ["review", "daily"],
     ["sync", "obsidian"],
     ["config"],
@@ -107,6 +111,8 @@ it("is read-only for the manual's commands exactly where the set says, so a new 
     "move",
     "copy",
     "revert",
+    "batch-edit",
+    "import",
     "history",
     "review",
     "review daily",
@@ -132,6 +138,10 @@ it("names the command the trace uses by its subcommand, config included", () => 
   );
   expect(prepareArgv(["review", "daily"]).command).toBe("review.daily");
   expect(prepareArgv(["sync", "obsidian"]).command).toBe("sync.obsidian");
+  expect(prepareArgv(["batch-edit", "changes.json"]).command).toBe(
+    "batch-edit",
+  );
+  expect(prepareArgv(["import", "tasks.json"]).command).toBe("import");
   expect(prepareArgv(["help", "list"]).command).toBe("list");
 });
 

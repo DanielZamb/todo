@@ -18,6 +18,8 @@ export const commandNames: readonly string[] = [
   "move",
   "copy",
   "revert",
+  "batch-edit",
+  "import",
   "list",
   "show",
   "history",
