@@ -605,4 +605,53 @@ it("attaches and detaches task recurrence at dialogVersion with parked field cha
     changes: {},
     recurrence: null,
   });
+
+  const rawSaveConflict = harness({
+    conflict: {
+      latest,
+      base: opened,
+      values: draft.values,
+      newer: false,
+      action: "save",
+    },
+  });
+  rawSaveConflict.controller.resolve(
+    recurrence,
+    { ...valuesOf(latest), rule: recurrence },
+    event,
+    () => {},
+    undefined,
+    "attach",
+  );
+  const [[overrideAttachName, overrideAttachInput]] = route(
+    rawSaveConflict.writes[0]?.call as TaskCall,
+  );
+  expect(overrideAttachName).toBe("setRecurrence");
+  expect((overrideAttachInput as { payload: unknown }).payload).toEqual({
+    from_version: 10,
+    changes: {},
+    recurrence,
+  });
+
+  rawSaveConflict.controller.resolve(
+    recurrence,
+    { ...valuesOf(latest), rule: recurrence },
+    event,
+    () => {},
+    undefined,
+    "detach",
+  );
+  const [[overrideDetachKeepName]] = route(
+    rawSaveConflict.writes[1]?.call as TaskCall,
+  );
+  expect(overrideDetachKeepName).toBe("setRecurrence");
+
+  rawSaveConflict.controller.resolve(
+    recurrence,
+    { ...valuesOf(latest), rule: recurrence },
+    event,
+    () => {},
+  );
+  const [[plainSaveName]] = route(rawSaveConflict.writes[2]?.call as TaskCall);
+  expect(plainSaveName).toBe("editSeries");
 });

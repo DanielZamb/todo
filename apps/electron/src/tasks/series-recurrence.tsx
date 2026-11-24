@@ -90,6 +90,7 @@ export type SeriesController = {
     event: Event,
     done: () => void,
     resolution?: Resolution,
+    action?: SeriesConflict["action"],
   ) => void;
 };
 
@@ -123,6 +124,40 @@ const readOnlySeries = (): SeriesController => ({
 // Occurrence date and an Edit Series… action; a Task without one reads Once with
 // Create Series… (candidate 16, renderer.tsx:4202-4221). The raw RFC 5545 rule
 // lives in the dialog (decisions.md, 2026-11-21 19:43).
+export type PendingRecurrenceAction = {
+  taskId: Task["id"];
+  action: "attach" | "detach";
+};
+
+export function pendingActionOnTransition(
+  current: PendingRecurrenceAction | undefined,
+  hasConflict: boolean,
+): PendingRecurrenceAction | undefined {
+  return hasConflict ? current : undefined;
+}
+
+export function effectiveSeriesConflict({
+  conflict,
+  opened,
+  taskId,
+  pending,
+  hasRule,
+}: {
+  conflict: SeriesConflict | undefined;
+  opened: Task;
+  taskId: Task["id"];
+  pending: PendingRecurrenceAction | undefined;
+  hasRule: boolean;
+}): SeriesConflict | undefined {
+  if (!conflict) return undefined;
+  if (conflict.action !== "save") return conflictBase(opened, conflict);
+  if (pending && pending.taskId === taskId) {
+    return conflictBase(opened, { ...conflict, action: pending.action });
+  }
+  if (!hasRule) return conflictBase(opened, { ...conflict, action: "attach" });
+  return conflictBase(opened, conflict);
+}
+
 export function SeriesRecurrence({
   date,
   rule,
@@ -142,7 +177,7 @@ export function SeriesRecurrence({
   // The Conflict resolution view stands in place of the controls; Escape goes back to them.
   const [resolving, setResolving] = useState(false);
   const [pendingAction, setPendingAction] = useState<
-    "attach" | "detach" | undefined
+    PendingRecurrenceAction | undefined
   >(undefined);
   // The Task the dialog opened on: a Save Series or a Skip Occurrence is a change to that Version, whatever the Task has become
   // since. The rule it started from and the draft as it stands go with it, so a close on a conflict can park them.
@@ -155,7 +190,9 @@ export function SeriesRecurrence({
   }, []);
   const opened = atOpened(controller, openedTask);
   function begin() {
-    setPendingAction(undefined);
+    setPendingAction((current) =>
+      pendingActionOnTransition(current, controller.conflict !== undefined),
+    );
     openedTask.current = controller.opened;
     fromParked.current = controller.parked !== undefined;
     openedOn.current = controller.parked
@@ -165,7 +202,9 @@ export function SeriesRecurrence({
   }
   // The dialog closes without a settled write: a draft the conflict refused is parked with the Task, not lost.
   function leave() {
-    setPendingAction(undefined);
+    setPendingAction((current) =>
+      pendingActionOnTransition(current, controller.conflict !== undefined),
+    );
     const decision = closeDecision({
       draft: draftNow.current,
       openedOn: openedOn.current,
@@ -206,18 +245,13 @@ export function SeriesRecurrence({
     setResolving(false);
     setAnnouncement(message);
   };
-  const effectiveConflict =
-    controller.conflict &&
-    conflictBase(
-      openedTask.current,
-      controller.conflict.action === "save"
-        ? pendingAction
-          ? { ...controller.conflict, action: pendingAction }
-          : !rule
-            ? { ...controller.conflict, action: "attach" }
-            : controller.conflict
-        : controller.conflict,
-    );
+  const effectiveConflict = effectiveSeriesConflict({
+    conflict: controller.conflict,
+    opened: openedTask.current,
+    taskId: controller.opened.id,
+    pending: pendingAction,
+    hasRule: rule !== undefined,
+  });
   // An Occurrence with no rule in the snapshot has nothing to edit or create.
   const actionable = rule !== undefined || !date;
   return (
@@ -300,7 +334,10 @@ export function SeriesRecurrence({
           onAttach={
             opened.attach
               ? (recurrence, event) => {
-                  setPendingAction("attach");
+                  setPendingAction({
+                    taskId: controller.opened.id,
+                    action: "attach",
+                  });
                   opened.attach?.(recurrence, event, () =>
                     finish("Recurrence saved"),
                   );
@@ -310,7 +347,10 @@ export function SeriesRecurrence({
           onDetach={
             opened.detach
               ? (event) => {
-                  setPendingAction("detach");
+                  setPendingAction({
+                    taskId: controller.opened.id,
+                    action: "detach",
+                  });
                   opened.detach?.(event, () => finish("Recurrence removed"));
                 }
               : undefined
@@ -319,7 +359,9 @@ export function SeriesRecurrence({
             setPendingAction(undefined);
             opened.skip(event, () => finish("Occurrence skipped"));
           }}
-          onResolve={(recurrence, merged, event, resolution) =>
+          onResolve={(recurrence, merged, event, resolution) => {
+            const resolvedRule =
+              merged.rule === undefined ? recurrence : merged.rule;
             controller.resolve(
               recurrence,
               merged,
@@ -328,13 +370,14 @@ export function SeriesRecurrence({
                 finish(
                   effectiveConflict?.action === "skip"
                     ? "Occurrence skipped"
-                    : merged.rule === null
+                    : resolvedRule === null
                       ? "Recurrence removed"
                       : "Series saved",
                 ),
               resolution,
-            )
-          }
+              effectiveConflict?.action,
+            );
+          }}
         />
       )}
     </Dialog>

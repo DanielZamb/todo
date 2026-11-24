@@ -192,10 +192,11 @@ export function seriesController({
         done,
       ),
     // The merged values against the latest accepted Version, so only what differs from it is sent.
-    resolve: (recurrence, merged, event, done, resolution) => {
+    resolve: (recurrence, merged, event, done, resolution, action) => {
       if (!conflict) return;
       const { latest } = conflict;
-      if (conflict.action === "skip") {
+      const effectiveAction = action ?? conflict.action;
+      if (effectiveAction === "skip") {
         submit(
           skipOccurrence(latest, latest.version),
           task.id,
@@ -211,8 +212,8 @@ export function seriesController({
       const nextRule = merged.rule === undefined ? recurrence : merged.rule;
       const useSetRecurrence =
         nextRule === null ||
-        conflict.action === "attach" ||
-        conflict.action === "detach";
+        effectiveAction === "attach" ||
+        effectiveAction === "detach";
       if (!useSetRecurrence && nextRule === null) return;
       submit(
         useSetRecurrence

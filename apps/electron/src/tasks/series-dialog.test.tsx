@@ -3,8 +3,10 @@ import { ruleDraft } from "@todo/client-core";
 import type { SeriesRule } from "@todo/contract";
 import { Dialog } from "@ui-sdk/react/dialog";
 import { renderToStaticMarkup } from "react-dom/server";
-import { mergeChoices } from "./conflict-merge.ts";
+import type { TaskCall } from "./commands.ts";
+import { mergeChoices, valuesOf } from "./conflict-merge.ts";
 import { conflictRows } from "./conflict-view-model.ts";
+import { seriesController } from "./series-controller.ts";
 import {
   SeriesDialogBody,
   type SeriesDialogProps,
@@ -15,6 +17,11 @@ import {
   seriesControls,
   seriesSides,
 } from "./series-dialog-state.ts";
+import {
+  effectiveSeriesConflict,
+  pendingActionOnTransition,
+} from "./series-recurrence.tsx";
+import { route } from "./task-call-route.ts";
 import { draftValues } from "./task-editor-state.ts";
 import { fixtureTask } from "./task-fixture.ts";
 
@@ -777,4 +784,92 @@ it("renders ConflictResolution for attach and detach conflicts with No rule clea
   expect(text(detachConflictHtml)).toContain("Choose the rule to keep");
   expect(text(detachConflictHtml)).toContain("No rule");
   expect(detachConflictHtml.match(/class="rule-card"/g)).toHaveLength(1);
+});
+
+it("preserves a Stop repeating pendingAction across close and reopen while a raw save conflict stands", () => {
+  const afterLeave = pendingActionOnTransition(
+    { taskId: firstVersion.id, action: "detach" },
+    true,
+  );
+  const afterReopen = pendingActionOnTransition(afterLeave, true);
+  expect(afterReopen).toEqual({ taskId: firstVersion.id, action: "detach" });
+  expect(pendingActionOnTransition(afterReopen, false)).toBeUndefined();
+
+  const rawConflict = {
+    latest: secondVersion,
+    base: firstVersion,
+    values: draftValues(firstVersion),
+    newer: false,
+    action: "save" as const,
+  };
+  const preserved = effectiveSeriesConflict({
+    conflict: rawConflict,
+    opened: firstVersion,
+    taskId: firstVersion.id,
+    pending: afterReopen,
+    hasRule: true,
+  });
+  expect(preserved?.action).toBe("detach");
+
+  const foreignTask = effectiveSeriesConflict({
+    conflict: rawConflict,
+    opened: firstVersion,
+    taskId: "other-task" as never,
+    pending: afterReopen,
+    hasRule: true,
+  });
+  expect(foreignTask?.action).toBe("save");
+
+  const html = render({
+    stored: stored("FREQ=WEEKLY;BYDAY=MO,WE"),
+    parked: {
+      draft: {
+        rule: ruleDraft("FREQ=DAILY"),
+        start: bogota("2026-11-18T15:00:00Z") as never,
+      },
+      openedOn: stored("FREQ=DAILY").recurrence,
+      base: firstVersion,
+    },
+    conflict: preserved,
+    resolving: true,
+    onDetach: () => {},
+  });
+  expect(text(html)).toContain("Choose the rule to keep");
+  expect(text(html)).toContain("No rule");
+  expect(html.match(/class="rule-card"/g)).toHaveLength(1);
+
+  const writes: TaskCall[] = [];
+  const controller = seriesController({
+    task: secondVersion,
+    draft: undefined,
+    rule: undefined,
+    values: draftValues(secondVersion),
+    conflict: rawConflict,
+    compact: false,
+    names: { projects: [], tags: [] },
+    today: "2026-11-22",
+    locked: false,
+    busy: false,
+    submit: (call) => {
+      writes.push(call);
+    },
+    saved: () => {},
+    openCreated: () => {},
+    park: () => {},
+    request: 0,
+    resolved: () => {},
+  });
+  controller.resolve(
+    stored("FREQ=DAILY").recurrence,
+    { ...valuesOf(secondVersion), rule: stored("FREQ=DAILY").recurrence },
+    new Event("click"),
+    () => {},
+    undefined,
+    preserved?.action,
+  );
+  const [[name, payload]] = route(writes[0] as TaskCall);
+  expect(name).toBe("setRecurrence");
+  expect(
+    (payload as { payload: { from_version: number } }).payload.from_version,
+  ).toBe(secondVersion.version);
 });
