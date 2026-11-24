@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, resolve, sep } from "node:path";
+import { bypassRule, bypassViolations } from "./bypass-rule.ts";
 import { ownerFolderRule, ownerFolderViolations } from "./owner-folder-rule.ts";
 import {
   profilerLayeringRule,
@@ -174,6 +175,9 @@ for (const path of tracked) {
   if (machinePath.test(text)) fail(noMachinePaths, path);
   trackedText.push({ path, text });
 }
+
+// M6-6: the macOS-password bypass exists only in the test-only probe build; its marker never appears in shipped source.
+for (const path of bypassViolations(trackedText)) fail(bypassRule, path);
 
 // P1 ba1339c6: no tracked code names the owner's real-home Todo folders outside the five sites (STANDING-ORDERS section 4).
 for (const violation of ownerFolderViolations(trackedText))

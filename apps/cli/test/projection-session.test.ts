@@ -5,6 +5,7 @@ import { OperationPosition15 } from "../src/output-shapes.ts";
 import {
   InitResponse,
   LoginResponse,
+  ResetPassphraseResponse,
   StatusResponse,
 } from "../src/reference.ts";
 import { extra, withExtras } from "./extras.ts";
@@ -67,4 +68,20 @@ it("prints the sign-in and sign-out reports in the order of their schemas", () =
       status: "logged_out",
     }),
   ).toBe(`{\n  "generated_at": "${generated}",\n  "status": "logged_out"\n}\n`);
+  const reset = {
+    generated_at: generated,
+    status: "passphrase_reset" as const,
+    sessions_revoked: 2,
+  };
+  const resetPrinted = printJson(ResetPassphraseResponse, reset);
+  expect(resetPrinted).toBe(
+    `{\n  "generated_at": "${generated}",\n  "status": "passphrase_reset",\n  "sessions_revoked": 2\n}\n`,
+  );
+  // Candidate 15 prints no operation_position on reset-passphrase (M6-6, schema.ts:59-63).
+  expect(
+    printJson(ResetPassphraseResponse, {
+      ...withExtras(reset),
+      operation_position: { generation: "g-1", seq: 7 },
+    } as never),
+  ).toBe(resetPrinted);
 });

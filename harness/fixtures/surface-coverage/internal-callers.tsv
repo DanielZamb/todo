@@ -1,0 +1,11 @@
+operation_id	surface	kind	source	snippet	note
+tasks.show	cli	secondary	apps/cli/src/task-writes.ts	api.tasks.show({ params: { profile, task } })	Pre-write version and project lookup helper for edit, transitions, and rm
+tasks.show	cli	secondary	apps/cli/src/attachment-commands.ts	api.tasks.show({ params: { profile, task } })	Pre-write Version and attachment lookup helper for attach, detach, and label-attachment
+tasks.show	cli	secondary	apps/cli/src/attachment-image-commands.ts	api.tasks.show({ params: { profile, task } })	Pre-upload Version lookup helper for upload-attachment
+reads.history	cli	secondary	apps/cli/src/task-purge.ts	api.reads.history({ params: { profile, task } })	Pre-purge version lookup helper for rm --force
+reads.quickAdd	cli	secondary	apps/cli/src/parse-command.ts	api.reads.quickAdd({ params: { profile }, payload })	Standalone todo parse command calls the same Quick add endpoint as todo add --parse
+reads.profiles	cli	secondary	apps/cli/src/task-scope.ts	api.reads.profiles({ query: {} })	Internal --profile name-to-id resolution alongside user-facing todo profile list
+reads.profiles	cli	secondary	apps/cli/src/task-transfer.ts	api.reads.profiles({ query: {} })	Internal --to destination lookup for move and copy alongside todo profile list
+provisioning.init	cli	secondary	apps/cli/src/session-commands.ts	local.initialize( { profile: cfg.profile },	Ensures selected Profile exists during todo login
+patches.stream	cli	secondary	apps/cli/src/task-scope.ts	scope.patches({	Reads Profile Bootstrap cut for todo show, writes, and todo revert
+patches.stream	electron	secondary	apps/electron/src/session/session.ts	next.data.reconnectProfile(	Resumes Profile Patch stream after desktop reconnect
