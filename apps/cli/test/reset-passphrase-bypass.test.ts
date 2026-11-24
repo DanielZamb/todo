@@ -60,8 +60,20 @@ it("swaps nothing when the plugin is pointed at another tree", async () => {
   expect(bundled).toContain("-authonly");
 }, 120_000);
 
-it("has no bypass in the release entry point's bundle", async () => {
-  expect(await bundle(release, undefined)).not.toContain(bypassMarker);
+it("has no bypass in the release entry point's bundle, and keeps the real dscl check", async () => {
+  const bundled = await bundle(release, undefined);
+  expect(bundled).not.toContain(bypassMarker);
+  expect(bundled).toContain("/usr/bin/dscl");
+  expect(bundled).toContain("-authonly");
+}, 120_000);
+
+it("swaps the dscl check out of the CLI entry bundle once under the probe plugin", async () => {
+  const { plugin, changes } = bypassPlugin();
+  const bundled = await bundle(release, [plugin]);
+  expect(changes()).toBe(1);
+  expect(bundled).toContain(bypassMarker);
+  expect(bundled).not.toContain("/usr/bin/dscl");
+  expect(bundled).not.toContain("-authonly");
 }, 120_000);
 
 it("finds its module through a symlinked tree, as the user temp folder is /var under /private/var", async () => {

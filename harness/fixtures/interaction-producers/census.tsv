@@ -207,7 +207,7 @@ C01	init	claimed	cli	apps/cli/src/command-names.ts	command	"init",	-	-	-	-
 C01	login	claimed	cli	apps/cli/src/command-names.ts	command	"login",	-	-	-	-
 C01	logout	claimed	cli	apps/cli/src/command-names.ts	command	"logout",	-	-	-	-
 C01	whoami	gap	cli	-	-	-	-	-	3c6f1786	no such command is registered in apps/cli
-C01	reset-passphrase	gap	cli	-	-	-	-	-	3c6f1786	no such command is registered in apps/cli
+C01	reset-passphrase	claimed	cli	apps/cli/src/command-names.ts	command	"reset-passphrase",	-	-	-	-
 C02	list	claimed	cli	apps/cli/src/command-names.ts	command	"list",	-	-	-	-
 C02	show	claimed	cli	apps/cli/src/command-names.ts	command	"show",	-	-	-	-
 C02	history	claimed	cli	apps/cli/src/command-names.ts	command	"history",	-	-	-	-
