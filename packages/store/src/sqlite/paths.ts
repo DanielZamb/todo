@@ -36,12 +36,15 @@ export function privatePath(path: string, createDirectory = false) {
   if (createDirectory) mkdirSync(parent, { mode: 0o700, recursive: true });
   const directory = realpathSync(parent);
   const entry = lstatSync(directory);
-  if (
-    !entry.isDirectory() ||
-    entry.uid !== process.getuid?.() ||
-    (entry.mode & 0o7777) !== 0o700
-  ) {
+  if (!entry.isDirectory()) {
     throw new Error(`Expected a private 0700 directory: ${directory}`);
+  }
+  if (entry.uid !== process.getuid?.() || (entry.mode & 0o7777) !== 0o700) {
+    throw new Error(`Expected a private 0700 directory: ${directory}`, {
+      cause: Object.assign(new Error("Directory permissions refused"), {
+        code: "EACCES",
+      }),
+    });
   }
   return join(directory, name);
 }

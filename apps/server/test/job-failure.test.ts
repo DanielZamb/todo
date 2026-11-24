@@ -1,5 +1,13 @@
+import { Database, type SQLQueryBindings } from "bun:sqlite";
+import { chmodSync, lstatSync, mkdirSync } from "node:fs";
+import { join } from "node:path";
 import { expect, it } from "@effect/vitest";
-import { Schema } from "effect";
+import type { SpanSample } from "@todo/profiler";
+import type { Store } from "@todo/store";
+import { Effect, Schema } from "effect";
+import { createScratchDirectory } from "../../../scripts/scratch-directory.ts";
+import { dailySnapshots } from "../src/daily-snapshots.ts";
+import type { JobClock } from "../src/job.ts";
 import {
   causeLinks,
   classifyFailure,
@@ -150,4 +158,88 @@ it("lets a Schema failure and a storage code decide before an abort", () => {
   });
   expect(classifyFailure(abortWithDisk)).toBe("storage");
   expect(classifyFailure(schemaFailure())).toBe("validation");
+});
+
+it("classifies an AggregateError with an attached storage cause as storage while keeping bare AggregateErrors internal", () => {
+  const disk = Object.assign(new Error("disk full"), { code: "ENOSPC" });
+  expect(
+    classifyFailure(
+      new AggregateError([disk], "cleanup failed", { cause: disk }),
+    ),
+  ).toBe("storage");
+  expect(classifyFailure(new AggregateError([disk], "cleanup failed"))).toBe(
+    "internal",
+  );
+});
+
+it("classifies an existing 0500 snapshots folder during dailySnapshots as storage without leaking message or path", () => {
+  const scratch = createScratchDirectory("p3-job-failure-");
+  const snapshots = join(scratch.path, "snapshots");
+  mkdirSync(snapshots, { mode: 0o700 });
+  chmodSync(snapshots, 0o500);
+  const db = new Database(":memory:");
+  try {
+    db.exec(
+      "CREATE TABLE owner (singleton INTEGER PRIMARY KEY CHECK (singleton = 1)) STRICT; INSERT INTO owner VALUES (1);",
+    );
+    const store = {
+      databasePath: join(scratch.path, "todo.db"),
+      readCut(
+        read: (lease: {
+          all: (sql: string, ...args: SQLQueryBindings[]) => readonly unknown[];
+          measureRead: <A>(_phase: unknown, run: () => A) => A;
+        }) => unknown,
+      ) {
+        return {
+          value: read({
+            all: (sql, ...args) => db.prepare(sql).all(...args),
+            measureRead: (_phase, run) => run(),
+          }),
+          marker: { generation: 1, seq: 0 },
+        };
+      },
+      copySnapshot() {
+        throw new Error("should not reach copySnapshot on 0500 folder");
+      },
+    } as unknown as Store;
+    const samples: SpanSample[] = [];
+    let now = Date.parse("2026-11-24T00:00:00.000Z");
+    const clock: JobClock = {
+      now: () => now,
+      sleep: () => Effect.void,
+    };
+    const daily = dailySnapshots(
+      store,
+      (sample) => {
+        samples.push(sample);
+      },
+      clock,
+    );
+    const delay = daily.tick();
+    expect(delay).toBe(failureCollapseMs);
+    expect(samples).toHaveLength(1);
+    const [sample] = samples;
+    expect(sample).toMatchObject({
+      stage: "job",
+      outcome: "failed",
+      metadata: { operation: "snapshots", error: "storage" },
+    });
+    expect(sample?.metadata).toEqual({
+      operation: "snapshots",
+      error: "storage",
+    });
+    expect(Object.keys(sample?.metadata ?? {}).sort()).toEqual([
+      "error",
+      "operation",
+    ]);
+    expect(JSON.stringify(sample)).not.toContain(scratch.path);
+    expect(JSON.stringify(sample)).not.toContain("Expected a private");
+    now += delay;
+  } finally {
+    if ((lstatSync(snapshots).mode & 0o7777) !== 0o700) {
+      chmodSync(snapshots, 0o700);
+    }
+    db.close(true);
+    scratch.remove();
+  }
 });

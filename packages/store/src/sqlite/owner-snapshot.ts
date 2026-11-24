@@ -169,6 +169,7 @@ export function publishOwnerSnapshot({
       throw new AggregateError(
         failures,
         "Snapshot publication and cleanup failed",
+        { cause: error },
       );
     throw error;
   }
