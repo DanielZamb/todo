@@ -52,6 +52,13 @@ const published: Readonly<Record<string, string>> = {
   sync: "343789308cf13f0fd22b31346a94c6acbec182282361019f7bd4a09bca0212ba",
   "sync obsidian":
     "8a99fbd2cddb545a915d0eaf1edf18007f1ec2144df7cedccac0d2b0055254c1",
+  token: "343789308cf13f0fd22b31346a94c6acbec182282361019f7bd4a09bca0212ba",
+  "token issue":
+    "e6d1e3bc17d4ab324636c32cd2e78bf2ab30f48083f7c8277f73669b8cc476e3",
+  "token list":
+    "4777a832b4592af6dc6d38a4d1aa60acebeeda09d3c467e470ffe3bdac3de669",
+  "token revoke":
+    "fcbe4ae3b7ae3e0e6de1cb919a6a4d21887ee83474bc3bf00d0944c6d2a135dc",
 };
 
 const hash = (name: string) => {

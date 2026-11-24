@@ -55,6 +55,9 @@ it("leaves every command that can write, and every argv it cannot place, not rea
     ["init", "--password-stdin"],
     ["login"],
     ["logout"],
+    ["token", "list"],
+    ["token", "issue", "ci"],
+    ["token", "revoke", "ci"],
     ["list"],
     ["list", "--format", "json"],
     ["add", "--title", "x"],
@@ -96,6 +99,10 @@ it("is read-only for the manual's commands exactly where the set says, so a new 
     "init",
     "login",
     "logout",
+    "token",
+    "token issue",
+    "token list",
+    "token revoke",
     "add",
     "list",
     "show",
@@ -132,6 +139,7 @@ it("names the command the trace uses by its subcommand, config included", () => 
   );
   expect(prepareArgv(["review", "daily"]).command).toBe("review.daily");
   expect(prepareArgv(["sync", "obsidian"]).command).toBe("sync.obsidian");
+  expect(prepareArgv(["token", "list"]).command).toBe("token.list");
   expect(prepareArgv(["help", "list"]).command).toBe("list");
 });
 
