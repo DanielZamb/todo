@@ -16,13 +16,68 @@ export type QueryCatalog = (
   options: TaskQueryOptions,
 ) => Promise<TaskQueryResult> | undefined;
 
-type Display =
+export type Display =
   | { readonly kind: "rows"; readonly result: CatalogSearchResult }
   | {
       readonly kind: "message";
       readonly outcome: "refused" | "failed";
       readonly message: string;
     };
+
+export type CatalogQuery = TaskQuery & {
+  readonly view: Extract<TaskQuery["view"], { kind: "catalog" }>;
+};
+
+export type RetainedRows = {
+  readonly rows: CatalogSearchResult;
+  readonly rowsSnapshot: ProfileSnapshot;
+  readonly rowsQuery: CatalogQuery;
+};
+
+export type SearchPublication = {
+  readonly snapshot: ProfileSnapshot;
+  readonly query: CatalogQuery;
+  readonly value: Display;
+  readonly retained: RetainedRows | undefined;
+  readonly observation: ShellInteraction | undefined;
+};
+
+export function retainRows(
+  previous: RetainedRows | undefined,
+  snapshot: ProfileSnapshot,
+  query: CatalogQuery,
+): RetainedRows | undefined {
+  if (
+    previous !== undefined &&
+    previous.rowsSnapshot.profile_id === snapshot.profile_id &&
+    previous.rowsSnapshot.through.generation === snapshot.through.generation &&
+    previous.rowsQuery.view.name === query.view.name
+  )
+    return previous;
+  return undefined;
+}
+
+export function searchViewState(
+  publication: SearchPublication | undefined,
+  snapshot: ProfileSnapshot,
+  query: CatalogQuery,
+) {
+  const current =
+    publication !== undefined &&
+    publication.snapshot === snapshot &&
+    publication.query === query
+      ? publication
+      : undefined;
+  const retained = retainRows(publication?.retained, snapshot, query);
+  return {
+    current,
+    rows: retained?.rows,
+    rowsSnapshot: retained?.rowsSnapshot,
+    rowsQuery: retained?.rowsQuery,
+    pending: current === undefined,
+    message: current?.value.kind === "message" ? current.value : undefined,
+  };
+}
 
 function display(result: TaskQueryResult): Display {
   switch (result.kind) {
@@ -60,24 +115,14 @@ export function useSearchResults({
   takeInteraction,
 }: {
   snapshot: ProfileSnapshot;
-  query: TaskQuery & { view: Extract<TaskQuery["view"], { kind: "catalog" }> };
+  query: CatalogQuery;
   run: QueryCatalog;
   takeInteraction: () => ShellInteraction | undefined;
 }) {
-  const [publication, setPublication] = useState<{
-    snapshot: ProfileSnapshot;
-    query: typeof query;
-    value: Display;
-    rows: CatalogSearchResult | undefined;
-    observation: ShellInteraction | undefined;
-  }>();
+  const [publication, setPublication] = useState<SearchPublication>();
   const generation = useRef(0);
   const layout = useRef<HTMLDivElement>(null);
-  const lastRows = useRef<{
-    snapshot: ProfileSnapshot;
-    view: typeof query.view.name;
-    result: CatalogSearchResult;
-  }>(undefined);
+  const lastRows = useRef<RetainedRows>(undefined);
 
   useEffect(() => {
     const life = new AbortController();
@@ -86,25 +131,22 @@ export function useSearchResults({
       if (life.signal.aborted) return;
       if (value.kind === "rows")
         lastRows.current = {
-          snapshot,
-          view: query.view.name,
-          result: value.result,
+          rows: value.result,
+          rowsSnapshot: snapshot,
+          rowsQuery: query,
         };
-      const previous = lastRows.current;
-      const rows =
-        previous?.snapshot === snapshot && previous.view === query.view.name
-          ? previous.result
-          : undefined;
+      const retained = retainRows(lastRows.current, snapshot, query);
+      lastRows.current = retained;
       observation?.modelPublished({
         generation: ++generation.current,
-        visible_rows: rows?.tasks.length ?? 0,
-        total_rows: rows?.tasks.length ?? 0,
+        visible_rows: retained?.rows.tasks.length ?? 0,
+        total_rows: retained?.rows.tasks.length ?? 0,
       });
       setPublication({
         snapshot,
         query,
         value,
-        rows,
+        retained,
         observation,
       });
     }
@@ -147,11 +189,8 @@ export function useSearchResults({
     };
   }, [snapshot, query, run, takeInteraction]);
 
-  const sameView =
-    publication?.snapshot === snapshot &&
-    publication.query.view.name === query.view.name;
-  const current =
-    sameView && publication?.query === query ? publication : undefined;
+  const state = searchViewState(publication, snapshot, query);
+  const { current } = state;
   useLayoutEffect(() => {
     const observation = current?.observation;
     if (!observation) return;
@@ -172,8 +211,10 @@ export function useSearchResults({
 
   return {
     layout,
-    rows: sameView ? publication?.rows : undefined,
-    pending: current === undefined,
-    message: current?.value.kind === "message" ? current.value : undefined,
+    rows: state.rows,
+    rowsSnapshot: state.rowsSnapshot,
+    rowsQuery: state.rowsQuery,
+    pending: state.pending,
+    message: state.message,
   };
 }
