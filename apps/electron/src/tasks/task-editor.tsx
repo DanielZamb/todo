@@ -552,8 +552,8 @@ export function TaskEditor({
         activeProjectId);
   const today = new Date().toLocaleDateString("en-CA");
 
-  // Where the conflict is said: under the Task details in Wide, and first in Compact, where
-  // the details are a drill-down and a panel at the end would sit below the fold.
+  // Where the conflict is said: first in the lead (above context and headline) in both Wide and Compact,
+  // so bringing it into view never pushes the headline under the sticky panel header.
   const conflictPanel =
     conflict && conflictPanelShown(conflict, seriesOpen) ? (
       <TaskConflict
@@ -669,12 +669,12 @@ export function TaskEditor({
             aria-busy={busy}
           >
             <div className="task-editor-lead">
+              {conflictPanel}
               <EditorContext
                 profile={catalog.profile.name}
                 project={projectName}
                 status={task.status}
               />
-              {compact && conflictPanel}
               {view.kind === "overview" && (
                 <CompactOverview
                   task={task}
@@ -792,7 +792,6 @@ export function TaskEditor({
                 {draft?.base.version}.
               </p>
             )}
-            {!compact && conflictPanel}
             <WriteAlerts state={write.state} />
           </form>
           {!compact && (

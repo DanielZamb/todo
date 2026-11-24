@@ -309,6 +309,16 @@ export function Shell({
         className="shell-pane flex min-w-0 grow flex-col"
         aria-labelledby="view-title"
       >
+        {!compact && detail && (
+          <Button
+            className="shell-control shell-sidebar-toggle"
+            aria-label={sidebarShown ? "Hide sidebar" : "Show sidebar"}
+            aria-expanded={sidebarShown}
+            onClick={() => setSidebarShown(!sidebarShown)}
+          >
+            <Icon name="panel" />
+          </Button>
+        )}
         <header className="shell-header flex justify-between gap-4">
           <div className="min-w-0">
             {compact && settingsOpen && (
@@ -343,16 +353,6 @@ export function Shell({
                   heading={heading}
                 />
               </div>
-            )}
-            {!compact && detail && (
-              <Button
-                className="shell-control shell-sidebar-toggle"
-                aria-label={sidebarShown ? "Hide sidebar" : "Show sidebar"}
-                aria-expanded={sidebarShown}
-                onClick={() => setSidebarShown(!sidebarShown)}
-              >
-                <Icon name="panel" />
-              </Button>
             )}
             {content?.eyebrow && !compact && (
               <p className="shell-eyebrow">{content.eyebrow}</p>

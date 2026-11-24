@@ -1,6 +1,7 @@
 import { Button } from "@ui-sdk/react/button";
 import { useEffect, useRef } from "react";
 import { conflictNotice } from "./conflict-guard.ts";
+import { revealConflictNote } from "./conflict-scroll.ts";
 import type { SeriesConflict } from "./series-recurrence.tsx";
 
 // Press-safe: an aria-disabled button stays focusable and refuses the press.
@@ -28,7 +29,7 @@ export function SeriesConflictNotice({
   const version = conflict.latest.version;
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new Version is a new note
   useEffect(() => {
-    block.current?.scrollIntoView({ block: "nearest" });
+    revealConflictNote(block.current);
     action.current?.focus({ preventScroll: true });
   }, [version]);
   return (
