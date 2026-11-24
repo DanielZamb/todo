@@ -26,6 +26,10 @@ it("treats exactly the commands that print text or read local metadata as read-o
     ["list", "--help"],
     ["add", "-h"],
     ["review", "daily", "--help"],
+    ["profile", "--help"],
+    ["profile", "list", "--help"],
+    ["profile", "delete", "--help"],
+    ["lookup", "--help"],
     ["init", "--help"],
     ["config", "set", "--help"],
     ["add", "--title", "x", "--help"],
@@ -60,6 +64,9 @@ it("leaves every command that can write, and every argv it cannot place, not rea
     ["add", "--title", "x"],
     ["review", "daily"],
     ["sync", "obsidian"],
+    ["profile", "list"],
+    ["profile", "delete", "work"],
+    ["lookup", "--prefix", "ab"],
     ["config"],
     ["config", "set", "write-mode", "direct"],
     // `schema`, `man` and `config show` only read when they are the command, not when a command precedes them.
@@ -114,6 +121,10 @@ it("is read-only for the manual's commands exactly where the set says, so a new 
     "export",
     "sync",
     "sync obsidian",
+    "profile",
+    "profile list",
+    "profile delete",
+    "lookup",
     "config",
     "config show",
     "config get",
@@ -132,6 +143,11 @@ it("names the command the trace uses by its subcommand, config included", () => 
   );
   expect(prepareArgv(["review", "daily"]).command).toBe("review.daily");
   expect(prepareArgv(["sync", "obsidian"]).command).toBe("sync.obsidian");
+  expect(prepareArgv(["profile", "list"]).command).toBe("profile.list");
+  expect(prepareArgv(["profile", "delete", "work"]).command).toBe(
+    "profile.delete",
+  );
+  expect(prepareArgv(["lookup", "--prefix", "ab"]).command).toBe("lookup");
   expect(prepareArgv(["help", "list"]).command).toBe("list");
 });
 

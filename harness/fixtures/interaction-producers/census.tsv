@@ -233,9 +233,9 @@ C04	depend	gap	cli	-	-	-	-	-	90cc3111	the command is not registered in apps/cli
 C04	undepend	gap	cli	-	-	-	-	-	90cc3111	the command is not registered in apps/cli
 C04	batch-depend	gap	cli	-	-	-	-	-	90cc3111	the command is not registered in apps/cli
 C04	import	gap	cli	-	-	-	-	-	6f5e8cc3	the command is not registered in apps/cli
-C05	profile.list	gap	cli	-	-	-	-	-	bf9ff7ab	the command is not registered in apps/cli
-C05	profile.delete	gap	cli	-	-	-	-	-	bf9ff7ab	the command is not registered in apps/cli
-C05	lookup	gap	cli	-	-	-	-	-	bf9ff7ab	the command is not registered in apps/cli
+C05	profile.list	claimed	cli	apps/cli/src/command-names.ts	command	"profile.list",	-	-	-	-
+C05	profile.delete	claimed	cli	apps/cli/src/command-names.ts	command	"profile.delete",	-	-	-	-
+C05	lookup	claimed	cli	apps/cli/src/command-names.ts	command	"lookup",	-	-	-	-
 C06	snapshot.create	gap	cli	-	-	-	-	-	b335e62e	the command is not registered in apps/cli
 C06	snapshot.list	gap	cli	-	-	-	-	-	b335e62e	the command is not registered in apps/cli
 C06	snapshot.show	gap	cli	-	-	-	-	-	b335e62e	the command is not registered in apps/cli
