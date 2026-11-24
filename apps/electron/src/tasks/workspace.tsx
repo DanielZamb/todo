@@ -16,6 +16,7 @@ import {
 import { type DesktopBridge, wideWindowWidth } from "../../desktop/bridge.ts";
 import type { DesktopSession } from "../App.tsx";
 import { TaskSearch } from "../search/task-search.tsx";
+import { DiagnosticsSection } from "../shell/diagnostics-view.tsx";
 import { Icon } from "../shell/icons.tsx";
 import { inputKind, type ShellProfiler } from "../shell/interaction.ts";
 import { type ShellAction, ShellActions } from "../shell/navigation.tsx";
@@ -432,6 +433,15 @@ export function TaskWorkspace({
           }}
           detail={panel}
           record={place.inShell ? historyView : undefined}
+          settings={
+            <DiagnosticsSection
+              readDiagnostics={session.readDiagnostics}
+              offline={Boolean(state.connectionError)}
+              reconnecting={state.reconnecting}
+              signingOut={Boolean(state.signingOut)}
+              profiler={profiler}
+            />
+          }
           takeover={
             conflictOpen ? (
               <div className="conflict-host" ref={setConflictHost} />

@@ -21,16 +21,21 @@ export function connectDesktop(
   };
   const authority = createClient(options);
   const data = createClient(options);
+  const admin = createClient(options);
   return {
     endpoint,
     authority,
     data,
+    admin,
     close() {
+      admin.signOut();
       data.signOut();
       authority.signOut();
     },
   };
 }
+
+export type DesktopConnection = ReturnType<typeof connectDesktop>;
 
 export const profilesCall = (api: TodoHttpApi) =>
   api.reads.profiles({ query: {} });
