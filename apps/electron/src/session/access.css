@@ -111,6 +111,64 @@
   color: var(--destructive);
 }
 
+.access-status {
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--muted);
+  color: var(--foreground);
+  font-size: 13px;
+}
+
+.access-dialog-backdrop {
+  background: rgb(0 0 0 / 0.35);
+  backdrop-filter: blur(4px);
+}
+
+.access-dialog {
+  display: grid;
+  gap: var(--near);
+  inline-size: min(460px, calc(100vw - 32px));
+  max-block-size: calc(100dvh - 24px);
+  overflow: auto;
+  padding: 20px 24px;
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius) * 2.2);
+  background: var(--card);
+  color: var(--card-foreground);
+  font-size: 14px;
+}
+
+.access-dialog-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.access-dialog-description {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 13px;
+}
+
+.access-dialog-alert {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px dashed var(--destructive);
+  border-radius: var(--radius);
+  background: var(--tint-danger);
+  font-size: 13px;
+}
+
+.access-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--near);
+  padding-block-start: var(--bound);
+}
+
 .access-task {
   display: grid;
   gap: var(--bound);

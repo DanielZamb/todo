@@ -129,6 +129,29 @@ export function DesktopApp({
                   }
                 : undefined
             }
+            onResetPassphrase={
+              bridge.provisioning?.resetPassphrase
+                ? async (input) => {
+                    const reset = bridge.provisioning?.resetPassphrase;
+                    if (!reset) {
+                      return {
+                        ok: false,
+                        code: "failed",
+                        message: "Provisioning is unavailable.",
+                      };
+                    }
+                    try {
+                      return await reset(input);
+                    } catch {
+                      return {
+                        ok: false,
+                        code: "failed",
+                        message: "Could not reset Owner passphrase.",
+                      };
+                    }
+                  }
+                : undefined
+            }
           />
         );
       case "unavailable":
