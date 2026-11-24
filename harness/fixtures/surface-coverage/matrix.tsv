@@ -10,7 +10,7 @@ credentials.signOut	http	DELETE	/auth/session	cli	covered	command:logout	apps/cl
 credentials.signOut	http	DELETE	/auth/session	electron	covered	ui	apps/electron/src/session/connection.ts	api.credentials.signOut()	apps/electron/src/App.tsx	onClick={(event) => signOut(event.nativeEvent)}	-	-
 credentials.whoami	http	GET	/auth/session	client-core	covered	proxy	packages/client-core/src/http.ts	HttpApiClient.makeWith(TodoApi,	packages/client-core/src/client.ts	async request<A, E>(	-	-
 credentials.whoami	http	GET	/auth/session	cli	covered	command:whoami	apps/cli/src/session-commands.ts	api.credentials.whoami()	apps/cli/src/session-commands.ts	Command.make("whoami",	-	-
-credentials.whoami	http	GET	/auth/session	electron	gap	-	-	-	-	-	d8307ca7	Electron session and credential inspection UI awaiting Offer 1 GET /auth/session
+credentials.whoami	http	GET	/auth/session	electron	covered	ui	apps/electron/src/session/session-whoami.ts	api.credentials.whoami()	apps/electron/src/shell/session-status.tsx	onClick={() => void controller.refresh()}	-	-
 credentials.issueToken	http	POST	/auth/tokens	client-core	covered	proxy	packages/client-core/src/http.ts	HttpApiClient.makeWith(TodoApi,	packages/client-core/src/client.ts	async request<A, E>(	-	-
 credentials.issueToken	http	POST	/auth/tokens	cli	covered	command:token.issue	apps/cli/src/token-commands.ts	api.credentials.issueToken({ payload })	apps/cli/src/token-commands.ts	Command.make( "issue",	-	-
 credentials.issueToken	http	POST	/auth/tokens	electron	covered	ui	apps/electron/src/session/session-tokens.ts	api.credentials.issueToken({ payload });	apps/electron/src/shell/token-dialogs.tsx	onSubmit();	-	-

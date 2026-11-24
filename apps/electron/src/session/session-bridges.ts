@@ -23,6 +23,7 @@ import {
   type ProfileId,
   type View,
 } from "./session-types.ts";
+import { createWhoamiBridge } from "./session-whoami.ts";
 
 export function buildSyncOptions({
   connection,
@@ -159,6 +160,11 @@ export function createSessionBridges(deps: {
       onProfilesUpdated: deps.onProfilesUpdated,
     }),
     ...createTokenBridge({
+      getState: deps.getState,
+      adminScope: deps.adminScope,
+      onCredentialRejected: deps.onCredentialRejected,
+    }),
+    ...createWhoamiBridge({
       getState: deps.getState,
       adminScope: deps.adminScope,
       onCredentialRejected: deps.onCredentialRejected,
