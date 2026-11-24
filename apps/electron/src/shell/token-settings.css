@@ -1,0 +1,224 @@
+/* Access Token management Settings section and dialogs. Theme tokens only. */
+
+.token-settings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--group);
+  max-width: 920px;
+}
+
+.token-settings-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--near);
+}
+
+.token-settings-head h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 22px;
+}
+
+.token-settings-meta {
+  margin: 2px 0 0;
+  color: var(--muted-foreground);
+  font-size: 12.5px;
+}
+
+.token-settings-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--near);
+}
+
+.token-settings-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--near);
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--muted);
+  font-size: 13px;
+}
+
+.token-settings-banner p {
+  margin: 0;
+}
+
+.token-settings-alert {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--near);
+  padding: 10px 12px;
+  border: 1px dashed var(--destructive);
+  border-radius: var(--radius);
+  background: var(--tint-danger);
+  color: var(--destructive);
+  font-size: 13px;
+}
+
+.token-settings-alert p {
+  margin: 0;
+}
+
+.token-reveal-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--ring);
+  border-radius: var(--radius-lg);
+  background: var(--tint-primary);
+}
+
+.token-reveal-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.token-reveal-notice {
+  margin: 0;
+  color: var(--foreground);
+  font-size: 13px;
+}
+
+.token-secret-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+}
+
+.token-mono {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.token-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.token-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+}
+
+.token-row-main {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  flex: 1 1 260px;
+}
+
+.token-row-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.token-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 8px;
+  border: 1px solid var(--border);
+  border-radius: 9999px;
+  background: var(--muted);
+  color: var(--muted-foreground);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.token-badge[data-status="active"] {
+  border-color: var(--ring);
+  background: var(--tint-primary);
+  color: var(--foreground);
+}
+
+.token-badge[data-status="revoked"] {
+  border-color: var(--destructive);
+  background: var(--tint-danger);
+  color: var(--destructive);
+}
+
+.token-dialog-backdrop {
+  background: rgb(0 0 0 / 0.35);
+  backdrop-filter: blur(4px);
+}
+
+.token-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  inline-size: min(520px, calc(100vw - 32px));
+  max-block-size: calc(100dvh - 24px);
+  overflow: auto;
+  padding: 20px 24px;
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius) * 2.2);
+  background: var(--card);
+  color: var(--card-foreground);
+  font-size: 14px;
+}
+
+.token-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.token-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.token-select {
+  inline-size: 100%;
+  min-block-size: 36px;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--foreground);
+  font: inherit;
+}
+
+.token-dialog-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-block-start: 6px;
+}

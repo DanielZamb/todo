@@ -19,6 +19,7 @@ import {
 } from "./connection.ts";
 import type * as Snap from "./session-snapshots.ts";
 import { createSnapshotBridge } from "./session-snapshots.ts";
+import { createTokenBridge } from "./session-tokens.ts";
 import {
   type AttachmentTargetId,
   type HistoryTask,
@@ -33,6 +34,7 @@ import { createProfileRequestRunner } from "./session-requests.ts";
 export type CredentialProgress = Snap.CredentialProgress;
 export type SignInMethod = Snap.SignInMethod;
 export type { ProfileRequestResult } from "./session-requests.ts";
+export type { TokenOpResult } from "./session-tokens.ts";
 
 export function createDesktopSession(
   bridge: DesktopBridge,
@@ -639,6 +641,19 @@ export function createDesktopSession(
           publish({ ...view, profiles });
         }
       },
+    }),
+    ...createTokenBridge({
+      getState: () => ({
+        view,
+        connection,
+        credential: session?.value,
+        accessVersion,
+        adminScope,
+      }),
+      setAdminScope: (next) => {
+        adminScope = next;
+      },
+      onCredentialRejected: clearRejected,
     }),
   };
 }
