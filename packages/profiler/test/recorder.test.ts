@@ -808,15 +808,21 @@ describe.skipIf(!testLibrary || process.platform !== "darwin")(
         render_stage: "presented_frame" as const,
         concurrency: 2,
       };
+      const compareContract = "c".repeat(64);
       const makeActionRun = (build_id: string) => {
         const base = cli();
-        const run = { ...base.run, build_id, comparison };
+        const run = {
+          ...base.run,
+          build_id,
+          contract_id: compareContract,
+          comparison,
+        };
         const startEvent = {
           schema_version: 1,
           run_id: run.run_id,
           process_role: "cli",
           build_id,
-          contract_id: contractId,
+          contract_id: compareContract,
           category: { inventory_id: "C02", subtype: "list" },
           mode: "terminal",
           input_kind: "command",
@@ -911,6 +917,188 @@ describe.skipIf(!testLibrary || process.platform !== "darwin")(
         second.run.run_id,
       );
       expect(await pendingCompare).toEqual({ kind: "denied" });
+    });
+
+    it("paginates runs, keeps empty incomplete export deterministic, paginates multi-batch reads, fast-fails compare, and skips dryRun conflict mutations", async () => {
+      const { owner } = open();
+      const comparison = {
+        fixture_hash: "1".repeat(64),
+        script_hash: "2".repeat(64),
+        environment_hash: "3".repeat(64),
+        configuration: "release" as const,
+        render_stage: "presented_frame" as const,
+        concurrency: 4,
+      };
+
+      const dryRun = cli();
+      expect(
+        await owner.ingest("owner", () =>
+          JSON.stringify(dryRun.batch([dryRun.payload(1)])),
+        ),
+      ).toMatchObject({ kind: "stored", events: 1 });
+      expect(
+        await owner.ingest(
+          "owner",
+          () =>
+            JSON.stringify(
+              dryRun.batch([{ ...dryRun.payload(1), duration_ms: 9 }]),
+            ),
+          { dryRun: true },
+        ),
+      ).toMatchObject({ kind: "sequence_conflict" });
+      expect(await owner.show("owner", dryRun.run.run_id)).toMatchObject({
+        kind: "show",
+        run: {
+          admission: {
+            incomplete: false,
+            refused_batches: 0,
+            unadmitted_events: 0,
+          },
+        },
+        status: { loss: { dropped_batches: 0, dropped_events: 0 } },
+      });
+
+      const compareContract = "c".repeat(64);
+      const emptyRun = {
+        ...cli().run,
+        contract_id: compareContract,
+        comparison,
+        admission: { ...emptyRecordingAdmission(), incomplete: true },
+      };
+      expect(
+        await owner.ingest("owner", () =>
+          JSON.stringify({
+            schema_version: 1,
+            batch_id: randomUUID(),
+            run: emptyRun,
+            events: [],
+          }),
+        ),
+      ).toMatchObject({ kind: "stored", events: 0 });
+      const readEmptyA = await owner.read("owner", emptyRun.run_id);
+      const readEmptyB = await owner.read("owner", emptyRun.run_id);
+      expect(readEmptyA).toEqual({
+        kind: "page",
+        run: expect.objectContaining({
+          run_id: emptyRun.run_id,
+          admission: expect.objectContaining({ incomplete: true }),
+        }),
+        batch_id: emptyRun.run_id,
+        events: [],
+        next: null,
+        status: expect.objectContaining({ batches: 1 }),
+      });
+      expect(readEmptyB).toEqual(readEmptyA);
+
+      const multi = cli();
+      const multiRun = {
+        ...multi.run,
+        contract_id: compareContract,
+        comparison,
+      };
+      const batchOneId = randomUUID();
+      const batchTwoId = randomUUID();
+      await owner.ingest("owner", () =>
+        JSON.stringify({
+          schema_version: 1,
+          batch_id: batchOneId,
+          run: multiRun,
+          events: [{ ...multi.payload(1), contract_id: compareContract }],
+        }),
+      );
+      await owner.ingest("owner", () =>
+        JSON.stringify({
+          schema_version: 1,
+          batch_id: batchTwoId,
+          run: multiRun,
+          events: [{ ...multi.payload(2), contract_id: compareContract }],
+        }),
+      );
+      const page1 = await owner.read("owner", multiRun.run_id);
+      expect(page1).toMatchObject({
+        kind: "page",
+        batch_id: batchOneId,
+        events: [{ sequence: 1 }],
+        next: expect.any(Number),
+      });
+      if (page1.kind !== "page" || page1.next === null) {
+        throw new Error("Expected page 1 with non-null next cursor");
+      }
+      const page2 = await owner.read("owner", multiRun.run_id, page1.next);
+      expect(page2).toMatchObject({
+        kind: "page",
+        batch_id: batchTwoId,
+        events: [{ sequence: 2 }],
+        next: null,
+      });
+
+      const listAll = await owner.runs("owner", 0);
+      expect(listAll).toMatchObject({ kind: "runs", next: null });
+      if (listAll.kind !== "runs") throw new Error("Expected runs list");
+      expect(listAll.items).toHaveLength(3);
+      const listOffset = await owner.runs("owner", 1);
+      if (listOffset.kind !== "runs") throw new Error("Expected runs list");
+      expect(listOffset.items).toEqual(listAll.items.slice(1));
+      const listPast = await owner.runs("owner", 3);
+      expect(listPast).toMatchObject({ kind: "runs", items: [], next: null });
+
+      const macosRun = {
+        run_id: randomUUID(),
+        app: "macos",
+        build_id: build,
+        contract_id: compareContract,
+        comparison,
+      };
+      await owner.ingest("owner", () =>
+        JSON.stringify({
+          schema_version: 1,
+          batch_id: randomUUID(),
+          run: macosRun,
+          events: [
+            {
+              ...multi.payload(1),
+              run_id: macosRun.run_id,
+              process_role: "macos",
+              contract_id: compareContract,
+            },
+          ],
+        }),
+      );
+      const mismatchRun = {
+        ...cli().run,
+        contract_id: compareContract,
+        comparison: { ...comparison, fixture_hash: "9".repeat(64) },
+      };
+      await owner.ingest("owner", () =>
+        JSON.stringify({
+          schema_version: 1,
+          batch_id: randomUUID(),
+          run: mismatchRun,
+          events: [
+            {
+              ...multi.payload(1),
+              run_id: mismatchRun.run_id,
+              contract_id: compareContract,
+            },
+          ],
+        }),
+      );
+
+      expect(
+        await owner.compare("owner", randomUUID(), multiRun.run_id),
+      ).toEqual({ kind: "missing" });
+      expect(
+        await owner.compare("owner", dryRun.run.run_id, multiRun.run_id),
+      ).toEqual({ kind: "incomparable", reason: "missing_comparison" });
+      expect(
+        await owner.compare("owner", emptyRun.run_id, multiRun.run_id),
+      ).toEqual({ kind: "incomparable", reason: "incomplete_run" });
+      expect(
+        await owner.compare("owner", multiRun.run_id, macosRun.run_id),
+      ).toEqual({ kind: "incomparable", reason: "app_mismatch" });
+      expect(
+        await owner.compare("owner", multiRun.run_id, mismatchRun.run_id),
+      ).toEqual({ kind: "incomparable", reason: "fixture_mismatch" });
     });
   },
 );
