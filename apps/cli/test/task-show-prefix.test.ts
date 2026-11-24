@@ -679,7 +679,7 @@ it("preserves foreign token 403 profile_scope and 401 auth_required refusals on 
     ]);
     expect(JSON.parse(authRes.text)).toMatchObject({
       code: "auth_required",
-      message: "invalid or expired session",
+      message: "invalid or expired session; run todo login --profile prof-1",
     });
   });
 });
