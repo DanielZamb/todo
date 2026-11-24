@@ -1143,7 +1143,7 @@ describe("P1 c6575e24 catalog latency, cache coherency & ADR-0018 eviction", () 
 
         const visibleIds = store.readCut((lease) =>
           readVisibleTaskRows(lease, work).map((task) => task.id),
-        );
+        ).value;
         expect(visibleIds).toContain(liveOk);
         expect(visibleIds).not.toContain(deletedCorrupt);
 
