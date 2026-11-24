@@ -120,6 +120,7 @@ it("publishes the status, error pair and command index as Draft 2020-12", () => 
     commands: [
       "add",
       "cancel",
+      "completion",
       "config",
       "config get",
       "config set",
@@ -161,6 +162,13 @@ it("publishes the init synopsis and the real local database default in the manua
     "--db <path> (default TODO_DB, config db.path, then ~/.todo/todo.db)",
   );
   expect(manualPage("index")).toContain("- todo man 'config get'\n");
+  expect(manualPage("completion")).toContain("todo completion <bash|zsh|fish>");
+  expect(manualPage("completion")).toContain("No Task Versions change.");
+  expect(manualPage("completion")).toContain("No Session required.");
+  expect(schemaOutput("completion", false)).toMatchObject({
+    type: "object",
+    required: ["generated_at", "text"],
+  });
   expect(manualPage("missing")).toBeUndefined();
 });
 
