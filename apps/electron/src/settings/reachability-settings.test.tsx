@@ -60,7 +60,14 @@ function createTestProfiler(): {
       const entry: Started = { category, committed: [], ended: [] };
       started.push(entry);
       return {
-        request: () => ({}),
+        request: (signal?: AbortSignal) => ({
+          ...(signal === undefined ? {} : { signal }),
+          trace: {
+            trace_id: "trace-compat" as never,
+            action_id: "action-compat" as never,
+            request_id: "req-compat" as never,
+          },
+        }),
         startSpan: () => () => {},
         modelPublished: () => {},
         resultCommitted: (res: { readonly outcome?: string }) =>
@@ -216,6 +223,11 @@ it("validates I28 serverURL origins, clears prior compatibility, and aborts in-f
   );
   const checkPromise = controller.runCompatibilityCheck(new Event("click"));
   expect(controller.getState().checking).toBe(true);
+  expect(started.map((s) => [s.category, s.ended[0]])).toEqual([
+    [settingsReachabilityInteraction.serverURL, "failed"],
+    [settingsReachabilityInteraction.serverURL, "completed"],
+    [settingsReachabilityInteraction.checkCompatibility, undefined],
+  ]);
   expect(controller.saveServerUrl("", new Event("click"))).toBe(true);
   expect(abortObserved).toBe(true);
   expect(controller.getState().checking).toBe(false);
@@ -225,10 +237,11 @@ it("validates I28 serverURL origins, clears prior compatibility, and aborts in-f
   await checkPromise;
   expect(controller.getState().compatibility).toBeUndefined();
 
-  expect(started.map((s) => [s.category, s.ended[0]])).toEqual([
-    [settingsReachabilityInteraction.serverURL, "failed"],
-    [settingsReachabilityInteraction.serverURL, "completed"],
-    [settingsReachabilityInteraction.serverURL, "completed"],
+  expect(started.map((s) => [s.category, s.ended])).toEqual([
+    [settingsReachabilityInteraction.serverURL, ["failed"]],
+    [settingsReachabilityInteraction.serverURL, ["completed"]],
+    [settingsReachabilityInteraction.checkCompatibility, ["superseded"]],
+    [settingsReachabilityInteraction.serverURL, ["completed"]],
   ]);
 });
 
@@ -352,18 +365,20 @@ it("verifies I28 checkCompatibility over in-memory createClient (compatible, inc
   });
   expect((await fenced.bridge.checkCompatibility()).kind).toBe("aborted");
 
-  // Concurrent runCompatibilityCheck aborts the earlier slow check and accepts the second result.
+  // Concurrent runCompatibilityCheck starts I28 interaction before awaiting, forwards trace + signal, supersedes the slow first check once, and completes the second.
   const storage = makeMemoryStorage();
   const { profiler, started } = createTestProfiler();
   let callIndex = 0;
   let resolveFirst!: () => void;
   let firstAborted = false;
+  const receivedOptions: Array<Record<string, unknown> | undefined> = [];
   const controller = createReachabilityController({
     storage,
     profiles,
     activeOrigin: origin,
     checkCompatibility: (target, options) => {
       callIndex += 1;
+      receivedOptions.push(options as Record<string, unknown> | undefined);
       if (callIndex === 1) {
         return new Promise((resolve) => {
           options?.signal?.addEventListener("abort", () => {
@@ -386,10 +401,23 @@ it("verifies I28 checkCompatibility over in-memory createClient (compatible, inc
     notifications += 1;
   });
   const slowFirst = controller.runCompatibilityCheck(new Event("click"));
+  expect(started).toHaveLength(1);
+  expect(started[0]?.ended).toEqual([]);
+  expect(receivedOptions[0]).toMatchObject({
+    trace: {
+      trace_id: "trace-compat",
+      action_id: "action-compat",
+      request_id: "req-compat",
+    },
+  });
+  expect(receivedOptions[0]?.signal).toBeInstanceOf(AbortSignal);
   await controller.runCompatibilityCheck(new Event("click"));
   expect(firstAborted).toBe(true);
+  expect(started[0]?.ended).toEqual(["superseded"]);
+  expect(started[1]?.ended).toEqual(["completed"]);
   resolveFirst();
   await slowFirst;
+  expect(started[0]?.ended).toEqual(["superseded"]);
   expect(controller.getState().compatibility?.kind).toBe("compatible");
 
   // Simulate React StrictMode mount -> dispose -> remount: listeners stay active.
@@ -403,6 +431,69 @@ it("verifies I28 checkCompatibility over in-memory createClient (compatible, inc
     ended: ["completed"],
   });
   unsub();
+
+  // Invalid serverUrlInput early exit records checkCompatibility failed without calling checkCompatibility.
+  const invalidProfiler = createTestProfiler();
+  let invalidCalls = 0;
+  const invalidCtrl = createReachabilityController({
+    storage: makeMemoryStorage(),
+    profiles,
+    activeOrigin: origin,
+    profiler: invalidProfiler.profiler,
+    checkCompatibility: async () => {
+      invalidCalls += 1;
+      return {
+        kind: "compatible",
+        origin,
+        contractMajor: CONTRACT_MAJOR,
+        profileCount: 2,
+      };
+    },
+  });
+  invalidCtrl.setServerUrlInput("http://invalid.example/bad-path");
+  await invalidCtrl.runCompatibilityCheck(new Event("click"));
+  expect(invalidCalls).toBe(0);
+  expect(invalidProfiler.started).toHaveLength(1);
+  expect(invalidProfiler.started[0]?.ended).toEqual(["failed"]);
+
+  // result.kind === "aborted" and dispose() while in-flight supersede cleanly without double-ending.
+  const abortedProfiler = createTestProfiler();
+  const abortedCtrl = createReachabilityController({
+    storage: makeMemoryStorage(),
+    profiles,
+    activeOrigin: origin,
+    profiler: abortedProfiler.profiler,
+    checkCompatibility: async () => ({ kind: "aborted" }),
+  });
+  await abortedCtrl.runCompatibilityCheck(new Event("click"));
+  expect(abortedProfiler.started).toHaveLength(1);
+  expect(abortedProfiler.started[0]?.ended).toEqual(["superseded"]);
+
+  const disposeProfiler = createTestProfiler();
+  let resolveDispose!: () => void;
+  const disposeCtrl = createReachabilityController({
+    storage: makeMemoryStorage(),
+    profiles,
+    activeOrigin: origin,
+    profiler: disposeProfiler.profiler,
+    checkCompatibility: () =>
+      new Promise((resolve) => {
+        resolveDispose = () =>
+          resolve({
+            kind: "compatible",
+            origin,
+            contractMajor: CONTRACT_MAJOR,
+            profileCount: 2,
+          });
+      }),
+  });
+  const disposedRun = disposeCtrl.runCompatibilityCheck(new Event("click"));
+  expect(disposeProfiler.started[0]?.ended).toEqual([]);
+  disposeCtrl.dispose();
+  expect(disposeProfiler.started[0]?.ended).toEqual(["superseded"]);
+  resolveDispose();
+  await disposedRun;
+  expect(disposeProfiler.started[0]?.ended).toEqual(["superseded"]);
 });
 
 it("renders ReachabilitySettings inside StrictMode with duplicate profile disambiguation and disabled guards", () => {

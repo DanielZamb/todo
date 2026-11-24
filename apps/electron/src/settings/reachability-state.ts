@@ -5,6 +5,7 @@ import type { Profile } from "../session/session-types.ts";
 import {
   commitLayout,
   inputKind,
+  type ShellInteraction,
   type ShellProfiler,
 } from "../shell/interaction.ts";
 import { settingsReachabilityInteraction } from "./settings-interactions.ts";
@@ -140,6 +141,7 @@ export function createReachabilityController({
   };
   let generation = 0;
   let inFlight: AbortController | undefined;
+  let activeInteraction: ShellInteraction | undefined;
   const listeners = new Set<() => void>();
 
   function emit() {
@@ -151,9 +153,12 @@ export function createReachabilityController({
     emit();
   }
 
-  function abortInFlight() {
+  function supersedeInFlight() {
     inFlight?.abort();
     inFlight = undefined;
+    const pending = activeInteraction;
+    activeInteraction = undefined;
+    pending?.end("superseded");
   }
 
   function setServerUrlInput(value: string) {
@@ -183,7 +188,7 @@ export function createReachabilityController({
     const urlChanged = state.savedServerUrl !== parsed.url;
     if (urlChanged) {
       generation += 1;
-      abortInFlight();
+      supersedeInFlight();
     }
     if (parsed.url === "") storage?.removeItem(SERVER_URL_STORAGE_KEY);
     else storage?.setItem(SERVER_URL_STORAGE_KEY, parsed.url);
@@ -242,9 +247,14 @@ export function createReachabilityController({
 
     generation += 1;
     const myGeneration = generation;
-    abortInFlight();
+    supersedeInFlight();
     const controller = new AbortController();
     inFlight = controller;
+    const interaction = profiler?.startInteraction(
+      settingsReachabilityInteraction.checkCompatibility,
+      { input_kind: inputKind(event) },
+    );
+    activeInteraction = interaction;
     const targetOrigin = parsed.url || readActiveOrigin();
 
     setState({
@@ -256,6 +266,7 @@ export function createReachabilityController({
     let result: CompatibilityCheckResult;
     try {
       result = await checkCompatibility(targetOrigin, {
+        ...(interaction ? interaction.request(controller.signal) : {}),
         signal: controller.signal,
       });
     } catch (error) {
@@ -267,25 +278,30 @@ export function createReachabilityController({
     }
 
     if (myGeneration !== generation || controller.signal.aborted) {
+      if (activeInteraction === interaction) {
+        activeInteraction = undefined;
+        interaction?.end("superseded");
+      }
+      if (inFlight === controller) {
+        inFlight = undefined;
+      }
       return;
     }
-    inFlight = undefined;
+    if (inFlight === controller) {
+      inFlight = undefined;
+    }
+    if (activeInteraction === interaction) {
+      activeInteraction = undefined;
+    }
 
     if (result.kind === "aborted") {
-      recordSettingsInteraction(
-        profiler,
-        settingsReachabilityInteraction.checkCompatibility,
-        event,
-        "failed",
-      );
+      interaction?.end("superseded");
       setState({ ...state, checking: false });
       return;
     }
 
-    recordSettingsInteraction(
-      profiler,
-      settingsReachabilityInteraction.checkCompatibility,
-      event,
+    commitLayout(
+      interaction,
       result.kind === "compatible" ? "completed" : "failed",
     );
     setState({
@@ -297,7 +313,7 @@ export function createReachabilityController({
 
   function dispose() {
     generation += 1;
-    abortInFlight();
+    supersedeInFlight();
     if (state.checking) {
       state = { ...state, checking: false };
     }

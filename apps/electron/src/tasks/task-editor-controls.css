@@ -131,8 +131,8 @@
   padding: 10px 12px;
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  background: var(--popover);
-  color: var(--popover-foreground);
+  background: var(--card);
+  color: var(--card-foreground);
   box-shadow: 0 10px 28px
     color-mix(in oklch, var(--foreground) 14%, transparent);
   display: flex;

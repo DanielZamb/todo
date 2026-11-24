@@ -1220,3 +1220,29 @@ it("keeps External id masked in SSR HTML, never draws 'Cancel' in TaskEditor, an
   expect(emptyMeta).toContain("Set external ID");
   expect(emptyMeta).toContain('aria-label="Source"');
 });
+
+it("uses only theme CSS custom properties defined in index.css across new control stylesheets", async () => {
+  const indexCss = await (
+    await fetch(new URL("../index.css", import.meta.url))
+  ).text();
+  const definedTokens = new Set(
+    [...indexCss.matchAll(/(--[a-z0-9-]+)\s*:/giu)].map((match) => match[1]),
+  );
+  const stylesheets = [
+    ["task-editor-controls.css", "./task-editor-controls.css"],
+    ["reachability-settings.css", "../settings/reachability-settings.css"],
+  ] as const;
+  for (const [name, relPath] of stylesheets) {
+    const css = await (await fetch(new URL(relPath, import.meta.url))).text();
+    const refs = [...css.matchAll(/var\(\s*(--[a-z0-9-]+)\s*\)/giu)].map(
+      (match) => match[1],
+    );
+    expect(refs.length).toBeGreaterThan(0);
+    for (const token of refs) {
+      expect(
+        definedTokens.has(token),
+        `Undefined CSS token ${token} in ${name}`,
+      ).toBe(true);
+    }
+  }
+});
