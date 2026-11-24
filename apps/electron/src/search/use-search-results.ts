@@ -5,7 +5,7 @@ import {
   type TaskQueryOptions,
   type TaskQueryResult,
 } from "@todo/client-core";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import type { ShellInteraction } from "../shell/interaction.ts";
 
 export type CatalogSearchResult = Extract<TaskQueryResult, { kind: "catalog" }>;
@@ -124,7 +124,7 @@ export function useSearchResults({
   const layout = useRef<HTMLDivElement>(null);
   const lastRows = useRef<RetainedRows>(undefined);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const life = new AbortController();
     const observation = takeInteraction();
     function publish(value: Display) {

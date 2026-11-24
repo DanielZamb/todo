@@ -4,10 +4,13 @@ import {
   HttpRefusal,
   type RequestOptions,
   type SpanObserver,
+  type SyncedProfileScope,
   type TodoHttpApi,
 } from "@todo/client-core";
+import type { QuickAddInput } from "@todo/contract";
 import type { DesktopBridge, DesktopEndpoint } from "../../desktop/bridge.ts";
 import { createDesktopHttpHost } from "../../desktop/http-host.ts";
+import type { HistoryTask } from "./session-types.ts";
 
 export function connectDesktop(
   bridge: DesktopBridge,
@@ -21,19 +24,46 @@ export function connectDesktop(
   };
   const authority = createClient(options);
   const data = createClient(options);
+  const admin = createClient(options);
   return {
     endpoint,
     authority,
     data,
+    admin,
     close() {
+      admin.signOut();
       data.signOut();
       authority.signOut();
     },
   };
 }
 
+export type DesktopConnection = ReturnType<typeof connectDesktop>;
+
 export const profilesCall = (api: TodoHttpApi) =>
   api.reads.profiles({ query: {} });
+
+export function readHistory(
+  scope: SyncedProfileScope,
+  task: HistoryTask,
+  options?: RequestOptions,
+) {
+  return scope.request(
+    (api, profile) =>
+      api.reads.historyWithActors({ params: { profile, task } }),
+    options,
+  );
+}
+
+export const readQuickAdd = (
+  scope: SyncedProfileScope,
+  payload: QuickAddInput,
+  options?: RequestOptions,
+) =>
+  scope.request(
+    (api, profile) => api.reads.quickAdd({ params: { profile }, payload }),
+    options,
+  );
 
 export async function endDesktopSession(
   bridge: DesktopBridge,

@@ -108,7 +108,14 @@ function Cards({
           const words = masked ? (
             hidden
           ) : row.key === "rule" ? (
-            <RuleCard value={value} other={other} />
+            value === "No rule" ? (
+              value
+            ) : (
+              <RuleCard
+                value={value}
+                other={other === "No rule" ? "" : other}
+              />
+            )
           ) : marks(row.key) ? (
             <Marked value={value} other={other} />
           ) : (

@@ -4,6 +4,7 @@ import { transitionTask } from "./commands.ts";
 import type { RowSignals } from "./list-signals.ts";
 import {
   comparedRowProps,
+  type ListContext,
   latestCallback,
   type RowProps,
   rowPropsFor,
@@ -11,8 +12,9 @@ import {
   sameSignals,
 } from "./row-props.ts";
 import { fixtureTask } from "./task-fixture.ts";
+import { idleWriteState, type WriteState } from "./task-write.ts";
 
-// When a list row is drawn again (P1 569ddbd0), from literal props.
+// When a list row is drawn again (P1 569ddbd0 / P1 e7527dc7), from literal props.
 const id = (name: string) => name as Task["id"];
 const launch = fixtureTask({
   id: id("launch"),
@@ -33,18 +35,27 @@ const signals: RowSignals = {
   tags: ["ops", "home"],
 };
 const open = () => undefined;
-const copyText = async () => undefined;
-const session = {} as never;
+const submitWrite: RowProps["submitWrite"] = () => true;
+const copyId: RowProps["copyId"] = () => undefined;
+const onMenuClick: RowProps["onMenuClick"] = () => undefined;
+const onMenuKeyDown: RowProps["onMenuKeyDown"] = () => undefined;
+const copyStatus = { current: null };
+
 const base: RowProps = {
   task: launch,
   signals,
   selected: false,
   pending: false,
   canWrite: true,
+  writeState: idleWriteState,
+  menuOpen: false,
+  copyMessage: undefined,
+  copyStatus: undefined,
   open,
-  copyText,
-  session,
-  profiler: undefined,
+  submitWrite,
+  copyId,
+  onMenuClick,
+  onMenuKeyDown,
 };
 
 it("is not drawn again when nothing it shows changed, even for fresh but equal signals", () => {
@@ -75,10 +86,15 @@ const changed: readonly (readonly [string, Partial<RowProps>])[] = [
   ["the selection", { selected: true }],
   ["the pending write", { pending: true }],
   ["whether writes are possible", { canWrite: false }],
+  ["the row writeState", { writeState: { kind: "pending" } }],
+  ["whether the row menu is open", { menuOpen: true }],
+  ["the row copy confirmation message", { copyMessage: "Task id copied" }],
+  ["the row copy status ref", { copyStatus }],
   ["the open function", { open: () => undefined }],
-  ["the copy function", { copyText: async () => undefined }],
-  ["the session", { session: {} as never }],
-  ["the profiler", { profiler: {} as never }],
+  ["the submitWrite function", { submitWrite: () => false }],
+  ["the copyId function", { copyId: () => undefined }],
+  ["the onMenuClick function", { onMenuClick: () => undefined }],
+  ["the onMenuKeyDown function", { onMenuKeyDown: () => undefined }],
   ["closed", { signals: { ...signals, closed: true } }],
   ["the urgency", { signals: { ...signals, urgency: "overdue" } }],
   ["what blocks it", { signals: { ...signals, blocked: 1 } }],
@@ -130,43 +146,64 @@ it.each(changed)("is drawn again when %s changes", (_name, change) => {
 });
 
 it("compares every prop of a row, and exactly the props the list passes", () => {
-  const context = {
+  const context: ListContext = {
     signals: () => signals,
     selected: undefined,
     pending: new Set<Task["id"] | undefined>(),
     canWrite: true,
+    writeStateFor: () => idleWriteState,
+    menuTaskId: undefined,
+    copyTaskId: undefined,
+    copyMessageFor: () => undefined,
+    copyStatus,
     open,
-    copyText,
-    session,
-    profiler: undefined,
+    submitWrite,
+    copyId,
+    onMenuClick,
+    onMenuKeyDown,
   };
   expect([...comparedRowProps].sort()).toEqual([
     "canWrite",
-    "copyText",
+    "copyId",
+    "copyMessage",
+    "copyStatus",
+    "menuOpen",
+    "onMenuClick",
+    "onMenuKeyDown",
     "open",
     "pending",
-    "profiler",
     "selected",
-    "session",
     "signals",
+    "submitWrite",
     "task",
+    "writeState",
   ]);
   expect(Object.keys(rowPropsFor(launch, context)).sort()).toEqual(
     [...comparedRowProps].sort(),
   );
 });
 
-it("gives each row its own selection and pending write, and the list's everything else", () => {
+it("gives each row its own selection, pending, writeState, menuOpen, and copy status while sharing the singleton idleWriteState for idle rows", () => {
   const other = fixtureTask({ id: id("other"), title: "Other" });
-  const context = {
+  const writeMap = new Map<Task["id"], WriteState>([
+    [id("launch"), { kind: "pending" }],
+  ]);
+  const context: ListContext = {
     signals: (task: RowProps["task"]) => ({ ...signals, project: task.title }),
     selected: id("other"),
     pending: new Set<Task["id"] | undefined>([id("launch")]),
     canWrite: false,
+    writeStateFor: (taskId) => writeMap.get(taskId) ?? idleWriteState,
+    menuTaskId: id("other"),
+    copyTaskId: id("other"),
+    copyMessageFor: (taskId) =>
+      taskId === id("other") ? "Task id copied" : undefined,
+    copyStatus,
     open,
-    copyText,
-    session,
-    profiler: undefined,
+    submitWrite,
+    copyId,
+    onMenuClick,
+    onMenuKeyDown,
   };
   expect(rowPropsFor(launch, context)).toEqual({
     task: launch,
@@ -174,15 +211,25 @@ it("gives each row its own selection and pending write, and the list's everythin
     selected: false,
     pending: true,
     canWrite: false,
+    writeState: { kind: "pending" },
+    menuOpen: false,
+    copyMessage: undefined,
+    copyStatus: undefined,
     open,
-    copyText,
-    session,
-    profiler: undefined,
+    submitWrite,
+    copyId,
+    onMenuClick,
+    onMenuKeyDown,
   });
-  expect(rowPropsFor(other, context)).toMatchObject({
+  const otherProps = rowPropsFor(other, context);
+  expect(otherProps).toMatchObject({
     selected: true,
     pending: false,
+    menuOpen: true,
+    copyMessage: "Task id copied",
+    copyStatus,
   });
+  expect(otherProps.writeState).toBe(idleWriteState);
 });
 
 it("compares signals field by field", () => {

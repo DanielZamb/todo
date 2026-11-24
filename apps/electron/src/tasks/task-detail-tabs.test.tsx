@@ -160,7 +160,9 @@ const loaded = (count: number): History =>
     kind: "loaded",
     entries: Array.from({ length: count }, (_, index) => ({
       seq: index + 1,
-      actor: "owner",
+      actor: "0123456789abcdef0123456789abcdef",
+      actor_kind: "token",
+      actor_label: "sync-bot",
       outcome: "committed",
       reason: null,
       event: {
@@ -199,6 +201,8 @@ it("says what the History tab is doing: loading, failed, empty, offline", () => 
 it("draws the entries newest first under a screen-reader heading", () => {
   const html = panel(loaded(3));
   expect(html).toContain('<h3 class="sr-only">Task History</h3>');
+  expect(html).toContain('<p class="history-actor">by token sync-bot</p>');
+  expect(html).not.toContain("01234567");
   expect(html.match(/data-seq="(\d+)"/g)).toEqual([
     'data-seq="3"',
     'data-seq="2"',

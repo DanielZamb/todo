@@ -17,11 +17,13 @@ import { listSignals } from "../src/tasks/list-signals.ts";
 import {
   type ListContext,
   latestCallback,
+  type RowProps,
   rowPropsFor,
   sameRowProps,
 } from "../src/tasks/row-props.ts";
 import { TaskList } from "../src/tasks/task-list.tsx";
 import { TaskRow } from "../src/tasks/task-row.tsx";
+import { idleWriteState } from "../src/tasks/task-write.ts";
 
 const at = "2026-11-13T15:00:00Z";
 const priorities = ["P1", "P2", "P3", "P4"] as const;
@@ -141,6 +143,11 @@ for (const [label, shape] of shapes) {
   const open = latestCallback<[Task, HTMLElement, Event], undefined>(
     () => undefined,
   );
+  const submitWrite: RowProps["submitWrite"] = () => true;
+  const copyId: RowProps["copyId"] = () => undefined;
+  const onMenuClick: RowProps["onMenuClick"] = () => undefined;
+  const onMenuKeyDown: RowProps["onMenuKeyDown"] = () => undefined;
+  const copyStatus = { current: null };
   const bridge = { copyText: async () => undefined } as never;
   const session = {} as never;
   const makeContext = (snapshot: ProfileSnapshot): ListContext => ({
@@ -148,14 +155,27 @@ for (const [label, shape] of shapes) {
     selected: undefined,
     pending: new Set(),
     canWrite: true,
+    writeStateFor: () => idleWriteState,
+    menuTaskId: undefined,
+    copyTaskId: undefined,
+    copyMessageFor: () => undefined,
+    copyStatus,
     open: open.call,
-    copyText: (bridge as { copyText: ListContext["copyText"] }).copyText,
-    session,
-    profiler: undefined,
+    submitWrite,
+    copyId,
+    onMenuClick,
+    onMenuKeyDown,
   });
   const beforeProps = beforeResult.tasks.map((task) =>
     rowPropsFor(task, makeContext(before)),
   );
+  const p1Group = afterResult.groups.find((group) => group.name === "P1");
+  const p1Ids = new Set(p1Group?.task_ids ?? []);
+  const p1Result: CatalogSearchResult = {
+    ...afterResult,
+    groups: p1Group ? [p1Group] : [],
+    tasks: afterResult.tasks.filter((task) => p1Ids.has(task.id)),
+  };
 
   describe(`list-render ${label}`, () => {
     test("listSignals over every Task", async ({ bench }) => {
@@ -189,6 +209,23 @@ for (const [label, shape] of shapes) {
         renderToStaticMarkup(
           <TaskList
             result={afterResult}
+            snapshot={after}
+            selected={undefined}
+            pending={new Set()}
+            canWrite
+            bridge={bridge}
+            session={session}
+            open={() => undefined}
+          />,
+        );
+      }).run();
+    });
+
+    test("filtered P1 TaskList SSR (applyFilters slice)", async ({ bench }) => {
+      await bench("filtered P1 TaskList SSR (applyFilters slice)", () => {
+        renderToStaticMarkup(
+          <TaskList
+            result={p1Result}
             snapshot={after}
             selected={undefined}
             pending={new Set()}
