@@ -57,6 +57,7 @@ export type HistoryTab = {
   context: HistoryContext;
   result: Ref<HTMLDivElement>;
   open: (event: Event, trigger: HTMLElement) => void;
+  retry?: (event: Event) => void;
   // The full view is open beside the details: the History tab is the one selected while it is.
   viewOpen: boolean;
   revert?: HistoryRevertControl;
@@ -166,6 +167,8 @@ export function TaskDetailTabs({
           context={history.context}
           result={history.result}
           revert={history.revert}
+          onRetry={history.retry}
+          profiler={profiler}
         />
       </TabsPanel>
     </Tabs>

@@ -1,5 +1,11 @@
 import type { ActedOpLogEntry } from "@todo/contract";
 import { Button } from "@ui-sdk/react/button";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  commitLayout,
+  type ShellInteraction,
+  type ShellProfiler,
+} from "../shell/interaction.ts";
 import {
   actorText,
   canRevert,
@@ -8,7 +14,9 @@ import {
   entryLines,
   refusalReasons,
 } from "./history-content.ts";
+import { historyInteraction } from "./history-interactions.ts";
 import { canSubmitRevert } from "./history-revert-state.ts";
+import { taskInteraction } from "./task-write.ts";
 import type { HistoryRevertControl } from "./use-history-revert.ts";
 import "./lifecycle-dialogs.css";
 
@@ -200,13 +208,32 @@ export function HistoryRecord({
   context = noContext,
   reverted = new Set(),
   revert,
+  profiler,
 }: {
   entry: ActedOpLogEntry;
   now: number;
   context?: HistoryContext;
   reverted?: ReadonlySet<number>;
   revert?: HistoryRevertControl;
+  profiler?: ShellProfiler;
 }) {
+  const [expanded, setExpanded] = useState(false);
+  const card = useRef<HTMLLIElement>(null);
+  const expandReceipt = useRef<ShellInteraction | undefined>(undefined);
+  useLayoutEffect(() => {
+    const pending = expandReceipt.current;
+    if (!pending) return;
+    expandReceipt.current = undefined;
+    card.current?.getBoundingClientRect();
+    commitLayout(pending, "completed");
+  });
+  useEffect(
+    () => () => {
+      expandReceipt.current?.end("superseded");
+      expandReceipt.current = undefined;
+    },
+    [],
+  );
   const { seq, event, outcome } = entry;
   const instant = new Date(event.occurred_at);
   const actor = actorText(entry);
@@ -224,7 +251,11 @@ export function HistoryRecord({
   const activeRefusal =
     revert?.refusal?.seq === seq ? revert.refusal : undefined;
   return (
-    <li data-seq={seq} data-rejected={outcome === "rejected" || undefined}>
+    <li
+      ref={card}
+      data-seq={seq}
+      data-rejected={outcome === "rejected" || undefined}
+    >
       <div className="history-record-heading">
         <strong>{historyLabel(event)}</strong>
         <time dateTime={event.occurred_at} title={absoluteTime.format(instant)}>
@@ -243,6 +274,48 @@ export function HistoryRecord({
       )}
       {event.kind === "TaskHistoryRedacted" && <p>Content erased by Purge.</p>}
       <EntryBody lines={entryLines(entry, context)} />
+      <div className="history-record-actions">
+        <Button
+          type="button"
+          className="shell-control history-record-toggle"
+          aria-expanded={expanded}
+          onClick={(clicked) => {
+            expandReceipt.current?.end("superseded");
+            expandReceipt.current = taskInteraction(
+              profiler,
+              historyInteraction.expand,
+              clicked.nativeEvent,
+            );
+            setExpanded((value) => !value);
+          }}
+        >
+          {expanded ? "Hide details" : "Details"}
+        </Button>
+      </div>
+      {expanded && (
+        <dl className="history-record-details">
+          <div>
+            <dt>Sequence</dt>
+            <dd>#{seq}</dd>
+          </div>
+          <div>
+            <dt>Event</dt>
+            <dd>{event.kind}</dd>
+          </div>
+          <div>
+            <dt>Outcome</dt>
+            <dd>{outcome}</dd>
+          </div>
+          <div>
+            <dt>Actor</dt>
+            <dd>{actor.text}</dd>
+          </div>
+          <div>
+            <dt>Recorded</dt>
+            <dd>{absoluteTime.format(instant)}</dd>
+          </div>
+        </dl>
+      )}
       {revertAllowed && (
         <div className="history-revert">
           <Button

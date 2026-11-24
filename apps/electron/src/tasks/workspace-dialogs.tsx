@@ -6,9 +6,13 @@ import {
   MenuSeparator,
   MenuTrigger,
 } from "@ui-sdk/react/menu";
-import type { RefObject } from "react";
+import { type RefObject, useRef } from "react";
 import { type DesktopBridge, wideWindowWidth } from "../../desktop/bridge.ts";
 import type { DesktopSession } from "../App.tsx";
+import {
+  recoveryInteraction,
+  useRecoveryEdgeInteraction,
+} from "../session/recovery-interactions.ts";
 import type { Profile } from "../session/session-types.ts";
 import { Icon } from "../shell/icons.tsx";
 import type { ShellProfiler } from "../shell/interaction.ts";
@@ -118,6 +122,7 @@ export function WorkspaceConnectionStatus({
   announcement,
   hasHistoryTarget,
   historyAllowed,
+  profiler,
   onReconnect,
   onOpenHistory,
 }: {
@@ -133,14 +138,23 @@ export function WorkspaceConnectionStatus({
   readonly announcement: string;
   readonly hasHistoryTarget: boolean;
   readonly historyAllowed: boolean;
+  readonly profiler?: ShellProfiler;
   readonly onReconnect: (event: Event) => void;
   readonly onOpenHistory: (event: Event, button: HTMLElement) => void;
 }) {
+  const offlineRef = useRef<HTMLDivElement>(null);
+  const offlineActive = !canWrite && !reconnecting && !signingOut;
+  useRecoveryEdgeInteraction(
+    profiler,
+    offlineActive,
+    recoveryInteraction.offlineView,
+    offlineRef,
+  );
   return (
     <div className={hasTask ? "task-scope-status" : "access-connection"}>
       {reconnecting && <p role="status">Reconnecting…</p>}
-      {!canWrite && !reconnecting && (
-        <div className="shell-offline">
+      {offlineActive && (
+        <div ref={offlineRef} className="shell-offline">
           <p role="status">Offline (read only)</p>
           <Button
             className="shell-control"

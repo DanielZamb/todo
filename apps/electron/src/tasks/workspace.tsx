@@ -330,6 +330,7 @@ export function TaskWorkspace({
       announcement={announcement}
       hasHistoryTarget={Boolean(deletedHistoryTask || recoveryTask)}
       historyAllowed={history.allowed}
+      profiler={profiler}
       onReconnect={reconnect}
       onOpenHistory={history.open}
     />
@@ -384,6 +385,7 @@ export function TaskWorkspace({
         context: historyContext,
         result: history.tabResult,
         open: history.open,
+        retry: history.retry,
         viewOpen: Boolean(history.history),
         watch: history.watch,
         release: history.release,
@@ -411,6 +413,7 @@ export function TaskWorkspace({
         historyTask === recoveryTask ? state.recovery?.reason : undefined
       }
       back={history.back}
+      onRetry={history.retry}
       copyText={bridge.copyText}
       profiler={profiler}
       revert={revertControl}

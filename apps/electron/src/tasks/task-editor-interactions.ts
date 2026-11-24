@@ -1,5 +1,5 @@
 import type { InteractionCategory } from "@todo/profiler";
-import type { TaskDraft } from "./commands.ts";
+import type { Task, TaskDraft, Transition } from "./commands.ts";
 
 // Every Interaction the editor starts, in one place. The Compact field drill
 // has its own I08 subtypes, so Diagnostics and the Budget rows tell opening a
@@ -22,6 +22,14 @@ export const editInteraction = {
   energy: { inventory_id: "I09", subtype: "editEnergy" },
 } as const satisfies Record<keyof TaskDraft, InteractionCategory>;
 
+export const transitionInteraction = {
+  inventory_id: "I12",
+  subtype: "taskTransition",
+} as const satisfies InteractionCategory;
+
+export const primaryTransitionFor = (status: Task["status"]): Transition =>
+  status === "done" || status === "cancelled" ? "reopen" : "complete";
+
 // The Series dialog's Interactions: opening and closing it, each rule edit, and
 // its three writes. The profiler already names every subtype.
 export const seriesInteraction = {
@@ -34,10 +42,13 @@ export const seriesInteraction = {
   skip: { inventory_id: "I17", subtype: "skipOccurrence" },
 } as const satisfies Record<string, InteractionCategory>;
 
-// The Dependency dialog's Interactions: opening and closing it, and each Dependency a choice adds or removes. The profiler
-// already names every subtype.
+// The Dependency dialog's Interactions: opening, searching, prefix lookup, initial edge creation, toggle, and closing.
 export const dependencyInteraction = {
   open: { inventory_id: "I21", subtype: "openDependencyPicker" },
+  openSection: { inventory_id: "I21", subtype: "openDependencies" },
+  search: { inventory_id: "I21", subtype: "dependencySearch" },
+  prefix: { inventory_id: "I21", subtype: "dependencyPrefix" },
+  initialEdge: { inventory_id: "I21", subtype: "initialEdge" },
   close: { inventory_id: "I21", subtype: "closeDependencyPicker" },
   toggle: { inventory_id: "I21", subtype: "toggleDependency" },
 } as const satisfies Record<string, InteractionCategory>;

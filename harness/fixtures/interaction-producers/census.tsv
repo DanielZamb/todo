@@ -26,13 +26,13 @@ I07	task.selection.keyboard	claimed	electron.renderer	apps/electron/src/tasks/wo
 I07	openInspector	gap	electron.renderer	-	-	-	-	-	a257b9e7	selection opens the editor through task.selection.*; openInspector starts no Interaction
 I07	closeInspector	claimed	electron.renderer	apps/electron/src/tasks/workspace.tsx	near	inventory_id: "I07", subtype: compactNow() ? "compactBack" : "closeInspector",	-	-	-	-
 I07	compactBack	claimed	electron.renderer	apps/electron/src/tasks/workspace.tsx	near	inventory_id: "I07", subtype: compactNow() ? "compactBack" : "closeInspector",	-	-	-	-
-I08	scrollFrame	gap	electron.renderer	-	-	-	-	-	e58b2cc5	layout and frame controls start no Interaction
-I08	scrollSettled	gap	electron.renderer	-	-	-	-	-	e58b2cc5	layout and frame controls start no Interaction
-I08	resizeFrame	gap	electron.renderer	-	-	-	-	-	e58b2cc5	layout and frame controls start no Interaction
-I08	resizeSettled	gap	electron.renderer	-	-	-	-	-	e58b2cc5	layout and frame controls start no Interaction
-I08	moveDivider	gap	electron.renderer	-	-	-	-	-	e58b2cc5	layout and frame controls start no Interaction
+I08	scrollFrame	claimed	electron.renderer	apps/electron/src/shell/layout-interactions.ts	pair	-	-	-	-	-
+I08	scrollSettled	claimed	electron.renderer	apps/electron/src/shell/layout-interactions.ts	pair	-	-	-	-	-
+I08	resizeFrame	claimed	electron.renderer	apps/electron/src/shell/layout-interactions.ts	pair	-	-	-	-	-
+I08	resizeSettled	claimed	electron.renderer	apps/electron/src/shell/layout-interactions.ts	pair	-	-	-	-	-
+I08	moveDivider	claimed	electron.renderer	apps/electron/src/shell/layout-interactions.ts	pair	-	-	-	-	-
 I08	toggleCompact	claimed	electron.renderer	apps/electron/src/shell/shell.tsx	pair	-	-	-	-	-
-I08	toggleGroup	gap	electron.renderer	-	-	-	-	-	e58b2cc5	layout and frame controls start no Interaction
+I08	toggleGroup	claimed	electron.renderer	apps/electron/src/shell/layout-interactions.ts	pair	-	-	-	-	-
 I08	toggleMetadata	claimed	electron.renderer	apps/electron/src/shell/hidden-value.tsx	pair	-	-	-	-	-
 I08	openField	claimed	electron.renderer	apps/electron/src/tasks/task-editor-interactions.ts	pair	-	-	-	-	-
 I08	fieldBack	claimed	electron.renderer	apps/electron/src/tasks/task-editor-interactions.ts	pair	-	-	-	-	-
@@ -65,7 +65,7 @@ I11	removeChip	gap	electron.renderer	-	-	-	-	-	a257b9e7	the Quick add sheet star
 I11	adjustQuickAdd	gap	electron.renderer	-	-	-	-	-	a257b9e7	the Quick add sheet starts Interactions for open, add and edit only
 I11	addAndEdit	gap	electron.renderer	-	-	-	-	-	a257b9e7	the Quick add sheet starts Interactions for open, add and edit only
 I12	save	claimed	electron.renderer	apps/electron/src/tasks/task-editor.tsx	pair	-	-	-	-	-
-I12	taskTransition	gap	electron.renderer	-	-	-	-	-	e58b2cc5	the three transitions are produced as complete, cancel and reopen; taskTransition starts none
+I12	taskTransition	claimed	electron.renderer	apps/electron/src/tasks/task-editor-interactions.ts	pair	-	-	-	-	-
 I12	complete	claimed	electron.renderer	apps/electron/src/tasks/task-editor.tsx	var:action	function transition(action: Transition, event: Event) { setSeriesWriting(false); setAttemptedTransition(action); write.submit( transitionTask(task, action), task.id, { inventory_id: "I12", subtype: action },	packages/contract/src/task/intents.ts	action: Schema.Literals(["complete", "cancel", "reopen"]),	-	-
 I12	cancel	claimed	electron.renderer	apps/electron/src/tasks/task-editor.tsx	var:action	function transition(action: Transition, event: Event) { setSeriesWriting(false); setAttemptedTransition(action); write.submit( transitionTask(task, action), task.id, { inventory_id: "I12", subtype: action },	packages/contract/src/task/intents.ts	action: Schema.Literals(["complete", "cancel", "reopen"]),	-	-
 I12	reopen	claimed	electron.renderer	apps/electron/src/tasks/task-editor.tsx	var:action	function transition(action: Transition, event: Event) { setSeriesWriting(false); setAttemptedTransition(action); write.submit( transitionTask(task, action), task.id, { inventory_id: "I12", subtype: action },	packages/contract/src/task/intents.ts	action: Schema.Literals(["complete", "cancel", "reopen"]),	-	-
@@ -85,15 +85,15 @@ I14	reviewDelete	claimed	electron.renderer	apps/electron/src/tasks/lifecycle-int
 I14	cancelDelete	claimed	electron.renderer	apps/electron/src/tasks/lifecycle-interactions.ts	pair	-	-	-	-	-
 I14	purge	claimed	electron.renderer	apps/electron/src/tasks/lifecycle-interactions.ts	pair	-	-	-	-	-
 I15	openHistory	claimed	electron.renderer	apps/electron/src/tasks/use-task-history.ts	pair	-	-	-	-	-
-I15	retryHistory	gap	electron.renderer	-	-	-	-	-	e58b2cc5	the History view starts an Interaction on open only
-I15	expandHistory	gap	electron.renderer	-	-	-	-	-	e58b2cc5	the History view starts an Interaction on open only
+I15	retryHistory	claimed	electron.renderer	apps/electron/src/tasks/history-interactions.ts	pair	-	-	-	-	-
+I15	expandHistory	claimed	electron.renderer	apps/electron/src/tasks/history-interactions.ts	pair	-	-	-	-	-
 I15	revert	claimed	electron.renderer	apps/electron/src/tasks/lifecycle-interactions.ts	pair	-	-	-	-	-
 I15	revertRefusal	claimed	electron.renderer	apps/electron/src/tasks/lifecycle-interactions.ts	pair	-	-	-	-	-
-I16	openLatest	gap	electron.renderer	-	-	-	-	-	e58b2cc5	the Conflict view starts an Interaction for retryAction only (its save is I12 save)
-I16	resolveField	gap	electron.renderer	-	-	-	-	-	e58b2cc5	the Conflict view starts an Interaction for retryAction only (its save is I12 save)
-I16	saveResolution	gap	electron.renderer	-	-	-	-	-	e58b2cc5	the Conflict view starts an Interaction for retryAction only (its save is I12 save)
+I16	openLatest	claimed	electron.renderer	apps/electron/src/tasks/conflict-interactions.ts	pair	-	-	-	-	-
+I16	resolveField	claimed	electron.renderer	apps/electron/src/tasks/conflict-interactions.ts	pair	-	-	-	-	-
+I16	saveResolution	claimed	electron.renderer	apps/electron/src/tasks/conflict-interactions.ts	pair	-	-	-	-	-
 I16	retryAction	claimed	electron.renderer	apps/electron/src/tasks/task-editor.tsx	pair	-	-	-	-	-
-I16	cancelConflict	gap	electron.renderer	-	-	-	-	-	e58b2cc5	the Conflict view starts an Interaction for retryAction only (its save is I12 save)
+I16	cancelConflict	claimed	electron.renderer	apps/electron/src/tasks/conflict-interactions.ts	pair	-	-	-	-	-
 I17	openSeries	claimed	electron.renderer	apps/electron/src/tasks/task-editor-interactions.ts	pair	-	-	-	-	-
 I17	editRule	claimed	electron.renderer	apps/electron/src/tasks/task-editor-interactions.ts	pair	-	-	-	-	-
 I17	editWeekdays	claimed	electron.renderer	apps/electron/src/tasks/task-editor-interactions.ts	pair	-	-	-	-	-
@@ -131,10 +131,10 @@ I20	inspectImport	claimed	electron.renderer	apps/electron/src/tasks/bulk-interac
 I20	retryImport	claimed	electron.renderer	apps/electron/src/tasks/bulk-interactions.ts	pair	-	-	-	-	-
 I21	openDependencyPicker	claimed	electron.renderer	apps/electron/src/tasks/task-editor-interactions.ts	pair	-	-	-	-	-
 I21	toggleDependency	claimed	electron.renderer	apps/electron/src/tasks/task-editor-interactions.ts	pair	-	-	-	-	-
-I21	openDependencies	gap	electron.renderer	-	-	-	-	-	e58b2cc5	the Dependency picker starts Interactions for open, toggle and close only
-I21	dependencySearch	gap	electron.renderer	-	-	-	-	-	e58b2cc5	the Dependency picker starts Interactions for open, toggle and close only
-I21	dependencyPrefix	gap	electron.renderer	-	-	-	-	-	e58b2cc5	the Dependency picker starts Interactions for open, toggle and close only
-I21	initialEdge	gap	electron.renderer	-	-	-	-	-	e58b2cc5	the Dependency picker starts Interactions for open, toggle and close only
+I21	openDependencies	claimed	electron.renderer	apps/electron/src/tasks/task-editor-interactions.ts	pair	-	-	-	-	-
+I21	dependencySearch	claimed	electron.renderer	apps/electron/src/tasks/task-editor-interactions.ts	pair	-	-	-	-	-
+I21	dependencyPrefix	claimed	electron.renderer	apps/electron/src/tasks/task-editor-interactions.ts	pair	-	-	-	-	-
+I21	initialEdge	claimed	electron.renderer	apps/electron/src/tasks/task-editor-interactions.ts	pair	-	-	-	-	-
 I21	closeDependencyPicker	claimed	electron.renderer	apps/electron/src/tasks/task-editor-interactions.ts	pair	-	-	-	-	-
 I22	dependencyDrag	gap	electron.renderer	-	-	-	-	-	M6-9	no drag-and-drop Dependency editing yet
 I22	dependencyDrop	gap	electron.renderer	-	-	-	-	-	M6-9	no drag-and-drop Dependency editing yet
@@ -199,10 +199,10 @@ I29	repairServer	gap	electron.renderer	-	-	-	-	-	36eba94c	Electron Settings 'Man
 I29	restartServer	gap	electron.renderer	-	-	-	-	-	36eba94c	Electron Settings 'Managed local server' (L2 21:07, Q3)
 I29	uninstallServer	gap	electron.renderer	-	-	-	-	-	36eba94c	Electron Settings 'Managed local server' (L2 21:07, Q3)
 I30	reconnect	claimed	electron.renderer	apps/electron/src/session/session.ts	pair	-	-	-	-	-
-I30	retryLoad	gap	electron.renderer	-	-	-	-	-	e58b2cc5	the recovery views start an Interaction for reconnect only
-I30	serverMismatch	gap	electron.renderer	-	-	-	-	-	e58b2cc5	the recovery views start an Interaction for reconnect only
-I30	offlineView	gap	electron.renderer	-	-	-	-	-	e58b2cc5	the recovery views start an Interaction for reconnect only
-I30	disabledWriteIntent	gap	electron.renderer	-	-	-	-	-	e58b2cc5	the recovery views start an Interaction for reconnect only
+I30	retryLoad	claimed	electron.renderer	apps/electron/src/session/recovery-interactions.ts	pair	-	-	-	-	-
+I30	serverMismatch	claimed	electron.renderer	apps/electron/src/session/recovery-interactions.ts	pair	-	-	-	-	-
+I30	offlineView	claimed	electron.renderer	apps/electron/src/session/recovery-interactions.ts	pair	-	-	-	-	-
+I30	disabledWriteIntent	claimed	electron.renderer	apps/electron/src/session/recovery-interactions.ts	pair	-	-	-	-	-
 C01	init	claimed	cli	apps/cli/src/command-names.ts	command	"init",	-	-	-	-
 C01	login	claimed	cli	apps/cli/src/command-names.ts	command	"login",	-	-	-	-
 C01	logout	claimed	cli	apps/cli/src/command-names.ts	command	"logout",	-	-	-	-

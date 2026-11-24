@@ -17,8 +17,13 @@ import {
   useState,
 } from "react";
 import { Icon } from "../shell/icons.tsx";
-import type { ShellProfiler } from "../shell/interaction.ts";
+import {
+  commitLayout,
+  type ShellInteraction,
+  type ShellProfiler,
+} from "../shell/interaction.ts";
 import type { SeriesRecurrence, Task } from "./commands.ts";
+import { conflictInteraction } from "./conflict-interactions.ts";
 import type { MergeValues, TextContext } from "./conflict-merge.ts";
 import { ConflictResolution } from "./conflict-resolution.tsx";
 import type { Resolution } from "./conflict-view-model.ts";
@@ -225,18 +230,65 @@ export function SeriesDialogBody({
   // into a review. Back returns focus to the control that opened it.
   const opener = useRef<HTMLElement | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
+  const conflictNav = useRef<
+    | {
+        readonly kind: "open" | "cancel";
+        readonly interaction: ShellInteraction;
+      }
+    | undefined
+  >(undefined);
   const review = (event: Event) => {
     opener.current = event.target instanceof HTMLElement ? event.target : null;
+    conflictNav.current?.interaction.end("superseded");
+    const interaction = taskInteraction(
+      profiler,
+      conflictInteraction.openLatest,
+      event,
+    );
+    conflictNav.current = interaction
+      ? { kind: "open", interaction }
+      : undefined;
     onResolving(true);
   };
+  const cancelResolving = (event: Event) => {
+    conflictNav.current?.interaction.end("superseded");
+    const interaction = taskInteraction(
+      profiler,
+      conflictInteraction.cancelConflict,
+      event,
+    );
+    conflictNav.current = interaction
+      ? { kind: "cancel", interaction }
+      : undefined;
+    onResolving(false);
+  };
   useLayoutEffect(() => {
-    if (showing) heading.current?.focus();
+    if (showing) {
+      heading.current?.focus();
+      if (conflictNav.current?.kind === "open") {
+        heading.current?.getBoundingClientRect();
+        commitLayout(conflictNav.current.interaction, "completed");
+        conflictNav.current = undefined;
+      }
+    }
   }, [showing]);
   useEffect(() => {
-    if (showing || !opener.current) return;
-    if (opener.current.isConnected) opener.current.focus();
+    if (showing) return;
+    if (opener.current?.isConnected) opener.current.focus();
     opener.current = null;
-  }, [showing]);
+    if (conflictNav.current?.kind === "cancel") {
+      surface.current?.getBoundingClientRect();
+      commitLayout(conflictNav.current.interaction, "completed");
+      conflictNav.current = undefined;
+    }
+  }, [showing, surface]);
+  useEffect(
+    () => () => {
+      conflictNav.current?.interaction.end("superseded");
+      conflictNav.current = undefined;
+    },
+    [],
+  );
   // The latest rule stays as the refusal found it while a newer Version has only arrived since (frozenRule).
   const latestRule = useRef(stored?.recurrence);
   latestRule.current = frozenRule(
@@ -297,7 +349,7 @@ export function SeriesDialogBody({
             hold={resolutionHold(conflict.action, recurrence, detachConflict)}
             headingRef={heading}
             backLabel="Back to the Series"
-            onBack={() => onResolving(false)}
+            onBack={cancelResolving}
             onSave={(merged, event, resolution) =>
               onResolve(
                 merged.rule !== undefined
