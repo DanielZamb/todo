@@ -1,16 +1,16 @@
 import { homedir } from "node:os";
 import { isAbsolute, join, resolve } from "node:path";
+import { reservedPorts } from "@todo/contract";
 
 const portMessage =
   "TODO_PORT must be a decimal port from 0 to 65535, excluding 4310 and 14310.";
 
+const isReservedPort = (port: number) =>
+  (reservedPorts as readonly number[]).includes(port);
+
 /** A port the server may listen on, or that a service may be installed for. */
 export const isAllowedPort = (port: number) =>
-  Number.isInteger(port) &&
-  port >= 0 &&
-  port <= 65535 &&
-  port !== 4310 &&
-  port !== 14310;
+  Number.isInteger(port) && port >= 0 && port <= 65535 && !isReservedPort(port);
 
 /** A TODO_PORT value: decimal digits only, and an allowed port. */
 export function parsePort(value: string) {
