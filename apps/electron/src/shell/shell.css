@@ -171,3 +171,11 @@
   outline: 2px solid var(--focus-outline);
   outline-offset: 2px;
 }
+
+.shell-settings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--region);
+  padding-block-end: var(--region);
+  max-width: 920px;
+}

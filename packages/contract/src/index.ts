@@ -1,16 +1,23 @@
 export {
+  AttachManyItem,
+  AttachManyRequest,
+  AttachmentInput,
+  AttachTask,
   BatchEditRequest,
   CreateSeries,
   DependencyEdge,
+  DetachTask,
   EditSeries,
   ImportCancellation,
   ImportItem,
   ImportRequest,
+  LabelAttachment,
   QuickAddDraft,
   QuickAddInput,
   SetRecurrence,
   SkipOccurrence,
   Task,
+  UploadAttachment,
   Version,
 } from "@todo/domain";
 export {

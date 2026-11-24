@@ -491,12 +491,79 @@ it("offers Revert for the entries c16 does, and not twice", () => {
   ]);
 });
 
-it("names the three known actors and cuts a credential id to eight characters", () => {
-  expect(actorText("owner")).toEqual({ text: "owner" });
-  expect(actorText("anonymous")).toEqual({ text: "anonymous" });
-  expect(actorText("snapshot-restore")).toEqual({ text: "snapshot-restore" });
-  expect(actorText("3f9b6c1e-6b34-4f5e-9d2a-3c1f7a8e5b10")).toEqual({
+it("formats each actor_kind cleanly and hides credential ids when kind is known", () => {
+  expect(actorText({ actor: "owner", actor_kind: "owner" })).toEqual({
+    text: "owner",
+  });
+  expect(actorText({ actor: "snapshot-restore", actor_kind: "owner" })).toEqual(
+    {
+      text: "owner",
+    },
+  );
+  expect(
+    actorText({
+      actor: "0123456789abcdef0123456789abcdef",
+      actor_kind: "token",
+      actor_label: "ci",
+    }),
+  ).toEqual({ text: "token ci" });
+  expect(
+    actorText({
+      actor: "tok_99999999",
+      actor_kind: "token",
+      actor_label: "  Release bot  ",
+    }),
+  ).toEqual({ text: "token Release bot" });
+  expect(
+    actorText({
+      actor: "0123456789abcdef0123456789abcdef",
+      actor_kind: "token",
+    }),
+  ).toEqual({ text: "token" });
+  expect(
+    actorText({
+      actor: "0123456789abcdef0123456789abcdef",
+      actor_kind: "token",
+      actor_label: "   ",
+    }),
+  ).toEqual({ text: "token" });
+  expect(
+    actorText({
+      actor: "3f9b6c1e-6b34-4f5e-9d2a-3c1f7a8e5b10",
+      actor_kind: "session",
+    }),
+  ).toEqual({ text: "session" });
+  expect(
+    actorText({
+      actor: "3f9b6c1e-6b34-4f5e-9d2a-3c1f7a8e5b10",
+      actor_kind: "session",
+      actor_label: "ignored" as never,
+    }),
+  ).toEqual({ text: "session" });
+  expect(actorText({ actor: "scheduler", actor_kind: "scheduler" })).toEqual({
+    text: "scheduler",
+  });
+  expect(actorText({ actor: "anonymous", actor_kind: "anonymous" })).toEqual({
+    text: "anonymous",
+  });
+
+  for (const literal of ["owner", "anonymous", "scheduler", "snapshot-restore"])
+    expect(actorText({ actor: literal, actor_kind: "unknown" })).toEqual({
+      text: literal,
+    });
+  expect(
+    actorText({
+      actor: "3f9b6c1e-6b34-4f5e-9d2a-3c1f7a8e5b10",
+      actor_kind: "unknown",
+    }),
+  ).toEqual({
     text: "3f9b6c1e",
     title: "3f9b6c1e-6b34-4f5e-9d2a-3c1f7a8e5b10",
+  });
+  expect(actorText({ actor: "cli-v9", actor_kind: "unknown" })).toEqual({
+    text: "cli-v9",
+  });
+  expect(actorText({ actor: "   ", actor_kind: "unknown" })).toEqual({
+    text: "unknown",
   });
 });

@@ -1,5 +1,6 @@
 import { expect, it } from "@effect/vitest";
 import { editTask, type TaskCall, type TaskDraft } from "./commands.ts";
+import { valuesOf } from "./conflict-merge.ts";
 import {
   atOpened,
   dialogVersion,
@@ -503,4 +504,154 @@ it("passes the editor's parked rule, the way to park one and its request count t
   controller.park(undefined);
   expect(parked).toEqual(["rule", "none"]);
   expect(harness().controller.parked).toBeUndefined();
+});
+
+it("attaches and detaches task recurrence at dialogVersion with parked field changes and resolves via setRecurrence", () => {
+  const opened = fixtureTask({ version: 2 as never });
+  const draft: EditorDraft = {
+    base: opened,
+    values: { ...draftValues(opened), title: "Repeat weekly" },
+  };
+  const liveTask = fixtureTask({ version: 9 as never });
+  const attached = harness({ task: liveTask, draft, values: draft.values });
+  const bound = atOpened(attached.controller, { current: opened });
+  bound.attach?.(recurrence, event, () => {});
+  const [[attachName, attachInput]] = route(
+    attached.writes[0]?.call as TaskCall,
+  );
+  expect(attachName).toBe("setRecurrence");
+  expect((attachInput as { payload: unknown }).payload).toEqual({
+    from_version: 2,
+    changes: { title: "Repeat weekly" },
+    recurrence,
+  });
+  attached.writes[0]?.complete?.(settled());
+  expect(attached.log).toEqual(["saved"]);
+
+  bound.detach?.(event, () => {});
+  const [[detachName, detachInput]] = route(
+    attached.writes[1]?.call as TaskCall,
+  );
+  expect(detachName).toBe("setRecurrence");
+  expect((detachInput as { payload: unknown }).payload).toEqual({
+    from_version: 2,
+    changes: { title: "Repeat weekly" },
+    recurrence: null,
+  });
+
+  const latest = fixtureTask({ version: 10 as never, title: "Latest" });
+  const attachConflict = harness({
+    conflict: {
+      latest,
+      base: opened,
+      values: draft.values,
+      newer: false,
+      action: "attach",
+    },
+  });
+  attachConflict.controller.resolve(
+    recurrence,
+    { ...valuesOf(latest), rule: null },
+    event,
+    () => {},
+  );
+  const [[resNullName, resNullInput]] = route(
+    attachConflict.writes[0]?.call as TaskCall,
+  );
+  expect(resNullName).toBe("setRecurrence");
+  expect((resNullInput as { payload: unknown }).payload).toEqual({
+    from_version: 10,
+    changes: {},
+    recurrence: null,
+  });
+
+  attachConflict.controller.resolve(
+    recurrence,
+    { ...valuesOf(latest), rule: recurrence },
+    event,
+    () => {},
+  );
+  const [[resAttachName, resAttachInput]] = route(
+    attachConflict.writes[1]?.call as TaskCall,
+  );
+  expect(resAttachName).toBe("setRecurrence");
+  expect((resAttachInput as { payload: unknown }).payload).toEqual({
+    from_version: 10,
+    changes: {},
+    recurrence,
+  });
+
+  const detachConflict = harness({
+    conflict: {
+      latest,
+      base: opened,
+      values: draft.values,
+      newer: false,
+      action: "detach",
+    },
+  });
+  detachConflict.controller.resolve(
+    null,
+    { ...valuesOf(latest), rule: null },
+    event,
+    () => {},
+  );
+  const [[resDetachName, resDetachInput]] = route(
+    detachConflict.writes[0]?.call as TaskCall,
+  );
+  expect(resDetachName).toBe("setRecurrence");
+  expect((resDetachInput as { payload: unknown }).payload).toEqual({
+    from_version: 10,
+    changes: {},
+    recurrence: null,
+  });
+
+  const rawSaveConflict = harness({
+    conflict: {
+      latest,
+      base: opened,
+      values: draft.values,
+      newer: false,
+      action: "save",
+    },
+  });
+  rawSaveConflict.controller.resolve(
+    recurrence,
+    { ...valuesOf(latest), rule: recurrence },
+    event,
+    () => {},
+    undefined,
+    "attach",
+  );
+  const [[overrideAttachName, overrideAttachInput]] = route(
+    rawSaveConflict.writes[0]?.call as TaskCall,
+  );
+  expect(overrideAttachName).toBe("setRecurrence");
+  expect((overrideAttachInput as { payload: unknown }).payload).toEqual({
+    from_version: 10,
+    changes: {},
+    recurrence,
+  });
+
+  rawSaveConflict.controller.resolve(
+    recurrence,
+    { ...valuesOf(latest), rule: recurrence },
+    event,
+    () => {},
+    undefined,
+    "detach",
+  );
+  const [[overrideDetachKeepName]] = route(
+    rawSaveConflict.writes[1]?.call as TaskCall,
+  );
+  expect(overrideDetachKeepName).toBe("setRecurrence");
+
+  rawSaveConflict.controller.resolve(
+    recurrence,
+    { ...valuesOf(latest), rule: recurrence },
+    event,
+    () => {},
+  );
+  const [[plainSaveName]] = route(rawSaveConflict.writes[2]?.call as TaskCall);
+  expect(plainSaveName).toBe("editSeries");
 });

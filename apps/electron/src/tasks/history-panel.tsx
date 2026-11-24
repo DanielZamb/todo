@@ -1,6 +1,7 @@
 import type { Ref } from "react";
 import type { HistoryContext } from "./history-record.tsx";
 import { HistoryEntries } from "./history-view.tsx";
+import type { HistoryRevertControl } from "./use-history-revert.ts";
 import type { History } from "./use-task-history.ts";
 
 // The History tab of the detail panel (candidate 16's `renderHistory` under the tab): the Task's record as a timeline,
@@ -10,11 +11,13 @@ export function HistoryPanel({
   allowed,
   context,
   result,
+  revert,
 }: {
   history: History | undefined;
   allowed: boolean;
   context: HistoryContext;
   result: Ref<HTMLDivElement>;
+  revert?: HistoryRevertControl;
 }) {
   return (
     <div className="history-panel" ref={result}>
@@ -34,7 +37,11 @@ export function HistoryPanel({
           No History entries.
         </p>
       ) : (
-        <HistoryEntries entries={history.entries} context={context} />
+        <HistoryEntries
+          entries={history.entries}
+          context={context}
+          revert={revert}
+        />
       )}
     </div>
   );

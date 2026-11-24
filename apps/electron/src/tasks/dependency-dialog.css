@@ -285,19 +285,11 @@
   font-size: 14px;
 }
 
-/* Batch… is a text button in c16; Close keeps its outline. It is not available yet, so it is dimmed as the Dependencies tab behind
-   it dims its own (opacity .55) and says so in words beside it, not only in its title. */
-.dependency-dialog footer .dependency-unavailable {
+/* Batch… is a subtle secondary trigger beside Close. */
+.dependency-dialog footer .dependency-batch-trigger {
   border-color: transparent;
   background: transparent;
   box-shadow: none;
-  opacity: 0.55;
-}
-
-.dependency-unavailable-note {
-  color: var(--muted-foreground);
-  font-size: 12px;
-  white-space: nowrap;
 }
 
 .dependency-save-hint {

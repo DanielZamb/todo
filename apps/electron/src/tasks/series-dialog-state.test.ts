@@ -2,11 +2,13 @@ import { expect, it } from "@effect/vitest";
 import { ruleDraft } from "@todo/client-core";
 import type { SeriesRule } from "@todo/contract";
 import {
+  canSetTaskRecurrence,
   closeDecision,
   conflictBase,
   escapeGoesBack,
   initialSeriesDraft,
   isCustomRule,
+  recurrenceControls,
   resolutionHold,
   ruleWords,
   type SeriesDraft,
@@ -16,9 +18,11 @@ import {
   seriesDraftDiffers,
   seriesRecurrence,
   seriesReducer,
+  seriesSides,
   seriesStartFor,
   seriesValid,
 } from "./series-dialog-state.ts";
+import { draftValues } from "./task-editor-state.ts";
 import { fixtureTask } from "./task-fixture.ts";
 import type { WriteState } from "./task-write.ts";
 
@@ -453,4 +457,102 @@ it("retries a refused Skip as a Skip: the category's subtype is what tells it", 
   expect(seriesAction("saveSeries")).toBe("save");
   expect(seriesAction("createSeries")).toBe("save");
   expect(seriesAction(undefined)).toBe("save");
+});
+
+it("limits task recurrence attach and detach controls by task status, stored rule, and lock state", () => {
+  expect(canSetTaskRecurrence("open", false)).toEqual({
+    attach: true,
+    detach: false,
+  });
+  expect(canSetTaskRecurrence("snoozed", true)).toEqual({
+    attach: false,
+    detach: true,
+  });
+  expect(canSetTaskRecurrence("done", false)).toEqual({
+    attach: false,
+    detach: false,
+  });
+  expect(canSetTaskRecurrence("cancelled", true)).toEqual({
+    attach: false,
+    detach: false,
+  });
+
+  expect(
+    recurrenceControls({
+      status: "open",
+      stored: false,
+      locked: false,
+      busy: false,
+      valid: true,
+    }),
+  ).toEqual({
+    canAttach: true,
+    canDetach: false,
+    attachLabel: "Repeat this task",
+    detachLabel: "Stop repeating",
+  });
+  expect(
+    recurrenceControls({
+      status: "done",
+      stored: false,
+      locked: false,
+      busy: false,
+      valid: true,
+    }),
+  ).toEqual({
+    canAttach: false,
+    canDetach: false,
+    attachLabel: "Repeat this task",
+    detachLabel: "Stop repeating",
+    note: "Only open or snoozed tasks can repeat.",
+  });
+  expect(
+    recurrenceControls({
+      status: "open",
+      stored: true,
+      locked: false,
+      busy: false,
+      valid: false,
+    }).canDetach,
+  ).toBe(true);
+});
+
+it("models attach and detach rule sides explicitly while keeping invalid drafts held", () => {
+  const baseTask = fixtureTask({ version: 1 as never });
+  const latestTask = fixtureTask({ version: 2 as never, title: "Updated" });
+  const attachSides = seriesSides({
+    conflict: {
+      latest: latestTask,
+      base: baseTask,
+      values: draftValues(baseTask),
+      newer: false,
+      action: "attach",
+    },
+    openedOn: undefined,
+    latestRule: undefined,
+    recurrence: weekly.recurrence,
+  });
+  expect(attachSides.base.rule).toBeNull();
+  expect(attachSides.latest.rule).toBeNull();
+  expect(attachSides.draft.rule).toEqual(weekly.recurrence);
+
+  const detachSides = seriesSides({
+    conflict: {
+      latest: latestTask,
+      base: baseTask,
+      values: draftValues(baseTask),
+      newer: false,
+      action: "detach",
+    },
+    openedOn: weekly.recurrence,
+    latestRule: weekly.recurrence,
+    recurrence: weekly.recurrence,
+    detach: true,
+  });
+  expect(detachSides.draft.rule).toBeNull();
+  expect(detachSides.base.rule).toEqual(weekly.recurrence);
+  expect(detachSides.latest.rule).toEqual(weekly.recurrence);
+
+  expect(resolutionHold("attach", null)).toBe("Fix the Series rule first");
+  expect(resolutionHold("detach", null, true)).toBeUndefined();
 });

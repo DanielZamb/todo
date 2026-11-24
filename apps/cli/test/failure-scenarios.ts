@@ -43,6 +43,12 @@ export const failures = (extras: boolean): Record<string, CliFailure> => {
       "Invalid --filter words: zzz-unknown.",
       wrap({ errors: parsed.errors }) as never,
     ),
+    "profile not empty": new CliFailure(
+      2,
+      "profile_not_empty",
+      "Profile has 1 visible Task; use --with-tasks to delete it recoverably first",
+      wrap({ visible_task_count: 1 }) as never,
+    ),
   };
   for (const [name, error] of Object.entries(dependencyErrors))
     out[`dependency ${name}`] = new CliFailure(

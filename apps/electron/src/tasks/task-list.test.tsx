@@ -19,6 +19,7 @@ import {
 import { fixtureTask } from "./task-fixture.ts";
 import { TaskList } from "./task-list.tsx";
 import { TaskRow } from "./task-row.tsx";
+import { idleWriteState, type WriteState } from "./task-write.ts";
 
 const at = "2026-11-13T15:00:00Z";
 const profileId = "work" as Task["profile_id"];
@@ -209,12 +210,22 @@ type MemoComponent = {
 };
 
 const memoRow = TaskRow as unknown as MemoComponent;
-const copyText = async () => undefined;
-const session = {} as never;
+const memoList = TaskList as unknown as { readonly $$typeof?: symbol };
+const submitWrite: RowProps["submitWrite"] = () => true;
+const copyId: RowProps["copyId"] = () => undefined;
+const onMenuClick: RowProps["onMenuClick"] = () => undefined;
+const onMenuKeyDown: RowProps["onMenuKeyDown"] = () => undefined;
+const copyStatus = { current: null };
 
 function rowPropsMap(
   snapshot: ProfileSnapshot,
   open: ListContext["open"],
+  overrides: Partial<
+    Pick<
+      ListContext,
+      "menuTaskId" | "copyTaskId" | "copyMessageFor" | "writeStateFor"
+    >
+  > = {},
 ): Map<Task["id"], RowProps> {
   const signals = listSignals(snapshot);
   const context: ListContext = {
@@ -222,10 +233,16 @@ function rowPropsMap(
     selected: undefined,
     pending: new Set(),
     canWrite: true,
+    writeStateFor: overrides.writeStateFor ?? (() => idleWriteState),
+    menuTaskId: overrides.menuTaskId,
+    copyTaskId: overrides.copyTaskId,
+    copyMessageFor: overrides.copyMessageFor ?? (() => undefined),
+    copyStatus,
     open,
-    copyText,
-    session,
-    profiler: undefined,
+    submitWrite,
+    copyId,
+    onMenuClick,
+    onMenuKeyDown,
   };
   return new Map(
     catalogResult(snapshot).tasks.map((task) => [
@@ -441,4 +458,61 @@ it("keeps all existing rows unchanged and adds the new row when a Patch upserts 
   expect(after.tasks.size).toBe(481);
   expect(next.size).toBe(481);
   expect(changed).toEqual([created.id]);
+});
+
+it("memoizes TaskList so unrelated parent renders skip row reconciliation", () => {
+  expect(memoList.$$typeof).toBe(Symbol.for("react.memo"));
+});
+
+it("redraws only the 1 affected row across 480 Tasks when its menu opens, its id copies, or its writeState transitions", () => {
+  const { tasks, snapshot } = buildLargeFixture();
+  const target = tasks[10];
+  if (!target) throw new Error("Missing bench-0011");
+  const open = latestCallback<[Task, HTMLElement, Event], undefined>(
+    () => undefined,
+  );
+  const compare = memoRow.compare;
+  if (!compare) throw new Error("Expected TaskRow compare");
+
+  const base = rowPropsMap(snapshot, open.call);
+  const withMenu = rowPropsMap(snapshot, open.call, { menuTaskId: target.id });
+  const withCopy = rowPropsMap(snapshot, open.call, {
+    copyTaskId: target.id,
+    copyMessageFor: (id) => (id === target.id ? "Task id copied" : undefined),
+  });
+  const writeMap = new Map<Task["id"], WriteState>([
+    [target.id, { kind: "pending" }],
+  ]);
+  const withWrite = rowPropsMap(snapshot, open.call, {
+    writeStateFor: (id) => writeMap.get(id) ?? idleWriteState,
+  });
+
+  for (const variant of [withMenu, withCopy, withWrite]) {
+    const changed = [...variant]
+      .filter(([id, props]) => {
+        const prev = base.get(id);
+        return !prev || !compare(prev, props);
+      })
+      .map(([id]) => id);
+    expect(changed).toEqual([target.id]);
+  }
+});
+
+it("renders native row buttons with control slots and menu-trigger attributes", () => {
+  const { snapshot } = buildLargeFixture();
+  const html = renderToStaticMarkup(
+    <TaskList
+      result={catalogResult(snapshot)}
+      snapshot={snapshot}
+      selected={undefined}
+      pending={new Set()}
+      canWrite
+      bridge={{ copyText: async () => undefined } as never}
+      session={{} as never}
+      open={() => undefined}
+    />,
+  );
+  expect(html).toContain('data-slot="button" class="task-check"');
+  expect(html).toContain('data-slot="button" class="task-open"');
+  expect(html).toContain('data-slot="menu-trigger" class="task-row-icon"');
 });

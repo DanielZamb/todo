@@ -1,4 +1,4 @@
-import type { OpLogEntry } from "@todo/contract";
+import type { ActedOpLogEntry, OpLogEntry } from "@todo/contract";
 
 // What a History entry says beyond its label and time, read-only, from what the History read already carries (candidate
 // 16's `history.ts`: editedChanges, historyDependencies, rejectionReason, canRevertHistory). Pure: the lines are data, the
@@ -332,10 +332,43 @@ export function canRevert(entry: OpLogEntry, reverted: ReadonlySet<number>) {
   );
 }
 
-// Who did it: the three named actors as they are; a credential id, which the read gives no name for, cut to its first
-// eight characters with the whole id to show on hover.
-export function actorText(actor: string) {
-  return ["owner", "anonymous", "snapshot-restore"].includes(actor)
-    ? { text: actor }
-    : { text: actor.slice(0, 8), title: actor };
+export type HistoryActor = Pick<
+  ActedOpLogEntry,
+  "actor_kind" | "actor_label"
+> & {
+  readonly actor: string;
+};
+
+const knownLegacyActors = new Set([
+  "owner",
+  "anonymous",
+  "scheduler",
+  "snapshot-restore",
+]);
+
+// Who did it: the server-recorded kind and Token label when present; an unlabelled legacy row falls back to the
+// known historical literals or truncates an opaque actor id with the full id on hover.
+export function actorText(entry: HistoryActor): {
+  readonly text: string;
+  readonly title?: string;
+} {
+  switch (entry.actor_kind) {
+    case "token": {
+      const label = entry.actor_label?.trim();
+      return { text: label ? `token ${label}` : "token" };
+    }
+    case "session":
+    case "owner":
+    case "scheduler":
+    case "anonymous":
+      return { text: entry.actor_kind };
+    case "unknown": {
+      const raw = entry.actor.trim();
+      if (!raw) return { text: "unknown" };
+      if (knownLegacyActors.has(raw)) return { text: raw };
+      return raw.length > 8
+        ? { text: raw.slice(0, 8), title: raw }
+        : { text: raw };
+    }
+  }
 }

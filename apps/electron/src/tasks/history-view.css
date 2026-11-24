@@ -147,6 +147,7 @@
 .history-actor {
   color: var(--muted-foreground);
   font-size: 12px;
+  overflow-wrap: anywhere;
 }
 
 .history-subject {
