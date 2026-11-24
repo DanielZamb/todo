@@ -1,6 +1,6 @@
 import type { ReviewPeriod } from "@todo/client-core";
 import { Schema, Struct } from "effect";
-import { type Format, json } from "./output.ts";
+import { type Format, printJson } from "./output.ts";
 import {
   ListResponse,
   ListTaskView,
@@ -40,13 +40,11 @@ export function renderReviewRows(
   now: string,
 ) {
   if (format === "table") return renderList(rows, format, {});
-  return json(
-    Schema.encodeSync(ReviewResponse)({
-      generated_at: now,
-      filters: { review: period },
-      ...(rows.length > 0 && { tasks: rows.map(({ view }) => view) }),
-    }),
-  );
+  return printJson(ReviewResponse, {
+    generated_at: now,
+    filters: { review: period },
+    ...(rows.length > 0 && { tasks: rows.map(({ view }) => view) }),
+  });
 }
 
 export function renderReviewMarkdown(
@@ -86,13 +84,11 @@ export function renderExport(
       } = view;
       return { ...task, ...(depends_on?.length && { depends_on }) };
     });
-    return json(
-      Schema.encodeSync(ExportResponse)({
-        generated_at: now,
-        filters: { scope, template },
-        ...(tasks.length > 0 && { tasks }),
-      }),
-    );
+    return printJson(ExportResponse, {
+      generated_at: now,
+      filters: { scope, template },
+      ...(tasks.length > 0 && { tasks }),
+    });
   }
   const body = rows.some(({ view }) => view.depends_on?.length)
     ? `# Tasks\n\n${rows
