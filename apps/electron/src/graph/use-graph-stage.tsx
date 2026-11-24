@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import type { DesktopBridge } from "../../desktop/bridge.ts";
 import type { DesktopSession } from "../App.tsx";
 import type { View } from "../session/session-types.ts";
@@ -12,7 +12,10 @@ import {
   leaveGraph,
 } from "../tasks/graph-opening.ts";
 import type { EditorDraft } from "../tasks/task-editor.tsx";
-import { startGraphInteraction } from "./graph-interactions.ts";
+import {
+  createObservationSlot,
+  startGraphInteraction,
+} from "./graph-interactions.ts";
 import { GraphStage } from "./graph-stage.tsx";
 
 const usableControl = (element: HTMLElement) =>
@@ -47,7 +50,7 @@ export function useGraphStage(
   const triggerRef = useRef<HTMLElement | null>(null);
   const focusReturn = useRef(false);
   const focusEditTrigger = useRef(false);
-  const openObservation = useRef<ShellInteraction | undefined>(undefined);
+  const openSlot = useRef(createObservationSlot());
   const closeObservation = useRef<ShellInteraction | undefined>(undefined);
 
   useLayoutEffect(() => {
@@ -74,13 +77,14 @@ export function useGraphStage(
 
   useLayoutEffect(
     () => () => {
-      openObservation.current?.end("superseded");
-      openObservation.current = undefined;
+      openSlot.current.dispose();
       closeObservation.current?.end("superseded");
       closeObservation.current = undefined;
     },
     [],
   );
+
+  const takeInitialObservation = useCallback(() => openSlot.current.take(), []);
 
   function open(
     event: Event,
@@ -91,17 +95,13 @@ export function useGraphStage(
     if (!launch) return;
     triggerRef.current = trigger;
     focusEditTrigger.current = false;
-    openObservation.current?.end("superseded");
-    openObservation.current = startGraphInteraction(
-      host.profiler,
-      "show",
-      event,
-    );
+    openSlot.current.set(startGraphInteraction(host.profiler, "show", event));
     setGraph(launch);
   }
 
   function closeStage(event?: Event, focusEdit = false) {
     if (!graph) return;
+    openSlot.current.dispose();
     closeObservation.current?.end("superseded");
     closeObservation.current = startGraphInteraction(
       host.profiler,
@@ -110,7 +110,6 @@ export function useGraphStage(
     );
     focusReturn.current = true;
     focusEditTrigger.current = focusEdit;
-    openObservation.current = undefined;
     setGraph(undefined);
   }
 
@@ -124,7 +123,7 @@ export function useGraphStage(
     triggerRef.current = null;
     focusReturn.current = false;
     focusEditTrigger.current = false;
-    openObservation.current = undefined;
+    openSlot.current.dispose();
     setGraph(undefined);
     host.openCreated(
       leave.id,
@@ -143,7 +142,7 @@ export function useGraphStage(
       online={!state.reconnecting}
       canWrite={host.canWrite}
       profiler={host.profiler}
-      initialObservation={openObservation.current}
+      takeInitialObservation={takeInitialObservation}
       close={(event) => closeStage(event, false)}
       openTask={openTask}
       editDependencies={

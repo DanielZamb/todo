@@ -13,7 +13,7 @@ type Id = Task["id"];
 export type FetchHandle = {
   readonly id: number;
   readonly life: AbortController;
-  readonly observation?: ShellInteraction;
+  readonly takeObservation: () => ShellInteraction | undefined;
 };
 
 export type GraphStageRefs = {
@@ -26,15 +26,16 @@ export type GraphStageRefs = {
 };
 
 function cancelPendingFetch(refs: GraphStageRefs): void {
-  if (!refs.fetchRef.current) return;
-  refs.fetchRef.current.life.abort();
-  refs.fetchRef.current.observation?.end("superseded");
+  const active = refs.fetchRef.current;
+  if (!active) return;
   refs.fetchRef.current = null;
+  active.life.abort();
+  active.takeObservation()?.end("superseded");
 }
 
 /**
  * Initiates a fenced `tasks.graph` HTTP read for `targetRoot`, aborting any
- * prior in-flight read and routing the resolved state plus `I23` receipt.
+ * prior in-flight read and routing the resolved state plus single-settlement `I23` receipt.
  */
 export function loadGraphReport({
   session,
@@ -56,10 +57,17 @@ export function loadGraphReport({
   ) => void;
 }): Promise<void> {
   cancelPendingFetch(refs);
+  let ownedObservation = observation;
+  const takeObservation = (): ShellInteraction | undefined => {
+    const current = ownedObservation;
+    ownedObservation = undefined;
+    return current;
+  };
+
   const snap = refs.latestSnapshot.current;
   if (!refs.latestOnline.current || !session) {
     setLoad({ kind: "idle", root: targetRoot });
-    queueReceipt(observation, "completed", true);
+    queueReceipt(takeObservation(), "completed", true);
     return Promise.resolve();
   }
 
@@ -71,23 +79,25 @@ export function loadGraphReport({
   refs.fetchRef.current = {
     id,
     life,
-    ...(observation ? { observation } : {}),
+    takeObservation,
   };
   setLoad({ kind: "loading", root: targetRoot });
 
   return session
     .readTaskGraph(snap.profile_id, targetRoot, {
-      ...observation?.request(life.signal),
+      ...ownedObservation?.request(life.signal),
       signal: life.signal,
     })
     .then((result) => {
       if (!refs.mounted.current || refs.fetchId.current !== id) {
-        observation?.end("superseded");
+        takeObservation()?.end("superseded");
         return;
       }
-      refs.fetchRef.current = null;
+      if (refs.fetchRef.current?.id === id) {
+        refs.fetchRef.current = null;
+      }
       if (result.kind === "aborted" || result.kind === "stale_scope") {
-        observation?.end("superseded");
+        takeObservation()?.end("superseded");
         setLoad({ kind: "idle", root: targetRoot });
         return;
       }
@@ -99,7 +109,7 @@ export function loadGraphReport({
           tasksRef,
           dependenciesRef,
         });
-        queueReceipt(observation, "completed", true);
+        queueReceipt(takeObservation(), "completed", true);
         return;
       }
       if (result.kind === "not_found") {
@@ -108,7 +118,7 @@ export function loadGraphReport({
           root: targetRoot,
           message: result.message,
         });
-        queueReceipt(observation, "failed", true);
+        queueReceipt(takeObservation(), "failed", true);
         return;
       }
       setLoad({
@@ -116,7 +126,7 @@ export function loadGraphReport({
         root: targetRoot,
         message: result.message,
       });
-      queueReceipt(observation, "failed", true);
+      queueReceipt(takeObservation(), "failed", true);
     });
 }
 

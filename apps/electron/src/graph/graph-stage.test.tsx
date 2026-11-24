@@ -2,8 +2,10 @@ import { expect, it, vi } from "@effect/vitest";
 import { createClientProfiler, type ProfileSnapshot } from "@todo/client-core";
 import { type DiagnosticEvent, DiagnosticRunId } from "@todo/profiler";
 import { renderToStaticMarkup } from "react-dom/server";
+import type { ShellInteraction } from "../shell/interaction.ts";
 import { cut, diamond, graphOf, id } from "./graph-fixture.ts";
 import {
+  createObservationSlot,
   flushGraphReceipts,
   type PendingGraphReceipt,
   startGraphInteraction,
@@ -330,4 +332,169 @@ it("handles 404 not_found, offline snapshot mode, and stale_scope superseding", 
   expect(firstSignal?.aborted).toBe(true);
   resolveFirst?.();
   await firstRead;
+});
+
+function spyInteraction() {
+  const end = vi.fn();
+  const resultCommitted = vi.fn();
+  const interaction = {
+    request: vi.fn((signal?: AbortSignal) => (signal ? { signal } : {})),
+    startSpan: vi.fn(),
+    modelPublished: vi.fn(),
+    resultCommitted,
+    end,
+  } as unknown as ShellInteraction;
+  return { interaction, end, resultCommitted };
+}
+
+it("ends in-flight fetch observation exactly once on unmount or superseding load", async () => {
+  const unmountObs = spyInteraction();
+  const unmountRefs = makeRefs(true);
+  let resolveAborted: (() => void) | undefined;
+  const unmountPromise = loadGraphReport({
+    session: {
+      readTaskGraph: () =>
+        new Promise((resolve) => {
+          resolveAborted = () => resolve({ kind: "aborted" });
+        }),
+    },
+    refs: unmountRefs,
+    targetRoot: id("top"),
+    observation: unmountObs.interaction,
+    setLoad: vi.fn(),
+    queueReceipt: (i, o = "completed") => {
+      if (i)
+        unmountRefs.pendingReceipts.current.push({
+          interaction: i,
+          outcome: o,
+        });
+    },
+  });
+  cleanupGraphStage(unmountRefs);
+  resolveAborted?.();
+  await unmountPromise;
+  expect(unmountObs.end).toHaveBeenCalledTimes(1);
+  expect(unmountObs.end).toHaveBeenCalledWith("superseded");
+  expect(unmountObs.resultCommitted).not.toHaveBeenCalled();
+
+  const supersededObs = spyInteraction();
+  const replaceRefs = makeRefs(true);
+  let resolveFirst: (() => void) | undefined;
+  const firstPromise = loadGraphReport({
+    session: {
+      readTaskGraph: () =>
+        new Promise((resolve) => {
+          resolveFirst = () => resolve({ kind: "aborted" });
+        }),
+    },
+    refs: replaceRefs,
+    targetRoot: id("top"),
+    observation: supersededObs.interaction,
+    setLoad: vi.fn(),
+    queueReceipt: (i, o = "completed") => {
+      if (i)
+        replaceRefs.pendingReceipts.current.push({
+          interaction: i,
+          outcome: o,
+        });
+    },
+  });
+  await loadGraphReport({
+    session: {
+      readTaskGraph: async () => ({
+        kind: "ok",
+        report: graphOf(diamond.tasks, diamond.waits, "left").report,
+      }),
+    },
+    refs: replaceRefs,
+    targetRoot: id("left"),
+    setLoad: vi.fn(),
+    queueReceipt: (i, o = "completed") => {
+      if (i)
+        replaceRefs.pendingReceipts.current.push({
+          interaction: i,
+          outcome: o,
+        });
+    },
+  });
+  resolveFirst?.();
+  await firstPromise;
+  expect(supersededObs.end).toHaveBeenCalledTimes(1);
+  expect(supersededObs.end).toHaveBeenCalledWith("superseded");
+  expect(supersededObs.resultCommitted).not.toHaveBeenCalled();
+});
+
+it("transfers initial observation ownership cleanly so workspace unmount never double-ends", async () => {
+  // 1) After load settles: stage commits once; subsequent stage + workspace unmounts end 0 extra times.
+  const settledSpy = spyInteraction();
+  const settledSlot = createObservationSlot();
+  settledSlot.set(settledSpy.interaction);
+  const settledRefs = makeRefs(true);
+  await loadGraphReport({
+    session: {
+      readTaskGraph: async () => ({
+        kind: "ok",
+        report: graphOf(diamond.tasks, diamond.waits, "top").report,
+      }),
+    },
+    refs: settledRefs,
+    targetRoot: id("top"),
+    observation: settledSlot.take(),
+    setLoad: vi.fn(),
+    queueReceipt: (i, o = "completed") => {
+      if (i)
+        settledRefs.pendingReceipts.current.push({
+          interaction: i,
+          outcome: o,
+        });
+    },
+  });
+  flushGraphReceipts(null, settledRefs.pendingReceipts.current);
+  cleanupGraphStage(settledRefs);
+  settledSlot.dispose();
+  expect(settledSpy.resultCommitted).toHaveBeenCalledTimes(1);
+  expect(settledSpy.end).toHaveBeenCalledTimes(1);
+  expect(settledSpy.end).toHaveBeenCalledWith("completed");
+
+  // 2) While still loading: stage claims ownership, stage unmount ends once, workspace dispose is a no-op.
+  const loadingSpy = spyInteraction();
+  const loadingSlot = createObservationSlot();
+  loadingSlot.set(loadingSpy.interaction);
+  const loadingRefs = makeRefs(true);
+  let resolveAborted: (() => void) | undefined;
+  const pendingLoad = loadGraphReport({
+    session: {
+      readTaskGraph: () =>
+        new Promise((resolve) => {
+          resolveAborted = () => resolve({ kind: "aborted" });
+        }),
+    },
+    refs: loadingRefs,
+    targetRoot: id("top"),
+    observation: loadingSlot.take(),
+    setLoad: vi.fn(),
+    queueReceipt: (i, o = "completed") => {
+      if (i)
+        loadingRefs.pendingReceipts.current.push({
+          interaction: i,
+          outcome: o,
+        });
+    },
+  });
+  cleanupGraphStage(loadingRefs);
+  loadingSlot.dispose();
+  resolveAborted?.();
+  await pendingLoad;
+  expect(loadingSpy.resultCommitted).not.toHaveBeenCalled();
+  expect(loadingSpy.end).toHaveBeenCalledTimes(1);
+  expect(loadingSpy.end).toHaveBeenCalledWith("superseded");
+
+  // 3) Unclaimed slot (e.g. unmounted before GraphStage mounted): dispose supersedes once.
+  const unclaimedSpy = spyInteraction();
+  const unclaimedSlot = createObservationSlot();
+  unclaimedSlot.set(unclaimedSpy.interaction);
+  unclaimedSlot.dispose();
+  unclaimedSlot.dispose();
+  expect(unclaimedSpy.end).toHaveBeenCalledTimes(1);
+  expect(unclaimedSpy.end).toHaveBeenCalledWith("superseded");
 });

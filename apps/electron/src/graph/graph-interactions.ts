@@ -80,3 +80,23 @@ export function supersedeGraphReceipts(queue: PendingGraphReceipt[]): void {
     interaction.end("superseded");
   }
 }
+
+/** Single-owner handoff slot ensuring an uncommitted interaction is ended at most once. */
+export function createObservationSlot() {
+  let pending: ShellInteraction | undefined;
+  return {
+    set(next: ShellInteraction | undefined) {
+      pending?.end("superseded");
+      pending = next;
+    },
+    take(): ShellInteraction | undefined {
+      const current = pending;
+      pending = undefined;
+      return current;
+    },
+    dispose() {
+      pending?.end("superseded");
+      pending = undefined;
+    },
+  };
+}

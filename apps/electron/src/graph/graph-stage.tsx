@@ -56,7 +56,7 @@ export function GraphStage({
   online,
   canWrite,
   profiler,
-  initialObservation,
+  takeInitialObservation,
   close,
   openTask,
   editDependencies,
@@ -69,7 +69,7 @@ export function GraphStage({
   online: boolean;
   canWrite: boolean;
   profiler?: ShellProfiler;
-  initialObservation?: ShellInteraction;
+  takeInitialObservation?: () => ShellInteraction | undefined;
   close: (event?: Event) => void;
   openTask: (task: Task) => void;
   editDependencies?: (event?: Event) => void;
@@ -97,7 +97,7 @@ export function GraphStage({
   refs.current.latestOnline.current = online;
 
   const suppressZoomChange = useRef(false);
-  const initialObs = useRef(initialObservation);
+  const takeInitialRef = useRef(takeInitialObservation);
   const prevOnline = useRef(online);
   const latestSession = useRef(session);
   latestSession.current = session;
@@ -174,8 +174,8 @@ export function GraphStage({
     host.current
       ?.querySelector<HTMLElement>('[data-testid="dependency-graph-close"]')
       ?.focus();
-    const obs = initialObs.current;
-    initialObs.current = undefined;
+    const obs = takeInitialRef.current?.();
+    takeInitialRef.current = undefined;
     loadGraph(root, obs);
   }, [loadGraph, root]);
 
