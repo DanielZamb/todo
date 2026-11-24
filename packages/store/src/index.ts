@@ -71,6 +71,18 @@ export type { FeedCut } from "./feed/cut.ts";
 export type { FeedPosition } from "./feed/position.ts";
 export type { FeedDelivery } from "./feed/reads.ts";
 export { FeedWake } from "./feed/wake.ts";
+export {
+  type AttachmentCopyReceipt,
+  type FileDigest,
+  type MigrateHooks,
+  type MigrateOptions,
+  type MigrationReceipt,
+  MigrationRefusal,
+  type MigrationRefusalCode,
+  migrateLegacyStore,
+  type VerifyOptions,
+  verifyMigratedStore,
+} from "./migrator/index.ts";
 export { openStore } from "./open.ts";
 export { readPurgedTaskIds } from "./projection/purged-tasks.ts";
 export { readProjects, readTags } from "./projection/task-definitions.ts";
