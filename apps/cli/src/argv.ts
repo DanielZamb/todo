@@ -49,6 +49,7 @@ const valueFlags = new Set([
   "--text",
   "--filter",
   "--prefix",
+  "--fields",
   "--scope",
   "--template",
   "--output",

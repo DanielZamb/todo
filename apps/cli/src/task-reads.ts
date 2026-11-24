@@ -1,10 +1,13 @@
 import { Task } from "@todo/contract";
 import { Effect } from "effect";
 import { Argument, Command } from "effect/cli";
+import { booleanFlag } from "./argv.ts";
 import { type CommandHost, cliRoot } from "./command-context.ts";
+import { resolveFieldOptions, TASK_FIELDS } from "./field-selection.ts";
 import { listInput, listOptions } from "./list-input.ts";
 import { asCliFailure } from "./output.ts";
 import { withGuide } from "./reference.ts";
+import { optionalString } from "./task-input.ts";
 import { readTaskList } from "./task-list-read.ts";
 import {
   dueDay,
@@ -20,12 +23,20 @@ import { requireShowInput, resolvePrefixInCut } from "./task-show-prefix.ts";
 export function taskReads(host: CommandHost) {
   const show = Command.make(
     "show",
-    { id: Argument.String("task-id") },
-    ({ id }) =>
+    {
+      id: Argument.String("task-id"),
+      fields: optionalString("fields"),
+      compact: booleanFlag("compact"),
+    },
+    ({ id, fields, compact }) =>
       Effect.gen(function* () {
         const cfg = yield* cliRoot;
         const input = yield* Effect.try({
           try: () => requireShowInput(id),
+          catch: asCliFailure,
+        });
+        const selection = yield* Effect.try({
+          try: () => resolveFieldOptions(fields, compact, TASK_FIELDS),
           catch: asCliFailure,
         });
         const text = yield* Effect.tryPromise({
@@ -58,6 +69,8 @@ export function taskReads(host: CommandHost) {
                   taskView(result, cut, "inspect"),
                   cfg.format,
                   dueDay(result.due_at),
+                  undefined,
+                  selection,
                 );
               },
             ),
@@ -89,11 +102,21 @@ export function taskReads(host: CommandHost) {
       }),
   ).pipe(withGuide("history"));
 
-  const list = Command.make("list", listOptions, (input) =>
+  const listFlags = {
+    ...listOptions,
+    fields: optionalString("fields"),
+    compact: booleanFlag("compact"),
+  };
+  const list = Command.make("list", listFlags, (input) =>
     Effect.gen(function* () {
+      const { fields, compact, ...filters } = input;
       const cfg = yield* cliRoot;
+      const selection = yield* Effect.try({
+        try: () => resolveFieldOptions(fields, compact, TASK_FIELDS),
+        catch: asCliFailure,
+      });
       const { query, reported } = yield* Effect.try({
-        try: () => listInput(input),
+        try: () => listInput(filters),
         catch: asCliFailure,
       });
       const { cut, tasks } = yield* Effect.tryPromise({
@@ -101,7 +124,7 @@ export function taskReads(host: CommandHost) {
         catch: asCliFailure,
       });
       yield* host.write(
-        renderList(taskOutputRows(tasks, cut), cfg.format, reported),
+        renderList(taskOutputRows(tasks, cut), cfg.format, reported, selection),
       );
     }),
   ).pipe(withGuide("list"));
