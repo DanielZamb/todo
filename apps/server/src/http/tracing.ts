@@ -41,6 +41,7 @@ type TaskOperation =
   | "tasks.importTasks"
   | "profiles.lookup"
   | "profiles.delete"
+  | "diagnostics"
   | "snapshots";
 
 type RequestTrace = {

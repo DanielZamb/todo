@@ -1,6 +1,7 @@
 import {
   ActedOpLogEntry,
   CredentialInfo,
+  DiagnosticsSnapshot,
   IssuedCredential,
   OpLogEntry,
   Task,
@@ -132,4 +133,59 @@ export const snapshot = Schema.decodeUnknownSync(SnapshotManifest)({
   sha256: "a".repeat(64),
   path: "/fixture/snapshots/11111111-2222-4333-8444-555555555555.sqlite",
   task_counts: [{ profile: "work", name: "Work", count: 2 }],
+});
+
+/** A small Diagnostics snapshot, with the five sections a reader checks first. */
+export const diagnostics = Schema.decodeUnknownSync(DiagnosticsSnapshot)({
+  generated_at: instant,
+  poll_interval_ms: 1000,
+  runtime: {
+    version: "contract-fixture",
+    started_at: instant,
+    uptime_seconds: 12,
+    memory_bytes: 1_000_000,
+  },
+  profiles: [{ id: "work", name: "Work" }],
+  deleted_profiles: [],
+  storage: {
+    database_bytes: 4096,
+    wal_bytes: 0,
+    snapshot_bytes: 4096,
+    external_id_tasks: 0,
+    attachments: 0,
+    attachment_store_bytes: 0,
+    last_snapshot: null,
+    restore_generation: "fixture-generation",
+    journal_pending: false,
+    tables: [{ name: "tasks", count: 2 }],
+    entities: [
+      {
+        profile: "work",
+        tasks: 2,
+        projects: 0,
+        tags: 0,
+        series: 0,
+        occurrences: 0,
+      },
+    ],
+  },
+  operations: {
+    total: 2,
+    committed: 2,
+    rejected: 0,
+    window_seconds: 60,
+    per_second: 0,
+    samples: [0, 0],
+    recent: [],
+  },
+  clients: [],
+  credentials: [],
+  errors: [],
+  latency: { window_seconds: 300, capacity: 2048, routes: [], samples: [] },
+  scheduler: {
+    next_wake_at: null,
+    pending_reminders: 0,
+    last_reminder_fired: null,
+  },
+  omitted: {},
 });

@@ -28,6 +28,7 @@ import {
 } from "effect/http-api";
 import {
   actedHistory,
+  diagnostics,
   history,
   instant,
   newTask,
@@ -413,6 +414,17 @@ export const fixtureHandlers = (fingerprint: string = CONTRACT_ID) =>
               }),
             }),
           ),
+        ),
+      ),
+    ),
+    HttpApiBuilder.group(TodoApi, "diagnostics", (handlers) =>
+      handlers.handle("read", () =>
+        Effect.as(
+          owner,
+          HttpApiSchema.withHeaders({
+            headers: { "cache-control": "no-store" },
+            body: diagnostics,
+          }),
         ),
       ),
     ),

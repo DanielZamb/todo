@@ -191,6 +191,7 @@ const operationInventory = {
     "patches.stream",
     "200,400,401,403,404,500",
   ],
+  "GET /diagnostics": ["diagnostics.read", "200,400,401,403,500"],
 };
 const operations = Object.entries(document.paths).flatMap(([path, methods]) =>
   Object.entries(methods).map(([method, operation]) => ({
@@ -201,12 +202,82 @@ const operations = Object.entries(document.paths).flatMap(([path, methods]) =>
 
 it("pins the published OpenAPI bytes and contract ID", () => {
   const generated = `${JSON.stringify(OpenApi.fromApi(TodoApi), null, 2)}\n`;
-  expect(Buffer.byteLength(generated)).toBe(2_317_139);
+  expect(Buffer.byteLength(generated)).toBe(2_359_164);
   expect(createHash("sha256").update(generated).digest("hex")).toBe(
-    "430b41e44ed10ac9404bebac48ae7ef776560f16991c385fd9bfb1e14f854300",
+    "51f93b6b42d4ae292a474d26897defc403d1f473a0c7af727d26b11fe8f68c83",
   );
   expect(CONTRACT_ID).toBe(
-    "ff94ae8806edc7c001377ab52c1ecf52cb788f058311c43d8dceacbf5e7b56b1",
+    "2a6d83ac6d1849ea66a2710dabea8cf303d9fdd20e0a79852ce6ae2a0daaeb57",
+  );
+});
+
+// The Diagnostics route added one path, the `diagnostics` tag and the optional
+// X-Todo-Client request header on the Patches stream, and the one component
+// DiagnosticsSnapshot, and moved nothing else but the place of InvalidTaskInput
+// in components.schemas.
+const schemasBeforeDiagnostics = [
+  "UnauthorizedEncoded",
+  "InternalErrorEncoded",
+  "InvalidTaskInput",
+  "ForbiddenEncoded",
+  "BadRequestEncoded",
+  "QueryRejected",
+  "SnapshotPruneReport",
+  "SnapshotManifest",
+  "SnapshotDryRun",
+  "NotFoundEncoded",
+  "SnapshotRestoreReport",
+  "CreateSnapshot",
+  "SnapshotList",
+  "Attachment",
+  "HistoricalTask",
+  "FilterUsageError",
+  "CatalogUnchanged",
+  "Catalog",
+  "ProfileDeleteError",
+  "ActedOpLogEntry",
+  "StoredDependencyError",
+  "OpLogEntry",
+  "TaskConflict",
+  "TaskWrite",
+  "PurgeStoppedBySnapshot",
+  "PurgeRequiresDelete",
+  "PurgeReport",
+  "InvalidTaskEncoded",
+  "CreateConflict",
+  "TaskRead",
+  "TooManySignInsEncoded",
+];
+function beforeDiagnostics() {
+  const previous = structuredClone(document);
+  Reflect.deleteProperty(previous.paths, "/diagnostics");
+  Reflect.set(
+    previous,
+    "tags",
+    previous.tags.filter(({ name }) => name !== "diagnostics"),
+  );
+  const patches = previous.paths["/profiles/{profile}/patches"].get;
+  Reflect.set(
+    patches,
+    "parameters",
+    patches.parameters.filter(({ name }) => name !== "x-todo-client"),
+  );
+  const published: Record<string, unknown> = previous.components.schemas;
+  Reflect.set(
+    previous.components,
+    "schemas",
+    Object.fromEntries(
+      schemasBeforeDiagnostics.map((name) => [name, published[name]]),
+    ),
+  );
+  return previous;
+}
+
+it("preserves every previous OpenAPI byte after removing the Diagnostics route and the Patches client header", () => {
+  const previous = `${JSON.stringify(beforeDiagnostics(), null, 2)}\n`;
+  expect(Buffer.byteLength(previous)).toBe(2_317_139);
+  expect(createHash("sha256").update(previous).digest("hex")).toBe(
+    "430b41e44ed10ac9404bebac48ae7ef776560f16991c385fd9bfb1e14f854300",
   );
 });
 
@@ -215,7 +286,7 @@ it("pins the published OpenAPI bytes and contract ID", () => {
 // StoredDependencyError. OpLogEntry itself, and the History route that returns
 // it, are the same bytes.
 function beforeActedHistory() {
-  const previous = structuredClone(document);
+  const previous = beforeDiagnostics();
   Reflect.deleteProperty(
     previous.paths,
     "/profiles/{profile}/tasks/{task}/history/with-actors",

@@ -1,8 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { Schema } from "effect";
+import { profilerWindowMs, recentSpanLimit } from "../diagnostic-summary.ts";
 import { decodeSpanSample, type SpanSample } from "../span.ts";
 import type { readTraceJoins } from "../trace-joins.ts";
-import { DiagnosticRunIdentity } from "../vocabulary.ts";
+import { DiagnosticRunId, DiagnosticRunIdentity } from "../vocabulary.ts";
 import {
   decodeIdentity,
   decodeRunId,
@@ -14,13 +15,22 @@ import {
   type OpenRecorder,
   type ReadReply,
   type Receipt,
+  type RecentReply,
   type RunList,
+  type SummaryReply,
   workerKind,
 } from "./protocol.ts";
 import { RecorderQueue } from "./queue.ts";
 
 export { recordingLimits } from "./metadata.ts";
-export type { ReadReply, Receipt, RecordedRun, RunList } from "./protocol.ts";
+export type {
+  ReadReply,
+  Receipt,
+  RecentReply,
+  RecordedRun,
+  RunList,
+  SummaryReply,
+} from "./protocol.ts";
 export { runRecorderWorker } from "./worker.ts";
 
 type OwnerSessionCheck<Credential> = (
@@ -33,6 +43,12 @@ type RecorderOptions = OpenRecorder & {
 };
 const position = (input: unknown): input is number =>
   typeof input === "number" && Number.isSafeInteger(input) && input >= 0;
+// A window is whole milliseconds, from a second up to what the recorder keeps.
+const windowOf = (input: unknown, retention: number): input is number =>
+  typeof input === "number" &&
+  Number.isSafeInteger(input) &&
+  input >= 1000 &&
+  input <= retention;
 
 export function startRecorder(options: RecorderOptions) {
   const engine = decodeIdentity(options.engine);
@@ -46,6 +62,7 @@ export function startRecorder(options: RecorderOptions) {
       DiagnosticRunIdentity.fields.contract_id,
     )(options.contractId),
   };
+  const runId = Schema.decodeUnknownSync(DiagnosticRunId)(run.run_id);
   const limits = { ...recordingLimits, ...options.limits };
   const queue = new RecorderQueue(
     options.entry,
@@ -73,6 +90,8 @@ export function startRecorder(options: RecorderOptions) {
       result.kind === "runs" ||
       result.kind === "page" ||
       result.kind === "missing" ||
+      result.kind === "summary" ||
+      result.kind === "recent" ||
       result.kind === "closed"
     )
       return unavailable;
@@ -195,8 +214,83 @@ export function startRecorder(options: RecorderOptions) {
             ? result
             : unavailable;
         },
+        /**
+         * The server's own run counted over the last `windowMs` (five minutes
+         * by default): every finished Span in a histogram, by stage, by
+         * category and by outcome, the newest slow ones, and what the recorder
+         * lost. The recorder counts in SQL, so a poll reads no Span out.
+         */
+        async summary(
+          credential: Credential,
+          windowMs: unknown = profilerWindowMs,
+        ): Promise<SummaryReply | Failure> {
+          const permit = authorize(credential);
+          if (!permit()) return denied;
+          if (!windowOf(windowMs, limits.retentionMs))
+            return { kind: "invalid_read" };
+          const result = await queue.submit(
+            {
+              kind: "summary",
+              run: runId,
+              since: (options.now ?? Date.now)() - windowMs,
+            },
+            permit,
+          );
+          if (!permit()) return denied;
+          if (result.kind === "summary") {
+            const status = queue.status();
+            result.loss.dropped_batches += status.dropped_batches;
+            result.loss.dropped_events += status.dropped_events;
+            result.loss.storage_failures += status.failures;
+            return result;
+          }
+          return result.kind === "denied" ||
+            result.kind === "deadline" ||
+            result.kind === "queue_full"
+            ? result
+            : unavailable;
+        },
+        /**
+         * Up to `limit` (at most 32) of the server's own finished Spans in the
+         * last `windowMs` that matter most, the slow or not completed ones
+         * first and then the newest, listed newest first, with how many the
+         * window holds.
+         */
+        async recent(
+          credential: Credential,
+          limit: unknown = recentSpanLimit,
+          windowMs: unknown = profilerWindowMs,
+        ): Promise<RecentReply | Failure> {
+          const permit = authorize(credential);
+          if (!permit()) return denied;
+          if (
+            !windowOf(windowMs, limits.retentionMs) ||
+            !position(limit) ||
+            limit < 1 ||
+            limit > recentSpanLimit
+          )
+            return { kind: "invalid_read" };
+          const result = await queue.submit(
+            {
+              kind: "recent",
+              run: runId,
+              since: (options.now ?? Date.now)() - windowMs,
+              limit,
+            },
+            permit,
+          );
+          if (!permit()) return denied;
+          return result.kind === "recent" ||
+            result.kind === "denied" ||
+            result.kind === "deadline" ||
+            result.kind === "queue_full"
+            ? result
+            : unavailable;
+        },
       };
     },
+    /** The run this server's own Spans are recorded under. */
+    runId,
     status: () => queue.status(),
     close: () => queue.close(),
   };

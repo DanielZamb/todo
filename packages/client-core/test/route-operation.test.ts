@@ -96,13 +96,6 @@ const soon: readonly {
   readonly operation: string;
   readonly operationId?: string;
 }[] = [
-  {
-    landsWith: "PLATFORM b5",
-    operationId: "diagnostics.read",
-    method: "GET",
-    path: "/diagnostics",
-    operation: "diagnostics",
-  },
   ...[
     ["POST", "/diagnostics/profiler/ingest"],
     ["GET", "/diagnostics/profiler/runs"],

@@ -13,6 +13,7 @@ import {
   type AuthObservation,
   type AuthRefusal,
   credentialPattern,
+  isExpired,
   refused,
 } from "./model.ts";
 import { classifyProfile, hasProfileId } from "./profiles.ts";
@@ -68,7 +69,7 @@ function checkAuthority(
   // The credential is known from here on, so a refusal names who it was.
   const actor = credentialActor(credential);
   if (credential.revoked_at !== null) return denied("revoked", actor);
-  if (Date.parse(credential.expires_at) <= now) return denied("expired", actor);
+  if (isExpired(credential, now)) return denied("expired", actor);
   if (access.kind === "owner" && credential.kind !== "session")
     return denied("owner_required", actor);
   if (
@@ -82,7 +83,18 @@ function checkAuthority(
 
   const profile =
     "profile" in access ? classifyProfile(reader, access.profile) : null;
+  noteCredentialUse(reader, credential.id, now);
   return { kind: "allowed", credential, profile } as const;
+}
+
+// Told once per authentication that was allowed, never for a refusal. The
+// listener cannot change the answer.
+function noteCredentialUse(reader: ReadLease, id: string, now: number) {
+  try {
+    reader.credentialUsed?.(id, now);
+  } catch {
+    // The caller's listener failed; the authorization decision stands.
+  }
 }
 
 export function auditReadRefusal(

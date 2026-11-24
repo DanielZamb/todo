@@ -4,6 +4,13 @@ import type { ReadPhase, StorageMeasurements } from "./measurements.ts";
 export interface ReadLease {
   all(sql: string, ...bindings: SQLQueryBindings[]): readonly unknown[];
   measureRead<A>(phase: ReadPhase, run: () => A): A;
+  /**
+   * The Store's listener for a credential that has just authenticated, handed
+   * to every lease the Store makes (`StoreOptions.credentialUsed`). Absent when
+   * the Store has none. It runs inside the lease, so it must be synchronous and
+   * cheap; the one caller contains what it throws.
+   */
+  readonly credentialUsed?: (id: string, time: number) => void;
 }
 
 export interface WriteLease extends ReadLease {
@@ -33,12 +40,22 @@ export function requireSynchronous<A>(value: A): A {
   return value;
 }
 
+export type CredentialUsed = (id: string, time: number) => void;
+
 export function inTransaction<A>(
   db: Database,
   measurements: StorageMeasurements,
   request:
-    | { readonly mode: "read"; readonly body: (lease: ReadLease) => A }
-    | { readonly mode: "write"; readonly body: (lease: WriteLease) => A },
+    | {
+        readonly mode: "read";
+        readonly body: (lease: ReadLease) => A;
+        readonly credentialUsed?: CredentialUsed;
+      }
+    | {
+        readonly mode: "write";
+        readonly body: (lease: WriteLease) => A;
+        readonly credentialUsed?: CredentialUsed;
+      },
 ): A {
   const { mode } = request;
   const phase = <Result>(
@@ -53,6 +70,7 @@ export function inTransaction<A>(
     return db.prepare(sql);
   }
   const read: ReadLease = Object.freeze({
+    ...(request.credentialUsed && { credentialUsed: request.credentialUsed }),
     measureRead<A>(phase: ReadPhase, run: () => A) {
       if (!active || !db.inTransaction)
         throw new Error("SQLite lease has ended");

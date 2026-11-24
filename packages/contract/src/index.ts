@@ -22,6 +22,7 @@ export {
   OpLogEntry,
   RejectedOperation,
 } from "@todo/domain/history";
+export { DiagnosticsSnapshot } from "@todo/profiler";
 export { TodoApi } from "./api.ts";
 export { CONTRACT_ID } from "./contract-id.ts";
 export {
