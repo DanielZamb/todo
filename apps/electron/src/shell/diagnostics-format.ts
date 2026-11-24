@@ -7,6 +7,7 @@ export const diagnosticsPanes = [
   { id: "security", label: "Credentials & Errors" },
   { id: "latency", label: "Latency" },
   { id: "profiler", label: "Spans & Profiler" },
+  { id: "recordings", label: "Recordings" },
 ] as const;
 
 export type DiagnosticsPaneId = (typeof diagnosticsPanes)[number]["id"];
