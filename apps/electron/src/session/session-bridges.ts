@@ -6,6 +6,7 @@ import type {
 import type { QuickAddInput } from "@todo/contract";
 import type { ShellInteraction } from "../shell/interaction.ts";
 import { type DesktopConnection, readQuickAdd } from "./connection.ts";
+import { createCompatibilityBridge } from "./session-compatibility.ts";
 import {
   type AdminScopeStore,
   createDiagnosticsReader,
@@ -157,6 +158,10 @@ export function createSessionBridges(deps: {
       adminScope: deps.adminScope,
       onCredentialRejected: deps.onCredentialRejected,
       onProfilesUpdated: deps.onProfilesUpdated,
+    }),
+    ...createCompatibilityBridge({
+      getState: deps.getState,
+      adminScope: deps.adminScope,
     }),
     ...createTokenBridge({
       getState: deps.getState,

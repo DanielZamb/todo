@@ -39,22 +39,22 @@ I08	fieldBack	claimed	electron.renderer	apps/electron/src/tasks/task-editor-inte
 I09	editTitle	claimed	electron.renderer	apps/electron/src/tasks/task-editor-interactions.ts	pair	-	-	-	-	-
 I09	editDescription	claimed	electron.renderer	apps/electron/src/tasks/task-editor-interactions.ts	pair	-	-	-	-	-
 I09	editPriority	claimed	electron.renderer	apps/electron/src/tasks/task-editor-interactions.ts	pair	-	-	-	-	-
-I09	editProject	gap	electron.renderer	-	-	-	-	-	7d7f9907	the Electron editor edits title, description, priority and energy only; these fields have no control yet
-I09	editTags	gap	electron.renderer	-	-	-	-	-	7d7f9907	the Electron editor edits title, description, priority and energy only; these fields have no control yet
-I09	editDates	gap	electron.renderer	-	-	-	-	-	7d7f9907	the Electron editor edits title, description, priority and energy only; these fields have no control yet
+I09	editProject	claimed	electron.renderer	apps/electron/src/tasks/task-editor-field-interactions.ts	pair	-	-	-	-	-
+I09	editTags	claimed	electron.renderer	apps/electron/src/tasks/task-editor-field-interactions.ts	pair	-	-	-	-	-
+I09	editDates	claimed	electron.renderer	apps/electron/src/tasks/task-editor-field-interactions.ts	pair	-	-	-	-	-
 I09	editEnergy	claimed	electron.renderer	apps/electron/src/tasks/task-editor-interactions.ts	pair	-	-	-	-	-
-I09	editEstimate	gap	electron.renderer	-	-	-	-	-	7d7f9907	the Electron editor edits title, description, priority and energy only; these fields have no control yet
-I09	editSource	gap	electron.renderer	-	-	-	-	-	7d7f9907	the Electron editor edits title, description, priority and energy only; these fields have no control yet
-I09	editExternalId	gap	electron.renderer	-	-	-	-	-	7d7f9907	the Electron editor edits title, description, priority and energy only; these fields have no control yet
-I09	newProject	gap	electron.renderer	-	-	-	-	-	7d7f9907	the Electron editor edits title, description, priority and energy only; these fields have no control yet
-I09	newTag	gap	electron.renderer	-	-	-	-	-	7d7f9907	the Electron editor edits title, description, priority and energy only; these fields have no control yet
-I09	dateChooser	gap	electron.renderer	-	-	-	-	-	7d7f9907	the Electron editor edits title, description, priority and energy only; these fields have no control yet
+I09	editEstimate	claimed	electron.renderer	apps/electron/src/tasks/task-editor-field-interactions.ts	pair	-	-	-	-	-
+I09	editSource	claimed	electron.renderer	apps/electron/src/tasks/task-editor-field-interactions.ts	pair	-	-	-	-	-
+I09	editExternalId	claimed	electron.renderer	apps/electron/src/tasks/task-editor-field-interactions.ts	pair	-	-	-	-	-
+I09	newProject	claimed	electron.renderer	apps/electron/src/tasks/task-editor-field-interactions.ts	pair	-	-	-	-	-
+I09	newTag	claimed	electron.renderer	apps/electron/src/tasks/task-editor-field-interactions.ts	pair	-	-	-	-	-
+I09	dateChooser	claimed	electron.renderer	apps/electron/src/tasks/task-editor-field-interactions.ts	pair	-	-	-	-	-
 I09	copyTaskId	claimed	electron.renderer	apps/electron/src/shell/task-id.tsx	pair	-	-	-	-	-
 I09	cancelDraft	claimed	electron.renderer	apps/electron/src/tasks/workspace.tsx	pair	-	-	-	-	-
-I10	draftNavigate	gap	electron.renderer	-	-	-	-	-	7d7f9907	no draft-protection prompt exists: the editor parks a draft on Back and Escape, and Discard changes is I09 cancelDraft (L2 21:07, Q1)
-I10	draftSave	gap	electron.renderer	-	-	-	-	-	7d7f9907	no draft-protection prompt exists: the editor parks a draft on Back and Escape, and Discard changes is I09 cancelDraft (L2 21:07, Q1)
-I10	draftDiscard	gap	electron.renderer	-	-	-	-	-	7d7f9907	no draft-protection prompt exists: the editor parks a draft on Back and Escape, and Discard changes is I09 cancelDraft (L2 21:07, Q1)
-I10	draftCancel	gap	electron.renderer	-	-	-	-	-	7d7f9907	no draft-protection prompt exists: the editor parks a draft on Back and Escape, and Discard changes is I09 cancelDraft (L2 21:07, Q1)
+I10	draftNavigate	claimed	electron.renderer	apps/electron/src/tasks/task-editor-field-interactions.ts	pair	-	-	-	-	-
+I10	draftSave	claimed	electron.renderer	apps/electron/src/tasks/task-editor-field-interactions.ts	pair	-	-	-	-	-
+I10	draftDiscard	claimed	electron.renderer	apps/electron/src/tasks/task-editor-field-interactions.ts	pair	-	-	-	-	-
+I10	draftCancel	claimed	electron.renderer	apps/electron/src/tasks/task-editor-field-interactions.ts	pair	-	-	-	-	-
 I11	quickAdd	claimed	electron.renderer	apps/electron/src/tasks/quick-add-interactions.ts	pair	-	-	-	-	-
 I11	sheetAdd	claimed	electron.renderer	apps/electron/src/tasks/add-task.tsx	pair	-	-	-	-	-
 I11	openQuickAdd	claimed	electron.renderer	apps/electron/src/tasks/workspace.tsx	pair	-	-	-	-	-
@@ -70,7 +70,7 @@ I12	complete	claimed	electron.renderer	apps/electron/src/tasks/task-editor.tsx	v
 I12	cancel	claimed	electron.renderer	apps/electron/src/tasks/task-editor.tsx	var:action	function transition(action: Transition, event: Event) { setSeriesWriting(false); setAttemptedTransition(action); write.submit( transitionTask(task, action), task.id, { inventory_id: "I12", subtype: action },	packages/contract/src/task/intents.ts	action: Schema.Literals(["complete", "cancel", "reopen"]),	-	-
 I12	reopen	claimed	electron.renderer	apps/electron/src/tasks/task-editor.tsx	var:action	function transition(action: Transition, event: Event) { setSeriesWriting(false); setAttemptedTransition(action); write.submit( transitionTask(task, action), task.id, { inventory_id: "I12", subtype: action },	packages/contract/src/task/intents.ts	action: Schema.Literals(["complete", "cancel", "reopen"]),	-	-
 I12	snooze	gap	electron.renderer	-	-	-	-	-	6f089683	snooze needs the scheduler's Electron control
-I12	saveDates	gap	electron.renderer	-	-	-	-	-	7d7f9907	no dates editor in the Electron editor yet
+I12	saveDates	claimed	electron.renderer	apps/electron/src/tasks/task-editor-field-interactions.ts	pair	-	-	-	-	-
 I13	openMove	claimed	electron.renderer	apps/electron/src/tasks/lifecycle-interactions.ts	pair	-	-	-	-	-
 I13	openCopy	claimed	electron.renderer	apps/electron/src/tasks/lifecycle-interactions.ts	pair	-	-	-	-	-
 I13	transferDestination	claimed	electron.renderer	apps/electron/src/tasks/lifecycle-interactions.ts	pair	-	-	-	-	-
@@ -186,12 +186,12 @@ I27	compareRecordings	gap	electron.renderer	-	-	-	-	-	M6-9	no Diagnostics screen
 I28	openSettings	claimed	electron.renderer	apps/electron/src/shell/shell.tsx	pair	-	-	-	-	-
 I28	closeSettings	claimed	electron.renderer	apps/electron/src/shell/shell.tsx	pair	-	-	-	-	-
 I28	theme	claimed	electron.renderer	apps/electron/src/shell/shell.tsx	pair	-	-	-	-	-
-I28	serverURL	gap	electron.renderer	-	-	-	-	-	7d7f9907	the Settings screen has no such control yet
-I28	defaultProfile	gap	electron.renderer	-	-	-	-	-	7d7f9907	the Settings screen has no such control yet
+I28	serverURL	claimed	electron.renderer	apps/electron/src/settings/settings-interactions.ts	pair	-	-	-	-	-
+I28	defaultProfile	claimed	electron.renderer	apps/electron/src/settings/settings-interactions.ts	pair	-	-	-	-	-
 I28	notificationPermission	gap	electron.renderer	-	-	-	-	-	6f089683	notifications come with the scheduler
 I28	testNotification	gap	electron.renderer	-	-	-	-	-	6f089683	notifications come with the scheduler
 I28	openNotification	gap	electron.renderer	-	-	-	-	-	6f089683	notifications come with the scheduler
-I28	checkCompatibility	gap	electron.renderer	-	-	-	-	-	7d7f9907	the Settings screen has no such control yet
+I28	checkCompatibility	claimed	electron.renderer	apps/electron/src/settings/settings-interactions.ts	pair	-	-	-	-	-
 I29	serverStatus	gap	electron.renderer	-	-	-	-	-	36eba94c	Electron Settings 'Managed local server' (L2 21:07, Q3)
 I29	installServer	gap	electron.renderer	-	-	-	-	-	36eba94c	Electron Settings 'Managed local server' (L2 21:07, Q3)
 I29	updateServer	gap	electron.renderer	-	-	-	-	-	36eba94c	Electron Settings 'Managed local server' (L2 21:07, Q3)

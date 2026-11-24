@@ -20,6 +20,7 @@ import type { ShellProfiler } from "../shell/interaction.ts";
 import { TaskIdRecord, useCopyTaskId } from "../shell/task-id.tsx";
 import {
   editTask,
+  editTaskDates,
   type Task,
   type TaskDraft,
   type Transition,
@@ -60,16 +61,26 @@ import {
 } from "./task-detail-tabs.tsx";
 import { TaskDetails } from "./task-details.tsx";
 import { CompactNav, CompactOverview } from "./task-editor-compact.tsx";
+import { hasDirtyDates } from "./task-editor-dates-state.ts";
+import { TaskExtraMetadata } from "./task-editor-extra-meta.tsx";
+import {
+  editCategoryForKey,
+  extendedEditInteraction,
+  saveDatesInteraction,
+} from "./task-editor-field-interactions.ts";
 import {
   opensHistoryView,
   sectionFields,
   sectionHeading,
   writableFields,
 } from "./task-editor-fields.ts";
-import { EditorFooter } from "./task-editor-footer.tsx";
+import {
+  EditorFooter,
+  WriteAlerts,
+  writeErrorText,
+} from "./task-editor-footer.tsx";
 import {
   drillInteraction,
-  editInteraction,
   primaryTransitionFor,
   tabInteraction,
   transitionInteraction,
@@ -93,6 +104,7 @@ import {
   fieldPart,
   focusWithin,
   footerState,
+  hasNonDateFieldChanges,
   initialEditorState,
   taskActionsState,
 } from "./task-editor-state.ts";
@@ -120,6 +132,7 @@ export type TaskEditorHost = {
   conflictHost: HTMLElement | null;
   onConflictView: (open: boolean) => void;
 };
+export { WriteFeedback } from "./task-editor-footer.tsx";
 export type { EditorDraft };
 
 const formId = "task-editor-form";
@@ -154,6 +167,7 @@ export function TaskEditor({
   lifecycle,
   initialDraft,
   back,
+  onDirtyDraftChange,
 }: TaskEditorHost & {
   task: Task;
   // A Dependency row opens the Task it names; the Task being left keeps its draft parked, as with Create Series.
@@ -178,6 +192,7 @@ export function TaskEditor({
   connection: ReactNode;
   initialDraft: EditorDraft | undefined;
   back: (event: Event, draft: EditorDraft | undefined) => void;
+  onDirtyDraftChange?: (draft: EditorDraft | undefined) => void;
 }) {
   const [state, dispatch] = useReducer(
     editorReducer,
@@ -354,6 +369,12 @@ export function TaskEditor({
   useEffect(() => {
     if (dirty) setResolved(undefined);
   }, [dirty]);
+  const dirtyDraftCallback = useRef(onDirtyDraftChange);
+  dirtyDraftCallback.current = onDirtyDraftChange;
+  useEffect(() => {
+    dirtyDraftCallback.current?.(dirty ? draft : undefined);
+    return () => dirtyDraftCallback.current?.(undefined);
+  }, [dirty, draft]);
   const shownTab = tabForView(history.viewOpen, compact, detailTab);
   // biome-ignore lint/correctness/useExhaustiveDependencies: selectTab reads the tab it is leaving, which is shownTab's input
   useLayoutEffect(() => {
@@ -371,7 +392,7 @@ export function TaskEditor({
     event: Event | undefined,
   ) {
     setAttemptedTransition(undefined);
-    commit(taskInteraction(profiler, editInteraction[key], event));
+    commit(taskInteraction(profiler, editCategoryForKey(key), event));
     dispatch({ type: "change", task, key, value } as EditorAction);
   }
 
@@ -408,7 +429,14 @@ export function TaskEditor({
     dispatch({ type: "back" });
   }
 
-  function save(event: Event) {
+  function submitFields(
+    category: {
+      readonly inventory_id: "I12";
+      readonly subtype: "save" | "saveDates";
+    },
+    event: Event,
+    datesOnly: boolean,
+  ) {
     const plan = savePlan({
       canWrite,
       busy,
@@ -437,15 +465,24 @@ export function TaskEditor({
       return;
     }
     setSeriesWriting(false);
-    if (plan === "edit" && fields) {
-      write.submit(
-        editTask(fields.base, fields.values, fields.base.version),
-        task.id,
-        { inventory_id: "I12", subtype: "save" },
-        event,
-        () => dispatch({ type: "savedFields" }),
+    const canSaveDates =
+      hasDirtyDates(fields) && !hasNonDateFieldChanges(fields);
+    if (plan === "edit" && fields && (!datesOnly || canSaveDates)) {
+      const call = datesOnly
+        ? editTaskDates(fields.base, fields.values, fields.base.version)
+        : editTask(fields.base, fields.values, fields.base.version);
+      write.submit(call, task.id, category, event, () =>
+        dispatch({ type: "savedFields" }),
       );
     }
+  }
+
+  function save(event: Event) {
+    submitFields({ inventory_id: "I12", subtype: "save" }, event, false);
+  }
+
+  function saveDates(event: Event) {
+    submitFields(saveDatesInteraction, event, true);
   }
 
   // Save resolution: the draft with every choice applied, written at the latest Version. A second
@@ -495,11 +532,17 @@ export function TaskEditor({
     );
   }
 
-  const projectName =
-    task.project_id === null
+  const activeProjectId =
+    fields?.values.project_id !== undefined
+      ? fields.values.project_id
+      : task.project_id;
+  const projectName = fields?.values.project_name?.trim()
+    ? fields.values.project_name.trim()
+    : activeProjectId === null
       ? "No Project"
-      : (catalog.projects.find(({ id }) => id === task.project_id)?.name ??
-        task.project_id);
+      : (catalog.projects.find(({ id }) => id === activeProjectId)?.name ??
+        activeProjectId);
+  const today = new Date().toLocaleDateString("en-CA");
 
   // Where the conflict is said: under the Task details in Wide, and first in Compact, where
   // the details are a drill-down and a panel at the end would sit below the fold.
@@ -682,7 +725,7 @@ export function TaskEditor({
                           left.id.localeCompare(right.id),
                       )
                   : [],
-                today: new Date().toLocaleDateString("en-CA"),
+                today,
                 dialog: setSeriesOpen,
                 park: (rule) => dispatch({ type: "park", rule }),
                 request: seriesRequest,
@@ -703,10 +746,33 @@ export function TaskEditor({
               profiler={profiler}
               onEdit={change}
               locked={locked}
+              datesDirty={
+                hasDirtyDates(fields) && !hasNonDateFieldChanges(fields)
+              }
+              onSaveDates={saveDates}
+              onDateChooser={(event) =>
+                commit(
+                  taskInteraction(
+                    profiler,
+                    extendedEditInteraction.dateChooser,
+                    event,
+                  ),
+                )
+              }
+              today={today}
               activeField={activeField}
               omit={compact ? [] : ["Attachments"]}
               attachments={dependencyEditing}
             />
+            {view.kind === "wide" && (
+              <TaskExtraMetadata
+                task={task}
+                values={values}
+                locked={locked}
+                profiler={profiler}
+                onEdit={change}
+              />
+            )}
             {view.kind === "field" &&
               !writableFields.has(view.field) &&
               !sectionFields.has(view.field) && (
@@ -792,44 +858,4 @@ function focusField(form: HTMLFormElement) {
       '[data-active] :is(textarea, [role="radio"][aria-checked="true"], [role="radio"]:not([aria-disabled="true"]), button:not(:disabled))',
     ) ?? form.querySelector<HTMLElement>("[data-active]");
   target?.focus();
-}
-
-export function WriteFeedback({
-  state,
-  pending,
-}: {
-  state: ReturnType<typeof useTaskWrite>["state"];
-  pending: boolean;
-}) {
-  if (pending) return <p role="status">Pending…</p>;
-  if (state.kind === "settled") return <p role="status">Saved</p>;
-  return <WriteAlerts state={state} />;
-}
-
-// The words of a write that did not settle and is not a conflict, for the view's own error line.
-function writeErrorText(
-  state: ReturnType<typeof useTaskWrite>["state"],
-): string | undefined {
-  switch (state.kind) {
-    case "refused":
-      return state.current ? undefined : state.reason;
-    case "failed":
-      return state.error.message;
-    case "unknown":
-      return state.reason;
-    case "stale_scope":
-      return "The authorized scope changed. Check History before trying again.";
-    default:
-      return undefined;
-  }
-}
-
-// The editor's footer says saved, pending and offline. The form adds alerts only.
-function WriteAlerts({
-  state,
-}: {
-  state: ReturnType<typeof useTaskWrite>["state"];
-}) {
-  const message = writeErrorText(state);
-  return message ? <p role="alert">{message}</p> : null;
 }

@@ -60,9 +60,14 @@ const options = {
 export const writableFields: ReadonlySet<CompactField> = new Set([
   "title",
   "description",
+  "when",
   "recurrence",
   "priority",
+  "project",
+  "tags",
   "energy",
+  "estimate",
+  "external_id",
 ]);
 
 export const compactOptions = (Object.keys(options) as CompactField[]).map(
@@ -126,35 +131,60 @@ export function compactSummary(
       return values.title || "Empty";
     case "description":
       return values.description?.split("\n")[0] || "Empty";
-    case "when":
-      return task.due_at
-        ? `Due ${timeLabel(task.due_at, time)}`
-        : task.scheduled_at
-          ? timeLabel(task.scheduled_at, time)
+    case "when": {
+      const due = values.due_at !== undefined ? values.due_at : task.due_at;
+      const scheduled =
+        values.scheduled_at !== undefined
+          ? values.scheduled_at
+          : task.scheduled_at;
+      return due
+        ? `Due ${timeLabel(due, time)}`
+        : scheduled
+          ? timeLabel(scheduled, time)
           : "No dates";
+    }
     case "recurrence":
       return task.occurrence ? "Series" : "Once";
     case "priority":
       return values.priority;
-    case "project":
-      return task.project_id === null
+    case "project": {
+      if (values.project_name && values.project_name.trim() !== "") {
+        return values.project_name.trim();
+      }
+      const projectId =
+        values.project_id !== undefined ? values.project_id : task.project_id;
+      return projectId === null
         ? "No Project"
-        : (catalog.projects.find(({ id }) => id === task.project_id)?.name ??
-            task.project_id);
-    case "tags":
-      return (
-        task.tags
-          .map(
-            (id) => `#${catalog.tags.find((tag) => tag.id === id)?.name ?? id}`,
-          )
-          .join(" ") || "None"
-      );
+        : (catalog.projects.find(({ id }) => id === projectId)?.name ??
+            projectId);
+    }
+    case "tags": {
+      const tagIds = values.tags !== undefined ? values.tags : task.tags;
+      const named = values.tag_names ?? [];
+      const labels = [
+        ...tagIds.map(
+          (id) => `#${catalog.tags.find((tag) => tag.id === id)?.name ?? id}`,
+        ),
+        ...named.map((name) => `#${name}`),
+      ];
+      return labels.join(" ") || "None";
+    }
     case "energy":
       return values.energy === null ? "None" : String(values.energy);
-    case "estimate":
-      return task.estimate_min === null ? "None" : `${task.estimate_min} min`;
-    case "external_id":
-      return task.external_id ? "Hidden" : "None";
+    case "estimate": {
+      const estimate =
+        values.estimate_min !== undefined
+          ? values.estimate_min
+          : task.estimate_min;
+      return estimate === null ? "None" : `${estimate} min`;
+    }
+    case "external_id": {
+      const externalId =
+        values.external_id !== undefined
+          ? values.external_id
+          : task.external_id;
+      return externalId ? "Hidden" : "None";
+    }
     case "attachments":
       return task.attachments?.length
         ? `${task.attachments.length} attached`

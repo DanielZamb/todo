@@ -19,8 +19,15 @@ for (const field of taskDisplayFields.toSorted((a, b) => a.order - b.order)) {
 }
 
 // A hidden text value with nothing to hide (an empty External id) is not drawn.
-const emptyReveal = (field: TaskDisplayField, task: Task) =>
-  field.kind === "text" && field.reveal && !task[field.key];
+const emptyReveal = (
+  field: TaskDisplayField,
+  task: Task,
+  values?: ComponentProps<typeof TaskDetailsValue>["values"],
+) =>
+  field.kind === "text" &&
+  field.reveal &&
+  !task[field.key] &&
+  !(field.key === "external_id" && values?.external_id);
 
 export function TaskDetails({
   activeField,
@@ -50,7 +57,7 @@ export function TaskDetails({
             )}
             <dl>
               {fields.map((field) => {
-                if (emptyReveal(field, props.task)) return null;
+                if (emptyReveal(field, props.task, props.values)) return null;
                 const compact = compactFieldOf.get(field.key);
                 return (
                   <div
