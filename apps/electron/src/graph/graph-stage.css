@@ -1,0 +1,298 @@
+.graph-host {
+  display: block;
+  height: 100dvh;
+}
+
+.graph-host:focus {
+  outline: none;
+}
+
+.graph-stage {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  height: 100dvh;
+  background: var(--background);
+  color: var(--foreground);
+}
+
+.graph-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--near) var(--group);
+  padding: var(--group) clamp(16px, 3vw, 32px);
+  border-block-end: 1px solid var(--border);
+}
+
+.graph-stage[data-compact] .graph-head {
+  grid-template-columns: auto minmax(0, 1fr);
+  padding: var(--near) var(--group);
+}
+
+.graph-close {
+  display: grid;
+  place-items: center;
+  inline-size: 32px;
+  block-size: 32px;
+  border-radius: var(--radius);
+}
+
+.graph-title {
+  min-inline-size: 0;
+}
+
+.graph-eyebrow,
+.graph-label,
+.graph-section h3 {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.graph-title h2 {
+  margin: 2px 0 0;
+  overflow-wrap: anywhere;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 30px;
+  letter-spacing: -0.03em;
+}
+
+.graph-stage[data-compact] .graph-title h2 {
+  font-size: 20px;
+  line-height: 26px;
+}
+
+.graph-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--near);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.graph-stage[data-compact] .graph-chips,
+.graph-stage[data-compact] .graph-head [data-slot="segmented-control"] {
+  grid-column: 1 / -1;
+}
+
+.graph-chips li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px dashed transparent;
+  border-radius: 999px;
+  background: var(--muted);
+  color: var(--muted-foreground);
+  font-size: 13px;
+}
+
+.graph-chips strong {
+  color: var(--foreground);
+  font-weight: 700;
+}
+
+.graph-chips li[data-tone="blocked"] {
+  border-color: var(--ring);
+  background: var(--surface-sunk);
+  color: var(--foreground);
+  font-weight: 650;
+}
+
+.graph-chips li[data-tone="primary"],
+.graph-chips li[data-tone="energy"] {
+  background: var(--tint-primary);
+  color: var(--foreground);
+}
+
+.graph-chips li[data-tone="waiting"] {
+  border-color: var(--ring);
+  background: transparent;
+  color: var(--foreground);
+}
+
+.graph-chips li[data-tone="unblocks"] {
+  background: var(--foreground);
+  color: var(--background);
+}
+
+.graph-chips li[data-tone="unblocks"] strong {
+  color: inherit;
+}
+
+.graph-note {
+  margin: 0;
+  padding: var(--near) var(--group);
+  border-block-end: 1px solid var(--border);
+  background: var(--surface-sunk);
+  color: var(--foreground);
+  font-size: 13px;
+}
+
+.graph-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--near);
+  padding: var(--near) var(--group);
+  border-block-end: 1px solid var(--destructive);
+  background: var(--tint-danger);
+  color: var(--destructive);
+  font-size: 13px;
+}
+
+.graph-error p {
+  margin: 0;
+  font-weight: 600;
+}
+
+.graph-error button {
+  padding: 4px 12px;
+  border: 1px solid var(--destructive);
+  border-radius: 999px;
+  background: var(--background);
+  color: var(--foreground);
+  font-size: 13px;
+}
+
+.graph-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(320px, 400px);
+  min-block-size: 0;
+}
+
+.graph-body[data-compact] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.graph-area {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  min-block-size: 0;
+  min-inline-size: 0;
+}
+
+.graph-body[data-compact]:not([data-diagram]) .graph-area {
+  grid-template-rows: auto;
+}
+
+.graph-canvas {
+  position: relative;
+  min-block-size: 0;
+  background-image: radial-gradient(
+    color-mix(in oklch, var(--muted-foreground) 35%, transparent) 1px,
+    transparent 1px
+  );
+  background-size: 22px 22px;
+}
+
+.graph-world {
+  inline-size: var(--graph-width);
+  block-size: var(--graph-height);
+  transform-origin: 0 0;
+}
+
+.graph-edges {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  fill: none;
+  pointer-events: none;
+}
+
+.graph-edges path {
+  color: var(--muted-foreground);
+  stroke: currentColor;
+  stroke-width: 1.4;
+}
+
+.graph-edges path[data-path] {
+  color: var(--important);
+  stroke-width: 2.6;
+}
+
+.graph-node {
+  position: absolute;
+  inset-inline-start: var(--graph-x);
+  inset-block-start: var(--graph-y);
+  display: flex;
+  align-items: center;
+  gap: var(--near);
+  inline-size: var(--graph-w);
+  block-size: var(--graph-h);
+  padding: 6px 12px;
+  border: 1px solid var(--ring);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+  color: var(--foreground);
+  font-size: 14px;
+  line-height: 18px;
+  text-align: start;
+}
+
+.graph-node-title {
+  display: -webkit-box;
+  min-inline-size: 0;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.graph-node[data-state="blocked"] {
+  border-style: dashed;
+  border-color: var(--muted-foreground);
+}
+
+.graph-node[data-state="done"],
+.graph-node[data-state="cancelled"] {
+  color: var(--muted-foreground);
+}
+
+.graph-node[data-state="done"] .graph-node-title,
+.graph-node[data-state="cancelled"] .graph-node-title {
+  text-decoration: line-through;
+}
+
+.graph-node[data-path] {
+  box-shadow: 0 0 14px var(--tint-important);
+}
+
+.graph-node[data-root] {
+  border-color: var(--primary);
+  border-width: 2px;
+}
+
+.graph-node[data-selected] {
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.graph-node:focus-visible {
+  outline: 2px solid var(--focus-outline);
+  outline-offset: 3px;
+}
+
+.graph-priority {
+  position: absolute;
+  inset-inline-start: 6px;
+  inset-block-start: 6px;
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: 50%;
+  background: var(--muted-foreground);
+}
+
+.graph-node[data-priority="P1"] .graph-priority {
+  background: var(--important);
+}
+
+.graph-node[data-priority="P2"] .graph-priority {
+  background: var(--primary);
+}

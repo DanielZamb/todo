@@ -44,6 +44,7 @@ import {
   relationCount,
 } from "./dependency-lists.ts";
 import { DependencySummary } from "./dependency-summary.tsx";
+import type { OpenGraphWithDraft } from "./graph-opening.ts";
 import { seriesController } from "./series-controller.ts";
 import { seriesAction, seriesAlert } from "./series-dialog-state.ts";
 import { ResolvedNotice, TaskConflict } from "./task-conflict.tsx";
@@ -137,6 +138,7 @@ export function TaskEditor({
   dismiss,
   openCreated,
   openNeighbour,
+  openGraph,
   conflictHost,
   onConflictView,
   catalog,
@@ -156,6 +158,7 @@ export function TaskEditor({
     draft: EditorDraft | undefined,
     event: Event,
   ) => void;
+  openGraph?: OpenGraphWithDraft<EditorDraft | undefined>;
   // The Task's direct Dependencies, read from the snapshot, and what the History tab and the full view need.
   relations: DependencyLists;
   // The Profile as the list draws it: the Dependency dialog lists its Tasks and edges. Without it there is no dialog.
@@ -311,6 +314,10 @@ export function TaskEditor({
         : "Save or discard your changes first.",
     profiler,
   };
+  const graphOpener =
+    openGraph && snapshot
+      ? (e: Event, el: HTMLElement) => openGraph(e, el, draft)
+      : undefined;
   const feedback = copyFeedbackPlacement(copyId.message, menuOpen);
   const footer = footerState({
     busy,
@@ -729,6 +736,7 @@ export function TaskEditor({
               openNeighbour={(row, _trigger, event) =>
                 openNeighbour(row, draft, event)
               }
+              openGraph={graphOpener}
               copyText={bridge.copyText}
               profiler={profiler}
               dependencyEditing={dependencyEditing}
@@ -744,6 +752,7 @@ export function TaskEditor({
                 copyText={bridge.copyText}
                 profiler={profiler}
                 editing={dependencyEditing}
+                openGraph={graphOpener}
               />
             </section>
           )}

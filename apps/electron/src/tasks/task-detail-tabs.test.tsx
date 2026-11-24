@@ -41,11 +41,13 @@ function render(
     entries,
     forTask = task,
     lists = relations,
+    openGraph,
   }: {
     allowed?: boolean;
     entries?: History;
     forTask?: typeof task;
     lists?: DependencyLists;
+    openGraph?: () => void;
   } = {},
 ) {
   return renderToStaticMarkup(
@@ -64,6 +66,7 @@ function render(
         viewOpen: false,
       }}
       openNeighbour={() => {}}
+      openGraph={openGraph}
       copyText={async () => {}}
     />,
   );
@@ -111,13 +114,28 @@ it("puts the arrow on History and on Dependencies, not on Attachments", () => {
   expect(dependencies).not.toContain("Open History view");
 });
 
-it("draws the Dependency graph arrow disabled for the reason, and enables the History arrow while History can be read", () => {
+it("enables the Dependency graph arrow and View Dependencies when openGraph is supplied, and draws them disabled otherwise", () => {
   const graph =
     render("dependencies").match(
       /<button[^>]*aria-label="Open Dependency graph"[^>]*>/,
     )?.[0] ?? "";
   expect(graph).toContain('aria-disabled="true"');
   expect(graph).toContain('title="Not available yet"');
+  const opened =
+    render("dependencies", { openGraph: () => {} }).match(
+      /<button[^>]*aria-label="Open Dependency graph"[^>]*>/,
+    )?.[0] ?? "";
+  expect(opened).toContain('title="Open Dependency graph"');
+  expect(opened).not.toContain("aria-disabled");
+  expect(opened).not.toContain("disabled");
+  const view = (html: string) =>
+    html.match(
+      /<button[^>]*>(?:(?!<\/button>)[\s\S])*View Dependencies/,
+    )?.[0] ?? "";
+  expect(view(render("dependencies"))).toContain('aria-disabled="true"');
+  expect(view(render("dependencies", { openGraph: () => {} }))).not.toContain(
+    "aria-disabled",
+  );
   const open = (allowed: boolean) =>
     render("history", { allowed }).match(
       /<button[^>]*aria-label="Open History view"[^>]*>/,

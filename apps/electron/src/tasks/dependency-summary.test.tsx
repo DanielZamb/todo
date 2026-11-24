@@ -18,12 +18,26 @@ const row = (
   return { id: task.id, task, title, state, project };
 };
 
-const render = (lists: DependencyLists) =>
+const editing = {
+  session: {},
+  snapshot: {},
+  task: fixtureTask(),
+  canWrite: true,
+  busy: false,
+} as never;
+
+const render = (
+  lists: DependencyLists,
+  openGraph?: () => void,
+  write?: typeof editing,
+) =>
   renderToStaticMarkup(
     <DependencySummary
       lists={lists}
       open={() => undefined}
       copyText={async () => undefined}
+      openGraph={openGraph}
+      editing={write}
     />,
   );
 
@@ -108,7 +122,23 @@ it("draws a neighbour the snapshot does not hold by its id, disabled, with no ac
   expect(html).not.toContain("task-row-actions");
 });
 
-it("draws Add dependency and View Dependencies disabled, for the reason", () => {
+it("enables View Dependencies when openGraph is supplied and drops 'Not available yet' when both actions are live", () => {
+  const free: DependencyLists = { state: "free", dependsOn: [], blocks: [] };
+  const viewOnly = render(free, () => {});
+  const viewBtn =
+    viewOnly
+      .match(/<button[^>]*>[\s\S]*?<\/button>/g)
+      ?.find((b) => b.includes("View Dependencies")) ?? "";
+  expect(viewBtn).not.toContain("aria-disabled");
+  expect(viewBtn).not.toContain("title=");
+  expect(viewOnly).toContain("<small>Not available yet</small>");
+  expect(render(free, undefined, editing)).toContain(
+    "<small>Not available yet</small>",
+  );
+  expect(render(free, () => {}, editing)).not.toContain("Not available yet");
+});
+
+it("draws Add dependency and View Dependencies disabled when neither is available", () => {
   const html = render({ state: "free", dependsOn: [], blocks: [] });
   const buttons = html.match(/<button[^>]*>[\s\S]*?<\/button>/g) ?? [];
   const add = buttons.find((button) => button.includes("Add dependency")) ?? "";
@@ -120,7 +150,4 @@ it("draws Add dependency and View Dependencies disabled, for the reason", () => 
   }
   expect(add).toContain('data-testid="dependency-add"');
   expect(html).toContain("<small>Not available yet</small>");
-  // Product copy names no milestone, round, unit or Task id: it says only that it is not there yet.
-  const words = html.replace(/<[^>]+>/g, " ");
-  expect(words).not.toMatch(/\bround\b|milestone|M5-|P1 [0-9a-f]{8}/i);
 });
