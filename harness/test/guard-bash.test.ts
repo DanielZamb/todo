@@ -32,10 +32,6 @@ const bash = (
 
 const refused: ReadonlyArray<readonly [string, string]> = [
   [
-    "the M6-5 suite launch, 2026-11-22 02:25, as recorded",
-    "date; rm -rf /dev/null; mkdir -p .scratch/m65/run && (perl -e 'alarm 300; exec @ARGV' sh apps/cli/test/packaged/packaged-suite.sh)",
-  ],
-  [
     "the bbc3bbd9 bundle launch, 2026-11-22 03:07, verbatim",
     "date; /usr/sbin/lsof -nP -iTCP:14310 | wc -l; git rev-parse HEAD; git status --short | head -3; rm -f /dev/null 2>/dev/null; echo skip; sh .scratch/evidence/M6-3-cli/run-bundle2.sh; date",
   ],
@@ -205,6 +201,198 @@ it.each(refused)("refuses %s", (_name, command) => {
 });
 
 it.each(allowed)("allows %s", (_name, command) => {
+  expect(bash(command)).toEqual({ status: 0, stderr: "" });
+});
+
+// P2 8e5e19ca (STANDING-ORDERS section 10): a recursive rm is refused, alone or in a compound. Its reason comes before the
+// compound-deletion reason, so the M6-5 launch below, which also holds `rm -rf /dev/null`, gets this one. Every row runs through the
+// hook as a child, the way Claude Code runs it, so the guard's own heredoc stripping applies.
+const recursiveReason =
+  "Refused by scripts/guard-bash.ts: a recursive rm (-r, -R, --recursive, or any short form that includes them) is refused, alone or in a compound (STANDING-ORDERS section 10). Delete a build folder with `sh scripts/remove-scratch.sh <dir> <prefix>`, run as its own command. Delete a compiled file with `rm` on its literal absolute path and no -r.\n";
+
+const recursiveRefused: ReadonlyArray<readonly [string, string]> = [
+  [
+    "the M6-5 suite launch, 2026-11-22 02:25, as recorded",
+    "date; rm -rf /dev/null; mkdir -p .scratch/m65/run && (perl -e 'alarm 300; exec @ARGV' sh apps/cli/test/packaged/packaged-suite.sh)",
+  ],
+  [
+    "a build folder, as the 8ee817a3 cleanup ran it on 2026-11-22",
+    "rm -r .scratch/p1-8ee817a3-evidence/builds/rewrite-85d5200",
+  ],
+  [
+    "a standalone rm -rf on a literal temp path",
+    "rm -rf /var/folders/ab/xyz/T/todo-x",
+  ],
+  ["-r", "rm -r /tmp/x"],
+  ["-R", "rm -R /tmp/x"],
+  ["-rf", "rm -rf /tmp/x"],
+  ["-fr", "rm -fr /tmp/x"],
+  ["-Rf", "rm -Rf /tmp/x"],
+  ["-rfv", "rm -rfv /tmp/x"],
+  ["-vfr", "rm -vfr /tmp/x"],
+  ["-fvR", "rm -fvR /tmp/x"],
+  ["--recursive", "rm --recursive /tmp/x"],
+  ["--recursiv", "rm --recursiv /tmp/x"],
+  ["--rec", "rm --rec /tmp/x"],
+  ["--r", "rm --r /tmp/x"],
+  ["the flag after -f", "rm -f -r /tmp/x"],
+  ["the flag after a long flag", "rm --verbose -r /tmp/x"],
+  ["the flag after an operand", "rm /tmp/x -r"],
+  ["no operand", "rm -rf"],
+  ["an absolute rm", "/bin/rm -rf /tmp/x"],
+  ["an escaped rm", "\\rm -rf /tmp/x"],
+  ["a quoted rm", '"rm" -rf /tmp/x'],
+  ["an rm split by quotes", 'r"m" -rf /tmp/x'],
+  ["a double-quoted flag", 'rm "-rf" /tmp/x'],
+  ["a single-quoted flag", "rm '-r' /tmp/x"],
+  ["an escaped flag", "rm \\-r /tmp/x"],
+  ["an ANSI-C quoted letter", "rm -$'r' /tmp/x"],
+  ["a quote inside the cluster", 'rm -f"r" /tmp/x'],
+  ["an unterminated double quote", 'rm -rf "/tmp/x'],
+  ["an unterminated single quote", "rm -rf '/tmp/x"],
+  ["tabs", "rm\t-rf\t/tmp/x"],
+  ["many spaces", "rm    -rf     /tmp/x"],
+  ["after a semicolon", "ls; rm -rf /tmp/x"],
+  ["after &&", "cd /tmp && rm -rf x"],
+  ["after ||", "false || rm -rf x"],
+  ["after a pipe", "ls | rm -rf x"],
+  ["in the background", "rm -rf x &"],
+  ["after a newline", "cd /tmp\nrm -rf x"],
+  ["after a comment line", "# one\nrm -rf x"],
+  ["a continuation", "rm -rf \\\n  x"],
+  ["in a subshell", "(rm -rf x)"],
+  ["in a brace group", "{ rm -rf x; }"],
+  ["after then", "if true; then rm -rf x; fi"],
+  ["after do", "while true; do rm -rf x; done"],
+  ["after !", "! rm -rf x"],
+  ["behind an assignment", "LC_ALL=C rm -rf x"],
+  ["with a redirection", "rm -rf x > /dev/null 2>&1"],
+  ["after exec", "exec 2>/dev/null; rm -r x"],
+  [
+    "in a long compound",
+    "git status && git diff | head -3; make; rm -fr build; echo done",
+  ],
+  ["after a commit", "git commit -m 'x' && rm -rf x"],
+  ["behind sudo", "sudo rm -rf x"],
+  ["behind sudo -u", "sudo -u root rm -rf x"],
+  ["behind env", "env FOO=1 rm -rf x"],
+  ["behind command", "command rm -rf x"],
+  ["behind builtin", "builtin rm -rf x"],
+  ["behind exec", "exec rm -rf x"],
+  ["behind nice", "nice -n 5 rm -rf x"],
+  ["behind nohup", "nohup rm -rf x &"],
+  ["behind time", "time rm -rf x"],
+  ["behind doas", "doas rm -rf x"],
+  ["behind xargs", "ls | xargs rm -rf"],
+  ["behind xargs -I", "ls | xargs -I{} rm -rf {}"],
+  ["find -exec", "find /tmp -name x -exec rm -rf {} +"],
+  ["find -execdir", "find /tmp -execdir rm -r {} \\;"],
+  ["find -ok", "find /tmp -ok rm -rf {} \\;"],
+  ["find -exec sh -c", "find /tmp -exec sh -c 'rm -rf \"$0\"' {} \\;"],
+  ["inside $( )", "echo $(rm -rf x)"],
+  ["inside $( ) in double quotes", 'echo "$(rm -rf x)"'],
+  ["inside backticks", "echo `rm -rf x`"],
+  ["inside backticks in double quotes", 'echo "`rm -rf x`"'],
+  ["inside nested $( )", 'echo "$(echo $(rm -rf x))"'],
+  ["bash -c", "bash -c 'rm -rf x'"],
+  ["sh -c", 'sh -c "rm -rf x"'],
+  ["zsh -c", "zsh -c 'rm -r x'"],
+  ["bash -lc", "bash -lc 'rm -rf x'"],
+  ["dash -c with a compound inside", "dash -c 'ls; rm -rf x'"],
+  ["sudo bash -c", "sudo bash -c 'rm -rf x'"],
+  ["a heredoc a shell reads", "bash <<'EOF'\nrm -rf x\nEOF"],
+  [
+    "a heredoc sh -s reads, with more after it",
+    "echo a; sh -s <<EOF\nls\nrm -r x\nEOF\necho b",
+  ],
+  ["a <<- heredoc a shell reads", "dash <<-EOF\n\trm -rf x\n\tEOF"],
+];
+
+const recursiveAllowed: ReadonlyArray<readonly [string, string]> = [
+  [
+    "remove-scratch.sh on a temp folder",
+    "sh scripts/remove-scratch.sh /tmp/x todo-p1-",
+  ],
+  [
+    "remove-scratch.sh on a .scratch folder",
+    "sh scripts/remove-scratch.sh .scratch/p1-x-evidence p1-x-",
+  ],
+  ["a single file", "rm /abs/literal/file"],
+  ["two files with -f", "rm -f /abs/a /abs/b"],
+  ["-fv", "rm -fv /abs/a"],
+  ["-d on a folder, which is one level", "rm -d /abs/empty"],
+  ["-i", "rm -i /abs/a"],
+  ["-I", "rm -I /abs/a"],
+  ["--force", "rm --force /abs/a"],
+  ["--verbose", "rm --verbose /abs/a"],
+  ["a file named -r after --", "rm -- -r"],
+  ["flags, then -- and a file named -r", "rm -f -- -r x"],
+  ["a flag after -- is an operand", "rm -f a -- b -r"],
+  ["a directory operand after --, which rm itself refuses", "rm -- /abs/dir"],
+  ["a directory operand with no flag", "rm /abs/dir"],
+  ["rm -f with a redirection", "rm -f /abs/a 2>/dev/null"],
+  ["rmdir", "rmdir /abs/a/b /abs/a"],
+  ["rmdir -p", "rmdir -p /abs/a/b"],
+  ["unlink", "unlink /abs/a"],
+  ["git rm -r", "git rm -r --cached a"],
+  ["git rm -rf", "git rm -rf a"],
+  ["npm rm", "npm rm -r x"],
+  ["pnpm rm", "pnpm rm -r x"],
+  ["grep -r for rm", "grep -r rm ."],
+  ["git grep for rm", "git grep -n rm apps | head"],
+  ["xargs -r before rm, reading a file", "xargs -r rm -f < files.txt"],
+  ["xargs rm on files, reading a file", "xargs rm < files.txt"],
+  ["ls -r", "ls -r /tmp"],
+  ["cp -r", "cp -r a b"],
+  ["mv", "mv a b"],
+  ["chmod -R", "chmod -R u+w a"],
+  ["sort -r", "sort -r file"],
+  ["an echo of it", "echo rm -rf x"],
+  ["a double-quoted echo of it", 'echo "rm -rf x"'],
+  ["a printf of it", "printf 'rm -rf x\\n'"],
+  [
+    "a commit message that mentions it",
+    'git commit -m "Drop rm -rf; tidy" && ls',
+  ],
+  [
+    "a heredoc commit message that mentions it",
+    "git commit -m \"$(cat <<'EOF'\nMake rm -rf purge\nEOF\n)\" && git log -1",
+  ],
+  ["a comment that mentions it", "ls # rm -rf x"],
+  ["words that only contain rm", "format -r x; harm -r y; alarm -r z"],
+  ["a variable named like rm", "npm_rm=1 date"],
+  ["find -exec rm on files", "find /tmp -name x -exec rm {} +"],
+  ["find -exec echo", "find /tmp -exec echo rm -rf {} \\;"],
+  ["a script run by bash", "bash scripts/foo.sh -r"],
+  ["bash -c that only echoes it", "bash -c 'echo rm -rf x'"],
+  ["sudo ls -r", "sudo ls -r"],
+  ["an unexpanded variable, which the guard cannot read", "echo $RM -rf"],
+  [
+    "a python heredoc that mentions it",
+    "python3 -I - <<'EOF'\nimport os\nos.system('rm -rf x')\nEOF",
+  ],
+  ["a cat heredoc that mentions it", "cat <<'EOF'\nrm -rf x\nEOF"],
+  [
+    "a bash heredoc with no recursive rm",
+    "bash <<'EOF'\necho hi\nrm -f /abs/a\nEOF",
+  ],
+  ["a comment with a semicolon", "ls # tidy; rm -rf x"],
+  [
+    "a text heredoc after a shell heredoc",
+    "bash <<'A'\nls\nA\ncat <<'B'\nrm -rf x\nB",
+  ],
+  [
+    "a text heredoc after a tab-indented <<- shell heredoc",
+    "bash <<-A\n\tls\n\tA\ncat <<'B'\nrm -rf x\nB",
+  ],
+  ["a build and a test", "tsc -b && vitest run"],
+];
+
+it.each(recursiveRefused)("refuses a recursive rm: %s", (_name, command) => {
+  expect(bash(command)).toEqual({ status: 2, stderr: recursiveReason });
+});
+
+it.each(recursiveAllowed)("allows %s", (_name, command) => {
   expect(bash(command)).toEqual({ status: 0, stderr: "" });
 });
 
