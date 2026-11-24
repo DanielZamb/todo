@@ -196,6 +196,82 @@ describe.skipIf(!binary || !isolation)("packaged Purged-id journal", () => {
     });
   });
 
+  // The Owner can repair the folder or a manifest, so these are refusals that
+  // name the Snapshot when there is one (candidate 15: exit 2 invalid_snapshot).
+  it.each([
+    [
+      "the folder is a symlink",
+      "symlink",
+      "Snapshot directory must be a private directory",
+      false,
+    ],
+    [
+      "the folder is a file",
+      "file",
+      "Snapshot directory must be a private directory",
+      false,
+    ],
+    [
+      "a manifest is a directory",
+      "directory-manifest",
+      "Snapshot must be a regular file",
+      true,
+    ],
+    [
+      "a manifest names another Snapshot than its file does",
+      "mismatch",
+      "Snapshot manifest ID does not match",
+      true,
+    ],
+  ])(
+    "refuses a Purge, naming only the Snapshot there is, and changes nothing when %s",
+    (_name, fault, text, names) => {
+      inScratch((directory) => {
+        const result = run(directory, "refuse", fault);
+        expect(result.refusal, JSON.stringify(result)).toStrictEqual({
+          kind: "snapshot_refused",
+          code: "invalid_snapshot",
+          message: text,
+          ...(names ? { snapshot_id: result.named } : {}),
+        });
+        observed(result).toMatchObject({
+          journalUnchanged: true,
+          folderUnchanged: true,
+          operationsUnchanged: true,
+          purged: [{ id: "gone-a" }],
+          second: [{ id: "gone-b", deleted: 1 }],
+        });
+      });
+    },
+  );
+
+  // A manifest that is not JSON and a sidecar are storage faults: the Purge
+  // throws, as Restore and candidate 15 do for the same input.
+  it.each([
+    ["a manifest is not JSON", "garbage", undefined],
+    [
+      "a stored Snapshot has an SQLite sidecar",
+      "sidecar",
+      "Snapshot has unexpected SQLite sidecars",
+    ],
+  ])(
+    "throws on a Purge, as a storage fault, and changes nothing when %s",
+    (_name, fault, text) => {
+      inScratch((directory) => {
+        const result = run(directory, "refuse", fault);
+        expect(typeof result.refusal, JSON.stringify(result)).toBe("string");
+        if (text !== undefined) expect(result.refusal).toBe(text);
+        observed(result).toMatchObject({
+          journalUnchanged: true,
+          folderUnchanged: true,
+          operationsUnchanged: true,
+          purged: [{ id: "gone-a" }],
+          second: [{ id: "gone-b", deleted: 1 }],
+        });
+      });
+    },
+  );
+
   it.each([
     ["zero", "yes"],
     ["torn", "yes"],
@@ -249,6 +325,14 @@ const staged = {
   manifest: `${U6}.json.${U5}.tmp`,
   staged: `${U7}.json.tmp`,
 } as const;
+// P3 128d243b: every staged Snapshot copy, with the files SQLite keeps beside it.
+const stagedCopies = [`${U5}.sqlite.tmp`, `.restore-${U6}.sqlite`]
+  .flatMap((name) =>
+    ["", "-wal", "-shm", "-journal"].map((suffix) => `${name}${suffix}`),
+  )
+  .sort();
+const warning = (name: string, code: string) =>
+  `todo-store: warning: could not remove stray ${name} from the snapshots folder (${code}); it stays and the next open tries again\n`;
 
 describe.skipIf(!binary || !isolation)("packaged staged JSON files", () => {
   function inScratch<A>(body: (directory: string) => A) {
@@ -301,11 +385,86 @@ describe.skipIf(!binary || !isolation)("packaged staged JSON files", () => {
     inScratch((directory) => {
       observed(run(directory, "sweep-owned")).toMatchObject({
         second: "Another Todo server owns this database",
-        kept: [staged.journal, staged.staged].sort(),
+        kept: [staged.journal, staged.staged, ...stagedCopies].sort(),
       });
     });
   });
 });
+
+// P3 128d243b: the staged Snapshot copies that a killed process leaves, and a
+// stray that cannot be removed.
+describe.skipIf(!binary || !isolation)(
+  "packaged staged Snapshot copies",
+  () => {
+    // A flagged stray cannot be removed until its flag is cleared, so the scratch
+    // folder is cleared of every flag before it goes.
+    function inScratch<A>(body: (directory: string) => A) {
+      const scratch = createScratchDirectory("p3-sweep-");
+      try {
+        return body(scratch.path);
+      } finally {
+        spawnSync("/usr/bin/chflags", ["-R", "nouchg", scratch.path]);
+        scratch.remove();
+      }
+    }
+
+    it("sweeps every staged copy and its SQLite files at open, and keeps every look-alike, the Operation log and the real files", () => {
+      inScratch((directory) => {
+        const result = run(directory, "sweep-staged");
+        observed(result).toMatchObject({
+          removed: stagedCopies,
+          added: [],
+          kept: [
+            `${U5}.sqlite-wal`,
+            `${U5}.sqlite.tmp.bak`,
+            `${U5}.sqlite.tmp-other`,
+            `${U5}0.sqlite.tmp`,
+            `${UP.toUpperCase()}.sqlite.tmp`,
+            `.restore-${UP.toUpperCase()}.sqlite`,
+            `.restore-${U6}.sqlite.bak`,
+            `.restore-${U6}.tmp`,
+            `restore-${U6}.sqlite`,
+            `x.restore-${U6}.sqlite`,
+          ].sort(),
+          real: { manifest: true, copy: true },
+          nested: stagedCopies,
+          beside: true,
+          warnings: [],
+        });
+        expect(result.seq.before).toEqual(result.seq.after);
+        expect(result.seq.before).toEqual([{ seq: expect.any(Number) }]);
+      });
+    });
+
+    it("opens the Store past a stray it cannot remove, says so on stderr, and removes the others", () => {
+      inScratch((directory) => {
+        const result = run(directory, "sweep-undeletable");
+        observed(result).toMatchObject({
+          immutable: 0,
+          removed: [
+            staged.journal,
+            `.restore-${U7}.sqlite`,
+            `.restore-${U7}.sqlite-wal`,
+          ].sort(),
+          kept: [`${U5}.sqlite.tmp`, `${U6}.json.tmp`].sort(),
+        });
+        // The staged JSON sweep runs first. Its code is whatever the runtime says
+        // for a file its owner cannot unlink.
+        expect(result.warnings).toHaveLength(2);
+        expect(result.warnings[0]).toMatch(
+          new RegExp(
+            `^todo-store: warning: could not remove stray ${U6}\\.json\\.tmp from the snapshots folder \\(E[A-Z]+\\); it stays and the next open tries again\\n$`,
+            "u",
+          ),
+        );
+        expect(result.warnings[1]).toBe(
+          warning(`${U5}.sqlite.tmp`, "ERR_FS_EISDIR"),
+        );
+        expect(result.seq.before).toEqual(result.seq.after);
+      });
+    });
+  },
+);
 
 describe.skipIf(!binary || !isolation || !v8 || !v8Task)(
   "packaged Snapshot Store on a schema-8 database",

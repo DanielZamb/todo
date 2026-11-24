@@ -1,5 +1,6 @@
 {
   "id": "m4-2-cli-task-versions",
+  "parity": "outcome",
   "steps": [
     {
       "id": "add",

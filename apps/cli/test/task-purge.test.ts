@@ -4,7 +4,8 @@ import type { OpLogEntry } from "@todo/contract";
 import { Task } from "@todo/contract";
 import { Effect, Schema } from "effect";
 import { now, task } from "../../../packages/client-core/test/sync-fixture.ts";
-import { CliFailure, renderFailure } from "../src/output.ts";
+import { renderFailure } from "../src/failure-output.ts";
+import { CliFailure } from "../src/output.ts";
 import {
   currentFromHistory,
   renderPurge,

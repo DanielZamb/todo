@@ -222,14 +222,29 @@ const operations = Object.entries(document.paths).flatMap(([path, methods]) =>
 
 it("pins the published OpenAPI bytes and contract ID", () => {
   const generated = `${JSON.stringify(OpenApi.fromApi(TodoApi), null, 2)}\n`;
-  expect(Buffer.byteLength(generated)).toBe(3_279_279);
+  expect(Buffer.byteLength(generated)).toBe(3_279_210);
   expect(createHash("sha256").update(generated).digest("hex")).toBe(
-    "ef1de829687d4be39a1aeb306452a0e64666da139d985a1d1d0b4d4212943e8e",
+    "e910f22ea0597c104c8ac28f69b5a68194fad4a69924622b7dbe12cadeb4f868",
   );
   expect(CONTRACT_ID).toBe(
-    "5c957bfb583b46a96bdc4934465f2321be3b60249c50361b72485d71e3c80b1c",
+    "7f8d56f1646fed6ed67b8cf4e2262b67a405a7ef868d70684e2d8234e3554b65",
   );
 });
+
+// Purge's refusal of an unusable Snapshot folder made `details.snapshot_id` of
+// PurgeStoppedBySnapshot optional on main before this merge; putting `required`
+// back aligns earlier component-preserving baselines without rewriting history.
+function withRequiredSnapshotId(source: typeof document) {
+  const previous = structuredClone(source);
+  const { properties } = previous.components.schemas.PurgeStoppedBySnapshot;
+  const { additionalProperties, ...details } = properties.details;
+  Reflect.set(properties, "details", {
+    ...details,
+    required: ["snapshot_id"],
+    additionalProperties,
+  });
+  return previous;
+}
 
 const schemasBeforeProfiler = [
   "UnauthorizedEncoded",
@@ -288,7 +303,7 @@ function beforeProfiler() {
 }
 
 it("preserves every previous OpenAPI byte after removing the five Profiler routes", () => {
-  const previous = `${JSON.stringify(beforeProfiler(), null, 2)}\n`;
+  const previous = `${JSON.stringify(withRequiredSnapshotId(beforeProfiler()), null, 2)}\n`;
   expect(Buffer.byteLength(previous)).toBe(2_359_233);
   expect(createHash("sha256").update(previous).digest("hex")).toBe(
     "ab658283a216de345d5d4d0621e4876500782d4a49052a0fb1fa70d3f85ee727",
@@ -358,7 +373,7 @@ function beforeDiagnostics() {
 }
 
 it("preserves every previous OpenAPI byte after removing the Diagnostics route and the Patches client header", () => {
-  const previous = `${JSON.stringify(beforeDiagnostics(), null, 2)}\n`;
+  const previous = `${JSON.stringify(withRequiredSnapshotId(beforeDiagnostics()), null, 2)}\n`;
   expect(Buffer.byteLength(previous)).toBe(2_317_208);
   expect(createHash("sha256").update(previous).digest("hex")).toBe(
     "75347f6c3297837e14bbea6bbbd00ee89a92c62ccb2cf9e8b20fd1871d7869e6",
@@ -390,6 +405,18 @@ function beforeActedHistory() {
 
 it("preserves every previous OpenAPI byte after removing the History route with actors", () => {
   const previous = `${JSON.stringify(beforeActedHistory(), null, 2)}\n`;
+  expect(Buffer.byteLength(previous)).toBe(1_947_981);
+  expect(createHash("sha256").update(previous).digest("hex")).toBe(
+    "1eca59bf0acd51af69ecb87fb5cc184d64b2df2addee74b9d110ebe29df5e42c",
+  );
+});
+
+function beforeOptionalSnapshotId() {
+  return withRequiredSnapshotId(beforeActedHistory());
+}
+
+it("preserves every previous OpenAPI byte after requiring details.snapshot_id again", () => {
+  const previous = `${JSON.stringify(beforeOptionalSnapshotId(), null, 2)}\n`;
   expect(Buffer.byteLength(previous)).toBe(1_948_050);
   expect(createHash("sha256").update(previous).digest("hex")).toBe(
     "d7a9c76b850c425cd02cff71e42d0fc19356fc7a6d374b028aff4055e31328ea",
@@ -400,7 +427,7 @@ it("preserves every previous OpenAPI byte after removing the History route with 
 // and one more 422 alternative (with its description) on POST .../purge, and
 // moved nothing else.
 function beforePurgeSnapshotRefusal() {
-  const previous = beforeActedHistory();
+  const previous = beforeOptionalSnapshotId();
   const refusal =
     previous.paths["/profiles/{profile}/tasks/{task}/purge"].post.responses[
       "422"

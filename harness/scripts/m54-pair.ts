@@ -215,7 +215,7 @@ try {
     assert(candidate && scenarioFile);
     verifyDigest(
       resolve(scenarioFile),
-      "e19bc9c83350ab3f30ce6aa13c191498681213dbf7b3fe307d9fd237be129711",
+      "899d9acaa962c47b731a49b5eb07f3bd3755556ab4b02fb969a5ecd94b31a834",
     );
     const scenario = await loadScenario(resolve(scenarioFile));
     const candidates = {

@@ -3,7 +3,7 @@ import { HttpRefusal } from "@todo/client-core";
 import { Task } from "@todo/contract";
 import { Schema } from "effect";
 import { task } from "../../../packages/client-core/test/sync-fixture.ts";
-import { CliFailure } from "../src/output.ts";
+import { CliFailure, printJson } from "../src/output.ts";
 import {
   higherPosition,
   refusedResult,
@@ -14,6 +14,7 @@ import {
   transferredRow,
   transferText,
 } from "../src/task-transfer.ts";
+import { TransferPrint } from "../src/transfer-schema.ts";
 
 const edge = {
   profile_id: "work",
@@ -39,7 +40,11 @@ const missing: TransferResult = {
   outcome: "not-found",
   occurrence_as_plain_task: false,
   message: "Task not found in Profile work (work). Run todo list.",
-  details: { task_id: "gone" },
+  details: {
+    profile: { id: "work" as never, name: "work" },
+    task_id: "gone",
+    recovery: "Run todo list.",
+  },
 };
 const rejected: TransferResult = {
   source_id: "same",
@@ -97,8 +102,8 @@ it("reports a clean batch without failure fields and a failed one with them, in 
   ]);
   expect(clean.report.dry_run).toBe(false);
   const stale = transferReport([moved, conflict], false, {
-    current_version: 4,
-    latest: { id: "stale" },
+    current_version: 4 as never,
+    latest: { id: "stale" } as never,
   });
   expect(stale).toMatchObject({ failed: true, exit: 4 });
   expect(Object.keys(stale.report)).toEqual([
@@ -154,8 +159,9 @@ const live = Schema.encodeSync(Task)(
 const refusal = (status: number, body: object) => new HttpRefusal(status, body);
 const lookup = () =>
   new CliFailure(3, "not_found", "Task not found in Profile work (work).", {
-    profile: { id: "work", name: "work" },
+    profile: { id: "work" as never, name: "work" },
     task_id: "t",
+    recovery: "Run todo list.",
   });
 
 it("turns each refusal of one Task into candidate 15's outcome", () => {
@@ -204,7 +210,11 @@ it("turns each refusal of one Task into candidate 15's outcome", () => {
     occurrence_as_plain_task: false,
     outcome: "not-found",
     message: "Task not found in Profile work (work).",
-    details: { profile: { id: "work", name: "work" }, task_id: "t" },
+    details: {
+      profile: { id: "work", name: "work" },
+      task_id: "t",
+      recovery: "Run todo list.",
+    },
   });
   const invalid = (body: object) =>
     refusedResult(
@@ -322,7 +332,7 @@ it("prints a row's keys in candidate 15's schema order, whatever order they were
   const shuffled = {
     affected_versions: [],
     removed_dependencies: [],
-    details: { external_id: "x" },
+    details: { external_id: "x", profile_id: "work" },
     message: "m",
     current_version: 3,
     managed_image_bytes: 70,
@@ -331,9 +341,14 @@ it("prints a row's keys in candidate 15's schema order, whatever order they were
     outcome: "external_id_conflict",
     target_id: null,
     source_id: "t",
-  } as TransferResult;
-  const [row] = transferReport([shuffled], false, undefined).report.results;
-  expect(Object.keys(row ?? {})).toEqual([
+  } as unknown as TransferResult;
+  const printed = JSON.parse(
+    printJson(
+      TransferPrint,
+      transferReport([shuffled], false, undefined).report,
+    ),
+  );
+  expect(Object.keys(printed.results[0])).toEqual([
     "source_id",
     "target_id",
     "outcome",
@@ -346,11 +361,16 @@ it("prints a row's keys in candidate 15's schema order, whatever order they were
     "removed_dependencies",
     "affected_versions",
   ]);
-  const [bare] = transferReport(
-    [{ ...moved, occurrence_as_plain_task: false }],
-    false,
-    undefined,
-  ).report.results;
+  const [bare] = JSON.parse(
+    printJson(
+      TransferPrint,
+      transferReport(
+        [{ ...moved, occurrence_as_plain_task: false }],
+        false,
+        undefined,
+      ).report,
+    ),
+  ).results;
   expect(Object.keys(bare ?? {})).toEqual([
     "source_id",
     "target_id",

@@ -153,18 +153,30 @@ it("runs the prefix up to upload-image exactly when the clocks agree, for either
   }
 });
 
-it("gives the candidate 1 ms and the rewrite none, through the runner", async () => {
-  expect((await run("candidate", 1)).kind).toBe("passed");
-  for (const [role, gap] of [
-    ["candidate", 2],
-    ["candidate", -1],
-    ["rewrite", 1],
-    ["rewrite", 2],
-    [undefined, 1],
-  ] as const) {
-    const result = await run(role, gap);
-    expect(result.kind, `${role} ${gap}`).toBe("failed");
-    expect(JSON.stringify(result)).toContain("upload-image");
-    expect(JSON.stringify(result)).toContain("/body/updated_at");
-  }
+it("accepts a split of 1 to 5 ms on either build and on a run that names none, and records it, through the runner", async () => {
+  for (const role of ["candidate", "rewrite", undefined] as const)
+    for (const gap of [1, 2, 5]) {
+      const result = await run(role, gap);
+      expect(result.kind, `${role} ${gap}`).toBe("passed");
+      expect(result.clockTies, `${role} ${gap}`).toEqual([
+        {
+          step: "upload-image",
+          path: "/body/updated_at",
+          from: "/body/attachments/1/added_at",
+          gapMs: gap,
+        },
+      ]);
+    }
+  // An exact tie leaves no record.
+  expect((await run("candidate", 0)).clockTies).toBeUndefined();
+});
+
+it("fails a gap past 5 ms or before its source on either build, through the runner", async () => {
+  for (const role of ["candidate", "rewrite", undefined] as const)
+    for (const gap of [6, 7, 1000, -1]) {
+      const result = await run(role, gap);
+      expect(result.kind, `${role} ${gap}`).toBe("failed");
+      expect(JSON.stringify(result)).toContain("upload-image");
+      expect(JSON.stringify(result)).toContain("/body/updated_at");
+    }
 });

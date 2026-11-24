@@ -1,6 +1,7 @@
 {
   "id": "http-m65-delete-rules",
-  "boundary": "Both builds run the same step list, each against its own server and scratch HOME, with the six credentials of the lookup Scenario. Four Tasks and one deletion are written as setup, and a CLI `init` makes a third, empty Profile, m63-d. After that nothing is deleted: every request is refused or is a dry run, so the Scenario shows the rules of DELETE /profiles/{profile} without changing a Profile. It shows who may ask (nine callers, each with a dry run, and the AuthAttemptRejected rows they write), what body it needs (twelve shapes, the media type and an unknown query parameter), which paths and methods reach it, and the order of the rules (a Profile that is not there, a Profile with Tasks, an empty one). A listing of the Snapshot folder at the end shows that no refusal and no dry run took a Snapshot. Not shown here: a deletion that applies, the ProfileDeletionRejected rows, the Snapshot fault and the race (the next Scenario and the skip list of the report).",
+  "parity": "outcome",
+  "boundary": "Both builds run the same step list, each against its own server and scratch HOME, with the six credentials of the lookup Scenario. Four Tasks and one deletion are written as setup, and a CLI `init` makes a third, empty Profile, m63-d. After that nothing is deleted: every request is refused or is a dry run, so the Scenario shows the rules of DELETE /profiles/{profile} without changing a Profile. It shows who may ask (nine callers, each with a dry run, and the AuthAttemptRejected rows they write), what body it needs (twelve shapes, the media type and an unknown query parameter), which paths and methods reach it, and the order of the rules (a Profile that is not there, a Profile with Tasks, an empty one). A listing of the Snapshot folder at the end shows that no refusal and no dry run took a Snapshot. Not shown here: a deletion that applies, the ProfileDeletionRejected rows, the Snapshot fault and the race (the next Scenario and the skip list of the report). The three anonymous refusals before `dr-rows-auth` repeat one key, and candidate 15 files one row per key per UTC minute: if a minute boundary falls between those three requests, the candidate files a second row, its own literal rows fail and the run is `incomplete` at `dr-rows-auth`, with two `anonymous` rows split by the minute. Rerun that pair; the Scenario has no window (P1 79f92716, D2).",
   "steps": [
     {
       "id": "dr-create-a0",
@@ -564,19 +565,6 @@
         {
           "path": "/output/stderr/data",
           "value": ""
-        }
-      ]
-    },
-    {
-      "id": "dr-window",
-      "surface": "http",
-      "input": {
-        "kind": "auth-window"
-      },
-      "expect": [
-        {
-          "path": "/ready",
-          "value": true
         }
       ]
     },
@@ -2386,6 +2374,10 @@
           "value": 2
         },
         {
+          "path": "/snapshots/0/seq",
+          "value": 0
+        },
+        {
           "path": "/snapshots/0/reason",
           "value": "daily"
         },
@@ -3276,20 +3268,6 @@
       "rewrite": {
         "kind": "value",
         "value": "1"
-      }
-    },
-    {
-      "row": "http.snapshots.daily-after-init",
-      "ruling": "M6-4.md#Differences from candidate 15: the first daily Snapshot follows the first init (L2 and L3, 2026-11-22)",
-      "step": "dr-files",
-      "path": "/snapshots/0/seq",
-      "candidate": {
-        "kind": "value",
-        "value": 0
-      },
-      "rewrite": {
-        "kind": "value",
-        "value": 1
       }
     }
   ]

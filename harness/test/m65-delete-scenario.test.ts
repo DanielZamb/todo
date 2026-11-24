@@ -1,5 +1,4 @@
 import { expect, it } from "@effect/vitest";
-import { dailySeqPaths } from "../ledger/witness-specs-snapshots.ts";
 import {
   m63CliPlan,
   m63Plan,
@@ -43,7 +42,7 @@ const sum = (count: (s: ScenarioStep) => number) =>
   scenario.steps.reduce((n, each) => n + count(each), 0);
 const order = scenario.steps.map(({ id }) => id);
 
-it("plans the 47 steps exactly, and every rule it uses is registered", () => {
+it("plans the 46 steps exactly, and every rule it uses is registered", () => {
   expect(scenario.id).toBe("http-m65-delete");
   expect(order).toEqual([
     "dl-create-b0",
@@ -55,7 +54,6 @@ it("plans the 47 steps exactly, and every rule it uses is registered", () => {
     "dl-dry",
     "dl-files-dry",
     "dl-other-profiles-before",
-    "dl-window",
     "dl-apply",
     "dl-files-after",
     "dl-other-after",
@@ -108,7 +106,7 @@ it("plans the 47 steps exactly, and every rule it uses is registered", () => {
     expect(
       registeredNormalization(find(name), path, scenario.id),
     ).toBeDefined();
-  expect(oracleRules(scenario).witnesses).toHaveLength(63);
+  expect(oracleRules(scenario).witnesses).toHaveLength(56);
 });
 
 it("states what each rule covers", () => {
@@ -117,7 +115,7 @@ it("states what each rule covers", () => {
     ties: sum((s) => (s.equalsCapture ?? []).length),
     normalizations: scenario.normalize.length,
     expectations: sum((s) => s.expect.length),
-  }).toEqual({ captures: 19, ties: 9, normalizations: 50, expectations: 554 });
+  }).toEqual({ captures: 19, ties: 9, normalizations: 50, expectations: 560 });
   // The one byte expectation: the second deletion's report carries the generation the Restore started.
   const texts = scenario.steps.flatMap((each) =>
     each.expect.flatMap((entry) =>
@@ -161,22 +159,14 @@ it("states what each rule covers", () => {
   );
 });
 
-it("witnesses the header on 38 steps, the Task version on 6 and the daily Snapshot's position at its seven listings, with fixed literals", () => {
+it("witnesses the header on 38 steps and the Task version on 6, and states the candidate's daily Snapshot seq 0 as a literal at its seven listings", () => {
   const rows = new Map<string, number>();
-  const daily: [string, string][] = [];
-  for (const { row, step, path, candidate, rewrite } of scenario.differences ??
-    []) {
+  for (const { row, path, candidate, rewrite } of scenario.differences ?? []) {
     rows.set(row, (rows.get(row) ?? 0) + 1);
     if (row === "http.header.contract-major") {
       expect(path).toBe("/headers/x-todo-contract-major");
       expect(candidate).toEqual({ kind: "missing" });
       expect(rewrite).toEqual({ kind: "value", value: "1" });
-    }
-    if (row === "http.snapshots.daily-after-init") {
-      daily.push([step, path]);
-      expect(candidate).toEqual({ kind: "value", value: 0 });
-      expect(rewrite).toEqual({ kind: "value", value: 1 });
-      expect(value(step, path)).toBeUndefined();
     }
   }
   expect(Object.fromEntries(rows)).toEqual({
@@ -184,7 +174,6 @@ it("witnesses the header on 38 steps, the Task version on 6 and the daily Snapsh
     "http.task-version.tasks-create.200.body": 12,
     "http.task-version.tasks-delete.200.body": 3,
     "http.task-version.tasks-show.200.body": 3,
-    "http.snapshots.daily-after-init": 7,
   });
   // Each Task a step shows has candidate 15's two fields at the one Version, and the rewrite's `version` at it.
   const triple = (name: string, row: string) =>
@@ -209,8 +198,9 @@ it("witnesses the header on 38 steps, the Task version on 6 and the daily Snapsh
     expect(triple(name, "tasks-create")).toEqual(version(1, 1));
   expect(triple("dl-delete-b2", "tasks-delete")).toEqual(version(1, 2));
   expect(triple("dl-owner-b0-restored", "tasks-show")).toEqual(version(1, 1));
-  // The daily Snapshot stands at the index each listing gives it: 0, 0, 1, 2, 3, 3, 3.
-  expect(daily).toEqual([
+  // The daily Snapshot stands at the index each listing gives it: 0, 0, 1, 2, 3, 3, 3. Candidate 15's seq (0) is a literal there; the rewrite's is its own (a `position-order` record,
+  // P1 79f92716 D2), and the row `http.snapshots.daily-after-init` is retired.
+  for (const [step, path] of [
     ["dl-files-before", "/snapshots/0/seq"],
     ["dl-files-dry", "/snapshots/0/seq"],
     ["dl-files-after", "/snapshots/1/seq"],
@@ -218,12 +208,10 @@ it("witnesses the header on 38 steps, the Task version on 6 and the daily Snapsh
     ["dl-files-second", "/snapshots/3/seq"],
     ["dl-files-end", "/snapshots/3/seq"],
     ["dl-files-matrix", "/snapshots/3/seq"],
-  ]);
-  for (const [step, path] of daily)
-    expect(dailySeqPaths.some(([at, p]) => at === step && p === path)).toBe(
-      true,
-    );
-  // Every step that shows an HTTP reply, and none that is a listing, an audit window or the CLI step.
+  ] as const)
+    expect(value(step as string, path)).toBe(0);
+  expect(scenario.parity).toBe("outcome");
+  // Every step that shows an HTTP reply, and none that is a listing or the CLI step.
   const headerSteps = new Set(
     (scenario.differences ?? [])
       .filter(({ row }) => row === "http.header.contract-major")
@@ -269,18 +257,18 @@ it("takes the Snapshot at the cut, lists each copy by its reason, rows and posit
       value(name, `/snapshots/${at}/seq`),
     ]);
   expect(value("dl-files-before", "/files")).toBe(2);
-  expect(listing("dl-files-before", 1)).toEqual([["daily", 0, undefined]]);
-  expect(listing("dl-files-dry", 1)).toEqual([["daily", 0, undefined]]);
+  expect(listing("dl-files-before", 1)).toEqual([["daily", 0, 0]]);
+  expect(listing("dl-files-dry", 1)).toEqual([["daily", 0, 0]]);
   expect(value("dl-files-after", "/files")).toBe(4);
   expect(listing("dl-files-after", 2)).toEqual([
     ["before Profile delete m63-b", 1, 11],
-    ["daily", 0, undefined],
+    ["daily", 0, 0],
   ]);
   expect(value("dl-files-restored", "/files")).toBe(7);
   expect(listing("dl-files-restored", 3)).toEqual([
     ["pre-restore", 1, 15],
     ["before Profile delete m63-b", 1, 11],
-    ["daily", 0, undefined],
+    ["daily", 0, 0],
   ]);
   for (const name of ["dl-files-second", "dl-files-end", "dl-files-matrix"]) {
     expect(value(name, "/files")).toBe(9);
@@ -288,7 +276,7 @@ it("takes the Snapshot at the cut, lists each copy by its reason, rows and posit
       ["before Profile delete m63-b", 1, 13],
       ["pre-restore", 1, 15],
       ["before Profile delete m63-b", 1, 11],
-      ["daily", 0, undefined],
+      ["daily", 0, 0],
     ]);
   }
   // Every listed copy is whole: its checksum, size and path are the manifest's own, in every listing.
