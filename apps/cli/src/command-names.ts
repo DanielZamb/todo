@@ -8,6 +8,7 @@ export const commandNames: readonly string[] = [
   "init",
   "login",
   "logout",
+  "reset-passphrase",
   "add",
   "edit",
   "done",

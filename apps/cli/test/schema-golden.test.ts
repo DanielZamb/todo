@@ -40,6 +40,8 @@ const published: Readonly<Record<string, string>> = {
   man: "343789308cf13f0fd22b31346a94c6acbec182282361019f7bd4a09bca0212ba",
   move: "af02893e427f0048a160a34e21f8d915fcfd7beacc6417b101c16b926173182d",
   reopen: "ba767f11dd58643ef555ba6a4e2f62b96f397f686be0842716a2acf01d5aaded",
+  "reset-passphrase":
+    "35dc9df935935d2999dff54ad115067bbde1aa63cff3af5e54b3b2b3ab141c64",
   revert: "ba767f11dd58643ef555ba6a4e2f62b96f397f686be0842716a2acf01d5aaded",
   review: "343789308cf13f0fd22b31346a94c6acbec182282361019f7bd4a09bca0212ba",
   "review daily":

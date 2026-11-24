@@ -34,6 +34,12 @@ export const LoginResponse = Schema.Struct({
   expires_at: Schema.String,
 });
 
+export const ResetPassphraseResponse = Schema.Struct({
+  generated_at: Schema.String,
+  status: Schema.Literal("passphrase_reset"),
+  sessions_revoked: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
+});
+
 export const TextResponse = Schema.Struct({
   generated_at: Schema.String,
   text: Schema.String,
@@ -145,6 +151,18 @@ const guides = {
     "todo logout",
     [],
     "JSON returns generated_at and status logged_out. Markdown and table print logged out.",
+  ),
+  "reset-passphrase": reference(
+    "Verify the macOS account login password, replace the Owner passphrase, end any sign-in lock, and revoke every Session.",
+    "todo reset-passphrase [--password-stdin]",
+    [
+      "--password-stdin (read the macOS account password on the first line and the new owner passphrase on the second)",
+    ],
+    "JSON returns generated_at, status passphrase_reset and sessions_revoked. Markdown and table report how many Sessions were revoked.",
+    [
+      "todo reset-passphrase",
+      'printf \'%s\\n%s\\n\' "$MAC_PASSWORD" "$NEW_PASSPHRASE" | todo reset-passphrase --password-stdin --format json',
+    ],
   ),
   add: reference(
     "Create a Task in the selected Profile. Literal words form the title.",
@@ -386,6 +404,7 @@ const schemas = new Map<string, Schema.Constraint>([
   ["error", CliErrorResponse],
   ["login", LoginResponse],
   ["logout", InitResponse],
+  ["reset-passphrase", ResetPassphraseResponse],
   ["add", TaskCommandResponse],
   ["list", ListResponse],
   ["show", TaskResponse],
@@ -477,5 +496,5 @@ export function manualPage(name: string) {
     "sync",
     "sync obsidian",
   ].includes(name);
-  return `# todo man ${name}\n\n## Synopsis\n\n${guide.synopsis}\n\n## Detailed behavior\n\n${guide.purpose}\n\n## Flags\n\n${[...globals, ...guide.flags].map((flag) => `- ${flag}`).join("\n")}\n\n## Output contracts\n\n${guide.output}\n\n## Agent contract\n\n${agentContract}\n\n## Concurrency\n\n${["edit", "done", "cancel", "reopen", "rm", "move", "copy", "revert"].includes(name) ? "Pass the Task's current Version. A Conflict returns the latest Task and the Version to retry with." : name === "add" ? "A new Task starts at Version 1." : "No Task Versions change."}\n\n## Auth\n\n${needsCredential ? `A stored credential is required. ${credentialSelection}` : name === "login" ? `Use the Owner passphrase to sign in. ${credentialSelection}` : name === "logout" ? credentialSelection : name === "init" ? "No Session required. The Owner can be configured only once." : "No Session required."}\n\n## Practical examples\n\n${guide.examples.map((example) => `- ${example}`).join("\n")}\n\n## Exit codes\n\n${exitCodes}\n`;
+  return `# todo man ${name}\n\n## Synopsis\n\n${guide.synopsis}\n\n## Detailed behavior\n\n${guide.purpose}\n\n## Flags\n\n${[...globals, ...guide.flags].map((flag) => `- ${flag}`).join("\n")}\n\n## Output contracts\n\n${guide.output}\n\n## Agent contract\n\n${agentContract}\n\n## Concurrency\n\n${["edit", "done", "cancel", "reopen", "rm", "move", "copy", "revert"].includes(name) ? "Pass the Task's current Version. A Conflict returns the latest Task and the Version to retry with." : name === "add" ? "A new Task starts at Version 1." : "No Task Versions change."}\n\n## Auth\n\n${needsCredential ? `A stored credential is required. ${credentialSelection}` : name === "login" ? `Use the Owner passphrase to sign in. ${credentialSelection}` : name === "logout" ? credentialSelection : name === "reset-passphrase" ? "No Session required. Requires the macOS login password for this account." : name === "init" ? "No Session required. The Owner can be configured only once." : "No Session required."}\n\n## Practical examples\n\n${guide.examples.map((example) => `- ${example}`).join("\n")}\n\n## Exit codes\n\n${exitCodes}\n`;
 }

@@ -48,6 +48,8 @@ const listed = [
 ];
 /** Two-sided Scenarios that compare no position at all. A new Scenario of this kind is added here, on purpose. */
 const positionless = [
+  "cli-m66-candidate-identity",
+  "cli-m66-reset-passphrase",
   "http-m53-quick-add",
   "m2-9-scoped-token",
   "m6-5-profile-list",

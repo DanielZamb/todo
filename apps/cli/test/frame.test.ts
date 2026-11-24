@@ -138,6 +138,7 @@ it("publishes the status, error pair and command index as Draft 2020-12", () => 
       "man",
       "move",
       "reopen",
+      "reset-passphrase",
       "revert",
       "review",
       "review daily",
