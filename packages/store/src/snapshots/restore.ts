@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { SnapshotManifest, TaskId } from "@todo/domain";
-import { redactHistory } from "../append/redact-history.ts";
+import { redactHistoryMany } from "../append/redact-history.ts";
 import { instant } from "../authority/model.ts";
 import { copiedFacts, publishOwnerSnapshot } from "../sqlite/owner-snapshot.ts";
 import { redactOwnerSnapshots } from "../sqlite/owner-snapshot-redaction.ts";
@@ -111,12 +111,9 @@ export function restoreSnapshot(
     });
     writeJournal(directory, purged);
     if (purged.length > 0)
-      redactOwnerSnapshots(store.databasePath, (copy) => {
-        let changed = false;
-        for (const task of purged)
-          if (redactHistory(copy, task)) changed = true;
-        return changed;
-      });
+      redactOwnerSnapshots(store.databasePath, (copy) =>
+        redactHistoryMany(copy, purged),
+      );
     const { stage, facts } = stageFor(
       readManifest(directory, id).value,
       purged,

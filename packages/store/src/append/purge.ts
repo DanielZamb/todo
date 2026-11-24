@@ -25,7 +25,7 @@ import { storedTask } from "./facts.ts";
 import { record } from "./log.ts";
 import { type AppendObserver, appendObservations } from "./observations.ts";
 import { publishTaskCommit } from "./publication.ts";
-import { redactHistory } from "./redact-history.ts";
+import { redactHistoryMany } from "./redact-history.ts";
 import type { TransferTarget } from "./transfer.ts";
 import { recordMutationRefusal } from "./transfer-refusal.ts";
 
@@ -141,7 +141,7 @@ export async function appendPurge(
           }
           snapshot = createOwnerSnapshot(store, "pre-purge", now, copySnapshot);
           redactOwnerSnapshots(store.databasePath, (copy) =>
-            redactHistory(copy, task),
+            redactHistoryMany(copy, [task]),
           );
           return spans.phase(
             "projection",
@@ -163,7 +163,7 @@ export async function appendPurge(
               });
               if (
                 !redact(() =>
-                  redactHistory(writer, task, (row) =>
+                  redactHistoryMany(writer, [task], (row) =>
                     queueTaskCleanup(writer, files, row),
                   ),
                 )

@@ -2,7 +2,10 @@ import { randomUUID } from "node:crypto";
 import { chmodSync, constants, copyFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import type { TaskId } from "@todo/domain";
-import { redactHistory } from "../append/redact-history.ts";
+import {
+  insertPurgedTasks,
+  redactHistoryMany,
+} from "../append/redact-history.ts";
 import type { ManagedAttachments } from "../attachments/managed-files.ts";
 import { hexKey, queueTaskCleanup } from "../attachments/purge-cleanup.ts";
 import { maintainCopy } from "../sqlite/maintain-copy.ts";
@@ -33,22 +36,10 @@ export function prepareStage(input: {
   chmodSync(input.stage, 0o600);
   const purged = new Set(input.purged.map(hexKey));
   return maintainCopy(input.stage, (lease) => {
-    let changed = false;
-    for (const id of input.purged) {
-      if (
-        redactHistory(lease, id, (task) =>
-          queueTaskCleanup(lease, input.files, task),
-        )
-      )
-        changed = true;
-      if (
-        lease.run(
-          "INSERT INTO purged_tasks (id) VALUES (?) ON CONFLICT DO NOTHING",
-          id,
-        ).changes !== 0
-      )
-        changed = true;
-    }
+    let changed = redactHistoryMany(lease, input.purged, (task) =>
+      queueTaskCleanup(lease, input.files, task),
+    );
+    if (insertPurgedTasks(lease, input.purged) !== 0) changed = true;
     const queued = lease.all(
       "SELECT profile_key, task_key FROM attachment_cleanup",
     ) as readonly CleanupRow[];
