@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createConnection } from "node:net";
+import { countOpenApiOperations } from "./openapi-operations.ts";
 
 const database = process.argv[2];
 assert(database);
@@ -36,13 +37,8 @@ if (operation === "contract") {
   assert.equal(result.status, 200);
   const bytes = Buffer.from(await result.arrayBuffer());
   const document = JSON.parse(bytes.toString("utf8"));
-  const operations = Object.values(document.paths).flatMap((path) => {
-    assert(path && typeof path === "object");
-    return Object.keys(path).filter((method) =>
-      /^(get|post|patch|delete|put)$/u.test(method),
-    );
-  });
-  assert.equal(operations.length, Number(names[0]));
+  const operations = countOpenApiOperations(document);
+  assert.equal(operations, Number(names[0]));
   assert.deepEqual(
     Object.keys(document.paths).filter((path) => path.includes("provision")),
     [],
@@ -53,7 +49,7 @@ if (operation === "contract") {
   assert.equal(health.contract, names[2]);
   console.log(
     JSON.stringify({
-      operations: operations.length,
+      operations,
       fingerprint: health.contract,
       documentDigest,
     }),
