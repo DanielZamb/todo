@@ -224,6 +224,45 @@ function copyFileReadOnlyNoFollow(source: string, destination: string) {
   }
 }
 
+export function stageReadOnlyDbCopy(
+  dbPath: string,
+  stageDir: string,
+  fileName: string,
+): string {
+  const stagedPath = join(stageDir, fileName);
+  copyFileReadOnlyNoFollow(dbPath, stagedPath);
+  const walPath = `${dbPath}-wal`;
+  const walStat = lstatSync(walPath, { throwIfNoEntry: false });
+  if (walStat) {
+    if (walStat.isSymbolicLink() || !walStat.isFile()) {
+      throw new MigrationRefusal(
+        "verification_failed",
+        `Expected regular non-symlink WAL file: ${walPath}`,
+        1,
+      );
+    }
+    copyFileReadOnlyNoFollow(walPath, `${stagedPath}-wal`);
+  }
+  let rw: Database | undefined;
+  try {
+    rw = new Database(stagedPath, { readwrite: true, strict: true });
+    rw.exec(
+      "PRAGMA busy_timeout = 5000; PRAGMA wal_checkpoint(TRUNCATE); PRAGMA journal_mode = DELETE;",
+    );
+  } catch (error) {
+    throw new MigrationRefusal(
+      "verification_failed",
+      `Could not stage target database copy for verification: ${error instanceof Error ? error.message : String(error)}`,
+      1,
+      { cause: error },
+    );
+  } finally {
+    rw?.close(true);
+  }
+  chmodSync(stagedPath, 0o600);
+  return stagedPath;
+}
+
 export function validateMigrationPaths(input: {
   readonly sourcePath: string;
   readonly targetPath: string;

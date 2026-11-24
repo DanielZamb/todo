@@ -11,7 +11,6 @@ import {
   rmSync,
 } from "node:fs";
 import { dirname, join, resolve, sep } from "node:path";
-import { pathToFileURL } from "node:url";
 import { Profile, type ProfileId, Task, TaskId } from "@todo/domain";
 import type { Event, TaskHistoryRedacted } from "@todo/domain/history";
 import { Schema } from "effect";
@@ -36,6 +35,7 @@ import {
   assertTargetEmpty,
   createStagingArea,
   sha256File,
+  stageReadOnlyDbCopy,
   stageSourceCopy,
   validateMigrationPaths,
 } from "./staging.ts";
@@ -1001,18 +1001,15 @@ export function verifyMigratedStore(options: VerifyOptions): MigrationReceipt {
       : null;
 
     const targetDigest = sha256File(paths.targetPath, "verification_failed");
-    const targetHasSidecars =
-      existsSync(`${paths.targetPath}-wal`) ||
-      existsSync(`${paths.targetPath}-shm`);
-    targetDb = new Database(
-      targetHasSidecars
-        ? paths.targetPath
-        : `${pathToFileURL(paths.targetPath).href}?immutable=1`,
-      {
-        readonly: true,
-        strict: true,
-      },
+    const stagedVerifyTargetPath = stageReadOnlyDbCopy(
+      paths.targetPath,
+      stageArea.stageDir,
+      "verify-target.db",
     );
+    targetDb = new Database(stagedVerifyTargetPath, {
+      readonly: true,
+      strict: true,
+    });
     targetDb.exec("PRAGMA query_only = 1; PRAGMA foreign_keys = ON;");
 
     const targetPurgedRows = targetDb

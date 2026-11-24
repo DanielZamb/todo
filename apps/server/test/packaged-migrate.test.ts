@@ -191,7 +191,13 @@ describe.skipIf(!binary)("packaged M7-4 migrate binary and live server", () => {
     const receipt = JSON.parse(migrated.stdout) as MigrationReceipt;
     const postMigrationId = receipt.baseline_snapshot?.id;
     expect(postMigrationId).toBeDefined();
-    if (!postMigrationId) return;
+    expect(receipt.baseline_snapshot?.reason).toBe("post-migration");
+    const baselinePath = receipt.baseline_snapshot?.path;
+    expect(baselinePath).toBeDefined();
+    if (!postMigrationId || !baselinePath) return;
+    expect(existsSync(baselinePath)).toBe(true);
+    expect(sha256File(baselinePath)).toBe(receipt.baseline_snapshot?.sha256);
+    expect(existsSync(baselinePath.replace(/\.sqlite$/u, ".json"))).toBe(true);
 
     const server = launchServer(binary, serverHome.path, {
       TODO_DB: f.targetDbPath,
@@ -325,20 +331,24 @@ describe.skipIf(!binary)("packaged M7-4 migrate binary and live server", () => {
         (await http.call("GET", "/snapshots", 200)).body,
       );
       expect(
-        snapshots.snapshots.some(
-          (snap) =>
-            snap.id === postMigrationId && snap.reason === "post-migration",
-        ),
-      ).toBe(true);
-      expect(
         snapshots.snapshots.some((snap) => snap.reason === "pre-purge"),
       ).toBe(true);
+      const baselineSnap = snapshots.snapshots.find(
+        (snap) =>
+          (snap.reason === "daily" ||
+            (snap.id === postMigrationId &&
+              snap.reason === "post-migration")) &&
+          snap.schema_version === 10 &&
+          snap.seq === receipt.op_log.max_seq,
+      );
+      expect(baselineSnap).toBeDefined();
+      if (!baselineSnap) return;
 
       const restorePreview = Schema.decodeUnknownSync(SnapshotRestoreReport)(
         (
           await http.call(
             "POST",
-            `/snapshots/${postMigrationId}/restore`,
+            `/snapshots/${baselineSnap.id}/restore`,
             200,
             {
               payload: { dry_run: true },
@@ -347,7 +357,7 @@ describe.skipIf(!binary)("packaged M7-4 migrate binary and live server", () => {
         ).body,
       );
       expect(restorePreview.dry_run).toBe(true);
-      expect(restorePreview.id).toBe(postMigrationId);
+      expect(restorePreview.id).toBe(baselineSnap.id);
     } finally {
       expect((await server.stop()).stderr).toBe("");
     }
