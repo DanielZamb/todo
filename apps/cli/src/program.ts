@@ -198,6 +198,7 @@ export async function runCli(input: readonly string[], build: string) {
     args,
     command,
     format,
+    graphMermaid,
     direct,
     requireServer,
     humanHelp,
@@ -242,7 +243,7 @@ export async function runCli(input: readonly string[], build: string) {
       catch: asCliFailure,
     });
 
-  const host = commandHost(directory, trace, write);
+  const host = commandHost(directory, trace, write, graphMermaid);
 
   const { textResponse } = responders(write);
 

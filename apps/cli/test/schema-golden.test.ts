@@ -18,6 +18,8 @@ import { schemaOutput } from "../src/reference.ts";
 // They change again only when a printed shape does.
 const published: Readonly<Record<string, string>> = {
   add: "ba767f11dd58643ef555ba6a4e2f62b96f397f686be0842716a2acf01d5aaded",
+  "batch-depend":
+    "dfe71f8078a2e03b3adec310d148dfbc77286e814136f16617b35191a5fb7dfe",
   cancel: "ba767f11dd58643ef555ba6a4e2f62b96f397f686be0842716a2acf01d5aaded",
   config: "343789308cf13f0fd22b31346a94c6acbec182282361019f7bd4a09bca0212ba",
   "config get":
@@ -27,10 +29,12 @@ const published: Readonly<Record<string, string>> = {
   "config show":
     "162aa7826e87ac54a997aa9105fa1d82ae3e6422a41f56d24ab5292bf1866beb",
   copy: "af02893e427f0048a160a34e21f8d915fcfd7beacc6417b101c16b926173182d",
+  depend: "5f2d6286be9e5716344cb809db67297598e7ea16b6f8a7cd36e0f9b9f130fe33",
   done: "ba767f11dd58643ef555ba6a4e2f62b96f397f686be0842716a2acf01d5aaded",
   edit: "ba767f11dd58643ef555ba6a4e2f62b96f397f686be0842716a2acf01d5aaded",
   error: "03e9a6efae1c421d1501dec1a8cf5a9d361df82b30219ab06cb9e2a671698f9a",
   export: "29b2fb1ef2dbe147e4e3476b1a1f7632af5ac3d4ca617ba371dda45c2f5b59e5",
+  graph: "881b5a3e671ab35e492d82c8871a87f47a0f2f0e9e070bb7c69312bdf6b3d890",
   help: "343789308cf13f0fd22b31346a94c6acbec182282361019f7bd4a09bca0212ba",
   history: "543ad8ce96d0bc9a8eb48e80b1c31ccba69c7db6fe485d6bab2844038d27cf64",
   init: "3e1360a58fa151ae37ca77f7aab8abf45ad12511ce4ea8cdf02428592e6c7f13",
@@ -52,6 +56,7 @@ const published: Readonly<Record<string, string>> = {
   sync: "343789308cf13f0fd22b31346a94c6acbec182282361019f7bd4a09bca0212ba",
   "sync obsidian":
     "8a99fbd2cddb545a915d0eaf1edf18007f1ec2144df7cedccac0d2b0055254c1",
+  undepend: "5f2d6286be9e5716344cb809db67297598e7ea16b6f8a7cd36e0f9b9f130fe33",
 };
 
 const hash = (name: string) => {
