@@ -35,6 +35,7 @@ import {
   openStore,
   type Store,
 } from "../src/index.ts";
+import { readVisibleTaskRows } from "../src/projection/tasks.ts";
 import {
   countProfileTasks,
   createProfileSnapshotCache,
@@ -1075,6 +1076,170 @@ describe("P1 c6575e24 catalog latency, cache coherency & ADR-0018 eviction", () 
       expect(byteCache.stats().totalBytes).toBe(600);
       byteCache.set(ProfileId.make("huge"), mkSnap("huge", 1500));
       expect(byteCache.stats().profileIds).toEqual(["p2"]);
+    } finally {
+      scratch.remove();
+    }
+  });
+
+  it("ignores soft-deleted rows with corrupt non-deleted_at fields while still rejecting corrupt live rows", async () => {
+    const scratch = createScratchDirectory("cat-lat-soft-del-");
+    try {
+      const dbPath = join(scratch.path, "todo.db");
+      await seedBaseDb(dbPath);
+
+      await withDb(dbPath, async (store, authority, credential) => {
+        const liveOk = TaskId.make("live-ok");
+        const deletedCorrupt = TaskId.make("deleted-corrupt");
+        const deletedViaDelta = TaskId.make("deleted-via-delta");
+
+        await authority.append({
+          credential,
+          profile: work,
+          generation: generationOf(store),
+          occurredAt: t0,
+          command: { kind: "CreateTask", id: liveOk, title: "Live task" },
+        });
+        await authority.append({
+          credential,
+          profile: work,
+          generation: generationOf(store),
+          occurredAt: t0,
+          command: {
+            kind: "CreateTask",
+            id: deletedCorrupt,
+            title: "Soft delete target",
+          },
+        });
+        await authority.append({
+          credential,
+          profile: work,
+          generation: generationOf(store),
+          occurredAt: t0,
+          command: {
+            kind: "CreateTask",
+            id: deletedViaDelta,
+            title: "Delta soft delete target",
+          },
+        });
+        await authority.append({
+          credential,
+          profile: work,
+          generation: generationOf(store),
+          occurredAt: t0,
+          command: {
+            kind: "DeleteTask",
+            id: deletedCorrupt,
+            expectedVersion: Version.make(1),
+          },
+        });
+
+        withExternalWriteDb(dbPath, (rawDb) => {
+          rawDb
+            .prepare(
+              "UPDATE tasks SET payload = json_set(payload, '$.title', 42) WHERE id = ?",
+            )
+            .run(deletedCorrupt);
+        });
+
+        const visibleIds = store.readCut((lease) =>
+          readVisibleTaskRows(lease, work).map((task) => task.id),
+        );
+        expect(visibleIds).toContain(liveOk);
+        expect(visibleIds).not.toContain(deletedCorrupt);
+
+        const cold = authority.catalog(
+          { credential, profile: work },
+          day,
+          undefined,
+        );
+        if (
+          cold.kind !== "read" ||
+          cold.value.kind !== "catalog" ||
+          cold.value.value.unchanged
+        ) {
+          throw new Error("Expected changed cold catalog");
+        }
+        expect(cold.value.value.rows.tasks.map((task) => task.id)).toEqual([
+          deletedViaDelta,
+          liveOk,
+        ]);
+
+        const warm = authority.catalog(
+          { credential, profile: work },
+          day,
+          undefined,
+        );
+        if (
+          warm.kind !== "read" ||
+          warm.value.kind !== "catalog" ||
+          warm.value.value.unchanged
+        ) {
+          throw new Error("Expected changed warm catalog");
+        }
+        expect(warm.value.value.stamp).toBe(cold.value.value.stamp);
+        expect(warm.value.value.rows.tasks.map((task) => task.id)).toEqual([
+          deletedViaDelta,
+          liveOk,
+        ]);
+
+        await authority.append({
+          credential,
+          profile: work,
+          generation: generationOf(store),
+          occurredAt: t0,
+          command: {
+            kind: "EditTask",
+            id: liveOk,
+            expectedVersion: Version.make(1),
+            changes: { title: "Live task updated" },
+          },
+        });
+        await authority.append({
+          credential,
+          profile: work,
+          generation: generationOf(store),
+          occurredAt: t0,
+          command: {
+            kind: "DeleteTask",
+            id: deletedViaDelta,
+            expectedVersion: Version.make(1),
+          },
+        });
+
+        const delta = authority.catalog(
+          { credential, profile: work },
+          day,
+          undefined,
+        );
+        if (
+          delta.kind !== "read" ||
+          delta.value.kind !== "catalog" ||
+          delta.value.value.unchanged
+        ) {
+          throw new Error("Expected changed delta catalog");
+        }
+        expect(
+          delta.value.value.rows.tasks.map((task) => ({
+            id: task.id,
+            title: task.title,
+          })),
+        ).toEqual([{ id: liveOk, title: "Live task updated" }]);
+
+        withExternalWriteDb(dbPath, (rawDb) => {
+          rawDb
+            .prepare(
+              "UPDATE tasks SET payload = json_set(payload, '$.title', 42) WHERE id = ?",
+            )
+            .run(liveOk);
+        });
+
+        expect(() =>
+          authority.catalog({ credential, profile: work }, day, undefined),
+        ).toThrow();
+        expect(() =>
+          store.readCut((lease) => readVisibleTaskRows(lease, work)),
+        ).toThrow();
+      });
     } finally {
       scratch.remove();
     }

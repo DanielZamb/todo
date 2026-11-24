@@ -168,6 +168,34 @@ export function decodeTrustedTaskPayload(
   return taskRow(fallbackRow ?? { payload }).payload;
 }
 
+/**
+ * Decodes a persisted Task JSON string for visible-only scans, skipping
+ * soft-deleted rows (`deleted_at` present and non-null) before strict Task
+ * validation to match `json_extract(payload, '$.deleted_at') IS NULL`.
+ */
+export function decodeVisibleTaskPayload(
+  payload: string,
+  fallbackRow?: unknown,
+): Task | null {
+  try {
+    const parsed: unknown = JSON.parse(payload);
+    if (
+      parsed !== null &&
+      typeof parsed === "object" &&
+      !Array.isArray(parsed)
+    ) {
+      const deletedAt = (parsed as Record<string, unknown>).deleted_at;
+      if (deletedAt !== null && deletedAt !== undefined) {
+        return null;
+      }
+      if (passesTaskShapeGuard(parsed)) return parsed;
+    }
+  } catch {
+    // Fall through to canonical Schema decoder to preserve error structure.
+  }
+  return taskRow(fallbackRow ?? { payload }).payload;
+}
+
 export function decodeTrustedTaskRow(row: unknown): Task {
   if (
     row !== null &&
@@ -255,8 +283,8 @@ export function readVisibleTaskRows(
   for (let i = 0; i < rows.length; i++) {
     const row = rows[i];
     if (!row) continue;
-    const task = decodeTrustedTaskPayload(row.payload, row);
-    if (task.deleted_at === null) visible.push(task);
+    const task = decodeVisibleTaskPayload(row.payload, row);
+    if (task !== null) visible.push(task);
   }
   return markMaterializedTasks(visible);
 }

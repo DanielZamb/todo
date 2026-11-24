@@ -18,7 +18,7 @@ import {
   readTagRows,
 } from "../projection/task-definitions.ts";
 import {
-  decodeTrustedTaskPayload,
+  decodeVisibleTaskPayload,
   markMaterializedTasks,
   readProfileTaskPayloadRows,
   type TaskPayloadRow,
@@ -495,8 +495,8 @@ function loadProfileSnapshotFull(
   for (let i = 0; i < payloadRows.length; i++) {
     const row = payloadRows[i];
     if (!row) continue;
-    const task = decodeTrustedTaskPayload(row.payload, row);
-    if (task.deleted_at === null) {
+    const task = decodeVisibleTaskPayload(row.payload, row);
+    if (task !== null) {
       const frozen = freezeTask(task);
       tasks.push(frozen);
       tasksById.set(frozen.id, frozen);
@@ -636,8 +636,8 @@ function tryDeltaUpdateSnapshot(
   for (let i = 0; i < updatedRows.length; i++) {
     const row = updatedRows[i];
     if (!row) continue;
-    const task = decodeTrustedTaskPayload(row.payload, row);
-    if (task.deleted_at === null) {
+    const task = decodeVisibleTaskPayload(row.payload, row);
+    if (task !== null) {
       const frozen = freezeTask(task);
       nextTasksById.set(frozen.id, frozen);
       nextRawById.set(frozen.id, row.payload);
