@@ -5,9 +5,7 @@ import {
   auditStep,
   authRejections,
   isAuditKind,
-  maxWaitMs,
   openAudit,
-  waitUntilWindow,
 } from "../src/audit-steps.ts";
 import { withScratch } from "../src/scratch.ts";
 
@@ -231,24 +229,20 @@ it("filters by Profile or by none, keeps one label per credential across filters
   });
 });
 
-it("counts the operations between two positions, and refuses positions out of order", async () => {
+it("no longer waits for a minute or counts operations: `auth-window` and `audit-span` are no step kinds", async () => {
+  // Unit D1 (P1 79f92716) retired the kind with its last Scenario: a build's operation count is its own
+  // (the owner, 2026-11-22 12:30), so no step states it. An old Scenario naming the kind is refused as
+  // an unknown step, not run.
   const signal = new AbortController().signal;
-  expect(
-    await auditStep({}, { kind: "audit-span", from: 14, to: 17 }, signal),
-  ).toEqual({ operations: 2 });
-  expect(
-    await auditStep({}, { kind: "audit-span", from: 7, to: 8 }, signal),
-  ).toEqual({ operations: 0 });
-  for (const bad of [
-    { kind: "audit-span", from: 5, to: 5 },
-    { kind: "audit-span", from: 9, to: 4 },
-    { kind: "audit-span", from: -1, to: 4 },
-    { kind: "audit-span", from: 1.5, to: 4 },
-    { kind: "audit-span", from: 1 },
-    { kind: "audit-span", from: 1, to: 4, extra: true },
+  expect(isAuditKind("audit-span")).toBe(false);
+  expect(isAuditKind("auth-window")).toBe(false);
+  for (const old of [
+    { kind: "auth-window" },
+    { kind: "audit-span", from: 14, to: 17 },
+    { kind: "audit-span", from: 7, to: 8 },
+    { kind: "audit-span" },
   ])
-    await expect(auditStep({}, bad, signal)).rejects.toThrow();
-  expect(isAuditKind("audit-span")).toBe(true);
+    await expect(auditStep({}, old, signal)).rejects.toThrow();
 });
 
 it("answers through the step kind, with the session's own database and nothing else", async () => {
@@ -343,49 +337,4 @@ it("changes nothing: the folder's files, and the main file's bytes and mtime, ar
       writer.close();
     }
   });
-});
-
-it("waits for the start of a minute only when the UTC second is 45 or later", async () => {
-  const at = (second: number, millis = 0) =>
-    Date.UTC(2026, 10, 22, 4, 30, second, millis);
-  expect(waitUntilWindow(at(0))).toBe(0);
-  expect(waitUntilWindow(at(44, 999))).toBe(0);
-  expect(waitUntilWindow(at(45))).toBe(15_000);
-  expect(waitUntilWindow(at(45, 250))).toBe(14_750);
-  expect(waitUntilWindow(at(59, 500))).toBe(500);
-  expect(maxWaitMs).toBeGreaterThanOrEqual(15_000);
-
-  const signal = new AbortController().signal;
-  const waits: number[] = [];
-  const evidence: unknown[] = [];
-  const clock = (ms: number) => ({
-    now: () => ms,
-    sleep: async (wait: number) => {
-      waits.push(wait);
-    },
-  });
-  const run = (ms: number) =>
-    auditStep(
-      {},
-      { kind: "auth-window" },
-      signal,
-      (raw) => evidence.push(raw),
-      clock(ms),
-    );
-  expect(await run(at(10))).toEqual({ ready: true });
-  expect(await run(at(50))).toEqual({ ready: true });
-  expect(waits).toEqual([10_000]);
-  expect(evidence).toEqual([
-    { kind: "auth-window", second_before: 10, waited_ms: 0 },
-    { kind: "auth-window", second_before: 50, waited_ms: 10_000 },
-  ]);
-  await expect(
-    auditStep(
-      {},
-      { kind: "auth-window", extra: 1 },
-      signal,
-      undefined,
-      clock(at(10)),
-    ),
-  ).rejects.toThrow();
 });

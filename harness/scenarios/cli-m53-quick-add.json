@@ -1,5 +1,6 @@
 {
   "id": "cli-m53-quick-add",
+  "parity": "outcome",
   "steps": [
     {
       "id": "draft",

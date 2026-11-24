@@ -52,8 +52,8 @@ const plan = (id: string) => {
 };
 
 it("plans every step of http-m65-delete-rules once, in the shared registries, and each matches the step as authored", () => {
-  expect(m65DeleteRulesPlans).toHaveLength(48);
-  expect(new Set(m65DeleteRulesPlans.map(({ id }) => id)).size).toBe(48);
+  expect(m65DeleteRulesPlans).toHaveLength(47);
+  expect(new Set(m65DeleteRulesPlans.map(({ id }) => id)).size).toBe(47);
   expect(m65DeleteRulesPlans.every(({ id }) => id.startsWith("dr-"))).toBe(
     true,
   );
@@ -67,7 +67,6 @@ it("plans every step of http-m65-delete-rules once, in the shared registries, an
   expect(kinds).toEqual({
     request: 29,
     probe: 16,
-    "auth-window": 1,
     "auth-rejections": 1,
     "snapshot-files": 1,
   });

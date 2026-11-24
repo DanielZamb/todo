@@ -33,21 +33,8 @@ import { Schema } from "effect";
  *   `auth-rejections`, which it leaves as it is: that kind still reads `AuthAttemptRejected` rows alone.
  *   `since`, `profile` and `bare` mean what they mean there, and `actor` is `credential-N` in the order
  *   the requested rows first name a credential. Only the event's own time (`occurred_at`) is left out, as the build's own.
- * - `audit-span`: the number of operations between two positions a Scenario read from two writes
- *   (`{ from, to }`, both bound), as `{ operations }`. It reads nothing: a Scenario compares an
- *   arm's positions by this count, so rows an earlier arm added do not move it.
- * - `auth-window`: waits, bounded, until the UTC second is below 45, then answers `{ ready: true }`
- *   and records how long it waited. Both builds suppress a repeated refusal of one actor, Profile,
- *   action and detail inside one UTC minute (candidate 15 `rejection-history.ts`, the rewrite
- *   `audit.ts`), so an arm of several refusals that straddled a minute would write one more row on
- *   the build that crossed it. Starting an arm early in a minute leaves it no boundary to cross.
  */
-export const auditKinds = [
-  "auth-rejections",
-  "auth-window",
-  "audit-span",
-  "rejections",
-] as const;
+export const auditKinds = ["auth-rejections", "rejections"] as const;
 export type AuditKind = (typeof auditKinds)[number];
 
 export const isAuditKind = (kind: unknown): kind is AuditKind =>
@@ -96,18 +83,6 @@ const decodeRefusalRow = Schema.decodeUnknownSync(
     event: Schema.String,
   }),
 );
-const decodeSpan = Schema.decodeUnknownSync(
-  Schema.Struct({
-    kind: Schema.Literal("audit-span"),
-    from: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
-    to: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
-  }),
-  { onExcessProperty: "error" },
-);
-const decodeWindow = Schema.decodeUnknownSync(
-  Schema.Struct({ kind: Schema.Literal("auth-window") }),
-  { onExcessProperty: "error" },
-);
 const decodeSession = Schema.decodeUnknownSync(
   Schema.Struct({ database: Schema.NonEmptyString }),
 );
@@ -122,10 +97,6 @@ const decodeRow = Schema.decodeUnknownSync(
     reason: Schema.NullOr(Schema.String),
   }),
 );
-
-/** The second of a minute after which an arm would risk a boundary, and the longest wait for one. */
-export const windowSecond = 45;
-export const maxWaitMs = 16_000;
 
 /**
  * Opens the database for reading only. `mode=ro` is SQLite's own read-only open: any statement that
@@ -290,66 +261,16 @@ export function refusals(
 }
 
 /**
- * How long to wait for the UTC second to be below 45, from `now`: nothing when it already is,
- * otherwise until the next minute begins.
- */
-export const waitUntilWindow = (now: number) => {
-  const second = Math.floor(now / 1000) % 60;
-  return second < windowSecond ? 0 : (60 - second) * 1000 - (now % 1000);
-};
-
-export type AuditSession = {
-  readonly now?: () => number;
-  readonly sleep?: (ms: number, signal: AbortSignal) => Promise<void>;
-};
-
-const sleeping = (ms: number, signal: AbortSignal) =>
-  new Promise<void>((resolve, reject) => {
-    const timer = setTimeout(resolve, ms);
-    signal.addEventListener(
-      "abort",
-      () => {
-        clearTimeout(timer);
-        reject(signal.reason);
-      },
-      { once: true },
-    );
-  });
-
-/**
  * Runs one audit step against the session's own database. The session names that file once and
  * no step names a path.
  */
 export async function auditStep(
   session: unknown,
   input: unknown,
-  signal: AbortSignal,
+  _signal: AbortSignal,
   recordEvidence?: (raw: Schema.Json) => void,
-  clock: AuditSession = {},
 ): Promise<Schema.Json> {
-  const now = clock.now ?? Date.now;
-  const sleep = clock.sleep ?? sleeping;
   const kind = (input as { readonly kind?: unknown } | null)?.kind;
-  if (kind === "auth-window") {
-    decodeWindow(input);
-    const before = now();
-    const wait = waitUntilWindow(before);
-    if (wait > maxWaitMs)
-      throw new Error("The UTC window is further away than the longest wait");
-    if (wait > 0) await sleep(wait, signal);
-    recordEvidence?.({
-      kind: "auth-window",
-      second_before: Math.floor(before / 1000) % 60,
-      waited_ms: wait,
-    });
-    return { ready: true };
-  }
-  if (kind === "audit-span") {
-    const { from, to } = decodeSpan(input);
-    if (to <= from)
-      throw new Error("The later position must come after the earlier one");
-    return { operations: to - from - 1 };
-  }
   if (kind === "rejections") {
     const { kind: _, kinds, ...filter } = decodeRefusals(input);
     const { database } = decodeSession(session);

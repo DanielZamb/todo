@@ -1,6 +1,7 @@
 {
   "id": "http-m65-delete-cut",
   "boundary": "Both builds run the same step list, each against its own server and scratch HOME, with the credentials of the M6-3 session: the Owner and a Token of m63-b. Profile m63-b gets two Tasks, m65-0 and m65-1, and m65-1 is deleted before any stream opens, so one Task is alive when the Profile is deleted (candidate 15 deletes a Profile's Tasks in ascending id order, which would make the order of two TaskDeleted frames follow random ids). The Token and the Owner each open the event stream of m63-b and read it to the end of its backlog: the ready frame, the issue of the Token, the two creations and the deletion of m65-1. The Owner then deletes m63-b with its Task. The stream of the Token ends with an Unauthorized failure (\"revoked\") and shows no frame of the deletion; the stream of the Owner shows the deletion of m65-0, the ProfileDeleted event with the id of the Token, a not_found failure and its end. The Operation log then shows the two cuts, the Token's (authenticate, revoked) and the Owner's (authenticate, profile_deleted), and the read as the revoked Token. Not shown here: the rows and the stream open on the deleted Profile (P1 dc37e014 part 4) and the ProfileDeletionRejected rows (the skip list of the report).",
+  "parity": "outcome",
   "steps": [
     {
       "id": "dc-create-b0",
@@ -334,19 +335,6 @@
         {
           "path": "/body/deleted_at",
           "from": "/body/updated_at"
-        }
-      ]
-    },
-    {
-      "id": "dc-window",
-      "surface": "http",
-      "input": {
-        "kind": "auth-window"
-      },
-      "expect": [
-        {
-          "path": "/ready",
-          "value": true
         }
       ]
     },

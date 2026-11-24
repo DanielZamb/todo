@@ -1,5 +1,6 @@
 {
   "id": "http-m62-import",
+  "parity": "outcome",
   "boundary": "Stock HTTP Import on its own fresh default Profile, with forward references, two individually reviewed close candidates and a stale refusal.",
   "steps": [
     {
@@ -610,19 +611,6 @@
           "step": "add-adopt-me",
           "path": "/body/row_version",
           "versionRow": "http.task-version.tasks-create.200.body"
-        }
-      ]
-    },
-    {
-      "id": "im-window",
-      "surface": "http",
-      "input": {
-        "kind": "auth-window"
-      },
-      "expect": [
-        {
-          "path": "/ready",
-          "value": true
         }
       ]
     },
