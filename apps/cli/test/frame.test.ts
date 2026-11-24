@@ -145,10 +145,11 @@ it("publishes the status, error pair and command index as Draft 2020-12", () => 
       "rm",
       "schema",
       "show",
+      "skip",
       "sync",
       "sync obsidian",
     ],
-    inputs: ["add-input", "list-input", "rm-input"],
+    inputs: ["add-input", "list-input", "rm-input", "skip-input"],
   });
   expect(schemaOutput("missing", false)).toBeUndefined();
 });
@@ -208,6 +209,15 @@ it("publishes the live Task Version and the typed Conflict details in the CLI sc
   const history = JSON.stringify(schemaOutput("history", false));
   expect(history).toContain('"row_version"');
   expect(history).toContain('"entity_version"');
+  const skipSchema = JSON.stringify(schemaOutput("skip", false));
+  expect(skipSchema).toContain('"version"');
+  expect(skipSchema).toContain('"operation_position"');
+  expect(skipSchema).not.toContain('"row_version"');
+  expect(skipSchema).not.toContain('"entity_version"');
+  const skipInput = JSON.stringify(schemaOutput("skip-input", false));
+  expect(skipInput).toContain('"from_version"');
+  expect(manualPage("skip")).toContain("Pass the Task's current Version.");
+  expect(manualPage("skip")).toContain("A stored credential is required.");
 });
 
 it("keeps Quick add words together and does not consume the next flag", () => {
