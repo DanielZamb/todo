@@ -1,4 +1,4 @@
-import { Instant, type ProfileId, Version } from "@todo/domain";
+import { Instant, type ProfileId, type TaskId, Version } from "@todo/domain";
 import { Schema } from "effect";
 import { instantInput, type TaskCommand, taskIdInput } from "./command.ts";
 import {
@@ -67,6 +67,7 @@ export class Refusal extends Error {
     stale = false,
     readonly responseMessage?: string,
     fact?: TaskRefusalFact,
+    taskId?: TaskId | null,
   ) {
     super(reason);
     const redact = stale || profile === null;
@@ -89,7 +90,11 @@ export class Refusal extends Error {
         command.kind === "TransitionTask"
           ? (transitionEvents[command.action] ?? "TaskCompleted")
           : attemptedKind[command.kind],
-      task_id: redact ? null : attemptedTaskId(command),
+      task_id: redact
+        ? null
+        : taskId !== undefined
+          ? taskId
+          : attemptedTaskId(command),
       ...(witness && !redact
         ? { details: storedWitness(witness, received) }
         : {}),

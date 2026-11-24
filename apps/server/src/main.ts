@@ -10,6 +10,7 @@ import { lifecycleRefusalLine } from "./lifecycle/failure.ts";
 import { launchctl } from "./lifecycle/launchctl.ts";
 import { runLifecycle } from "./lifecycle/run.ts";
 import { serveTodo } from "./lifetime.ts";
+import { runMigrateCommand } from "./migrate.ts";
 
 declare const TODO_BUILD_ID: string;
 
@@ -87,5 +88,6 @@ if (!runRecorderWorker()) {
     );
   else if (command.kind === "refused") failed(new Error(command.message), 1);
   else if (command.kind === "lifecycle") await lifecycle(command.verb);
+  else if (command.kind === "migrate") runMigrateCommand(command.args);
   else await serve();
 }
