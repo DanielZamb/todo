@@ -136,13 +136,13 @@ I21	dependencySearch	gap	electron.renderer	-	-	-	-	-	e58b2cc5	the Dependency pic
 I21	dependencyPrefix	gap	electron.renderer	-	-	-	-	-	e58b2cc5	the Dependency picker starts Interactions for open, toggle and close only
 I21	initialEdge	gap	electron.renderer	-	-	-	-	-	e58b2cc5	the Dependency picker starts Interactions for open, toggle and close only
 I21	closeDependencyPicker	claimed	electron.renderer	apps/electron/src/tasks/task-editor-interactions.ts	pair	-	-	-	-	-
-I22	dependencyDrag	gap	electron.renderer	-	-	-	-	-	M6-9	the Batch control in the Dependency dialog is disabled; no drag
-I22	dependencyDrop	gap	electron.renderer	-	-	-	-	-	M6-9	the Batch control in the Dependency dialog is disabled; no drag
-I22	reviewDependency	gap	electron.renderer	-	-	-	-	-	M6-9	the Batch control in the Dependency dialog is disabled; no drag
-I22	cancelDependency	gap	electron.renderer	-	-	-	-	-	M6-9	the Batch control in the Dependency dialog is disabled; no drag
-I22	confirmDependency	gap	electron.renderer	-	-	-	-	-	M6-9	the Batch control in the Dependency dialog is disabled; no drag
-I22	previewDependencyBatch	gap	electron.renderer	-	-	-	-	-	M6-9	the Batch control in the Dependency dialog is disabled; no drag
-I22	applyDependencyBatch	gap	electron.renderer	-	-	-	-	-	M6-9	the Batch control in the Dependency dialog is disabled; no drag
+I22	dependencyDrag	gap	electron.renderer	-	-	-	-	-	M6-9	no drag-and-drop Dependency editing yet
+I22	dependencyDrop	gap	electron.renderer	-	-	-	-	-	M6-9	no drag-and-drop Dependency editing yet
+I22	reviewDependency	claimed	electron.renderer	apps/electron/src/tasks/batch-depend-interactions.ts	pair	-	-	-	-	-
+I22	cancelDependency	claimed	electron.renderer	apps/electron/src/tasks/batch-depend-interactions.ts	pair	-	-	-	-	-
+I22	confirmDependency	claimed	electron.renderer	apps/electron/src/tasks/batch-depend-interactions.ts	pair	-	-	-	-	-
+I22	previewDependencyBatch	claimed	electron.renderer	apps/electron/src/tasks/batch-depend-interactions.ts	pair	-	-	-	-	-
+I22	applyDependencyBatch	claimed	electron.renderer	apps/electron/src/tasks/batch-depend-interactions.ts	pair	-	-	-	-	-
 I23	showDependencyDiagram	gap	electron.renderer	-	-	-	-	-	4d661598	the Dependency graph stage is not on main; Open Task has no subtype in the vocabulary, so it has no row
 I23	graphSelect	gap	electron.renderer	-	-	-	-	-	4d661598	the Dependency graph stage is not on main; Open Task has no subtype in the vocabulary, so it has no row
 I23	graphMenu	gap	electron.renderer	-	-	-	-	-	4d661598	the Dependency graph stage is not on main; Open Task has no subtype in the vocabulary, so it has no row
