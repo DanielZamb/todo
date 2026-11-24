@@ -119,16 +119,19 @@ it("publishes the status, error pair and command index as Draft 2020-12", () => 
   expect(schemaOutput("", true)).toMatchObject({
     commands: [
       "add",
+      "batch-depend",
       "cancel",
       "config",
       "config get",
       "config set",
       "config show",
       "copy",
+      "depend",
       "done",
       "edit",
       "error",
       "export",
+      "graph",
       "help",
       "history",
       "init",
@@ -148,8 +151,16 @@ it("publishes the status, error pair and command index as Draft 2020-12", () => 
       "show",
       "sync",
       "sync obsidian",
+      "undepend",
     ],
-    inputs: ["add-input", "list-input", "rm-input"],
+    inputs: [
+      "add-input",
+      "batch-depend-input",
+      "depend-input",
+      "list-input",
+      "rm-input",
+      "undepend-input",
+    ],
   });
   expect(schemaOutput("missing", false)).toBeUndefined();
 });

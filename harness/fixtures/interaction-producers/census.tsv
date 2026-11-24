@@ -213,7 +213,7 @@ C02	show	claimed	cli	apps/cli/src/command-names.ts	command	"show",	-	-	-	-
 C02	history	claimed	cli	apps/cli/src/command-names.ts	command	"history",	-	-	-	-
 C02	review.daily	claimed	cli	apps/cli/src/command-names.ts	command	"review.daily",	-	-	-	-
 C02	review.weekly	claimed	cli	apps/cli/src/command-names.ts	command	"review.weekly",	-	-	-	-
-C02	graph	gap	cli	-	-	-	-	-	90cc3111	no graph command is registered in apps/cli
+C02	graph	claimed	cli	apps/cli/src/command-names.ts	command	"graph",	-	-	-	-
 C03	add	claimed	cli	apps/cli/src/command-names.ts	command	"add",	-	-	-	-
 C03	edit	claimed	cli	apps/cli/src/command-names.ts	command	"edit",	-	-	-	-
 C03	done	claimed	cli	apps/cli/src/command-names.ts	command	"done",	-	-	-	-
@@ -229,9 +229,9 @@ C04	detach	gap	cli	-	-	-	-	-	26b557b0	the command is not registered in apps/cli
 C04	label-attachment	gap	cli	-	-	-	-	-	26b557b0	the command is not registered in apps/cli
 C04	attach-many	gap	cli	-	-	-	-	-	26b557b0	the command is not registered in apps/cli
 C04	batch-edit	gap	cli	-	-	-	-	-	6f5e8cc3	the command is not registered in apps/cli
-C04	depend	gap	cli	-	-	-	-	-	90cc3111	the command is not registered in apps/cli
-C04	undepend	gap	cli	-	-	-	-	-	90cc3111	the command is not registered in apps/cli
-C04	batch-depend	gap	cli	-	-	-	-	-	90cc3111	the command is not registered in apps/cli
+C04	depend	claimed	cli	apps/cli/src/command-names.ts	command	"depend",	-	-	-	-
+C04	undepend	claimed	cli	apps/cli/src/command-names.ts	command	"undepend",	-	-	-	-
+C04	batch-depend	claimed	cli	apps/cli/src/command-names.ts	command	"batch-depend",	-	-	-	-
 C04	import	gap	cli	-	-	-	-	-	6f5e8cc3	the command is not registered in apps/cli
 C05	profile.list	gap	cli	-	-	-	-	-	bf9ff7ab	the command is not registered in apps/cli
 C05	profile.delete	gap	cli	-	-	-	-	-	bf9ff7ab	the command is not registered in apps/cli
