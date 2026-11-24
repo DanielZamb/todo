@@ -1,4 +1,5 @@
 .shell-pane {
+  position: relative;
   padding: 44px clamp(24px, 4vw, 64px) 0;
   overflow-y: auto;
 }
@@ -46,7 +47,9 @@
 }
 
 .shell-sidebar-toggle {
-  margin-block-end: 8px;
+  position: absolute;
+  inset-block-start: 10px;
+  inset-inline-start: 12px;
 }
 
 .shell-pulses {

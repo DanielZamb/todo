@@ -12,7 +12,7 @@ import {
   type RelationRow,
   relationCount,
 } from "./dependency-lists.ts";
-import { DependencySummary } from "./dependency-summary.tsx";
+import { DependencySummary, type OpenGraph } from "./dependency-summary.tsx";
 import { HistoryPanel } from "./history-panel.tsx";
 import type { HistoryContext } from "./history-record.tsx";
 import { TaskDetailsValue } from "./task-details-values.tsx";
@@ -75,6 +75,7 @@ export function TaskDetailTabs({
   relations,
   history,
   openNeighbour,
+  openGraph,
   copyText,
   profiler,
   dependencyEditing,
@@ -86,6 +87,7 @@ export function TaskDetailTabs({
   relations: DependencyLists;
   history: HistoryTab;
   openNeighbour: (row: RelationRow, trigger: HTMLElement, event: Event) => void;
+  openGraph?: OpenGraph;
   copyText: DesktopBridge["copyText"];
   profiler?: ShellProfiler;
   dependencyEditing?: DependencyEditing;
@@ -125,17 +127,29 @@ export function TaskDetailTabs({
             <Icon name="open" />
           </Button>
         )}
-        {tab === "dependencies" && (
-          <Button
-            className="shell-control task-detail-tab-open"
-            aria-label="Open Dependency graph"
-            title="Not available yet"
-            aria-disabled="true"
-            onClick={(event) => event.preventDefault()}
-          >
-            <Icon name="open" />
-          </Button>
-        )}
+        {tab === "dependencies" &&
+          (openGraph ? (
+            <Button
+              className="shell-control task-detail-tab-open"
+              aria-label="Open Dependency graph"
+              title="Open Dependency graph"
+              onClick={(event) =>
+                openGraph(event.nativeEvent, event.currentTarget)
+              }
+            >
+              <Icon name="open" />
+            </Button>
+          ) : (
+            <Button
+              className="shell-control task-detail-tab-open"
+              aria-label="Open Dependency graph"
+              title="Not available yet"
+              aria-disabled="true"
+              onClick={(event) => event.preventDefault()}
+            >
+              <Icon name="open" />
+            </Button>
+          ))}
       </div>
       <TabsPanel value="attachments" keepMounted>
         <div className="task-detail-attachments">
@@ -158,6 +172,7 @@ export function TaskDetailTabs({
           copyText={copyText}
           profiler={profiler}
           editing={dependencyEditing}
+          openGraph={openGraph}
         />
       </TabsPanel>
       <TabsPanel value="history">

@@ -1,0 +1,130 @@
+import { Option } from "effect";
+
+export type AuthSelection = {
+  readonly profile: string;
+  readonly credentialProfile?: string;
+};
+
+export const EXPIRE_SOON_WINDOW_MS = 24 * 60 * 60 * 1000;
+const HOUR_MS = 60 * 60 * 1000;
+const MINUTE_MS = 60 * 1000;
+
+/** Extracts the target Profile and optional credential Profile from parsed CLI config. */
+export function selectionFromConfig(cfg: {
+  readonly profile: string;
+  readonly credentialProfile: Option.Option<string>;
+}): AuthSelection {
+  const credentialProfile = Option.getOrUndefined(cfg.credentialProfile);
+  return {
+    profile: cfg.profile,
+    ...(credentialProfile === undefined ? {} : { credentialProfile }),
+  };
+}
+
+/** Formats an argv value for copy-pasteable shell recovery commands. */
+export function formatShellArg(value: string): string {
+  if (/^[A-Za-z0-9._:/@][A-Za-z0-9._:/@-]*$/u.test(value)) return value;
+  return `'${value.replace(/'/gu, "'\\''")}'`;
+}
+
+/** Builds the exact `todo login` command for the active Profile selection. */
+export function formatLoginRecoveryCommand(selection: AuthSelection): string {
+  const parts = ["todo login --profile", formatShellArg(selection.profile)];
+  if (selection.credentialProfile !== undefined) {
+    parts.push(
+      "--credential-profile",
+      formatShellArg(selection.credentialProfile),
+    );
+  }
+  return parts.join(" ");
+}
+
+/**
+ * Formats expired/invalid Session refusal text while keeping the `"invalid or expired session"`
+ * prefix required by server-refusal matching (`harness/src/oracle-refusal.ts`).
+ */
+export function expiredSessionMessage(selection: AuthSelection): string {
+  return `invalid or expired session; run ${formatLoginRecoveryCommand(selection)}`;
+}
+
+/** Formats missing local credential refusal text with the exact `todo login` flags. */
+export function missingCredentialMessage(selection: AuthSelection): string {
+  const command = formatLoginRecoveryCommand(selection);
+  return selection.credentialProfile === undefined
+    ? `run ${command}`
+    : `No stored credential for credential Profile ${JSON.stringify(selection.credentialProfile)}. Run ${command}.`;
+}
+
+/** Reads `--profile` and `--credential-profile` from raw argv ahead of any `--` sentinel. */
+export function parseCredentialSelectionFromArgv(
+  argv: readonly string[],
+): AuthSelection {
+  let profile: string | undefined;
+  let credentialProfile: string | undefined;
+  for (let index = 0; index < argv.length; index++) {
+    const arg = argv[index];
+    if (arg === undefined || arg === "--") break;
+    if (!arg.startsWith("--")) continue;
+    const equals = arg.indexOf("=");
+    const name = equals < 0 ? arg : arg.slice(0, equals);
+    if (name !== "--profile" && name !== "--credential-profile") continue;
+    let value: string | undefined;
+    if (equals >= 0) {
+      value = arg.slice(equals + 1);
+    } else {
+      const next = argv[index + 1];
+      if (next !== undefined && !next.startsWith("--")) {
+        value = next;
+        index += 1;
+      }
+    }
+    if (value !== undefined && value.length > 0) {
+      if (name === "--profile") profile = value;
+      else credentialProfile = value;
+    }
+  }
+  return {
+    profile: profile ?? "default",
+    ...(credentialProfile === undefined ? {} : { credentialProfile }),
+  };
+}
+
+/** Formats positive or expired remaining Session lifetime compactly for human output. */
+export function formatRemainingExpiry(remainingMs: number): string {
+  if (remainingMs <= 0) return "expires now";
+  if (remainingMs < MINUTE_MS) return "in <1m";
+  if (remainingMs < HOUR_MS)
+    return `in ${Math.floor(remainingMs / MINUTE_MS)}m`;
+  if (remainingMs < EXPIRE_SOON_WINDOW_MS) {
+    const hours = Math.floor(remainingMs / HOUR_MS);
+    const minutes = Math.floor((remainingMs % HOUR_MS) / MINUTE_MS);
+    return minutes > 0 ? `in ${hours}h ${minutes}m` : `in ${hours}h`;
+  }
+  const days = Math.floor(remainingMs / EXPIRE_SOON_WINDOW_MS);
+  const hours = Math.floor((remainingMs % EXPIRE_SOON_WINDOW_MS) / HOUR_MS);
+  return hours > 0 ? `in ${days}d ${hours}h` : `in ${days}d`;
+}
+
+/** Formats `todo whoami` Markdown/table output with remaining lifetime and <24h renewal command. */
+export function formatWhoamiLine({
+  profileId,
+  expiresAt,
+  nowMs,
+  selection,
+}: {
+  readonly profileId: string;
+  readonly expiresAt: string;
+  readonly nowMs: number;
+  readonly selection: AuthSelection;
+}): string {
+  const expiresMs = Date.parse(expiresAt);
+  if (!Number.isFinite(expiresMs)) {
+    return `owner (${profileId}) expires ${expiresAt}\n`;
+  }
+  const remainingMs = expiresMs - nowMs;
+  const remaining = formatRemainingExpiry(remainingMs);
+  if (remainingMs < EXPIRE_SOON_WINDOW_MS) {
+    return `owner (${profileId}) expires ${expiresAt} (${remaining}; renew with ${formatLoginRecoveryCommand(selection)})\n`;
+  }
+  return `owner (${profileId}) expires ${expiresAt} (${remaining})\n`;
+}

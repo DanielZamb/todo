@@ -18,26 +18,30 @@ import {
   matchDependencyPrefix,
   normalizeDependencyPrefix,
 } from "./dependency-choices.ts";
+import { projectDrawnCandidates } from "./dependency-dialog-state.ts";
 import { dependencyInteraction } from "./task-editor-interactions.ts";
 import { taskInteraction } from "./task-write.ts";
 
 export function useDependencySearch({
   session,
   snapshot,
+  drawnSnapshot,
   rootId,
   query,
   profiler,
   surface,
   inputEventRef,
 }: {
-  readonly session: DesktopSession;
+  readonly session: Pick<DesktopSession, "queryTasks">;
   readonly snapshot: ProfileSnapshot;
+  readonly drawnSnapshot?: ProfileSnapshot;
   readonly rootId: Task["id"];
   readonly query: string;
   readonly profiler?: ShellProfiler;
   readonly surface: { readonly current: HTMLElement | null };
   readonly inputEventRef: MutableRefObject<Event | undefined>;
 }) {
+  const drawn = drawnSnapshot ?? snapshot;
   const [candidates, setCandidates] = useState<readonly Task[]>([]);
   const [matches, setMatches] = useState<
     ReadonlyMap<Task["id"], TaskQueryRow["search_matches"]>
@@ -91,7 +95,7 @@ export function useDependencySearch({
         dependencyInteraction.prefix,
         triggerEvent,
       );
-      const found = matchDependencyPrefix(snapshot, rootId, prefix);
+      const found = matchDependencyPrefix(drawn, rootId, prefix);
       setCandidates(found);
       setMatches(new Map());
       setSearchFailure(undefined);
@@ -138,10 +142,9 @@ export function useDependencySearch({
           const finished = activeInteraction;
           activeInteraction = undefined;
           if (answer.kind === "list") {
-            setCandidates(answer.tasks);
-            setMatches(
-              new Map(answer.tasks.map((row) => [row.id, row.search_matches])),
-            );
+            const projected = projectDrawnCandidates(answer.tasks, drawn);
+            setCandidates(projected.tasks);
+            setMatches(projected.matches);
             setSearchFailure(undefined);
             queueReceipt(finished, "completed");
           } else if (answer.kind === "too_broad") {
@@ -163,7 +166,16 @@ export function useDependencySearch({
       receipt.current?.interaction.end("superseded");
       receipt.current = null;
     };
-  }, [query, rootId, session, snapshot, profiler, inputEventRef, queueReceipt]);
+  }, [
+    query,
+    rootId,
+    session,
+    snapshot,
+    drawn,
+    profiler,
+    inputEventRef,
+    queueReceipt,
+  ]);
 
   return { candidates, matches, searchFailure };
 }

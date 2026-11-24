@@ -49,6 +49,7 @@ import {
 } from "./dependency-lists.ts";
 import { useDependencyOpenReceipt } from "./dependency-search.ts";
 import { DependencySummary } from "./dependency-summary.tsx";
+import type { OpenGraphWithDraft } from "./graph-opening.ts";
 import { seriesController } from "./series-controller.ts";
 import { seriesAction, seriesAlert } from "./series-dialog-state.ts";
 import { ResolvedNotice, TaskConflict } from "./task-conflict.tsx";
@@ -156,6 +157,7 @@ export function TaskEditor({
   dismiss,
   openCreated,
   openNeighbour,
+  openGraph,
   conflictHost,
   onConflictView,
   catalog,
@@ -176,6 +178,7 @@ export function TaskEditor({
     draft: EditorDraft | undefined,
     event: Event,
   ) => void;
+  openGraph?: OpenGraphWithDraft<EditorDraft | undefined>;
   // The Task's direct Dependencies, read from the snapshot, and what the History tab and the full view need.
   relations: DependencyLists;
   // The Profile as the list draws it: the Dependency dialog lists its Tasks and edges. Without it there is no dialog.
@@ -331,7 +334,12 @@ export function TaskEditor({
         ? "A change is still being saved."
         : "Save or discard your changes first.",
     profiler,
+    desktop: bridge.desktop,
   };
+  const graphOpener =
+    openGraph && snapshot
+      ? (e: Event, el: HTMLElement) => openGraph(e, el, draft)
+      : undefined;
   const feedback = copyFeedbackPlacement(copyId.message, menuOpen);
   const footer = footerState({
     busy,
@@ -544,8 +552,8 @@ export function TaskEditor({
         activeProjectId);
   const today = new Date().toLocaleDateString("en-CA");
 
-  // Where the conflict is said: under the Task details in Wide, and first in Compact, where
-  // the details are a drill-down and a panel at the end would sit below the fold.
+  // Where the conflict is said: first in the lead (above context and headline) in both Wide and Compact,
+  // so bringing it into view never pushes the headline under the sticky panel header.
   const conflictPanel =
     conflict && conflictPanelShown(conflict, seriesOpen) ? (
       <TaskConflict
@@ -661,12 +669,12 @@ export function TaskEditor({
             aria-busy={busy}
           >
             <div className="task-editor-lead">
+              {conflictPanel}
               <EditorContext
                 profile={catalog.profile.name}
                 project={projectName}
                 status={task.status}
               />
-              {compact && conflictPanel}
               {view.kind === "overview" && (
                 <CompactOverview
                   task={task}
@@ -784,7 +792,6 @@ export function TaskEditor({
                 {draft?.base.version}.
               </p>
             )}
-            {!compact && conflictPanel}
             <WriteAlerts state={write.state} />
           </form>
           {!compact && (
@@ -798,6 +805,7 @@ export function TaskEditor({
               openNeighbour={(row, _trigger, event) =>
                 openNeighbour(row, draft, event)
               }
+              openGraph={graphOpener}
               copyText={bridge.copyText}
               profiler={profiler}
               dependencyEditing={dependencyEditing}
@@ -813,6 +821,7 @@ export function TaskEditor({
                 copyText={bridge.copyText}
                 profiler={profiler}
                 editing={dependencyEditing}
+                openGraph={graphOpener}
               />
             </section>
           )}

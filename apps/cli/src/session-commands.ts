@@ -4,6 +4,7 @@ import { Passphrase, TooManySignIns, Unauthorized } from "@todo/contract";
 import { Effect, Option, Redacted, Schema } from "effect";
 import { Command, Flag, Prompt } from "effect/cli";
 import { booleanFlag } from "./argv.ts";
+import { formatWhoamiLine, selectionFromConfig } from "./auth-recovery.ts";
 import {
   type CommandHost,
   cliRoot,
@@ -156,7 +157,7 @@ export function sessionCommands(
           );
           file.remove(credential);
         },
-        catch: asCliFailure,
+        catch: (error) => asCliFailure(error, selectionFromConfig(cfg)),
       });
       yield* host.write(
         cfg.format === "json"
@@ -172,6 +173,7 @@ export function sessionCommands(
   const whoami = Command.make("whoami", {}, () =>
     Effect.gen(function* () {
       const cfg = yield* cliRoot;
+      const selection = selectionFromConfig(cfg);
       const identity = yield* Effect.tryPromise({
         try: async () => {
           const local = host.local(cfg);
@@ -195,7 +197,7 @@ export function sessionCommands(
             client.signOut();
           }
         },
-        catch: asCliFailure,
+        catch: (error) => asCliFailure(error, selection),
       });
       yield* host.write(
         cfg.format === "json"
@@ -205,7 +207,12 @@ export function sessionCommands(
               profile: identity.profile,
               expires_at: identity.expires_at,
             })
-          : `owner (${identity.profile}) expires ${identity.expires_at}\n`,
+          : formatWhoamiLine({
+              profileId: identity.profile,
+              expiresAt: identity.expires_at,
+              nowMs: host.now?.() ?? Date.now(),
+              selection,
+            }),
       );
     }),
   ).pipe(withGuide("whoami"));

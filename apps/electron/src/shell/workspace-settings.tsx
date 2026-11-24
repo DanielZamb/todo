@@ -6,9 +6,11 @@ import { ManagedServerSection } from "../settings/managed-server-section.tsx";
 import { ReachabilitySettings } from "../settings/reachability-settings.tsx";
 import { DiagnosticsSection } from "./diagnostics-view.tsx";
 import type { ShellProfiler } from "./interaction.ts";
+import { NotificationSettings } from "./notification-settings.tsx";
 import { SessionStatusSection } from "./session-status.tsx";
 import { SnapshotSettings } from "./snapshot-settings.tsx";
 import { TokenSettings } from "./token-settings.tsx";
+import type { NotificationSettingsController } from "./use-notifications.ts";
 
 export function WorkspaceSettings({
   session,
@@ -21,6 +23,7 @@ export function WorkspaceSettings({
   reconnecting,
   signingOut,
   connectionError,
+  notifications,
 }: {
   readonly session: DesktopSession;
   readonly bridge: DesktopBridge;
@@ -32,6 +35,7 @@ export function WorkspaceSettings({
   readonly reconnecting: boolean;
   readonly signingOut: boolean;
   readonly connectionError?: string;
+  readonly notifications?: NotificationSettingsController;
 }) {
   return (
     <>
@@ -49,8 +53,16 @@ export function WorkspaceSettings({
         profiler={profiler}
         signingOut={signingOut}
       />
+      {notifications && (
+        <NotificationSettings
+          controller={notifications}
+          profileName={snapshot.catalog.profile.name}
+          compact={compact}
+        />
+      )}
       <SnapshotSettings
         session={session}
+        bridge={bridge}
         profiler={profiler}
         canWrite={canWrite}
         compact={compact}

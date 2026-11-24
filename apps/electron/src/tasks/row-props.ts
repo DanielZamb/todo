@@ -1,4 +1,4 @@
-import type { KeyboardEvent, Ref } from "react";
+import type { DragEvent, KeyboardEvent, Ref } from "react";
 import type { CatalogSearchResult } from "../search/use-search-results.ts";
 import type { Task } from "./commands.ts";
 import type { RowSignals } from "./list-signals.ts";
@@ -30,6 +30,26 @@ export type RowProps = {
     trigger: HTMLButtonElement,
     event: KeyboardEvent,
   ) => void;
+  readonly canDrag: boolean;
+  readonly dragging: boolean;
+  readonly dropTarget: boolean;
+  readonly onDragStart:
+    | ((task: Task, event: DragEvent<HTMLLIElement>) => void)
+    | undefined;
+  readonly onDragOver:
+    | ((task: Task, event: DragEvent<HTMLLIElement>) => void)
+    | undefined;
+  readonly onDragLeave:
+    | ((task: Task, event: DragEvent<HTMLLIElement>) => void)
+    | undefined;
+  readonly onDrop:
+    | ((
+        task: Task,
+        event: DragEvent<HTMLLIElement>,
+        surface: HTMLLIElement,
+      ) => void)
+    | undefined;
+  readonly onDragEnd: (() => void) | undefined;
 };
 
 type Compare<Value> = (left: Value, right: Value) => boolean;
@@ -80,6 +100,14 @@ const rowFields = {
   copyId: same,
   onMenuClick: same,
   onMenuKeyDown: same,
+  canDrag: same,
+  dragging: same,
+  dropTarget: same,
+  onDragStart: same,
+  onDragOver: same,
+  onDragLeave: same,
+  onDrop: same,
+  onDragEnd: same,
 } satisfies { [Prop in keyof RowProps]-?: Compare<RowProps[Prop]> };
 
 export const comparedRowProps = Object.keys(rowFields) as (keyof RowProps)[];
@@ -106,6 +134,14 @@ export type ListContext = {
   readonly copyId: RowProps["copyId"];
   readonly onMenuClick: RowProps["onMenuClick"];
   readonly onMenuKeyDown: RowProps["onMenuKeyDown"];
+  readonly canDragFor?: (task: Task) => boolean;
+  readonly draggingTaskId?: Task["id"];
+  readonly dropTargetTaskId?: Task["id"];
+  readonly onDragStart?: RowProps["onDragStart"];
+  readonly onDragOver?: RowProps["onDragOver"];
+  readonly onDragLeave?: RowProps["onDragLeave"];
+  readonly onDrop?: RowProps["onDrop"];
+  readonly onDragEnd?: RowProps["onDragEnd"];
 };
 
 /** The props of the row for `task`: the one place a row's props are made, so the table above and the list cannot disagree. */
@@ -127,6 +163,14 @@ export const rowPropsFor = (
   copyId: context.copyId,
   onMenuClick: context.onMenuClick,
   onMenuKeyDown: context.onMenuKeyDown,
+  canDrag: context.canDragFor ? context.canDragFor(task) : false,
+  dragging: context.draggingTaskId === task.id,
+  dropTarget: context.dropTargetTaskId === task.id,
+  onDragStart: context.onDragStart,
+  onDragOver: context.onDragOver,
+  onDragLeave: context.onDragLeave,
+  onDrop: context.onDrop,
+  onDragEnd: context.onDragEnd,
 });
 
 /**

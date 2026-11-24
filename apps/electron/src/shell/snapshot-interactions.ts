@@ -7,4 +7,5 @@ export const snapshotInteraction = {
   restoreSnapshot: { inventory_id: "I26", subtype: "restoreSnapshot" },
   cancelRestore: { inventory_id: "I26", subtype: "cancelRestore" },
   pruneSnapshots: { inventory_id: "I26", subtype: "pruneSnapshots" },
+  revealSnapshot: { inventory_id: "I26", subtype: "revealSnapshot" },
 } as const;

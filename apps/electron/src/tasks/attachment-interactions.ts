@@ -7,5 +7,7 @@ export const attachmentInteraction = {
   detach: { inventory_id: "I18", subtype: "detach" },
   previewAttachments: { inventory_id: "I18", subtype: "previewAttachments" },
   applyAttachments: { inventory_id: "I18", subtype: "applyAttachments" },
+  openAttachment: { inventory_id: "I18", subtype: "openAttachment" },
+  revealAttachment: { inventory_id: "I18", subtype: "revealAttachment" },
   previewImage: { inventory_id: "I18", subtype: "previewImage" },
 } as const;

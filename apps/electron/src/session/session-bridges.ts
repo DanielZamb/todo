@@ -12,8 +12,10 @@ import {
   createDiagnosticsReader,
   selectReplacementProfile,
 } from "./session-diagnostics.ts";
+import { createTaskGraphReader } from "./session-graph.ts";
 import { createProfilerBridge } from "./session-profiler.ts";
 import { createProfileBridge } from "./session-profiles.ts";
+import { createReminderBridge } from "./session-reminders.ts";
 import { createProfileRequestRunner } from "./session-requests.ts";
 import { createSnapshotBridge } from "./session-snapshots.ts";
 import { createTokenBridge } from "./session-tokens.ts";
@@ -95,7 +97,7 @@ export function createSessionBridges(deps: {
     onRejectedCredential: deps.onSessionExpired,
   });
 
-  const runProfileRequest = createProfileRequestRunner(() => {
+  const profileContext = () => {
     const { view, active, connection, accessVersion } = deps.getState();
     return {
       view,
@@ -103,11 +105,22 @@ export function createSessionBridges(deps: {
       connection,
       accessVersion,
     };
-  }, deps.onCredentialRejected);
+  };
+
+  const runProfileRequest = createProfileRequestRunner(
+    profileContext,
+    deps.onCredentialRejected,
+  );
+
+  const readTaskGraph = createTaskGraphReader(
+    profileContext,
+    deps.onCredentialRejected,
+  );
 
   return {
     readDiagnostics,
     runProfileRequest,
+    readTaskGraph,
     queryTasks(
       snapshot: ProfileSnapshot,
       ...args: Parameters<ProfileSync["queryTasks"]>
@@ -188,6 +201,9 @@ export function createSessionBridges(deps: {
       selectProfile: deps.selectProfile,
       clearActiveProfile: deps.clearActiveProfile,
       publishView: deps.publishView,
+    }),
+    ...createReminderBridge({
+      getState: deps.getState,
     }),
   };
 }

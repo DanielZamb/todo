@@ -68,6 +68,7 @@ export function Shell({
   takeover,
   record,
   settings,
+  closeSettingsSignal,
   focusOnMount,
 }: {
   setCompact: (compact: boolean) => Promise<void>;
@@ -94,6 +95,7 @@ export function Shell({
   // details on the right; Compact has no room for both and the host draws it over the window.
   record?: ReactNode;
   settings?: ReactNode;
+  closeSettingsSignal?: number | undefined;
   focusOnMount?: boolean;
 }) {
   const [view, setView] = useState<PlanningView>("all");
@@ -126,6 +128,7 @@ export function Shell({
   const focusAfterResize = useRef(false);
   useViewportFrameInteractions({ profiler, paneRef: pane, compact });
   const divider = useDetailDivider({ profiler, shellRef: shell, compact });
+  const lastCloseSettingsSignal = useRef(closeSettingsSignal);
   const page = settingsOpen ? "settings" : view;
   const project = projects?.find(({ id }) => id === projectId);
   const recordShown = !compact && !settingsOpen && Boolean(record);
@@ -142,6 +145,16 @@ export function Shell({
         setVisibleCount,
         orderControl,
       );
+
+  useLayoutEffect(() => {
+    if (
+      closeSettingsSignal !== undefined &&
+      closeSettingsSignal !== lastCloseSettingsSignal.current
+    ) {
+      lastCloseSettingsSignal.current = closeSettingsSignal;
+      setSettingsOpen(false);
+    }
+  }, [closeSettingsSignal]);
 
   useLayoutEffect(() => {
     if (focusOnMount) heading.current?.focus();
@@ -296,6 +309,16 @@ export function Shell({
         className="shell-pane flex min-w-0 grow flex-col"
         aria-labelledby="view-title"
       >
+        {!compact && detail && (
+          <Button
+            className="shell-control shell-sidebar-toggle"
+            aria-label={sidebarShown ? "Hide sidebar" : "Show sidebar"}
+            aria-expanded={sidebarShown}
+            onClick={() => setSidebarShown(!sidebarShown)}
+          >
+            <Icon name="panel" />
+          </Button>
+        )}
         <header className="shell-header flex justify-between gap-4">
           <div className="min-w-0">
             {compact && settingsOpen && (
@@ -330,16 +353,6 @@ export function Shell({
                   heading={heading}
                 />
               </div>
-            )}
-            {!compact && detail && (
-              <Button
-                className="shell-control shell-sidebar-toggle"
-                aria-label={sidebarShown ? "Hide sidebar" : "Show sidebar"}
-                aria-expanded={sidebarShown}
-                onClick={() => setSidebarShown(!sidebarShown)}
-              >
-                <Icon name="panel" />
-              </Button>
             )}
             {content?.eyebrow && !compact && (
               <p className="shell-eyebrow">{content.eyebrow}</p>

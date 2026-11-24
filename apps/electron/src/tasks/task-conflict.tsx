@@ -3,6 +3,7 @@ import { type Ref, useEffect, useRef } from "react";
 import { Icon } from "../shell/icons.tsx";
 import type { Task } from "./commands.ts";
 import { conflictNotice } from "./conflict-guard.ts";
+import { revealConflictNote } from "./conflict-scroll.ts";
 import { type Resolution, resolvedTail } from "./conflict-view-model.ts";
 
 // The Current Task section of the editor while a refusal named a newer accepted Version. It says what
@@ -22,7 +23,7 @@ export function TaskConflict({
   const version = latest.version;
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new Version is a new note
   useEffect(() => {
-    section.current?.scrollIntoView({ block: "nearest" });
+    revealConflictNote(section.current);
   }, [version]);
   return (
     <section className="task-conflict" aria-label="Conflict" ref={section}>
