@@ -157,6 +157,11 @@ export const DiagnosticRouteOperation = Schema.Literals([
   "snapshots",
   "attachments",
   "discovery",
+  "profiler.ingest",
+  "profiler.runs",
+  "profiler.show",
+  "profiler.export",
+  "profiler.compare",
   "other",
   "unmatched",
 ]);
