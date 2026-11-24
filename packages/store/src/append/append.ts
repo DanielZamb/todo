@@ -459,6 +459,7 @@ export function applyTaskCommand(
       )
         return resolveTransition(
           writer,
+          actor.id,
           activeProfile,
           occurredAt,
           command,

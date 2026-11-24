@@ -5,6 +5,8 @@ import type {
   EditTaskCommand,
   Instant,
   Occurrence,
+  OccurrenceId,
+  ProfileId,
   Series,
   Task,
   TaskId,
@@ -176,11 +178,33 @@ export type StaleDeleteAttempt = DeleteAttempt & {
   readonly changes: Readonly<Record<string, never>>;
 };
 
+export type ReopenAttempt = {
+  readonly kind: "TaskReopened";
+  readonly occurred_at: Instant;
+  readonly task_id: TaskId;
+  readonly from_version: Version;
+  readonly changes: Readonly<Record<string, never>>;
+};
+
+export type FinishAttempt = {
+  readonly actor: string;
+  readonly profile: ProfileId;
+  readonly task_id: TaskId;
+  readonly from_version: Version;
+  readonly action: "complete" | "cancel";
+  readonly occurred_at: Instant;
+  readonly next_task_id: TaskId;
+  readonly next_occurrence_id: OccurrenceId;
+  readonly kind: "TaskCompleted" | "TaskCancelled";
+};
+
 export type TaskRefusalFact =
   | StaleEditAttempt
   | MissingTaskAttempt
   | DeleteAttempt
   | StaleDeleteAttempt
+  | ReopenAttempt
+  | FinishAttempt
   | TransitionEvent;
 
 export function taskAttempt<K extends MissingTaskAttempt["kind"]>(

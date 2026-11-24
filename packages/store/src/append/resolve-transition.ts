@@ -1,9 +1,11 @@
 import {
   checkTaskStatusChange,
   type Instant,
+  OccurrenceId,
   type ProfileId,
   type SkipOccurrenceCommand,
   TaskGraph,
+  TaskId,
   type TaskMutationWitness,
   type TaskStatus,
   type TransitionTaskCommand,
@@ -14,7 +16,9 @@ import { readTask, readVisibleTask } from "../projection/tasks.ts";
 import type { ReadLease } from "../sqlite/transactions.ts";
 import { decodeSkipOccurrence, decodeTransition } from "./command.ts";
 import {
+  type FinishAttempt,
   missingTaskRefusal,
+  type ReopenAttempt,
   type TransitionEvent,
   taskAttempt,
   taskTransitioned,
@@ -35,6 +39,14 @@ export type TransitionDecision =
   | TaskResolution
   | {
       readonly kind: "refused";
+      readonly reason: "conflict" | "validation";
+      readonly received?:
+        | ReturnType<typeof taskAttempt>
+        | ReopenAttempt
+        | FinishAttempt;
+    }
+  | {
+      readonly kind: "refused";
       readonly reason: TaskMutationWitness["code"];
       readonly witness: TaskMutationWitness;
       readonly received?: TransitionEvent;
@@ -42,6 +54,7 @@ export type TransitionDecision =
 
 export function resolveTransition(
   reader: ReadLease,
+  actor: string,
   profile: ProfileId,
   occurredAt: Instant,
   command: TransitionTaskCommand | SkipOccurrenceCommand,
@@ -59,14 +72,42 @@ export function resolveTransition(
   const before = (skip ? readTask : readVisibleTask)(reader, profile, id);
   if (!before) return missingTaskRefusal(eventKind, id, occurredAt);
   const attempt = taskAttempt(eventKind, id, occurredAt);
+  const reopenAttempt: ReopenAttempt = {
+    kind: "TaskReopened",
+    occurred_at: occurredAt,
+    task_id: id,
+    from_version: expectedVersion,
+    changes: {},
+  };
+  const nextIds =
+    action === "reopen"
+      ? undefined
+      : {
+          taskId: TaskId.make(crypto.randomUUID()),
+          occurrenceId: OccurrenceId.make(crypto.randomUUID()),
+        };
+  const finishAttempt: FinishAttempt | undefined =
+    eventKind === "TaskReopened" || !nextIds || action === "reopen"
+      ? undefined
+      : {
+          actor,
+          profile,
+          task_id: id,
+          from_version: expectedVersion,
+          action,
+          occurred_at: occurredAt,
+          next_task_id: nextIds.taskId,
+          next_occurrence_id: nextIds.occurrenceId,
+          kind: eventKind,
+        };
   if (before.version !== expectedVersion)
     return {
       kind: "refused",
       reason: "conflict",
-      ...(skip ? { received: attempt } : {}),
+      received: skip ? attempt : (finishAttempt ?? reopenAttempt),
     };
 
-  const series = action === "reopen" ? null : seriesForTask(reader, before);
+  const series = seriesForTask(reader, before);
   if (
     skip &&
     (!series || series.deleted_at !== null || before.deleted_at !== null)
@@ -75,12 +116,20 @@ export function resolveTransition(
 
   if (action === "reopen") {
     if (before.status === "open")
-      return { kind: "refused", reason: "validation" };
+      return {
+        kind: "refused",
+        reason: "validation",
+        received: reopenAttempt,
+      };
   } else if (
     (before.status !== "open" && before.status !== "snoozed") ||
     (before.occurrence !== null && !series)
   ) {
-    return { kind: "refused", reason: "validation" };
+    return {
+      kind: "refused",
+      reason: "validation",
+      received: finishAttempt ?? reopenAttempt,
+    };
   }
 
   const task = {
@@ -90,10 +139,11 @@ export function resolveTransition(
   };
 
   const successor =
-    series?.deleted_at === null
-      ? seriesSuccessor(reader, before, series, occurredAt)
+    action !== "reopen" && series?.deleted_at === null
+      ? seriesSuccessor(reader, before, series, occurredAt, nextIds)
       : undefined;
-  if (successor?.kind === "refused") return successor;
+  if (successor?.kind === "refused")
+    return { ...successor, received: finishAttempt ?? reopenAttempt };
   const event = taskTransitioned(eventKind, before, task, successor?.tasks);
 
   if (action !== "cancel") {
@@ -115,7 +165,7 @@ export function resolveTransition(
         kind: "refused",
         reason: refusal.code,
         witness: { ...refusal, generated_at: occurredAt },
-        ...(series ? { received: event } : {}),
+        received: event,
       };
     }
   }
