@@ -35,10 +35,10 @@ type MetadataDecision =
       readonly reason: "validation" | "conflict";
     };
 
-export function taskDefinitions(
+export function knownTaskDefinitions(
   reader: ReadLease,
   task: Task,
-): TaskDefinitions | null {
+): TaskDefinitions {
   const { profile_id, project_id } = task;
   const [row] =
     project_id === null
@@ -48,7 +48,6 @@ export function taskDefinitions(
           profile_id,
           project_id,
         );
-  if (project_id !== null && row === undefined) return null;
   const tags: Tag[] = [];
   for (const id of task.tags) {
     const [tag] = reader.all(
@@ -56,10 +55,19 @@ export function taskDefinitions(
       profile_id,
       id,
     );
-    if (tag === undefined) return null;
-    tags.push(decodeTag(tag));
+    if (tag !== undefined) tags.push(decodeTag(tag));
   }
   return { project: row === undefined ? null : decodeProject(row), tags };
+}
+
+export function taskDefinitions(
+  reader: ReadLease,
+  task: Task,
+): TaskDefinitions | null {
+  const found = knownTaskDefinitions(reader, task);
+  if (task.project_id !== null && found.project === null) return null;
+  if (found.tags.length !== task.tags.length) return null;
+  return found;
 }
 
 function resolveProject(

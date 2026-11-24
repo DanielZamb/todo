@@ -43,6 +43,21 @@ describe("todo-server's command line", () => {
       );
   });
 
+  it("routes `migrate` with remaining operands", () => {
+    expect(parseCommand(argv("migrate"))).toEqual({
+      kind: "migrate",
+      args: [],
+    });
+    expect(
+      parseCommand(
+        argv("migrate", "--source", "/a/todo.db", "--target", "/b/todo.db"),
+      ),
+    ).toEqual({
+      kind: "migrate",
+      args: ["--source", "/a/todo.db", "--target", "/b/todo.db"],
+    });
+  });
+
   it("refuses anything after a verb as unexpected arguments", () => {
     for (const operands of [
       ["install", "extra"],

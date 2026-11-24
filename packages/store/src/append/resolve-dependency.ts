@@ -11,7 +11,11 @@ import { readDependencies } from "../projection/dependencies.ts";
 import { readProfileTasks } from "../projection/tasks.ts";
 import type { ReadLease } from "../sqlite/transactions.ts";
 import { type DependencyCommand, dependencyIntent } from "./command.ts";
-import type { DependencyEvent } from "./facts.ts";
+import type {
+  DependencyAttempt,
+  DependencyEvent,
+  DependencyProposedAttempt,
+} from "./facts.ts";
 import { advanceTask } from "./task-version.ts";
 
 type ReportFields = Pick<
@@ -47,10 +51,12 @@ export type DependencyResolution =
       readonly kind: "refused";
       readonly reason: DependencyRefusal["code"];
       readonly witness: DependencyRefusal & { readonly generated_at: Instant };
+      readonly received: DependencyAttempt | DependencyProposedAttempt;
     }
   | {
       readonly kind: "refused";
       readonly reason: "conflict" | "validation";
+      readonly received: DependencyProposedAttempt;
     };
 
 export function resolveDependency(
@@ -66,17 +72,36 @@ export function resolveDependency(
   });
   const intent = dependencyIntent(command);
   const { dependent_id, blocker_id } = intent;
+  const attempt: DependencyAttempt = {
+    kind:
+      command.kind === "AddDependency"
+        ? "DependencyAdded"
+        : "DependencyRemoved",
+    occurred_at: occurredAt,
+    dependent_id,
+    blocker_id,
+    from_version: command.expectedVersion,
+  };
+  const proposed: DependencyProposedAttempt = {
+    ...attempt,
+    entity_version: 1,
+    to_version: command.expectedVersion + 1,
+  };
   const decision = graph.checkDependencyChange(intent);
-  const refuse = (error: DependencyRefusal) => ({
+  const refuse = (
+    error: DependencyRefusal,
+    received: DependencyAttempt | DependencyProposedAttempt,
+  ) => ({
     kind: "refused" as const,
     reason: error.code,
     witness: { ...error, generated_at: occurredAt },
+    received,
   });
   if (
     decision.kind === "refused" &&
     decision.error.code === "dependency_profile_mismatch"
   )
-    return refuse(decision.error);
+    return refuse(decision.error, attempt);
 
   const before = graph.task(dependent_id);
   if (!before)
@@ -98,10 +123,10 @@ export function resolveDependency(
     };
 
   if (command.expectedVersion === Number.MAX_SAFE_INTEGER)
-    return { kind: "refused", reason: "validation" };
+    return { kind: "refused", reason: "validation", received: proposed };
   if (before.version !== command.expectedVersion)
-    return { kind: "refused", reason: "conflict" };
-  if (decision.kind === "refused") return refuse(decision.error);
+    return { kind: "refused", reason: "conflict", received: proposed };
+  if (decision.kind === "refused") return refuse(decision.error, proposed);
 
   const task = advanceTask(before, occurredAt);
   const to_version = task.version;

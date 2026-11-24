@@ -5,6 +5,7 @@ import {
   Instant,
   ProfileId,
   type Task,
+  type TaskId,
   type TaskInputRefusal,
   type TaskWriteCommand,
   type TaskWriteResult,
@@ -396,6 +397,7 @@ export function applyTaskCommand(
     witness?: DependencyError,
     message?: string,
     fact?: TaskRefusalFact,
+    taskId?: TaskId | null,
   ) =>
     new Refusal(
       reason,
@@ -407,6 +409,7 @@ export function applyTaskCommand(
       stale,
       message,
       fact,
+      taskId,
     );
 
   const decision = spans.phase<
@@ -459,6 +462,7 @@ export function applyTaskCommand(
       )
         return resolveTransition(
           writer,
+          actor.id,
           activeProfile,
           occurredAt,
           command,
@@ -492,6 +496,7 @@ export function applyTaskCommand(
       witness,
       "message" in decision ? decision.message : undefined,
       "received" in decision ? decision.received : undefined,
+      "taskId" in decision ? decision.taskId : undefined,
     );
   }
   if (decision.kind === "Unchanged" || decision.kind === "Preview")

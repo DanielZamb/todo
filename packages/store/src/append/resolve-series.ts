@@ -169,6 +169,10 @@ export function seriesSuccessor(
   before: Task,
   series: Series,
   occurredAt: Instant,
+  nextIds?: {
+    readonly taskId: TaskId;
+    readonly occurrenceId: OccurrenceId;
+  },
 ) {
   const siblings = seriesOccurrences(reader, series);
   const start = series.recurrence.dtstart;
@@ -193,9 +197,9 @@ export function seriesSuccessor(
       ...occurrenceFields({
         series,
         time,
-        id: occurrenceId(crypto.randomUUID()),
+        id: nextIds?.occurrenceId ?? occurrenceId(crypto.randomUUID()),
       }),
-      id: taskId(crypto.randomUUID()),
+      id: nextIds?.taskId ?? taskId(crypto.randomUUID()),
       profile_id: series.profile_id,
       version: firstVersion,
       status: "open",
