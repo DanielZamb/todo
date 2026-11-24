@@ -1,23 +1,38 @@
-import type { DependencyGraph } from "@todo/client-core";
+import type { DependencyGraph, TaskQueryRow } from "@todo/client-core";
 import { Button } from "@ui-sdk/react/button";
 import {
   Collapsible,
   CollapsiblePanel,
   CollapsibleTrigger,
 } from "@ui-sdk/react/collapsible";
+import { Input, InputGroup } from "@ui-sdk/react/input";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@ui-sdk/react/menu";
+import { useRef } from "react";
+import { DescriptionMatch, MatchText } from "../search/match-text.tsx";
 import { Icon } from "../shell/icons.tsx";
 import type { Task } from "../tasks/commands.ts";
 import { EnergyMeter } from "./graph-diagram.tsx";
 import {
   chainSummary,
   chips,
+  countTasks,
   nodeSignal,
-  type PanelList,
   panelLists,
   previewStatus,
   relation,
 } from "./graph-presentation.ts";
+import {
+  evaluateGraphSearch,
+  type FilteredPanelList,
+  filterGraphPanelLists,
+  filterGraphTaskIds,
+  GRAPH_SEARCH_EMPTY,
+  graphListEmptyMessage,
+  handleGraphSearchKeyDown,
+  isGraphSearchActive,
+  matchesForGraphTask,
+  shouldShowGraphSearch,
+} from "./graph-search.ts";
 import type {
   GraphStageActions,
   GraphStageViewProps,
@@ -35,12 +50,14 @@ function RelationRow({
   projects,
   actions,
   diagram,
+  matches,
 }: {
   id: Id;
   report: Report;
   projects: ReadonlyMap<string, string>;
   actions: GraphStageActions;
   diagram: boolean;
+  matches?: TaskQueryRow["search_matches"];
 }) {
   const entry = taskOf(report, id);
   if (!entry) return <li>{id}</li>;
@@ -54,7 +71,12 @@ function RelationRow({
         className="graph-row-open"
         onClick={() => actions.openTask(entry.task)}
       >
-        <span className="graph-row-title">{entry.task.title}</span>
+        <span className="graph-row-title">
+          <MatchText text={entry.task.title} field="title" matches={matches} />
+        </span>
+        {matches && matches.length > 0 && (
+          <DescriptionMatch task={{ ...entry.task, search_matches: matches }} />
+        )}
         <span className="graph-row-meta">
           {[entry.task.status, project].filter(Boolean).join(" · ")}
         </span>
@@ -86,21 +108,38 @@ function List({
   projects,
   actions,
   diagram,
+  searchActive,
+  matchesByTask,
 }: {
-  list: PanelList;
+  list: FilteredPanelList;
   report: Report;
   projects: ReadonlyMap<string, string>;
   actions: GraphStageActions;
   diagram: boolean;
+  searchActive: boolean;
+  matchesByTask: (id: Id) => TaskQueryRow["search_matches"];
 }) {
+  const emptyMessage = graphListEmptyMessage(
+    list.originalCount,
+    list.ids.length,
+    searchActive,
+  );
   return (
     <section className="graph-section" data-section={list.key}>
       <h3>
         {list.title} <span>· {list.ids.length}</span>
       </h3>
       {list.caption && <p className="graph-caption">{list.caption}</p>}
-      {list.ids.length === 0 ? (
-        <p className="quiet">None</p>
+      {emptyMessage !== undefined ? (
+        <p
+          className={
+            emptyMessage === GRAPH_SEARCH_EMPTY
+              ? "quiet graph-search-empty"
+              : "quiet"
+          }
+        >
+          {emptyMessage}
+        </p>
       ) : (
         <ul>
           {list.ids.map((id) => (
@@ -111,6 +150,7 @@ function List({
               projects={projects}
               actions={actions}
               diagram={diagram}
+              matches={matchesByTask(id)}
             />
           ))}
         </ul>
@@ -231,12 +271,13 @@ function Card({
   );
 }
 
-/** Detail side rail in the Dependency graph stage: preview card, longest chain, lists, Mermaid copy. */
+/** Detail side rail in the Dependency graph stage: preview card, search, longest chain, lists, Mermaid copy. */
 export function Rail({
   report,
   chain,
   visible,
   state,
+  searchQuery,
   projects,
   diagram,
   menuOpen,
@@ -247,6 +288,7 @@ export function Rail({
   | "chain"
   | "visible"
   | "state"
+  | "searchQuery"
   | "projects"
   | "diagram"
   | "menuOpen"
@@ -255,6 +297,24 @@ export function Rail({
 > & { report: Report }) {
   const lists = panelLists(report);
   const summary = chainSummary(report, chain);
+  const showSearch = shouldShowGraphSearch(visible.length);
+  const searchResult = evaluateGraphSearch(
+    report.nodes,
+    visible.length,
+    searchQuery,
+  );
+  const searchActive = isGraphSearchActive(searchResult);
+  const mainLists = filterGraphPanelLists(lists.main, searchResult);
+  const detailLists = filterGraphPanelLists(lists.details, searchResult);
+  const filteredVisible = filterGraphTaskIds(visible, searchResult);
+  const visibleEmpty = graphListEmptyMessage(
+    visible.length,
+    filteredVisible.length,
+    searchActive,
+  );
+  const matchesByTask = (id: Id) => matchesForGraphTask(searchResult, id);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+
   return (
     <aside
       className="graph-rail"
@@ -300,7 +360,57 @@ export function Rail({
           </ol>
         </section>
       )}
-      {lists.main.map((list) => (
+      {showSearch && (
+        <div className="graph-search" data-testid="dependency-graph-search">
+          <InputGroup className="graph-search-field">
+            <Icon name="search" />
+            <Input
+              ref={searchInputRef}
+              type="search"
+              aria-label="Search these Tasks"
+              placeholder="Search these Tasks"
+              maxLength={200}
+              spellCheck={false}
+              value={searchQuery}
+              onValueChange={(next) => actions.setSearchQuery(next)}
+              onKeyDown={(event) => {
+                handleGraphSearchKeyDown(
+                  event,
+                  searchQuery,
+                  actions.setSearchQuery,
+                );
+              }}
+            />
+            {searchQuery.length > 0 && (
+              <Button
+                type="button"
+                className="graph-search-clear"
+                aria-label="Clear search"
+                title="Clear search"
+                onClick={() => {
+                  actions.setSearchQuery("");
+                  searchInputRef.current?.focus();
+                }}
+              >
+                ×
+              </Button>
+            )}
+          </InputGroup>
+          {searchResult.kind === "too_broad" && (
+            <p className="graph-search-error" role="alert">
+              {searchResult.message}
+            </p>
+          )}
+          {searchActive && searchResult.kind === "matches" && (
+            <p className="sr-only" role="status">
+              {searchResult.matchesById.size === 0
+                ? GRAPH_SEARCH_EMPTY
+                : `${countTasks(searchResult.matchesById.size)} matched`}
+            </p>
+          )}
+        </div>
+      )}
+      {mainLists.map((list) => (
         <List
           key={list.key}
           list={list}
@@ -308,6 +418,8 @@ export function Rail({
           projects={projects}
           actions={actions}
           diagram={diagram}
+          searchActive={searchActive}
+          matchesByTask={matchesByTask}
         />
       ))}
       <Collapsible>
@@ -330,7 +442,7 @@ export function Rail({
               <dd>{taskOf(report, state.root)?.out_degree ?? 0}</dd>
             </dl>
           </section>
-          {lists.details.map((list) => (
+          {detailLists.map((list) => (
             <List
               key={list.key}
               list={list}
@@ -338,6 +450,8 @@ export function Rail({
               projects={projects}
               actions={actions}
               diagram={diagram}
+              searchActive={searchActive}
+              matchesByTask={matchesByTask}
             />
           ))}
           <Button
@@ -351,21 +465,34 @@ export function Rail({
       </Collapsible>
       <Collapsible>
         <CollapsibleTrigger>
-          Tasks in diagram · {visible.length}
+          Tasks in diagram · {filteredVisible.length}
         </CollapsibleTrigger>
         <CollapsiblePanel>
-          <ul className="graph-shown">
-            {visible.map((id) => (
-              <RelationRow
-                key={id}
-                id={id}
-                report={report}
-                projects={projects}
-                actions={actions}
-                diagram={diagram}
-              />
-            ))}
-          </ul>
+          {visibleEmpty !== undefined ? (
+            <p
+              className={
+                visibleEmpty === GRAPH_SEARCH_EMPTY
+                  ? "quiet graph-search-empty"
+                  : "quiet"
+              }
+            >
+              {visibleEmpty}
+            </p>
+          ) : (
+            <ul className="graph-shown">
+              {filteredVisible.map((id) => (
+                <RelationRow
+                  key={id}
+                  id={id}
+                  report={report}
+                  projects={projects}
+                  actions={actions}
+                  diagram={diagram}
+                  matches={matchesByTask(id)}
+                />
+              ))}
+            </ul>
+          )}
         </CollapsiblePanel>
       </Collapsible>
     </aside>

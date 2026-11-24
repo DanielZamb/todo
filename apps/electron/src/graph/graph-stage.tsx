@@ -20,6 +20,7 @@ import {
   viewportInteractionKind,
 } from "./graph-interactions.ts";
 import { layout as layoutOf } from "./graph-layout.ts";
+import { shouldShowGraphSearch } from "./graph-search.ts";
 import {
   cleanupGraphStage,
   type GraphStageRefs,
@@ -78,6 +79,7 @@ export function GraphStage({
   const [state, setState] = useState(() => openStage(root));
   const [load, setLoad] = useState<GraphLoadState>({ kind: "idle", root });
   const [diagram, setDiagram] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [, setReceiptTick] = useState(0);
@@ -194,6 +196,10 @@ export function GraphStage({
     setState((now) => reconcile(now, report));
   }, [report]);
 
+  useEffect(() => {
+    if (!shouldShowGraphSearch(visible.length)) setSearchQuery("");
+  }, [visible.length]);
+
   useLayoutEffect(() => {
     flushGraphReceipts(host.current, refs.current.pendingReceipts.current);
   });
@@ -244,6 +250,7 @@ export function GraphStage({
     showDependencies: (id: Id) => {
       setMenuOpen(false);
       setCopied(false);
+      setSearchQuery("");
       setState(openStage(id));
       loadGraph(id);
     },
@@ -310,6 +317,7 @@ export function GraphStage({
       if (on && !diagram) recordInstant("show", event, false);
       setDiagram(on);
     },
+    setSearchQuery,
     setMenuOpen: (open: boolean, event?: Event) => {
       if (open && !menuOpen) recordInstant("menu", event, false);
       setMenuOpen(open);
@@ -354,6 +362,7 @@ export function GraphStage({
         layout={layout}
         visible={visible}
         state={state}
+        searchQuery={searchQuery}
         rootTitle={title.current}
         compact={compact}
         diagram={compact ? diagram : true}

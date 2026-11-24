@@ -23,6 +23,7 @@ export type GraphStageActions = {
   reset(event?: Event): void;
   retry(event?: Event): void;
   setDiagram(on: boolean, event?: Event): void;
+  setSearchQuery(value: string): void;
   setMenuOpen(open: boolean, event?: Event): void;
   rowMenuOpen(open: boolean, event?: Event): void;
   copyMermaid(): void;
@@ -35,6 +36,7 @@ export type GraphStageViewProps = {
   layout: Layout | null;
   visible: readonly Id[];
   state: StageState;
+  searchQuery: string;
   rootTitle: string;
   compact: boolean;
   diagram: boolean;

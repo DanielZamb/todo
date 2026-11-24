@@ -1,12 +1,69 @@
 import type { GraphReport } from "@todo/contract";
 import {
   graphReport,
+  matchTaskSearch,
+  parseTaskSearch,
+  type SearchMatch,
+  SearchTooBroad,
   type Task,
   TaskGraph,
   type TaskId,
+  type TaskSearchExecution,
+  TaskSearchWork,
+  taskSearchExecution,
   unresolved,
 } from "@todo/domain";
 import type { ProfileSnapshot } from "./profile-store.ts";
+
+export type GraphTaskSearchResult =
+  | {
+      readonly kind: "matches";
+      readonly query: string;
+      readonly active: boolean;
+      readonly matchesById: ReadonlyMap<TaskId, readonly SearchMatch[]>;
+    }
+  | {
+      readonly kind: "too_broad";
+      readonly query: string;
+      readonly message: string;
+    };
+
+/**
+ * Evaluates a graph search query locally over the loaded component's Tasks
+ * using candidate 15's domain matcher and work budget (zero HTTP calls).
+ */
+export function searchGraphTasks(
+  nodes: readonly { readonly task: Task }[],
+  query: string,
+  options?: { readonly workLimit?: number },
+): GraphTaskSearchResult {
+  const clauses = parseTaskSearch(query);
+  if (clauses.length === 0) {
+    return { kind: "matches", query, active: false, matchesById: new Map() };
+  }
+  const execution: TaskSearchExecution =
+    options?.workLimit === undefined
+      ? taskSearchExecution()
+      : {
+          ...taskSearchExecution(),
+          work: new TaskSearchWork(options.workLimit),
+        };
+  const matchesById = new Map<TaskId, readonly SearchMatch[]>();
+  try {
+    for (const { task } of nodes) {
+      const result = matchTaskSearch(task, clauses, execution);
+      if (result.accepted) {
+        matchesById.set(task.id, result.matches);
+      }
+    }
+    return { kind: "matches", query, active: true, matchesById };
+  } catch (error) {
+    if (error instanceof SearchTooBroad) {
+      return { kind: "too_broad", query, message: error.message };
+    }
+    throw error;
+  }
+}
 
 /**
  * Dependency graph view model for one root Task: the domain graph report for

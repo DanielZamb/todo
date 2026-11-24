@@ -7,6 +7,7 @@ import {
   dependencyKey,
   longestChain,
   profileSnapshotFromBootstrap,
+  searchGraphTasks,
 } from "../src/index.ts";
 import { edge, full, now, task } from "./sync-fixture.ts";
 
@@ -378,4 +379,140 @@ it("keeps a closed root in its own chain, with the open Tasks that wait on it", 
     edges: [link("root", "d")],
   };
   expect(longestChain(graph, id("root"))).toEqual(["root", "d"]);
+});
+
+it("searches graph Tasks locally via the client-core domain matcher without HTTP", () => {
+  const searchNodes = [
+    {
+      task: task("straße", undefined, {
+        title: "Walk Straße",
+        description: null,
+      }),
+    },
+    {
+      task: task("cafe", undefined, {
+        title: "Visit Cafe\u0301",
+        description: "Pick up fresh beans",
+      }),
+    },
+    {
+      task: task("phrase", undefined, {
+        title: "Prepare launch notes",
+        description: null,
+      }),
+    },
+    {
+      task: task("fuzzy", undefined, {
+        title: "Implementation review",
+        description: null,
+      }),
+    },
+    {
+      task: task("desc-only", undefined, {
+        title: "Weekend chore",
+        description: "Replace broken hinge before winter",
+      }),
+    },
+    {
+      task: task("draft-excluded", undefined, {
+        title: "Launch draft",
+        description: null,
+      }),
+    },
+  ];
+
+  // Blank or whitespace query leaves filtering inactive and emits zero highlights.
+  expect(searchGraphTasks(searchNodes, "   ")).toEqual({
+    kind: "matches",
+    query: "   ",
+    active: false,
+    matchesById: new Map(),
+  });
+
+  // Unicode folding ("strasse" -> [5, 11) in "Walk Straße", "cafe" -> [6, 11) in "Visit Cafe\u0301").
+  const street = searchGraphTasks(searchNodes, "strasse");
+  expect(street).toEqual({
+    kind: "matches",
+    query: "strasse",
+    active: true,
+    matchesById: new Map([
+      [id("straße"), [{ field: "title", start: 5, end: 11 }]],
+    ]),
+  });
+
+  const cafe = searchGraphTasks(searchNodes, "cafe");
+  expect(cafe).toEqual({
+    kind: "matches",
+    query: "cafe",
+    active: true,
+    matchesById: new Map([
+      [id("cafe"), [{ field: "title", start: 6, end: 11 }]],
+    ]),
+  });
+
+  // Fuzzy prefix/Damerau tolerance ("implemntation" -> "Implementation review").
+  const fuzzy = searchGraphTasks(searchNodes, "implemntation");
+  expect(fuzzy).toEqual({
+    kind: "matches",
+    query: "implemntation",
+    active: true,
+    matchesById: new Map([
+      [id("fuzzy"), [{ field: "title", start: 0, end: 14 }]],
+    ]),
+  });
+
+  // Phrase + exclusion ("launch" -draft excludes "Launch draft").
+  const phraseExcl = searchGraphTasks(searchNodes, '"launch notes" -draft');
+  expect(phraseExcl).toEqual({
+    kind: "matches",
+    query: '"launch notes" -draft',
+    active: true,
+    matchesById: new Map([
+      [
+        id("phrase"),
+        [
+          { field: "title", start: 8, end: 14 },
+          { field: "title", start: 15, end: 20 },
+        ],
+      ],
+    ]),
+  });
+
+  // Exclusion-only query stays active, accepts non-matching Tasks with empty ranges, and drops excluded Tasks.
+  const exclOnly = searchGraphTasks(searchNodes, "-draft");
+  expect(exclOnly.kind).toBe("matches");
+  if (exclOnly.kind === "matches") {
+    expect(exclOnly.active).toBe(true);
+    expect([...exclOnly.matchesById.keys()]).toEqual([
+      "straße",
+      "cafe",
+      "phrase",
+      "fuzzy",
+      "desc-only",
+    ]);
+    expect(exclOnly.matchesById.get(id("phrase"))).toEqual([]);
+    expect(exclOnly.matchesById.has(id("draft-excluded"))).toBe(false);
+  }
+
+  // Description-only match records description field UTF-16 range.
+  const desc = searchGraphTasks(searchNodes, "hinge");
+  expect(desc).toEqual({
+    kind: "matches",
+    query: "hinge",
+    active: true,
+    matchesById: new Map([
+      [id("desc-only"), [{ field: "description", start: 15, end: 20 }]],
+    ]),
+  });
+
+  // SearchTooBroad surfaces structured refusal cleanly.
+  const broad = searchGraphTasks(searchNodes, "implementation", {
+    workLimit: 5,
+  });
+  expect(broad).toEqual({
+    kind: "too_broad",
+    query: "implementation",
+    message:
+      "Search is too broad. Narrow the search with a Project, Tag or Status filter, use fewer or shorter words, or quote a phrase.",
+  });
 });

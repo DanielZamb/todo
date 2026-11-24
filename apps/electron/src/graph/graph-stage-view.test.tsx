@@ -32,6 +32,7 @@ const actions: GraphStageActions = {
   reset: none,
   retry: none,
   setDiagram: none,
+  setSearchQuery: none,
   setMenuOpen: none,
   rowMenuOpen: none,
   copyMermaid: none,
@@ -51,6 +52,7 @@ function draw(
       layout={layout(report, visible)}
       visible={visible}
       state={state}
+      searchQuery=""
       rootTitle="top"
       compact={false}
       diagram
@@ -88,6 +90,7 @@ it("draws no toggle for a Task with no Dependencies, and one node", () => {
       layout={layout(report, visibleIds(state, report))}
       visible={visibleIds(state, report)}
       state={state}
+      searchQuery=""
       rootTitle="side"
       compact={false}
       diagram
@@ -158,6 +161,7 @@ it("marks a closed Task struck and keeps a Task with no Energy without a meter",
       layout={layout(report, visibleIds(state, report))}
       visible={visibleIds(state, report)}
       state={state}
+      searchQuery=""
       rootTitle="a"
       compact={false}
       diagram
@@ -176,4 +180,140 @@ it("marks a closed Task struck and keeps a Task with no Energy without a meter",
   expect(node("b")).toContain('data-state="done"');
   expect(node("b")).toContain("graph-meter");
   expect(node("a")).not.toContain("graph-meter");
+});
+
+function largeGraph() {
+  const tasks = [
+    task("hub", { title: "Hub root", energy: 2 }),
+    ...Array.from({ length: 10 }, (_, index) => {
+      const n = index + 1;
+      if (n === 1) {
+        return task("b1", {
+          title: "Prepare release notes",
+          energy: 1,
+          description: null,
+        });
+      }
+      if (n === 2) {
+        return task("b2", {
+          title: "Check invoices",
+          energy: 2,
+          description: "Compare yearly vendor quotes",
+        });
+      }
+      return task(`b${n}`, {
+        title: `Blocker task ${n}`,
+        energy: 3,
+        description: null,
+      });
+    }),
+  ];
+  const waits = tasks
+    .filter((entry) => entry.id !== id("hub"))
+    .map((entry) => ["hub", entry.id] as const);
+  return graphOf(tasks, waits, "hub");
+}
+
+it("draws 'Search these Tasks' strictly above 10 Tasks, filters all lists with highlights, and renders 'No matching Tasks'", () => {
+  const { report, chain } = largeGraph();
+  const baseState = openStage(id("hub"));
+  const eleven = visibleIds(baseState, report);
+  expect(eleven).toHaveLength(11);
+
+  const tenVisible = eleven.slice(0, 10);
+  const atTen = renderToStaticMarkup(
+    <GraphStageView
+      report={report}
+      chain={chain}
+      layout={layout(report, tenVisible)}
+      visible={tenVisible}
+      state={baseState}
+      searchQuery="release"
+      rootTitle="Hub root"
+      compact={false}
+      diagram
+      online
+      projects={new Map()}
+      handle={createGraphCanvasHandle()}
+      menuOpen={false}
+      copied={false}
+      actions={actions}
+    />,
+  );
+  expect(atTen).not.toContain('data-testid="dependency-graph-search"');
+  expect(atTen).not.toContain("Search these Tasks");
+  expect(atTen).toContain("Blocker task 3");
+  expect(atTen).not.toContain('<mark class="task-search-match">');
+
+  const drawEleven = (searchQuery: string) =>
+    renderToStaticMarkup(
+      <GraphStageView
+        report={report}
+        chain={chain}
+        layout={layout(report, eleven)}
+        visible={eleven}
+        state={baseState}
+        searchQuery={searchQuery}
+        rootTitle="Hub root"
+        compact={false}
+        diagram
+        online
+        projects={new Map()}
+        handle={createGraphCanvasHandle()}
+        menuOpen={false}
+        copied={false}
+        actions={actions}
+      />,
+    );
+
+  // 11 drawn Tasks with empty query renders the search field with matching accessible name & unfiltered rows.
+  const emptyQueryHtml = drawEleven("");
+  expect(emptyQueryHtml).toContain('data-testid="dependency-graph-search"');
+  expect(emptyQueryHtml).toContain('type="search"');
+  expect(emptyQueryHtml).toContain('aria-label="Search these Tasks"');
+  expect(emptyQueryHtml).toContain('placeholder="Search these Tasks"');
+  expect(emptyQueryHtml).toContain("What you can do now");
+  expect(emptyQueryHtml).toContain("Prepare release notes");
+  expect(emptyQueryHtml).toContain("Blocker task 3");
+  expect(emptyQueryHtml).toContain(">None</p>");
+  expect(emptyQueryHtml).not.toContain("No matching Tasks");
+  expect(emptyQueryHtml).not.toContain('<mark class="task-search-match">');
+
+  const railOf = (html: string) =>
+    html.slice(html.indexOf('data-testid="dependency-graph-details"'));
+
+  // Matching title query filters every non-empty rail list, leaves Diagram + Longest chain unfiltered, and marks the match.
+  const matchHtml = drawEleven("release");
+  const matchRail = railOf(matchHtml);
+  expect(matchHtml.match(/data-graph-node/gu)).toHaveLength(11);
+  expect(matchRail).toContain(
+    'Prepare <mark class="task-search-match">release</mark> notes',
+  );
+  expect(matchRail).toContain('aria-label="Clear search"');
+  expect(matchRail).not.toContain("Blocker task 3");
+  expect(matchRail).toContain("Longest chain · 2");
+  expect(matchRail).toContain("Tasks in diagram · 1");
+  // Empty "Blocks" list (0 items originally) still renders "None", not "No matching Tasks".
+  const blocksSection =
+    matchRail.match(/data-section="blocks".*?<\/section>/u)?.[0] ?? "";
+  expect(blocksSection).toContain(">None</p>");
+  expect(blocksSection).not.toContain("No matching Tasks");
+
+  // Description-only match renders excerpt with mark.
+  const descRail = railOf(drawEleven("quotes"));
+  expect(descRail).toContain('class="task-search-excerpt"');
+  expect(descRail).toContain(
+    'vendor <mark class="task-search-match">quotes</mark>',
+  );
+  expect(descRail).toContain("Check invoices");
+  expect(descRail).not.toContain("Prepare release notes");
+
+  // Non-matching query empties previously populated lists with "No matching Tasks".
+  const noMatchRail = railOf(drawEleven("zzzznotfound"));
+  expect(noMatchRail).toContain("No matching Tasks");
+  const nextSection =
+    noMatchRail.match(/data-section="lightest-next".*?<\/section>/u)?.[0] ?? "";
+  expect(nextSection).toContain("No matching Tasks");
+  expect(noMatchRail).not.toContain("Prepare release notes");
+  expect(noMatchRail).toContain("Tasks in diagram · 0");
 });
