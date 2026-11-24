@@ -38,6 +38,7 @@ const expected: Record<string, string> = {
   init: "C01",
   login: "C01",
   logout: "C01",
+  "reset-passphrase": "C01",
   add: "C03",
   edit: "C03",
   done: "C03",
@@ -65,7 +66,6 @@ const expected: Record<string, string> = {
 // `commandNames`, and this list loses the subtype in the same change: the test fails while a listed subtype is registered.
 const notBuilt = [
   "whoami",
-  "reset-passphrase",
   "graph",
   "attach",
   "detach",

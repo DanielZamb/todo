@@ -1,0 +1,672 @@
+{
+  "id": "cli-m66-reset-passphrase",
+  "steps": [
+    {
+      "id": "rp-bare",
+      "surface": "cli",
+      "input": {
+        "argv": [
+          "reset-passphrase",
+          "--password-stdin",
+          "--profile",
+          "reset-fixture",
+          "--credential-profile",
+          "reset-session",
+          "--format",
+          "json"
+        ],
+        "output": "json",
+        "stdin": "inert mac password\nreset-fixture-passphrase-two\n"
+      },
+      "expect": [
+        {
+          "path": "/exitCode",
+          "value": 3
+        },
+        {
+          "path": "/signal",
+          "value": null
+        },
+        {
+          "path": "/output/kind",
+          "value": "json"
+        },
+        {
+          "path": "/output/stderr/encoding",
+          "value": "utf8"
+        },
+        {
+          "path": "/output/stderr/data",
+          "value": "Notice: This CLI is optimized for agents and strict consistency. Human? run `todo --help-human-flag` for guided onboarding.\n"
+        },
+        {
+          "path": "/output/value/code",
+          "value": "auth_required"
+        },
+        {
+          "path": "/output/value/exit_code",
+          "value": 3
+        },
+        {
+          "path": "/output/value/exit_meaning",
+          "value": "not found or auth missing"
+        },
+        {
+          "path": "/output/value/message",
+          "value": "invalid or expired session"
+        }
+      ]
+    },
+    {
+      "id": "rp-needs-flag",
+      "surface": "cli",
+      "input": {
+        "argv": [
+          "reset-passphrase",
+          "--profile",
+          "reset-fixture",
+          "--credential-profile",
+          "reset-session",
+          "--format",
+          "json"
+        ],
+        "output": "json"
+      },
+      "expect": [
+        {
+          "path": "/exitCode",
+          "value": 2
+        },
+        {
+          "path": "/signal",
+          "value": null
+        },
+        {
+          "path": "/output/kind",
+          "value": "json"
+        },
+        {
+          "path": "/output/value/code",
+          "value": "invalid_args"
+        },
+        {
+          "path": "/output/value/exit_code",
+          "value": 2
+        },
+        {
+          "path": "/output/value/exit_meaning",
+          "value": "validation or usage"
+        },
+        {
+          "path": "/output/value/message",
+          "value": "pass --password-stdin with the macOS account password on the first line and the new owner passphrase on the second"
+        }
+      ]
+    },
+    {
+      "id": "rp-one-line",
+      "surface": "cli",
+      "input": {
+        "argv": [
+          "reset-passphrase",
+          "--password-stdin",
+          "--profile",
+          "reset-fixture",
+          "--credential-profile",
+          "reset-session",
+          "--format",
+          "json"
+        ],
+        "output": "json",
+        "stdin": "inert mac password\n"
+      },
+      "expect": [
+        {
+          "path": "/exitCode",
+          "value": 2
+        },
+        {
+          "path": "/signal",
+          "value": null
+        },
+        {
+          "path": "/output/kind",
+          "value": "json"
+        },
+        {
+          "path": "/output/value/code",
+          "value": "invalid_args"
+        },
+        {
+          "path": "/output/value/exit_code",
+          "value": 2
+        },
+        {
+          "path": "/output/value/exit_meaning",
+          "value": "validation or usage"
+        },
+        {
+          "path": "/output/value/message",
+          "value": "both the macOS account password and the new owner passphrase are required"
+        }
+      ]
+    },
+    {
+      "id": "rp-init",
+      "surface": "cli",
+      "input": {
+        "argv": [
+          "init",
+          "--username",
+          "owner",
+          "--password-stdin",
+          "--profile",
+          "reset-fixture",
+          "--credential-profile",
+          "reset-session",
+          "--format",
+          "json"
+        ],
+        "output": "json",
+        "stdin": "reset-fixture-passphrase-one\n"
+      },
+      "expect": [
+        {
+          "path": "/exitCode",
+          "value": 0
+        },
+        {
+          "path": "/signal",
+          "value": null
+        },
+        {
+          "path": "/output/kind",
+          "value": "json"
+        },
+        {
+          "path": "/output/value/status",
+          "value": "initialized"
+        }
+      ]
+    },
+    {
+      "id": "rp-login",
+      "surface": "cli",
+      "input": {
+        "argv": [
+          "login",
+          "--username",
+          "owner",
+          "--password-stdin",
+          "--profile",
+          "reset-fixture",
+          "--credential-profile",
+          "reset-session",
+          "--format",
+          "json"
+        ],
+        "output": "json",
+        "stdin": "reset-fixture-passphrase-one\n"
+      },
+      "expect": [
+        {
+          "path": "/exitCode",
+          "value": 0
+        },
+        {
+          "path": "/signal",
+          "value": null
+        },
+        {
+          "path": "/output/kind",
+          "value": "json"
+        },
+        {
+          "path": "/output/value/owner",
+          "value": "owner"
+        },
+        {
+          "path": "/output/value/profile",
+          "value": "reset-fixture"
+        }
+      ]
+    },
+    {
+      "id": "rp-list-before",
+      "surface": "cli",
+      "input": {
+        "argv": [
+          "list",
+          "--profile",
+          "reset-fixture",
+          "--credential-profile",
+          "reset-session",
+          "--format",
+          "json"
+        ],
+        "output": "json"
+      },
+      "expect": [
+        {
+          "path": "/exitCode",
+          "value": 0
+        },
+        {
+          "path": "/signal",
+          "value": null
+        },
+        {
+          "path": "/output/kind",
+          "value": "json"
+        }
+      ]
+    },
+    {
+      "id": "rp-short",
+      "surface": "cli",
+      "input": {
+        "argv": [
+          "reset-passphrase",
+          "--password-stdin",
+          "--profile",
+          "reset-fixture",
+          "--credential-profile",
+          "reset-session",
+          "--format",
+          "json"
+        ],
+        "output": "json",
+        "stdin": "inert mac password\nelevenchar!\n"
+      },
+      "expect": [
+        {
+          "path": "/exitCode",
+          "value": 3
+        },
+        {
+          "path": "/signal",
+          "value": null
+        },
+        {
+          "path": "/output/kind",
+          "value": "json"
+        },
+        {
+          "path": "/output/value/code",
+          "value": "auth_required"
+        },
+        {
+          "path": "/output/value/exit_code",
+          "value": 3
+        },
+        {
+          "path": "/output/value/exit_meaning",
+          "value": "not found or auth missing"
+        },
+        {
+          "path": "/output/value/message",
+          "value": "invalid or expired session"
+        }
+      ]
+    },
+    {
+      "id": "rp-reset-md",
+      "surface": "cli",
+      "input": {
+        "argv": [
+          "reset-passphrase",
+          "--password-stdin",
+          "--profile",
+          "reset-fixture",
+          "--credential-profile",
+          "reset-session",
+          "--format",
+          "md"
+        ],
+        "output": "bytes",
+        "stdin": "inert mac password\nreset-fixture-passphrase-two\n"
+      },
+      "expect": [
+        {
+          "path": "/exitCode",
+          "value": 0
+        },
+        {
+          "path": "/signal",
+          "value": null
+        },
+        {
+          "path": "/output",
+          "value": {
+            "kind": "bytes",
+            "stdout": {
+              "encoding": "utf8",
+              "data": "owner passphrase reset; 1 Session revoked. Run todo login.\n"
+            },
+            "stderr": {
+              "encoding": "utf8",
+              "data": ""
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "rp-list-revoked",
+      "surface": "cli",
+      "input": {
+        "argv": [
+          "list",
+          "--profile",
+          "reset-fixture",
+          "--credential-profile",
+          "reset-session",
+          "--format",
+          "json"
+        ],
+        "output": "json"
+      },
+      "expect": [
+        {
+          "path": "/exitCode",
+          "value": 3
+        },
+        {
+          "path": "/signal",
+          "value": null
+        },
+        {
+          "path": "/output/kind",
+          "value": "json"
+        },
+        {
+          "path": "/output/value/code",
+          "value": "auth_required"
+        },
+        {
+          "path": "/output/value/exit_code",
+          "value": 3
+        },
+        {
+          "path": "/output/value/exit_meaning",
+          "value": "not found or auth missing"
+        },
+        {
+          "path": "/output/value/message",
+          "value": "invalid or expired session"
+        }
+      ]
+    },
+    {
+      "id": "rp-login-old",
+      "surface": "cli",
+      "input": {
+        "argv": [
+          "login",
+          "--username",
+          "owner",
+          "--password-stdin",
+          "--profile",
+          "reset-fixture",
+          "--credential-profile",
+          "reset-session",
+          "--format",
+          "json"
+        ],
+        "output": "json",
+        "stdin": "reset-fixture-passphrase-one\n"
+      },
+      "expect": [
+        {
+          "path": "/exitCode",
+          "value": 3
+        },
+        {
+          "path": "/signal",
+          "value": null
+        },
+        {
+          "path": "/output/kind",
+          "value": "json"
+        },
+        {
+          "path": "/output/value/code",
+          "value": "auth_required"
+        },
+        {
+          "path": "/output/value/exit_code",
+          "value": 3
+        },
+        {
+          "path": "/output/value/exit_meaning",
+          "value": "not found or auth missing"
+        },
+        {
+          "path": "/output/value/message",
+          "value": "incorrect owner passphrase"
+        }
+      ]
+    },
+    {
+      "id": "rp-login-new",
+      "surface": "cli",
+      "input": {
+        "argv": [
+          "login",
+          "--username",
+          "owner",
+          "--password-stdin",
+          "--profile",
+          "reset-fixture",
+          "--credential-profile",
+          "reset-session",
+          "--format",
+          "json"
+        ],
+        "output": "json",
+        "stdin": "reset-fixture-passphrase-two\n"
+      },
+      "expect": [
+        {
+          "path": "/exitCode",
+          "value": 0
+        },
+        {
+          "path": "/signal",
+          "value": null
+        },
+        {
+          "path": "/output/kind",
+          "value": "json"
+        },
+        {
+          "path": "/output/value/owner",
+          "value": "owner"
+        }
+      ]
+    },
+    {
+      "id": "rp-reset-json",
+      "surface": "cli",
+      "input": {
+        "argv": [
+          "reset-passphrase",
+          "--password-stdin",
+          "--profile",
+          "reset-fixture",
+          "--credential-profile",
+          "reset-session",
+          "--format",
+          "json"
+        ],
+        "output": "json",
+        "stdin": "inert mac password\nreset-fixture-passphrase-three\n"
+      },
+      "expect": [
+        {
+          "path": "/exitCode",
+          "value": 0
+        },
+        {
+          "path": "/signal",
+          "value": null
+        },
+        {
+          "path": "/output/kind",
+          "value": "json"
+        },
+        {
+          "path": "/output/value/status",
+          "value": "passphrase_reset"
+        },
+        {
+          "path": "/output/value/sessions_revoked",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "rp-reset-zero-md",
+      "surface": "cli",
+      "input": {
+        "argv": [
+          "reset-passphrase",
+          "--password-stdin",
+          "--profile",
+          "reset-fixture",
+          "--credential-profile",
+          "reset-session",
+          "--format",
+          "md"
+        ],
+        "output": "bytes",
+        "stdin": "inert mac password\nreset-fixture-passphrase-one\n"
+      },
+      "expect": [
+        {
+          "path": "/exitCode",
+          "value": 0
+        },
+        {
+          "path": "/signal",
+          "value": null
+        },
+        {
+          "path": "/output",
+          "value": {
+            "kind": "bytes",
+            "stdout": {
+              "encoding": "utf8",
+              "data": "owner passphrase reset; 0 Sessions revoked. Run todo login.\n"
+            },
+            "stderr": {
+              "encoding": "utf8",
+              "data": ""
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "rp-login-final",
+      "surface": "cli",
+      "input": {
+        "argv": [
+          "login",
+          "--username",
+          "owner",
+          "--password-stdin",
+          "--profile",
+          "reset-fixture",
+          "--credential-profile",
+          "reset-session",
+          "--format",
+          "json"
+        ],
+        "output": "json",
+        "stdin": "reset-fixture-passphrase-one\n"
+      },
+      "expect": [
+        {
+          "path": "/exitCode",
+          "value": 0
+        },
+        {
+          "path": "/signal",
+          "value": null
+        },
+        {
+          "path": "/output/kind",
+          "value": "json"
+        },
+        {
+          "path": "/output/value/owner",
+          "value": "owner"
+        }
+      ]
+    }
+  ],
+  "normalize": [
+    {
+      "step": "rp-bare",
+      "path": "/output/value/generated_at"
+    },
+    {
+      "step": "rp-needs-flag",
+      "path": "/output/value/generated_at"
+    },
+    {
+      "step": "rp-one-line",
+      "path": "/output/value/generated_at"
+    },
+    {
+      "step": "rp-init",
+      "path": "/output/value/generated_at"
+    },
+    {
+      "step": "rp-login",
+      "path": "/output/value/generated_at"
+    },
+    {
+      "step": "rp-list-before",
+      "path": "/output/value/generated_at"
+    },
+    {
+      "step": "rp-short",
+      "path": "/output/value/generated_at"
+    },
+    {
+      "step": "rp-list-revoked",
+      "path": "/output/value/generated_at"
+    },
+    {
+      "step": "rp-login-old",
+      "path": "/output/value/generated_at"
+    },
+    {
+      "step": "rp-login-new",
+      "path": "/output/value/generated_at"
+    },
+    {
+      "step": "rp-reset-json",
+      "path": "/output/value/generated_at"
+    },
+    {
+      "step": "rp-login-final",
+      "path": "/output/value/generated_at"
+    },
+    {
+      "step": "rp-login",
+      "path": "/output/value/expires_at"
+    },
+    {
+      "step": "rp-login-new",
+      "path": "/output/value/expires_at"
+    },
+    {
+      "step": "rp-login-final",
+      "path": "/output/value/expires_at"
+    }
+  ],
+  "differences": []
+}
