@@ -14,6 +14,8 @@ import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
 import { HttpApiClient } from "effect/http-api";
 import { expect } from "vitest";
 import {
+  actedCommitted,
+  actedRejected,
   committed,
   edited,
   rejected,
@@ -154,6 +156,11 @@ export async function expectTaskWire(fetch: Transport, origin: string) {
   );
   expect(history.status).toBe(200);
   expect(await history.json()).toEqual([committed, rejected]);
+  const acted = await fetch(
+    request(origin, `${taskPath}/history/with-actors`, "GET", bearer),
+  );
+  expect(acted.status).toBe(200);
+  expect(await acted.json()).toEqual([actedCommitted, actedRejected]);
   const empty = await fetch(
     request(origin, "/profiles/work/tasks/absent/history", "GET", bearer),
   );

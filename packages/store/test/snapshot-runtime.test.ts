@@ -475,7 +475,7 @@ describe.skipIf(!binary || !isolation || !v8 || !v8Task)(
         const task = copyOld(scratch.path);
         const result = run(scratch.path, "open-old", secret, task);
         expect(result.migrated).toBe(true);
-        expect(result.version).toEqual([{ user_version: 9 }]);
+        expect(result.version).toEqual([{ user_version: 10 }]);
         expect(result.purged).toEqual([]);
         expect(result.manifests).toEqual([
           {
@@ -528,17 +528,17 @@ describe.skipIf(!binary || !isolation || !v8 || !v8Task)(
         expect(result.manifests).toEqual([
           {
             reason: "before import request",
-            schema_version: 9,
+            schema_version: 10,
             seq: 4,
             secret: false,
-            version: 9,
+            version: 10,
           },
           {
             reason: "pre-migration",
-            schema_version: 9,
+            schema_version: 10,
             seq: 5,
             secret: false,
-            version: 9,
+            version: 10,
           },
         ]);
         expect(result.liveSecret).toBe(false);

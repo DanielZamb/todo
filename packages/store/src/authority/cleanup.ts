@@ -2,6 +2,7 @@ import { Instant } from "@todo/domain";
 import { Schema } from "effect";
 import { type Store, withWriter } from "../sqlite/store.ts";
 import type { ReadLease } from "../sqlite/transactions.ts";
+import { schedulerActor } from "./actor.ts";
 import { authChanged } from "./audit.ts";
 
 const decodeExpiries = Schema.decodeUnknownSync(
@@ -56,7 +57,7 @@ export function pruneExpiredCredentials(
     if (expired.length > 0)
       authChanged(writer, {
         action: "cleanupExpired",
-        actor: "scheduler",
+        actor: schedulerActor,
         profile: null,
         time,
       });

@@ -1,4 +1,5 @@
 import {
+  ActedOpLogEntry,
   CredentialInfo,
   IssuedCredential,
   OpLogEntry,
@@ -81,6 +82,19 @@ export const rejected = {
 };
 export const history = [committed, rejected].map((entry) =>
   Schema.decodeUnknownSync(OpLogEntry)(entry),
+);
+
+// The same two entries with who acted: the Owner's own write, and a Token's
+// refused attempt whose name the row kept.
+export const actedCommitted = { ...committed, actor_kind: "owner" };
+export const actedRejected = {
+  ...rejected,
+  actor: "0123456789abcdef0123456789abcdef",
+  actor_kind: "token",
+  actor_label: "ci",
+};
+export const actedHistory = [actedCommitted, actedRejected].map((entry) =>
+  Schema.decodeUnknownSync(ActedOpLogEntry)(entry),
 );
 
 export const sessionWire = {

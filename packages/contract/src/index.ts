@@ -14,6 +14,8 @@ export {
   Version,
 } from "@todo/domain";
 export {
+  ActedOpLogEntry,
+  ActorKind,
   CommittedOperation,
   Event,
   HistoricalTask,

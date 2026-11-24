@@ -145,6 +145,10 @@ const operationInventory = {
     "reads.history",
     "200,400,401,403,404,500",
   ],
+  "GET /profiles/{profile}/tasks/{task}/history/with-actors": [
+    "reads.historyWithActors",
+    "200,400,401,403,404,500",
+  ],
   "GET /profiles": ["reads.profiles", "200,400,401,500"],
   "GET /tasks/lookup": ["reads.lookup", "200,400,401,500"],
   "DELETE /profiles/{profile}": [
@@ -197,12 +201,43 @@ const operations = Object.entries(document.paths).flatMap(([path, methods]) =>
 
 it("pins the published OpenAPI bytes and contract ID", () => {
   const generated = `${JSON.stringify(OpenApi.fromApi(TodoApi), null, 2)}\n`;
-  expect(Buffer.byteLength(generated)).toBe(1_947_981);
+  expect(Buffer.byteLength(generated)).toBe(2_317_139);
   expect(createHash("sha256").update(generated).digest("hex")).toBe(
-    "1eca59bf0acd51af69ecb87fb5cc184d64b2df2addee74b9d110ebe29df5e42c",
+    "430b41e44ed10ac9404bebac48ae7ef776560f16991c385fd9bfb1e14f854300",
   );
   expect(CONTRACT_ID).toBe(
-    "f342ea96eb9febb674d89a0b3872395396842050b3bda244bb7576414cd66be8",
+    "ff94ae8806edc7c001377ab52c1ecf52cb788f058311c43d8dceacbf5e7b56b1",
+  );
+});
+
+// The History route with who acted added one path and one schema, and moved
+// nothing else but OpLogEntry's place in components.schemas, which now follows
+// StoredDependencyError. OpLogEntry itself, and the History route that returns
+// it, are the same bytes.
+function beforeActedHistory() {
+  const previous = structuredClone(document);
+  Reflect.deleteProperty(
+    previous.paths,
+    "/profiles/{profile}/tasks/{task}/history/with-actors",
+  );
+  const { ActedOpLogEntry: acted, ...schemas } = previous.components.schemas;
+  expect(acted).toBeDefined();
+  const order = Object.keys(schemas).filter((name) => name !== "OpLogEntry");
+  order.splice(order.indexOf("StoredDependencyError"), 0, "OpLogEntry");
+  const published: Record<string, unknown> = schemas;
+  Reflect.set(
+    previous.components,
+    "schemas",
+    Object.fromEntries(order.map((name) => [name, published[name]])),
+  );
+  return previous;
+}
+
+it("preserves every previous OpenAPI byte after removing the History route with actors", () => {
+  const previous = `${JSON.stringify(beforeActedHistory(), null, 2)}\n`;
+  expect(Buffer.byteLength(previous)).toBe(1_947_981);
+  expect(createHash("sha256").update(previous).digest("hex")).toBe(
+    "1eca59bf0acd51af69ecb87fb5cc184d64b2df2addee74b9d110ebe29df5e42c",
   );
 });
 
@@ -211,7 +246,7 @@ it("pins the published OpenAPI bytes and contract ID", () => {
 // nothing else. Dropping `required` is one key; putting it back keeps its place
 // between `properties` and `additionalProperties`.
 function beforeOptionalSnapshotId() {
-  const previous = structuredClone(document);
+  const previous = beforeActedHistory();
   const { properties } = previous.components.schemas.PurgeStoppedBySnapshot;
   const { additionalProperties, ...details } = properties.details;
   Reflect.set(properties, "details", {

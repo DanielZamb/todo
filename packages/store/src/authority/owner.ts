@@ -4,6 +4,7 @@ import { Schema } from "effect";
 import { readPublicPosition } from "../sqlite/generation.ts";
 import { type Store, withWriter } from "../sqlite/store.ts";
 import type { WriteLease } from "../sqlite/transactions.ts";
+import { credentialActor } from "./actor.ts";
 import { type AuthAttempt, authChanged, authRejected } from "./audit.ts";
 import { insertCredential, tokenList } from "./credentials.ts";
 import {
@@ -60,7 +61,7 @@ export function ownerOperations(
         }
         return operation(writer, {
           action,
-          actor: result.credential.id,
+          actor: credentialActor(result.credential),
           profile: null,
           time,
         });
@@ -166,9 +167,9 @@ export function ownerOperations(
         writer.run(
           "UPDATE credentials SET revoked_at = ? WHERE id = ?",
           instant(attempt.time),
-          attempt.actor,
+          attempt.actor.id,
         );
-        authChanged(writer, attempt, attempt.actor);
+        authChanged(writer, attempt, attempt.actor.id);
         return { kind: "signed_out" } as const;
       });
     },

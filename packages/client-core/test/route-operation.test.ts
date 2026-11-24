@@ -97,13 +97,6 @@ const soon: readonly {
   readonly operationId?: string;
 }[] = [
   {
-    landsWith: "P1 d2546c83",
-    operationId: "reads.historyWithActors",
-    method: "GET",
-    path: "/profiles/{profile}/tasks/{task}/history/with-actors",
-    operation: "history",
-  },
-  {
     landsWith: "PLATFORM b5",
     operationId: "diagnostics.read",
     method: "GET",
