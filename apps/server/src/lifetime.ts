@@ -148,6 +148,7 @@ export function serveTodo(
           profiler: profilerSource(recorder, authority.ownerPermit),
           recorderTrouble: () => recorderTrouble(recorder?.status()),
         },
+        profilerRecorder: recorder,
       });
       const endpoint = Promise.withResolvers<
         ProvisioningEndpoint | undefined

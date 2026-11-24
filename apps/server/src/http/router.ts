@@ -30,7 +30,7 @@ import { type DiagnosticsSources, diagnosticsHandler } from "./diagnostics.ts";
 import { planningReadHandlers } from "./planning-reads.ts";
 import { profileDeleteHandler } from "./profile-delete.ts";
 import { profileListHandler } from "./profile-list.ts";
-import { profilerHandlers } from "./profiler.ts";
+import { type ProfilerRecorderSource, profilerHandlers } from "./profiler.ts";
 import { purgeHandler } from "./purge.ts";
 import { quickAddHandler } from "./quick-add.ts";
 import { snapshotHandlers } from "./snapshots.ts";
@@ -53,6 +53,7 @@ export function todoRoutes({
   build,
   feeds,
   diagnostics,
+  profilerRecorder,
 }: {
   readonly authority: Authority;
   readonly store: Store;
@@ -61,6 +62,8 @@ export function todoRoutes({
   readonly feeds: FeedRoutes;
   /** What Diagnostics reads beside the store; a fresh collector and no wake when absent. */
   readonly diagnostics?: DiagnosticsSources;
+  /** Persistent worker-backed recorder used by `/diagnostics/profiler/*` when started. */
+  readonly profilerRecorder?: ProfilerRecorderSource | undefined;
 }) {
   const system = HttpApiBuilder.group(TodoApi, "system", (handlers) =>
     handlers.handle("health", () =>
@@ -133,7 +136,9 @@ export function todoRoutes({
       }),
   );
   const profilerGroup = HttpApiBuilder.group(TodoApi, "profiler", (handlers) =>
-    handlers.handleAll(profilerHandlers({ authority, spans })),
+    handlers.handleAll(
+      profilerHandlers({ authority, spans, recorder: profilerRecorder }),
+    ),
   );
   const api = HttpApiBuilder.layer(TodoApi).pipe(
     Layer.provide([
