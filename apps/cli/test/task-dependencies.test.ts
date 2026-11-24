@@ -9,13 +9,13 @@ import {
   Task,
 } from "@todo/contract";
 import { Effect } from "effect";
-import { Command } from "effect/cli";
+import { CliError, Command } from "effect/cli";
 import { withScratch } from "../../../harness/src/scratch.ts";
 import { prepareArgv } from "../src/argv.ts";
 import { cliRoot } from "../src/command-context.ts";
 import { renderFailure } from "../src/failure-output.ts";
-import { asCliFailure, PrintedFailure } from "../src/output.ts";
-import { manualPage } from "../src/reference.ts";
+import { asCliFailure, invalidArgs, PrintedFailure } from "../src/output.ts";
+import { manualPage, schemaOutput } from "../src/reference.ts";
 import { sessionFile } from "../src/session-files.ts";
 import { taskDependencies } from "../src/task-dependencies.ts";
 import { cliTrace } from "../src/trace.ts";
@@ -198,7 +198,14 @@ async function exec(
           calls: world.calls,
         };
       }
-      const failure = asCliFailure(error);
+      const failure = CliError.isCliError(error)
+        ? invalidArgs(
+            error._tag === "ShowHelp"
+              ? error.errors.map(({ message }) => message).join("; ") ||
+                  "a subcommand is required; run todo --help"
+              : String(error),
+          )
+        : asCliFailure(error);
       const rendered = renderFailure(failure, format);
       return {
         exitCode: failure.exitCode,
@@ -327,21 +334,89 @@ describe("depend and undepend", () => {
     expect(mdUndep.stdout).toBe("unchanged: task-a depends on task-b\n");
   });
 
-  it("validates arguments before calling the API", async () => {
-    const badDep = await exec([
+  it("validates arguments and required flags before calling the API", async () => {
+    const missingOn = await exec([
       "depend",
       "task-a",
+      "--expected-version",
+      "1",
+      "--format",
+      "json",
+    ]);
+    expect(missingOn.exitCode).toBe(2);
+    expect(missingOn.calls).toEqual([]);
+    expect(JSON.parse(missingOn.stdout)).toMatchObject({
+      code: "invalid_args",
+    });
+    expect(JSON.parse(missingOn.stdout).message).toContain("--on");
+
+    const missingFrom = await exec([
+      "undepend",
+      "task-a",
+      "--expected-version",
+      "1",
+      "--format",
+      "json",
+    ]);
+    expect(missingFrom.exitCode).toBe(2);
+    expect(missingFrom.calls).toEqual([]);
+    expect(JSON.parse(missingFrom.stdout)).toMatchObject({
+      code: "invalid_args",
+    });
+    expect(JSON.parse(missingFrom.stdout).message).toContain("--from");
+
+    const emptyOn = await exec([
+      "depend",
+      "task-a",
+      "--on",
+      "",
+      "--expected-version",
+      "1",
+      "--format",
+      "json",
+    ]);
+    expect(emptyOn.exitCode).toBe(2);
+    expect(emptyOn.calls).toEqual([]);
+    expect(JSON.parse(emptyOn.stdout)).toMatchObject({
+      code: "invalid_args",
+      message:
+        "depend requires a nonempty task-id, --on <nonempty blocker-id, at most 200 characters> and --expected-version <positive integer>. Choose visible Tasks in the same Profile and retry.",
+    });
+
+    const badVersion = await exec([
+      "depend",
+      "task-a",
+      "--on",
+      "task-b",
       "--expected-version",
       "0",
       "--format",
       "json",
     ]);
-    expect(badDep.exitCode).toBe(2);
-    expect(badDep.calls).toEqual([]);
-    expect(JSON.parse(badDep.stdout)).toMatchObject({
+    expect(badVersion.exitCode).toBe(2);
+    expect(badVersion.calls).toEqual([]);
+    expect(JSON.parse(badVersion.stdout)).toMatchObject({
       code: "invalid_args",
       message:
         "depend requires a nonempty task-id, --on <nonempty blocker-id, at most 200 characters> and --expected-version <positive integer>. Choose visible Tasks in the same Profile and retry.",
+    });
+
+    const emptyFrom = await exec([
+      "undepend",
+      "task-a",
+      "--from",
+      "",
+      "--expected-version",
+      "1",
+      "--format",
+      "json",
+    ]);
+    expect(emptyFrom.exitCode).toBe(2);
+    expect(emptyFrom.calls).toEqual([]);
+    expect(JSON.parse(emptyFrom.stdout)).toMatchObject({
+      code: "invalid_args",
+      message:
+        "undepend requires a nonempty task-id, --from <nonempty blocker-id, at most 200 characters> and --expected-version <positive integer>. Choose visible Tasks in the same Profile and retry.",
     });
 
     const longBlocker = await exec([
@@ -713,5 +788,29 @@ describe("batch-depend", () => {
     expect(graphPage).toContain("A stored credential is required.");
     expect(graphPage).toContain("No Task Versions change.");
     expect(graphPage).toContain("--format json|md|mermaid");
+  });
+
+  it("publishes depend-input and undepend-input Draft 2020-12 schemas", () => {
+    const depSchema = schemaOutput("depend-input", false) as Record<
+      string,
+      unknown
+    >;
+    const undepSchema = schemaOutput("undepend-input", false) as Record<
+      string,
+      unknown
+    >;
+    expect(depSchema).toBeDefined();
+    expect(undepSchema).toBeDefined();
+    const { generated_at: _a, ...depRest } = depSchema;
+    const { generated_at: _b, ...undepRest } = undepSchema;
+    expect(depRest).toEqual(undepRest);
+    expect(depRest.$schema).toBe(
+      "https://json-schema.org/draft/2020-12/schema",
+    );
+    expect(depRest.required).toEqual(["blocker_id", "from_version"]);
+    expect(Object.keys(depRest.properties as Record<string, unknown>)).toEqual([
+      "blocker_id",
+      "from_version",
+    ]);
   });
 });

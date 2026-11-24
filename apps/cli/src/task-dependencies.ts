@@ -123,9 +123,7 @@ function dependencyCommand(host: CommandHost, action: "depend" | "undepend") {
     action,
     {
       id: Argument.String("task-id"),
-      blocker: Flag.String(action === "depend" ? "on" : "from").pipe(
-        Flag.withDefault(""),
-      ),
+      blocker: Flag.String(action === "depend" ? "on" : "from"),
       expected: Flag.Int("expected-version").pipe(Flag.withDefault(0)),
     },
     ({ id, blocker, expected }) =>

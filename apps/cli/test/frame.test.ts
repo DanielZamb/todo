@@ -152,7 +152,14 @@ it("publishes the status, error pair and command index as Draft 2020-12", () => 
       "sync obsidian",
       "undepend",
     ],
-    inputs: ["add-input", "batch-depend-input", "list-input", "rm-input"],
+    inputs: [
+      "add-input",
+      "batch-depend-input",
+      "depend-input",
+      "list-input",
+      "rm-input",
+      "undepend-input",
+    ],
   });
   expect(schemaOutput("missing", false)).toBeUndefined();
 });

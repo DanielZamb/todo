@@ -59,6 +59,21 @@ const published: Readonly<Record<string, string>> = {
   undepend: "5f2d6286be9e5716344cb809db67297598e7ea16b6f8a7cd36e0f9b9f130fe33",
 };
 
+const publishedInputs: Readonly<Record<string, string>> = {
+  "add-input":
+    "e6bfe8de6f2890a673d9d0d5e2c2216543e0399ce1c6b83a7753afdb70b13949",
+  "batch-depend-input":
+    "ce0cda354c044e70431123c156c12ba34bd0dbd05453b2df2ca3fa8a4043ab9f",
+  "depend-input":
+    "cb35a3b431af55e1e72c8cdf51d381a970cf05a003b8700c7e2d9361617f3b51",
+  "list-input":
+    "a9b1345f0f59d4c9aec56643824df4fea29c5b5de6445e3f22792ab1036a4b66",
+  "rm-input":
+    "e54a244491a92b8a2c47f9eaccb90e18227b163c4fe4b89c52a44291f52fc043",
+  "undepend-input":
+    "cb35a3b431af55e1e72c8cdf51d381a970cf05a003b8700c7e2d9361617f3b51",
+};
+
 const hash = (name: string) => {
   const document = schemaOutput(name, false) as Record<string, unknown>;
   const { generated_at: _stamp, ...rest } = document;
@@ -70,7 +85,21 @@ it("lists exactly the commands whose documents are pinned", () => {
   expect([...listed.commands].sort()).toEqual(Object.keys(published).sort());
 });
 
+it("lists exactly the inputs whose documents are pinned", () => {
+  const listed = schemaOutput("", true) as { inputs: string[] };
+  expect([...listed.inputs].sort()).toEqual(
+    Object.keys(publishedInputs).sort(),
+  );
+});
+
 it.each(Object.entries(published))(
+  "publishes the same JSON Schema for todo schema %s",
+  (name, expected) => {
+    expect(hash(name)).toBe(expected);
+  },
+);
+
+it.each(Object.entries(publishedInputs))(
   "publishes the same JSON Schema for todo schema %s",
   (name, expected) => {
     expect(hash(name)).toBe(expected);

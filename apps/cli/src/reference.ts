@@ -2,6 +2,7 @@ import {
   BatchEdgeRequest,
   CreateTask,
   DeleteTask,
+  DependRequest,
   TaskFilters,
 } from "@todo/contract";
 import { Schema } from "effect";
@@ -430,6 +431,8 @@ const inputSchemas = new Map<string, Schema.Constraint>([
   ["add-input", CreateTask],
   ["list-input", TaskFilters],
   ["rm-input", DeleteTask],
+  ["depend-input", DependRequest],
+  ["undepend-input", DependRequest],
   ["batch-depend-input", BatchEdgeRequest],
 ]);
 
