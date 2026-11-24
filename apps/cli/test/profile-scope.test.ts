@@ -240,6 +240,11 @@ const commands: readonly {
     route: "tasks.transition",
   },
   {
+    name: "skip",
+    argv: ["skip", "task-1", "--expected-version", "1"],
+    route: "tasks.skipOccurrence",
+  },
+  {
     name: "rm",
     argv: ["rm", "task-1", "--expected-version", "1"],
     route: "tasks.delete",
@@ -270,6 +275,11 @@ const commands: readonly {
     // Without a Version a write first reads the Task, to name the Version it needs.
     name: "done without a Version",
     argv: ["done", "task-1"],
+    route: "tasks.show",
+  },
+  {
+    name: "skip without a Version",
+    argv: ["skip", "task-1"],
     route: "tasks.show",
   },
   {

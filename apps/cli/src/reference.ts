@@ -1,4 +1,9 @@
-import { CreateTask, DeleteTask, TaskFilters } from "@todo/contract";
+import {
+  CreateTask,
+  DeleteTask,
+  SkipOccurrence,
+  TaskFilters,
+} from "@todo/contract";
 import { Schema } from "effect";
 import { Command } from "effect/cli";
 import { WriteMode } from "./config.ts";
@@ -226,6 +231,13 @@ const guides = {
     changeOutput,
     ["todo reopen TASK --expected-version 3"],
   ),
+  skip: reference(
+    "Skip an open or snoozed Occurrence of a recurring Series, cancelling it and materializing its next Occurrence when one exists.",
+    "todo skip <task-id> --expected-version <N>",
+    [versionFlag],
+    changeOutput,
+    ["todo skip TASK --expected-version 3 --format json"],
+  ),
   rm: reference(
     "Delete a Task recoverably. The --force form is reserved for Purge of an already deleted Task.",
     "todo rm <task-id> --expected-version <N> [--with-dependencies] [--dry-run] [--force]",
@@ -393,6 +405,7 @@ const schemas = new Map<string, Schema.Constraint>([
   ["done", TaskCommandResponse],
   ["cancel", TaskCommandResponse],
   ["reopen", TaskCommandResponse],
+  ["skip", TaskCommandResponse],
   ["rm", RemoveResponse],
   ["move", TransferResponse],
   ["copy", TransferResponse],
@@ -414,6 +427,7 @@ const inputSchemas = new Map<string, Schema.Constraint>([
   ["add-input", CreateTask],
   ["list-input", TaskFilters],
   ["rm-input", DeleteTask],
+  ["skip-input", SkipOccurrence],
 ]);
 
 export function schemaOutput(name: string, list: boolean) {
@@ -468,6 +482,7 @@ export function manualPage(name: string) {
     "done",
     "cancel",
     "reopen",
+    "skip",
     "rm",
     "history",
     "review",
@@ -477,5 +492,5 @@ export function manualPage(name: string) {
     "sync",
     "sync obsidian",
   ].includes(name);
-  return `# todo man ${name}\n\n## Synopsis\n\n${guide.synopsis}\n\n## Detailed behavior\n\n${guide.purpose}\n\n## Flags\n\n${[...globals, ...guide.flags].map((flag) => `- ${flag}`).join("\n")}\n\n## Output contracts\n\n${guide.output}\n\n## Agent contract\n\n${agentContract}\n\n## Concurrency\n\n${["edit", "done", "cancel", "reopen", "rm", "move", "copy", "revert"].includes(name) ? "Pass the Task's current Version. A Conflict returns the latest Task and the Version to retry with." : name === "add" ? "A new Task starts at Version 1." : "No Task Versions change."}\n\n## Auth\n\n${needsCredential ? `A stored credential is required. ${credentialSelection}` : name === "login" ? `Use the Owner passphrase to sign in. ${credentialSelection}` : name === "logout" ? credentialSelection : name === "init" ? "No Session required. The Owner can be configured only once." : "No Session required."}\n\n## Practical examples\n\n${guide.examples.map((example) => `- ${example}`).join("\n")}\n\n## Exit codes\n\n${exitCodes}\n`;
+  return `# todo man ${name}\n\n## Synopsis\n\n${guide.synopsis}\n\n## Detailed behavior\n\n${guide.purpose}\n\n## Flags\n\n${[...globals, ...guide.flags].map((flag) => `- ${flag}`).join("\n")}\n\n## Output contracts\n\n${guide.output}\n\n## Agent contract\n\n${agentContract}\n\n## Concurrency\n\n${["edit", "done", "cancel", "reopen", "skip", "rm", "move", "copy", "revert"].includes(name) ? "Pass the Task's current Version. A Conflict returns the latest Task and the Version to retry with." : name === "add" ? "A new Task starts at Version 1." : "No Task Versions change."}\n\n## Auth\n\n${needsCredential ? `A stored credential is required. ${credentialSelection}` : name === "login" ? `Use the Owner passphrase to sign in. ${credentialSelection}` : name === "logout" ? credentialSelection : name === "init" ? "No Session required. The Owner can be configured only once." : "No Session required."}\n\n## Practical examples\n\n${guide.examples.map((example) => `- ${example}`).join("\n")}\n\n## Exit codes\n\n${exitCodes}\n`;
 }

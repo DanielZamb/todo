@@ -11,6 +11,7 @@ import {
   DeleteTask,
   EditSeries,
   type EditTask,
+  InvalidTask,
   InvalidTaskInput,
   NotFound,
   type QuickAddDraft,
@@ -58,13 +59,29 @@ const targetOptions = {
 const missingVersion =
   "--expected-version is required and must be > 0; read the Task's current Version";
 
+const skipValidationMessage =
+  "Task cannot be skipped; skip requires an open or snoozed Occurrence of an active recurring Series.";
+
+function skipFailure(error: unknown): never {
+  if (error instanceof HttpRefusal && error.status === 422) {
+    const invalid = Schema.decodeUnknownOption(InvalidTask)(error.body);
+    if (Option.isSome(invalid))
+      throw invalidArgs(
+        invalid.value.message === "validation"
+          ? skipValidationMessage
+          : invalid.value.message,
+      );
+  }
+  throw error;
+}
+
 type TaskChange =
   | {
       name: "edit";
       changes: EditTask["changes"];
       recurrence: SetRecurrence["recurrence"] | undefined;
     }
-  | { name: "done" | "cancel" | "reopen" };
+  | { name: "done" | "cancel" | "reopen" | "skip" };
 
 const decodeCreateRule = Schema.decodeUnknownSync(
   CreateSeries.fields.recurrence,
@@ -282,24 +299,36 @@ export function taskWrites(host: CommandHost) {
               command.name === "edit"
                 ? await editChanges(host, scope, task, command.changes)
                 : {};
-            const result = await scope.request((api, profile) => {
-              const params = { profile, task };
-              if (command.name !== "edit")
-                return api.tasks.transition({
-                  params,
-                  payload: {
-                    from_version,
-                    action: command.name === "done" ? "complete" : command.name,
-                  },
-                });
-              const payload = { from_version, changes: fields };
-              return command.recurrence === undefined
-                ? api.tasks.edit({ params, payload })
-                : api.tasks.setRecurrence({
+            const result = await scope
+              .request((api, profile) => {
+                const params = { profile, task };
+                if (command.name === "skip")
+                  return api.tasks.skipOccurrence({
                     params,
-                    payload: { ...payload, recurrence: command.recurrence },
+                    payload: { from_version },
                   });
-            }, host.trace.request());
+                if (command.name !== "edit")
+                  return api.tasks.transition({
+                    params,
+                    payload: {
+                      from_version,
+                      action:
+                        command.name === "done" ? "complete" : command.name,
+                    },
+                  });
+                const payload = { from_version, changes: fields };
+                return command.recurrence === undefined
+                  ? api.tasks.edit({ params, payload })
+                  : api.tasks.setRecurrence({
+                      params,
+                      payload: { ...payload, recurrence: command.recurrence },
+                    });
+              }, host.trace.request())
+              .catch((error: unknown) =>
+                command.name === "skip"
+                  ? skipFailure(error)
+                  : Promise.reject(error),
+              );
             return renderTask(
               receiptView(result, await writeReceiptCut(host, scope)),
               cfg.format,
@@ -336,12 +365,19 @@ export function taskWrites(host: CommandHost) {
       change({ name }, id, expected),
     ).pipe(withGuide(name));
 
+  const skip = Command.make("skip", targetOptions, ({ id, expected }) =>
+    id.length === 0
+      ? Effect.fail(invalidArgs("Task id must not be empty."))
+      : change({ name: "skip" }, id, expected),
+  ).pipe(withGuide("skip"));
+
   return [
     add,
     edit,
     transition("done"),
     transition("cancel"),
     transition("reopen"),
+    skip,
     remove(host),
   ] as const;
 }
