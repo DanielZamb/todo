@@ -46,6 +46,25 @@ export type TokenSettingsInitialState = {
   readonly nowMs?: number;
 };
 
+export function runTokenLoadEffect(params: {
+  readonly hasInitial: boolean;
+  readonly canWrite: boolean;
+  readonly loadTokens: (signal: AbortSignal) => void;
+  readonly clearLoading: () => void;
+}): () => void {
+  const controller = new AbortController();
+  if (!params.hasInitial) {
+    if (params.canWrite) {
+      params.loadTokens(controller.signal);
+    } else {
+      params.clearLoading();
+    }
+  }
+  return () => {
+    controller.abort();
+  };
+}
+
 export function TokenSettings({
   session,
   bridge,
@@ -66,7 +85,8 @@ export function TokenSettings({
   const [status, setStatus] = useState<"loading" | "ready" | "error">(
     () =>
       initial?.status ??
-      (typeof (session as { listTokens?: unknown }).listTokens === "function"
+      (canWrite &&
+      typeof (session as { listTokens?: unknown }).listTokens === "function"
         ? "loading"
         : "ready"),
   );
@@ -145,16 +165,25 @@ export function TokenSettings({
 
   useEffect(() => {
     mountedRef.current = true;
-    const controller = new AbortController();
-    if (!initial && canWrite) {
-      void loadTokens(controller.signal);
-    }
     return () => {
       mountedRef.current = false;
-      controller.abort();
       setRevealed(undefined);
     };
-  }, [initial, canWrite, loadTokens]);
+  }, []);
+
+  useEffect(
+    () =>
+      runTokenLoadEffect({
+        hasInitial: initial !== undefined,
+        canWrite,
+        loadTokens: (signal) => {
+          void loadTokens(signal);
+        },
+        clearLoading: () =>
+          setStatus((prev) => (prev === "loading" ? "ready" : prev)),
+      }),
+    [initial, canWrite, loadTokens],
+  );
 
   useEffect(() => {
     if (

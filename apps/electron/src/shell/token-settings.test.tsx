@@ -8,7 +8,7 @@ import type {
   Profile,
 } from "../session/session-tokens.ts";
 import { TokenIssueDialog, TokenRevokeDialog } from "./token-dialogs.tsx";
-import { TokenSettings } from "./token-settings.tsx";
+import { runTokenLoadEffect, TokenSettings } from "./token-settings.tsx";
 import { ALL_PROFILES_VALUE, TOKEN_OWNER_ONLY_MESSAGE } from "./token-state.ts";
 
 const nowMs = Date.parse("2026-11-24T12:00:00.000Z");
@@ -227,4 +227,78 @@ it("renders TokenIssueDialog and TokenRevokeDialog with disabled write guards", 
   expect(revokeHtml).toMatch(
     /data-testid="token-revoke-confirm"[^>]*disabled=""/,
   );
+});
+
+it("does not stick on Loading when mounted offline without initial state and preserves revealed secret across offline transitions", () => {
+  const mountedOfflineHtml = renderToStaticMarkup(
+    <TokenSettings
+      session={mockSession}
+      bridge={mockBridge}
+      profiles={profiles}
+      profileId={"work" as never}
+      canWrite={false}
+    />,
+  );
+  expect(mountedOfflineHtml).not.toContain("Loading Access Tokens…");
+  expect(mountedOfflineHtml).toContain("Offline (read only)");
+  expect(mountedOfflineHtml).toContain('data-testid="token-empty"');
+
+  const signals: AbortSignal[] = [];
+  let clearLoadingCalls = 0;
+  const cleanupOnline = runTokenLoadEffect({
+    hasInitial: false,
+    canWrite: true,
+    loadTokens: (signal) => signals.push(signal),
+    clearLoading: () => {
+      clearLoadingCalls += 1;
+    },
+  });
+  expect(signals).toHaveLength(1);
+  expect(signals[0]?.aborted).toBe(false);
+  expect(clearLoadingCalls).toBe(0);
+
+  cleanupOnline();
+  expect(signals[0]?.aborted).toBe(true);
+
+  const cleanupOffline = runTokenLoadEffect({
+    hasInitial: false,
+    canWrite: false,
+    loadTokens: (signal) => signals.push(signal),
+    clearLoading: () => {
+      clearLoadingCalls += 1;
+    },
+  });
+  expect(signals).toHaveLength(1);
+  expect(clearLoadingCalls).toBe(1);
+  cleanupOffline();
+
+  const issued: IssuedCredential = {
+    operation_position: { generation: "initial", seq: 2 },
+    id: "tok-offline-keep",
+    kind: "token",
+    name: "offline-safe-bot",
+    profile: "work" as never,
+    scope: "read-only",
+    created_at: "2026-11-24T12:00:00Z" as never,
+    expires_at: "2027-02-22T12:00:00Z" as never,
+    revoked_at: null,
+    credential: "tok_secret_preserved_offline",
+  };
+  const revealedOfflineHtml = renderToStaticMarkup(
+    <TokenSettings
+      session={mockSession}
+      bridge={mockBridge}
+      profiles={profiles}
+      profileId={"work" as never}
+      canWrite={false}
+      initial={{
+        status: "ready",
+        tokens: sampleTokens,
+        revealed: issued,
+        nowMs,
+      }}
+    />,
+  );
+  expect(revealedOfflineHtml).toContain('data-testid="token-reveal-card"');
+  expect(revealedOfflineHtml).toContain("tok_secret_preserved_offline");
 });
