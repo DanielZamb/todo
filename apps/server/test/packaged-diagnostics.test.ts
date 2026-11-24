@@ -151,7 +151,30 @@ describe.skipIf(!binary)(
         expect(snapshot.storage.database_bytes).toBeGreaterThan(0);
         expect(snapshot.storage.restore_generation).not.toBe("");
         expect(snapshot.storage.journal_pending).toBe(false);
-        expect(snapshot.storage.last_snapshot).toBeNull();
+        // Owner init triggers daily.tick(), so today's initial daily Snapshot is already present.
+        const listed = (await http.call("GET", "/snapshots", 200)).body as {
+          snapshots: {
+            id: string;
+            created_at: string;
+            seq: number;
+            size: number;
+            schema_version: number;
+            reason: string;
+          }[];
+        };
+        expect(listed.snapshots).toHaveLength(1);
+        const daily = listed.snapshots[0];
+        expect(daily?.reason).toBe("daily");
+        expect(daily?.size).toBeGreaterThan(0);
+        expect(daily?.seq).toBeGreaterThanOrEqual(1);
+        expect(snapshot.storage.last_snapshot).toEqual({
+          id: daily?.id,
+          created_at: daily?.created_at,
+          seq: daily?.seq,
+          size: daily?.size,
+          schema_version: daily?.schema_version,
+        });
+        expect(snapshot.storage.snapshot_bytes).toBe(daily?.size);
         expect(snapshot.storage.tables.map(({ name }) => name)).toContain(
           "op_log",
         );
@@ -303,23 +326,37 @@ describe.skipIf(!binary)(
           ]);
           break;
         }
-        // No credential at all is stopped before the handler: nothing is recorded.
+        // Both no credential and an invalid one are refused as anonymous; two
+        // identical refusals inside the same clock minute merge into one row.
+        const remaining = 60_000 - (Date.now() % 60_000);
+        if (remaining < 2_000) await settle(remaining + 50);
         const before = maxSeq(database);
-        await http.call("GET", "/diagnostics", 401, { authorization: null });
-        expect(maxSeq(database)).toBe(before);
-        // A credential that is none is refused by the authority and recorded as anonymous.
-        const bad = await http.call("GET", "/diagnostics", 401, {
-          authorization: "not-a-credential",
+        const minute = Math.floor(Date.now() / 60_000);
+        const missing = await http.call("GET", "/diagnostics", 401, {
+          authorization: null,
         });
-        expect(bad.body).toEqual(unauthorized("invalid_credential"));
-        expect(rejected(database, before)).toEqual([
+        expect(missing.body).toEqual(unauthorized("invalid_credential"));
+        const expectedAnonymous = [
           {
             actor: "anonymous",
             profile: null,
             action: "read",
             detail: "invalid_credential",
           },
-        ]);
+        ];
+        expect(rejected(database, before)).toEqual(expectedAnonymous);
+        const bad = await http.call("GET", "/diagnostics", 401, {
+          authorization: "not-a-credential",
+        });
+        expect(bad.body).toEqual(unauthorized("invalid_credential"));
+        if (Math.floor(Date.now() / 60_000) === minute) {
+          expect(rejected(database, before)).toEqual(expectedAnonymous);
+        } else {
+          expect(rejected(database, before)).toEqual([
+            ...expectedAnonymous,
+            ...expectedAnonymous,
+          ]);
+        }
         // The Owner sees the refusals as operations.
         const { snapshot } = await read(http);
         expect(
