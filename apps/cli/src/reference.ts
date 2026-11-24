@@ -6,6 +6,7 @@ import {
   DependRequest,
   ImportItem,
   TaskFilters,
+  TokenOptions,
 } from "@todo/contract";
 import { Schema } from "effect";
 import { Command } from "effect/cli";
@@ -49,6 +50,12 @@ import {
   TaskCommandResponse,
   TaskResponse,
 } from "./task-output.ts";
+import {
+  TokenIssueResponse15,
+  TokenListResponse15,
+  TokenRevokeResponse15,
+  tokenGuides,
+} from "./token-shape.ts";
 import { TransferResponse } from "./transfer-schema.ts";
 
 export const StatusResponse = Schema.Struct({
@@ -199,6 +206,7 @@ const guides = {
       'printf \'%s\\n%s\\n\' "$MAC_PASSWORD" "$NEW_PASSPHRASE" | todo reset-passphrase --password-stdin --format json',
     ],
   ),
+  ...tokenGuides,
   add: reference(
     "Create a Task in the selected Profile. Literal words form the title.",
     "todo add <title...> [flags] | todo add --parse <text...> [flags]",
@@ -446,6 +454,10 @@ const schemas = new Map<string, Schema.Constraint>([
   ["login", LoginResponse],
   ["logout", InitResponse],
   ["reset-passphrase", ResetPassphraseResponse],
+  ["token", TextResponse],
+  ["token issue", TokenIssueResponse15],
+  ["token list", TokenListResponse15],
+  ["token revoke", TokenRevokeResponse15],
   ["add", TaskCommandResponse],
   ["list", ListResponse],
   ["show", TaskResponse],
@@ -501,6 +513,7 @@ const inputSchemas = new Map<string, Schema.Constraint>([
   ["depend-input", DependRequest],
   ["undepend-input", DependRequest],
   ["batch-depend-input", BatchEdgeRequest],
+  ["token-issue-input", TokenOptions],
 ]);
 
 export function schemaOutput(name: string, list: boolean) {
@@ -548,6 +561,10 @@ export function manualPage(name: string) {
   const guide = pages.find(([page]) => page === name)?.[1];
   if (!guide) return undefined;
   const needsCredential = [
+    "token",
+    "token issue",
+    "token list",
+    "token revoke",
     "add",
     "list",
     "show",

@@ -68,6 +68,8 @@ const valueFlags = new Set([
   "--known-seq",
   "--known-day",
   "--known-stamp",
+  "--target-profile",
+  "--expires-at",
 ]);
 
 /**
@@ -81,6 +83,7 @@ const commandGroups = new Set([
   "profile",
   "snapshot",
   "diagnostics",
+  "token",
 ]);
 
 /**

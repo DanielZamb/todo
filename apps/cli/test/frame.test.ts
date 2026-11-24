@@ -168,6 +168,10 @@ it("publishes the status, error pair and command index as Draft 2020-12", () => 
       "snapshot show",
       "sync",
       "sync obsidian",
+      "token",
+      "token issue",
+      "token list",
+      "token revoke",
       "undepend",
     ],
     inputs: [
@@ -179,6 +183,7 @@ it("publishes the status, error pair and command index as Draft 2020-12", () => 
       "import-item",
       "list-input",
       "rm-input",
+      "token-issue-input",
       "undepend-input",
     ],
   });
@@ -287,6 +292,10 @@ it("publishes the live Task Version and the typed Conflict details in the CLI sc
   const page = manualPage("catalog") ?? "";
   expect(page).toContain("A stored credential is required.");
   expect(page).toContain("No Task Versions change.");
+  for (const name of ["token", "token issue", "token list", "token revoke"]) {
+    const tokenPage = manualPage(name) ?? "";
+    expect(tokenPage, name).toContain("A stored credential is required.");
+  }
 });
 
 it("keeps Quick add words together and does not consume the next flag", () => {

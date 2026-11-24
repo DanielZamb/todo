@@ -97,11 +97,17 @@ const withoutInteraction: Record<string, string> = {
   completion:
     "the program has no `completion` command, so a mistyped one is a refusal",
 };
-// Registered commands outside the current `@todo/profiler` client vocabulary (`packages/profiler` and `command-names.ts` stay
+// Registered subcommands outside `@todo/profiler`'s current vocabulary (`packages/profiler` and `command-names.ts` stay
 // untouched under strict ownership so `census.tsv` remains 1:1 with `commandNames`).
 const outsideVocabulary: Record<string, string> = {
   catalog:
     "`catalog` has no C02 vocabulary subtype yet; registered in `taskCommands` without modifying `@todo/profiler` or `command-names.ts`",
+  "token.issue":
+    "`token` subcommands live on `matrix.tsv` and have no C01 vocabulary rows yet",
+  "token.list":
+    "`token` subcommands live on `matrix.tsv` and have no C01 vocabulary rows yet",
+  "token.revoke":
+    "`token` subcommands live on `matrix.tsv` and have no C01 vocabulary rows yet",
 };
 
 const clientSubtypes = interactionCategories

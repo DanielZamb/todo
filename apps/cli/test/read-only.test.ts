@@ -68,6 +68,9 @@ it("leaves every command that can write, and every argv it cannot place, not rea
     ["logout"],
     ["reset-passphrase"],
     ["reset-passphrase", "--password-stdin"],
+    ["token", "list"],
+    ["token", "issue", "ci"],
+    ["token", "revoke", "ci"],
     ["list"],
     ["list", "--format", "json"],
     ["catalog"],
@@ -134,6 +137,10 @@ it("is read-only for the manual's commands exactly where the set says, so a new 
     "login",
     "logout",
     "reset-passphrase",
+    "token",
+    "token issue",
+    "token list",
+    "token revoke",
     "add",
     "list",
     "show",
@@ -204,6 +211,7 @@ it("names the command the trace uses by its subcommand, config included", () => 
     "batch-edit",
   );
   expect(prepareArgv(["import", "tasks.json"]).command).toBe("import");
+  expect(prepareArgv(["token", "list"]).command).toBe("token.list");
   expect(prepareArgv(["help", "list"]).command).toBe("list");
 });
 
