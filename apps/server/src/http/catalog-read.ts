@@ -1,12 +1,18 @@
 import {
   BearerCredential,
   type CatalogQuery,
-  CatalogReply,
+  type CatalogReply,
+  type CatalogTask,
   exitStatus,
   listRequest,
   TodoApi,
 } from "@todo/contract";
-import { SearchTooBroad, type TaskPredicate } from "@todo/domain";
+import {
+  SearchTooBroad,
+  type Task,
+  type TaskId,
+  type TaskPredicate,
+} from "@todo/domain";
 import {
   type Authority,
   type CatalogKnown,
@@ -19,6 +25,91 @@ import { catalogSpans } from "./catalog-spans.ts";
 import { accessError, missingProfile, storageFailure } from "./errors.ts";
 import { filterUsage, planningClock } from "./planning-clock.ts";
 import type { HttpSpans } from "./tracing.ts";
+
+export type CatalogSerializeContext = {
+  readonly rawTaskJsonById: ReadonlyMap<TaskId, string>;
+  readonly tasksById: ReadonlyMap<TaskId, Task>;
+};
+
+function sameStringArray(a: readonly string[], b: readonly string[]): boolean {
+  if (a === b) return true;
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) {
+    if (a[i] !== b[i]) return false;
+  }
+  return true;
+}
+
+function serializeCatalogTask(
+  task: CatalogTask,
+  context: CatalogSerializeContext | undefined,
+): string {
+  if (context !== undefined) {
+    const raw = context.rawTaskJsonById.get(task.id);
+    const stored = context.tasksById.get(task.id);
+    if (
+      raw !== undefined &&
+      stored !== undefined &&
+      raw.length > 2 &&
+      raw.charCodeAt(0) === 123 &&
+      raw.charCodeAt(raw.length - 1) === 125 &&
+      sameStringArray(stored.tags, task.tags)
+    ) {
+      const extra: string[] = [];
+      if (task.depends_on !== undefined) {
+        extra.push(`"depends_on":${JSON.stringify(task.depends_on)}`);
+      }
+      if (task.blocks !== undefined) {
+        extra.push(`"blocks":${JSON.stringify(task.blocks)}`);
+      }
+      if (task.ready !== undefined) {
+        extra.push(`"ready":${task.ready ? "true" : "false"}`);
+      }
+      if (task.blocked !== undefined) {
+        extra.push(`"blocked":${task.blocked ? "true" : "false"}`);
+      }
+      if (task.remaining_energy !== undefined) {
+        extra.push(
+          `"remaining_energy":${JSON.stringify(task.remaining_energy)}`,
+        );
+      }
+      if (task.open_blocker_count !== undefined) {
+        extra.push(`"open_blocker_count":${task.open_blocker_count}`);
+      }
+      if (task.search_matches !== undefined) {
+        extra.push(`"search_matches":${JSON.stringify(task.search_matches)}`);
+      }
+      if (extra.length === 0) return raw;
+      return `${raw.slice(0, -1)},${extra.join(",")}}`;
+    }
+  }
+  return JSON.stringify(task);
+}
+
+/**
+ * Serializes `CatalogReply` directly without re-running full-tree Schema
+ * validation on every 30 KB Task payload, splicing pre-serialized raw Task JSON
+ * when `tags` order is unchanged and appending any computed CatalogTask fields.
+ */
+export function serializeCatalogReply(
+  reply: typeof CatalogReply.Type,
+  context?: CatalogSerializeContext,
+): string {
+  if (reply.unchanged) return JSON.stringify(reply);
+  const { tasks, ...envelope } = reply;
+  const head = JSON.stringify(envelope);
+  if (tasks.length === 0) {
+    return `${head.slice(0, -1)},"tasks":[]}`;
+  }
+  const serializedTasks = new Array<string>(tasks.length);
+  for (let i = 0; i < tasks.length; i++) {
+    const task = tasks[i];
+    if (task !== undefined) {
+      serializedTasks[i] = serializeCatalogTask(task, context);
+    }
+  }
+  return `${head.slice(0, -1)},"tasks":[${serializedTasks.join(",")}]}`;
+}
 
 function knownCatalog(query: CatalogQuery) {
   const {
@@ -82,7 +173,11 @@ export function catalogHandler(authority: Authority, spans: HttpSpans) {
             if (read.value.kind === "outside_calendar") return read.value;
             const result = read.value.value;
             if (result.unchanged)
-              return { kind: "catalog", value: result } as const;
+              return {
+                kind: "catalog",
+                reply: result,
+                context: undefined,
+              } as const;
             const { rows, ...header } = result;
             const facts = options.measure("task_materialization", () =>
               materializeCatalogFacts(rows),
@@ -101,7 +196,15 @@ export function catalogHandler(authority: Authority, spans: HttpSpans) {
             );
             return {
               kind: "catalog",
-              value: { ...header, now, ...selected },
+              reply: {
+                ...header,
+                now,
+                ...selected,
+              } satisfies typeof CatalogReply.Type,
+              context: {
+                rawTaskJsonById: rows.rawTaskJsonById,
+                tasksById: rows.tasksById,
+              } satisfies CatalogSerializeContext,
             } as const;
           },
           catch: (error) =>
@@ -124,7 +227,11 @@ export function catalogHandler(authority: Authority, spans: HttpSpans) {
           );
         if (result.kind !== "catalog")
           return yield* Effect.fail(missingProfile());
-        return result.value;
-      }).pipe(spans.encode(CatalogReply)),
+        return result;
+      }).pipe(
+        spans.encodeJson(({ reply, context }) =>
+          serializeCatalogReply(reply, context),
+        ),
+      ),
   );
 }

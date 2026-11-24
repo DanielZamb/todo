@@ -9,6 +9,13 @@ import {
   pendingCleanup,
 } from "../attachments/purge-cleanup.ts";
 import { readPurgedTaskIds } from "../projection/purged-tasks.ts";
+import {
+  bindLeaseSnapshotCache,
+  bindStoreSnapshotCache,
+  createProfileSnapshotCache,
+  disposeStoreSnapshotCache,
+  unbindLeaseSnapshotCache,
+} from "../queries/profile-snapshot-cache.ts";
 import { catchUpJournal } from "../snapshots/journal.ts";
 import { connect, connectStorePreview } from "./connections.ts";
 import { type StorageObserver, storageMeasurements } from "./measurements.ts";
@@ -250,6 +257,19 @@ function acquire(options: StoreOptions, preview?: Uint8Array) {
   const { engine, writer, reader } = connection;
   try {
     const measurements = storageMeasurements(engine, observe);
+    function readWriterDataVersion(): number {
+      const row = writer
+        .query<{ data_version: number }, []>(
+          "SELECT data_version FROM pragma_data_version()",
+        )
+        .get();
+      if (!row || !Number.isSafeInteger(row.data_version)) {
+        throw new Error("Invalid SQLite writer data_version");
+      }
+      return row.data_version;
+    }
+    const snapshotCache = createProfileSnapshotCache();
+    let lastWriterDataVersion = readWriterDataVersion();
     let closed = false;
     let writerLeased = false;
     // Set when a Purge committed but its Purged-id journal write failed.
@@ -322,11 +342,23 @@ function acquire(options: StoreOptions, preview?: Uint8Array) {
       wal?.admit("write");
       domainWriteAllowed = true;
       try {
-        return inTransaction(writer, measurements, {
+        const result = inTransaction(writer, measurements, {
           mode: "write",
-          body,
+          body(lease) {
+            // Check writer data_version after BEGIN IMMEDIATE holds the write
+            // lock so external writes/Purges evict stale cache entries even
+            // when a local write happens with zero intervening read.
+            const writerDataVersion = readWriterDataVersion();
+            if (writerDataVersion !== lastWriterDataVersion) {
+              lastWriterDataVersion = writerDataVersion;
+              snapshotCache.clear();
+            }
+            return body(lease);
+          },
           ...(credentialUsed && { credentialUsed }),
         });
+        snapshotCache.noteLocalWrite();
+        return result;
       } finally {
         domainWriteAllowed = false;
       }
@@ -364,7 +396,12 @@ function acquire(options: StoreOptions, preview?: Uint8Array) {
                 ) {
                   throw new Error("Invalid SQLite Read cut marker");
                 }
-                return { marker, value: requireSynchronous(read(lease)) };
+                bindLeaseSnapshotCache(lease, snapshotCache);
+                try {
+                  return { marker, value: requireSynchronous(read(lease)) };
+                } finally {
+                  unbindLeaseSnapshotCache(lease);
+                }
               },
             });
           } finally {
@@ -402,6 +439,7 @@ function acquire(options: StoreOptions, preview?: Uint8Array) {
       );
     }
 
+    bindStoreSnapshotCache(store, snapshotCache);
     writers.set(store, (body) => serialize("write", () => commit(body)));
     if (wal) {
       cleanupWriters.set(store, (body) =>
@@ -442,6 +480,9 @@ function acquire(options: StoreOptions, preview?: Uint8Array) {
               },
             }),
           );
+          // Clear Store-internal caches synchronously on Purge commit (ADR-0018).
+          snapshotCache.clear();
+          lastWriterDataVersion = readWriterDataVersion();
           // The transaction has committed: only a fault here is not a rollback.
           try {
             afterCommit?.(result);
@@ -475,6 +516,8 @@ function acquire(options: StoreOptions, preview?: Uint8Array) {
                 replaced = replaceContent(writer, measurements, input);
               } finally {
                 domainWriteAllowed = false;
+                snapshotCache.clear();
+                lastWriterDataVersion = readWriterDataVersion();
               }
               const wal_peak_bytes = Number(
                 privateFile(`${connection.path}-wal`)?.size ?? 0n,
@@ -505,6 +548,7 @@ function acquire(options: StoreOptions, preview?: Uint8Array) {
       store,
       close() {
         closed = true;
+        disposeStoreSnapshotCache(store);
         writers.delete(store);
         cleanupWriters.delete(store);
         openedPurgedIds.delete(store);

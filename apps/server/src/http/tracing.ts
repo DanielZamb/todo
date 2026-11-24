@@ -274,6 +274,19 @@ export function httpSpans(
             HttpServerResponse.schemaJson(schema)(value).pipe(Effect.orDie),
           ),
         ),
+    encodeJson:
+      <A>(serialize: (value: A) => string) =>
+      <E, R>(run: Effect.Effect<A, E, R>) =>
+        Effect.flatMap(run, (value) =>
+          measure(
+            "encoding",
+            Effect.sync(() =>
+              HttpServerResponse.text(serialize(value), {
+                contentType: "application/json",
+              }),
+            ),
+          ),
+        ),
     withTiming,
   };
 }

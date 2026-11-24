@@ -1,23 +1,25 @@
 import { createHash } from "node:crypto";
-import type { CalendarDate, Profile, ProfileId } from "@todo/domain";
-import { Schema } from "effect";
 import {
-  materializeDependencies,
-  readDependencyRows,
-} from "../projection/dependencies.ts";
+  type CalendarDate,
+  compareNames,
+  type Profile,
+  type ProfileId,
+} from "@todo/domain";
+import { liveProfiles } from "../authority/profiles.ts";
+import { materializeDependencies } from "../projection/dependencies.ts";
 import {
   materializeProjects,
   materializeTags,
-  readProjectRows,
-  readTagRows,
 } from "../projection/task-definitions.ts";
-import { materializeTasks, readVisibleTaskRows } from "../projection/tasks.ts";
-import {
-  type PublicPosition,
-  readPublicPosition,
-} from "../sqlite/generation.ts";
+import { isMaterializedTasks, materializeTasks } from "../projection/tasks.ts";
+import type { PublicPosition } from "../sqlite/generation.ts";
 import type { ReadLease } from "../sqlite/transactions.ts";
-import { readProfileList } from "./list-profiles.ts";
+import {
+  readProfileCountsFromSql,
+  readProfileSnapshot,
+  readStoreHeader,
+  snapshotCacheForLease,
+} from "./profile-snapshot-cache.ts";
 
 export type CatalogKnown = {
   readonly generation: string;
@@ -25,10 +27,6 @@ export type CatalogKnown = {
   readonly day: CalendarDate;
   readonly stamp: string;
 };
-
-const schemaVersion = Schema.decodeUnknownSync(
-  Schema.Struct({ user_version: Schema.Int }),
-);
 
 function stampOf(version: number, profiles: readonly Profile[]) {
   return createHash("sha256")
@@ -73,20 +71,43 @@ export function readCatalog(
   day: CalendarDate,
   known: CatalogKnown | undefined,
 ) {
-  const profiles = readProfileList(lease, scope, false);
   return lease.measureRead(
     {
       stage: "database",
       metadata: { operation: "reads.catalog", statement: "store.read" },
     },
     () => {
-      const position = readPublicPosition(lease);
-      const [version] = lease.all(
-        "SELECT user_version FROM pragma_user_version()",
-      );
-      const stamp = stampOf(schemaVersion(version).user_version, profiles);
-      if (canReuse(known, position, day, stamp, lease))
+      const header = readStoreHeader(lease);
+      const position: PublicPosition = {
+        generation: header.publicGeneration,
+        seq: header.seq,
+      };
+      const live = liveProfiles(lease, scope).sort(compareNames);
+      const stamp = stampOf(header.userVersion, live);
+      if (canReuse(known, position, day, stamp, lease)) {
         return { unchanged: true, position, day, stamp } as const;
+      }
+
+      const snapshot = readProfileSnapshot(lease, profile.id, header);
+      const cache = snapshotCacheForLease(lease);
+      const profiles = live.map((item) => {
+        if (item.id === profile.id) {
+          return { ...item, ...snapshot.counts };
+        }
+        const cachedOther = cache?.peek(item.id);
+        if (
+          cachedOther !== undefined &&
+          cachedOther.internalGeneration === header.internalGeneration &&
+          cachedOther.publicGeneration === header.publicGeneration &&
+          cachedOther.userVersion === header.userVersion &&
+          cachedOther.dataVersion === header.dataVersion &&
+          cachedOther.purgedCount === header.purgedCount &&
+          cachedOther.seq === header.seq
+        ) {
+          return { ...item, ...cachedOther.counts };
+        }
+        return { ...item, ...readProfileCountsFromSql(lease, item.id) };
+      });
 
       return {
         unchanged: false,
@@ -96,10 +117,12 @@ export function readCatalog(
         profiles,
         rows: {
           profile,
-          tasks: readVisibleTaskRows(lease, profile.id),
-          projects: readProjectRows(lease, profile.id),
-          tags: readTagRows(lease, profile.id),
-          dependencies: readDependencyRows(lease, profile.id),
+          tasks: snapshot.tasks,
+          projects: snapshot.projects,
+          tags: snapshot.tags,
+          dependencies: snapshot.dependencies,
+          rawTaskJsonById: snapshot.rawTaskJsonById,
+          tasksById: snapshot.tasksById,
         },
       } as const;
     },
@@ -114,9 +137,15 @@ type CatalogRows = Extract<
 export function materializeCatalogFacts(rows: CatalogRows) {
   return {
     profile: rows.profile,
-    tasks: materializeTasks(rows.tasks),
-    projects: materializeProjects(rows.projects),
-    tags: materializeTags(rows.tags),
-    dependencies: materializeDependencies(rows.dependencies),
+    tasks: isMaterializedTasks(rows.tasks)
+      ? rows.tasks
+      : materializeTasks(rows.tasks),
+    projects: Object.isFrozen(rows.projects)
+      ? rows.projects
+      : materializeProjects(rows.projects),
+    tags: Object.isFrozen(rows.tags) ? rows.tags : materializeTags(rows.tags),
+    dependencies: Object.isFrozen(rows.dependencies)
+      ? rows.dependencies
+      : materializeDependencies(rows.dependencies),
   };
 }
