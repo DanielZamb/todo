@@ -62,12 +62,30 @@ export function listSignals(snapshot: ProfileSnapshot) {
   };
 }
 
+/** What a list row draws about its Task besides the Task itself. */
+export type RowSignals = ReturnType<ReturnType<typeof listSignals>>;
+
+// One formatter for each locale, shape of options and zone, made when first needed and kept. A row's date is read for every Task in
+// the list each time the model is published, and building an `Intl` formatter costs far more than using one. The keys are locale x
+// options x zone, never a Task: this file uses five shapes, and the zones are the Profile's and those of the Tasks' own instants, so
+// the cache holds as many formatters as the list has distinct zones times five.
+const formatters = new Map<string, Intl.DateTimeFormat>();
+const formatter = (locale: string, options: Intl.DateTimeFormatOptions) => {
+  const key = `${locale} ${JSON.stringify(options)}`;
+  let found = formatters.get(key);
+  if (found === undefined) {
+    found = new Intl.DateTimeFormat(locale, options);
+    formatters.set(key, found);
+  }
+  return found;
+};
+
 function rowDate(task: Task, clock: Clock) {
   const value = task.due_at ?? task.scheduled_at;
   if (!value) return undefined;
   const dateTime = value.kind === "date" ? value.date : value.utc;
   const zone = value.kind === "date" ? clock.time_zone : value.time_zone;
-  const dateInZone = new Intl.DateTimeFormat("en-CA", {
+  const dateInZone = formatter("en-CA", {
     timeZone: zone,
     year: "numeric",
     month: "2-digit",
@@ -86,7 +104,7 @@ function rowDate(task: Task, clock: Clock) {
         ? "Tomorrow"
         : distance === -1
           ? "Yesterday"
-          : date.toLocaleDateString(
+          : formatter(
               "en-US",
               Math.abs(distance) < 7
                 ? { weekday: "short", timeZone: "UTC" }
@@ -98,14 +116,14 @@ function rowDate(task: Task, clock: Clock) {
                       year: "numeric",
                     }),
                   },
-            );
+            ).format(date);
   const time =
     value.kind === "instant"
-      ? new Date(dateTime).toLocaleTimeString("en-US", {
+      ? formatter("en-US", {
           timeZone: zone,
           hour: "numeric",
           minute: "2-digit",
-        })
+        }).format(new Date(dateTime))
       : undefined;
   const text =
     time === undefined

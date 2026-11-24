@@ -231,21 +231,6 @@ it("pins the published OpenAPI bytes and contract ID", () => {
   );
 });
 
-// Purge's refusal of an unusable Snapshot folder made `details.snapshot_id` of
-// PurgeStoppedBySnapshot optional on main before this merge; putting `required`
-// back aligns earlier component-preserving baselines without rewriting history.
-function withRequiredSnapshotId(source: typeof document) {
-  const previous = structuredClone(source);
-  const { properties } = previous.components.schemas.PurgeStoppedBySnapshot;
-  const { additionalProperties, ...details } = properties.details;
-  Reflect.set(properties, "details", {
-    ...details,
-    required: ["snapshot_id"],
-    additionalProperties,
-  });
-  return previous;
-}
-
 const schemasBeforeProfiler = [
   "UnauthorizedEncoded",
   "InternalErrorEncoded",
@@ -303,10 +288,10 @@ function beforeProfiler() {
 }
 
 it("preserves every previous OpenAPI byte after removing the five Profiler routes", () => {
-  const previous = `${JSON.stringify(withRequiredSnapshotId(beforeProfiler()), null, 2)}\n`;
-  expect(Buffer.byteLength(previous)).toBe(2_359_233);
+  const previous = `${JSON.stringify(beforeProfiler(), null, 2)}\n`;
+  expect(Buffer.byteLength(previous)).toBe(2_359_164);
   expect(createHash("sha256").update(previous).digest("hex")).toBe(
-    "ab658283a216de345d5d4d0621e4876500782d4a49052a0fb1fa70d3f85ee727",
+    "51f93b6b42d4ae292a474d26897defc403d1f473a0c7af727d26b11fe8f68c83",
   );
 });
 
@@ -373,10 +358,10 @@ function beforeDiagnostics() {
 }
 
 it("preserves every previous OpenAPI byte after removing the Diagnostics route and the Patches client header", () => {
-  const previous = `${JSON.stringify(withRequiredSnapshotId(beforeDiagnostics()), null, 2)}\n`;
-  expect(Buffer.byteLength(previous)).toBe(2_317_208);
+  const previous = `${JSON.stringify(beforeDiagnostics(), null, 2)}\n`;
+  expect(Buffer.byteLength(previous)).toBe(2_317_139);
   expect(createHash("sha256").update(previous).digest("hex")).toBe(
-    "75347f6c3297837e14bbea6bbbd00ee89a92c62ccb2cf9e8b20fd1871d7869e6",
+    "430b41e44ed10ac9404bebac48ae7ef776560f16991c385fd9bfb1e14f854300",
   );
 });
 
@@ -411,8 +396,20 @@ it("preserves every previous OpenAPI byte after removing the History route with 
   );
 });
 
+// Purge's refusal of an unusable Snapshot folder made `details.snapshot_id` of
+// PurgeStoppedBySnapshot optional (the folder names no Snapshot), and moved
+// nothing else. Dropping `required` is one key; putting it back keeps its place
+// between `properties` and `additionalProperties`.
 function beforeOptionalSnapshotId() {
-  return withRequiredSnapshotId(beforeActedHistory());
+  const previous = beforeActedHistory();
+  const { properties } = previous.components.schemas.PurgeStoppedBySnapshot;
+  const { additionalProperties, ...details } = properties.details;
+  Reflect.set(properties, "details", {
+    ...details,
+    required: ["snapshot_id"],
+    additionalProperties,
+  });
+  return previous;
 }
 
 it("preserves every previous OpenAPI byte after requiring details.snapshot_id again", () => {

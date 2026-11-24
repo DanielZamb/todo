@@ -52,6 +52,7 @@ import {
 } from "./search-input.ts";
 import { TaskFilters } from "./task-filters.tsx";
 import {
+  type CatalogQuery,
   type CatalogSearchResult,
   type QueryCatalog,
   useSearchResults,
@@ -78,8 +79,20 @@ type Props = {
   readonly profiler?: ShellProfiler;
   readonly viewInteraction?: ShellInteraction;
   readonly onVisibleCount?: (count: number | undefined) => void;
-  readonly renderResults: (result: CatalogSearchResult) => ReactNode;
+  readonly renderResults: (
+    result: CatalogSearchResult,
+    snapshot: ProfileSnapshot,
+  ) => ReactNode;
 };
+
+export function displayedSearchResult(
+  rows: CatalogSearchResult | undefined,
+  rowsQuery: CatalogQuery | undefined,
+): CatalogSearchResult | undefined {
+  if (!rows || !rowsQuery) return rows;
+  const groups = displayCatalogGroups(rows.groups, rowsQuery);
+  return groups === rows.groups ? rows : { ...rows, groups };
+}
 
 export function TaskSearch(props: Props) {
   return (
@@ -142,12 +155,10 @@ function ProfileTaskSearch({
     run: queryTasks,
     takeInteraction,
   });
-  const displayed = useMemo(() => {
-    const rows = result.rows;
-    if (!rows || result.pending || result.message) return rows;
-    const groups = displayCatalogGroups(rows.groups, query);
-    return groups === rows.groups ? rows : { ...rows, groups };
-  }, [query, result.rows, result.pending, result.message]);
+  const displayed = useMemo(
+    () => displayedSearchResult(result.rows, result.rowsQuery),
+    [result.rows, result.rowsQuery],
+  );
   const visibleCount = result.rows?.tasks.length;
   useLayoutEffect(() => {
     onVisibleCount?.(visibleCount);
@@ -372,7 +383,9 @@ function ProfileTaskSearch({
             )}
           </div>
         )}
-        {displayed && renderResults(displayed)}
+        {displayed &&
+          result.rowsSnapshot &&
+          renderResults(displayed, result.rowsSnapshot)}
       </div>
     </div>
   );

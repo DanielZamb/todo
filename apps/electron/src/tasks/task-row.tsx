@@ -1,20 +1,16 @@
 import { Button } from "@ui-sdk/react/button";
-import type { CSSProperties } from "react";
-import type { DesktopBridge } from "../../desktop/bridge.ts";
-import type { DesktopSession } from "../App.tsx";
+import { type CSSProperties, memo } from "react";
 import { DescriptionMatch, MatchText } from "../search/match-text.tsx";
-import type { CatalogSearchResult } from "../search/use-search-results.ts";
 import { Icon } from "../shell/icons.tsx";
-import type { ShellProfiler } from "../shell/interaction.ts";
-import { type Task, transitionTask } from "./commands.ts";
-import type { listSignals } from "./list-signals.ts";
+import { transitionTask } from "./commands.ts";
+import { type RowProps, sameRowProps } from "./row-props.ts";
 import { WriteFeedback } from "./task-editor.tsx";
 import { TaskRowActions } from "./task-row-actions.tsx";
 import { useTaskWrite } from "./task-write.ts";
 
 const bars = [1, 2, 3, 4, 5];
 
-export function TaskRow({
+export const TaskRow = memo(function TaskRow({
   task,
   signals: { closed, urgency, blocked, unblocks, project, tags, date },
   selected,
@@ -24,17 +20,7 @@ export function TaskRow({
   copyText,
   session,
   profiler,
-}: {
-  task: CatalogSearchResult["tasks"][number];
-  signals: ReturnType<ReturnType<typeof listSignals>>;
-  selected: boolean;
-  pending: boolean;
-  canWrite: boolean;
-  open: (task: Task, trigger: HTMLElement, event: Event) => void;
-  copyText: DesktopBridge["copyText"];
-  session: DesktopSession;
-  profiler?: ShellProfiler;
-}) {
+}: RowProps) {
   const { title, id, priority, energy, estimate_min: estimate } = task;
   const write = useTaskWrite<HTMLLIElement>(session, task.profile_id, profiler);
   const busy = pending || write.state.kind === "pending";
@@ -172,4 +158,4 @@ export function TaskRow({
       )}
     </li>
   );
-}
+}, sameRowProps);
