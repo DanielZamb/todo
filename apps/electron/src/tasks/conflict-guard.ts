@@ -65,6 +65,11 @@ export function resolutionCall(
       description: merged.description,
       priority: merged.priority,
       energy: merged.energy,
+      project_id: merged.project_id,
+      tags: merged.tags,
+      due_at: merged.due_at,
+      scheduled_at: merged.scheduled_at,
+      estimate_min: merged.estimate_min,
     },
     latest.version,
   );

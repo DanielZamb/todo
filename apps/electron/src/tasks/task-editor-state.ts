@@ -1,5 +1,7 @@
 import type { SeriesRecurrence, Task, TaskDraft } from "./commands.ts";
 import type { SeriesDraft } from "./series-dialog-state.ts";
+import { hasDirtyDates } from "./task-editor-dates-state.ts";
+import { sameTagIds } from "./task-editor-metadata-state.ts";
 
 // The Series dialog's draft, parked with the Task: the rule draft, the rule it started from, and the Task the dialog
 // opened on, which is the Version it was based on. Each parked part keeps the Version it was based on and is never
@@ -40,7 +42,7 @@ export type EditorState = {
 };
 
 type ChangeAction = {
-  [Key in keyof TaskDraft]: {
+  [Key in keyof TaskDraft]-?: {
     type: "change";
     task: Task;
     key: Key;
@@ -85,11 +87,35 @@ export function draftValues(task: Task): TaskDraft {
   };
 }
 
+/** Returns true when a draft modifies at least one non-date task field compared to its base task. */
+export function hasNonDateFieldChanges(
+  draft: EditorDraft | undefined,
+): boolean {
+  if (!draft) return false;
+  const { base, values } = draft;
+  if (draftKeys.some((key) => values[key] !== base[key])) return true;
+  if (values.project_name && values.project_name.trim() !== "") return true;
+  if (values.project_id !== undefined && values.project_id !== base.project_id)
+    return true;
+  if (values.tag_names && values.tag_names.length > 0) return true;
+  if (values.tags !== undefined && !sameTagIds(values.tags, base.tags))
+    return true;
+  if (
+    values.estimate_min !== undefined &&
+    values.estimate_min !== base.estimate_min
+  )
+    return true;
+  if (values.source !== undefined && values.source !== base.source) return true;
+  if (
+    values.external_id !== undefined &&
+    values.external_id !== (base.external_id ?? null)
+  )
+    return true;
+  return false;
+}
+
 export function fieldsDirty(draft: EditorDraft | undefined): boolean {
-  return (
-    draft !== undefined &&
-    draftKeys.some((key) => draft.values[key] !== draft.base[key])
-  );
+  return hasNonDateFieldChanges(draft) || hasDirtyDates(draft);
 }
 
 // Whether the draft holds a field part, which the editor shows and writes from: any draft with no rule parked (as it
@@ -137,14 +163,24 @@ export function editorReducer(
   switch (action.type) {
     case "change": {
       const field = hasFieldPart(state.draft) ? state.draft : undefined;
+      const nextValues: Record<string, unknown> = {
+        ...(field?.values ?? draftValues(action.task)),
+        [action.key]: action.value,
+      };
+      if (action.key === "project_id") {
+        delete nextValues.project_name;
+      } else if (
+        action.key === "project_name" &&
+        typeof action.value === "string" &&
+        action.value.trim() !== ""
+      ) {
+        nextValues.project_id = null;
+      }
       return {
         ...state,
         draft: {
           base: field?.base ?? action.task,
-          values: {
-            ...(field?.values ?? draftValues(action.task)),
-            [action.key]: action.value,
-          },
+          values: nextValues as TaskDraft,
           ...(state.draft?.rule ? { rule: state.draft.rule } : {}),
         },
       };

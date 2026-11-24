@@ -88,13 +88,18 @@ it("draws Dependencies and History as the last rows of More about this Task, wit
   expect([...sectionFields]).toEqual(["dependencies", "history"]);
 });
 
-it("makes only Title, Description, Recurrence, Priority and Energy writable", () => {
+it("marks editable Task fields including metadata and dates as writable", () => {
   expect([...writableFields]).toEqual([
     "title",
     "description",
+    "when",
     "recurrence",
     "priority",
+    "project",
+    "tags",
     "energy",
+    "estimate",
+    "external_id",
   ]);
 });
 

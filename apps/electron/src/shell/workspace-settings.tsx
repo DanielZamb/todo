@@ -3,6 +3,7 @@ import type { DesktopBridge } from "../../desktop/bridge.ts";
 import type { DesktopSession } from "../App.tsx";
 import type { Profile } from "../session/session-types.ts";
 import { ManagedServerSection } from "../settings/managed-server-section.tsx";
+import { ReachabilitySettings } from "../settings/reachability-settings.tsx";
 import { DiagnosticsSection } from "./diagnostics-view.tsx";
 import type { ShellProfiler } from "./interaction.ts";
 import { SessionStatusSection } from "./session-status.tsx";
@@ -41,6 +42,12 @@ export function WorkspaceSettings({
         reconnecting={reconnecting}
         signingOut={signingOut}
         connectionError={connectionError}
+      />
+      <ReachabilitySettings
+        session={session}
+        profiles={profiles}
+        profiler={profiler}
+        signingOut={signingOut}
       />
       <SnapshotSettings
         session={session}

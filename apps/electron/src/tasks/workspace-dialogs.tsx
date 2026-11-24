@@ -15,13 +15,18 @@ import {
 } from "../session/recovery-interactions.ts";
 import type { Profile } from "../session/session-types.ts";
 import { Icon } from "../shell/icons.tsx";
-import type { ShellProfiler } from "../shell/interaction.ts";
+import { inputKind, type ShellProfiler } from "../shell/interaction.ts";
 import { type ShellAction, ShellActions } from "../shell/navigation.tsx";
-import { ProfileLifecycleDialogs } from "../shell/profile-lifecycle-dialogs.tsx";
+import {
+  ProfileLifecycleDialogs,
+  profileNavigationActions,
+} from "../shell/profile-lifecycle-dialogs.tsx";
 import { AddTask } from "./add-task.tsx";
 import { BatchEditDialog } from "./batch-edit-dialog.tsx";
 import { batchInteraction, importInteraction } from "./bulk-interactions.ts";
 import type { Task } from "./commands.ts";
+import { DraftProtectionDialog } from "./draft-protection-dialog.tsx";
+import type { DraftProtectionPrompt } from "./draft-protection-state.ts";
 import { HistoryEntry } from "./history-view.tsx";
 import { ImportTasksDialog } from "./import-tasks-dialog.tsx";
 import { taskInteraction } from "./task-write.ts";
@@ -30,6 +35,80 @@ import { WorkspaceLifecycleDialogs } from "./workspace-lifecycle.tsx";
 
 const compactQuery = `(width < ${wideWindowWidth}px)`;
 export const compactNow = () => matchMedia(compactQuery).matches;
+export const keyboard = (event: Event | undefined, compact: boolean) => ({
+  input: inputKind(event),
+  compact,
+});
+
+export function buildWorkspaceProfile({
+  snapshot,
+  profiles,
+  canWrite,
+  hasProvisioning,
+  profiler,
+  signOutError,
+  signingOut,
+  onSelectProfile,
+  onOpenDiscovery,
+  onOpenCreateProfile,
+  onSignOut,
+  onRequestDeleteProfile,
+}: {
+  readonly snapshot: ProfileSnapshot;
+  readonly profiles: readonly Profile[];
+  readonly canWrite: boolean;
+  readonly hasProvisioning: boolean;
+  readonly profiler?: ShellProfiler;
+  readonly signOutError?: string;
+  readonly signingOut: boolean;
+  readonly onSelectProfile: (
+    id: Profile["id"],
+    name: string,
+    event: Event | undefined,
+  ) => void;
+  readonly onOpenDiscovery: () => void;
+  readonly onOpenCreateProfile: () => void;
+  readonly onSignOut: (event: Event | undefined) => void;
+  readonly onRequestDeleteProfile: (target: {
+    readonly id: Profile["id"];
+    readonly name: string;
+  }) => void;
+}) {
+  const name = snapshot.catalog.profile.name;
+  return {
+    id: snapshot.profile_id,
+    name,
+    profiles: profiles.map(({ id, name: profileName }) => ({
+      id,
+      name:
+        profiles.filter((profile) => profile.name === profileName).length > 1
+          ? `${profileName} (${id})`
+          : profileName,
+      select: (event: Event | undefined) =>
+        onSelectProfile(id, profileName, event),
+    })),
+    actions: profileNavigationActions({
+      profiler,
+      canWrite,
+      hasProvisioning,
+      onOpenDiscovery,
+      onOpenCreateProfile,
+    }),
+    signOut: {
+      id: "session-sign-out",
+      name: signOutError ? "Retry sign-out" : "Sign out",
+      disabled: signingOut,
+      select: onSignOut,
+    },
+    deleteProfile: {
+      id: "delete-profile",
+      name: "Delete Profile…",
+      destructive: true,
+      disabled: !canWrite,
+      select: () => onRequestDeleteProfile({ id: snapshot.profile_id, name }),
+    },
+  };
+}
 
 export function subscribeToLayout(listener: () => void) {
   const media = matchMedia(compactQuery);
@@ -246,6 +325,7 @@ export function WorkspaceDialogs({
   onSelectLocalTask,
   onOpenDiscoveredTask,
   onSwitchProfile,
+  draftGuard,
 }: {
   readonly bridge: DesktopBridge;
   readonly session: DesktopSession;
@@ -289,6 +369,12 @@ export function WorkspaceDialogs({
     profileId: Task["profile_id"],
     event: Event,
   ) => void;
+  readonly draftGuard?: {
+    readonly prompt: DraftProtectionPrompt | undefined;
+    readonly saveAndContinue: (event: Event) => Promise<void> | void;
+    readonly discardAndLeave: (event: Event) => void;
+    readonly keepEditing: (event: Event | undefined) => void;
+  };
 }) {
   const orderedTaskIds = snapshot.catalog.views.all.flatMap(
     (group) => group.task_ids,
@@ -364,6 +450,15 @@ export function WorkspaceDialogs({
         onOpenDiscoveredTask={onOpenDiscoveredTask}
         onSwitchProfile={onSwitchProfile}
       />
+      {draftGuard && (
+        <DraftProtectionDialog
+          prompt={draftGuard.prompt}
+          canWrite={canWrite}
+          onSave={(event) => void draftGuard.saveAndContinue(event)}
+          onDiscard={draftGuard.discardAndLeave}
+          onCancel={draftGuard.keepEditing}
+        />
+      )}
     </>
   );
 }

@@ -4,7 +4,14 @@ import type {
   TodoHttpApi,
 } from "@todo/client-core";
 import type { OpLogEntry, QuickAddDraft } from "@todo/contract";
+import { sameTaskTime } from "./task-editor-dates-state.ts";
+import {
+  isValidTaskSource,
+  sameTagIds,
+  type TaskSourceInput,
+} from "./task-editor-metadata-state.ts";
 
+export type { TaskSourceInput };
 export type Task = NonNullable<ReturnType<ProfileSnapshot["tasks"]["get"]>>;
 export type Transition = Parameters<
   TodoHttpApi["tasks"]["transition"]
@@ -12,7 +19,17 @@ export type Transition = Parameters<
 export type TaskDraft = Pick<
   Task,
   "title" | "description" | "priority" | "energy"
->;
+> & {
+  readonly project_id?: Task["project_id"] | undefined;
+  readonly project_name?: string | undefined;
+  readonly tags?: Task["tags"] | undefined;
+  readonly tag_names?: readonly string[] | undefined;
+  readonly due_at?: Task["due_at"] | undefined;
+  readonly scheduled_at?: Task["scheduled_at"] | undefined;
+  readonly estimate_min?: Task["estimate_min"] | undefined;
+  readonly source?: Task["source"] | undefined;
+  readonly external_id?: string | null | undefined;
+};
 export type TaskCall = Parameters<SyncedProfileScope["submitIntent"]>[0];
 
 export function createTask(title: string): TaskCall {
@@ -35,6 +52,40 @@ export function createQuickAddTask(draft: QuickAddDraft): TaskCall {
     });
 }
 
+function dateChanges(base: Task, draft: TaskDraft) {
+  return {
+    ...(draft.due_at !== undefined && !sameTaskTime(draft.due_at, base.due_at)
+      ? { due_at: draft.due_at }
+      : {}),
+    ...(draft.scheduled_at !== undefined &&
+    !sameTaskTime(draft.scheduled_at, base.scheduled_at)
+      ? { scheduled_at: draft.scheduled_at }
+      : {}),
+  };
+}
+
+function projectChanges(base: Task, draft: TaskDraft) {
+  const newName = draft.project_name?.trim();
+  if (newName) return { project_id: null, project_name: newName };
+  if (draft.project_id !== undefined && draft.project_id !== base.project_id) {
+    return { project_id: draft.project_id };
+  }
+  return {};
+}
+
+function tagChanges(base: Task, draft: TaskDraft) {
+  if (draft.tag_names && draft.tag_names.length > 0) {
+    return {
+      tags: [...(draft.tags ?? base.tags)],
+      tag_names: [...draft.tag_names],
+    };
+  }
+  if (draft.tags !== undefined && !sameTagIds(draft.tags, base.tags)) {
+    return { tags: [...draft.tags] };
+  }
+  return {};
+}
+
 function changedFields(base: Task, draft: TaskDraft) {
   return {
     ...(base.title === draft.title ? {} : { title: draft.title }),
@@ -43,6 +94,22 @@ function changedFields(base: Task, draft: TaskDraft) {
       : { description: draft.description }),
     ...(base.priority === draft.priority ? {} : { priority: draft.priority }),
     ...(base.energy === draft.energy ? {} : { energy: draft.energy }),
+    ...projectChanges(base, draft),
+    ...tagChanges(base, draft),
+    ...dateChanges(base, draft),
+    ...(draft.estimate_min !== undefined &&
+    draft.estimate_min !== base.estimate_min
+      ? { estimate_min: draft.estimate_min }
+      : {}),
+    ...(draft.source !== undefined &&
+    draft.source !== base.source &&
+    isValidTaskSource(draft.source)
+      ? { source: draft.source }
+      : {}),
+    ...(draft.external_id !== undefined &&
+    draft.external_id !== (base.external_id ?? null)
+      ? { external_id: draft.external_id }
+      : {}),
   };
 }
 
@@ -52,6 +119,19 @@ export function editTask(
   version: Task["version"],
 ): TaskCall {
   const changes = changedFields(base, draft);
+  return (api, profile) =>
+    api.tasks.edit({
+      params: { profile, task: base.id },
+      payload: { from_version: version, changes },
+    });
+}
+
+export function editTaskDates(
+  base: Task,
+  draft: TaskDraft,
+  version: Task["version"],
+): TaskCall {
+  const changes = dateChanges(base, draft);
   return (api, profile) =>
     api.tasks.edit({
       params: { profile, task: base.id },
@@ -73,18 +153,32 @@ export function createSeries(
   recurrence: SeriesRecurrence,
   dependsOn: readonly Task["id"][] = [],
 ): TaskCall {
+  const newProject = draft.project_name?.trim();
   const task = {
     title: draft.title,
     description: draft.description || null,
     priority: draft.priority,
     energy: draft.energy,
-    project_id: base.project_id,
-    estimate_min: base.estimate_min,
-    tags: base.tags,
-    scheduled_at: base.scheduled_at,
-    due_at: base.due_at,
+    project_id: newProject
+      ? null
+      : draft.project_id !== undefined
+        ? draft.project_id
+        : base.project_id,
+    ...(newProject ? { project_name: newProject } : {}),
+    estimate_min:
+      draft.estimate_min !== undefined ? draft.estimate_min : base.estimate_min,
+    tags: draft.tags ?? base.tags,
+    ...(draft.tag_names && draft.tag_names.length > 0
+      ? { tag_names: [...draft.tag_names] }
+      : {}),
+    scheduled_at:
+      draft.scheduled_at !== undefined ? draft.scheduled_at : base.scheduled_at,
+    due_at: draft.due_at !== undefined ? draft.due_at : base.due_at,
     ...(dependsOn.length > 0 ? { depends_on: [...dependsOn] } : {}),
-    source: "manual" as const,
+    source:
+      draft.source && isValidTaskSource(draft.source)
+        ? draft.source
+        : ("manual" as const),
   };
   return (api, profile) =>
     api.tasks.createSeries({

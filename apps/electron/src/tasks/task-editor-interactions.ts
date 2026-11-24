@@ -1,5 +1,5 @@
 import type { InteractionCategory } from "@todo/profiler";
-import type { Task, TaskDraft, Transition } from "./commands.ts";
+import type { Task, Transition } from "./commands.ts";
 
 // Every Interaction the editor starts, in one place. The Compact field drill
 // has its own I08 subtypes, so Diagnostics and the Budget rows tell opening a
@@ -24,7 +24,10 @@ export const editInteraction = {
   description: { inventory_id: "I09", subtype: "editDescription" },
   priority: { inventory_id: "I09", subtype: "editPriority" },
   energy: { inventory_id: "I09", subtype: "editEnergy" },
-} as const satisfies Record<keyof TaskDraft, InteractionCategory>;
+} as const satisfies Record<
+  "title" | "description" | "priority" | "energy",
+  InteractionCategory
+>;
 
 export const transitionInteraction = {
   inventory_id: "I12",
