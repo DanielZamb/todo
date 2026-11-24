@@ -146,6 +146,7 @@ export function AddTask({
     | undefined
   >(undefined);
   const nextParseId = useRef(0);
+  const parseTriggerEvent = useRef<Event | undefined>(undefined);
   const lastAutoText = useRef<string | undefined>(undefined);
   const write = useTaskWrite(session, profile, profiler);
   const busy = pending || write.state.kind === "pending";
@@ -176,7 +177,9 @@ export function AddTask({
   }, []);
 
   const requestParse = useCallback(
-    (rawText: string, event?: Event) => {
+    (rawText: string) => {
+      const event = parseTriggerEvent.current;
+      parseTriggerEvent.current = undefined;
       if (!session.parseQuickAdd || !canWrite || !open) return;
       const payload = quickAddInput(rawText);
       if (!payload) {
@@ -403,7 +406,10 @@ export function AddTask({
                   type="button"
                   className="quick-add-parse"
                   disabled={!canWrite || busy || unknown || !title.trim()}
-                  onClick={(event) => requestParse(title, event.nativeEvent)}
+                  onClickCapture={(event) => {
+                    parseTriggerEvent.current = event.nativeEvent;
+                  }}
+                  onClick={() => requestParse(title)}
                 >
                   Parse
                 </Button>

@@ -114,7 +114,6 @@ export function SeriesFooter({
   recurrence,
   stored,
   conflict,
-  dependsOn,
   onCreate,
   onSave,
   onSkip,
@@ -124,8 +123,7 @@ export function SeriesFooter({
   recurrence: SeriesRecurrence | null;
   stored: boolean;
   conflict?: SeriesConflict | undefined;
-  dependsOn?: readonly Task["id"][];
-  onCreate: SeriesDialogProps["onCreate"];
+  onCreate: (recurrence: SeriesRecurrence, event: Event) => void;
   onSave: SeriesDialogProps["onSave"];
   onSkip: SeriesDialogProps["onSkip"];
   // While a conflict stands Save Series and Skip Occurrence send nothing: a press opens the review.
@@ -157,7 +155,7 @@ export function SeriesFooter({
           if (!recurrence) return;
           if (conflict) onReview(event);
           else if (stored) onSave(recurrence, event);
-          else onCreate(recurrence, event, dependsOn);
+          else onCreate(recurrence, event);
         })}
       >
         {controls.saveLabel}
@@ -522,8 +520,9 @@ export function SeriesDialogBody({
               recurrence={recurrence}
               stored={stored !== undefined}
               conflict={conflict}
-              dependsOn={draft.dependsOn}
-              onCreate={onCreate}
+              onCreate={(nextRecurrence, event) =>
+                onCreate(nextRecurrence, event, draft.dependsOn)
+              }
               onSave={onSave}
               onSkip={onSkip}
               onReview={review}
