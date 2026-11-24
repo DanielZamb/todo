@@ -206,7 +206,7 @@ I30	disabledWriteIntent	gap	electron.renderer	-	-	-	-	-	e58b2cc5	the recovery vi
 C01	init	claimed	cli	apps/cli/src/command-names.ts	command	"init",	-	-	-	-
 C01	login	claimed	cli	apps/cli/src/command-names.ts	command	"login",	-	-	-	-
 C01	logout	claimed	cli	apps/cli/src/command-names.ts	command	"logout",	-	-	-	-
-C01	whoami	gap	cli	-	-	-	-	-	3c6f1786	no such command is registered in apps/cli
+C01	whoami	gap	cli	-	-	-	-	-	b88b70e6	split from 3c6f1786; awaiting GET /auth/session (4a65ad41)
 C01	reset-passphrase	claimed	cli	apps/cli/src/command-names.ts	command	"reset-passphrase",	-	-	-	-
 C02	list	claimed	cli	apps/cli/src/command-names.ts	command	"list",	-	-	-	-
 C02	show	claimed	cli	apps/cli/src/command-names.ts	command	"show",	-	-	-	-
