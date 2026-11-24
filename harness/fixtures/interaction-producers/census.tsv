@@ -174,13 +174,13 @@ I26	restoreSnapshot	claimed	electron.renderer	apps/electron/src/shell/snapshot-i
 I26	cancelRestore	claimed	electron.renderer	apps/electron/src/shell/snapshot-interactions.ts	pair	-	-	-	-	-
 I26	pruneSnapshots	claimed	electron.renderer	apps/electron/src/shell/snapshot-interactions.ts	pair	-	-	-	-	-
 I26	revealSnapshot	gap	electron.renderer	-	-	-	-	-	M6-9	no DesktopBridge OS reveal handler yet
-I27	openDiagnostics	gap	electron.renderer	-	-	-	-	-	M6-9	no Diagnostics screen; needs the Diagnostics routes
-I27	closeDiagnostics	gap	electron.renderer	-	-	-	-	-	M6-9	no Diagnostics screen; needs the Diagnostics routes
-I27	diagnosticsPane	gap	electron.renderer	-	-	-	-	-	M6-9	no Diagnostics screen; needs the Diagnostics routes
-I27	diagnosticsRow	gap	electron.renderer	-	-	-	-	-	M6-9	no Diagnostics screen; needs the Diagnostics routes
-I27	pauseDiagnostics	gap	electron.renderer	-	-	-	-	-	M6-9	no Diagnostics screen; needs the Diagnostics routes
-I27	resumeDiagnostics	gap	electron.renderer	-	-	-	-	-	M6-9	no Diagnostics screen; needs the Diagnostics routes
-I27	followDiagnostics	gap	electron.renderer	-	-	-	-	-	M6-9	no Diagnostics screen; needs the Diagnostics routes
+I27	openDiagnostics	claimed	electron.renderer	apps/electron/src/shell/diagnostics-interactions.ts	pair	-	-	-	-	-
+I27	closeDiagnostics	claimed	electron.renderer	apps/electron/src/shell/diagnostics-interactions.ts	pair	-	-	-	-	-
+I27	diagnosticsPane	claimed	electron.renderer	apps/electron/src/shell/diagnostics-interactions.ts	pair	-	-	-	-	-
+I27	diagnosticsRow	claimed	electron.renderer	apps/electron/src/shell/diagnostics-interactions.ts	pair	-	-	-	-	-
+I27	pauseDiagnostics	claimed	electron.renderer	apps/electron/src/shell/diagnostics-interactions.ts	pair	-	-	-	-	-
+I27	resumeDiagnostics	claimed	electron.renderer	apps/electron/src/shell/diagnostics-interactions.ts	pair	-	-	-	-	-
+I27	followDiagnostics	claimed	electron.renderer	apps/electron/src/shell/diagnostics-interactions.ts	pair	-	-	-	-	-
 I27	exportRecording	gap	electron.renderer	-	-	-	-	-	M6-9	no Diagnostics screen; needs the Diagnostics routes
 I27	compareRecordings	gap	electron.renderer	-	-	-	-	-	M6-9	no Diagnostics screen; needs the Diagnostics routes
 I28	openSettings	claimed	electron.renderer	apps/electron/src/shell/shell.tsx	pair	-	-	-	-	-

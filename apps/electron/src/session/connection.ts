@@ -38,6 +38,8 @@ export function connectDesktop(
   };
 }
 
+export type DesktopConnection = ReturnType<typeof connectDesktop>;
+
 export const profilesCall = (api: TodoHttpApi) =>
   api.reads.profiles({ query: {} });
 
