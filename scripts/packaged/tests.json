@@ -613,6 +613,10 @@
       "id": "server-packaged-lifetime",
       "mode": "outer"
     },
+    "apps/server/test/packaged-migrate.test.ts": {
+      "id": "server-packaged-migrate",
+      "mode": "outer"
+    },
     "apps/server/test/packaged-profile-delete-fence.test.ts": {
       "id": "server-packaged-profile-delete-fence",
       "mode": "outer"
