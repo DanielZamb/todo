@@ -181,6 +181,8 @@ const DiagnosticOperation = Schema.Union([
   DiagnosticRouteOperation,
   DiagnosticJobOperation,
 ]);
+export const DiagnosticServerOperation = DiagnosticOperation;
+export type DiagnosticServerOperation = typeof DiagnosticServerOperation.Type;
 export const DiagnosticStatement = Schema.Literals([
   "auth.credential",
   "store.read",

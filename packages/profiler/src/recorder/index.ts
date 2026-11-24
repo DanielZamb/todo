@@ -43,6 +43,7 @@ export type {
   ShowReply,
   SummaryReply,
 } from "./protocol.ts";
+export { type ServerRunSummaryReply, serverRunSummary } from "./read.ts";
 export { runRecorderWorker } from "./worker.ts";
 
 type OwnerSessionCheck<Credential> = (

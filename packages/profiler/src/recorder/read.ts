@@ -1,11 +1,19 @@
 import type { Database } from "bun:sqlite";
 import type { DiagnosticEvent } from "../diagnostic-event.ts";
-import { recordingRunListLimit } from "../recording-schemas.ts";
+import type { DiagnosticLoss } from "../diagnostics.ts";
+import {
+  type RecordingStatus,
+  recordingRunListLimit,
+} from "../recording-schemas.ts";
 import {
   analyzeRecording,
   capRecordingSummary,
   recordingComparisonRefusal,
 } from "../recording-summary.ts";
+import {
+  type ServerRunSummary,
+  summarizeServerSpans,
+} from "../server-summary.ts";
 import {
   decodeAdmission,
   decodeRun,
@@ -160,17 +168,24 @@ function loadVisibleRun(db: Database, cutoff: number, id: string) {
   return row ? readRun(row) : undefined;
 }
 
-/**
- * Summarizes one visible run inside chunked snapshots guarded by
- * `PRAGMA data_version`, preserving `recoveredThrough` and legacy terminal markers.
- */
-export function showRun(
+type LoadedRunSnapshot =
+  | { readonly kind: "missing" }
+  | { readonly kind: "recording_changed" }
+  | {
+      readonly kind: "loaded";
+      readonly run: RecordedRun;
+      readonly recovered: boolean;
+      readonly events: DiagnosticEvent[];
+      readonly status: RecordingStatus;
+    };
+
+function readRunSnapshot(
   db: Database,
   cutoff: number,
   id: string,
   recoveredThrough: number,
   hooks?: ReadHooks,
-): ShowReply {
+): LoadedRunSnapshot {
   const versionOf = () => hooks?.dataVersion?.() ?? pragmaDataVersion(db);
   const beforeVersion = versionOf();
   const initial = db.transaction(() => {
@@ -209,29 +224,116 @@ export function showRun(
 
   const status = db.transaction(() => recordingStatus(db))();
   if (versionOf() !== beforeVersion) return { kind: "recording_changed" };
+  return {
+    kind: "loaded",
+    run: initial.run,
+    recovered: initial.recovered,
+    events,
+    status,
+  };
+}
+
+/**
+ * Summarizes one visible run inside chunked snapshots guarded by
+ * `PRAGMA data_version`, preserving `recoveredThrough` and legacy terminal markers.
+ */
+export function showRun(
+  db: Database,
+  cutoff: number,
+  id: string,
+  recoveredThrough: number,
+  hooks?: ReadHooks,
+): ShowReply {
+  const snap = readRunSnapshot(db, cutoff, id, recoveredThrough, hooks);
+  if (snap.kind !== "loaded") return snap;
 
   const analysis = analyzeRecording(
-    events,
-    initial.recovered,
-    new Map([[initial.run.run_id, initial.run.admission]]),
+    snap.events,
+    snap.recovered,
+    new Map([[snap.run.run_id, snap.run.admission]]),
   );
   const { summary, omitted_groups } = capRecordingSummary(analysis.summary);
   return {
     kind: "show",
-    run: initial.run,
+    run: snap.run,
     summary,
     omitted_groups,
     clock_discontinuities: analysis.clock_discontinuities,
     sequence_gaps: analysis.sequence_gaps,
     recovery_uncertain: analysis.recovery_uncertain,
     unattributed_lost_starts: analysis.unattributed_lost_starts,
+    status: snap.status,
+  };
+}
+
+export type ServerRunSummaryReply =
+  | {
+      readonly kind: "server_summary";
+      readonly run: RecordedRun;
+      readonly summary: ServerRunSummary;
+      readonly status: RecordingStatus;
+    }
+  | { readonly kind: "missing" }
+  | { readonly kind: "recording_changed" };
+
+/**
+ * Summarizes `server` and `scheduler` spans stored in a run (per route, per
+ * stage phase, per job, and per SSE delivery) under the same snapshot and
+ * `PRAGMA data_version` consistency guarantees as `showRun`.
+ */
+export function serverRunSummary(
+  db: Database,
+  cutoff: number,
+  id: string,
+  recoveredThrough: number,
+  extraLoss?: DiagnosticLoss,
+  hooks?: ReadHooks,
+): ServerRunSummaryReply {
+  const snap = readRunSnapshot(db, cutoff, id, recoveredThrough, hooks);
+  if (snap.kind !== "loaded") return snap;
+
+  const loss: DiagnosticLoss = extraLoss
+    ? {
+        ...snap.status.loss,
+        dropped_batches:
+          snap.status.loss.dropped_batches + extraLoss.dropped_batches,
+        dropped_events:
+          snap.status.loss.dropped_events + extraLoss.dropped_events,
+        expired_events:
+          snap.status.loss.expired_events + extraLoss.expired_events,
+        capacity_events:
+          snap.status.loss.capacity_events + extraLoss.capacity_events,
+        storage_failures:
+          snap.status.loss.storage_failures + extraLoss.storage_failures,
+        duplicate_batches:
+          snap.status.loss.duplicate_batches + extraLoss.duplicate_batches,
+      }
+    : snap.status.loss;
+  const status: RecordingStatus = { ...snap.status, loss };
+
+  return {
+    kind: "server_summary",
+    run: snap.run,
+    summary: summarizeServerSpans(snap.events, {
+      app: snap.run.app,
+      recovered: snap.recovered,
+      admission: snap.run.admission,
+      loss,
+    }),
     status,
   };
 }
 
+const hasPostScanIncompleteness = (page: ShowPage) =>
+  page.sequence_gaps > 0 ||
+  page.clock_discontinuities > 0 ||
+  page.recovery_uncertain ||
+  page.unattributed_lost_starts > 0;
+
 /**
  * Compares two visible runs, checking `recordingComparisonRefusal` on run
- * definitions first so invalid pairs fast-fail before scanning `events`.
+ * definitions first so invalid pairs fast-fail before scanning `events`, then
+ * verifying post-scan continuity (`Q2b`) after preserving `recording_changed`.
  */
 export function compareRuns(
   db: Database,
@@ -272,6 +374,13 @@ export function compareRuns(
   );
   if (afterShow.kind !== "show") return afterShow;
   if (versionOf() !== beforeVersion) return { kind: "recording_changed" };
+
+  if (
+    hasPostScanIncompleteness(beforeShow as ShowPage) ||
+    hasPostScanIncompleteness(afterShow as ShowPage)
+  ) {
+    return { kind: "incomparable", reason: "incomplete_run" };
+  }
 
   return {
     kind: "compare",

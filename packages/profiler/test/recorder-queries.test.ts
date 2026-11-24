@@ -470,3 +470,143 @@ it("fast-fails incomparable comparisons before scanning events and compares matc
     after: { kind: "show", run: { run_id: runB } },
   });
 });
+
+it("refuses compareRuns post-scan with incomplete_run on integrity failures while preserving recording_changed precedence", () => {
+  const mkPair = (suffix: string) => {
+    const first = `11111111-1111-4111-8111-${suffix.padStart(12, "0")}`;
+    const second = `22222222-2222-4222-8222-${suffix.padStart(12, "0")}`;
+    return { first, second };
+  };
+
+  // 1. sequence_gaps > 0 (events 1 and 3, missing 2)
+  {
+    const { first, second } = mkPair("1");
+    append(
+      db,
+      recordingLimits,
+      batchOf(batch1, first, [
+        makeCliEvent(first, 1),
+        makeCliEvent(first, 3, {
+          name: "ui.result.committed",
+          duration_ms: 10,
+          outcome: "completed",
+          render_stage: "stdout_drain",
+          correct: true,
+        }),
+      ]),
+      now,
+      false,
+    );
+    append(
+      db,
+      recordingLimits,
+      batchOf(batch2, second, [makeCliEvent(second, 1)]),
+      now,
+      false,
+    );
+    expect(compareRuns(db, cutoff, first, second, 0)).toEqual({
+      kind: "incomparable",
+      reason: "incomplete_run",
+    });
+
+    // Version mutation must still win with recording_changed BEFORE returning incomparable!
+    let tick = 1;
+    expect(
+      compareRuns(db, cutoff, first, second, 0, {
+        dataVersion: () => tick++,
+      }),
+    ).toEqual({ kind: "recording_changed" });
+  }
+
+  // 2. clock_discontinuities > 0
+  {
+    const { first, second } = mkPair("2");
+    append(
+      db,
+      recordingLimits,
+      batchOf(batch1, first, [
+        makeCliEvent(first, 1, { monotonic_ms: 200 }),
+        makeCliEvent(first, 2, {
+          monotonic_ms: 100,
+          name: "ui.result.committed",
+          duration_ms: 10,
+          outcome: "completed",
+          render_stage: "stdout_drain",
+          correct: true,
+        }),
+      ]),
+      now,
+      false,
+    );
+    append(
+      db,
+      recordingLimits,
+      batchOf(batch2, second, [makeCliEvent(second, 1)]),
+      now,
+      false,
+    );
+    expect(compareRuns(db, cutoff, first, second, 0)).toEqual({
+      kind: "incomparable",
+      reason: "incomplete_run",
+    });
+  }
+
+  // 3. recovery_uncertain (recoveredThrough covers an event with no clean termination)
+  {
+    const { first, second } = mkPair("3");
+    append(
+      db,
+      recordingLimits,
+      batchOf(batch1, first, [makeCliEvent(first, 1)]),
+      now,
+      false,
+    );
+    append(
+      db,
+      recordingLimits,
+      batchOf(batch2, second, [makeCliEvent(second, 1)]),
+      now,
+      false,
+    );
+    const maxOrdinal =
+      db
+        .query<{ n: number }, []>(
+          "SELECT coalesce(max(ordinal),0) n FROM events",
+        )
+        .get()?.n ?? 0;
+    expect(compareRuns(db, cutoff, first, second, maxOrdinal)).toEqual({
+      kind: "incomparable",
+      reason: "incomplete_run",
+    });
+  }
+
+  // 4. unattributed_lost_starts > 0
+  {
+    const { first, second } = mkPair("4");
+    append(
+      db,
+      recordingLimits,
+      batchOf(batch1, first, [
+        makeCliEvent(first, 1, {
+          name: "recording.loss",
+          category: { inventory_id: "unknown", subtype: "unknown" },
+          dropped_events: 2,
+          lost_starts: 2,
+        }),
+      ]),
+      now,
+      false,
+    );
+    append(
+      db,
+      recordingLimits,
+      batchOf(batch2, second, [makeCliEvent(second, 1)]),
+      now,
+      false,
+    );
+    expect(compareRuns(db, cutoff, first, second, 0)).toEqual({
+      kind: "incomparable",
+      reason: "incomplete_run",
+    });
+  }
+});

@@ -248,6 +248,14 @@ export const RecordingOutcomes = Schema.Struct({
 }).annotate({ identifier: "RecordingOutcomes" });
 export type RecordingOutcomes = typeof RecordingOutcomes.Type;
 
+export const DiagnosticEvidenceTier = Schema.Literals([
+  "incomplete",
+  "unproven",
+  "sparse",
+  "complete",
+]);
+export type DiagnosticEvidenceTier = typeof DiagnosticEvidenceTier.Type;
+
 export const RecordingSummaryRow = Schema.Struct({
   process_role: DiagnosticProcessRole,
   category: InteractionCategory,
@@ -266,7 +274,7 @@ export const RecordingSummaryRow = Schema.Struct({
   fraction_by_20_ms: Schema.NullOr(DiagnosticMetric),
   fraction_by_300_ms: Schema.NullOr(DiagnosticMetric),
   oldest_incomplete_ms: Schema.NullOr(DiagnosticMetric),
-  evidence: Schema.Literals(["incomplete", "unproven", "sparse", "complete"]),
+  evidence: DiagnosticEvidenceTier,
 }).annotate({ identifier: "RecordingSummaryRow" });
 export type RecordingSummaryRow = typeof RecordingSummaryRow.Type;
 

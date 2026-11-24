@@ -8,6 +8,7 @@ export * from "./interaction-categories.ts";
 export * from "./recording-refusals.ts";
 export * from "./recording-schemas.ts";
 export * from "./recording-summary.ts";
+export * from "./server-summary.ts";
 export * from "./server-timing.ts";
 export * from "./span.ts";
 export * from "./trace-joins.ts";
