@@ -134,6 +134,49 @@ const readOnly: ReadonlyArray<{
   },
 ];
 
+// P3 2c48a8d1: command-less and parent-only group calls exit 2 without creating `.todo` or printing the notice.
+const commandlessRefusals: ReadonlyArray<{
+  readonly argv: readonly string[];
+  readonly format: "json" | "md";
+  readonly message: string;
+}> = [
+  {
+    argv: ["config"],
+    format: "md",
+    message: "a subcommand is required; run todo --help",
+  },
+  {
+    argv: ["profile"],
+    format: "md",
+    message: "a subcommand is required; run todo --help",
+  },
+  {
+    argv: ["server"],
+    format: "md",
+    message: "a subcommand is required; run todo --help",
+  },
+  {
+    argv: ["--format", "json"],
+    format: "json",
+    message: "a subcommand is required; run todo --help",
+  },
+  {
+    argv: ["--no-color"],
+    format: "md",
+    message: "a subcommand is required; run todo --help",
+  },
+  {
+    argv: ["--profile", "work"],
+    format: "md",
+    message: "a subcommand is required; run todo --help",
+  },
+  {
+    argv: ["--unknown-flag"],
+    format: "md",
+    message: "Unrecognized flag: --unknown-flag in command todo",
+  },
+];
+
 describe.skipIf(!cli)(
   "packaged CLI: read-only calls write nothing to HOME",
   () => {
@@ -190,6 +233,32 @@ describe.skipIf(!cli)(
           stderr: "",
         });
         prints(result.stdout);
+        expect({
+          home: snapshot(place.home),
+          cwd: snapshot(place.cwd),
+          tmp: snapshot(place.tmp),
+        }).toEqual({ home: [], cwd: [], tmp: [] });
+      });
+    }
+
+    for (const { argv, format, message } of commandlessRefusals) {
+      it(`todo ${argv.join(" ")}: exits 2 without writing HOME or printing first-run notice`, () => {
+        const place = fresh();
+        const result = invoke(place, argv);
+        expect(result.status).toBe(2);
+        expect(result.stderr).not.toContain(notice);
+        if (format === "json") {
+          expect(result.stderr).toBe("");
+          expect(JSON.parse(result.stdout)).toMatchObject({
+            code: "invalid_args",
+            message,
+            exit_code: 2,
+          });
+        } else {
+          expect(result.stdout).toBe("");
+          expect(result.stderr).toContain("- code: invalid_args");
+          expect(result.stderr).toContain(`- message: ${message}`);
+        }
         expect({
           home: snapshot(place.home),
           cwd: snapshot(place.cwd),
@@ -256,6 +325,19 @@ describe.skipIf(!cli)(
       expect(invoke(place, ["config", "get", "write-mode"]).stdout).toBe(
         "server\n",
       );
+      for (const { argv, format, message } of commandlessRefusals) {
+        const result = invoke(place, argv);
+        expect(result.status, argv.join(" ")).toBe(2);
+        expect(result.stderr).not.toContain(notice);
+        if (format === "json") {
+          expect(result.stderr).toBe("");
+          expect(JSON.parse(result.stdout).message).toBe(message);
+        } else {
+          expect(result.stdout).toBe("");
+          expect(result.stderr).toContain(message);
+        }
+        expect(snapshot(place.home), argv.join(" ")).toEqual(before);
+      }
       expect(snapshot(place.home)).toEqual(before);
     }, 60_000);
 
