@@ -5,15 +5,19 @@ import { drawnVersions } from "./dependency-choices.ts";
 import {
   changeDirection,
   changeQuery,
+  coversOperationPosition,
   dismissFailure,
   type Finished,
   finishWrite,
   isAttempted,
   openDependencyDialog,
   pressWrite,
+  projectDrawnCandidates,
   readOnlyNotice,
   reload,
   rowDisabled,
+  searchDrawnCandidates,
+  shouldRefreshDrawnSnapshot,
   startWrite,
   writesHeld,
 } from "./dependency-dialog-state.ts";
@@ -319,4 +323,141 @@ it("marks the row whose write was refused for as long as its refusal stands", ()
     ),
   ).toBe(false);
   expect(isAttempted(openDependencyDialog(), id("post"))).toBe(false);
+});
+
+it("projects live search rows back onto the frozen drawn snapshot and covers settled positions", () => {
+  const drawnPost = fixtureTask({
+    id: id("post"),
+    title: "Publish the launch post",
+    version: 4 as never,
+  });
+  const drawnSnapshot = {
+    tasks: new Map([[drawnPost.id, drawnPost]]),
+  };
+  // Concurrent external SSE snapshot updated `post` to version 8 and added `extra`.
+  const liveRows = [
+    {
+      ...drawnPost,
+      version: 8 as never,
+      search_matches: [{ field: "title" as const, start: 0, end: 7 }],
+    },
+    {
+      ...checklist,
+      id: id("extra"),
+      version: 2 as never,
+      search_matches: [{ field: "title" as const, start: 0, end: 5 }],
+    },
+  ] as never;
+  const projected = projectDrawnCandidates(liveRows, drawnSnapshot);
+  expect(projected.tasks).toHaveLength(1);
+  expect(projected.tasks[0]?.version).toBe(4);
+  expect(projected.matches.get(id("post"))).toEqual([
+    { field: "title", start: 0, end: 7 },
+  ]);
+  expect(projected.matches.has(id("extra"))).toBe(false);
+
+  expect(
+    coversOperationPosition(
+      { generation: "g1", seq: 6 } as never,
+      { generation: "g1", seq: 6 } as never,
+    ),
+  ).toBe(true);
+  expect(
+    coversOperationPosition(
+      { generation: "g1", seq: 5 } as never,
+      { generation: "g1", seq: 6 } as never,
+    ),
+  ).toBe(false);
+  expect(
+    shouldRefreshDrawnSnapshot(
+      { through: { generation: "g2", seq: 10 } } as never,
+      { generation: "g1", seq: 6 } as never,
+    ),
+  ).toBe(false);
+  expect(
+    shouldRefreshDrawnSnapshot(
+      { through: { generation: "g1", seq: 7 } } as never,
+      { generation: "g1", seq: 6 } as never,
+    ),
+  ).toBe(true);
+  expect(
+    shouldRefreshDrawnSnapshot(
+      { through: { generation: "g1", seq: 7 } } as never,
+      null,
+    ),
+  ).toBe(false);
+});
+
+it("queries the live snapshot (not the frozen drawnSnapshot) and writes at drawnSnapshot Version after SSE updates", async () => {
+  const target = fixtureTask({
+    id: root,
+    title: "Root node",
+    version: 3 as never,
+  });
+  const drawnPost = fixtureTask({
+    id: id("post"),
+    title: "Publish the launch post",
+    version: 4 as never,
+  });
+  const livePost = { ...drawnPost, version: 8 as never };
+  const drawnSnapshot = {
+    through: { generation: "g1", seq: 1 },
+    tasks: new Map([
+      [target.id, target],
+      [drawnPost.id, drawnPost],
+    ]),
+  } as never;
+  const liveSnapshot = {
+    through: { generation: "g1", seq: 2 },
+    tasks: new Map([
+      [target.id, target],
+      [livePost.id, livePost],
+    ]),
+  } as never;
+  // Mirrors session-bridges.ts: queryTasks returns undefined unless given the live snapshot.
+  const bridgeSession = {
+    queryTasks: (snap: unknown) => {
+      if (snap !== liveSnapshot) return undefined;
+      return Promise.resolve({
+        kind: "list" as const,
+        through: { generation: "g1", seq: 2 },
+        tasks: [
+          {
+            ...livePost,
+            search_matches: [{ field: "title" as const, start: 0, end: 7 }],
+          },
+        ],
+      }) as never;
+    },
+  };
+  const searched = await searchDrawnCandidates(
+    bridgeSession,
+    liveSnapshot,
+    drawnSnapshot,
+    "Publish",
+  );
+  expect(searched?.kind).toBe("list");
+  if (searched?.kind !== "list") return;
+  expect(searched.tasks).toHaveLength(1);
+  expect(searched.tasks[0]?.version).toBe(4);
+  const blockDrawn = drawnVersions(
+    target,
+    searched.tasks.map((task) => ({ task, checked: false })),
+  );
+  const write = pressWrite(openDependencyDialog("blocks"), {
+    canWrite: true,
+    drawn: blockDrawn,
+    root: target.id,
+    candidate: drawnPost.id,
+    checked: true,
+  });
+  expect(write && route(write.call)).toEqual([
+    [
+      "depend",
+      {
+        params: { profile: "profile-1", task: "post" },
+        payload: { blocker_id: "root", from_version: 4 },
+      },
+    ],
+  ]);
 });

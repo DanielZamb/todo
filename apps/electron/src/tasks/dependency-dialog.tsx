@@ -18,7 +18,15 @@ import {
   SegmentedControlIndicator,
   SegmentedControlItem,
 } from "@ui-sdk/react/segmented-control";
-import { type ReactNode, useId, useRef, useState } from "react";
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import type { DesktopShellBridge } from "../../desktop/bridge.ts";
 import type { DesktopSession } from "../App.tsx";
 import { MatchText } from "../search/match-text.tsx";
@@ -36,6 +44,7 @@ import {
 import {
   changeDirection,
   changeQuery,
+  coversOperationPosition,
   type DependencyDialogState,
   dismissFailure,
   finishWrite,
@@ -45,6 +54,8 @@ import {
   readOnlyNotice,
   reload,
   rowDisabled,
+  type SettledPosition,
+  shouldRefreshDrawnSnapshot,
   startWrite,
   writesHeld,
 } from "./dependency-dialog-state.ts";
@@ -81,36 +92,72 @@ export type DependencyEditing = {
   readonly desktop?: DesktopShellBridge;
 };
 
-export function DependencyDialog(props: DependencyEditing): ReactNode {
-  const [open, setOpen] = useState(false);
+export type DependencyDialogProps = Omit<
+  DependencyEditing,
+  "session" | "task"
+> & {
+  readonly session: Pick<DesktopSession, "queryTasks" | "submitTaskIntent">;
+  readonly task: Task | undefined;
+  readonly open?: boolean;
+  readonly onOpenChange?: (open: boolean, event: Event | undefined) => void;
+  readonly hideTrigger?: boolean;
+  readonly initial?: DependencyDialogState;
+};
+
+export function DependencyDialog(props: DependencyDialogProps): ReactNode {
+  const controlled = props.open !== undefined;
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
+  const isOpen = controlled
+    ? Boolean(props.open && props.task)
+    : uncontrolledOpen;
   const { surface, receipt } = useTaskReceipt<HTMLSpanElement>();
+  useLayoutEffect(
+    () => () => {
+      receipt.current?.interaction.end("superseded");
+      receipt.current = null;
+    },
+    [receipt],
+  );
   return (
     <Dialog
       container={dialogContainer()}
-      open={open}
+      open={isOpen}
       onOpenChange={(next, details) => {
-        const interaction = taskInteraction(
-          props.profiler,
-          next ? dependencyInteraction.open : dependencyInteraction.close,
-          details.event,
-        );
-        if (interaction)
-          receipt.current = { interaction, outcome: "completed" };
-        setOpen(next);
+        if (!controlled || !next) {
+          const interaction = taskInteraction(
+            props.profiler,
+            next ? dependencyInteraction.open : dependencyInteraction.close,
+            details.event,
+          );
+          if (interaction)
+            receipt.current = { interaction, outcome: "completed" };
+        }
+        if (!controlled) setUncontrolledOpen(next);
+        props.onOpenChange?.(next, details.event);
       }}
     >
-      <span ref={surface} className="dependency-dialog-trigger">
-        <DialogTrigger
-          type="button"
-          data-testid="dependency-add"
-          disabled={!props.canWrite || props.busy}
-          title={props.canWrite && !props.busy ? undefined : props.reason}
-        >
-          <Icon name="add" />
-          Add dependency
-        </DialogTrigger>
-      </span>
-      {open && <DependencyDialogBody {...props} />}
+      {props.hideTrigger ? (
+        <span ref={surface} className="dependency-dialog-anchor" />
+      ) : (
+        <span ref={surface} className="dependency-dialog-trigger">
+          <DialogTrigger
+            type="button"
+            data-testid="dependency-add"
+            disabled={!props.canWrite || props.busy || !props.task}
+            title={props.canWrite && !props.busy ? undefined : props.reason}
+          >
+            <Icon name="add" />
+            Add dependency
+          </DialogTrigger>
+        </span>
+      )}
+      {isOpen && props.task && (
+        <DependencyDialogBody
+          key={props.task.id}
+          {...props}
+          task={props.task}
+        />
+      )}
     </Dialog>
   );
 }
@@ -132,13 +179,15 @@ export function DependencyDialogBody({
   busy,
   profiler,
   initial,
-}: DependencyEditing & {
-  // Where the dialog starts, for a test that draws a refusal that no static render reaches: the dialog opens fresh otherwise.
-  readonly initial?: DependencyDialogState;
-}) {
+}: DependencyDialogProps & { readonly task: Task }) {
   const [state, setState] = useState<DependencyDialogState>(
     () => initial ?? openDependencyDialog(),
   );
+  const [drawnSnapshot, setDrawnSnapshot] = useState(snapshot);
+  const [awaitingPosition, setAwaitingPosition] =
+    useState<SettledPosition | null>(null);
+  const latestSnapshot = useRef(snapshot);
+  latestSnapshot.current = snapshot;
   const [batchMode, setBatchMode] = useState(false);
   const searchEvent = useRef<Event | undefined>(undefined);
   const write = useTaskWrite(session, root.profile_id, profiler);
@@ -150,14 +199,23 @@ export function DependencyDialogBody({
   const search = useRef<HTMLInputElement>(null);
   const names = useId();
   const projects = new Map(
-    snapshot.catalog.projects.map(({ id, name }) => [id as string, name]),
+    drawnSnapshot.catalog.projects.map(({ id, name }) => [id as string, name]),
   );
+  const refreshFrom = useCallback((next: ProfileSnapshot) => {
+    setDrawnSnapshot(next);
+    setAwaitingPosition(null);
+  }, []);
 
-  // The Tasks the search finds (every Status, as candidate 16 lists them), from the snapshot the dialog is drawn from.
+  useEffect(() => {
+    if (shouldRefreshDrawnSnapshot(snapshot, awaitingPosition))
+      refreshFrom(snapshot);
+  }, [snapshot, awaitingPosition, refreshFrom]);
+
   const { query } = state;
   const { candidates, matches, searchFailure } = useDependencySearch({
     session,
     snapshot,
+    drawnSnapshot,
     rootId: root.id,
     query,
     profiler,
@@ -165,15 +223,13 @@ export function DependencyDialogBody({
     inputEventRef: searchEvent,
   });
 
-  const rootNow = snapshot.tasks.get(root.id) ?? root;
+  const rootNow = drawnSnapshot.tasks.get(root.id) ?? root;
   const choices = dependencyChoices(
-    snapshot,
+    drawnSnapshot,
     root.id,
     state.direction,
     candidates,
   );
-  // What this render draws is what a press writes at: the handlers below belong to the render that is on screen, so a Task
-  // that moved on after it (another client's change, not yet drawn) is written at the Version the person saw.
   const drawn = drawnVersions(rootNow, choices);
   const tasks = [rootNow, ...choices.map(({ task }) => task)];
   const writing = { canWrite, busy };
@@ -191,12 +247,18 @@ export function DependencyDialogBody({
     const sent = write.submit(
       call,
       dependent,
-      checked && isInitialDependencyEdge(snapshot, root.id)
+      checked && isInitialDependencyEdge(drawnSnapshot, root.id)
         ? dependencyInteraction.initialEdge
         : dependencyInteraction.toggle,
       event,
       undefined,
-      (outcome: IntentOutcome) =>
+      (outcome: IntentOutcome) => {
+        if (outcome.kind === "settled") {
+          const live = latestSnapshot.current;
+          if (coversOperationPosition(live.through, outcome.operation_position))
+            refreshFrom(live);
+          else setAwaitingPosition(outcome.operation_position);
+        }
         setState((now) =>
           finishWrite(now, {
             candidate: candidate.id,
@@ -206,7 +268,8 @@ export function DependencyDialogBody({
             outcome,
             tasks,
           }),
-        ),
+        );
+      },
     );
     if (sent) setState((now) => startWrite(now, candidate.id, checked));
   }
@@ -304,7 +367,10 @@ export function DependencyDialogBody({
                 <Failure
                   view={state.failure}
                   attempted={state.attempted}
-                  onReload={() => setState(reload)}
+                  onReload={() => {
+                    refreshFrom(latestSnapshot.current);
+                    setState(reload);
+                  }}
                   onDismiss={() => {
                     setState(dismissFailure);
                     search.current?.focus();

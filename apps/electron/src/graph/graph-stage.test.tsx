@@ -27,9 +27,19 @@ const snapshot = {
   catalog: { projects: [] },
 } as unknown as ProfileSnapshot;
 
-const draw = (canWrite = true) =>
+const stubSession = {
+  readTaskGraph: async () => ({ kind: "aborted" as const }),
+  queryTasks: () => undefined,
+  submitTaskIntent: () => undefined,
+};
+
+const draw = (
+  canWrite = true,
+  extra: Partial<Parameters<typeof GraphStage>[0]> = {},
+) =>
   renderToStaticMarkup(
     <GraphStage
+      session={stubSession}
       snapshot={snapshot}
       root={id("top")}
       compact={false}
@@ -37,8 +47,8 @@ const draw = (canWrite = true) =>
       canWrite={canWrite}
       close={() => undefined}
       openTask={() => undefined}
-      editDependencies={() => undefined}
       copyText={async () => undefined}
+      {...extra}
     />,
   );
 
@@ -76,7 +86,7 @@ function makeRefs(online = true, snap = snapshot): GraphStageRefs {
   };
 }
 
-it("renders the focusable host, stage landmark, and gates Edit Dependencies separately from online reads", () => {
+it("renders the focusable host, stage landmark, and gates Edit Dependencies cleanly for clean vs read-only vs dirty drafts", () => {
   const hostHtml =
     draw(true).match(/<div[^>]*class="graph-host"[^>]*>/)?.[0] ?? "";
   expect(hostHtml).toContain('tabindex="-1"');
@@ -85,8 +95,16 @@ it("renders the focusable host, stage landmark, and gates Edit Dependencies sepa
   );
   const editButton = (html: string) =>
     html.match(/<button[^>]*>Edit Dependencies…<\/button>/)?.[0] ?? "";
-  expect(editButton(draw(true))).not.toContain("aria-disabled");
+  const cleanHtml = draw(true);
+  expect(editButton(cleanHtml)).not.toContain("aria-disabled");
+  expect(cleanHtml).toContain('class="dependency-dialog-anchor"');
   expect(editButton(draw(false))).toContain('aria-disabled="true"');
+  const dirtyHtml = draw(true, { dirtyDrafts: new Set([id("top")]) });
+  expect(editButton(dirtyHtml)).toContain('aria-disabled="true"');
+  expect(editButton(dirtyHtml)).toContain(
+    'title="This Task has unsaved changes in the editor. Save or discard them first."',
+  );
+  expect(dirtyHtml).toContain('data-testid="dependency-graph-edit-reason"');
 });
 
 it("reads tasks.graph via session.readTaskGraph with trace options, commits receipt, and honors SSE updates", async () => {

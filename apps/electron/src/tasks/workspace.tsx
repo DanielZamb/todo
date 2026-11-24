@@ -366,7 +366,14 @@ export function TaskWorkspace({
     conflictHost,
     onConflictView: setConflictOpen,
   };
-  const graph = useGraphStage(host, state, selected, quickOpen, compact);
+  const graph = useGraphStage(
+    host,
+    state,
+    selected,
+    quickOpen,
+    compact,
+    parked,
+  );
   function openQuickAdd(event: Event) {
     const observation = taskInteraction(
       profiler,

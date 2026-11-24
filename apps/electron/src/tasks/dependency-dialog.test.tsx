@@ -430,3 +430,49 @@ it("shows the server's advice for too many Dependencies", () => {
     render(failure({ advice: "This Task depends on 14 Tasks." })),
   ).toContain("This Task depends on 14 Tasks.");
 });
+
+it("supports controlled open/close without trigger for graph editing of non-root Tasks and preserves Conflict and refusal states", () => {
+  const closedHtml = renderToStaticMarkup(
+    <DependencyDialog
+      session={session}
+      snapshot={snapshot}
+      task={done}
+      open={false}
+      hideTrigger
+      canWrite
+      busy={false}
+    />,
+  );
+  expect(closedHtml).toContain('class="dependency-dialog-anchor"');
+  expect(closedHtml).not.toContain('data-testid="dependency-add"');
+  expect(closedHtml).not.toContain('data-testid="dependency-picker"');
+
+  const openHtml = renderToStaticMarkup(
+    <DependencyDialog
+      session={session}
+      snapshot={snapshot}
+      task={done}
+      open
+      hideTrigger
+      canWrite
+      busy={false}
+    />,
+  );
+  expect(openHtml).toContain("Ship the hotfix depends on…");
+  expect(openHtml).not.toContain('data-testid="dependency-add"');
+
+  const conflictHtml = renderToStaticMarkup(
+    <DependencyDialog
+      session={session}
+      snapshot={snapshot}
+      task={done}
+      open
+      hideTrigger
+      canWrite
+      busy={false}
+      initial={refusedAt(409)}
+    />,
+  );
+  expect(conflictHtml).toContain('data-testid="dependency-reload"');
+  expect(conflictHtml).toContain('data-role="caution"');
+});
