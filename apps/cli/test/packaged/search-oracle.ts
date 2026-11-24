@@ -130,7 +130,7 @@ const rewrite: OracleBuild<CliSession> = {
 const scenarioBytes = readFileSync(scenarioPath);
 assert.equal(
   createHash("sha256").update(scenarioBytes).digest("hex"),
-  "a08e90d19a666bcdb6d0aa37020ae6e3f828c5db0a3018931b4404e5ae0ed097",
+  "bb7342382e2f791c53b0e9ced5d26c7ba5523005101cb29d7f2dac4564bf49c2",
 );
 const scenario = JSON.parse(scenarioBytes.toString("utf8"));
 const result = await withCandidate15Runner(

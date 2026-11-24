@@ -42,7 +42,7 @@ const range = (profile: string) =>
     (_, at) => `lk-create-${profile}-${String(at).padStart(2, "0")}`,
   );
 
-it("plans the 81 steps exactly, and every rule it uses is registered", () => {
+it("plans the 80 steps exactly, and every rule it uses is registered", () => {
   expect(scenario.id).toBe("http-m65-lookup");
   expect(scenario.steps.map(({ id }) => id)).toEqual([
     ...range("a"),
@@ -93,7 +93,6 @@ it("plans the 81 steps exactly, and every rule it uses is registered", () => {
     "lk-model-shared-writer",
     "lk-model-shared-other",
     "lk-model-nine-owner",
-    "lk-window",
     "lk-cred-none",
     "lk-cred-malformed",
     "lk-cred-session-shaped",
@@ -122,7 +121,7 @@ it("states what each rule covers", () => {
     ties: sum((s) => (s.equalsCapture ?? []).length),
     normalizations: scenario.normalize.length,
     expectations: sum((s) => s.expect.length),
-  }).toEqual({ captures: 60, ties: 32, normalizations: 8, expectations: 909 });
+  }).toEqual({ captures: 60, ties: 32, normalizations: 8, expectations: 908 });
   // Only the two Projects' ids, which no later reply shows, and the instant of each 400 a probe arm reads.
   expect(scenario.normalize).toEqual([
     { step: "lk-create-a-00", path: "/body/project_id" },
@@ -405,12 +404,11 @@ it("answers the seven model arms with the same booleans, and says when two Profi
 
 it("writes two rejection rows for the credential arms, at the positions both builds give them", () => {
   const order = scenario.steps.map(({ id }) => id);
-  expect(order.indexOf("lk-window")).toBeLessThan(
-    order.indexOf("lk-cred-none"),
-  );
+  // `lk-window` once opened the arm early in a UTC minute, so the three anonymous refusals (one repeated key) filed one row on each build. The Scenario states the outcome now
+  // (P1 79f92716, D2): the rewrite's rows are its own, and the candidate's literal rows below describe the candidate.
+  expect(order).not.toContain("lk-window");
+  expect(order.indexOf("lk-cred-none")).toBeGreaterThan(0);
   expect(order.at(-1)).toBe("lk-rows");
-  expect(find("lk-window").expect.map(({ path }) => path)).toEqual(["/ready"]);
-  expect(value("lk-window", "/ready")).toBe(true);
   for (const [name, message] of [
     ["lk-cred-none", "invalid_credential"],
     ["lk-cred-malformed", "invalid_credential"],

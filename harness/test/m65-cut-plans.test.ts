@@ -43,12 +43,11 @@ function stepOf(each: Plan, change: Record<string, unknown> = {}) {
   } as unknown as ScenarioStep;
 }
 
-it("plans the 25 steps of http-m65-delete-cut once, in the order they run, and each matches the step as authored", () => {
+it("plans the 24 steps of http-m65-delete-cut once, in the order they run, and each matches the step as authored", () => {
   expect(m65CutPlans.map(({ id }) => id)).toEqual([
     "dc-create-b0",
     "dc-create-b1",
     "dc-delete-b1",
-    "dc-window",
     "dc-open-other",
     "dc-ready-other",
     "dc-open-owner",
@@ -79,7 +78,6 @@ it("plans the 25 steps of http-m65-delete-cut once, in the order they run, and e
   for (const { kind } of m65CutPlans) kinds[kind] = (kinds[kind] ?? 0) + 1;
   expect(kinds).toEqual({
     request: 5,
-    "auth-window": 1,
     open: 2,
     read: 16,
     "auth-rejections": 1,

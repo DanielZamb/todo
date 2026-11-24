@@ -69,7 +69,6 @@ export const m65DeleteRulesPlans: readonly M63Plan[] = [
     ),
     ["json", "body"],
   ),
-  plan("dr-window", "auth-window"),
   without(
     pinned(plan("dr-auth-none", "request", "DELETE", ["profiles", "m63-b"]), {
       json: { with_tasks: true, dry_run: true },

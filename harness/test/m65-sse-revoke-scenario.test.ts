@@ -48,11 +48,10 @@ const frame = [
   "/frame/data/profile",
 ];
 
-it("plans the 34 steps exactly, and every rule it uses is registered", () => {
+it("plans the 33 steps exactly, and every rule it uses is registered", () => {
   expect(scenario.id).toBe("http-m65-sse-revoke");
   expect(order).toEqual([
     "sr-create-a0",
-    "sr-window",
     "sr-open-reader",
     "sr-ready-reader",
     "sr-open-owner-a",
@@ -96,7 +95,7 @@ it("plans the 34 steps exactly, and every rule it uses is registered", () => {
     for (const { path, from } of each.equalsCapture ?? [])
       expect(isCaptureEquality(scenario.id, each, path, from)).toBe(true);
   }
-  expect(surfaces).toEqual({ http: 6, sse: 28 });
+  expect(surfaces).toEqual({ http: 5, sse: 28 });
   for (const { step: name, path } of scenario.normalize)
     expect(
       registeredNormalization(find(name), path, scenario.id),
@@ -115,7 +114,7 @@ it("states what each rule covers", () => {
     captures: 11,
     ties: 3,
     normalizations: 0,
-    expectations: 411,
+    expectations: 410,
     texts: 0,
   });
   expect(

@@ -1,5 +1,6 @@
 {
   "id": "http-m62-batch-edit",
+  "parity": "outcome",
   "boundary": "Stock HTTP Batch Edit on a fresh default Profile. Separate Owner Session, read-write and read-only Tokens.",
   "steps": [
     {
