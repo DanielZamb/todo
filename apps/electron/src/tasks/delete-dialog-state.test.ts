@@ -1,12 +1,14 @@
 import { expect, it } from "@effect/vitest";
 import { HttpRefusal } from "@todo/client-core";
 import type { TaskWrite } from "@todo/contract";
+import { deleteTaskPreview, purgeTaskPreview, type Task } from "./commands.ts";
 import {
   dismissDeleteDialog,
   formatDeleteFailure,
   formatPurgeFailure,
   hasDeleteDrift,
   nextDeletedVersion,
+  reloadDeleteDialog,
   summarizeDeletePreview,
 } from "./delete-dialog-state.ts";
 import { fixtureTask } from "./task-fixture.ts";
@@ -262,4 +264,122 @@ it("emits cancelDelete on pre-completion dismiss and skips it after delete/purge
     aborted: 0,
     closed: 1,
   });
+});
+
+it("reloadDeleteDialog exits purge_preview back to Delete review on PurgeRequiresDelete or active latest, keeping purge_preview only when deleted_at is present", () => {
+  const calls: string[] = [];
+  const activeLatest = fixtureTask({ version: 6 as never, deleted_at: null });
+  let phaseNow = "purge_preview";
+  let drawn: Task | undefined;
+
+  reloadDeleteDialog({
+    phase: "purge_preview",
+    failure: {
+      kind: "requires_delete",
+      message: "Still active",
+      latest: activeLatest,
+    },
+    liveTask: undefined,
+    event: undefined,
+    setDrawnTask: (t) => {
+      drawn = t;
+    },
+    setDeletedVersion: () => {},
+    clearFailure: () => {},
+    resetToReview: () => {
+      phaseNow = "review";
+      calls.push("resetToReview");
+    },
+    loadPurgePreview: (taskId, version) => {
+      purgeTaskPreview(taskId, version);
+      calls.push(`purge:${version}`);
+    },
+    loadDeletePreview: (t) => {
+      deleteTaskPreview(t.id, t.version);
+      calls.push(`delete:${t.version}`);
+    },
+  });
+  expect(phaseNow).toBe("review");
+  expect(drawn?.version).toBe(6);
+  expect(calls).toEqual(["resetToReview", "delete:6"]);
+
+  // Even if latest carries deleted_at != null under requires_delete, still reset to review.
+  const staleDeletedLatest = {
+    ...t1,
+    version: 7 as never,
+    deleted_at: "2030-01-01T00:00:00Z",
+  } as unknown as Task;
+  calls.length = 0;
+  phaseNow = "purge_preview";
+  reloadDeleteDialog({
+    phase: "purge_preview",
+    failure: {
+      kind: "requires_delete",
+      message: "Still active",
+      latest: staleDeletedLatest,
+    },
+    liveTask: undefined,
+    event: undefined,
+    setDrawnTask: () => {},
+    setDeletedVersion: () => {},
+    clearFailure: () => {},
+    resetToReview: () => {
+      phaseNow = "review";
+      calls.push("resetToReview");
+    },
+    loadPurgePreview: (_id, v) => calls.push(`purge:${v}`),
+    loadDeletePreview: (t) => calls.push(`delete:${t.version}`),
+  });
+  expect(phaseNow).toBe("review");
+  expect(calls).toEqual(["resetToReview", "delete:7"]);
+
+  // On 409 Conflict whose latest was reverted to active (deleted_at === null), reset to review.
+  calls.length = 0;
+  phaseNow = "purge_preview";
+  reloadDeleteDialog({
+    phase: "purge_preview",
+    failure: {
+      kind: "conflict",
+      message: "Conflict",
+      latest: activeLatest,
+    },
+    liveTask: undefined,
+    event: undefined,
+    setDrawnTask: () => {},
+    setDeletedVersion: () => {},
+    clearFailure: () => {},
+    resetToReview: () => {
+      phaseNow = "review";
+      calls.push("resetToReview");
+    },
+    loadPurgePreview: (_id, v) => calls.push(`purge:${v}`),
+    loadDeletePreview: (t) => calls.push(`delete:${t.version}`),
+  });
+  expect(phaseNow).toBe("review");
+  expect(calls).toEqual(["resetToReview", "delete:6"]);
+
+  // On 409 Conflict whose latest is still soft-deleted, stay in purge_preview.
+  calls.length = 0;
+  phaseNow = "purge_preview";
+  reloadDeleteDialog({
+    phase: "purge_preview",
+    failure: {
+      kind: "conflict",
+      message: "Conflict",
+      latest: staleDeletedLatest,
+    },
+    liveTask: undefined,
+    event: undefined,
+    setDrawnTask: () => {},
+    setDeletedVersion: () => {},
+    clearFailure: () => {},
+    resetToReview: () => {
+      phaseNow = "review";
+      calls.push("resetToReview");
+    },
+    loadPurgePreview: (_id, v) => calls.push(`purge:${v}`),
+    loadDeletePreview: (t) => calls.push(`delete:${t.version}`),
+  });
+  expect(phaseNow).toBe("purge_preview");
+  expect(calls).toEqual(["purge:7"]);
 });

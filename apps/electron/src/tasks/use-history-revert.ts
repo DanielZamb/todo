@@ -11,15 +11,92 @@ import {
 import { revertInteraction } from "./lifecycle-interactions.ts";
 import { taskInteraction } from "./task-write.ts";
 
+function dependencyVersionFor(
+  versions:
+    | readonly {
+        readonly id: Task["id"];
+        readonly to_version: Task["version"];
+      }[]
+    | undefined,
+  task: Task["id"],
+): Task["version"] | undefined {
+  return versions?.find((change) => change.id === task)?.to_version;
+}
+
+function taskVersionInEntry(
+  entry: OpLogEntry,
+  task: Task["id"],
+): Task["version"] | undefined {
+  const { event } = entry;
+  switch (event.kind) {
+    case "TaskCreated":
+    case "TaskMovedOut":
+      if (event.task.id === task) {
+        return (entry.to_version ?? event.task.row_version) as Task["version"];
+      }
+      return event.entity_version === 2
+        ? dependencyVersionFor(event.dependencies.versions, task)
+        : undefined;
+    case "TaskMovedIn":
+      return event.task.id === task
+        ? ((entry.to_version ?? event.task.row_version) as Task["version"])
+        : undefined;
+    case "TaskEdited":
+    case "TaskCompleted":
+    case "TaskCancelled":
+    case "TaskReopened":
+    case "AttachmentAdded":
+    case "AttachmentRemoved":
+      return event.after.id === task
+        ? ((entry.to_version ?? event.after.row_version) as Task["version"])
+        : undefined;
+    case "TaskDeleted":
+      if (event.after.id === task) {
+        return (entry.to_version ?? event.after.row_version) as Task["version"];
+      }
+      return event.entity_version === 2
+        ? dependencyVersionFor(event.dependencies.versions, task)
+        : undefined;
+    case "DependencyAdded":
+    case "DependencyRemoved":
+      return event.dependent_id === task
+        ? ((entry.to_version ?? event.to_version) as Task["version"])
+        : undefined;
+    case "TaskReverted": {
+      const revertedTask = event.tasks.find((item) => item.after?.id === task);
+      if (revertedTask?.after) {
+        return revertedTask.after.row_version as Task["version"];
+      }
+      return event.entity_version === 2
+        ? dependencyVersionFor(event.dependencies.versions, task)
+        : undefined;
+    }
+    case "TaskHistoryRedacted": {
+      const explicit = event.replay.versions.find((item) => item.id === task);
+      if (explicit) return explicit.version as Task["version"];
+      const redactedTask = event.replay.tasks.find(
+        (item) => item.after?.id === task,
+      );
+      if (redactedTask?.after) {
+        return redactedTask.after.row_version as Task["version"];
+      }
+      return dependencyVersionFor(event.replay.dependencies?.versions, task);
+    }
+    default:
+      return undefined;
+  }
+}
+
 export function latestHistoryVersion(
   entries: readonly OpLogEntry[] | undefined,
+  task: Task["id"],
 ): Task["version"] | undefined {
   if (!entries) return undefined;
-  for (let i = entries.length - 1; i >= 0; i -= 1) {
-    const entry = entries[i];
-    if (entry?.outcome === "committed" && entry.to_version !== null) {
-      return entry.to_version as Task["version"];
-    }
+  const ordered = [...entries].sort((a, b) => b.seq - a.seq);
+  for (const entry of ordered) {
+    if (entry.outcome !== "committed") continue;
+    const version = taskVersionInEntry(entry, task);
+    if (version !== undefined) return version;
   }
   return undefined;
 }
@@ -34,15 +111,16 @@ export function resolveHistoryRevertVersion(
     | { readonly kind: string; readonly entries?: readonly OpLogEntry[] }
     | undefined,
 ): Task["version"] | undefined {
+  if (!task) return undefined;
   const entries =
     history?.kind === "loaded"
       ? history.entries
       : tab?.kind === "loaded"
         ? tab.entries
         : undefined;
+  if (entries === undefined) return undefined;
   return (
-    (task ? snapshot.tasks.get(task)?.version : undefined) ??
-    latestHistoryVersion(entries)
+    latestHistoryVersion(entries, task) ?? snapshot.tasks.get(task)?.version
   );
 }
 

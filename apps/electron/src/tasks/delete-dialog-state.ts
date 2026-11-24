@@ -329,3 +329,40 @@ export function dismissDeleteDialog(params: {
     commitLayout(interaction, "completed");
   }
 }
+
+export function reloadDeleteDialog(params: {
+  readonly phase: DeleteDialogPhase;
+  readonly failure: DeleteFailureView | undefined;
+  readonly liveTask: Task | undefined;
+  readonly event: Event | undefined;
+  readonly setDrawnTask: (task: Task) => void;
+  readonly setDeletedVersion: (version: Task["version"]) => void;
+  readonly clearFailure: () => void;
+  readonly resetToReview: () => void;
+  readonly loadPurgePreview: (
+    taskId: Task["id"],
+    version: Task["version"],
+  ) => void;
+  readonly loadDeletePreview: (task: Task, event: Event | undefined) => void;
+}) {
+  const candidate =
+    (params.failure?.kind === "conflict" ||
+      params.failure?.kind === "requires_delete") &&
+    params.failure.latest
+      ? params.failure.latest
+      : params.liveTask;
+  if (!candidate) return;
+  params.setDrawnTask(candidate);
+  params.setDeletedVersion(candidate.version);
+  params.clearFailure();
+  if (
+    params.phase === "purge_preview" &&
+    params.failure?.kind !== "requires_delete" &&
+    candidate.deleted_at != null
+  ) {
+    params.loadPurgePreview(candidate.id, candidate.version);
+  } else {
+    params.resetToReview();
+    params.loadDeletePreview(candidate, params.event);
+  }
+}

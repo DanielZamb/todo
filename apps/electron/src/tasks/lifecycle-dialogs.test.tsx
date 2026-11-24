@@ -118,6 +118,29 @@ it("renders DeleteTaskDialog review with incident dependencies, drift banner, an
   expect(purgeBlockedHtml).toContain(
     "Snapshot s1 failed integrity verification",
   );
+
+  const requiresDeleteHtml = renderToStaticMarkup(
+    <DeleteTaskDialog
+      target={task}
+      liveTask={undefined}
+      snapshot={snapshot}
+      session={mockSession}
+      canWrite={true}
+      onClose={() => {}}
+      initial={{
+        phase: "purge_preview",
+        purgeReady: false,
+        failure: {
+          kind: "requires_delete",
+          message:
+            "This Task is still active. Delete it before purging permanently.",
+          latest: fixtureTask({ version: 5 as never, deleted_at: null }),
+        },
+      }}
+    />,
+  );
+  expect(requiresDeleteHtml).toContain('data-testid="delete-reload"');
+  expect(requiresDeleteHtml).toContain("This Task is still active.");
 });
 
 it("renders TransferDialog Move/Copy previews, empty destination guard, and Open transferred Task", () => {

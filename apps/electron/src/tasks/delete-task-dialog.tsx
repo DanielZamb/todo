@@ -34,6 +34,7 @@ import {
   formatPurgeFailure,
   hasDeleteDrift,
   nextDeletedVersion,
+  reloadDeleteDialog,
   summarizeDeletePreview,
 } from "./delete-dialog-state.ts";
 import { deleteInteraction } from "./lifecycle-interactions.ts";
@@ -233,22 +234,24 @@ export function DeleteTaskDialog({
   }
 
   function handleReload(event: Event | undefined) {
-    const candidate =
-      (failure?.kind === "conflict" || failure?.kind === "requires_delete") &&
-      failure.latest
-        ? failure.latest
-        : liveTask;
-    if (!candidate) return;
-    setDrawnTask(candidate);
-    setDeletedVersion(candidate.version);
-    setFailure(undefined);
-    if (phase === "purge_preview") {
-      void loadPurgePreview(candidate.id, candidate.version);
-    } else {
-      setPhase("review");
-      setPreview(undefined);
-      void loadDeletePreview(candidate, event);
-    }
+    reloadDeleteDialog({
+      phase,
+      failure,
+      liveTask,
+      event,
+      setDrawnTask,
+      setDeletedVersion,
+      clearFailure: () => setFailure(undefined),
+      resetToReview: () => {
+        setPurgeReady(false);
+        setPhase("review");
+        setPreview(undefined);
+      },
+      loadPurgePreview: (taskId, version) =>
+        void loadPurgePreview(taskId, version),
+      loadDeletePreview: (candidate, ev) =>
+        void loadDeletePreview(candidate, ev),
+    });
   }
 
   async function handleConfirmDelete(event: Event | undefined) {
