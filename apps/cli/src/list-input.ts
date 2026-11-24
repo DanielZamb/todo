@@ -63,11 +63,17 @@ export function listInput({
       },
     ),
   );
+  const statusAll = raw.status === "all";
   let legacy: TaskFilters;
   let extraTags: readonly TaskFilters[];
   try {
+    const { status: _ignoredStatus, ...rawWithoutStatus } = raw;
+    const decodeInput = statusAll ? rawWithoutStatus : raw;
     const [first, ...rest] = tags;
-    legacy = decode({ ...raw, ...(first === undefined ? {} : { tag: first }) });
+    legacy = decode({
+      ...decodeInput,
+      ...(first === undefined ? {} : { tag: first }),
+    });
     extraTags = rest.map((tag) => decode({ tag }));
   } catch (error) {
     throw invalidArgs(
@@ -76,7 +82,11 @@ export function listInput({
         : raw.prefix !== undefined &&
             !Schema.is(TaskFilters.fields.prefix.schema)(raw.prefix)
           ? "--prefix must contain 1 to 36 hex digits or hyphens"
-          : `Invalid Task filters: ${String(error)}`,
+          : raw.status !== undefined &&
+              !statusAll &&
+              !Schema.is(TaskFilters.fields.status.schema)(raw.status)
+            ? "--status must be all, open, done, cancelled, snoozed or closed"
+            : `Invalid Task filters: ${String(error)}`,
     );
   }
   const source = Option.getOrUndefined(filter);
@@ -112,6 +122,7 @@ export function listInput({
   const reported = Object.fromEntries(
     Object.entries({
       ...legacy,
+      ...(statusAll && { status: "all" }),
       ...(tags.length > 1 && { tag: tags.join(", ") }),
       ...(source !== undefined && { filter: source }),
       ...flags,
