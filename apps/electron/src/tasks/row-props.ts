@@ -1,9 +1,8 @@
-import type { DesktopBridge } from "../../desktop/bridge.ts";
-import type { DesktopSession } from "../App.tsx";
+import type { KeyboardEvent, Ref } from "react";
 import type { CatalogSearchResult } from "../search/use-search-results.ts";
-import type { ShellProfiler } from "../shell/interaction.ts";
 import type { Task } from "./commands.ts";
 import type { RowSignals } from "./list-signals.ts";
+import type { RowWriteSubmit, WriteState } from "./task-write.ts";
 
 // What a list row is given, and when a published model needs it drawn again (P1 569ddbd0). A Task edit publishes a model in which
 // one Task is new and the other 479 are the same objects; a row that compares what it was given with what it would be given draws
@@ -14,10 +13,23 @@ export type RowProps = {
   readonly selected: boolean;
   readonly pending: boolean;
   readonly canWrite: boolean;
+  readonly writeState: WriteState;
+  readonly menuOpen: boolean;
+  readonly copyMessage: string | undefined;
+  readonly copyStatus: Ref<HTMLSpanElement> | undefined;
   readonly open: (task: Task, trigger: HTMLElement, event: Event) => void;
-  readonly copyText: DesktopBridge["copyText"];
-  readonly session: DesktopSession;
-  readonly profiler?: ShellProfiler | undefined;
+  readonly submitWrite: RowWriteSubmit;
+  readonly copyId: (taskId: Task["id"], event: Event) => void;
+  readonly onMenuClick: (
+    task: Task,
+    trigger: HTMLButtonElement,
+    event: Event,
+  ) => void;
+  readonly onMenuKeyDown: (
+    task: Task,
+    trigger: HTMLButtonElement,
+    event: KeyboardEvent,
+  ) => void;
 };
 
 type Compare<Value> = (left: Value, right: Value) => boolean;
@@ -59,10 +71,15 @@ const rowFields = {
   selected: same,
   pending: same,
   canWrite: same,
+  writeState: same,
+  menuOpen: same,
+  copyMessage: same,
+  copyStatus: same,
   open: same,
-  copyText: same,
-  session: same,
-  profiler: same,
+  submitWrite: same,
+  copyId: same,
+  onMenuClick: same,
+  onMenuKeyDown: same,
 } satisfies { [Prop in keyof RowProps]-?: Compare<RowProps[Prop]> };
 
 export const comparedRowProps = Object.keys(rowFields) as (keyof RowProps)[];
@@ -79,10 +96,16 @@ export type ListContext = {
   readonly selected: Task["id"] | undefined;
   readonly pending: ReadonlySet<Task["id"] | undefined>;
   readonly canWrite: boolean;
+  readonly writeStateFor: (id: Task["id"]) => WriteState;
+  readonly menuTaskId: Task["id"] | undefined;
+  readonly copyTaskId: string | undefined;
+  readonly copyMessageFor: (id: string) => string | undefined;
+  readonly copyStatus: Ref<HTMLSpanElement>;
   readonly open: RowProps["open"];
-  readonly copyText: RowProps["copyText"];
-  readonly session: RowProps["session"];
-  readonly profiler: RowProps["profiler"];
+  readonly submitWrite: RowProps["submitWrite"];
+  readonly copyId: RowProps["copyId"];
+  readonly onMenuClick: RowProps["onMenuClick"];
+  readonly onMenuKeyDown: RowProps["onMenuKeyDown"];
 };
 
 /** The props of the row for `task`: the one place a row's props are made, so the table above and the list cannot disagree. */
@@ -95,10 +118,15 @@ export const rowPropsFor = (
   selected: context.selected === task.id,
   pending: context.pending.has(task.id),
   canWrite: context.canWrite,
+  writeState: context.writeStateFor(task.id),
+  menuOpen: context.menuTaskId === task.id,
+  copyMessage: context.copyMessageFor(task.id),
+  copyStatus: context.copyTaskId === task.id ? context.copyStatus : undefined,
   open: context.open,
-  copyText: context.copyText,
-  session: context.session,
-  profiler: context.profiler,
+  submitWrite: context.submitWrite,
+  copyId: context.copyId,
+  onMenuClick: context.onMenuClick,
+  onMenuKeyDown: context.onMenuKeyDown,
 });
 
 /**

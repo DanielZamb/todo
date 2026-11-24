@@ -13,6 +13,7 @@ import {
   sameRowProps,
 } from "../tasks/row-props.ts";
 import { fixtureTask } from "../tasks/task-fixture.ts";
+import { idleWriteState } from "../tasks/task-write.ts";
 import { displayedSearchResult } from "./task-search.tsx";
 import {
   type CatalogQuery,
@@ -229,8 +230,11 @@ it("retains the previous cut across a same-Profile, same-generation Patch while 
   expect(settled.rowsSnapshot).toBe(s2);
 
   // Across S1 -> pending S2 -> settled S2, only the edited Task e1 redraws; untouched neighbour a1 keeps memoized props.
-  const copyText = async () => undefined;
-  const session = {} as never;
+  const submitWrite: ListContext["submitWrite"] = () => true;
+  const copyId: ListContext["copyId"] = () => undefined;
+  const onMenuClick: ListContext["onMenuClick"] = () => undefined;
+  const onMenuKeyDown: ListContext["onMenuKeyDown"] = () => undefined;
+  const copyStatus = { current: null };
   const open = latestCallback(() => undefined);
   const propsFor = (result: CatalogSearchResult, snapshot: ProfileSnapshot) => {
     const context: ListContext = {
@@ -238,10 +242,16 @@ it("retains the previous cut across a same-Profile, same-generation Patch while 
       selected: undefined,
       pending: new Set(),
       canWrite: true,
+      writeStateFor: () => idleWriteState,
+      menuTaskId: undefined,
+      copyTaskId: undefined,
+      copyMessageFor: () => undefined,
+      copyStatus,
       open: open.call,
-      copyText,
-      session,
-      profiler: undefined,
+      submitWrite,
+      copyId,
+      onMenuClick,
+      onMenuKeyDown,
     };
     return result.tasks.map((task) => rowPropsFor(task, context));
   };
