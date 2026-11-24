@@ -26,7 +26,9 @@ export const recordingLimits = {
   batches: 4096,
 } as const;
 
-export type RecordingLimits = typeof recordingLimits;
+export type RecordingLimits = {
+  readonly [K in keyof typeof recordingLimits]: number;
+};
 
 /** Maximum rows returned by GET /diagnostics/profiler/runs. */
 export const recordingRunListLimit = 100;

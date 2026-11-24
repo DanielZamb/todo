@@ -125,7 +125,13 @@ export class RecorderQueue {
 
   private estimate(kind: RecorderCommand["kind"], now: number) {
     const cold =
-      kind === "read" || kind === "summary" || kind === "recent" ? 10 : 1;
+      kind === "read" ||
+      kind === "show" ||
+      kind === "compare" ||
+      kind === "summary" ||
+      kind === "recent"
+        ? 10
+        : 1;
     const samples = this.liveSamples(kind, now);
     return samples.length
       ? 1.5 * Math.max(...samples.map((sample) => sample.ms))
@@ -144,7 +150,7 @@ export class RecorderQueue {
   }
 
   private lose(command: RecorderCommand) {
-    if (command.kind === "ingest") {
+    if (command.kind === "ingest" && !command.dryRun) {
       this.droppedBatches++;
       this.droppedEvents += command.batch.events.length;
     }

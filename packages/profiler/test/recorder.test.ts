@@ -16,6 +16,7 @@ import { createScratchDirectory } from "../../../scripts/scratch-directory.ts";
 import {
   buildProfiler,
   buildProfilerSample,
+  emptyRecordingAdmission,
   measureSpan,
   readTraceJoins,
 } from "../src/index.ts";
@@ -163,15 +164,20 @@ describe.skipIf(!testLibrary || process.platform !== "darwin")(
       const event = payload(1);
       const original = batch([event]);
       const send = () => JSON.stringify(original);
-      expect(await owner.ingest("owner", send)).toEqual({
+      const expectedAdmission = emptyRecordingAdmission();
+      expect(await owner.ingest("owner", send)).toMatchObject({
         kind: "stored",
         duplicate: false,
         events: 1,
+        admission: expectedAdmission,
+        status: { batches: 1 },
       });
-      expect(await owner.ingest("owner", send)).toEqual({
+      expect(await owner.ingest("owner", send)).toMatchObject({
         kind: "stored",
         duplicate: true,
         events: 1,
+        admission: expectedAdmission,
+        status: { batches: 1, loss: { duplicate_batches: 1 } },
       });
       await recorder.close();
 
@@ -182,20 +188,24 @@ describe.skipIf(!testLibrary || process.platform !== "darwin")(
         run: {
           ...run,
           engine,
-          admission: {
-            schema_version: 1,
-            policy: "whole_batch",
-            refused_batches: 0,
-            unadmitted_events: 0,
-            incomplete: false,
-          },
+          admission: expectedAdmission,
         },
+        batch_id: original.batch_id,
         events: [event],
         next: null,
+        status: {
+          bytes: expect.any(Number),
+          queued_bytes: 0,
+          batches: 1,
+          admission_bytes: 4096,
+          loss: expect.objectContaining({ duplicate_batches: 1 }),
+        },
       });
       expect(await reopened.runs("owner")).toMatchObject({
         kind: "runs",
         loss: { duplicate_batches: 1 },
+        items: [expect.objectContaining({ events: 1, batches: 1 })],
+        status: { batches: 1, loss: { duplicate_batches: 1 } },
       });
     });
 
@@ -233,7 +243,7 @@ describe.skipIf(!testLibrary || process.platform !== "darwin")(
         await reopened.ingest("owner", () =>
           JSON.stringify(batch([payload(2)])),
         ),
-      ).toEqual({
+      ).toMatchObject({
         kind: "stored",
         duplicate: false,
         events: 1,
@@ -787,6 +797,120 @@ describe.skipIf(!testLibrary || process.platform !== "darwin")(
         { ...fields, stage: "wal.commit", sequence: 2 },
       ]);
       expect(first.events[0]?.span_id).not.toBe(second.events[0]?.span_id);
+    });
+
+    it("supports dryRun, show with recoveredThrough, compare, and ownerPermit checks in worker", async () => {
+      const comparison = {
+        fixture_hash: "1".repeat(64),
+        script_hash: "2".repeat(64),
+        environment_hash: "3".repeat(64),
+        configuration: "release" as const,
+        render_stage: "presented_frame" as const,
+        concurrency: 2,
+      };
+      const makeActionRun = (build_id: string) => {
+        const base = cli();
+        const run = { ...base.run, build_id, comparison };
+        const startEvent = {
+          schema_version: 1,
+          run_id: run.run_id,
+          process_role: "cli",
+          build_id,
+          contract_id: contractId,
+          category: { inventory_id: "C02", subtype: "list" },
+          mode: "terminal",
+          input_kind: "command",
+          workload: "warm",
+          sequence: 1,
+          monotonic_ms: 10,
+          clock_unit: "ms",
+          trace_id: trace,
+          span_id: randomUUID(),
+          action_id: action,
+          name: "ui.input.observed",
+        };
+        const commitEvent = {
+          ...startEvent,
+          sequence: 2,
+          monotonic_ms: 25,
+          span_id: randomUUID(),
+          name: "ui.result.committed",
+          duration_ms: 15,
+          outcome: "completed",
+          render_stage: "layout_complete",
+          correct: true,
+        };
+        return {
+          run,
+          batch: {
+            schema_version: 1,
+            batch_id: randomUUID(),
+            run,
+            events: [startEvent, commitEvent],
+          },
+        };
+      };
+
+      const { recorder, owner } = open();
+      const first = makeActionRun("aaaa1111");
+      const second = makeActionRun("bbbb2222");
+
+      expect(
+        await owner.ingest("owner", () => JSON.stringify(first.batch), {
+          dryRun: true,
+        }),
+      ).toMatchObject({
+        kind: "validated",
+        duplicate: false,
+        events: 2,
+        status: { batches: 0 },
+      });
+      expect(await owner.show("owner", first.run.run_id)).toEqual({
+        kind: "missing",
+      });
+
+      expect(
+        await owner.ingest("owner", () => JSON.stringify(first.batch)),
+      ).toMatchObject({ kind: "stored", events: 2 });
+      expect(
+        await owner.ingest("owner", () => JSON.stringify(second.batch)),
+      ).toMatchObject({ kind: "stored", events: 2 });
+
+      expect(await owner.show("owner", first.run.run_id)).toMatchObject({
+        kind: "show",
+        recovery_uncertain: false,
+        summary: [{ completed_samples: 1, evidence: "sparse" }],
+      });
+      expect(
+        await owner.compare("owner", first.run.run_id, second.run.run_id),
+      ).toMatchObject({
+        kind: "compare",
+        comparable: true,
+      });
+
+      await recorder.close();
+      const reopened = open();
+      expect(
+        await reopened.owner.show("owner", first.run.run_id),
+      ).toMatchObject({
+        kind: "show",
+        recovery_uncertain: true,
+        summary: [{ evidence: "incomplete" }],
+      });
+
+      let admitted = true;
+      const session = reopened.recorder.owner(() =>
+        admitted ? "current-owner-session" : "denied",
+      );
+      const pendingShow = session.show("owner", first.run.run_id);
+      admitted = false;
+      expect(await pendingShow).toEqual({ kind: "denied" });
+      const pendingCompare = session.compare(
+        "owner",
+        first.run.run_id,
+        second.run.run_id,
+      );
+      expect(await pendingCompare).toEqual({ kind: "denied" });
     });
   },
 );

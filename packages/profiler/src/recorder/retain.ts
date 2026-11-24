@@ -1,4 +1,5 @@
 import type { Database } from "bun:sqlite";
+import type { RecordingStatus } from "../recording-schemas.ts";
 import type { RecordingLimits } from "./metadata.ts";
 import type { RecordingLoss } from "./protocol.ts";
 
@@ -34,6 +35,20 @@ export function retainedLoss(db: Database): RecordingLoss {
     if (Object.hasOwn(loss, row.name)) loss[row.name] = row.value;
   }
   return loss;
+}
+
+export function recordingStatus(
+  db: Database,
+  queuedBytes = 0,
+): RecordingStatus {
+  const loss = retainedLoss(db);
+  return {
+    bytes: total(db, "SELECT coalesce(sum(charge),0) n FROM events"),
+    queued_bytes: queuedBytes,
+    batches: total(db, "SELECT count(*) n FROM batches"),
+    loss,
+    admission_bytes: loss.admission_bytes,
+  };
 }
 
 export const runCount = (db: Database) =>
