@@ -112,6 +112,7 @@ const outsideVocabulary: Record<string, string> = {
     "P2 1ba7ce3b covers tasks.uploadAttachment without modifying packages/profiler or command-names.ts",
   "attachment-image":
     "P2 1ba7ce3b covers tasks.attachmentImage without modifying packages/profiler or command-names.ts",
+  skip: "P2 f9b2d0e4 covers HTTP tasks.skipOccurrence (I17 Electron only in profiler vocabulary) without changing packages/profiler or command-names.ts",
 };
 
 const clientSubtypes = interactionCategories
@@ -129,6 +130,9 @@ it("registers exactly the commands the trace names", () => {
   expect(new Set(commandNames).size).toBe(commandNames.length);
   for (const name of Object.keys(outsideVocabulary))
     expect(cliCategory(name), name).toEqual(Option.none());
+  expect(
+    prepareArgv(["skip", "task-1", "--expected-version", "2"]).command,
+  ).toBe("skip");
 });
 
 it("puts every registered command in its category, by the vocabulary", () => {

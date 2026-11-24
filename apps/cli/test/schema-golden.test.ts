@@ -76,6 +76,7 @@ const published: Readonly<Record<string, string>> = {
   rm: "d8b15893f702be65660b21e8ff0ba37edea0efc2160c7ab73d42d2dc625885ad",
   schema: "26fb2b156a6d372f36317a9552e7a1992cc5e6a9e737886f63fcd35f2eed258f",
   show: "05fce447f775e2e3135217180e1a2ee3134c77d4939e1ffcb79cf6abd5877395",
+  skip: "ba767f11dd58643ef555ba6a4e2f62b96f397f686be0842716a2acf01d5aaded",
   snapshot: "343789308cf13f0fd22b31346a94c6acbec182282361019f7bd4a09bca0212ba",
   "snapshot create":
     "74bb56e2b3b423a6b2d11dd19ecb6c2a3d2e7b0cefbc2a45a551ee4757523867",
