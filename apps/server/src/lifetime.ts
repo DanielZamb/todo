@@ -1,5 +1,7 @@
+import { randomUUID } from "node:crypto";
 import { CONTRACT_MAJOR, CONTRACT_MAJOR_HEADER } from "@todo/contract";
 import type { ProvisioningEndpoint } from "@todo/contract/provisioning";
+import { traceHeaders } from "@todo/profiler";
 import {
   createAuthority,
   FeedWake,
@@ -22,7 +24,7 @@ import { createCursorCodec } from "./feed/cursor.ts";
 import { loadCursorKey } from "./feed/key.ts";
 import { viewClock } from "./feed/view-clock.ts";
 import { webHandler } from "./http/router.ts";
-import { httpSpans, traceRequest } from "./http/tracing.ts";
+import { currentRequestId, httpSpans, traceRequest } from "./http/tracing.ts";
 import type { initializeEngine } from "./initialize-engine.ts";
 import { openProvisioning } from "./provisioning/runtime.ts";
 import { initializeRecording } from "./recording.ts";
@@ -65,8 +67,8 @@ export function serveTodo(
       let recorder:
         | NonNullable<ReturnType<typeof initializeRecording>>["recorder"]
         | undefined;
-      const spans = httpSpans((sample, joins) => {
-        void recorder?.observe(sample, joins);
+      const spans = httpSpans((sample, joins, role) => {
+        void recorder?.observe(sample, joins, role);
       });
       // What Diagnostics keeps between requests: the rings, the open streams, the
       // credentials' last use and the throughput. Memory, gone with the process.
@@ -182,20 +184,34 @@ export function serveTodo(
               maxRequestBodySize: nativeBodyBackstop,
               fetch(request, listener) {
                 const started = performance.now();
-                const reply = traceRequest(request, () => handle(request)).then(
-                  (response) => {
-                    if (
-                      response.headers.get("content-type") ===
-                      "text/event-stream"
-                    )
-                      listener.timeout(request, 0);
-                    recordRequest(collector, request, started, response.status);
-                    return response;
-                  },
-                  (error) => {
-                    recordRequest(collector, request, started, 500);
-                    throw error;
-                  },
+                const reply = traceRequest(request, () =>
+                  handle(request).then(
+                    (response) => {
+                      if (
+                        response.headers.get("content-type") ===
+                        "text/event-stream"
+                      )
+                        listener.timeout(request, 0);
+                      recordRequest(
+                        collector,
+                        request,
+                        started,
+                        response.status,
+                      );
+                      return response;
+                    },
+                    () => {
+                      recordRequest(collector, request, started, 500);
+                      return new Response(null, {
+                        status: 500,
+                        headers: {
+                          [CONTRACT_MAJOR_HEADER]: String(CONTRACT_MAJOR),
+                          [traceHeaders.request]:
+                            currentRequestId() ?? randomUUID(),
+                        },
+                      });
+                    },
+                  ),
                 );
                 active.add(reply);
                 const remove = () => {
@@ -207,7 +223,10 @@ export function serveTodo(
               error() {
                 return new Response(null, {
                   status: 500,
-                  headers: { [CONTRACT_MAJOR_HEADER]: String(CONTRACT_MAJOR) },
+                  headers: {
+                    [CONTRACT_MAJOR_HEADER]: String(CONTRACT_MAJOR),
+                    [traceHeaders.request]: randomUUID(),
+                  },
                 });
               },
             }),

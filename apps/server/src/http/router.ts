@@ -20,6 +20,7 @@ import {
   authorityHttpMiddleware,
 } from "../auth/handlers.ts";
 import { DiagnosticsCollector } from "../diagnostics/index.ts";
+import { routeLabel } from "../diagnostics/routes.ts";
 import { type FeedRoutes, feedRoutes } from "../feed/routes.ts";
 import { admitRequest } from "./admission.ts";
 import { attachmentHandlers } from "./attachments.ts";
@@ -42,7 +43,7 @@ import {
   taskReadHandlers,
 } from "./task-reads.ts";
 import { taskWriteHandlers } from "./task-writes.ts";
-import type { HttpSpans } from "./tracing.ts";
+import { type HttpSpans, traceRequest, withRequestId } from "./tracing.ts";
 import { transferHandlers } from "./transfer.ts";
 import { validationHistory } from "./validation.ts";
 
@@ -165,6 +166,14 @@ export function todoRoutes({
   return Layer.merge(api, publication);
 }
 
+function entryOutcome(status: number, aborted: boolean) {
+  if (aborted || status === 499) return "cancelled" as const;
+  if (status === 409) return "conflicted" as const;
+  if (status >= 500) return "failed" as const;
+  if (status >= 400) return "refused" as const;
+  return "completed" as const;
+}
+
 export function webHandler(
   options: Parameters<typeof todoRoutes>[0] & {
     readonly allowedHosts: ReadonlySet<string>;
@@ -180,8 +189,45 @@ export function webHandler(
     const run = router
       .asHttpEffect()
       .pipe(options.spans.handler, admitRequest(options.allowedHosts));
-    return HttpEffect.toWebHandler(run, (effect) =>
-      withContractMajor(options.spans.withTiming(effect)),
+    const inner = HttpEffect.toWebHandler(run, (effect) =>
+      withContractMajor(withRequestId(options.spans.withTiming(effect))),
     );
+    const visited = new Set<string>();
+    const routeKey = (request: Request) => {
+      const pathname = new URL(request.url, "http://127.0.0.1").pathname;
+      if (
+        request.method.toUpperCase() === "GET" &&
+        pathname === "/openapi.json"
+      )
+        return "GET /openapi.json";
+      return routeLabel(request.method, pathname);
+    };
+    return (request: Request) =>
+      traceRequest(request, async () => {
+        const started = performance.now();
+        const key = routeKey(request);
+        const first_use = !visited.has(key);
+        visited.add(key);
+        try {
+          const response = await inner(request);
+          options.spans.observe({
+            stage: "entry",
+            start_ms: started,
+            duration_ms: Math.max(0, performance.now() - started),
+            outcome: entryOutcome(response.status, request.signal.aborted),
+            metadata: { first_use },
+          });
+          return response;
+        } catch (error) {
+          options.spans.observe({
+            stage: "entry",
+            start_ms: started,
+            duration_ms: Math.max(0, performance.now() - started),
+            outcome: request.signal.aborted ? "cancelled" : "failed",
+            metadata: { first_use },
+          });
+          throw error;
+        }
+      });
   });
 }
