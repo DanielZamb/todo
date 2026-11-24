@@ -716,4 +716,86 @@ describe("redactHistoryMany (P1 c1432bc8)", () => {
       scratch.remove();
     }
   });
+
+  it("handles task-only deletion (0 op_log changes) and initializes legacy seriesIds strictly from op_log (M12)", async () => {
+    const scratch = createScratchDirectory("p1-redact-m3m4-");
+    try {
+      const seqPath = join(scratch.path, "seq.db");
+      const batchPath = join(scratch.path, "batch.db");
+      for (const path of [seqPath, batchPath]) {
+        await withOpenDb(path, async (store) => {
+          await initializeOwnerAndProfile(
+            store,
+            { profile: work, passphrase },
+            now,
+          );
+          withWriter(store, (writer) => {
+            // Bare tasks row with no op_log entry mentioning it (kills M4 if SELECT-before-DELETE missing)
+            const ghost = makeTask({ id: "ghost-task", title: "Ghost" });
+            writer.run(
+              "INSERT INTO tasks(id, profile_id, payload) VALUES (?, ?, ?)",
+              ghost.id,
+              work,
+              JSON.stringify(ghost),
+            );
+            // Unreferenced legacy-series row in series table absent from op_log (kills M3 if blindly seeded)
+            const orphanSeries = Schema.decodeUnknownSync(Series)({
+              id: SeriesId.make(`${legacySeriesPrefix}ghost-task`),
+              profile_id: work,
+              entity_version: 1,
+              row_version: 1,
+              recurrence: Schema.decodeUnknownSync(Recurrence)({
+                dtstart: { kind: "date", date: "2026-11-21" },
+                rrule: "FREQ=DAILY;COUNT=2",
+                exdate: [],
+              }),
+              task: {
+                title: "Orphan",
+                description: null,
+                project_id: null,
+                priority: "P3",
+                scheduled_at: null,
+                due_at: null,
+                energy: null,
+                estimate_min: null,
+                source: "manual",
+                tags: [],
+              },
+              created_at: t0,
+              updated_at: t0,
+              deleted_at: null,
+            });
+            writer.run(
+              "INSERT INTO series(id, profile_id, payload) VALUES (?, ?, ?)",
+              orphanSeries.id,
+              work,
+              JSON.stringify(orphanSeries),
+            );
+          });
+        });
+      }
+
+      const ghostId = TaskId.make("ghost-task");
+      const seqChanged = await withOpenDb(seqPath, (store) =>
+        withPurgeWriter(store, ({ writer, redact }) =>
+          redact(() => redactHistory(writer, ghostId)),
+        ),
+      );
+      const batchChanged = await withOpenDb(batchPath, (store) =>
+        withPurgeWriter(store, ({ writer, redact }) =>
+          redact(() => redactHistoryMany(writer, [ghostId])),
+        ),
+      );
+
+      expect(batchChanged).toBe(true);
+      expect(seqChanged).toBe(true);
+      expect(dumpNineTables(batchPath)).toEqual(dumpNineTables(seqPath));
+      expect(dumpNineTables(batchPath).purged_tasks).toEqual([
+        { id: "ghost-task" },
+      ]);
+      expect(dumpNineTables(batchPath).series).toHaveLength(1);
+    } finally {
+      scratch.remove();
+    }
+  });
 });
