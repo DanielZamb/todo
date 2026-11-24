@@ -18,6 +18,9 @@ import { schemaOutput } from "../src/reference.ts";
 // They change again only when a printed shape does.
 const published: Readonly<Record<string, string>> = {
   add: "ba767f11dd58643ef555ba6a4e2f62b96f397f686be0842716a2acf01d5aaded",
+  attach: "c3758fa44c4443d8d591bbb7efbb664b1cb666ff33d1699745130667b828c8f6",
+  "attach-many":
+    "0e3869c69e8c8e17885305e1e01232b5c80ac1f03cc9a94ee043bac4d6ce72bc",
   cancel: "ba767f11dd58643ef555ba6a4e2f62b96f397f686be0842716a2acf01d5aaded",
   config: "343789308cf13f0fd22b31346a94c6acbec182282361019f7bd4a09bca0212ba",
   "config get":
@@ -27,6 +30,7 @@ const published: Readonly<Record<string, string>> = {
   "config show":
     "162aa7826e87ac54a997aa9105fa1d82ae3e6422a41f56d24ab5292bf1866beb",
   copy: "af02893e427f0048a160a34e21f8d915fcfd7beacc6417b101c16b926173182d",
+  detach: "c3758fa44c4443d8d591bbb7efbb664b1cb666ff33d1699745130667b828c8f6",
   done: "ba767f11dd58643ef555ba6a4e2f62b96f397f686be0842716a2acf01d5aaded",
   edit: "ba767f11dd58643ef555ba6a4e2f62b96f397f686be0842716a2acf01d5aaded",
   error: "03e9a6efae1c421d1501dec1a8cf5a9d361df82b30219ab06cb9e2a671698f9a",
@@ -34,6 +38,8 @@ const published: Readonly<Record<string, string>> = {
   help: "343789308cf13f0fd22b31346a94c6acbec182282361019f7bd4a09bca0212ba",
   history: "543ad8ce96d0bc9a8eb48e80b1c31ccba69c7db6fe485d6bab2844038d27cf64",
   init: "3e1360a58fa151ae37ca77f7aab8abf45ad12511ce4ea8cdf02428592e6c7f13",
+  "label-attachment":
+    "c3758fa44c4443d8d591bbb7efbb664b1cb666ff33d1699745130667b828c8f6",
   list: "4d62d8fc75eca99c326f39038f3c9748b230a7fc32cb1e6059112f65ada1a6b0",
   login: "83f5018b1dfeb6003fc1b91a08cd8ffaa402dfd986245074cf6b521fa5f83031",
   logout: "3e1360a58fa151ae37ca77f7aab8abf45ad12511ce4ea8cdf02428592e6c7f13",
