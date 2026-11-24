@@ -24,11 +24,14 @@ export function connectDesktop(
   };
   const authority = createClient(options);
   const data = createClient(options);
+  const admin = createClient(options);
   return {
     endpoint,
     authority,
     data,
+    admin,
     close() {
+      admin.signOut();
       data.signOut();
       authority.signOut();
     },

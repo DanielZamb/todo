@@ -20,6 +20,7 @@ import { Icon } from "../shell/icons.tsx";
 import { inputKind, type ShellProfiler } from "../shell/interaction.ts";
 import { type ShellAction, ShellActions } from "../shell/navigation.tsx";
 import { Shell } from "../shell/shell.tsx";
+import { SnapshotSettings } from "../shell/snapshot-settings.tsx";
 import { AddTask } from "./add-task.tsx";
 import { BatchEditDialog } from "./batch-edit-dialog.tsx";
 import { batchInteraction, importInteraction } from "./bulk-interactions.ts";
@@ -463,6 +464,15 @@ export function TaskWorkspace({
           }}
           detail={panel}
           record={place.inShell ? historyView : undefined}
+          settings={
+            <SnapshotSettings
+              session={session}
+              profiler={profiler}
+              canWrite={canWrite}
+              compact={compact}
+              generation={snapshot.through.generation}
+            />
+          }
           takeover={
             conflictOpen ? (
               <div className="conflict-host" ref={setConflictHost} />

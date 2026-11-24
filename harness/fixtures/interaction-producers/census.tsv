@@ -165,15 +165,15 @@ I25	deleteProfile	gap	electron.renderer	-	-	-	-	-	M6-9	the shell menu has a dele
 I25	confirmDeleteProfileTasks	gap	electron.renderer	-	-	-	-	-	M6-9	the shell menu has a deleteProfile slot nothing fills
 I25	cancelDeleteProfile	gap	electron.renderer	-	-	-	-	-	M6-9	the shell menu has a deleteProfile slot nothing fills
 I25	retryDeleteProfile	gap	electron.renderer	-	-	-	-	-	M6-9	the shell menu has a deleteProfile slot nothing fills
-I26	listSnapshots	gap	electron.renderer	-	-	-	-	-	M6-9	no Snapshots screen
-I26	retrySnapshots	gap	electron.renderer	-	-	-	-	-	M6-9	no Snapshots screen
-I26	createSnapshot	gap	electron.renderer	-	-	-	-	-	M6-9	no Snapshots screen
-I26	showSnapshot	gap	electron.renderer	-	-	-	-	-	M6-9	no Snapshots screen
-I26	previewRestore	gap	electron.renderer	-	-	-	-	-	M6-9	no Snapshots screen
-I26	restoreSnapshot	gap	electron.renderer	-	-	-	-	-	M6-9	no Snapshots screen
-I26	cancelRestore	gap	electron.renderer	-	-	-	-	-	M6-9	no Snapshots screen
-I26	pruneSnapshots	gap	electron.renderer	-	-	-	-	-	M6-9	no Snapshots screen
-I26	revealSnapshot	gap	electron.renderer	-	-	-	-	-	M6-9	no Snapshots screen
+I26	listSnapshots	claimed	electron.renderer	apps/electron/src/shell/snapshot-interactions.ts	pair	-	-	-	-	-
+I26	retrySnapshots	claimed	electron.renderer	apps/electron/src/shell/snapshot-interactions.ts	pair	-	-	-	-	-
+I26	createSnapshot	claimed	electron.renderer	apps/electron/src/shell/snapshot-interactions.ts	pair	-	-	-	-	-
+I26	showSnapshot	claimed	electron.renderer	apps/electron/src/shell/snapshot-interactions.ts	pair	-	-	-	-	-
+I26	previewRestore	claimed	electron.renderer	apps/electron/src/shell/snapshot-interactions.ts	pair	-	-	-	-	-
+I26	restoreSnapshot	claimed	electron.renderer	apps/electron/src/shell/snapshot-interactions.ts	pair	-	-	-	-	-
+I26	cancelRestore	claimed	electron.renderer	apps/electron/src/shell/snapshot-interactions.ts	pair	-	-	-	-	-
+I26	pruneSnapshots	claimed	electron.renderer	apps/electron/src/shell/snapshot-interactions.ts	pair	-	-	-	-	-
+I26	revealSnapshot	gap	electron.renderer	-	-	-	-	-	M6-9	no DesktopBridge OS reveal handler yet
 I27	openDiagnostics	gap	electron.renderer	-	-	-	-	-	M6-9	no Diagnostics screen; needs the Diagnostics routes
 I27	closeDiagnostics	gap	electron.renderer	-	-	-	-	-	M6-9	no Diagnostics screen; needs the Diagnostics routes
 I27	diagnosticsPane	gap	electron.renderer	-	-	-	-	-	M6-9	no Diagnostics screen; needs the Diagnostics routes
