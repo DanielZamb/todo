@@ -197,12 +197,36 @@ const operations = Object.entries(document.paths).flatMap(([path, methods]) =>
 
 it("pins the published OpenAPI bytes and contract ID", () => {
   const generated = `${JSON.stringify(OpenApi.fromApi(TodoApi), null, 2)}\n`;
-  expect(Buffer.byteLength(generated)).toBe(1_948_050);
+  expect(Buffer.byteLength(generated)).toBe(1_947_981);
   expect(createHash("sha256").update(generated).digest("hex")).toBe(
-    "d7a9c76b850c425cd02cff71e42d0fc19356fc7a6d374b028aff4055e31328ea",
+    "1eca59bf0acd51af69ecb87fb5cc184d64b2df2addee74b9d110ebe29df5e42c",
   );
   expect(CONTRACT_ID).toBe(
-    "4a8ff0fb094d04c75941a91565eb531e9d73a43643545527f56f725784252a16",
+    "f342ea96eb9febb674d89a0b3872395396842050b3bda244bb7576414cd66be8",
+  );
+});
+
+// Purge's refusal of an unusable Snapshot folder made `details.snapshot_id` of
+// PurgeStoppedBySnapshot optional (the folder names no Snapshot), and moved
+// nothing else. Dropping `required` is one key; putting it back keeps its place
+// between `properties` and `additionalProperties`.
+function beforeOptionalSnapshotId() {
+  const previous = structuredClone(document);
+  const { properties } = previous.components.schemas.PurgeStoppedBySnapshot;
+  const { additionalProperties, ...details } = properties.details;
+  Reflect.set(properties, "details", {
+    ...details,
+    required: ["snapshot_id"],
+    additionalProperties,
+  });
+  return previous;
+}
+
+it("preserves every previous OpenAPI byte after requiring details.snapshot_id again", () => {
+  const previous = `${JSON.stringify(beforeOptionalSnapshotId(), null, 2)}\n`;
+  expect(Buffer.byteLength(previous)).toBe(1_948_050);
+  expect(createHash("sha256").update(previous).digest("hex")).toBe(
+    "d7a9c76b850c425cd02cff71e42d0fc19356fc7a6d374b028aff4055e31328ea",
   );
 });
 
@@ -210,7 +234,7 @@ it("pins the published OpenAPI bytes and contract ID", () => {
 // and one more 422 alternative (with its description) on POST .../purge, and
 // moved nothing else.
 function beforePurgeSnapshotRefusal() {
-  const previous = structuredClone(document);
+  const previous = beforeOptionalSnapshotId();
   const refusal =
     previous.paths["/profiles/{profile}/tasks/{task}/purge"].post.responses[
       "422"

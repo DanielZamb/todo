@@ -98,7 +98,10 @@ export function purgeHandler({
                 ...exitStatus(2),
                 message: result.message,
                 code: result.code,
-                details: { snapshot_id: result.snapshot_id },
+                details:
+                  result.snapshot_id === undefined
+                    ? {}
+                    : { snapshot_id: result.snapshot_id },
               },
               { status: 422 },
             ).pipe(Effect.orDie);
