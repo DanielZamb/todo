@@ -510,10 +510,14 @@ describe.skipIf(!binary || !profile)("packaged Task Append", () => {
             { event: { task_id: null } },
             {
               event: {
-                task_id: "task-1",
+                task_id: null,
                 violations: [
                   {
-                    received: { kind: "CreateTask", id: "task-1", title: " " },
+                    received: {
+                      kind: "TaskCreated",
+                      occurred_at: time.occurred_at,
+                      input: { title: " " },
+                    },
                   },
                 ],
               },

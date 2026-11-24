@@ -10,6 +10,7 @@ import {
   type ProfileId,
   type SetRecurrenceCommand,
   type Task,
+  type TaskId,
 } from "@todo/domain";
 import { seriesForTask } from "../projection/series.ts";
 import type { TaskDefinitions } from "../projection/task-definitions.ts";
@@ -29,8 +30,10 @@ import {
   decodeSetRecurrence,
 } from "./command.ts";
 import {
+  type CreateAttempt,
   missingTaskRefusal,
   type StaleEditAttempt,
+  type TaskCreated,
   type TaskEditedEvent,
   type TaskEvent,
   taskAttempt,
@@ -88,7 +91,10 @@ export type TaskDecision =
       readonly newDefinitions: TaskDefinitions;
       readonly dependency_warnings?: readonly DependencyWarning[];
     })
-  | Extract<TaskResolution | GraphDecision, { kind: "refused" }>
+  | Extract<TaskResolution, { kind: "refused" }>
+  | (Extract<GraphDecision, { kind: "refused" }> & {
+      readonly received?: TaskCreated;
+    })
   | {
       readonly kind: "refused";
       readonly reason: "conflict" | "validation";
@@ -97,7 +103,9 @@ export type TaskDecision =
   | {
       readonly kind: "refused";
       readonly reason: "validation" | "conflict" | "external_id_conflict";
-      readonly received: TaskEditedEvent;
+      readonly received: TaskEditedEvent | TaskCreated | CreateAttempt;
+      readonly taskId?: TaskId | null;
+      readonly message?: string;
     }
   | { readonly kind: "refused"; readonly reason: "external_id_conflict" }
   | {
@@ -105,6 +113,15 @@ export type TaskDecision =
       readonly reason: "validation";
       readonly message: string;
     };
+
+function createInput(command: CreateTaskCommand | CreateSeriesCommand) {
+  if (command.kind === "CreateTask") {
+    const { kind: _kind, id: _id, ...input } = command;
+    return input;
+  }
+  const { kind: _kind, id: _id, recurrence: _recurrence, ...input } = command;
+  return input;
+}
 
 export function resolveTask(
   reader: ReadLease,
@@ -134,7 +151,16 @@ function create(
     command.kind === "CreateTask"
       ? decodeCreate(command)
       : decodeSeriesCreate(command);
-  if (parsed._tag === "None") return invalid;
+  if (parsed._tag === "None")
+    return {
+      ...invalid,
+      taskId: null,
+      received: {
+        kind: "TaskCreated",
+        occurred_at: occurredAt,
+        input: createInput(command),
+      },
+    };
 
   const {
     kind: _kind,
@@ -155,6 +181,12 @@ function create(
     return {
       kind: "refused",
       reason: "validation",
+      taskId: null,
+      received: {
+        kind: "TaskCreated",
+        occurred_at: occurredAt,
+        input: createInput(command),
+      },
       message:
         "Invalid Attachment URI or file path. Check every Attachment and retry.",
     };
@@ -163,17 +195,45 @@ function create(
     ...details,
     ...(attachments === undefined ? {} : { attachments }),
   });
+  const proposedEdges = (depends_on ?? []).map((blocker_id) => ({
+    profile_id: profile,
+    dependent_id: candidate.id,
+    blocker_id,
+  }));
   const metadata = resolveMetadata(reader, candidate, parsed.value, occurredAt);
-  if (metadata.kind === "refused") return metadata;
+  if (metadata.kind === "refused") {
+    const recurring = recurrence
+      ? startSeries(candidate, recurrence)
+      : undefined;
+    return {
+      kind: "refused",
+      reason: metadata.reason,
+      received: taskCreated(
+        recurring?.task ?? candidate,
+        knownTaskDefinitions(reader, candidate),
+        proposedEdges,
+        recurring?.series ?? null,
+      ),
+    };
+  }
   const { task: base, definitions, added } = metadata;
-  if (taskIdInUse(reader, base.id))
-    return { kind: "refused", reason: "conflict" };
-  const refusal = checkResolvedTask(reader, base, 0);
-  if (refusal) return refusal;
-
-  const recurring = recurrence && startSeries(base, recurrence);
-  if (recurring === null) return invalid;
+  const recurring = recurrence ? startSeries(base, recurrence) : undefined;
+  if (recurring === null)
+    return {
+      ...invalid,
+      received: taskCreated(base, definitions, proposedEdges, null),
+    };
   const task = recurring?.task ?? base;
+  const proposedEvent = taskCreated(
+    task,
+    definitions,
+    proposedEdges,
+    recurring?.series ?? null,
+  );
+  if (taskIdInUse(reader, task.id))
+    return { kind: "refused", reason: "conflict", received: proposedEvent };
+  const refusal = checkResolvedTask(reader, task, 0);
+  if (refusal) return { ...refusal, received: proposedEvent };
 
   const graph = depends_on?.length
     ? spans.phase(
@@ -182,7 +242,7 @@ function create(
         (decision) => (decision.kind === "accepted" ? "completed" : "refused"),
       )
     : undefined;
-  if (graph?.kind === "refused") return graph;
+  if (graph?.kind === "refused") return { ...graph, received: proposedEvent };
 
   return {
     kind: "accepted",

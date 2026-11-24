@@ -88,7 +88,7 @@ export type TaskEvent =
   | TaskEditedEvent
   | (EventTime & DependencyEvent);
 
-type TaskCreated = Omit<EventTime, "entity_version"> &
+export type TaskCreated = Omit<EventTime, "entity_version"> &
   TaskDefinitions & {
     readonly kind: "TaskCreated";
     readonly task: StoredTask;
@@ -197,6 +197,12 @@ export type FinishAttempt = {
   readonly kind: "TaskCompleted" | "TaskCancelled";
 };
 
+export type CreateAttempt = {
+  readonly kind: "TaskCreated";
+  readonly occurred_at: Instant;
+  readonly input: unknown;
+};
+
 export type TaskRefusalFact =
   | StaleEditAttempt
   | MissingTaskAttempt
@@ -205,7 +211,9 @@ export type TaskRefusalFact =
   | ReopenAttempt
   | FinishAttempt
   | TransitionEvent
-  | TaskEditedEvent;
+  | TaskEditedEvent
+  | TaskCreated
+  | CreateAttempt;
 
 export function taskAttempt<K extends MissingTaskAttempt["kind"]>(
   kind: K,
