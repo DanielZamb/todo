@@ -3,7 +3,7 @@ import type {
   SyncedProfileScope,
   TodoHttpApi,
 } from "@todo/client-core";
-import type { QuickAddDraft } from "@todo/contract";
+import type { OpLogEntry, QuickAddDraft } from "@todo/contract";
 
 export type Task = NonNullable<ReturnType<ProfileSnapshot["tasks"]["get"]>>;
 export type Transition = Parameters<
@@ -162,5 +162,154 @@ export function removeDependency(
     api.tasks.undepend({
       params: { profile, task: dependent },
       payload: { blocker_id: blocker, from_version: version },
+    });
+}
+
+export type ProfileId = ProfileSnapshot["profile_id"];
+export type DeleteTaskQuery = Parameters<
+  TodoHttpApi["tasks"]["delete"]
+>[0]["query"];
+export type MoveTaskPayload = Parameters<
+  TodoHttpApi["tasks"]["move"]
+>[0]["payload"];
+export type CopyTaskPayload = Parameters<
+  TodoHttpApi["tasks"]["copy"]
+>[0]["payload"];
+export type PurgeTaskPayload = Parameters<
+  TodoHttpApi["tasks"]["purge"]
+>[0]["payload"];
+export type RevertTaskPayload = Parameters<
+  TodoHttpApi["tasks"]["revert"]
+>[0]["payload"];
+
+export function deleteTaskPreview(
+  task: Task["id"],
+  fromVersion: Task["version"],
+) {
+  return (api: TodoHttpApi, profile: ProfileId) =>
+    api.tasks.delete({
+      params: { profile, task },
+      query: { from_version: fromVersion, dry_run: true },
+    });
+}
+
+export function deleteTaskCommit(
+  task: Task["id"],
+  fromVersion: Task["version"],
+  options?: {
+    readonly withDependencies?: boolean;
+    readonly dependencyFingerprint?: string;
+  },
+): TaskCall {
+  const query: DeleteTaskQuery = {
+    from_version: fromVersion,
+    dry_run: false,
+    ...(options?.withDependencies ? { with_dependencies: true } : {}),
+    ...(options?.dependencyFingerprint === undefined
+      ? {}
+      : { dependency_fingerprint: options.dependencyFingerprint }),
+  };
+  return (api, profile) =>
+    api.tasks.delete({ params: { profile, task }, query });
+}
+
+export function purgeTaskPreview(
+  task: Task["id"],
+  fromVersion: Task["version"],
+) {
+  return (api: TodoHttpApi, profile: ProfileId) =>
+    api.tasks.purge({
+      params: { profile, task },
+      payload: { from_version: fromVersion, dry_run: true },
+    });
+}
+
+export function purgeTaskCommit(
+  task: Task["id"],
+  fromVersion: Task["version"],
+): TaskCall {
+  return (api, profile) =>
+    api.tasks.purge({
+      params: { profile, task },
+      payload: { from_version: fromVersion, dry_run: false },
+    });
+}
+
+export function moveTaskPreview(
+  task: Task["id"],
+  fromVersion: Task["version"],
+  destination: ProfileId,
+) {
+  return (api: TodoHttpApi, profile: ProfileId) =>
+    api.tasks.move({
+      params: { profile, task },
+      payload: {
+        from_version: fromVersion,
+        destination_profile: destination,
+        dry_run: true,
+      },
+    });
+}
+
+export function moveTaskCommit(
+  task: Task["id"],
+  fromVersion: Task["version"],
+  destination: ProfileId,
+): TaskCall {
+  return (api, profile) =>
+    api.tasks.move({
+      params: { profile, task },
+      payload: {
+        from_version: fromVersion,
+        destination_profile: destination,
+        dry_run: false,
+      },
+    });
+}
+
+export function copyTaskPreview(
+  task: Task["id"],
+  fromVersion: Task["version"],
+  destination: ProfileId,
+) {
+  return (api: TodoHttpApi, profile: ProfileId) =>
+    api.tasks.copy({
+      params: { profile, task },
+      payload: {
+        from_version: fromVersion,
+        destination_profile: destination,
+        dry_run: true,
+      },
+    });
+}
+
+export function copyTaskCommit(
+  task: Task["id"],
+  fromVersion: Task["version"],
+  destination: ProfileId,
+) {
+  return (api: TodoHttpApi, profile: ProfileId) =>
+    api.tasks.copy({
+      params: { profile, task },
+      payload: {
+        from_version: fromVersion,
+        destination_profile: destination,
+        dry_run: false,
+      },
+    });
+}
+
+export function revertTask(
+  task: Task["id"],
+  fromVersion: Task["version"],
+  seq: OpLogEntry["seq"],
+): TaskCall {
+  return (api, profile) =>
+    api.tasks.revert({
+      params: { profile, task },
+      payload: {
+        from_version: fromVersion,
+        seq: seq as RevertTaskPayload["seq"],
+      },
     });
 }

@@ -6,6 +6,7 @@ import {
   Conflict,
   ImportReport,
   type OperationPosition,
+  type PurgeReport,
   RemovedDependency,
   type Through,
 } from "@todo/contract";
@@ -70,6 +71,7 @@ type WriteReply =
       readonly operation_position?: OperationPosition;
       readonly id?: TaskId;
     }
+  | typeof PurgeReport.Type
   // A Dependency edge's reply, which names no position when it changed nothing.
   | typeof AddedDependency.Type
   | typeof RemovedDependency.Type

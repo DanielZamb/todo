@@ -8,6 +8,9 @@ import {
   entryLines,
   refusalReasons,
 } from "./history-content.ts";
+import { canSubmitRevert } from "./history-revert-state.ts";
+import type { HistoryRevertControl } from "./use-history-revert.ts";
+import "./lifecycle-dialogs.css";
 
 const labels = {
   DependencyAdded: "Dependency added",
@@ -88,6 +91,24 @@ function relativeHistoryTime(instant: Date, now: number) {
 export type HistoryContext = Pick<EntryContext, "task" | "title">;
 
 const noContext: HistoryContext = { task: "", title: (id) => id };
+
+function keyedWitnesses(
+  witnesses: readonly {
+    readonly id: string;
+    readonly title: string;
+    readonly status?: string;
+  }[],
+) {
+  const counts = new Map<string, number>();
+  return witnesses.map((witness) => {
+    const seen = counts.get(witness.id) ?? 0;
+    counts.set(witness.id, seen + 1);
+    return {
+      key: seen === 0 ? witness.id : `${witness.id}:${seen}`,
+      witness,
+    };
+  });
+}
 
 // The lines of an entry: the values and changes in one list (a field, then what it was and what it is), every other line
 // as its own block, in the order the entry gives them.
@@ -178,15 +199,30 @@ export function HistoryRecord({
   now,
   context = noContext,
   reverted = new Set(),
+  revert,
 }: {
   entry: ActedOpLogEntry;
   now: number;
   context?: HistoryContext;
   reverted?: ReadonlySet<number>;
+  revert?: HistoryRevertControl;
 }) {
   const { seq, event, outcome } = entry;
   const instant = new Date(event.occurred_at);
   const actor = actorText(entry);
+  const revertAllowed = canRevert(entry, reverted);
+  const revertBusy = revert?.busySeq === seq;
+  const revertEnabled =
+    revert !== undefined &&
+    canSubmitRevert({
+      canWrite: revert.canWrite,
+      busy: revert.busySeq !== undefined,
+      version: revert.hasVersion ? (1 as never) : undefined,
+      entry,
+      reverted,
+    });
+  const activeRefusal =
+    revert?.refusal?.seq === seq ? revert.refusal : undefined;
   return (
     <li data-seq={seq} data-rejected={outcome === "rejected" || undefined}>
       <div className="history-record-heading">
@@ -207,17 +243,64 @@ export function HistoryRecord({
       )}
       {event.kind === "TaskHistoryRedacted" && <p>Content erased by Purge.</p>}
       <EntryBody lines={entryLines(entry, context)} />
-      {canRevert(entry, reverted) && (
+      {revertAllowed && (
         <div className="history-revert">
           <Button
             type="button"
-            aria-disabled="true"
-            title="Not available yet"
-            onClick={(clicked) => clicked.preventDefault()}
+            data-testid="revert-button"
+            disabled={!revertEnabled}
+            title={
+              !revert
+                ? "Revert is unavailable"
+                : !revert.canWrite
+                  ? "Offline: reconnect to revert"
+                  : !revert.hasVersion
+                    ? "Task version unavailable"
+                    : "Revert this change"
+            }
+            onClick={(clicked) => revert?.onRevert(entry, clicked.nativeEvent)}
           >
-            Revert
+            {revertBusy ? "Reverting…" : "Revert"}
           </Button>
-          <small>Not available yet</small>
+          {revert && !revert.canWrite && <small>Offline</small>}
+        </div>
+      )}
+      {activeRefusal && (
+        <div
+          className="revert-refusal"
+          role="alert"
+          data-testid="revert-refusal"
+        >
+          <p>{activeRefusal.message}</p>
+          {activeRefusal.advice && <p>{activeRefusal.advice}</p>}
+          {activeRefusal.witnesses.length > 0 && (
+            <ul>
+              {keyedWitnesses(activeRefusal.witnesses).map(
+                ({ key, witness }) => (
+                  <li key={key}>
+                    {witness.title}
+                    {witness.status ? ` (${witness.status})` : ""}
+                  </li>
+                ),
+              )}
+            </ul>
+          )}
+          <div className="revert-refusal-actions">
+            {activeRefusal.kind === "conflict" && revert && (
+              <Button
+                type="button"
+                data-testid="revert-reload"
+                onClick={() => revert.onReload()}
+              >
+                Reload
+              </Button>
+            )}
+            {revert && (
+              <Button type="button" onClick={() => revert.onDismissRefusal()}>
+                Dismiss
+              </Button>
+            )}
+          </div>
         </div>
       )}
     </li>

@@ -71,24 +71,24 @@ I12	cancel	claimed	electron.renderer	apps/electron/src/tasks/task-editor.tsx	var
 I12	reopen	claimed	electron.renderer	apps/electron/src/tasks/task-editor.tsx	var:action	function transition(action: Transition, event: Event) { setSeriesWriting(false); setAttemptedTransition(action); write.submit( transitionTask(task, action), task.id, { inventory_id: "I12", subtype: action },	packages/contract/src/task/intents.ts	action: Schema.Literals(["complete", "cancel", "reopen"]),	-	-
 I12	snooze	gap	electron.renderer	-	-	-	-	-	6f089683	snooze needs the scheduler's Electron control
 I12	saveDates	gap	electron.renderer	-	-	-	-	-	7d7f9907	no dates editor in the Electron editor yet
-I13	openMove	gap	electron.renderer	-	-	-	-	-	M6-9	no Move or Copy screen yet; the CLI's move and copy are C03
-I13	openCopy	gap	electron.renderer	-	-	-	-	-	M6-9	no Move or Copy screen yet; the CLI's move and copy are C03
-I13	transferDestination	gap	electron.renderer	-	-	-	-	-	M6-9	no Move or Copy screen yet; the CLI's move and copy are C03
-I13	previewTransfer	gap	electron.renderer	-	-	-	-	-	M6-9	no Move or Copy screen yet; the CLI's move and copy are C03
-I13	confirmMove	gap	electron.renderer	-	-	-	-	-	M6-9	no Move or Copy screen yet; the CLI's move and copy are C03
-I13	confirmCopy	gap	electron.renderer	-	-	-	-	-	M6-9	no Move or Copy screen yet; the CLI's move and copy are C03
-I13	openTransferredTask	gap	electron.renderer	-	-	-	-	-	M6-9	no Move or Copy screen yet; the CLI's move and copy are C03
-I13	dismissTransfer	gap	electron.renderer	-	-	-	-	-	M6-9	no Move or Copy screen yet; the CLI's move and copy are C03
-I14	delete	gap	electron.renderer	-	-	-	-	-	M6-9	no Delete or Purge screen yet; the CLI's rm and purge are C03
-I14	openDelete	gap	electron.renderer	-	-	-	-	-	M6-9	no Delete or Purge screen yet; the CLI's rm and purge are C03
-I14	reviewDelete	gap	electron.renderer	-	-	-	-	-	M6-9	no Delete or Purge screen yet; the CLI's rm and purge are C03
-I14	cancelDelete	gap	electron.renderer	-	-	-	-	-	M6-9	no Delete or Purge screen yet; the CLI's rm and purge are C03
-I14	purge	gap	electron.renderer	-	-	-	-	-	M6-9	no Delete or Purge screen yet; the CLI's rm and purge are C03
+I13	openMove	claimed	electron.renderer	apps/electron/src/tasks/lifecycle-interactions.ts	pair	-	-	-	-	-
+I13	openCopy	claimed	electron.renderer	apps/electron/src/tasks/lifecycle-interactions.ts	pair	-	-	-	-	-
+I13	transferDestination	claimed	electron.renderer	apps/electron/src/tasks/lifecycle-interactions.ts	pair	-	-	-	-	-
+I13	previewTransfer	claimed	electron.renderer	apps/electron/src/tasks/lifecycle-interactions.ts	pair	-	-	-	-	-
+I13	confirmMove	claimed	electron.renderer	apps/electron/src/tasks/lifecycle-interactions.ts	pair	-	-	-	-	-
+I13	confirmCopy	claimed	electron.renderer	apps/electron/src/tasks/lifecycle-interactions.ts	pair	-	-	-	-	-
+I13	openTransferredTask	claimed	electron.renderer	apps/electron/src/tasks/lifecycle-interactions.ts	pair	-	-	-	-	-
+I13	dismissTransfer	claimed	electron.renderer	apps/electron/src/tasks/lifecycle-interactions.ts	pair	-	-	-	-	-
+I14	delete	claimed	electron.renderer	apps/electron/src/tasks/lifecycle-interactions.ts	pair	-	-	-	-	-
+I14	openDelete	claimed	electron.renderer	apps/electron/src/tasks/lifecycle-interactions.ts	pair	-	-	-	-	-
+I14	reviewDelete	claimed	electron.renderer	apps/electron/src/tasks/lifecycle-interactions.ts	pair	-	-	-	-	-
+I14	cancelDelete	claimed	electron.renderer	apps/electron/src/tasks/lifecycle-interactions.ts	pair	-	-	-	-	-
+I14	purge	claimed	electron.renderer	apps/electron/src/tasks/lifecycle-interactions.ts	pair	-	-	-	-	-
 I15	openHistory	claimed	electron.renderer	apps/electron/src/tasks/use-task-history.ts	pair	-	-	-	-	-
 I15	retryHistory	gap	electron.renderer	-	-	-	-	-	e58b2cc5	the History view starts an Interaction on open only
 I15	expandHistory	gap	electron.renderer	-	-	-	-	-	e58b2cc5	the History view starts an Interaction on open only
-I15	revert	gap	electron.renderer	-	-	-	-	-	M6-9	no Electron revert yet; the CLI's revert is C03
-I15	revertRefusal	gap	electron.renderer	-	-	-	-	-	M6-9	no Electron revert yet; the CLI's revert is C03
+I15	revert	claimed	electron.renderer	apps/electron/src/tasks/lifecycle-interactions.ts	pair	-	-	-	-	-
+I15	revertRefusal	claimed	electron.renderer	apps/electron/src/tasks/lifecycle-interactions.ts	pair	-	-	-	-	-
 I16	openLatest	gap	electron.renderer	-	-	-	-	-	e58b2cc5	the Conflict view starts an Interaction for retryAction only (its save is I12 save)
 I16	resolveField	gap	electron.renderer	-	-	-	-	-	e58b2cc5	the Conflict view starts an Interaction for retryAction only (its save is I12 save)
 I16	saveResolution	gap	electron.renderer	-	-	-	-	-	e58b2cc5	the Conflict view starts an Interaction for retryAction only (its save is I12 save)

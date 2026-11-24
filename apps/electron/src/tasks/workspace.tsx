@@ -38,7 +38,13 @@ import { type EditorDraft, TaskEditor } from "./task-editor.tsx";
 import { parkedAfterClose } from "./task-editor-state.ts";
 import { TaskList } from "./task-list.tsx";
 import { taskInteraction } from "./task-write.ts";
+import {
+  resolveHistoryRevertVersion,
+  useHistoryRevert,
+} from "./use-history-revert.ts";
 import { useTaskHistory } from "./use-task-history.ts";
+import { useTaskLifecycle } from "./use-task-lifecycle.ts";
+import { WorkspaceLifecycleDialogs } from "./workspace-lifecycle.tsx";
 
 type ProfileView = Extract<
   ReturnType<DesktopSession["getView"]>,
@@ -91,11 +97,21 @@ export function TaskWorkspace({
   session,
   profiler,
   state,
+  initialSelected,
+  onConsumeInitialSelected,
+  onOpenTransferredTask,
 }: {
   bridge: DesktopBridge;
   session: DesktopSession;
   profiler?: ShellProfiler;
   state: ProfileView;
+  initialSelected?: Task["id"];
+  onConsumeInitialSelected?: () => void;
+  onOpenTransferredTask?: (
+    destinationId: Task["profile_id"],
+    taskId: Task["id"],
+    event: Event | undefined,
+  ) => void;
 }) {
   const { snapshot, profiles } = state;
   const [selected, setSelected] = useState<Task["id"]>();
@@ -110,6 +126,7 @@ export function TaskWorkspace({
     () => new Map(),
   );
   const [deleted, setDeleted] = useState(false);
+  const [deletedHistoryTask, setDeletedHistoryTask] = useState<Task["id"]>();
   const [announcement, setAnnouncement] = useState("");
   const addButton = useRef<HTMLButtonElement>(null);
   const moreButton = useRef<HTMLButtonElement>(null);
@@ -118,7 +135,9 @@ export function TaskWorkspace({
   const { receipt, surface } = useTaskReceipt<HTMLDivElement>();
   const task = selected && snapshot.tasks.get(selected);
   const recoveryTask = state.recovery?.recovery.task;
-  const historyTask = selected ? task?.id : recoveryTask;
+  const historyTask = selected
+    ? task?.id
+    : (deletedHistoryTask ?? recoveryTask);
   const history = useTaskHistory({
     session,
     profiler,
@@ -144,10 +163,34 @@ export function TaskWorkspace({
     [state.pending],
   );
   const canWrite = state.canWrite && !state.reconnecting && !state.signingOut;
+  const lifecycle = useTaskLifecycle({ profiler });
+  const historyVersion = resolveHistoryRevertVersion(
+    snapshot,
+    historyTask,
+    history.history,
+    history.tab,
+  );
+  const revertControl = useHistoryRevert({
+    session,
+    snapshot,
+    task: historyTask,
+    drawnVersion: historyVersion,
+    canWrite,
+    profiler,
+  });
   const keyboard = (event: Event | undefined, compact: boolean) => ({
     input: inputKind(event),
     compact,
   });
+
+  useLayoutEffect(() => {
+    if (initialSelected && snapshot.tasks.has(initialSelected)) {
+      setDeleted(false);
+      setDeletedHistoryTask(undefined);
+      setSelected(initialSelected);
+      onConsumeInitialSelected?.();
+    }
+  }, [initialSelected, snapshot, onConsumeInitialSelected]);
 
   useLayoutEffect(() => {
     if (selected && !task) {
@@ -199,6 +242,7 @@ export function TaskWorkspace({
       setParked((previous) => parkedAfterClose(previous, selected, draft));
     setAnnouncement(message);
     setDeleted(false);
+    setDeletedHistoryTask(undefined);
     setSelected(created);
   }
 
@@ -262,6 +306,7 @@ export function TaskWorkspace({
       group: trigger.closest(".task-group")?.getAttribute("aria-label"),
     };
     setDeleted(false);
+    setDeletedHistoryTask(undefined);
     setSelected(task.id);
   }
 
@@ -345,7 +390,7 @@ export function TaskWorkspace({
           {announcement}
         </p>
       )}
-      {!selected && recoveryTask && (
+      {!selected && (deletedHistoryTask || recoveryTask) && (
         <HistoryEntry disabled={!history.allowed} open={history.open} />
       )}
     </div>
@@ -393,6 +438,7 @@ export function TaskWorkspace({
       connection={connection}
       relations={relations}
       snapshot={snapshot}
+      lifecycle={lifecycle.triggersFor(task)}
       history={{
         allowed: history.allowed,
         entries: history.tab,
@@ -402,6 +448,7 @@ export function TaskWorkspace({
         viewOpen: Boolean(history.history),
         watch: history.watch,
         release: history.release,
+        revert: revertControl,
       }}
       openNeighbour={openNeighbour}
       initialDraft={parked.get(task.id)}
@@ -427,6 +474,7 @@ export function TaskWorkspace({
       back={history.back}
       copyText={bridge.copyText}
       profiler={profiler}
+      revert={revertControl}
     />
   );
 
@@ -577,6 +625,18 @@ export function TaskWorkspace({
           pending={pending.has(undefined)}
           onClose={() => setImportOpen(false)}
           returnFocus={() => moreButton.current ?? addButton.current}
+        />
+        <WorkspaceLifecycleDialogs
+          lifecycle={lifecycle}
+          snapshot={snapshot}
+          profiles={profiles}
+          session={session}
+          profiler={profiler}
+          canWrite={canWrite}
+          onDeletedTask={setDeletedHistoryTask}
+          onPurgedTask={() => setDeletedHistoryTask(undefined)}
+          onOpenHistory={history.open}
+          onOpenTransferredTask={onOpenTransferredTask}
         />
       </div>
       {place.overWindow && historyView}

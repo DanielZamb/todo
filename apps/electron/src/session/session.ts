@@ -28,8 +28,11 @@ import {
   visibleRecovery,
 } from "./session-view.ts";
 
+import { createProfileRequestRunner } from "./session-requests.ts";
+
 export type CredentialProgress = Snap.CredentialProgress;
 export type SignInMethod = Snap.SignInMethod;
+export type { ProfileRequestResult } from "./session-requests.ts";
 
 export function createDesktopSession(
   bridge: DesktopBridge,
@@ -537,6 +540,20 @@ export function createDesktopSession(
         return;
       return submitIntent(...args);
     },
+    submitProfileIntent(profile: Snap.ProfileId, ...args: Submission) {
+      if (view.kind !== "profile" || view.snapshot.profile_id !== profile)
+        return;
+      return submitIntent(...args);
+    },
+    runProfileRequest: createProfileRequestRunner(
+      () => ({
+        view,
+        scope: active?.getScope() ?? undefined,
+        connection,
+        accessVersion,
+      }),
+      clearRejected,
+    ),
     queryTasks(
       snapshot: ProfileSnapshot,
       ...args: Parameters<ProfileSync["queryTasks"]>
