@@ -741,6 +741,7 @@ export function TaskEditor({
               locked={locked}
               activeField={activeField}
               omit={compact ? [] : ["Attachments"]}
+              attachments={dependencyEditing}
             />
             {view.kind === "field" &&
               !writableFields.has(view.field) &&
@@ -862,20 +863,6 @@ function WriteAlerts({
 }: {
   state: ReturnType<typeof useTaskWrite>["state"];
 }) {
-  switch (state.kind) {
-    case "refused":
-      return state.current ? null : <p role="alert">{state.reason}</p>;
-    case "failed":
-      return <p role="alert">{state.error.message}</p>;
-    case "unknown":
-      return <p role="alert">{state.reason}</p>;
-    case "stale_scope":
-      return (
-        <p role="alert">
-          The authorized scope changed. Check History before trying again.
-        </p>
-      );
-    default:
-      return null;
-  }
+  const message = writeErrorText(state);
+  return message ? <p role="alert">{message}</p> : null;
 }

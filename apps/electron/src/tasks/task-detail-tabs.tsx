@@ -142,6 +142,7 @@ export function TaskDetailTabs({
               task={task as ContractTask}
               catalog={catalog}
               profiler={profiler}
+              attachments={dependencyEditing}
               returnRecurrenceFocus={() => null}
             />
           )}

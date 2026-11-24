@@ -1,5 +1,4 @@
 import type {
-  IntentOutcome,
   ProfileSnapshot,
   ProfileSync,
   RequestOptions,
@@ -15,57 +14,24 @@ import {
   rejectedCredential,
   sessionError,
 } from "./connection.ts";
+import {
+  type AttachmentTargetId,
+  type CredentialProgress,
+  type History,
+  type HistoryStatus,
+  type HistoryTask,
+  loadFencedAttachmentImage,
+  type Profile,
+  type ProfileId,
+  type Receipt,
+  type Recovery,
+  readHistory,
+  type SignInMethod,
+  type View,
+  visibleRecoveryFor,
+} from "./session-view.ts";
 
-type ProfileId = ProfileSnapshot["profile_id"];
-type Profile = Pick<ProfileSnapshot["catalog"]["profile"], "id" | "name">;
-export type SignInMethod = "passphrase" | "token";
-export type CredentialProgress = "Signing in…" | "Signing out…";
-type Recovery = Extract<IntentOutcome, { kind: "unknown" }>;
-type HistoryTask = NonNullable<Recovery["recovery"]["task"]>;
-function readHistory(
-  scope: SyncedProfileScope,
-  task: HistoryTask,
-  options?: RequestOptions,
-) {
-  return scope.request(
-    (api, profile) => api.reads.history({ params: { profile, task } }),
-    options,
-  );
-}
-type HistoryStatus =
-  | { kind: "loading" }
-  | { kind: "loaded"; entries: Awaited<ReturnType<typeof readHistory>> }
-  | { kind: "failed" };
-type History = HistoryStatus & { task: HistoryTask };
-type View = (
-  | { kind: "starting" }
-  | {
-      kind: "signedOut";
-      error?: string;
-      busy?: CredentialProgress;
-      clearRequired?: boolean;
-    }
-  | { kind: "unavailable"; error: string; canSignOut: boolean }
-  | {
-      kind: "choosing";
-      profiles: readonly Profile[];
-      loading?: boolean;
-      error?: string;
-    }
-  | {
-      kind: "profile";
-      snapshot: ProfileSnapshot;
-      profiles: readonly Profile[];
-      recovery?: Recovery;
-      history?: History;
-      reconnecting: boolean;
-      connectionError?: string;
-      pending: ReturnType<ProfileSync["getPendingIntents"]>;
-      canWrite: boolean;
-    }
-) & { signingOut?: boolean; signOutError?: string };
-
-type Receipt = { interaction: ShellInteraction; failed: boolean };
+export type { CredentialProgress, SignInMethod };
 
 export function createDesktopSession(
   bridge: DesktopBridge,
@@ -131,15 +97,11 @@ export function createDesktopSession(
   }
 
   function visibleRecovery(snapshot: ProfileSnapshot) {
-    if (!recovery) return;
-    return recovery.profile === snapshot.profile_id &&
-      recovery.databaseIdentity !== undefined &&
-      recovery.databaseIdentity === connection?.endpoint.databaseIdentity
-      ? recovery.result
-      : ({
-          ...recovery.result,
-          recovery: { kind: "history" },
-        } satisfies Recovery);
+    return visibleRecoveryFor(
+      recovery,
+      snapshot,
+      connection?.endpoint.databaseIdentity,
+    );
   }
 
   function retireConnection() {
@@ -616,6 +578,20 @@ export function createDesktopSession(
       } catch {
         settle({ kind: "failed" });
       }
+    },
+    async readAttachmentImage(
+      profile: ProfileId,
+      task: HistoryTask,
+      attachment: AttachmentTargetId,
+      options?: RequestOptions,
+    ) {
+      return loadFencedAttachmentImage(
+        () => ({ view, scope: active?.getScope() ?? undefined }),
+        profile,
+        task,
+        attachment,
+        options,
+      );
     },
   };
 }

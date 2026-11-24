@@ -6,6 +6,10 @@ import {
 } from "@ui-sdk/react/segmented-control";
 import { HiddenValue } from "../shell/hidden-value.tsx";
 import type { ShellProfiler } from "../shell/interaction.ts";
+import {
+  type AttachmentEditing,
+  AttachmentsPanel,
+} from "./attachments-panel.tsx";
 import type { TaskDraft } from "./commands.ts";
 import {
   type SeriesController,
@@ -214,6 +218,7 @@ export function TaskDetailsValue({
   locked = true,
   seriesRule,
   series,
+  attachments,
   returnRecurrenceFocus,
 }: {
   field: TaskDisplayField;
@@ -225,6 +230,7 @@ export function TaskDetailsValue({
   locked?: boolean;
   seriesRule?: SeriesRule;
   series?: SeriesController;
+  attachments?: AttachmentEditing;
   returnRecurrenceFocus: () => HTMLElement | null;
 }) {
   switch (field.kind) {
@@ -282,7 +288,13 @@ export function TaskDetailsValue({
     case "minutes":
       return <MinutesValue value={task[field.key]} />;
     case "attachments":
-      return (
+      return attachments ? (
+        <AttachmentsPanel
+          key={`${attachments.snapshot.profile_id}:${task.id}`}
+          editing={attachments}
+          reveal={field.reveal}
+        />
+      ) : (
         <AttachmentsValue
           value={task[field.key]}
           reveal={field.reveal}
