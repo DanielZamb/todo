@@ -244,6 +244,7 @@ export {
 export {
   fieldWords,
   type PreparedField,
+  prepareField,
 } from "./task-query/search/prepare-field.ts";
 export { SearchTooBroad, TaskSearchWork } from "./task-query/search/work.ts";
 export { compareTaskDay, type TaskDay, taskDay } from "./time/task-day.ts";
