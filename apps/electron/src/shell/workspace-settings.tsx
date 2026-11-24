@@ -4,6 +4,7 @@ import type { DesktopSession } from "../App.tsx";
 import type { Profile } from "../session/session-types.ts";
 import { DiagnosticsSection } from "./diagnostics-view.tsx";
 import type { ShellProfiler } from "./interaction.ts";
+import { SessionStatusSection } from "./session-status.tsx";
 import { SnapshotSettings } from "./snapshot-settings.tsx";
 import { TokenSettings } from "./token-settings.tsx";
 
@@ -32,6 +33,14 @@ export function WorkspaceSettings({
 }) {
   return (
     <>
+      <SessionStatusSection
+        session={session}
+        profiles={profiles}
+        canWrite={canWrite}
+        reconnecting={reconnecting}
+        signingOut={signingOut}
+        connectionError={connectionError}
+      />
       <SnapshotSettings
         session={session}
         profiler={profiler}
