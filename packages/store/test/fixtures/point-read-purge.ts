@@ -204,6 +204,14 @@ export async function purgeGuardScenario() {
         refused: {
           seq: refused("UPDATE op_log SET seq = 100 WHERE seq = 1"),
           actor: refused("UPDATE op_log SET actor = 'changed' WHERE seq = 1"),
+          actor_kind: refused(
+            "UPDATE op_log SET actor_kind = 'owner' WHERE seq = 1",
+          ),
+          // The kind changes with it, so the column's own CHECK admits the
+          // pair and only the History guard can refuse it.
+          actor_label: refused(
+            "UPDATE op_log SET actor_kind = 'token', actor_label = 'renamed' WHERE seq = 1",
+          ),
           profile: refused("UPDATE op_log SET profile = 'home' WHERE seq = 1"),
           outcome: refused(
             "UPDATE op_log SET outcome = 'rejected' WHERE seq = 1",

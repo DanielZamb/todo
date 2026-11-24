@@ -1,4 +1,5 @@
 import type { DiagnosticEvent } from "../diagnostic-event.ts";
+import type { RecentSpans, WindowSummary } from "../diagnostic-summary.ts";
 import type { DiagnosticRunId, EngineMetadata } from "../vocabulary.ts";
 import type {
   RecordingAdmission,
@@ -28,6 +29,13 @@ export type RecorderCommand =
   | { readonly kind: "ingest"; readonly batch: RecordingBatch }
   | { readonly kind: "runs"; readonly offset: number }
   | { readonly kind: "read"; readonly run: RunId; readonly after: number }
+  | { readonly kind: "summary"; readonly run: RunId; readonly since: number }
+  | {
+      readonly kind: "recent";
+      readonly run: RunId;
+      readonly since: number;
+      readonly limit: number;
+    }
   | { readonly kind: "close" };
 
 export type RecorderRequest = {
@@ -83,6 +91,10 @@ export type RunPage = {
   readonly next: number | null;
 };
 export type ReadReply = RunPage | { readonly kind: "missing" } | Failure;
+/** One run's Spans counted over a window, with the recorder's loss counters. */
+export type SummaryReply = WindowSummary & { readonly kind: "summary" };
+/** The Spans of one run in a window that matter most. */
+export type RecentReply = RecentSpans & { readonly kind: "recent" };
 
 export type RecordingLoss = {
   dropped_batches: number;
@@ -109,6 +121,8 @@ export type WorkerReply =
         | Receipt
         | RunList
         | ReadReply
+        | SummaryReply
+        | RecentReply
         | { readonly kind: "closed" };
     };
 export type CommandResult = Extract<WorkerReply, { kind: "reply" }>["result"];

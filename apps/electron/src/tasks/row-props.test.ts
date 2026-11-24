@@ -1,0 +1,246 @@
+import { expect, it } from "@effect/vitest";
+import type { Task } from "./commands.ts";
+import { transitionTask } from "./commands.ts";
+import type { RowSignals } from "./list-signals.ts";
+import {
+  comparedRowProps,
+  latestCallback,
+  type RowProps,
+  rowPropsFor,
+  sameRowProps,
+  sameSignals,
+} from "./row-props.ts";
+import { fixtureTask } from "./task-fixture.ts";
+
+// When a list row is drawn again (P1 569ddbd0), from literal props.
+const id = (name: string) => name as Task["id"];
+const launch = fixtureTask({
+  id: id("launch"),
+  title: "Launch",
+  version: 2 as never,
+});
+const signals: RowSignals = {
+  closed: false,
+  urgency: undefined,
+  blocked: 0,
+  unblocks: 0,
+  project: "Work",
+  date: {
+    dateTime: "2026-11-21" as never,
+    text: "Due Today",
+    description: "Due 2026-11-21",
+  },
+  tags: ["ops", "home"],
+};
+const open = () => undefined;
+const copyText = async () => undefined;
+const session = {} as never;
+const base: RowProps = {
+  task: launch,
+  signals,
+  selected: false,
+  pending: false,
+  canWrite: true,
+  open,
+  copyText,
+  session,
+  profiler: undefined,
+};
+
+it("is not drawn again when nothing it shows changed, even for fresh but equal signals", () => {
+  expect(sameRowProps(base, { ...base })).toBe(true);
+  expect(
+    sameRowProps(base, {
+      ...base,
+      signals: {
+        ...signals,
+        date: { ...(signals.date as NonNullable<RowSignals["date"]>) },
+        tags: [...signals.tags],
+      },
+    }),
+  ).toBe(true);
+});
+
+const changed: readonly (readonly [string, Partial<RowProps>])[] = [
+  [
+    "the Task object",
+    {
+      task: fixtureTask({
+        id: id("launch"),
+        title: "Launch",
+        version: 2 as never,
+      }),
+    },
+  ],
+  ["the selection", { selected: true }],
+  ["the pending write", { pending: true }],
+  ["whether writes are possible", { canWrite: false }],
+  ["the open function", { open: () => undefined }],
+  ["the copy function", { copyText: async () => undefined }],
+  ["the session", { session: {} as never }],
+  ["the profiler", { profiler: {} as never }],
+  ["closed", { signals: { ...signals, closed: true } }],
+  ["the urgency", { signals: { ...signals, urgency: "overdue" } }],
+  ["what blocks it", { signals: { ...signals, blocked: 1 } }],
+  ["what it unblocks", { signals: { ...signals, unblocks: 2 } }],
+  ["the Project's name", { signals: { ...signals, project: "Home" } }],
+  [
+    "the date's text",
+    {
+      signals: {
+        ...signals,
+        date: {
+          ...(signals.date as NonNullable<RowSignals["date"]>),
+          text: "Due Tomorrow",
+        },
+      },
+    },
+  ],
+  [
+    "the date's instant",
+    {
+      signals: {
+        ...signals,
+        date: {
+          ...(signals.date as NonNullable<RowSignals["date"]>),
+          dateTime: "2026-11-22" as never,
+        },
+      },
+    },
+  ],
+  [
+    "the date's description",
+    {
+      signals: {
+        ...signals,
+        date: {
+          ...(signals.date as NonNullable<RowSignals["date"]>),
+          description: "Due 2026-11-22",
+        },
+      },
+    },
+  ],
+  ["having no date", { signals: { ...signals, date: undefined } }],
+  ["a tag's name", { signals: { ...signals, tags: ["ops", "office"] } }],
+  ["a tag added", { signals: { ...signals, tags: ["ops", "home", "x"] } }],
+  ["the tags' order", { signals: { ...signals, tags: ["home", "ops"] } }],
+];
+it.each(changed)("is drawn again when %s changes", (_name, change) => {
+  expect(sameRowProps(base, { ...base, ...change })).toBe(false);
+});
+
+it("compares every prop of a row, and exactly the props the list passes", () => {
+  const context = {
+    signals: () => signals,
+    selected: undefined,
+    pending: new Set<Task["id"] | undefined>(),
+    canWrite: true,
+    open,
+    copyText,
+    session,
+    profiler: undefined,
+  };
+  expect([...comparedRowProps].sort()).toEqual([
+    "canWrite",
+    "copyText",
+    "open",
+    "pending",
+    "profiler",
+    "selected",
+    "session",
+    "signals",
+    "task",
+  ]);
+  expect(Object.keys(rowPropsFor(launch, context)).sort()).toEqual(
+    [...comparedRowProps].sort(),
+  );
+});
+
+it("gives each row its own selection and pending write, and the list's everything else", () => {
+  const other = fixtureTask({ id: id("other"), title: "Other" });
+  const context = {
+    signals: (task: RowProps["task"]) => ({ ...signals, project: task.title }),
+    selected: id("other"),
+    pending: new Set<Task["id"] | undefined>([id("launch")]),
+    canWrite: false,
+    open,
+    copyText,
+    session,
+    profiler: undefined,
+  };
+  expect(rowPropsFor(launch, context)).toEqual({
+    task: launch,
+    signals: { ...signals, project: "Launch" },
+    selected: false,
+    pending: true,
+    canWrite: false,
+    open,
+    copyText,
+    session,
+    profiler: undefined,
+  });
+  expect(rowPropsFor(other, context)).toMatchObject({
+    selected: true,
+    pending: false,
+  });
+});
+
+it("compares signals field by field", () => {
+  expect(sameSignals(signals, { ...signals })).toBe(true);
+  expect(sameSignals(signals, { ...signals, blocked: 3 })).toBe(false);
+});
+
+// The Writes rule under memo: a row sends the Version it shows, and it shows the Version the published model holds.
+const writtenVersion = (task: Task) => {
+  let sent: { payload: { from_version: number } } | undefined;
+  transitionTask(task, "complete")(
+    {
+      tasks: {
+        transition: (request: never) => {
+          sent = request;
+          return undefined;
+        },
+      },
+    } as never,
+    "profile-1" as never,
+  );
+  return sent?.payload.from_version;
+};
+
+it("draws the edited row again when only its Version changed, and the next write sends the new Version; the neighbour keeps its own", () => {
+  const draft = fixtureTask({
+    id: id("draft"),
+    title: "Plan",
+    version: 5 as never,
+  });
+  const before = (task: Task): RowProps => ({ ...base, task });
+  const edited = fixtureTask({
+    id: id("launch"),
+    title: "Launch",
+    version: 3 as never,
+  });
+  // What React keeps for a row: the old props when the comparison says nothing changed, the new ones otherwise.
+  const kept = (previous: RowProps, next: RowProps) =>
+    sameRowProps(previous, next) ? previous : next;
+  const edit = kept(before(launch), before(edited));
+  const neighbour = kept(before(draft), before(draft));
+  expect(sameRowProps(before(launch), before(edited))).toBe(false);
+  expect(writtenVersion(edit.task)).toBe(3);
+  expect(sameRowProps(before(draft), before(draft))).toBe(true);
+  expect(writtenVersion(neighbour.task)).toBe(5);
+  expect(writtenVersion(launch)).toBe(2);
+});
+
+it("keeps one identity for a callback that always calls the latest one it was given", () => {
+  const calls: string[] = [];
+  const first = (text: string) => calls.push(`first ${text}`);
+  const callback = latestCallback(first);
+  const identity = callback.call;
+  callback.call("a");
+  callback.update((text: string) => calls.push(`second ${text}`));
+  expect(callback.call).toBe(identity);
+  callback.call("b");
+  callback.update((text: string) => calls.push(`third ${text}`));
+  identity("c");
+  expect(calls).toEqual(["first a", "second b", "third c"]);
+});

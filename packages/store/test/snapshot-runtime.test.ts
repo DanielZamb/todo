@@ -138,6 +138,14 @@ describe.skipIf(!binary || !isolation)("packaged Purged-id journal", () => {
         blockedTask: [],
         rolledBack: "rolled back by the fixture",
         healedBeforeItsBody: ["gone"],
+        // The accessor tells Diagnostics: false, then true from the failed journal
+        // write through the refused writes, then false once the next write healed it.
+        pending: {
+          before: false,
+          afterPurge: true,
+          whileRefused: true,
+          afterHeal: false,
+        },
         next: "Committed",
         journal: ["gone"],
         purged: [{ id: "gone" }],
@@ -156,8 +164,14 @@ describe.skipIf(!binary || !isolation)("packaged Purged-id journal", () => {
       observed(run(directory, "crash-reopen")).toMatchObject({
         kind: "purged",
         log: 1,
+        pendingAtClose: true,
         faulted: true,
-        reopened: { journal: ["gone"], purged: [{ id: "gone" }], leaks: [] },
+        reopened: {
+          journal: ["gone"],
+          pending: false,
+          purged: [{ id: "gone" }],
+          leaks: [],
+        },
       });
     });
   });
@@ -475,7 +489,7 @@ describe.skipIf(!binary || !isolation || !v8 || !v8Task)(
         const task = copyOld(scratch.path);
         const result = run(scratch.path, "open-old", secret, task);
         expect(result.migrated).toBe(true);
-        expect(result.version).toEqual([{ user_version: 9 }]);
+        expect(result.version).toEqual([{ user_version: 10 }]);
         expect(result.purged).toEqual([]);
         expect(result.manifests).toEqual([
           {
@@ -528,17 +542,17 @@ describe.skipIf(!binary || !isolation || !v8 || !v8Task)(
         expect(result.manifests).toEqual([
           {
             reason: "before import request",
-            schema_version: 9,
+            schema_version: 10,
             seq: 4,
             secret: false,
-            version: 9,
+            version: 10,
           },
           {
             reason: "pre-migration",
-            schema_version: 9,
+            schema_version: 10,
             seq: 5,
             secret: false,
-            version: 9,
+            version: 10,
           },
         ]);
         expect(result.liveSecret).toBe(false);

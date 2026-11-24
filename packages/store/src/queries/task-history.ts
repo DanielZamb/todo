@@ -1,9 +1,9 @@
 import type { ProfileId, TaskId } from "@todo/domain";
-import { OpLogEntry } from "@todo/domain/history";
+import { ActedOpLogEntry } from "@todo/domain/history";
 import { Schema } from "effect";
 import type { ReadLease } from "../sqlite/transactions.ts";
 
-const columns = `op.seq, op.actor, op.profile, op.event,
+const columns = `op.seq, op.actor, op.actor_kind, op.actor_label, op.profile, op.event,
   op.from_version, op.to_version, op.outcome, op.reason`;
 const taskHistoryTarget = `SELECT ${columns}
   FROM task_history AS key
@@ -18,8 +18,12 @@ const eventRow = Schema.decodeUnknownSync(
     [Schema.Record(Schema.String, Schema.Unknown)],
   ),
 );
-const decodeEntry = Schema.decodeUnknownSync(OpLogEntry);
-const materialize = (row: unknown) => decodeEntry(eventRow(row));
+const decodeEntry = Schema.decodeUnknownSync(ActedOpLogEntry);
+// A row with no Token label has no `actor_label` key, not a null one.
+const materialize = (row: unknown) => {
+  const { actor_label, ...rest } = eventRow(row);
+  return decodeEntry(actor_label === null ? rest : { ...rest, actor_label });
+};
 
 export function historyEntry(lease: ReadLease, seq: number) {
   const [row] = lease.all(

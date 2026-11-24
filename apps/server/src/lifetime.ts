@@ -1,10 +1,22 @@
 import { CONTRACT_MAJOR, CONTRACT_MAJOR_HEADER } from "@todo/contract";
 import type { ProvisioningEndpoint } from "@todo/contract/provisioning";
-import { createAuthority, FeedWake, openStore } from "@todo/store";
+import {
+  createAuthority,
+  FeedWake,
+  openStore,
+  readDiagnosticSample,
+} from "@todo/store";
 import { Effect } from "effect";
 import type { serverConfig } from "./config.ts";
 import { credentialCleanup } from "./credential-cleanup.ts";
 import { dailySnapshots } from "./daily-snapshots.ts";
+import {
+  DiagnosticsCollector,
+  earliestWake,
+  profilerSource,
+  recorderTrouble,
+  recordRequest,
+} from "./diagnostics/index.ts";
 import { replayCoverage } from "./feed/coverage.ts";
 import { createCursorCodec } from "./feed/cursor.ts";
 import { loadCursorKey } from "./feed/key.ts";
@@ -14,6 +26,7 @@ import { httpSpans, traceRequest } from "./http/tracing.ts";
 import type { initializeEngine } from "./initialize-engine.ts";
 import { openProvisioning } from "./provisioning/runtime.ts";
 import { initializeRecording } from "./recording.ts";
+import { reminders } from "./reminders.ts";
 
 const walByteLimit = 64 * 1024 * 1024;
 const nativeBodyBackstop = 29 * 1024 * 1024;
@@ -55,10 +68,14 @@ export function serveTodo(
       const spans = httpSpans((sample, joins) => {
         void recorder?.observe(sample, joins);
       });
+      // What Diagnostics keeps between requests: the rings, the open streams, the
+      // credentials' last use and the throughput. Memory, gone with the process.
+      const collector = new DiagnosticsCollector();
       const store = yield* openStore({
         path: config.database,
         walByteLimit,
         observe: spans.observeStorage,
+        credentialUsed: collector.credentialUsed,
       });
       const codec = yield* Effect.try(() =>
         createCursorCodec(loadCursorKey(store.databasePath)),
@@ -77,22 +94,59 @@ export function serveTodo(
       yield* Effect.forkScoped(daily.follow(daily.tick()));
       const cleanup = credentialCleanup(store, spans.observe);
       yield* Effect.forkScoped(cleanup.follow(cleanup.tick()));
+      // The streams and the reminder job share one wake, so a pass that wrote
+      // reaches an open stream at once.
+      const wake = new FeedWake();
+      const due = reminders(store, spans.observe, undefined, wake.signal);
+      yield* Effect.forkScoped(due.follow(due.tick()));
+      // The throughput of the Operation log, once a second. A plain timer, not a
+      // job: it writes no job Span and a failed sample is only a missing reading.
+      yield* Effect.acquireRelease(
+        Effect.sync(() => {
+          const sample = () => {
+            try {
+              const point = readDiagnosticSample(store);
+              collector.sample(point.seq, point.generation);
+            } catch {
+              // The sampler is an observer; the next second tries again.
+            }
+          };
+          sample();
+          const timer = setInterval(sample, 1000);
+          timer.unref();
+          return timer;
+        }),
+        (timer) => Effect.sync(() => clearInterval(timer)),
+      );
+      const authority = createAuthority(store, { observe: spans.observe });
       const feeds = new AbortController();
       const handle = yield* webHandler({
-        authority: createAuthority(store, { observe: spans.observe }),
+        authority,
         store,
         spans,
         build,
         allowedHosts: config.allowedHosts,
         feeds: {
           signal: feeds.signal,
-          wake: new FeedWake(),
+          wake,
+          clients: collector.clients,
           patch: {
             codec,
             coverage: replayCoverage(spans.observe),
             clock: viewClock,
             observe: spans.observe,
           },
+        },
+        diagnostics: {
+          collector,
+          nextWakeAt: () =>
+            earliestWake([
+              daily.nextWakeAt(),
+              cleanup.nextWakeAt(),
+              due.nextWakeAt(),
+            ]),
+          profiler: profilerSource(recorder, authority.ownerPermit),
+          recorderTrouble: () => recorderTrouble(recorder?.status()),
         },
       });
       const endpoint = Promise.withResolvers<
@@ -118,6 +172,7 @@ export function serveTodo(
               development: false,
               maxRequestBodySize: nativeBodyBackstop,
               fetch(request, listener) {
+                const started = performance.now();
                 const reply = traceRequest(request, () => handle(request)).then(
                   (response) => {
                     if (
@@ -125,7 +180,12 @@ export function serveTodo(
                       "text/event-stream"
                     )
                       listener.timeout(request, 0);
+                    recordRequest(collector, request, started, response.status);
                     return response;
+                  },
+                  (error) => {
+                    recordRequest(collector, request, started, 500);
+                    throw error;
                   },
                 );
                 active.add(reply);

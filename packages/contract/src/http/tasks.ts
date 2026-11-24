@@ -19,7 +19,7 @@ import {
   TaskId,
   UploadAttachment,
 } from "@todo/domain";
-import { OpLogEntry } from "@todo/domain/history";
+import { ActedOpLogEntry, OpLogEntry } from "@todo/domain/history";
 import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup, OpenApi } from "effect/http-api";
 import { AttachManyReport, AttachmentImage } from "../task/attachments.ts";
@@ -77,6 +77,8 @@ import { deleteProfile, listProfiles, lookupTasks } from "./profiles.ts";
 
 const profile = { profile: ProfileId };
 const target = { ...profile, task: TaskId };
+const HistoryWithActorsDescription =
+  "The same History as the Task's history route, in the same order, with each entry also saying who acted: actor_kind (session, token, owner, scheduler, anonymous, or unknown for a row written before the kind was recorded) and, for a Token, actor_label, the Token's name when the row was written. A Token renamed or deleted later keeps the name it had.";
 const scopedErrors = [QueryRejected, Forbidden, ProfileNotFound, InternalError];
 const writeErrors = [...scopedErrors, InvalidTaskInput];
 const attachmentReadErrors = [
@@ -375,6 +377,17 @@ export const Reads = HttpApiGroup.make("reads")
       success: Schema.Array(OpLogEntry),
       error: scopedErrors,
     }).middleware(RequestDecoding),
+    HttpApiEndpoint.get(
+      "historyWithActors",
+      "/profiles/:profile/tasks/:task/history/with-actors",
+      {
+        params: target,
+        success: Schema.Array(ActedOpLogEntry),
+        error: scopedErrors,
+      },
+    )
+      .annotate(OpenApi.Description, HistoryWithActorsDescription)
+      .middleware(RequestDecoding),
     listProfiles,
     lookupTasks,
     deleteProfile,

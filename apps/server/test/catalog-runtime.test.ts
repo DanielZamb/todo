@@ -14,7 +14,10 @@ const decodeCatalog = Schema.decodeUnknownSync(CatalogReply, strict);
 const decodeView = Schema.decodeUnknownSync(PlanningView, strict);
 const decodeProjects = Schema.decodeUnknownSync(Projects, strict);
 const decodeTags = Schema.decodeUnknownSync(Tags, strict);
-const clock = "now=2026-06-01T12%3A00%3A00Z&time_zone=UTC";
+// Every Task here is due after the real clock, so the server's reminder job
+// never appends a ReminderFired between two reads of a position. The year has
+// no other meaning: every Planning day below is measured against this clock.
+const clock = "now=2099-06-01T12%3A00%3A00Z&time_zone=UTC";
 const base = "/profiles/work";
 const catalog = `${base}/catalog?${clock}`;
 const tasks = `${base}/tasks`;
@@ -138,21 +141,21 @@ describe.skipIf(!binary)("packaged Catalog and planning reads", () => {
         });
         const overlap = await http.write("POST", tasks, {
           title: "Follow up",
-          due_at: date("2026-05-31"),
-          scheduled_at: date("2026-06-01"),
+          due_at: date("2099-05-31"),
+          scheduled_at: date("2099-06-01"),
           project_name: "Queue 2",
           tag_names: ["zeta", "alpha"],
         });
         const zone = await http.write("POST", tasks, {
           title: "Stored zone",
           priority: "P1",
-          due_at: instant("2026-06-02T02:00:00Z", "America/Bogota"),
+          due_at: instant("2099-06-02T02:00:00Z", "America/Bogota"),
         });
         const closed = await http.write("POST", tasks, {
           title: "Close",
           project_name: "Queue 10",
           tag_names: ["empty"],
-          due_at: date("2026-06-01"),
+          due_at: date("2099-06-01"),
         });
         await http.write("POST", `${tasks}/${closed.id}/transition`, {
           action: "complete",
@@ -160,7 +163,7 @@ describe.skipIf(!binary)("packaged Catalog and planning reads", () => {
         });
         const hidden = await http.write("POST", tasks, {
           title: "Deleted",
-          due_at: date("2026-05-30"),
+          due_at: date("2099-05-30"),
         });
         await http.write("DELETE", `${tasks}/${hidden.id}?from_version=1`);
         const get = (path: string, status = 200) =>
@@ -206,7 +209,7 @@ describe.skipIf(!binary)("packaged Catalog and planning reads", () => {
           ["Due today", [zone.id]],
           ["Scheduled today", [overlap.id]],
         ]);
-        expect(planning.now).toBe("2026-06-01T12:00:00Z");
+        expect(planning.now).toBe("2099-06-01T12:00:00Z");
         expect(planning.groups[0]?.tasks[0]?.version).toBe(1);
 
         const matchingPath = `${catalog}&view=today&tasks=matching&text=foll&project_id=${overlap.project_id}&tag_id=${overlap.tags[0]}`;
@@ -394,7 +397,7 @@ describe.skipIf(!binary)("packaged Catalog and planning reads", () => {
     { timeout: 15000 },
     () =>
       stock(async (http) => {
-        const due_at = date("2026-05-31");
+        const due_at = date("2099-05-31");
         const light = await http.write("POST", tasks, {
           title: "Light",
           priority: "P4",
@@ -480,7 +483,7 @@ describe.skipIf(!binary)("packaged Catalog and planning reads", () => {
         ] as const;
         const ordinary = await http.write("POST", tasks, {
           title: "ordinary",
-          due_at: date("2026-06-01"),
+          due_at: date("2099-06-01"),
         });
         const early = await http.write("POST", tasks, {
           title: "early-date",

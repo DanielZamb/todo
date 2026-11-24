@@ -1,6 +1,10 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, resolve, sep } from "node:path";
 import { ownerFolderRule, ownerFolderViolations } from "./owner-folder-rule.ts";
+import {
+  profilerLayeringRule,
+  profilerLayeringViolations,
+} from "./profiler-layering-rule.ts";
 
 const root = resolve(process.argv[2] ?? join(import.meta.dirname, ".."));
 
@@ -174,6 +178,10 @@ for (const path of tracked) {
 // P1 ba1339c6: no tracked code names the owner's real-home Todo folders outside the five sites (STANDING-ORDERS section 4).
 for (const violation of ownerFolderViolations(trackedText))
   fail(ownerFolderRule, violation);
+
+// M6-8 8b: the contract imports the profiler's schemas, so the profiler never imports the contract back.
+for (const violation of profilerLayeringViolations(trackedText))
+  fail(profilerLayeringRule, violation);
 
 // P2 fe5ccfa7: the audit of the Ledger against candidate 15's source facts is a harness test over a committed
 // snapshot, so every `pnpm check` and gate runs it. Deleting the test or its call must not pass silently.

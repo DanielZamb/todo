@@ -160,9 +160,10 @@ const tombstone = await useStore(async (store) => {
     "auth_refused",
   );
   assert.deepEqual(await write(absent), { kind: "profile_absent" });
+  // The refusal names who was refused: the credential's id and its kind.
   assert.deepEqual(await write(work, ""), {
     kind: "profile_deleted",
-    actor: session.issued.id,
+    actor: { id: session.issued.id, kind: "session" },
   });
   const deletedToken = authority.issueToken(secret, {
     name: "after-deletion",
@@ -214,6 +215,11 @@ raw((db) =>
     DROP TABLE series;
     DROP TABLE purged_tasks;
     DROP TABLE attachment_cleanup;
+    DROP TRIGGER op_log_no_update;
+    CREATE TRIGGER op_log_no_update BEFORE UPDATE ON op_log
+      BEGIN SELECT RAISE(ABORT, 'op_log is append-only'); END;
+    ALTER TABLE op_log DROP COLUMN actor_label;
+    ALTER TABLE op_log DROP COLUMN actor_kind;
     PRAGMA user_version = 6;
   `),
 );
@@ -234,7 +240,7 @@ await useStore(async (store) => {
 });
 const rebuilt = raw((db) => {
   const plan = db.query(`EXPLAIN QUERY PLAN ${lookup}`).all(work);
-  assert.deepEqual(db.query("PRAGMA user_version").get(), { user_version: 9 });
+  assert.deepEqual(db.query("PRAGMA user_version").get(), { user_version: 10 });
   assert.deepEqual(db.query(lookup).get(work), { seq: tombstone });
   assert.deepEqual(plan, withIndex);
   return plan;

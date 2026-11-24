@@ -8,6 +8,7 @@ import type {
   ProfileDeleted,
   ProfileDeletionRejected,
 } from "@todo/domain/history";
+import type { Actor } from "../authority/actor.ts";
 import type { WriteLease } from "../sqlite/transactions.ts";
 
 type Deleted = typeof ProfileDeleted.Type;
@@ -23,7 +24,7 @@ function insertedSequence(inserted: { lastInsertRowid: number | bigint }) {
 /** The tombstone: a committed ProfileDeleted row hides the Profile from every read. */
 export function recordProfileDeleted(
   writer: WriteLease,
-  actor: string,
+  actor: Actor,
   occurred_at: Instant,
   profile: Profile,
   access_token_ids: readonly string[],
@@ -37,9 +38,11 @@ export function recordProfileDeleted(
   };
   return insertedSequence(
     writer.run(
-      `INSERT INTO op_log(actor, profile, entity_version, event, outcome)
-       VALUES (?, ?, 1, ?, 'committed')`,
-      actor,
+      `INSERT INTO op_log(actor, actor_kind, actor_label, profile, entity_version, event, outcome)
+       VALUES (?, ?, ?, ?, 1, ?, 'committed')`,
+      actor.id,
+      actor.kind,
+      actor.label ?? null,
       profile.id,
       JSON.stringify(event),
     ),
@@ -49,7 +52,7 @@ export function recordProfileDeleted(
 /** A refused deletion of an existing Profile, kept in History with its reason. */
 export function recordProfileDeletionRejected(
   writer: WriteLease,
-  actor: string,
+  actor: Actor,
   profile: ProfileId,
   occurred_at: Instant,
   code: ProfileDeletionRefusalCode,
@@ -64,9 +67,11 @@ export function recordProfileDeletionRejected(
   };
   return insertedSequence(
     writer.run(
-      `INSERT INTO op_log(actor, profile, entity_version, event, outcome, reason)
-       VALUES (?, ?, 1, ?, 'rejected', ?)`,
-      actor,
+      `INSERT INTO op_log(actor, actor_kind, actor_label, profile, entity_version, event, outcome, reason)
+       VALUES (?, ?, ?, ?, 1, ?, 'rejected', ?)`,
+      actor.id,
+      actor.kind,
+      actor.label ?? null,
       profile,
       JSON.stringify(event),
       code,
