@@ -13,6 +13,12 @@ import { type assetPolicy, installBrowserPolicy } from "./browser-policy.ts";
 import type { Credentials } from "./credentials.ts";
 import type { desktopTransport } from "./endpoint.ts";
 import { MAX_ACCOUNT_PASSWORD_BYTES } from "./macos-password.ts";
+import {
+  type NotificationController,
+  validateClearGenerationInput,
+  validateReminderNotificationInput,
+  validateTestNotificationInput,
+} from "./notifications.ts";
 
 export function isTrustedAppFrame(
   expected: { mainFrame: { url: string } },
@@ -213,6 +219,7 @@ export function installBridge({
   credentials,
   copyText,
   setCompact,
+  notifications,
   observe,
   managedServer,
 }: {
@@ -222,6 +229,7 @@ export function installBridge({
   credentials: Credentials;
   copyText(value: string): void;
   setCompact(compact: boolean): void;
+  notifications?: NotificationController;
   observe: Parameters<typeof installBrowserPolicy>[2];
   managedServer?: ManagedServerBridge;
 }) {
@@ -230,14 +238,23 @@ export function installBridge({
   function closeFrame() {
     frame.abort();
     pipe.close();
+    notifications?.clear();
   }
+
+  let unsubOpened: (() => void) | undefined;
+  let unsubStatus: (() => void) | undefined;
 
   contents.on("did-start-navigation", ({ isMainFrame, isSameDocument }) => {
     if (!isMainFrame || isSameDocument) return;
     closeFrame();
     frame = new AbortController();
   });
-  contents.once("destroyed", closeFrame);
+  contents.once("destroyed", () => {
+    closeFrame();
+    unsubOpened?.();
+    unsubStatus?.();
+    notifications?.dispose();
+  });
   contents.on("render-process-gone", closeFrame);
 
   function handle(channel: string, operation: (value: unknown) => unknown) {
@@ -313,5 +330,36 @@ export function installBridge({
   handle(channels.serverUninstall, () =>
     managedServer ? managedServer.uninstall() : unavailableServer,
   );
+  if (notifications) {
+    handle(channels.notificationStatus, () => notifications.getStatus());
+    handle(channels.notificationSetEnabled, (value) => {
+      if (typeof value !== "boolean")
+        throw new Error("Todo notification toggle must be a boolean.");
+      return notifications.setEnabled(value);
+    });
+    handle(channels.notificationShowReminder, (value) =>
+      notifications.showReminder(validateReminderNotificationInput(value)),
+    );
+    handle(channels.notificationShowTest, (value) =>
+      notifications.showTest(validateTestNotificationInput(value)),
+    );
+    handle(channels.notificationClear, (value) =>
+      notifications.clear(validateClearGenerationInput(value)),
+    );
+    handle(channels.notificationFocus, () => notifications.focus());
+
+    const canSend = () =>
+      !contents.isDestroyed() &&
+      !frame.signal.aborted &&
+      Boolean(contents.mainFrame) &&
+      policy.entryPage(contents.mainFrame.url);
+
+    unsubOpened = notifications.subscribeOpened((event) => {
+      if (canSend()) contents.send(channels.notificationOpened, event);
+    });
+    unsubStatus = notifications.subscribeStatusChanged((status) => {
+      if (canSend()) contents.send(channels.notificationStatusChanged, status);
+    });
+  }
   installBrowserPolicy(contents, policy, observe);
 }

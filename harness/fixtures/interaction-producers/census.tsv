@@ -69,7 +69,7 @@ I12	taskTransition	claimed	electron.renderer	apps/electron/src/tasks/task-editor
 I12	complete	claimed	electron.renderer	apps/electron/src/tasks/task-editor.tsx	var:action	function transition(action: Transition, event: Event) { setSeriesWriting(false); setAttemptedTransition(action); write.submit( transitionTask(task, action), task.id, { inventory_id: "I12", subtype: action },	packages/contract/src/task/intents.ts	action: Schema.Literals(["complete", "cancel", "reopen"]),	-	-
 I12	cancel	claimed	electron.renderer	apps/electron/src/tasks/task-editor.tsx	var:action	function transition(action: Transition, event: Event) { setSeriesWriting(false); setAttemptedTransition(action); write.submit( transitionTask(task, action), task.id, { inventory_id: "I12", subtype: action },	packages/contract/src/task/intents.ts	action: Schema.Literals(["complete", "cancel", "reopen"]),	-	-
 I12	reopen	claimed	electron.renderer	apps/electron/src/tasks/task-editor.tsx	var:action	function transition(action: Transition, event: Event) { setSeriesWriting(false); setAttemptedTransition(action); write.submit( transitionTask(task, action), task.id, { inventory_id: "I12", subtype: action },	packages/contract/src/task/intents.ts	action: Schema.Literals(["complete", "cancel", "reopen"]),	-	-
-I12	snooze	gap	electron.renderer	-	-	-	-	-	6f089683	snooze needs the scheduler's Electron control
+I12	snooze	excluded	electron.renderer	-	-	-	-	-	decision:L3-2026-11-24-i12-snooze	docs/units/M6-7-reminders.md Finding F1: candidate 15 has no snooze UI control, CLI verb, or server command; inventing one would add an un-targeted capability outside parity
 I12	saveDates	claimed	electron.renderer	apps/electron/src/tasks/task-editor-field-interactions.ts	pair	-	-	-	-	-
 I13	openMove	claimed	electron.renderer	apps/electron/src/tasks/lifecycle-interactions.ts	pair	-	-	-	-	-
 I13	openCopy	claimed	electron.renderer	apps/electron/src/tasks/lifecycle-interactions.ts	pair	-	-	-	-	-
@@ -188,9 +188,9 @@ I28	closeSettings	claimed	electron.renderer	apps/electron/src/shell/shell.tsx	pa
 I28	theme	claimed	electron.renderer	apps/electron/src/shell/shell.tsx	pair	-	-	-	-	-
 I28	serverURL	claimed	electron.renderer	apps/electron/src/settings/settings-interactions.ts	pair	-	-	-	-	-
 I28	defaultProfile	claimed	electron.renderer	apps/electron/src/settings/settings-interactions.ts	pair	-	-	-	-	-
-I28	notificationPermission	gap	electron.renderer	-	-	-	-	-	6f089683	notifications come with the scheduler
-I28	testNotification	gap	electron.renderer	-	-	-	-	-	6f089683	notifications come with the scheduler
-I28	openNotification	gap	electron.renderer	-	-	-	-	-	6f089683	notifications come with the scheduler
+I28	notificationPermission	claimed	electron.renderer	apps/electron/src/shell/notification-interactions.ts	pair	-	-	-	-	-
+I28	testNotification	claimed	electron.renderer	apps/electron/src/shell/notification-interactions.ts	pair	-	-	-	-	-
+I28	openNotification	claimed	electron.renderer	apps/electron/src/shell/notification-interactions.ts	pair	-	-	-	-	-
 I28	checkCompatibility	claimed	electron.renderer	apps/electron/src/settings/settings-interactions.ts	pair	-	-	-	-	-
 I29	serverStatus	claimed	electron.renderer	apps/electron/src/settings/server-settings-state.ts	pair	-	-	-	-	-
 I29	installServer	claimed	electron.renderer	apps/electron/src/settings/server-settings-state.ts	pair	-	-	-	-	-

@@ -1,5 +1,4 @@
 import { seriesRuleForTask } from "@todo/client-core";
-import { Button } from "@ui-sdk/react/button";
 import {
   useLayoutEffect,
   useMemo,
@@ -11,7 +10,6 @@ import type { DesktopBridge } from "../../desktop/bridge.ts";
 import type { DesktopSession } from "../App.tsx";
 import { useGraphStage } from "../graph/use-graph-stage.tsx";
 import { TaskSearch } from "../search/task-search.tsx";
-import { Icon } from "../shell/icons.tsx";
 import { inputKind, type ShellProfiler } from "../shell/interaction.ts";
 import type { ShellAction } from "../shell/navigation.tsx";
 import { Shell } from "../shell/shell.tsx";
@@ -44,6 +42,8 @@ import {
   WorkspaceConnectionStatus,
   WorkspaceDialogs,
   WorkspaceMoreMenu,
+  WorkspaceQuickAddButton,
+  workspaceCounts,
 } from "./workspace-dialogs.tsx";
 
 type ProfileView = Extract<
@@ -60,6 +60,7 @@ export function TaskWorkspace({
   onConsumeInitialSelected,
   onOpenTransferredTask,
   onOpenDiscoveredTask,
+  notifications,
 }: {
   bridge: DesktopBridge;
   session: DesktopSession;
@@ -77,6 +78,7 @@ export function TaskWorkspace({
     taskId: Task["id"],
     event: Event | undefined,
   ) => void;
+  notifications?: Parameters<typeof WorkspaceSettings>[0]["notifications"];
 }) {
   const { snapshot, profiles } = state;
   const [selected, setSelected] = useState<Task["id"]>();
@@ -306,13 +308,7 @@ export function TaskWorkspace({
     openSelectedTask(nextTask, trigger, event);
   }
 
-  const counts = {
-    ...snapshot.catalog.counts,
-    all: snapshot.catalog.views.all.reduce(
-      (total, group) => total + group.task_ids.length,
-      0,
-    ),
-  };
+  const counts = workspaceCounts(snapshot);
   const reconnect = (event: Event) =>
     session.reconnect(keyboard(event, compactNow()));
   const reconnecting = state.reconnecting || state.signingOut;
@@ -371,30 +367,17 @@ export function TaskWorkspace({
     onConflictView: setConflictOpen,
   };
   const graph = useGraphStage(host, state, selected, quickOpen, compact);
-  const quickAddButton = (compact: boolean) => (
-    <Button
-      ref={addButton}
-      className="quick-add-trigger"
-      data-variant="solid"
-      aria-label={compact ? "Quick add" : undefined}
-      title={compact ? "Quick add" : undefined}
-      disabled={!canWrite || pending.has(undefined)}
-      onClick={(event) => {
-        const observation = taskInteraction(
-          profiler,
-          { inventory_id: "I11", subtype: "openQuickAdd" },
-          event.nativeEvent,
-        );
-        if (observation)
-          receipt.current = { interaction: observation, outcome: "completed" };
-        setDeleted(false);
-        setQuickOpen(true);
-      }}
-    >
-      <Icon name="add" />
-      {!compact && "Quick add"}
-    </Button>
-  );
+  function openQuickAdd(event: Event) {
+    const observation = taskInteraction(
+      profiler,
+      { inventory_id: "I11", subtype: "openQuickAdd" },
+      event,
+    );
+    if (observation)
+      receipt.current = { interaction: observation, outcome: "completed" };
+    setDeleted(false);
+    setQuickOpen(true);
+  }
   const panel = task && relations && (
     <TaskEditor
       key={task.id}
@@ -493,8 +476,10 @@ export function TaskWorkspace({
               reconnecting={state.reconnecting}
               signingOut={Boolean(state.signingOut)}
               connectionError={state.connectionError}
+              notifications={notifications}
             />
           }
+          closeSettingsSignal={notifications?.closeSettingsSignal}
           takeover={
             conflictOpen ? (
               <div className="conflict-host" ref={setConflictHost} />
@@ -519,7 +504,12 @@ export function TaskWorkspace({
                     reconnectAction={reconnectAction}
                   />
                 )}
-                {quickAddButton(compact)}
+                <WorkspaceQuickAddButton
+                  compact={compact}
+                  disabled={!canWrite || pending.has(undefined)}
+                  addButton={addButton}
+                  onOpen={openQuickAdd}
+                />
               </>
             ),
             status: !panel && connection,

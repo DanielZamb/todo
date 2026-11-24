@@ -15,6 +15,7 @@ import {
 import { createTaskGraphReader } from "./session-graph.ts";
 import { createProfilerBridge } from "./session-profiler.ts";
 import { createProfileBridge } from "./session-profiles.ts";
+import { createReminderBridge } from "./session-reminders.ts";
 import { createProfileRequestRunner } from "./session-requests.ts";
 import { createSnapshotBridge } from "./session-snapshots.ts";
 import { createTokenBridge } from "./session-tokens.ts";
@@ -200,6 +201,9 @@ export function createSessionBridges(deps: {
       selectProfile: deps.selectProfile,
       clearActiveProfile: deps.clearActiveProfile,
       publishView: deps.publishView,
+    }),
+    ...createReminderBridge({
+      getState: deps.getState,
     }),
   };
 }
