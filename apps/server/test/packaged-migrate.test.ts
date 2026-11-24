@@ -211,9 +211,47 @@ describe.skipIf(!binary)("packaged M7-4 migrate binary and live server", () => {
       });
       expect(omitted.body).toEqual(unauthorized("invalid_credential"));
 
-      // Note: GET /auth/session (P2 4a65ad41) lands via Offer 1 (not yet on main@01af4f8e),
-      // so migrated credentials & profiles are verified via GET /auth/tokens and GET /profiles here;
-      // GET /auth/session live verification can be added once Offer 1 merges onto main.
+      const omittedWhoami = await http.call("GET", "/auth/session", 401, {
+        authorization: f.omittedSessionSecret,
+      });
+      expect(omittedWhoami.headers.get("server-timing")).toBeNull();
+      expect(omittedWhoami.body).toEqual(unauthorized("invalid_credential"));
+
+      // Live GET /auth/session (P2 4a65ad41) against migrated Owner Session & scoped Token.
+      const ownerWhoami = await http.call("GET", "/auth/session", 200);
+      expect(ownerWhoami.headers.get("cache-control")).toBe("no-store");
+      expect(ownerWhoami.headers.get("server-timing")).toContain(
+        "todo-handler;dur=",
+      );
+      expect(ownerWhoami.body).not.toHaveProperty("credential");
+      expect(ownerWhoami.body).not.toHaveProperty("secret_hash");
+      expect(
+        Schema.decodeUnknownSync(CredentialInfo)(ownerWhoami.body),
+      ).toMatchObject({
+        kind: "session",
+        name: null,
+        profile: null,
+        scope: "read-write",
+        revoked_at: null,
+      });
+
+      const tokenWhoami = await http.call("GET", "/auth/session", 200, {
+        authorization: f.activeTokenSecret,
+      });
+      expect(tokenWhoami.headers.get("cache-control")).toBe("no-store");
+      expect(tokenWhoami.headers.get("server-timing")).toBeNull();
+      expect(tokenWhoami.body).not.toHaveProperty("credential");
+      expect(tokenWhoami.body).not.toHaveProperty("secret_hash");
+      expect(
+        Schema.decodeUnknownSync(CredentialInfo)(tokenWhoami.body),
+      ).toMatchObject({
+        kind: "token",
+        name: "ci-runner",
+        profile: "p1",
+        scope: "read-write",
+        revoked_at: null,
+      });
+
       const tokens = Schema.decodeUnknownSync(Schema.Array(CredentialInfo))(
         (await http.call("GET", "/auth/tokens", 200)).body,
       );
