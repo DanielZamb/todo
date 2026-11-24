@@ -9,6 +9,7 @@ import type {
   Profile,
   ProfileId,
 } from "../session/session-tokens.ts";
+import { commitLayout, inputKind, type ShellProfiler } from "./interaction.ts";
 import {
   TokenIssueDialog,
   TokenListView,
@@ -68,6 +69,7 @@ export function runTokenLoadEffect(params: {
 export function TokenSettings({
   session,
   bridge,
+  profiler,
   profiles,
   profileId,
   canWrite,
@@ -76,6 +78,7 @@ export function TokenSettings({
 }: {
   readonly session: DesktopSession;
   readonly bridge: Pick<DesktopBridge, "copyText">;
+  readonly profiler?: ShellProfiler | undefined;
   readonly profiles: readonly Profile[];
   readonly profileId: ProfileId;
   readonly canWrite: boolean;
@@ -365,11 +368,21 @@ export function TokenSettings({
 
       {revealed && !signingOut && (
         <TokenRevealCard
+          key={revealed.id}
           issued={revealed}
           profiles={profiles}
           copied={copied}
           copyError={copyError}
           onCopy={() => void handleCopySecret()}
+          onToggleReveal={(_next, event) => {
+            commitLayout(
+              profiler?.startInteraction(
+                { inventory_id: "I08", subtype: "toggleMetadata" },
+                { input_kind: inputKind(event) },
+              ),
+              "completed",
+            );
+          }}
           onDismiss={() => {
             setRevealed(undefined);
             setCopied(false);

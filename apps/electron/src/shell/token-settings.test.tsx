@@ -159,7 +159,11 @@ it("renders one-time secret reveal card and hides it when signingOut is true", (
     />,
   );
   expect(revealHtml).toContain('data-testid="token-reveal-card"');
-  expect(revealHtml).toContain("tok_secret_value_12345");
+  expect(revealHtml).toContain('data-testid="token-reveal-switch"');
+  expect(revealHtml).toContain('aria-label="Reveal token"');
+  expect(revealHtml).toContain('data-masked="true"');
+  expect(revealHtml).toContain('data-agent-hidden=""');
+  expect(revealHtml).not.toContain("tok_secret_value_12345");
   expect(revealHtml).toContain("It will not be shown again");
   expect(revealHtml).toContain('data-testid="token-copy-secret"');
   expect(revealHtml).toContain('data-testid="token-reveal-dismiss"');
@@ -300,5 +304,6 @@ it("does not stick on Loading when mounted offline without initial state and pre
     />,
   );
   expect(revealedOfflineHtml).toContain('data-testid="token-reveal-card"');
-  expect(revealedOfflineHtml).toContain("tok_secret_preserved_offline");
+  expect(revealedOfflineHtml).toContain('data-masked="true"');
+  expect(revealedOfflineHtml).not.toContain("tok_secret_preserved_offline");
 });

@@ -1,72 +1,54 @@
 import type { ProfileSnapshot } from "@todo/client-core";
-import type {
-  BatchEditReport,
-  BatchEditRequest,
-  BatchEditRow,
-} from "@todo/contract";
+import type { BatchEditReport, BatchEditRequest } from "@todo/contract";
+import {
+  type BatchDraftValue,
+  type BatchDrawnState,
+  type BatchEditField,
+  type BatchEditMode,
+  batchFieldChoices,
+  defaultBatchDraft,
+  isValidCalendarDate,
+} from "./batch-edit-format.ts";
 import type { Task } from "./commands.ts";
 
-export type BatchEditField = keyof BatchEditRequest["changes"];
+export {
+  advanceBatchItems,
+  type BatchCompactStage,
+  type BatchDraftValue,
+  type BatchDrawnState,
+  type BatchEditField,
+  type BatchEditMode,
+  type BatchFieldChoice,
+  type BatchTaskDiff,
+  batchFieldChoices,
+  batchReportSummary,
+  batchRowOutcomeLabel,
+  batchRowsById,
+  defaultBatchDraft,
+  describeTaskDiffs,
+  formatShortCalendarDate,
+  formatTaskMeta,
+  isValidCalendarDate,
+  mergeStepReports,
+  parseTagNamesInput,
+  type QuickDueDate,
+  quickDueDates,
+  type TaskFieldDiff,
+} from "./batch-edit-format.ts";
 
-export type BatchFieldChoice = {
-  readonly id: BatchEditField;
-  readonly label: string;
-  readonly hint: string;
+export type BatchFormDraft = {
+  readonly draft: BatchDraftValue;
+  readonly enabledFields: ReadonlySet<BatchEditField>;
 };
 
-export const batchFieldChoices: readonly BatchFieldChoice[] = [
-  { id: "priority", label: "Priority", hint: "P1–P4 urgency level" },
-  { id: "project_name", label: "Project", hint: "Move to a Project or clear" },
-  { id: "tag_names", label: "Tags", hint: "Comma-separated Tag names" },
-  { id: "energy", label: "Energy", hint: "1–5 or cleared" },
-  { id: "estimate_min", label: "Estimate", hint: "Minutes (> 0) or cleared" },
-  { id: "due_at", label: "Due date", hint: "YYYY-MM-DD or cleared" },
-  { id: "scheduled_at", label: "Scheduled", hint: "YYYY-MM-DD or cleared" },
-  { id: "title", label: "Title", hint: "Single-line Task title" },
-  { id: "description", label: "Description", hint: "Task notes or cleared" },
-];
-
-export type BatchDraftValue = {
-  readonly field: BatchEditField;
-  readonly title: string;
-  readonly description: string;
-  readonly clearDescription: boolean;
-  readonly priority: Task["priority"];
-  readonly projectName: string;
-  readonly tagNamesText: string;
-  readonly energy: "1" | "2" | "3" | "4" | "5" | "clear";
-  readonly estimateText: string;
-  readonly clearEstimate: boolean;
-  readonly dueDateText: string;
-  readonly clearDueDate: boolean;
-  readonly scheduledDateText: string;
-  readonly clearScheduledDate: boolean;
-};
-
-export const defaultBatchDraft: BatchDraftValue = {
-  field: "priority",
-  title: "",
-  description: "",
-  clearDescription: false,
-  priority: "P2",
-  projectName: "",
-  tagNamesText: "",
-  energy: "3",
-  estimateText: "",
-  clearEstimate: false,
-  dueDateText: "",
-  clearDueDate: false,
-  scheduledDateText: "",
-  clearScheduledDate: false,
-};
-
-export type BatchDrawnState = {
-  readonly through: ProfileSnapshot["through"];
-  readonly tasks: readonly Task[];
-  readonly byId: ReadonlyMap<Task["id"], Task>;
-  readonly projectNames: ReadonlyMap<string, string>;
-  readonly tagNames: ReadonlyMap<string, string>;
-};
+export function createBatchFormDraft(
+  initialField?: BatchEditField,
+): BatchFormDraft {
+  return {
+    draft: { ...defaultBatchDraft, field: initialField ?? "priority" },
+    enabledFields: initialField ? new Set([initialField]) : new Set(),
+  };
+}
 
 export type BatchValidation =
   | { readonly ok: true; readonly changes: BatchEditRequest["changes"] }
@@ -150,25 +132,11 @@ export function retainSelectedTaskIds(
   return next;
 }
 
-export function parseTagNamesInput(text: string): readonly string[] {
-  const parts = text
-    .split(",")
-    .map((part) => part.trim().toLowerCase())
-    .filter(Boolean);
-  return [...new Set(parts)].sort();
-}
-
-export function isValidCalendarDate(value: string): boolean {
-  if (!/^\d{4}-\d{2}-\d{2}$/u.test(value)) return false;
-  const millis = Date.parse(value);
-  return (
-    Number.isFinite(millis) &&
-    new Date(millis).toISOString().slice(0, 10) === value
-  );
-}
-
-export function validateBatchDraft(draft: BatchDraftValue): BatchValidation {
-  switch (draft.field) {
+export function validateBatchField(
+  draft: BatchDraftValue,
+  field: BatchEditField,
+): BatchValidation {
+  switch (field) {
     case "title": {
       if (!/\S/u.test(draft.title))
         return { ok: false, error: "Title cannot be blank." };
@@ -232,7 +200,7 @@ export function validateBatchDraft(draft: BatchDraftValue): BatchValidation {
       if (draft.clearEstimate)
         return { ok: true, changes: { estimate_min: null } };
       const trimmed = draft.estimateText.trim();
-      if (!/^\d+$/u.test(trimmed))
+      if (!trimmed || !/^\d+$/u.test(trimmed))
         return {
           ok: false,
           error: "Enter a whole number of minutes greater than 0, or clear.",
@@ -286,6 +254,54 @@ export function validateBatchDraft(draft: BatchDraftValue): BatchValidation {
   }
 }
 
+export function validateBatchDraft(draft: BatchDraftValue): BatchValidation {
+  return validateBatchField(draft, draft.field);
+}
+
+export function activeFieldsForMode(
+  mode: BatchEditMode,
+  form: BatchFormDraft,
+  pickedField: BatchEditField | undefined,
+): readonly BatchEditField[] {
+  if (mode === "one") {
+    return pickedField ? [pickedField] : [];
+  }
+  return batchFieldChoices
+    .map((choice) => choice.id)
+    .filter((id) => form.enabledFields.has(id));
+}
+
+export function validateFormFields(form: BatchFormDraft):
+  | {
+      readonly ok: true;
+      readonly fieldChanges: readonly {
+        readonly field: BatchEditField;
+        readonly changes: BatchEditRequest["changes"];
+      }[];
+      readonly mergedPatch: BatchEditRequest["changes"];
+    }
+  | { readonly ok: false; readonly error: string } {
+  const active = activeFieldsForMode("form", form, undefined);
+  if (active.length === 0) {
+    return {
+      ok: false,
+      error: "Choose at least one field to change, or Keep as is.",
+    };
+  }
+  const fieldChanges: {
+    readonly field: BatchEditField;
+    readonly changes: BatchEditRequest["changes"];
+  }[] = [];
+  let mergedPatch: BatchEditRequest["changes"] = {};
+  for (const field of active) {
+    const validated = validateBatchField(form.draft, field);
+    if (!validated.ok) return validated;
+    fieldChanges.push({ field, changes: validated.changes });
+    mergedPatch = { ...mergedPatch, ...validated.changes };
+  }
+  return { ok: true, fieldChanges, mergedPatch };
+}
+
 function sameTaskTime(
   current: Task["due_at"],
   next: BatchEditRequest["changes"]["due_at"],
@@ -306,19 +322,20 @@ export function taskAlreadyMatchesChange(
   changes: BatchEditRequest["changes"],
   drawn: BatchDrawnState,
 ): boolean {
+  const checks: boolean[] = [];
   if ("title" in changes && changes.title !== undefined)
-    return task.title === changes.title;
+    checks.push(task.title === changes.title);
   if ("description" in changes && changes.description !== undefined)
-    return task.description === changes.description;
+    checks.push(task.description === changes.description);
   if ("priority" in changes && changes.priority !== undefined)
-    return task.priority === changes.priority;
+    checks.push(task.priority === changes.priority);
   if ("project_name" in changes && changes.project_name !== undefined) {
     const currentName =
       task.project_id === null
         ? ""
         : (drawn.projectNames.get(task.project_id) ?? "");
-    return (
-      currentName.toLowerCase() === changes.project_name.trim().toLowerCase()
+    checks.push(
+      currentName.toLowerCase() === changes.project_name.trim().toLowerCase(),
     );
   }
   if ("tag_names" in changes && changes.tag_names !== undefined) {
@@ -327,26 +344,26 @@ export function taskAlreadyMatchesChange(
       .filter(Boolean)
       .sort();
     const nextTags = [...new Set(changes.tag_names)].sort();
-    return (
+    checks.push(
       currentTags.length === nextTags.length &&
-      currentTags.every((tag, index) => tag === nextTags[index])
+        currentTags.every((tag, index) => tag === nextTags[index]),
     );
   }
   if ("energy" in changes && changes.energy !== undefined)
-    return task.energy === changes.energy;
+    checks.push(task.energy === changes.energy);
   if ("estimate_min" in changes && changes.estimate_min !== undefined)
-    return task.estimate_min === changes.estimate_min;
+    checks.push(task.estimate_min === changes.estimate_min);
   if ("due_at" in changes && changes.due_at !== undefined)
-    return sameTaskTime(task.due_at, changes.due_at);
+    checks.push(sameTaskTime(task.due_at, changes.due_at));
   if ("scheduled_at" in changes && changes.scheduled_at !== undefined)
-    return sameTaskTime(task.scheduled_at, changes.scheduled_at);
-  return false;
+    checks.push(sameTaskTime(task.scheduled_at, changes.scheduled_at));
+  return checks.length > 0 && checks.every(Boolean);
 }
 
-export function analyzeBatchTouches(
+function splitTouches(
   drawn: BatchDrawnState,
   selectedIds: ReadonlySet<Task["id"]>,
-  draft: BatchDraftValue,
+  validate: () => BatchValidation,
 ): BatchTouchSummary {
   const selectedTasks = drawn.tasks.filter((task) => selectedIds.has(task.id));
   if (selectedTasks.length === 0) {
@@ -369,7 +386,7 @@ export function analyzeBatchTouches(
       selectedCount: selectedTasks.length,
     };
   }
-  const validation = validateBatchDraft(draft);
+  const validation = validate();
   if (!validation.ok) {
     return {
       valid: false,
@@ -401,6 +418,27 @@ export function analyzeBatchTouches(
   };
 }
 
+export function analyzeBatchTouches(
+  drawn: BatchDrawnState,
+  selectedIds: ReadonlySet<Task["id"]>,
+  draft: BatchDraftValue,
+): BatchTouchSummary {
+  return splitTouches(drawn, selectedIds, () => validateBatchDraft(draft));
+}
+
+export function analyzeFormTouches(
+  drawn: BatchDrawnState,
+  selectedIds: ReadonlySet<Task["id"]>,
+  form: BatchFormDraft,
+): BatchTouchSummary {
+  return splitTouches(drawn, selectedIds, () => {
+    const validated = validateFormFields(form);
+    return validated.ok
+      ? { ok: true, changes: validated.mergedPatch }
+      : validated;
+  });
+}
+
 export function buildBatchEditRequest(
   drawn: BatchDrawnState,
   selectedIds: ReadonlySet<Task["id"]>,
@@ -415,38 +453,86 @@ export function buildBatchEditRequest(
     .filter((task) => selectedIds.has(task.id))
     .map((task) => ({
       task_id: task.id,
-      // Writes send the Version the person saw in the dialog's drawn snapshot.
+      // Writes send the Version the person saw in the panel's drawn snapshot.
       from_version: task.version,
     }));
   return {
     ok: true,
-    request: {
-      items,
-      changes: touches.changes,
-      dry_run: dryRun,
-    },
+    request: { items, changes: touches.changes, dry_run: dryRun },
   };
 }
 
-export function batchReportSummary(report: BatchEditReport): string {
-  if (report.dry_run)
-    return `Preview: ${report.totals.updated} ready to update, ${report.totals.rejected} rejected.`;
-  return `${report.totals.updated} updated, ${report.totals.rejected} rejected.`;
+export function buildBatchEditRequests(
+  drawn: BatchDrawnState,
+  selectedIds: ReadonlySet<Task["id"]>,
+  mode: BatchEditMode,
+  form: BatchFormDraft,
+  dryRun: boolean,
+):
+  | { readonly ok: true; readonly requests: readonly BatchEditRequest[] }
+  | { readonly ok: false; readonly error: string } {
+  if (mode === "one") {
+    const single = buildBatchEditRequest(
+      drawn,
+      selectedIds,
+      form.draft,
+      dryRun,
+    );
+    return single.ok ? { ok: true, requests: [single.request] } : single;
+  }
+  const selectedTasks = drawn.tasks.filter((task) => selectedIds.has(task.id));
+  if (selectedTasks.length === 0) {
+    return { ok: false, error: "Select at least one Task to edit." };
+  }
+  if (selectedTasks.length > LIMITS.batchItems) {
+    return {
+      ok: false,
+      error: `Select at most ${LIMITS.batchItems} Tasks in one request.`,
+    };
+  }
+  const validated = validateFormFields(form);
+  if (!validated.ok) return validated;
+  const items = selectedTasks.map((task) => ({
+    task_id: task.id,
+    // Always seed from frozen drawn Version; never read live snapshot.
+    from_version: task.version,
+  }));
+  return {
+    ok: true,
+    requests: validated.fieldChanges.map(({ changes }) => ({
+      items,
+      changes,
+      dry_run: dryRun,
+    })),
+  };
 }
 
-export function batchRowsById(
-  report: BatchEditReport | undefined,
-): ReadonlyMap<Task["id"], BatchEditRow> {
-  if (!report) return new Map();
-  return new Map(report.items.map((row) => [row.task_id, row]));
-}
-
-export function formatTaskMeta(task: Task, drawn: BatchDrawnState): string {
-  const parts: string[] = [task.status, task.priority, `v${task.version}`];
-  const projectName =
-    task.project_id === null
-      ? undefined
-      : drawn.projectNames.get(task.project_id);
-  if (projectName) parts.push(projectName);
-  return parts.join(" · ");
+export function canApplyBatch({
+  report,
+  canWrite,
+  busy,
+  unknown,
+  applied,
+  valid,
+  dirtySincePreview,
+}: {
+  readonly report: BatchEditReport | undefined;
+  readonly canWrite: boolean;
+  readonly busy: boolean;
+  readonly unknown: boolean;
+  readonly applied: boolean;
+  readonly valid: boolean;
+  readonly dirtySincePreview: boolean;
+}): boolean {
+  return (
+    canWrite &&
+    !busy &&
+    !unknown &&
+    !applied &&
+    valid &&
+    !dirtySincePreview &&
+    report !== undefined &&
+    report.dry_run === true &&
+    report.totals.updated > 0
+  );
 }

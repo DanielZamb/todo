@@ -1,3 +1,4 @@
+import type { ProfileSnapshot } from "@todo/client-core";
 import { useRef } from "react";
 import type { DesktopBridge } from "../../desktop/bridge.ts";
 import type { DesktopSession } from "../App.tsx";
@@ -8,6 +9,7 @@ import type { ShellAction } from "./navigation.tsx";
 import { ProfileCreateDialog } from "./profile-create-dialog.tsx";
 import { ProfileDeleteDialog } from "./profile-delete-dialog.tsx";
 import { discoveryInteraction } from "./profile-lifecycle-interactions.ts";
+import { ProfilesProjectsDialog } from "./profiles-projects.tsx";
 import { useLocalDiscoveryShow } from "./use-discovery-show.ts";
 
 type ProfileList = Extract<
@@ -19,16 +21,28 @@ export function profileNavigationActions({
   profiler,
   canWrite,
   hasProvisioning,
+  onOpenProfilesProjects,
   onOpenDiscovery,
   onOpenCreateProfile,
 }: {
   readonly profiler?: ShellProfiler;
   readonly canWrite: boolean;
   readonly hasProvisioning: boolean;
+  readonly onOpenProfilesProjects?: () => void;
   readonly onOpenDiscovery: () => void;
   readonly onOpenCreateProfile: () => void;
 }): readonly ShellAction[] {
   return [
+    ...(onOpenProfilesProjects
+      ? [
+          {
+            id: "profiles-and-projects",
+            name: "Profiles and Projects",
+            disabled: false,
+            select: onOpenProfilesProjects,
+          },
+        ]
+      : []),
     {
       id: "find-across-profiles",
       name: "Find Task across Profiles…",
@@ -65,14 +79,17 @@ export function profileNavigationActions({
 export function ProfileLifecycleDialogs({
   profileId,
   profiles,
+  snapshot,
   snapshotTasks,
   session,
   bridge,
   profiler,
   canWrite,
+  profilesProjectsOpen = false,
   discoveryOpen,
   createProfileOpen,
   deleteProfileTarget,
+  onCloseProfilesProjects,
   onCloseDiscovery,
   onCloseCreateProfile,
   onCloseDeleteProfile,
@@ -82,16 +99,19 @@ export function ProfileLifecycleDialogs({
 }: {
   readonly profileId: Task["profile_id"];
   readonly profiles: ProfileList;
+  readonly snapshot?: ProfileSnapshot;
   readonly snapshotTasks: ReadonlyMap<Task["id"], unknown>;
   readonly session: DesktopSession;
   readonly bridge: DesktopBridge;
   readonly profiler?: ShellProfiler;
   readonly canWrite: boolean;
+  readonly profilesProjectsOpen?: boolean;
   readonly discoveryOpen: boolean;
   readonly createProfileOpen: boolean;
   readonly deleteProfileTarget:
     | { readonly id: Task["profile_id"]; readonly name: string }
     | undefined;
+  readonly onCloseProfilesProjects?: () => void;
   readonly onCloseDiscovery: () => void;
   readonly onCloseCreateProfile: () => void;
   readonly onCloseDeleteProfile: () => void;
@@ -114,6 +134,15 @@ export function ProfileLifecycleDialogs({
   return (
     <>
       <span ref={discoverySurfaceRef} hidden aria-hidden="true" />
+      <ProfilesProjectsDialog
+        open={profilesProjectsOpen}
+        snapshot={snapshot}
+        profiles={profiles}
+        session={session}
+        profiler={profiler}
+        canWrite={canWrite}
+        onClose={onCloseProfilesProjects ?? (() => {})}
+      />
       <DiscoveryDialog
         open={discoveryOpen}
         session={session}

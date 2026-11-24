@@ -10,8 +10,13 @@ import type {
 export const MAX_TOKEN_NAME = 200;
 export const MAX_INSTANT_LENGTH = 40;
 export const ALL_PROFILES_VALUE = "__all__";
+export const MASKED_TOKEN_PLACEHOLDER = "••••••••••••••••••••••••••••••••";
 export const TOKEN_OWNER_ONLY_MESSAGE =
   "Access Token management requires an Owner session.";
+
+export function maskTokenCredential(_credential: string): string {
+  return MASKED_TOKEN_PLACEHOLDER;
+}
 
 export type TokenStatus = "active" | "expired" | "revoked";
 export type ExpiryPreset = "default" | "7d" | "30d" | "90d" | "custom";

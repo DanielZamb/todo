@@ -16,13 +16,16 @@ import {
 import type { Profile } from "../session/session-types.ts";
 import { Icon } from "../shell/icons.tsx";
 import { inputKind, type ShellProfiler } from "../shell/interaction.ts";
-import { type ShellAction, ShellActions } from "../shell/navigation.tsx";
+import {
+  deleteProfileActionLabel,
+  type ShellAction,
+  ShellActions,
+} from "../shell/navigation.tsx";
 import {
   ProfileLifecycleDialogs,
   profileNavigationActions,
 } from "../shell/profile-lifecycle-dialogs.tsx";
 import { AddTask } from "./add-task.tsx";
-import { BatchEditDialog } from "./batch-edit-dialog.tsx";
 import { batchInteraction, importInteraction } from "./bulk-interactions.ts";
 import type { Task } from "./commands.ts";
 import { DraftProtectionDialog } from "./draft-protection-dialog.tsx";
@@ -42,6 +45,12 @@ export const keyboard = (event: Event | undefined, compact: boolean) => ({
   compact,
 });
 
+export type ProfileModalKind =
+  | "profiles-projects"
+  | "discovery"
+  | "create"
+  | undefined;
+
 export function buildWorkspaceProfile({
   snapshot,
   profiles,
@@ -51,6 +60,7 @@ export function buildWorkspaceProfile({
   signOutError,
   signingOut,
   onSelectProfile,
+  onOpenProfilesProjects,
   onOpenDiscovery,
   onOpenCreateProfile,
   onSignOut,
@@ -68,6 +78,7 @@ export function buildWorkspaceProfile({
     name: string,
     event: Event | undefined,
   ) => void;
+  readonly onOpenProfilesProjects: () => void;
   readonly onOpenDiscovery: () => void;
   readonly onOpenCreateProfile: () => void;
   readonly onSignOut: (event: Event | undefined) => void;
@@ -93,6 +104,7 @@ export function buildWorkspaceProfile({
       profiler,
       canWrite,
       hasProvisioning,
+      onOpenProfilesProjects,
       onOpenDiscovery,
       onOpenCreateProfile,
     }),
@@ -104,7 +116,7 @@ export function buildWorkspaceProfile({
     },
     deleteProfile: {
       id: "delete-profile",
-      name: "Delete Profile…",
+      name: deleteProfileActionLabel(name),
       destructive: true,
       disabled: !canWrite,
       select: () => onRequestDeleteProfile({ id: snapshot.profile_id, name }),
@@ -297,6 +309,45 @@ export function WorkspaceMoreMenu({
   );
 }
 
+export function buildWorkspaceHistoryContext(
+  snapshot: ProfileSnapshot,
+  selected: Task["id"] | undefined,
+) {
+  return {
+    task: selected ?? "",
+    title: (id: string) => snapshot.tasks.get(id as Task["id"])?.title ?? id,
+  };
+}
+
+export function buildWorkspaceConnection(
+  state: {
+    readonly reconnecting: boolean;
+    readonly signingOut?: boolean;
+    readonly connectionError?: string;
+    readonly signOutError?: string;
+    readonly recovery?: { readonly reason: string } | undefined;
+  },
+  rest: Omit<
+    Parameters<typeof WorkspaceConnectionStatus>[0],
+    | "reconnecting"
+    | "signingOut"
+    | "connectionError"
+    | "signOutError"
+    | "recoveryReason"
+  >,
+) {
+  return (
+    <WorkspaceConnectionStatus
+      {...rest}
+      reconnecting={state.reconnecting}
+      signingOut={state.signingOut}
+      connectionError={state.connectionError}
+      signOutError={state.signOutError}
+      recoveryReason={state.recovery?.reason}
+    />
+  );
+}
+
 export function buildEditorHistory(
   history: ReturnType<typeof useTaskHistory>,
   context: { readonly task: string; readonly title: (id: string) => string },
@@ -422,18 +473,14 @@ export function WorkspaceDialogs({
   profiles,
   canWrite,
   pendingRoot,
-  batchOpen,
   importOpen,
-  discoveryOpen,
-  createProfileOpen,
+  profileModal,
   deleteProfileTarget,
   lifecycle,
   addButton,
   moreButton,
-  onCloseBatch,
   onCloseImport,
-  onCloseDiscovery,
-  onCloseCreateProfile,
+  onCloseProfileModal,
   onCloseDeleteProfile,
   onDeletedTask,
   onPurgedTask,
@@ -451,20 +498,16 @@ export function WorkspaceDialogs({
   readonly profiles: readonly Profile[];
   readonly canWrite: boolean;
   readonly pendingRoot: boolean;
-  readonly batchOpen: boolean;
   readonly importOpen: boolean;
-  readonly discoveryOpen: boolean;
-  readonly createProfileOpen: boolean;
+  readonly profileModal: ProfileModalKind;
   readonly deleteProfileTarget:
     | { readonly id: Task["profile_id"]; readonly name: string }
     | undefined;
   readonly lifecycle: ReturnType<typeof useTaskLifecycle>;
   readonly addButton: RefObject<HTMLButtonElement | null>;
   readonly moreButton: RefObject<HTMLButtonElement | null>;
-  readonly onCloseBatch: () => void;
   readonly onCloseImport: () => void;
-  readonly onCloseDiscovery: () => void;
-  readonly onCloseCreateProfile: () => void;
+  readonly onCloseProfileModal: () => void;
   readonly onCloseDeleteProfile: () => void;
   readonly onDeletedTask: (taskId: Task["id"]) => void;
   readonly onPurgedTask: () => void;
@@ -491,24 +534,10 @@ export function WorkspaceDialogs({
     readonly keepEditing: (event: Event | undefined) => void;
   };
 }) {
-  const orderedTaskIds = snapshot.catalog.views.all.flatMap(
-    (group) => group.task_ids,
-  );
   const bulkReturnFocus = () => moreButton.current ?? addButton.current;
 
   return (
     <>
-      <BatchEditDialog
-        open={batchOpen}
-        snapshot={snapshot}
-        orderedTaskIds={orderedTaskIds}
-        session={session}
-        profiler={profiler}
-        canWrite={canWrite}
-        pending={pendingRoot}
-        onClose={onCloseBatch}
-        returnFocus={bulkReturnFocus}
-      />
       <ImportTasksDialog
         open={importOpen}
         snapshot={snapshot}
@@ -534,16 +563,19 @@ export function WorkspaceDialogs({
       <ProfileLifecycleDialogs
         profileId={snapshot.profile_id}
         profiles={profiles}
+        snapshot={snapshot}
         snapshotTasks={snapshot.tasks}
         session={session}
         bridge={bridge}
         profiler={profiler}
         canWrite={canWrite}
-        discoveryOpen={discoveryOpen}
-        createProfileOpen={createProfileOpen}
+        profilesProjectsOpen={profileModal === "profiles-projects"}
+        discoveryOpen={profileModal === "discovery"}
+        createProfileOpen={profileModal === "create"}
         deleteProfileTarget={deleteProfileTarget}
-        onCloseDiscovery={onCloseDiscovery}
-        onCloseCreateProfile={onCloseCreateProfile}
+        onCloseProfilesProjects={onCloseProfileModal}
+        onCloseDiscovery={onCloseProfileModal}
+        onCloseCreateProfile={onCloseProfileModal}
         onCloseDeleteProfile={onCloseDeleteProfile}
         onSelectLocalTask={onSelectLocalTask}
         onOpenDiscoveredTask={onOpenDiscoveredTask}

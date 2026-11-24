@@ -16,7 +16,9 @@ import {
 } from "@ui-sdk/react/dialog";
 import { Field, FieldLabel } from "@ui-sdk/react/field";
 import { Input } from "@ui-sdk/react/input";
-import { useId } from "react";
+import { Label } from "@ui-sdk/react/label";
+import { Switch, SwitchThumb } from "@ui-sdk/react/switch";
+import { useId, useState } from "react";
 import type {
   AccessScope,
   CredentialInfo,
@@ -31,6 +33,7 @@ import {
   formatTokenStatusLabel,
   formatTokenTimestamp,
   MAX_TOKEN_NAME,
+  maskTokenCredential,
   resolveTokenProfileName,
   sortTokens,
   tokenStatus,
@@ -42,6 +45,7 @@ export function TokenRevealCard({
   copied,
   copyError,
   onCopy,
+  onToggleReveal,
   onDismiss,
 }: {
   readonly issued: IssuedCredential;
@@ -49,8 +53,17 @@ export function TokenRevealCard({
   readonly copied: boolean;
   readonly copyError?: string | undefined;
   readonly onCopy: () => void;
+  readonly onToggleReveal?: (next: boolean, event: Event | undefined) => void;
   readonly onDismiss: () => void;
 }) {
+  const [trackedId, setTrackedId] = useState(issued.id);
+  const [revealed, setRevealed] = useState(false);
+
+  if (trackedId !== issued.id) {
+    setTrackedId(issued.id);
+    setRevealed(false);
+  }
+
   return (
     <section
       className="token-reveal-card"
@@ -83,9 +96,33 @@ export function TokenRevealCard({
         this panel.
       </p>
 
+      <div className="token-reveal-controls">
+        <Label className="token-reveal-toggle">
+          <Switch
+            checked={revealed}
+            aria-label="Reveal token"
+            data-testid="token-reveal-switch"
+            onCheckedChange={(next, details) => {
+              setRevealed(next);
+              onToggleReveal?.(next, details.event);
+            }}
+          >
+            <SwitchThumb />
+          </Switch>
+          <span>Reveal token</span>
+        </Label>
+      </div>
+
       <div className="token-secret-box">
-        <code className="token-mono" data-testid="token-secret-value">
-          {issued.credential}
+        <code
+          className="token-mono"
+          data-testid="token-reveal-value"
+          data-masked={revealed ? "false" : "true"}
+          data-agent-hidden=""
+        >
+          {revealed
+            ? issued.credential
+            : maskTokenCredential(issued.credential)}
         </code>
         <Button type="button" data-testid="token-copy-secret" onClick={onCopy}>
           {copied ? "Copied secret" : "Copy secret"}

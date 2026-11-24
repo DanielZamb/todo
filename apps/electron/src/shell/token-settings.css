@@ -92,6 +92,22 @@
   font-size: 13px;
 }
 
+.token-reveal-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.token-reveal-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 550;
+  cursor: pointer;
+}
+
 .token-secret-box {
   display: flex;
   flex-wrap: wrap;
@@ -109,6 +125,12 @@
   font-size: 12.5px;
   overflow-wrap: anywhere;
   user-select: all;
+}
+
+.token-mono[data-masked="true"] {
+  letter-spacing: 0.08em;
+  color: var(--muted-foreground);
+  user-select: none;
 }
 
 .token-list {
