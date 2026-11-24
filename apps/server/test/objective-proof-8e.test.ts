@@ -669,10 +669,10 @@ describe("M6-8e objective proof & bounded diagnostics", () => {
         kind: "incomparable",
         reason: "incomplete_run",
       });
-      let dv = 1;
+      let dvCalls = 0;
       expect(
         compareRuns(db, cutoff, cliBefore, cliAfterGapped, 0, {
-          dataVersion: () => dv++,
+          dataVersion: () => (++dvCalls <= 3 ? 1 : 2),
         }),
       ).toEqual({ kind: "recording_changed" });
     } finally {

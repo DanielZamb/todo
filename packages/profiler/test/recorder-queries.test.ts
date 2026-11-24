@@ -509,11 +509,14 @@ it("refuses compareRuns post-scan with incomplete_run on integrity failures whil
       reason: "incomplete_run",
     });
 
-    // Version mutation must still win with recording_changed BEFORE returning incomparable!
-    let tick = 1;
+    // A concurrent commit between beforeShow and afterShow leaves both showRun
+    // calls internally consistent (1->1 and 2->2), so only compareRuns's own
+    // versionOf() !== beforeVersion guard catches cross-run drift and MUST
+    // return recording_changed BEFORE post-scan incomparable.
+    let calls = 0;
     expect(
       compareRuns(db, cutoff, first, second, 0, {
-        dataVersion: () => tick++,
+        dataVersion: () => (++calls <= 3 ? 1 : 2),
       }),
     ).toEqual({ kind: "recording_changed" });
   }
