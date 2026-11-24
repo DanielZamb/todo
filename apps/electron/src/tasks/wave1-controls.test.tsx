@@ -1,4 +1,5 @@
 import { expect, it } from "@effect/vitest";
+import { rhythmOf } from "@todo/client-core";
 import type { QuickAddDraft, SeriesRule, Task } from "@todo/contract";
 import { interactionBudgets } from "@todo/profiler";
 import { Dialog } from "@ui-sdk/react/dialog";
@@ -16,6 +17,7 @@ import {
 import { SeriesDialogBody, type SeriesDialogProps } from "./series-dialog.tsx";
 import {
   addExclusionDate,
+  alignExclusionsToStart,
   initialSeriesDraft,
   isValidCalendarDate,
   isValidTimeZone,
@@ -289,4 +291,101 @@ it("renders SeriesDialogBody with time zone, exclusions preview, and initial dep
   expect(html).toContain("America/Bogota");
   expect(html).toContain('aria-label="Exclude date"');
   expect(html).toContain('aria-label="Add initial dependency"');
+});
+
+it("aligns EXDATE kind and time zone with DTSTART across start, timeZone, and stored recurrences", () => {
+  const dateStart = { kind: "date", date: "2026-11-22" } as const;
+  let draft = initialSeriesDraft(undefined, dateStart as never);
+  draft = seriesReducer(draft, { type: "addExclusion", date: "2026-11-25" });
+  expect(draft.exdates).toEqual([{ kind: "date", date: "2026-11-25" }]);
+
+  // Floating -> zoned instant
+  const zonedDraft = seriesReducer(draft, {
+    type: "timeZone",
+    timeZone: "Pacific/Kiritimati",
+  });
+  expect(zonedDraft.exdates?.[0]).toMatchObject({
+    kind: "instant",
+    time_zone: "Pacific/Kiritimati",
+  });
+  const zonedRec = seriesRecurrence(zonedDraft, undefined);
+  expect(() =>
+    rhythmOf(zonedRec as never, zonedDraft.rule, "2026-11-22"),
+  ).not.toThrow();
+
+  // Switching start onto another zoned instant re-aligns exclusions in draft state
+  const nyStart = {
+    kind: "instant",
+    utc: "2026-11-22T14:00:00Z",
+    time_zone: "America/New_York",
+  } as const;
+  const shiftedDraft = seriesReducer(zonedDraft, {
+    type: "start",
+    start: nyStart as never,
+  });
+  expect(shiftedDraft.exdates?.[0]).toMatchObject({
+    kind: "instant",
+    time_zone: "America/New_York",
+  });
+  const shiftedRec = seriesRecurrence(shiftedDraft, undefined);
+  expect(() =>
+    rhythmOf(shiftedRec as never, shiftedDraft.rule, "2026-11-22"),
+  ).not.toThrow();
+
+  // Zoned -> Floating clears exclusions back to kind: "date"
+  const floatingAgain = seriesReducer(shiftedDraft, {
+    type: "timeZone",
+    timeZone: "",
+  });
+  expect(floatingAgain.exdates).toEqual([{ kind: "date", date: "2026-11-25" }]);
+  const floatingRec = seriesRecurrence(floatingAgain, undefined);
+  expect(() =>
+    rhythmOf(floatingRec as never, floatingAgain.rule, "2026-11-22"),
+  ).not.toThrow();
+
+  // Stored zoned rule flipped to floating via initialSeriesDraft + timeZone
+  const storedZoned = {
+    id: "series-zoned",
+    recurrence: {
+      dtstart: nyStart,
+      rrule: "FREQ=DAILY",
+      exdate: [
+        {
+          kind: "instant",
+          utc: "2026-11-24T14:00:00Z",
+          time_zone: "America/New_York",
+        },
+      ],
+    },
+  } as unknown as SeriesRule;
+  const storedFlipped = seriesReducer(
+    initialSeriesDraft(storedZoned, nyStart as never),
+    { type: "timeZone", timeZone: "" },
+  );
+  expect(storedFlipped.exdates).toEqual([{ kind: "date", date: "2026-11-24" }]);
+  expect(() =>
+    rhythmOf(
+      seriesRecurrence(storedFlipped, storedZoned) as never,
+      storedFlipped.rule,
+      "2026-11-22",
+    ),
+  ).not.toThrow();
+
+  // Untouched draft (exdates undefined) with stored exdate and flipped start still aligns in seriesRecurrence
+  const rawFloatingDraft = {
+    rule: initialSeriesDraft(storedZoned, dateStart as never).rule,
+    start: dateStart as never,
+  };
+  const alignedFromStored = seriesRecurrence(rawFloatingDraft, storedZoned);
+  expect(alignedFromStored?.exdate).toEqual([
+    { kind: "date", date: "2026-11-24" },
+  ]);
+  expect(() =>
+    rhythmOf(alignedFromStored as never, rawFloatingDraft.rule, "2026-11-22"),
+  ).not.toThrow();
+
+  // Null start preserves exclusions unchanged
+  expect(alignExclusionsToStart([dateStart as never], null)).toEqual([
+    dateStart,
+  ]);
 });

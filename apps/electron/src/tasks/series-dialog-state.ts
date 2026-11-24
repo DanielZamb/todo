@@ -135,6 +135,16 @@ export function removeExclusionAt(
   return exdates.filter((_, itemIndex) => itemIndex !== index);
 }
 
+export function alignExclusionsToStart(
+  exdates: readonly SeriesStart[],
+  start: SeriesStart | null,
+): readonly SeriesStart[] {
+  if (start === null || exdates.length === 0) return exdates;
+  return exdates.map(
+    (item) => startOnDate(start, calendarDateOf(item)) as SeriesStart,
+  );
+}
+
 export function toggleInitialDependency(
   dependsOn: readonly EditorTask["id"][],
   taskId: EditorTask["id"],
@@ -239,12 +249,23 @@ export function seriesReducer(
     case "weekday":
       return { ...draft, rule: { ...rule, weekday: action.weekday } };
     case "start":
-      return { ...draft, start: action.start };
-    case "timeZone":
       return {
         ...draft,
-        start: withSeriesTimeZone(draft.start, action.timeZone),
+        start: action.start,
+        ...(draft.exdates !== undefined
+          ? { exdates: alignExclusionsToStart(draft.exdates, action.start) }
+          : {}),
       };
+    case "timeZone": {
+      const nextStart = withSeriesTimeZone(draft.start, action.timeZone);
+      return {
+        ...draft,
+        start: nextStart,
+        ...(draft.exdates !== undefined
+          ? { exdates: alignExclusionsToStart(draft.exdates, nextStart) }
+          : {}),
+      };
+    }
     case "addExclusion":
       return {
         ...draft,
@@ -286,12 +307,13 @@ export function seriesRecurrence(
   stored: SeriesRule | undefined,
 ): SeriesRecurrence | null {
   if (!seriesValid(draft) || draft.start === null) return null;
+  const rawExdates = draft.exdates ?? stored?.recurrence.exdate ?? [];
   return {
     dtstart: draft.start,
     rrule: isCustomRule(stored)
       ? (stored?.recurrence.rrule ?? "")
       : ruleText(draft.rule),
-    exdate: draft.exdates ?? stored?.recurrence.exdate ?? [],
+    exdate: alignExclusionsToStart(rawExdates, draft.start),
   } as SeriesRecurrence;
 }
 
