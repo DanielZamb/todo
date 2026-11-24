@@ -4,6 +4,11 @@ import type { Authority, FeedWake } from "@todo/store";
 import { Effect } from "effect";
 import { type HttpServerRequest, HttpServerResponse } from "effect/http";
 import { HttpApiBuilder } from "effect/http-api";
+import {
+  type ClientKind,
+  type ClientRegistry,
+  clientKind,
+} from "../diagnostics/clients.ts";
 import { accessError, missingProfile, storage } from "../http/errors.ts";
 import {
   feedResponse,
@@ -18,18 +23,24 @@ export type FeedRoutes = {
   readonly wake: FeedWake;
   readonly patch: PatchFeed;
   readonly signal: AbortSignal;
+  /** Where Diagnostics lists the open streams; none when nobody lists them. */
+  readonly clients?: ClientRegistry;
 };
 
 export function feedRoutes(
   authority: Authority,
-  { wake, patch, signal }: FeedRoutes,
+  { wake, patch, signal, clients }: FeedRoutes,
 ) {
   const feed = authority.feed;
   function respond(
     { source }: HttpServerRequest.HttpServerRequest,
     profile: ProfileId,
     mode: "legacy" | "patch",
-    read: (subscription: Subscription) => Publications,
+    client: { readonly kind: ClientKind; readonly lastEventId: string | null },
+    read: (
+      subscription: Subscription,
+      delivered: (eventId: string) => void,
+    ) => Publications,
   ) {
     return Effect.gen(function* () {
       const credential = yield* BearerCredential;
@@ -49,6 +60,7 @@ export function feedRoutes(
         return yield* Effect.fail(accessError(open));
       const { grant } = open;
       let streaming = false;
+      let clientId: number | null = null;
       try {
         if (mode === "patch") {
           while (true) {
@@ -64,17 +76,33 @@ export function feedRoutes(
             break;
           }
         }
+        // Listed from the moment its handshake is answered until it closes.
+        clientId =
+          clients?.connect(profile, client.kind, client.lastEventId) ?? null;
+        const listed = clientId;
         const response = feedResponse({
           open,
           lifetime,
           request,
           mode,
-          read: read({ feed, grant, signal: lifetime.signal }),
+          read: read({ feed, grant, signal: lifetime.signal }, (eventId) =>
+            clients?.delivered(listed, eventId),
+          ),
         });
+        if (lifetime.signal.aborted) clients?.disconnect(listed);
+        else
+          lifetime.signal.addEventListener(
+            "abort",
+            () => clients?.disconnect(listed),
+            { once: true },
+          );
         streaming = true;
         return response;
       } finally {
-        if (!streaming) open.close();
+        if (!streaming) {
+          open.close();
+          clients?.disconnect(clientId);
+        }
       }
     });
   }
@@ -87,26 +115,41 @@ export function feedRoutes(
           return Effect.fail(
             new BadRequest({ message: "Invalid Last-Event-ID" }),
           );
-        return respond(request, params.profile, "legacy", (subscription) =>
-          legacyPublications(
-            subscription,
-            wake,
-            after,
-            headers["x-todo-generation"],
-          ),
+        return respond(
+          request,
+          params.profile,
+          "legacy",
+          {
+            kind: clientKind(headers["x-todo-client"]),
+            lastEventId: headers["last-event-id"] ?? null,
+          },
+          (subscription, delivered) =>
+            legacyPublications(
+              subscription,
+              wake,
+              after,
+              headers["x-todo-generation"],
+              delivered,
+            ),
         );
       }),
     ),
     HttpApiBuilder.group(TodoApi, "patches", (handlers) =>
       handlers.handleRaw("stream", ({ params, headers, request }) =>
-        respond(request, params.profile, "patch", (subscription) =>
-          patchPublications(
-            subscription,
-            wake,
-            patch,
-            params.profile,
-            headers["last-event-id"],
-          ),
+        // A Patch client's Cursor is opaque, so its last event id is not shown.
+        respond(
+          request,
+          params.profile,
+          "patch",
+          { kind: clientKind(headers["x-todo-client"]), lastEventId: null },
+          (subscription) =>
+            patchPublications(
+              subscription,
+              wake,
+              patch,
+              params.profile,
+              headers["last-event-id"],
+            ),
         ),
       ),
     ),

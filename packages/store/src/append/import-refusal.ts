@@ -7,6 +7,7 @@ import {
   type Version,
 } from "@todo/domain";
 import type { TaskAttemptRejected } from "@todo/domain/history";
+import type { Actor } from "../authority/actor.ts";
 import type { WriteLease } from "../sqlite/transactions.ts";
 import { storedWitness } from "./facts.ts";
 import { record } from "./log.ts";
@@ -34,7 +35,7 @@ export class ImportRefusal extends Error {
 
 export function rejectImport(
   writer: WriteLease,
-  access: { readonly profile: ProfileId; readonly actor: string },
+  access: { readonly profile: ProfileId; readonly actor: Actor },
   refusal: ImportRefusal,
   event: {
     readonly kind: "TaskEdited" | "TaskCreated" | "TaskCancelled";

@@ -8,18 +8,20 @@ import { authoritySchema } from "./0006.ts";
 import { profileDeletionIndex } from "./0007.ts";
 import { migrateSeries } from "./0008.ts";
 import { purgeSchema } from "./0009.ts";
+import { actorKindSchema } from "./0010.ts";
 
-export const currentVersion = 9;
+export const currentVersion = 10;
 const applicationId = 0x544f444f; // TODO
 
 export function pendingMigration(
   writer: Database,
-): 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | undefined {
+): 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | undefined {
   const version = writer
     .query<{ user_version: number }, []>("PRAGMA user_version")
     .get()?.user_version;
   if (
     version !== currentVersion &&
+    version !== 9 &&
     version !== 8 &&
     version !== 7 &&
     version !== 6 &&
@@ -53,7 +55,7 @@ export function pendingMigration(
 
 export function migrate(
   writer: Database,
-  previous: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8,
+  previous: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9,
 ) {
   writer.exec("BEGIN IMMEDIATE");
   try {
@@ -68,7 +70,8 @@ export function migrate(
     if (previous < 6) writer.exec(authoritySchema);
     if (previous < 7) writer.exec(profileDeletionIndex);
     if (previous < 8) migrateSeries(writer);
-    writer.exec(purgeSchema);
+    if (previous < 9) writer.exec(purgeSchema);
+    if (previous < 10) writer.exec(actorKindSchema);
     writer.exec(`PRAGMA user_version = ${currentVersion}`);
     writer.exec("COMMIT");
   } finally {

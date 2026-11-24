@@ -11,6 +11,7 @@ import {
 } from "@todo/domain";
 import { seriesChanges } from "@todo/domain/history";
 import { Schema } from "effect";
+import { type Actor, namedActor } from "../authority/actor.ts";
 import type { AuthorityOptions, AuthRefusal } from "../authority/model.ts";
 import { hasProfileId } from "../authority/profiles.ts";
 import { authorizationSpans } from "../authority/resolve.ts";
@@ -195,7 +196,7 @@ export function append(
   input: AppendInput,
   wake?: () => void | Promise<void>,
 ): Promise<StoreAppendResult> {
-  return commitTask(store, input, { actor: input.actor }, wake);
+  return commitTask(store, input, { actor: namedActor(input.actor) }, wake);
 }
 
 export function appendAuthorized(
@@ -219,7 +220,7 @@ export function appendAuthorized(
 function commitTask(
   store: Store,
   input: AppendInput,
-  authority: { readonly actor: string },
+  authority: { readonly actor: Actor },
   wake?: () => void | Promise<void>,
 ): Promise<StoreAppendResult>;
 function commitTask(
@@ -231,14 +232,14 @@ function commitTask(
 async function commitTask(
   store: Store,
   input: AppendInput | AuthorizedAppendInput,
-  authority: { readonly actor: string } | BoundAuthority,
+  authority: { readonly actor: Actor } | BoundAuthority,
   wake?: () => void | Promise<void>,
 ): Promise<StoreAppendResult | AuthorizedAppendResult> {
   const { command, observe } = input;
   let envelope: ReturnType<typeof readEnvelope>;
   try {
     envelope = readEnvelope(input);
-    if ("actor" in authority) readActor(authority.actor);
+    if ("actor" in authority) readActor(authority.actor.id);
     if (
       command?.kind !== "CreateTask" &&
       command?.kind !== "CreateSeries" &&
@@ -377,7 +378,7 @@ export function applyTaskCommand(
     spans,
     includePosition,
   }: {
-    readonly actor: string;
+    readonly actor: Actor;
     readonly activeProfile: ProfileId | null;
     readonly profile: ProfileId;
     readonly generation: number;

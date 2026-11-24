@@ -21,6 +21,51 @@ export type {
 export type { ProfileGrant } from "./authority/reads.ts";
 export { type ResetResult, resetOwnerPassphrase } from "./authority/reset.ts";
 export type { SnapshotRefused } from "./authority/snapshots.ts";
+export {
+  readStorageBytes,
+  storageBytesOf,
+  treeBytes,
+} from "./diagnostics/bytes.ts";
+export {
+  diagnosticEntityLimit,
+  type EntityCount,
+  readAttachmentFacts,
+  readEntityCounts,
+  readTableCounts,
+  type TableCount,
+} from "./diagnostics/counts.ts";
+export {
+  diagnosticCredentialLimit,
+  readActiveCredentials,
+  selectActiveCredentials,
+} from "./diagnostics/credentials.ts";
+export {
+  type DiagnosticFacts,
+  readDiagnosticFacts,
+  readDiagnosticSample,
+} from "./diagnostics/facts.ts";
+export {
+  diagnosticRecentOperationLimit,
+  type RecentOperation,
+  readNewestSeq,
+  readOperationCounts,
+  readOperationsSince,
+  readRecentOperations,
+} from "./diagnostics/operations.ts";
+export {
+  diagnosticProfileLimit,
+  type NamedProfile,
+  readProfileNames,
+} from "./diagnostics/profiles.ts";
+export {
+  type LastReminderFired,
+  readLastReminderFired,
+  readPendingReminders,
+} from "./diagnostics/reminders.ts";
+export {
+  readSnapshotFacts,
+  type SnapshotFacts,
+} from "./diagnostics/snapshots.ts";
 export type { FeedBatch } from "./feed/batch.ts";
 export type { FeedCut } from "./feed/cut.ts";
 export type { FeedPosition } from "./feed/position.ts";
@@ -38,8 +83,10 @@ export { readTaskList } from "./queries/list-tasks.ts";
 export { readTaskShow } from "./queries/show-task.ts";
 export { materializeTaskGraph } from "./queries/task-graph.ts";
 export { readTaskHistory } from "./queries/task-history.ts";
+export { nextScheduledWake } from "./scheduled/next-wake.ts";
+export { type DueWork, runDueWork } from "./scheduled/run-due.ts";
 export { runDailySnapshot } from "./snapshots/daily.ts";
-export { loadPackagedEngine } from "./sqlite/engine.ts";
+export { engineSidecarName, loadPackagedEngine } from "./sqlite/engine.ts";
 export type { EngineIdentity } from "./sqlite/engine-identity.ts";
 export {
   type PublicPosition,

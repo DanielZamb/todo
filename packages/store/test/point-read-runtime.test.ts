@@ -138,6 +138,7 @@ describe.skipIf(!binary || !isolation)("packaged Store point reads", () => {
           {
             seq: 1,
             actor: "point-read fixture",
+            actor_kind: "unknown",
             profile: "work",
             from_version: null,
             to_version: null,
@@ -214,7 +215,7 @@ describe.skipIf(!binary || !isolation)("packaged Store point reads", () => {
       },
     };
     expect(result).toMatchObject({
-      version: { user_version: 9 },
+      version: { user_version: 10 },
       pre: {
         A: [
           {
@@ -289,6 +290,8 @@ describe.skipIf(!binary || !isolation)("packaged Store point reads", () => {
       refused: {
         seq: "SQLiteError: op_log is append-only",
         actor: "SQLiteError: op_log is append-only",
+        actor_kind: "SQLiteError: op_log is append-only",
+        actor_label: "SQLiteError: op_log is append-only",
         profile: "SQLiteError: op_log is append-only",
         outcome: "SQLiteError: op_log is append-only",
         reason: "SQLiteError: op_log is append-only",

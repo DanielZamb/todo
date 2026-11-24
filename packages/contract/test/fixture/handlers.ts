@@ -27,6 +27,8 @@ import {
   HttpApiSchema,
 } from "effect/http-api";
 import {
+  actedHistory,
+  diagnostics,
   history,
   instant,
   newTask,
@@ -378,6 +380,12 @@ export const fixtureHandlers = (fingerprint: string = CONTRACT_ID) =>
             params.profile,
             Effect.succeed(params.task === "task-1" ? history : []),
           ),
+        )
+        .handle("historyWithActors", ({ params }) =>
+          withProfile(
+            params.profile,
+            Effect.succeed(params.task === "task-1" ? actedHistory : []),
+          ),
         ),
     ),
     HttpApiBuilder.group(TodoApi, "changes", (handlers) =>
@@ -406,6 +414,17 @@ export const fixtureHandlers = (fingerprint: string = CONTRACT_ID) =>
               }),
             }),
           ),
+        ),
+      ),
+    ),
+    HttpApiBuilder.group(TodoApi, "diagnostics", (handlers) =>
+      handlers.handle("read", () =>
+        Effect.as(
+          owner,
+          HttpApiSchema.withHeaders({
+            headers: { "cache-control": "no-store" },
+            body: diagnostics,
+          }),
         ),
       ),
     ),

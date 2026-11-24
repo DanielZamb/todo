@@ -13,7 +13,12 @@ import { join } from "node:path";
 import { Worker } from "node:worker_threads";
 import { afterEach, beforeEach, describe, expect, it } from "@effect/vitest";
 import { createScratchDirectory } from "../../../scripts/scratch-directory.ts";
-import { measureSpan, readTraceJoins } from "../src/index.ts";
+import {
+  buildProfiler,
+  buildProfilerSample,
+  measureSpan,
+  readTraceJoins,
+} from "../src/index.ts";
 import { recordingLimits, startRecorder } from "../src/recorder/index.ts";
 import { prepareBatch } from "../src/recorder/metadata.ts";
 import type { OpenRecorder } from "../src/recorder/protocol.ts";
@@ -310,6 +315,155 @@ describe.skipIf(!testLibrary || process.platform !== "darwin")(
         },
       );
       expect(result).toEqual({ kind: "denied" });
+    });
+
+    it("counts the server's own run over a window, and nothing of another run", async () => {
+      const { recorder, owner } = open();
+      const handler = (
+        duration_ms: number,
+        outcome: "completed" | "failed" = "completed",
+      ) => ({ stage: "handler", start_ms: 1, duration_ms, outcome }) as const;
+      expect(await recorder.observe(handler(2))).toMatchObject({
+        kind: "stored",
+      });
+      expect(await recorder.observe(handler(30))).toMatchObject({
+        kind: "stored",
+      });
+      expect(await recorder.observe({ ...wal, duration_ms: 3 })).toMatchObject({
+        kind: "stored",
+      });
+      expect(await recorder.observe(handler(1, "failed"))).toMatchObject({
+        kind: "stored",
+      });
+      // Another run's Spans are in the same database and are not this run's.
+      const { batch, payload } = cli();
+      await owner.ingest("owner", () =>
+        JSON.stringify(batch([payload(1, 500), payload(2, 600)])),
+      );
+      const summary = await owner.summary("owner");
+      if (summary.kind !== "summary") throw new Error(JSON.stringify(summary));
+      expect(summary.tallies.reduce((sum, row) => sum + row.count, 0)).toBe(4);
+      expect(summary.slowTotal).toBe(2);
+      expect(summary.slow.map((row) => row.duration_ms)).toEqual([30, 1]);
+      const profiler = buildProfiler(recorder.runId, summary);
+      expect(profiler?.finished).toBe(4);
+      expect(profiler?.stages.map((row) => row.key)).toEqual([
+        "handler",
+        "wal.commit",
+      ]);
+      expect(profiler?.histogram.counts[1]).toBe(2);
+
+      // Five minutes on, the same Spans are out of the default window and in a longer one.
+      now = start + 400_000;
+      const later = await owner.summary("owner");
+      expect(later).toMatchObject({
+        kind: "summary",
+        tallies: [],
+        slowTotal: 0,
+      });
+      const longer = await owner.summary("owner", 600_000);
+      if (longer.kind !== "summary") throw new Error(JSON.stringify(longer));
+      expect(longer.tallies.reduce((sum, row) => sum + row.count, 0)).toBe(4);
+    });
+
+    it("lists the Spans that matter most, the slow and failed first, then the newest", async () => {
+      const { recorder, owner } = open();
+      const handler = (
+        duration_ms: number,
+        outcome: "completed" | "failed" = "completed",
+      ) => ({ stage: "handler", start_ms: 1, duration_ms, outcome }) as const;
+      for (const span of [
+        handler(2),
+        handler(40),
+        handler(2),
+        handler(1, "failed"),
+        handler(2),
+        handler(3),
+      ])
+        expect(await recorder.observe(span)).toMatchObject({ kind: "stored" });
+      const recent = await owner.recent("owner", 3);
+      if (recent.kind !== "recent") throw new Error(JSON.stringify(recent));
+      expect(recent.total).toBe(6);
+      // The two that matter, and the newest ordinary one, newest first.
+      expect(recent.spans.map((row) => [row.duration_ms, row.outcome])).toEqual(
+        [
+          [3, "completed"],
+          [1, "failed"],
+          [40, "completed"],
+        ],
+      );
+      expect(buildProfilerSample(recorder.runId, recent)?.total_recent).toBe(6);
+      const all = await owner.recent("owner");
+      expect(all).toMatchObject({ kind: "recent", total: 6 });
+    });
+
+    it("asks the same owner check for a summary and for recent Spans, and refuses a bad window or limit", async () => {
+      const { recorder, owner } = open();
+      expect(await recorder.observe(wal)).toMatchObject({ kind: "stored" });
+      for (const credential of [
+        "access-token",
+        "expired",
+        "revoked",
+        "trace",
+      ] as const) {
+        expect(await owner.summary(credential)).toEqual({ kind: "denied" });
+        expect(await owner.summary(credential, "bad window")).toEqual({
+          kind: "denied",
+        });
+        expect(await owner.recent(credential)).toEqual({ kind: "denied" });
+        expect(await owner.recent(credential, -1)).toEqual({ kind: "denied" });
+      }
+      for (const window of [
+        999,
+        0,
+        -1,
+        1.5,
+        Number.NaN,
+        recordingLimits.retentionMs + 1,
+        "300000",
+        null,
+      ])
+        expect(await owner.summary("owner", window), String(window)).toEqual({
+          kind: "invalid_read",
+        });
+      for (const limit of [0, -1, 1.5, 33, Number.NaN, "3", null])
+        expect(await owner.recent("owner", limit), String(limit)).toEqual({
+          kind: "invalid_read",
+        });
+      expect(await owner.recent("owner", 32, 999)).toEqual({
+        kind: "invalid_read",
+      });
+      expect(
+        await owner.summary("owner", recordingLimits.retentionMs),
+      ).toMatchObject({ kind: "summary" });
+      expect(await owner.recent("owner", 32)).toMatchObject({ kind: "recent" });
+      // A Session that stopped being the owner's while the read was queued gets nothing.
+      let admitted = true;
+      const session = recorder.owner(() =>
+        admitted ? "current-owner-session" : "denied",
+      );
+      const inFlight = session.summary("server-verified request");
+      admitted = false;
+      expect(await inFlight).toEqual({ kind: "denied" });
+      admitted = true;
+      const second = session.recent("server-verified request");
+      admitted = false;
+      expect(await second).toEqual({ kind: "denied" });
+    });
+
+    it("reports the recorder's loss counters in the summary", async () => {
+      const { recorder, owner } = open();
+      expect(await recorder.observe(wal)).toMatchObject({ kind: "stored" });
+      const { batch, payload } = cli();
+      await owner.ingest("owner", () => JSON.stringify(batch([payload(1)])));
+      await owner.ingest("owner", () =>
+        JSON.stringify(batch([payload(2), { ...payload(1), duration_ms: 9 }])),
+      );
+      const summary = await owner.summary("owner");
+      expect(summary).toMatchObject({
+        kind: "summary",
+        loss: { dropped_batches: 1, dropped_events: 2 },
+      });
     });
 
     it("refuses content and added Engine fields before a run can be published", async () => {

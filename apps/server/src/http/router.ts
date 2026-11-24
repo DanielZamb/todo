@@ -19,12 +19,14 @@ import {
   authorityHttpHandlers,
   authorityHttpMiddleware,
 } from "../auth/handlers.ts";
+import { DiagnosticsCollector } from "../diagnostics/index.ts";
 import { type FeedRoutes, feedRoutes } from "../feed/routes.ts";
 import { admitRequest } from "./admission.ts";
 import { attachmentHandlers } from "./attachments.ts";
 import { bulkWriteHandlers } from "./bulk-writes.ts";
 import { catalogHandler } from "./catalog-read.ts";
 import { dependencyWriteHandlers } from "./dependency-writes.ts";
+import { type DiagnosticsSources, diagnosticsHandler } from "./diagnostics.ts";
 import { planningReadHandlers } from "./planning-reads.ts";
 import { profileDeleteHandler } from "./profile-delete.ts";
 import { profileListHandler } from "./profile-list.ts";
@@ -33,7 +35,11 @@ import { quickAddHandler } from "./quick-add.ts";
 import { snapshotHandlers } from "./snapshots.ts";
 import { graphHandler } from "./task-graph.ts";
 import { taskLookupHandler } from "./task-lookup.ts";
-import { historyHandler, taskReadHandlers } from "./task-reads.ts";
+import {
+  historyHandler,
+  historyWithActorsHandler,
+  taskReadHandlers,
+} from "./task-reads.ts";
 import { taskWriteHandlers } from "./task-writes.ts";
 import type { HttpSpans } from "./tracing.ts";
 import { transferHandlers } from "./transfer.ts";
@@ -45,12 +51,15 @@ export function todoRoutes({
   spans,
   build,
   feeds,
+  diagnostics,
 }: {
   readonly authority: Authority;
   readonly store: Store;
   readonly spans: HttpSpans;
   readonly build: string;
   readonly feeds: FeedRoutes;
+  /** What Diagnostics reads beside the store; a fresh collector and no wake when absent. */
+  readonly diagnostics?: DiagnosticsSources;
 }) {
   const system = HttpApiBuilder.group(TodoApi, "system", (handlers) =>
     handlers.handle("health", () =>
@@ -92,6 +101,7 @@ export function todoRoutes({
   const reads = HttpApiBuilder.group(TodoApi, "reads", (handlers) =>
     handlers.handleAll({
       history: historyHandler(authority, spans),
+      historyWithActors: historyWithActorsHandler(authority, spans),
       profiles: profileListHandler(authority, spans),
       lookup: taskLookupHandler(authority, spans),
       deleteProfile: profileDeleteHandler({
@@ -109,6 +119,18 @@ export function todoRoutes({
       snapshotHandlers({ authority, spans, wake: feeds.wake.signal }),
     ),
   );
+  const sources = diagnostics ?? {
+    collector: new DiagnosticsCollector(),
+    nextWakeAt: () => null,
+  };
+  const diagnosticsGroup = HttpApiBuilder.group(
+    TodoApi,
+    "diagnostics",
+    (handlers) =>
+      handlers.handleAll({
+        read: diagnosticsHandler({ authority, store, spans, build, sources }),
+      }),
+  );
   const api = HttpApiBuilder.layer(TodoApi).pipe(
     Layer.provide([
       authorityHttpHandlers(authority, spans),
@@ -116,6 +138,7 @@ export function todoRoutes({
       tasks,
       reads,
       snapshots,
+      diagnosticsGroup,
       ...feedRoutes(authority, feeds),
     ]),
     Layer.provide(authorityHttpMiddleware),

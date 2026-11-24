@@ -21,6 +21,7 @@ import { appendRevert } from "../append/revert.ts";
 import { appendTransfer } from "../append/transfer.ts";
 import { feedReads } from "../feed/reads.ts";
 import { attachmentFilesOf, type Store } from "../sqlite/store.ts";
+import { diagnosticsOperations } from "./diagnostics.ts";
 import type { AuthorityOptions, ProfileAccess } from "./model.ts";
 import { ownerOperations } from "./owner.ts";
 import { profileDiscovery } from "./profile-discovery.ts";
@@ -38,6 +39,7 @@ export function createAuthority(store: Store, options: AuthorityOptions = {}) {
   const files = attachmentFilesOf(store);
   return {
     ...ownerOperations(store, now, options.observe),
+    ...diagnosticsOperations(store, now, options.observe),
     ...snapshotOperations(store, now, options.observe),
     ...profileReads(store, now, grants, files, options.observe),
     listProfiles: profileDiscovery(store, now, options.observe),

@@ -56,6 +56,16 @@
       "source": "packages/store/test/fixtures/dependency-runtime.ts",
       "output": "store-dependency"
     },
+    "store-diagnostic-reads": {
+      "kind": "compile",
+      "source": "packages/store/test/fixtures/diagnostic-reads-runtime.ts",
+      "output": "store-diagnostic-reads"
+    },
+    "store-history-actor": {
+      "kind": "compile",
+      "source": "packages/store/test/fixtures/history-actor-runtime.ts",
+      "output": "store-history-actor"
+    },
     "store-point-read": {
       "kind": "compile",
       "source": "packages/store/test/fixtures/point-read-runtime.ts",
@@ -70,6 +80,11 @@
       "kind": "compile",
       "source": "packages/store/test/fixtures/reset-runtime.ts",
       "output": "store-reset"
+    },
+    "store-scheduled-work": {
+      "kind": "compile",
+      "source": "packages/store/test/fixtures/scheduled-work-runtime.ts",
+      "output": "store-scheduled-work"
     },
     "store-storage": {
       "kind": "compile",
@@ -191,6 +206,16 @@
       "source": "apps/server/test/fixtures/daily-snapshots-runtime.ts",
       "output": "daily-snapshots"
     },
+    "lifecycle-runtime": {
+      "kind": "compile",
+      "source": "apps/server/test/fixtures/lifecycle-runtime.ts",
+      "output": "lifecycle-runtime"
+    },
+    "reminders-job": {
+      "kind": "compile",
+      "source": "apps/server/test/fixtures/reminders-job.ts",
+      "output": "reminders-job"
+    },
     "contract-fixture": {
       "kind": "compile",
       "source": "packages/contract/test/fixture/serve.ts",
@@ -308,6 +333,11 @@
     "TODO_DEPENDENCY_TEST_VERBOSE": {
       "unset": true
     },
+    "TODO_DIAGNOSTIC_READS_FIXTURE": {
+      "build": "store-diagnostic-reads",
+      "binDir": true,
+      "requires": ["libtodo-sqlite3.dylib"]
+    },
     "TODO_ENGINE_TEST_OTHER_DYLIB": {
       "build": "engine-other-source-id"
     },
@@ -325,6 +355,11 @@
     },
     "TODO_FEED_ROUTE_FIXTURE": {
       "build": "feed-route",
+      "binDir": true,
+      "requires": ["libtodo-sqlite3.dylib"]
+    },
+    "TODO_HISTORY_ACTOR_FIXTURE": {
+      "build": "store-history-actor",
       "binDir": true,
       "requires": ["libtodo-sqlite3.dylib"]
     },
@@ -357,6 +392,11 @@
     },
     "TODO_HTTP_TEST_WITNESS": {
       "build": "http-store-witness",
+      "binDir": true,
+      "requires": ["libtodo-sqlite3.dylib"]
+    },
+    "TODO_LIFECYCLE_FIXTURE": {
+      "build": "lifecycle-runtime",
       "binDir": true,
       "requires": ["libtodo-sqlite3.dylib"]
     },
@@ -425,6 +465,11 @@
       "binDir": true,
       "requires": ["libtodo-sqlite3.dylib"]
     },
+    "TODO_REMINDERS_JOB_FIXTURE": {
+      "build": "reminders-job",
+      "binDir": true,
+      "requires": ["libtodo-sqlite3.dylib"]
+    },
     "TODO_RESET_FIXTURE": {
       "build": "store-reset",
       "binDir": true,
@@ -437,6 +482,11 @@
     },
     "TODO_RESTORE_FENCE_FIXTURE": {
       "build": "restore-fence",
+      "binDir": true,
+      "requires": ["libtodo-sqlite3.dylib"]
+    },
+    "TODO_SCHEDULED_WORK_FIXTURE": {
+      "build": "store-scheduled-work",
       "binDir": true,
       "requires": ["libtodo-sqlite3.dylib"]
     },
@@ -519,6 +569,10 @@
       "id": "server-feed-route-runtime",
       "mode": "outer"
     },
+    "apps/server/test/lifecycle-runtime.test.ts": {
+      "id": "server-lifecycle-runtime",
+      "mode": "outer"
+    },
     "apps/server/test/packaged-attachments.test.ts": {
       "id": "server-packaged-attachments",
       "mode": "outer"
@@ -539,8 +593,16 @@
       "id": "server-packaged-dependency-spans",
       "mode": "outer"
     },
+    "apps/server/test/packaged-diagnostics.test.ts": {
+      "id": "server-packaged-diagnostics",
+      "mode": "outer"
+    },
     "apps/server/test/packaged-feed.test.ts": {
       "id": "server-packaged-feed",
+      "mode": "outer"
+    },
+    "apps/server/test/packaged-history-actors.test.ts": {
+      "id": "server-packaged-history-actors",
       "mode": "outer"
     },
     "apps/server/test/packaged-http.test.ts": {
@@ -583,8 +645,20 @@
       "id": "server-packaged-refused-audit",
       "mode": "outer"
     },
+    "apps/server/test/packaged-reminders.test.ts": {
+      "id": "server-packaged-reminders",
+      "mode": "outer"
+    },
     "apps/server/test/packaged-restore-fence.test.ts": {
       "id": "server-packaged-restore-fence",
+      "mode": "outer"
+    },
+    "apps/server/test/packaged-server-cli.test.ts": {
+      "id": "server-packaged-server-cli",
+      "mode": "outer"
+    },
+    "apps/server/test/packaged-server-lifecycle.test.ts": {
+      "id": "server-packaged-server-lifecycle",
       "mode": "outer"
     },
     "apps/server/test/packaged-series-sync.test.ts": {
@@ -655,6 +729,10 @@
       "id": "server-recording-startup",
       "mode": "outer"
     },
+    "apps/server/test/reminders-job.test.ts": {
+      "id": "server-reminders-job",
+      "mode": "outer"
+    },
     "apps/server/test/reset-socket.test.ts": {
       "id": "server-reset-socket",
       "mode": "outer"
@@ -704,6 +782,14 @@
       "id": "store-dependency-runtime",
       "mode": "inner"
     },
+    "packages/store/test/diagnostic-reads-runtime.test.ts": {
+      "id": "store-diagnostic-reads-runtime",
+      "mode": "outer"
+    },
+    "packages/store/test/history-actor-runtime.test.ts": {
+      "id": "store-history-actor-runtime",
+      "mode": "outer"
+    },
     "packages/store/test/point-read-runtime.test.ts": {
       "id": "store-point-read-runtime",
       "mode": "inner"
@@ -718,6 +804,10 @@
     },
     "packages/store/test/reset-runtime.test.ts": {
       "id": "store-reset-runtime",
+      "mode": "outer"
+    },
+    "packages/store/test/scheduled-work-runtime.test.ts": {
+      "id": "store-scheduled-work-runtime",
       "mode": "outer"
     },
     "packages/store/test/snapshot-runtime.test.ts": {
