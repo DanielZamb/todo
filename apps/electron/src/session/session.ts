@@ -21,11 +21,12 @@ import {
   createAdminScopeStore,
   createDiagnosticsReader,
 } from "./session-diagnostics.ts";
+import { createProfileBridge } from "./session-profiles.ts";
 import { createProfileRequestRunner } from "./session-requests.ts";
-import { canSettleHistory } from "./session-types.ts";
 import type * as Snap from "./session-snapshots.ts";
 import { createSnapshotBridge } from "./session-snapshots.ts";
 import { createTokenBridge } from "./session-tokens.ts";
+import { canSettleHistory } from "./session-types.ts";
 import {
   type AttachmentTargetId,
   type HistoryTask,
@@ -50,8 +51,8 @@ export function createDesktopSession(
   let observation: ShellInteraction | undefined;
   let action = new AbortController();
   let connection: ReturnType<typeof connectDesktop> | undefined;
-  let session: { value: string; stored: boolean } | undefined;
   let adminScope: Snap.AdminScopeState;
+  let session: { value: string; stored: boolean } | undefined;
   let profiles: readonly Snap.Profile[] = [];
   let selection: Snap.ProfileId | undefined;
   let active: ProfileSync | undefined;
@@ -668,6 +669,28 @@ export function createDesktopSession(
         adminScope = next;
       },
       onCredentialRejected: clearRejected,
+    }),
+    ...createProfileBridge({
+      getState: () => ({
+        view,
+        connection,
+        credential: session?.value,
+        accessVersion,
+        adminScope,
+      }),
+      setAdminScope: (next) => {
+        adminScope = next;
+      },
+      onCredentialRejected: clearRejected,
+      setProfiles: (updated) => {
+        profiles = updated;
+      },
+      selectProfile: select,
+      clearActiveProfile: () => {
+        stopProfile();
+        selection = undefined;
+      },
+      publishView: publish,
     }),
   };
 }

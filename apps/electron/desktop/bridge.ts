@@ -1,5 +1,6 @@
 export const channels = {
   endpoint: "todo:endpoint",
+  initialize: "todo:provisioning:init",
   readCredential: "todo:credential:read",
   storeCredential: "todo:credential:store",
   clearCredential: "todo:credential:clear",
@@ -46,8 +47,36 @@ export type HttpReply =
       readonly streaming: boolean;
     };
 
+export type ProvisioningInitInput = {
+  readonly profile: string;
+  readonly passphrase?: string;
+};
+
+export type ProvisioningInitErrorCode =
+  | "invalid_profile"
+  | "invalid_passphrase"
+  | "invalid_request"
+  | "auth_rejected"
+  | "server_required"
+  | "failed";
+
+export type ProvisioningInitResult =
+  | {
+      readonly ok: true;
+      readonly profileName: string;
+      readonly ownerInitialized: boolean;
+    }
+  | {
+      readonly ok: false;
+      readonly code: ProvisioningInitErrorCode;
+      readonly message: string;
+    };
+
 export interface DesktopBridge {
   endpoint(): Promise<DesktopEndpoint>;
+  provisioning?: {
+    initialize(input: ProvisioningInitInput): Promise<ProvisioningInitResult>;
+  };
   credential: {
     read(): Promise<string | null>;
     store(value: string): Promise<void>;
