@@ -40,8 +40,22 @@ export function setup(savedCredential: string | null = null) {
   let saved = savedCredential;
   const signOutStarted = Promise.withResolvers<void>();
   let signOutReply: (() => Promise<Response>) | undefined;
+  let quickAddReply: (url: URL, init: RequestInit) => Promise<Response> =
+    async () =>
+      Response.json(
+        {
+          title: "Pay rent",
+          priority: "P2",
+          tags: ["finance"],
+          project: "Home",
+          due_at: { kind: "date", date: "2026-12-01" },
+          scheduled_at: null,
+        },
+        { headers: { "X-Todo-Contract-Major": "1" } },
+      );
   let clearWait: Promise<void> | undefined;
   let directoryMode: "open" | "unavailable" | "rejected" = "open";
+  let historyReply: (() => Response) | undefined;
   const requests: string[] = [];
   const feeds: ReturnType<typeof openFeed>[] = [];
   const writing = Promise.withResolvers<AbortSignal>();
@@ -94,8 +108,13 @@ export function setup(savedCredential: string | null = null) {
         payload.resolve(await new Response(init.body).json());
         return delayedWrite.promise;
       }
-      if (url.pathname.endsWith("/history"))
-        return Response.json([], { headers: { "X-Todo-Contract-Major": "1" } });
+      if (url.pathname.endsWith("/history/with-actors"))
+        return (
+          historyReply?.() ??
+          Response.json([], { headers: { "X-Todo-Contract-Major": "1" } })
+        );
+      if (url.pathname.endsWith("/quick-add/parse") && init.method === "POST")
+        return quickAddReply(url, init);
       throw new Error("Unexpected fixture path.");
     },
   );
@@ -153,9 +172,15 @@ export function setup(savedCredential: string | null = null) {
     setDirectory(mode: typeof directoryMode) {
       directoryMode = mode;
     },
+    setHistory(responder: () => Response) {
+      historyReply = responder;
+    },
     signOutStarted: signOutStarted.promise,
     setSignOut(reply: () => Promise<Response>) {
       signOutReply = reply;
+    },
+    setQuickAdd(reply: (url: URL, init: RequestInit) => Promise<Response>) {
+      quickAddReply = reply;
     },
   };
 }
@@ -328,7 +353,7 @@ export async function desktopReconnect() {
         "A PATCH /profiles/work/tasks/draft",
         "B GET /profiles",
         "B GET /profiles/work/patches",
-        "B GET /profiles/work/tasks/draft/history",
+        "B GET /profiles/work/tasks/draft/history/with-actors",
       ],
       "Recovery reads History and sends no second write",
     );

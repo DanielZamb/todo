@@ -1,29 +1,6 @@
-import {
-  calendarDateOf,
-  editablePresets,
-  glyphSlots,
-  type Position,
-  presetNames,
-  rhythmOf,
-  ruleText,
-  startOnDate,
-  type Weekday,
-  weekdayNames,
-  weekdays,
-} from "@todo/client-core";
+import { rhythmOf, ruleText } from "@todo/client-core";
 import type { SeriesRule } from "@todo/contract";
 import { Button } from "@ui-sdk/react/button";
-import {
-  Calendar,
-  CalendarDay,
-  CalendarGrid,
-  CalendarHeading,
-  CalendarNext,
-  CalendarPrevious,
-  CalendarWeekday,
-  CalendarWeekdays,
-  CalendarWeeks,
-} from "@ui-sdk/react/calendar";
 import {
   DialogBackdrop,
   DialogClose,
@@ -31,9 +8,6 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@ui-sdk/react/dialog";
-import { Popover, PopoverContent, PopoverTrigger } from "@ui-sdk/react/popover";
-import { Radio, RadioGroup } from "@ui-sdk/react/radio";
-import { Toggle, ToggleGroup } from "@ui-sdk/react/toggle";
 import {
   type ReactNode,
   useEffect,
@@ -44,16 +18,23 @@ import {
 } from "react";
 import { Icon } from "../shell/icons.tsx";
 import type { ShellProfiler } from "../shell/interaction.ts";
-import type { SeriesRecurrence } from "./commands.ts";
+import type { SeriesRecurrence, Task } from "./commands.ts";
 import type { MergeValues, TextContext } from "./conflict-merge.ts";
 import { ConflictResolution } from "./conflict-resolution.tsx";
 import type { Resolution } from "./conflict-view-model.ts";
 import { useTaskReceipt } from "./receipt.ts";
 import { press, SeriesConflictNotice } from "./series-conflict.tsx";
 import {
+  PatternDetails,
+  PresetCards,
+  type SeriesDialogEdit,
+  StartPicker,
+} from "./series-dialog-controls.tsx";
+import {
   frozenRule,
   initialSeriesDraft,
   isCustomRule,
+  recurrenceControls,
   resolutionHold,
   type SeriesDraft,
   type SeriesStart,
@@ -70,16 +51,7 @@ import { timeLabel } from "./task-time.ts";
 import { taskInteraction } from "./task-write.ts";
 import "./series-dialog.css";
 
-const positionNames: readonly (readonly [Position, string])[] = [
-  [1, "First"],
-  [2, "Second"],
-  [3, "Third"],
-  [4, "Fourth"],
-  [-1, "Last"],
-];
-const weekdayName = (day: Weekday) => weekdayNames[day];
-
-export type SeriesDialogEdit = "editRule" | "editWeekdays";
+export type { SeriesDialogEdit };
 
 export type SeriesDialogProps = {
   stored: SeriesRule | undefined;
@@ -91,6 +63,7 @@ export type SeriesDialogProps = {
   locked: boolean;
   busy: boolean;
   compact: boolean;
+  taskStatus?: Task["status"];
   alert?: string;
   conflict?: SeriesConflict | undefined;
   // The names a Project or Tag card shows.
@@ -105,227 +78,18 @@ export type SeriesDialogProps = {
   profiler?: ShellProfiler;
   onCreate: (recurrence: SeriesRecurrence, event: Event) => void;
   onSave: (recurrence: SeriesRecurrence, event: Event) => void;
+  onAttach?: (recurrence: SeriesRecurrence, event: Event) => void;
+  onDetach?: (event: Event) => void;
   onSkip: (event: Event) => void;
   // Save resolution, or Retry action for a Skip: the rule to write and the merged values.
   onResolve: (
-    recurrence: SeriesRecurrence,
+    recurrence: SeriesRecurrence | null,
     merged: MergeValues,
     event: Event,
     resolution: Resolution,
   ) => void;
   finalFocus: () => HTMLElement | null;
 };
-
-function PresetCards({
-  draft,
-  custom,
-  disabled,
-  dispatch,
-  onEdit,
-}: {
-  draft: ReturnType<typeof initialSeriesDraft>;
-  custom: boolean;
-  disabled: boolean;
-  dispatch: (action: Parameters<typeof seriesReducer>[1]) => void;
-  onEdit: (kind: SeriesDialogEdit, event: Event | undefined) => void;
-}) {
-  const presets = custom
-    ? [...editablePresets, "custom" as const]
-    : editablePresets;
-  return (
-    <section>
-      <h3 id="series-repeat">Repeat</h3>
-      <RadioGroup
-        className="preset-cards"
-        aria-labelledby="series-repeat"
-        value={draft.rule.preset}
-        disabled={disabled}
-        onValueChange={(value, details) => {
-          const preset = presets.find((name) => name === value);
-          if (!preset) return;
-          onEdit("editRule", details.event);
-          dispatch({ type: "preset", preset });
-        }}
-      >
-        {presets.map((preset) => (
-          <Radio key={preset} value={preset}>
-            <span
-              className="preset-glyph"
-              data-preset={preset}
-              aria-hidden="true"
-            >
-              {glyphSlots(preset, draft.rule).map((on, slot) => (
-                // biome-ignore lint/suspicious/noArrayIndexKey: fixed calendar slots
-                <i key={slot} data-on={on || undefined} />
-              ))}
-            </span>
-            <span className="preset-name">{presetNames[preset]}</span>
-          </Radio>
-        ))}
-      </RadioGroup>
-    </section>
-  );
-}
-
-function PatternDetails({
-  draft,
-  disabled,
-  dispatch,
-  onEdit,
-}: {
-  draft: ReturnType<typeof initialSeriesDraft>;
-  disabled: boolean;
-  dispatch: (action: Parameters<typeof seriesReducer>[1]) => void;
-  onEdit: (kind: SeriesDialogEdit, event: Event | undefined) => void;
-}) {
-  const { rule } = draft;
-  if (rule.preset === "weekly")
-    return (
-      <fieldset>
-        <legend id="series-days">Days</legend>
-        <ToggleGroup
-          className="weekdays"
-          multiple
-          aria-labelledby="series-days"
-          value={[...rule.days]}
-          disabled={disabled}
-          onValueChange={(next, details) => {
-            onEdit("editWeekdays", details.event);
-            for (const day of weekdays)
-              if (next.includes(day) !== rule.days.includes(day))
-                dispatch({ type: "day", day, on: next.includes(day) });
-          }}
-        >
-          {weekdays.map((day) => (
-            <Toggle key={day} value={day} aria-label={weekdayName(day)}>
-              {weekdayName(day).slice(0, 2)}
-            </Toggle>
-          ))}
-        </ToggleGroup>
-      </fieldset>
-    );
-  if (rule.preset === "monthly-date")
-    return (
-      <section className="series-day-of-month">
-        <h3 id="series-day-of-month">Day of month</h3>
-        <input
-          type="number"
-          min={1}
-          max={31}
-          aria-labelledby="series-day-of-month"
-          value={rule.day}
-          disabled={disabled}
-          onChange={(event) => {
-            onEdit("editRule", event.nativeEvent);
-            dispatch({ type: "dayOfMonth", day: Number(event.target.value) });
-          }}
-        />
-      </section>
-    );
-  if (rule.preset === "monthly-position")
-    return (
-      <div className="recurrence-position">
-        <span className="recurrence-position-label">On the</span>
-        <span className="series-select">
-          <select
-            aria-label="Position in month"
-            value={rule.position}
-            disabled={disabled}
-            onChange={(event) => {
-              onEdit("editRule", event.nativeEvent);
-              dispatch({
-                type: "position",
-                position: Number(event.target.value) as Position,
-              });
-            }}
-          >
-            {positionNames.map(([value, name]) => (
-              <option key={value} value={value}>
-                {name}
-              </option>
-            ))}
-          </select>
-          <Icon name="chevronDown" />
-        </span>
-        <span className="series-select">
-          <select
-            aria-label="Day of week"
-            value={rule.weekday}
-            disabled={disabled}
-            onChange={(event) => {
-              const weekday = weekdays.find(
-                (day) => day === event.target.value,
-              );
-              if (!weekday) return;
-              onEdit("editRule", event.nativeEvent);
-              dispatch({ type: "weekday", weekday });
-            }}
-          >
-            {weekdays.map((day) => (
-              <option key={day} value={day}>
-                {weekdayName(day)}
-              </option>
-            ))}
-          </select>
-          <Icon name="chevronDown" />
-        </span>
-      </div>
-    );
-  return null;
-}
-
-function StartPicker({
-  start,
-  disabled,
-  onPick,
-}: {
-  start: SeriesStart | null;
-  disabled: boolean;
-  onPick: (start: SeriesStart) => void;
-}) {
-  const [open, setOpen] = useState(false);
-  return (
-    <section>
-      <h3>Starts</h3>
-      <Popover open={open} onOpenChange={setOpen}>
-        <PopoverTrigger
-          className="series-start"
-          aria-label="Series start"
-          disabled={disabled}
-        >
-          <Icon name="calendarDays" />
-          <span>{start ? timeLabel(start) : "Choose a start"}</span>
-        </PopoverTrigger>
-        <PopoverContent className="series-start-calendar">
-          <Calendar
-            value={start ? calendarDateOf(start) : undefined}
-            onValueChange={(next) => {
-              if (typeof next !== "string" || !start) return;
-              onPick(startOnDate(start, next) as SeriesStart);
-              setOpen(false);
-            }}
-          >
-            <CalendarPrevious aria-label="Previous month">
-              <Icon name="chevronLeft" />
-            </CalendarPrevious>
-            <CalendarHeading />
-            <CalendarNext aria-label="Next month">
-              <Icon name="chevronRight" />
-            </CalendarNext>
-            <CalendarGrid>
-              <CalendarWeekdays>
-                {(index) => <CalendarWeekday index={index} />}
-              </CalendarWeekdays>
-              <CalendarWeeks>
-                {(cell) => <CalendarDay value={cell.date} />}
-              </CalendarWeeks>
-            </CalendarGrid>
-          </Calendar>
-        </PopoverContent>
-      </Popover>
-    </section>
-  );
-}
 
 // Skip Occurrence on a stored Series, and Create or Save Series. A button that
 // is not available stays focusable and refuses the press.
@@ -394,6 +158,7 @@ export function SeriesDialogBody({
   locked,
   busy,
   compact,
+  taskStatus = "open",
   alert,
   conflict,
   names,
@@ -404,6 +169,8 @@ export function SeriesDialogBody({
   profiler,
   onCreate,
   onSave,
+  onAttach,
+  onDetach,
   onSkip,
   onResolve,
   finalFocus,
@@ -435,6 +202,16 @@ export function SeriesDialogBody({
     locked,
     conflict: conflict !== undefined,
   });
+  const actionControls = recurrenceControls({
+    status: taskStatus,
+    stored: stored !== undefined,
+    locked,
+    busy,
+    valid: recurrence !== null,
+  });
+  const attachConflict =
+    conflict?.action === "attach" || (!stored && conflict?.action === "save");
+  const detachConflict = conflict?.action === "detach";
   const rhythm = rhythmOf(
     recurrence as unknown as Parameters<typeof rhythmOf>[0],
     draft.rule,
@@ -468,12 +245,13 @@ export function SeriesDialogBody({
     conflict?.newer ?? false,
   );
   const sides =
-    conflict && stored
+    conflict && (stored || attachConflict)
       ? seriesSides({
           conflict,
           openedOn,
           latestRule: latestRule.current,
           recurrence,
+          detach: detachConflict,
         })
       : undefined;
   return (
@@ -497,7 +275,7 @@ export function SeriesDialogBody({
             <Icon name="close" />
           </DialogClose>
         </header>
-        {showing && conflict && stored && sides ? (
+        {showing && conflict && sides ? (
           <ConflictResolution
             mode={conflict.action === "skip" ? "retry" : "edit"}
             host="dialog"
@@ -516,13 +294,17 @@ export function SeriesDialogBody({
             pending={busy}
             readOnly={locked && !busy}
             error={alert}
-            hold={resolutionHold(conflict.action, recurrence)}
+            hold={resolutionHold(conflict.action, recurrence, detachConflict)}
             headingRef={heading}
             backLabel="Back to the Series"
             onBack={() => onResolving(false)}
             onSave={(merged, event, resolution) =>
               onResolve(
-                merged.rule ?? stored.recurrence,
+                merged.rule !== undefined
+                  ? merged.rule
+                  : detachConflict
+                    ? null
+                    : (stored?.recurrence ?? recurrence),
                 merged,
                 event,
                 resolution,
@@ -589,6 +371,63 @@ export function SeriesDialogBody({
                     )}
                     {controls.note && <p className="quiet">{controls.note}</p>}
                   </div>
+                  {(onAttach || onDetach) && (
+                    <div className="series-task-recurrence">
+                      <div className="series-task-recurrence-actions">
+                        {!stored && onAttach && (
+                          <Button
+                            type="button"
+                            aria-disabled={
+                              actionControls.canAttach && !controls.held
+                                ? undefined
+                                : true
+                            }
+                            aria-describedby={
+                              conflict ? "series-conflict-reason" : undefined
+                            }
+                            onClick={press(
+                              actionControls.canAttach,
+                              (event) => {
+                                if (conflict) review(event);
+                                else if (recurrence)
+                                  onAttach(recurrence, event);
+                              },
+                            )}
+                          >
+                            {actionControls.attachLabel}
+                          </Button>
+                        )}
+                        {stored && onDetach && (
+                          <Button
+                            type="button"
+                            data-destructive=""
+                            aria-disabled={
+                              actionControls.canDetach && !controls.held
+                                ? undefined
+                                : true
+                            }
+                            aria-describedby={
+                              conflict ? "series-conflict-reason" : undefined
+                            }
+                            onClick={press(
+                              actionControls.canDetach,
+                              (event) => {
+                                if (conflict) review(event);
+                                else onDetach(event);
+                              },
+                            )}
+                          >
+                            {actionControls.detachLabel}
+                          </Button>
+                        )}
+                      </div>
+                      {actionControls.note && (
+                        <p className="series-task-recurrence-hint">
+                          {actionControls.note}
+                        </p>
+                      )}
+                    </div>
+                  )}
                   {busy && <p role="status">Pending…</p>}
                   {!conflict && alert && (
                     <p className="series-alert" role="alert">

@@ -1,0 +1,182 @@
+/* Interactive Attachments panel and Batch Attach modal styles. Theme tokens only. */
+
+.attachments-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.attachments-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--muted);
+  font-size: 12px;
+}
+
+.attachments-banner p {
+  margin: 0;
+}
+
+.attachments-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-block-start: 6px;
+}
+
+.attachments-label-form,
+.attachments-compose {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: color-mix(in oklch, var(--muted) 40%, transparent);
+}
+
+.attachments-kind-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.attachments-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--background);
+  color: var(--foreground);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.attachments-chip[data-checked] {
+  border-color: var(--ring);
+  background: var(--muted);
+  font-weight: 600;
+}
+
+.attachments-dropzone {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  min-inline-size: 0;
+  padding: 10px;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+  background: var(--background);
+  font-size: 12px;
+}
+
+.attachments-dropzone[data-dragging="true"] {
+  border-color: var(--ring);
+  background: var(--muted);
+}
+
+.attachments-preview-frame {
+  margin-block-start: 6px;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--background);
+}
+
+.attachments-preview-img {
+  display: block;
+  max-inline-size: 100%;
+  max-block-size: 220px;
+  object-fit: contain;
+  border-radius: calc(var(--radius) * 0.75);
+}
+
+.attachments-error {
+  margin: 0;
+  color: var(--destructive);
+  font-size: 12px;
+}
+
+.attachments-status {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+
+.attach-many-backdrop {
+  background: rgb(0 0 0 / 0.3);
+  backdrop-filter: blur(4px);
+}
+
+.attach-many-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  inline-size: min(620px, calc(100vw - 32px));
+  max-block-size: calc(100dvh - 24px);
+  min-block-size: 0;
+  padding: 20px 24px;
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius) * 2.2);
+  background: var(--card);
+  color: var(--card-foreground);
+  font-size: 14px;
+  overflow: hidden;
+}
+
+.attach-many-scroll {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  flex: 1 1 auto;
+  min-block-size: 0;
+  overflow: auto;
+}
+
+.attach-many-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-block-size: 190px;
+  overflow: auto;
+}
+
+.attach-many-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--background);
+}
+
+.attach-many-row[data-state="rejected"] {
+  border-style: dashed;
+  border-color: var(--destructive);
+  background: var(--tint-danger);
+}
+
+.attach-many-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-block-start: 6px;
+  border-block-start: 1px solid var(--border);
+}

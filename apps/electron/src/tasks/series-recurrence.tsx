@@ -44,7 +44,7 @@ export type SeriesConflict = {
   values: TaskDraft;
   // A newer Version reached the snapshot after the refusal named `latest` (conflict-guard.ts).
   newer: boolean;
-  action: "save" | "skip";
+  action: "save" | "skip" | "attach" | "detach";
 };
 
 export type SeriesController = {
@@ -61,6 +61,7 @@ export type SeriesController = {
   busy: boolean;
   compact: boolean;
   alert?: string;
+  taskStatus?: Task["status"];
   conflict?: SeriesConflict | undefined;
   // The names a Project or Tag card shows in the Conflict resolution view.
   names: Pick<TextContext, "projects" | "tags">;
@@ -74,14 +75,22 @@ export type SeriesController = {
     done: () => void,
     openedAt?: Task["version"],
   ) => void;
+  attach?: (
+    recurrence: Recurrence,
+    event: Event,
+    done: () => void,
+    openedAt?: Task["version"],
+  ) => void;
+  detach?: (event: Event, done: () => void, openedAt?: Task["version"]) => void;
   skip: (event: Event, done: () => void, openedAt?: Task["version"]) => void;
   // Save resolution (or Retry action for a Skip): written at the latest accepted Version.
   resolve: (
-    recurrence: Recurrence,
+    recurrence: Recurrence | null,
     merged: MergeValues,
     event: Event,
     done: () => void,
     resolution?: Resolution,
+    action?: SeriesConflict["action"],
   ) => void;
 };
 
@@ -103,6 +112,7 @@ const readOnlySeries = (): SeriesController => ({
   locked: true,
   busy: false,
   compact: false,
+  taskStatus: "open",
   names: { projects: [], tags: [] },
   create: () => {},
   save: () => {},
@@ -114,6 +124,40 @@ const readOnlySeries = (): SeriesController => ({
 // Occurrence date and an Edit Series… action; a Task without one reads Once with
 // Create Series… (candidate 16, renderer.tsx:4202-4221). The raw RFC 5545 rule
 // lives in the dialog (decisions.md, 2026-11-21 19:43).
+export type PendingRecurrenceAction = {
+  taskId: Task["id"];
+  action: "attach" | "detach";
+};
+
+export function pendingActionOnTransition(
+  current: PendingRecurrenceAction | undefined,
+  hasConflict: boolean,
+): PendingRecurrenceAction | undefined {
+  return hasConflict ? current : undefined;
+}
+
+export function effectiveSeriesConflict({
+  conflict,
+  opened,
+  taskId,
+  pending,
+  hasRule,
+}: {
+  conflict: SeriesConflict | undefined;
+  opened: Task;
+  taskId: Task["id"];
+  pending: PendingRecurrenceAction | undefined;
+  hasRule: boolean;
+}): SeriesConflict | undefined {
+  if (!conflict) return undefined;
+  if (conflict.action !== "save") return conflictBase(opened, conflict);
+  if (pending && pending.taskId === taskId) {
+    return conflictBase(opened, { ...conflict, action: pending.action });
+  }
+  if (!hasRule) return conflictBase(opened, { ...conflict, action: "attach" });
+  return conflictBase(opened, conflict);
+}
+
 export function SeriesRecurrence({
   date,
   rule,
@@ -132,6 +176,9 @@ export function SeriesRecurrence({
   const [open, setOpen] = useState<string | null>(null);
   // The Conflict resolution view stands in place of the controls; Escape goes back to them.
   const [resolving, setResolving] = useState(false);
+  const [pendingAction, setPendingAction] = useState<
+    PendingRecurrenceAction | undefined
+  >(undefined);
   // The Task the dialog opened on: a Save Series or a Skip Occurrence is a change to that Version, whatever the Task has become
   // since. The rule it started from and the draft as it stands go with it, so a close on a conflict can park them.
   const openedTask = useRef(controller.opened);
@@ -143,6 +190,9 @@ export function SeriesRecurrence({
   }, []);
   const opened = atOpened(controller, openedTask);
   function begin() {
+    setPendingAction((current) =>
+      pendingActionOnTransition(current, controller.conflict !== undefined),
+    );
     openedTask.current = controller.opened;
     fromParked.current = controller.parked !== undefined;
     openedOn.current = controller.parked
@@ -152,6 +202,9 @@ export function SeriesRecurrence({
   }
   // The dialog closes without a settled write: a draft the conflict refused is parked with the Task, not lost.
   function leave() {
+    setPendingAction((current) =>
+      pendingActionOnTransition(current, controller.conflict !== undefined),
+    );
     const decision = closeDecision({
       draft: draftNow.current,
       openedOn: openedOn.current,
@@ -187,10 +240,18 @@ export function SeriesRecurrence({
 
   const label = rule && presetNames[ruleDraft(rule.recurrence.rrule).preset];
   const finish = (message: string) => {
+    setPendingAction(undefined);
     setOpen(null);
     setResolving(false);
     setAnnouncement(message);
   };
+  const effectiveConflict = effectiveSeriesConflict({
+    conflict: controller.conflict,
+    opened: openedTask.current,
+    taskId: controller.opened.id,
+    pending: pendingAction,
+    hasRule: rule !== undefined,
+  });
   // An Occurrence with no rule in the snapshot has nothing to edit or create.
   const actionable = rule !== undefined || !date;
   return (
@@ -250,11 +311,9 @@ export function SeriesRecurrence({
           locked={controller.locked}
           busy={controller.busy}
           compact={controller.compact}
+          taskStatus={controller.taskStatus ?? "open"}
           alert={controller.alert}
-          conflict={
-            controller.conflict &&
-            conflictBase(openedTask.current, controller.conflict)
-          }
+          conflict={effectiveConflict}
           names={controller.names}
           resolving={resolving}
           onResolving={setResolving}
@@ -262,29 +321,63 @@ export function SeriesRecurrence({
           onDraft={track}
           profiler={profiler}
           finalFocus={() => trigger.current ?? returnFocus()}
-          onCreate={(recurrence, event) =>
-            controller.create(recurrence, event, () => finish("Series created"))
+          onCreate={(recurrence, event) => {
+            setPendingAction(undefined);
+            controller.create(recurrence, event, () =>
+              finish("Series created"),
+            );
+          }}
+          onSave={(recurrence, event) => {
+            setPendingAction(undefined);
+            opened.save(recurrence, event, () => finish("Series saved"));
+          }}
+          onAttach={
+            opened.attach
+              ? (recurrence, event) => {
+                  setPendingAction({
+                    taskId: controller.opened.id,
+                    action: "attach",
+                  });
+                  opened.attach?.(recurrence, event, () =>
+                    finish("Recurrence saved"),
+                  );
+                }
+              : undefined
           }
-          onSave={(recurrence, event) =>
-            opened.save(recurrence, event, () => finish("Series saved"))
+          onDetach={
+            opened.detach
+              ? (event) => {
+                  setPendingAction({
+                    taskId: controller.opened.id,
+                    action: "detach",
+                  });
+                  opened.detach?.(event, () => finish("Recurrence removed"));
+                }
+              : undefined
           }
-          onSkip={(event) =>
-            opened.skip(event, () => finish("Occurrence skipped"))
-          }
-          onResolve={(recurrence, merged, event, resolution) =>
+          onSkip={(event) => {
+            setPendingAction(undefined);
+            opened.skip(event, () => finish("Occurrence skipped"));
+          }}
+          onResolve={(recurrence, merged, event, resolution) => {
+            const resolvedRule =
+              merged.rule === undefined ? recurrence : merged.rule;
             controller.resolve(
               recurrence,
               merged,
               event,
               () =>
                 finish(
-                  controller.conflict?.action === "skip"
+                  effectiveConflict?.action === "skip"
                     ? "Occurrence skipped"
-                    : "Series saved",
+                    : resolvedRule === null
+                      ? "Recurrence removed"
+                      : "Series saved",
                 ),
               resolution,
-            )
-          }
+              effectiveConflict?.action,
+            );
+          }}
         />
       )}
     </Dialog>

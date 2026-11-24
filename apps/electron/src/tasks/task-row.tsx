@@ -1,12 +1,10 @@
-import { Button } from "@ui-sdk/react/button";
 import { type CSSProperties, memo } from "react";
 import { DescriptionMatch, MatchText } from "../search/match-text.tsx";
 import { Icon } from "../shell/icons.tsx";
 import { transitionTask } from "./commands.ts";
 import { type RowProps, sameRowProps } from "./row-props.ts";
 import { WriteFeedback } from "./task-editor.tsx";
-import { TaskRowActions } from "./task-row-actions.tsx";
-import { useTaskWrite } from "./task-write.ts";
+import { ListRowActions } from "./task-row-actions.tsx";
 
 const bars = [1, 2, 3, 4, 5];
 
@@ -16,15 +14,20 @@ export const TaskRow = memo(function TaskRow({
   selected,
   pending,
   canWrite,
+  writeState,
+  menuOpen,
+  copyMessage,
+  copyStatus,
   open,
-  copyText,
-  session,
-  profiler,
+  submitWrite,
+  copyId,
+  onMenuClick,
+  onMenuKeyDown,
 }: RowProps) {
   const { title, id, priority, energy, estimate_min: estimate } = task;
-  const write = useTaskWrite<HTMLLIElement>(session, task.profile_id, profiler);
-  const busy = pending || write.state.kind === "pending";
+  const busy = pending || writeState.kind === "pending";
   const action = closed ? "reopen" : "complete";
+  const copyVisible = !menuOpen && copyMessage !== undefined;
   const relation =
     blocked > 0
       ? `Blocked · ${blocked}`
@@ -34,7 +37,6 @@ export const TaskRow = memo(function TaskRow({
   const tagText = tags.map((tag) => `#${tag}`).join(" ");
   return (
     <li
-      ref={write.surface}
       className="task-row"
       style={
         energy === null ? undefined : ({ "--energy": energy } as CSSProperties)
@@ -47,30 +49,37 @@ export const TaskRow = memo(function TaskRow({
       data-blocked={blocked > 0 || undefined}
       data-unblocks={unblocks > 0 || undefined}
       data-selected={selected || undefined}
+      data-menu-open={menuOpen ? "" : undefined}
+      data-copy-visible={copyVisible ? "" : undefined}
     >
-      <Button
+      <button
+        type="button"
+        data-slot="button"
         className="task-check"
         aria-label={`${closed ? "Reopen" : "Complete"} ${title}`}
         disabled={
           !canWrite ||
           busy ||
-          write.state.kind === "unknown" ||
-          write.state.kind === "stale_scope"
+          writeState.kind === "unknown" ||
+          writeState.kind === "stale_scope"
         }
         onClick={(event) =>
-          write.submit(
+          submitWrite(
+            task,
             transitionTask(task, action),
-            id,
             { inventory_id: "I12", subtype: action },
             event.nativeEvent,
+            event.currentTarget.closest("li"),
           )
         }
       >
         <Icon name={closed ? "check" : "circle"} />
-      </Button>
+      </button>
       <div className="task-row-content">
         <h3 className="task-row-title" aria-label={title}>
-          <Button
+          <button
+            type="button"
+            data-slot="button"
             className="task-open"
             aria-label={`Open ${title}`}
             aria-pressed={selected}
@@ -85,7 +94,7 @@ export const TaskRow = memo(function TaskRow({
                 matches={task.search_matches}
               />
             </span>
-          </Button>
+          </button>
           <DescriptionMatch task={task} />
         </h3>
         <div className="task-row-meta">
@@ -146,13 +155,21 @@ export const TaskRow = memo(function TaskRow({
           )}
         </div>
       </div>
-      <TaskRowActions task={task} copyText={copyText} profiler={profiler} />
-      {(busy || write.state.kind !== "idle") && (
+      <ListRowActions
+        task={task}
+        menuOpen={menuOpen}
+        copyMessage={copyMessage}
+        copyStatus={copyStatus}
+        onCopy={copyId}
+        onMenuClick={onMenuClick}
+        onMenuKeyDown={onMenuKeyDown}
+      />
+      {(busy || writeState.kind !== "idle") && (
         <div className="task-row-write">
-          {write.state.kind === "refused" && write.state.current ? (
-            <p role="alert">{write.state.reason}</p>
+          {writeState.kind === "refused" && writeState.current ? (
+            <p role="alert">{writeState.reason}</p>
           ) : (
-            <WriteFeedback state={write.state} pending={busy} />
+            <WriteFeedback state={writeState} pending={busy} />
           )}
         </div>
       )}

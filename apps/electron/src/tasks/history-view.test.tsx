@@ -12,6 +12,7 @@ const entries = [
   {
     seq: 1,
     actor: "owner",
+    actor_kind: "owner",
     outcome: "committed",
     reason: null,
     event: {
@@ -71,6 +72,7 @@ it("gives every entry the titles of the context and the set of entries a later o
   const edit = (seq: number, extra: object = {}) => ({
     seq,
     actor: "owner",
+    actor_kind: "owner",
     outcome: "committed",
     reason: null,
     event: {
@@ -141,6 +143,80 @@ it("holds Copy Task id, with the id, in the Compact header's menu", () => {
     <HistoryMenu id="task-1" copyText={async () => {}} defaultOpen />,
   );
   expect(html).toContain("Copy Task id <code>task-1</code>");
+});
+
+it("renders mixed acted entries cleanly without exposing credential ids for known kinds", () => {
+  const baseEvent = {
+    kind: "DependencyAdded",
+    entity_version: 1,
+    occurred_at: "2026-11-21T10:00:00Z",
+    dependent_id: "d1",
+    blocker_id: "b1",
+  };
+  const mixed = [
+    {
+      seq: 1,
+      actor: "3f9b6c1e-6b34-4f5e-9d2a-3c1f7a8e5b10",
+      actor_kind: "unknown",
+      outcome: "committed",
+      reason: null,
+      event: baseEvent,
+    },
+    {
+      seq: 2,
+      actor: "0123456789abcdef0123456789abcdef",
+      actor_kind: "token",
+      actor_label: "ci",
+      outcome: "committed",
+      reason: null,
+      event: baseEvent,
+    },
+    {
+      seq: 3,
+      actor: "99999999-aaaa-4bbb-8ccc-dddddddddddd",
+      actor_kind: "session",
+      outcome: "committed",
+      reason: null,
+      event: baseEvent,
+    },
+    {
+      seq: 4,
+      actor: "scheduler",
+      actor_kind: "scheduler",
+      outcome: "committed",
+      reason: null,
+      event: baseEvent,
+    },
+    {
+      seq: 5,
+      actor: "anonymous",
+      actor_kind: "anonymous",
+      outcome: "rejected",
+      reason: "auth",
+      event: baseEvent,
+    },
+  ] as never;
+  const html = renderToStaticMarkup(
+    <HistoryView
+      history={{ task: task.id, kind: "loaded", entries: mixed }}
+      task={task}
+      context={{ task: task.id, title: (id) => id }}
+      compact={false}
+      intoEditor
+      back={() => {}}
+      result={{ current: null }}
+      copyText={async () => {}}
+    />,
+  );
+  expect(html).toContain('<p class="history-actor">by anonymous</p>');
+  expect(html).toContain('<p class="history-actor">by scheduler</p>');
+  expect(html).toContain('<p class="history-actor">by session</p>');
+  expect(html).toContain('<p class="history-actor">by token ci</p>');
+  expect(html).toContain(
+    '<p class="history-actor" title="3f9b6c1e-6b34-4f5e-9d2a-3c1f7a8e5b10">by 3f9b6c1e</p>',
+  );
+  expect(html).not.toContain("01234567");
+  expect(html).not.toContain("99999999");
 });
 
 it("places the open view in the Shell in Wide and over the window in Compact, and nowhere when it is closed", () => {

@@ -88,12 +88,31 @@ export function useCopyTaskId({
   copyText,
   profiler,
 }: Parameters<typeof TaskIdentity>[0]) {
+  const list = useCopyListTaskId({ copyText, profiler });
+  return {
+    copy: (event: Event) => list.copy(id, event),
+    status: list.status,
+    message: list.messageFor(id),
+  };
+}
+
+export function useCopyListTaskId({
+  copyText,
+  profiler,
+}: {
+  copyText: (text: string) => Promise<void>;
+  profiler?: ShellProfiler;
+}) {
   const [receipt, setReceipt] = useState<{
+    id: string;
     outcome: "completed" | "failed";
     observation?: ShellInteraction;
   }>();
   const status = useRef<HTMLSpanElement>(null);
-  const pending = useRef<{ observation?: ShellInteraction } | null>(null);
+  const pending = useRef<{
+    id: string;
+    observation?: ShellInteraction;
+  } | null>(null);
 
   useLayoutEffect(() => {
     if (!receipt) return;
@@ -116,32 +135,34 @@ export function useCopyTaskId({
     return () => clearTimeout(timer);
   }, [receipt]);
 
-  async function copy(event: Event) {
+  async function copy(id: string, event: Event) {
     pending.current?.observation?.end("superseded");
     const observation = profiler?.startInteraction(
       { inventory_id: "I09", subtype: "copyTaskId" },
       { input_kind: inputKind(event) },
     );
-    const request = { observation };
+    const request = { id, observation };
     pending.current = request;
     setReceipt(undefined);
     try {
       await copyText(id);
       if (pending.current === request)
-        setReceipt({ outcome: "completed", observation });
+        setReceipt({ id, outcome: "completed", observation });
     } catch {
       if (pending.current === request)
-        setReceipt({ outcome: "failed", observation });
+        setReceipt({ id, outcome: "failed", observation });
     }
   }
 
   return {
     copy,
     status,
-    message:
-      receipt &&
-      (receipt.outcome === "completed"
-        ? "Task id copied"
-        : "Could not copy Task id"),
+    activeId: receipt?.id,
+    messageFor: (id: string) =>
+      receipt?.id === id
+        ? receipt.outcome === "completed"
+          ? "Task id copied"
+          : "Could not copy Task id"
+        : undefined,
   };
 }
