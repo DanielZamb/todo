@@ -9,6 +9,7 @@ import {
 } from "react";
 import type { DesktopBridge } from "../../desktop/bridge.ts";
 import type { DesktopSession } from "../App.tsx";
+import { useGraphStage } from "../graph/use-graph-stage.tsx";
 import { TaskSearch } from "../search/task-search.tsx";
 import { Icon } from "../shell/icons.tsx";
 import { inputKind, type ShellProfiler } from "../shell/interaction.ts";
@@ -369,6 +370,7 @@ export function TaskWorkspace({
     conflictHost,
     onConflictView: setConflictOpen,
   };
+  const graph = useGraphStage(host, state, selected, quickOpen, compact);
   const quickAddButton = (compact: boolean) => (
     <Button
       ref={addButton}
@@ -416,6 +418,7 @@ export function TaskWorkspace({
         revert: revertControl,
       }}
       openNeighbour={openNeighbour}
+      openGraph={graph.open}
       initialDraft={parked.get(task.id)}
       back={back}
       pending={pending.has(task.id)}
@@ -447,7 +450,7 @@ export function TaskWorkspace({
 
   return (
     <div ref={surface}>
-      <div hidden={place.overWindow}>
+      <div hidden={place.overWindow || graph.openNow}>
         <Shell
           focusOnMount
           setCompact={bridge.setCompact}
@@ -589,7 +592,7 @@ export function TaskWorkspace({
           draftGuard={draftGuard}
         />
       </div>
-      {place.overWindow && historyView}
+      {graph.stage ?? (place.overWindow && historyView)}
     </div>
   );
 }

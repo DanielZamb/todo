@@ -143,16 +143,16 @@ I22	cancelDependency	claimed	electron.renderer	apps/electron/src/tasks/batch-dep
 I22	confirmDependency	claimed	electron.renderer	apps/electron/src/tasks/batch-depend-interactions.ts	pair	-	-	-	-	-
 I22	previewDependencyBatch	claimed	electron.renderer	apps/electron/src/tasks/batch-depend-interactions.ts	pair	-	-	-	-	-
 I22	applyDependencyBatch	claimed	electron.renderer	apps/electron/src/tasks/batch-depend-interactions.ts	pair	-	-	-	-	-
-I23	showDependencyDiagram	gap	electron.renderer	-	-	-	-	-	4d661598	the Dependency graph stage is not on main; Open Task has no subtype in the vocabulary, so it has no row
-I23	graphSelect	gap	electron.renderer	-	-	-	-	-	4d661598	the Dependency graph stage is not on main; Open Task has no subtype in the vocabulary, so it has no row
-I23	graphMenu	gap	electron.renderer	-	-	-	-	-	4d661598	the Dependency graph stage is not on main; Open Task has no subtype in the vocabulary, so it has no row
-I23	graphExpand	gap	electron.renderer	-	-	-	-	-	4d661598	the Dependency graph stage is not on main; Open Task has no subtype in the vocabulary, so it has no row
-I23	graphGroup	gap	electron.renderer	-	-	-	-	-	4d661598	the Dependency graph stage is not on main; Open Task has no subtype in the vocabulary, so it has no row
-I23	graphPan	gap	electron.renderer	-	-	-	-	-	4d661598	the Dependency graph stage is not on main; Open Task has no subtype in the vocabulary, so it has no row
-I23	graphZoom	gap	electron.renderer	-	-	-	-	-	4d661598	the Dependency graph stage is not on main; Open Task has no subtype in the vocabulary, so it has no row
-I23	graphReset	gap	electron.renderer	-	-	-	-	-	4d661598	the Dependency graph stage is not on main; Open Task has no subtype in the vocabulary, so it has no row
-I23	retryGraph	gap	electron.renderer	-	-	-	-	-	4d661598	the Dependency graph stage is not on main; Open Task has no subtype in the vocabulary, so it has no row
-I23	closeGraph	gap	electron.renderer	-	-	-	-	-	4d661598	the Dependency graph stage is not on main; Open Task has no subtype in the vocabulary, so it has no row
+I23	showDependencyDiagram	claimed	electron.renderer	apps/electron/src/graph/graph-interactions.ts	pair	-	-	-	-	-
+I23	graphSelect	claimed	electron.renderer	apps/electron/src/graph/graph-interactions.ts	pair	-	-	-	-	-
+I23	graphMenu	claimed	electron.renderer	apps/electron/src/graph/graph-interactions.ts	pair	-	-	-	-	-
+I23	graphExpand	claimed	electron.renderer	apps/electron/src/graph/graph-interactions.ts	pair	-	-	-	-	-
+I23	graphGroup	claimed	electron.renderer	apps/electron/src/graph/graph-interactions.ts	pair	-	-	-	-	-
+I23	graphPan	claimed	electron.renderer	apps/electron/src/graph/graph-interactions.ts	pair	-	-	-	-	-
+I23	graphZoom	claimed	electron.renderer	apps/electron/src/graph/graph-interactions.ts	pair	-	-	-	-	-
+I23	graphReset	claimed	electron.renderer	apps/electron/src/graph/graph-interactions.ts	pair	-	-	-	-	-
+I23	retryGraph	claimed	electron.renderer	apps/electron/src/graph/graph-interactions.ts	pair	-	-	-	-	-
+I23	closeGraph	claimed	electron.renderer	apps/electron/src/graph/graph-interactions.ts	pair	-	-	-	-	-
 I24	openDiscovery	claimed	electron.renderer	apps/electron/src/shell/profile-lifecycle-interactions.ts	pair	-	-	-	-	-
 I24	expandDiscovery	claimed	electron.renderer	apps/electron/src/shell/profile-lifecycle-interactions.ts	pair	-	-	-	-	-
 I24	copyDiscovery	claimed	electron.renderer	apps/electron/src/shell/profile-lifecycle-interactions.ts	pair	-	-	-	-	-
