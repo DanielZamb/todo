@@ -8,6 +8,7 @@ import { TaskIdentity, useCopyTaskId } from "../shell/task-id.tsx";
 import type { Task } from "./commands.ts";
 import { revertedSequences } from "./history-content.ts";
 import { type HistoryContext, HistoryRecord } from "./history-record.tsx";
+import type { HistoryRevertControl } from "./use-history-revert.ts";
 import type { History } from "./use-task-history.ts";
 import "./history-view.css";
 
@@ -37,9 +38,11 @@ export function HistoryEntry({
 export function HistoryEntries({
   entries,
   context,
+  revert,
 }: {
   entries: Extract<History, { kind: "loaded" }>["entries"];
   context: HistoryContext;
+  revert?: HistoryRevertControl;
 }) {
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
@@ -56,6 +59,7 @@ export function HistoryEntries({
           now={now}
           context={context}
           reverted={reverted}
+          revert={revert}
         />
       ))}
     </ol>
@@ -117,6 +121,7 @@ export function HistoryView({
   recovery,
   copyText,
   profiler,
+  revert,
 }: {
   history: History;
   task?: Task;
@@ -128,6 +133,7 @@ export function HistoryView({
   recovery?: string;
   copyText: DesktopBridge["copyText"];
   profiler?: ShellProfiler;
+  revert?: HistoryRevertControl;
 }) {
   const backButton = useRef<HTMLButtonElement>(null);
   useLayoutEffect(() => backButton.current?.focus(), []);
@@ -218,7 +224,7 @@ export function HistoryView({
       {history.kind === "failed" && <p role="alert">Could not load History.</p>}
       {entries?.length === 0 && <p role="status">No History entries.</p>}
       {entries && entries.length > 0 && (
-        <HistoryEntries entries={entries} context={context} />
+        <HistoryEntries entries={entries} context={context} revert={revert} />
       )}
     </main>
   );

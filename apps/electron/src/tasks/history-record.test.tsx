@@ -217,14 +217,56 @@ it("draws a dependency line with the titles it is given and the subject of anoth
   );
 });
 
-it("offers Revert disabled, for the reason, on an entry that can be reverted and not on one already reverted", () => {
+it("offers interactive Revert on an entry that can be reverted and renders inline refusals", () => {
   const html = draw(edited);
   expect(html).toContain('<div class="history-revert">');
-  expect(html).toMatch(
-    /<button[^>]*aria-disabled="true"[^>]*>Revert<\/button>/,
+  expect(html).toContain('data-testid="revert-button"');
+  expect(html).toContain(">Revert</button>");
+  expect(html).not.toContain("Not available yet");
+
+  const offlineHtml = renderToStaticMarkup(
+    <HistoryRecord
+      entry={edited}
+      now={at}
+      context={context}
+      revert={{
+        canWrite: false,
+        hasVersion: true,
+        onRevert: () => {},
+        onReload: () => {},
+        onDismissRefusal: () => {},
+      }}
+    />,
   );
-  expect(html).toContain('title="Not available yet"');
-  expect(html).toContain("<small>Not available yet</small>");
+  expect(offlineHtml).toMatch(/data-testid="revert-button"[^>]*disabled=""/);
+  expect(offlineHtml).toContain("<small>Offline</small>");
+
+  const refusedHtml = renderToStaticMarkup(
+    <HistoryRecord
+      entry={edited}
+      now={at}
+      context={context}
+      revert={{
+        canWrite: true,
+        hasVersion: true,
+        refusal: {
+          seq,
+          kind: "conflict",
+          message:
+            "The Task changed to Version 4. Reload History before reverting.",
+          witnesses: [],
+          loop: false,
+        },
+        onRevert: () => {},
+        onReload: () => {},
+        onDismissRefusal: () => {},
+      }}
+    />,
+  );
+  expect(refusedHtml).toContain('data-testid="revert-refusal"');
+  expect(refusedHtml).toContain('data-testid="revert-reload"');
+  expect(refusedHtml).toContain("Reload History before reverting.");
+
   expect(draw(edited, new Set([seq]))).not.toContain("history-revert");
   expect(draw(rejected)).not.toContain("history-revert");
 });

@@ -38,6 +38,24 @@ export type {
   PendingIntent,
   SyncedProfileScope,
 } from "./intents.ts";
+export {
+  type ConflictBody,
+  type DependencyRefusal,
+  decodeConflictBody,
+  decodeDependencyRefusal,
+  decodeExternalIdConflict,
+  decodeHasDependenciesRefusal,
+  decodeInvalidTaskMessage,
+  decodePurgeRequiresDelete,
+  decodePurgeStoppedBySnapshot,
+  decodeRevertDependencyRefusal,
+  type ExternalIdConflictRefusal,
+  type HasDependenciesRefusal,
+  type InvalidTaskInputRefusal,
+  type PurgeRequiresDeleteRefusal,
+  type PurgeStoppedBySnapshotRefusal,
+  type RevertDependencyRefusal,
+} from "./lifecycle-refusals.ts";
 export type { LocalClientOptions, SocketExchange } from "./local-socket.ts";
 export type {
   RequestEvent,
