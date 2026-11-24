@@ -8,8 +8,7 @@ import {
   TaskGraph,
   type TaskId,
 } from "@todo/domain";
-import { readDependencies } from "../projection/dependencies.ts";
-import { readProfileTasks } from "../projection/tasks.ts";
+import { readUpstreamSubgraph } from "../projection/upstream-graph.ts";
 import type { ReadLease } from "../sqlite/transactions.ts";
 
 type InitialDependencies =
@@ -32,8 +31,7 @@ export function resolveInitialDependencies(
   const profile = task.profile_id;
   let graph = TaskGraph.from({
     profile_id: profile,
-    tasks: readProfileTasks(reader, profile),
-    edges: readDependencies(reader, profile),
+    ...readUpstreamSubgraph(reader, profile, [task.id, ...ids]),
   }).withTask(task);
   const edges: DependencyEdge[] = [];
   for (const blocker_id of ids) {
