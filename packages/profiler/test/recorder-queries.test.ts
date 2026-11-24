@@ -193,7 +193,7 @@ it("rolls back dryRun ingests completely on valid and conflicting batches", () =
     kind: "validated",
     duplicate: false,
     events: 1,
-    status: { bytes: 6144, batches: 1, admission_bytes: 4096 },
+    status: { bytes: 0, batches: 0, admission_bytes: 0 },
   });
   expect(db.query("SELECT count(*) n FROM runs").get()).toEqual({ n: 0 });
   expect(db.query("SELECT count(*) n FROM events").get()).toEqual({ n: 0 });

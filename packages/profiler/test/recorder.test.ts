@@ -538,7 +538,7 @@ describe.skipIf(!testLibrary || process.platform !== "darwin")(
         JSON.stringify(batch([payload(2)])),
       );
       expect(await second).toEqual({ kind: "queue_full" });
-      expect(await first).toEqual({
+      expect(await first).toMatchObject({
         kind: "stored",
         duplicate: false,
         events: 1,

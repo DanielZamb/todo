@@ -61,7 +61,8 @@ export function append(
 ): Receipt {
   const { batch_id, run, events } = batch;
   const id = run.run_id;
-  if (dryRun) db.exec("SAVEPOINT dry_run");
+  let dryRunActive = dryRun;
+  if (dryRunActive) db.exec("SAVEPOINT dry_run");
   try {
     const cutoff = now - limits.retentionMs;
     expire(db, cutoff);
@@ -154,6 +155,10 @@ export function append(
       const effectiveAdmission = hasExpired
         ? { ...mergedAdmission, incomplete: true }
         : mergedAdmission;
+      if (dryRunActive) {
+        db.exec("ROLLBACK TO dry_run; RELEASE dry_run");
+        dryRunActive = false;
+      }
       return {
         kind: dryRun ? "validated" : "stored",
         duplicate,
@@ -186,6 +191,6 @@ export function append(
       return { kind: reason, recovery: refusalRecovery };
     }
   } finally {
-    if (dryRun) db.exec("ROLLBACK TO dry_run; RELEASE dry_run");
+    if (dryRunActive) db.exec("ROLLBACK TO dry_run; RELEASE dry_run");
   }
 }

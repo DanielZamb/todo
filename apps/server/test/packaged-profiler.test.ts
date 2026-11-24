@@ -1,10 +1,11 @@
 import { randomUUID } from "node:crypto";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { request as httpRequest } from "node:http";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import {
   CONTRACT_MAJOR_HEADER,
+  CredentialInfo,
   RecordingCompare,
   RecordingExport,
   RecordingReceipt,
@@ -14,12 +15,19 @@ import {
 import {
   DiagnosticEvent,
   DiagnosticRunId,
+  DiagnosticsSnapshot,
+  diagnosticEncodedBytes,
+  diagnosticsBudgetBytes,
+  diagnosticsDetailBudgetBytes,
+  diagnosticUnobserved,
   recordingBadRequestRefusals,
   recordingConflictRefusals,
   recordingLimits,
   recordingNotFoundRefusals,
   recordingRefusalRecovery,
+  recordingSequenceGaps,
   recordingUnavailableRefusals,
+  summarizeServerSpans,
 } from "@todo/profiler";
 import { Schema } from "effect";
 import { createScratchDirectory } from "../../../scripts/scratch-directory.ts";
@@ -30,8 +38,10 @@ import {
   binary,
   forbidden,
   maxSeq,
+  openStream,
   provision,
   rowsAfter,
+  settle,
   snapshotFixture,
   unauthorized,
 } from "./fixtures/profile-lifecycle.ts";
@@ -524,18 +534,16 @@ describe.skipIf(!binary)(
         );
         expect(afterRestartPage1.batches[0]?.batch_id).toBe(beforeBatch1);
 
-        const afterRestartCompare = Schema.decodeUnknownSync(RecordingCompare)(
-          (
-            await restarted.http.call(
-              "GET",
-              `/diagnostics/profiler/compare?before=${beforeRun}&after=${afterRun}`,
-              200,
-            )
-          ).body,
+        const afterRestartCompare = await restarted.http.call(
+          "GET",
+          `/diagnostics/profiler/compare?before=${beforeRun}&after=${afterRun}`,
+          400,
         );
-        expect(afterRestartCompare.comparable).toBe(true);
-        expect(afterRestartCompare.after.recovery_uncertain).toBe(true);
-        expect(afterRestartCompare.after.summary[0]?.p50_ms).toBe(18);
+        expect(afterRestartCompare.body).toMatchObject({
+          _tag: "RecordingBadRequest",
+          reason: "incomplete_run",
+          message: recordingBadRequestRefusals.incomplete_run,
+        });
       });
     });
 
@@ -936,9 +944,7 @@ describe.skipIf(!binary)(
         );
         expect(revokedRes.status).toBe(401);
         expect(revokedRes.headers.get("server-timing")).toBeNull();
-        expect(await revokedRes.json()).toEqual(
-          unauthorized("invalid_credential"),
-        );
+        expect(await revokedRes.json()).toEqual(unauthorized("revoked"));
 
         const revokedAudits = rowsAfter(database, midSeq).filter(
           (row) => row.kind === "AuthAttemptRejected",
@@ -946,7 +952,7 @@ describe.skipIf(!binary)(
         expect(revokedAudits).toEqual([
           expect.objectContaining({
             kind: "AuthAttemptRejected",
-            detail: "invalid_credential",
+            detail: "revoked",
           }),
         ]);
 
@@ -1077,6 +1083,413 @@ describe.skipIf(!binary)(
       } finally {
         home.remove();
       }
+    });
+
+    async function exportAllRunEvents(
+      port: number,
+      owner: string,
+      runId: string,
+      targetEvents?: number,
+    ): Promise<DiagnosticEvent[]> {
+      const events: DiagnosticEvent[] = [];
+      let cursor = 0;
+      for (;;) {
+        const res = await fetch(
+          `http://127.0.0.1:${port}/diagnostics/profiler/runs/${runId}/export?cursor=${cursor}`,
+          { headers: { authorization: `Bearer ${owner}` } },
+        );
+        expect(res.status).toBe(200);
+        const page = Schema.decodeUnknownSync(RecordingExport)(
+          await res.json(),
+        );
+        for (const batch of page.batches) events.push(...batch.events);
+        if (
+          page.next_cursor === null ||
+          (targetEvents !== undefined && events.length >= targetEvents)
+        ) {
+          return events;
+        }
+        cursor = page.next_cursor;
+      }
+    }
+
+    it("serves GET /auth/session (credentials.whoami) on packaged binary with no-store, Bearer identities, and 401 on revoked or invalid credentials", async () => {
+      await snapshotFixture(async ({ http, owner, port }) => {
+        const ownerRes = await fetch(`http://127.0.0.1:${port}/auth/session`, {
+          headers: { authorization: `Bearer ${owner}` },
+        });
+        expect(ownerRes.status).toBe(200);
+        expect(ownerRes.headers.get("cache-control")).toBe("no-store");
+        expect(ownerRes.headers.get(CONTRACT_MAJOR_HEADER)).toBe("1");
+        expect(ownerRes.headers.get("server-timing")).toContain(
+          "todo-handler;dur=",
+        );
+        const ownerJson = (await ownerRes.json()) as Record<string, unknown>;
+        expect(ownerJson).not.toHaveProperty("credential");
+        expect(ownerJson).not.toHaveProperty("secret_hash");
+        expect(
+          Schema.decodeUnknownSync(CredentialInfo)(ownerJson),
+        ).toMatchObject({
+          kind: "session",
+          name: null,
+          profile: null,
+          scope: "read-write",
+          revoked_at: null,
+        });
+
+        const issued = await http.token("whoami-packaged", "work", "read-only");
+        const tokenRes = await fetch(`http://127.0.0.1:${port}/auth/session`, {
+          headers: { authorization: `Bearer ${issued.credential}` },
+        });
+        expect(tokenRes.status).toBe(200);
+        expect(tokenRes.headers.get("cache-control")).toBe("no-store");
+        expect(tokenRes.headers.get(CONTRACT_MAJOR_HEADER)).toBe("1");
+        expect(tokenRes.headers.get("server-timing")).toBeNull();
+        expect(
+          Schema.decodeUnknownSync(CredentialInfo)(await tokenRes.json()),
+        ).toMatchObject({
+          kind: "token",
+          name: "whoami-packaged",
+          profile: "work",
+          scope: "read-only",
+          revoked_at: null,
+        });
+
+        await http.call("DELETE", "/auth/tokens/whoami-packaged", 204);
+        const revokedTokenRes = await fetch(
+          `http://127.0.0.1:${port}/auth/session`,
+          { headers: { authorization: `Bearer ${issued.credential}` } },
+        );
+        expect(revokedTokenRes.status).toBe(401);
+        expect(revokedTokenRes.headers.get("server-timing")).toBeNull();
+        expect(await revokedTokenRes.json()).toEqual(unauthorized("revoked"));
+
+        const bogusRes = await fetch(`http://127.0.0.1:${port}/auth/session`, {
+          headers: { authorization: "Bearer ses_invalid" },
+        });
+        expect(bogusRes.status).toBe(401);
+        expect(bogusRes.headers.get("server-timing")).toBeNull();
+        expect(await bogusRes.json()).toEqual(
+          unauthorized("invalid_credential"),
+        );
+
+        const missingRes = await fetch(`http://127.0.0.1:${port}/auth/session`);
+        expect(missingRes.status).toBe(401);
+        expect(missingRes.headers.get("server-timing")).toBeNull();
+
+        await http.call("DELETE", "/auth/session", 204);
+        const revokedOwnerRes = await fetch(
+          `http://127.0.0.1:${port}/auth/session`,
+          { headers: { authorization: `Bearer ${owner}` } },
+        );
+        expect(revokedOwnerRes.status).toBe(401);
+        expect(revokedOwnerRes.headers.get("server-timing")).toBeNull();
+        expect(await revokedOwnerRes.json()).toEqual(unauthorized("revoked"));
+      });
+    });
+
+    it("proves M6-8d X-Todo-Request echo, entry first-use spans, SSE stream.delivery handoff, zero cross-role gaps, and TODO_DIAGNOSTICS_RECORDING=0 on packaged binary", async () => {
+      await snapshotFixture(async ({ http, owner, port }) => {
+        const traceId = randomUUID();
+        const requestId = randomUUID();
+        const actionId = randomUUID();
+
+        const firstList = await fetch(
+          `http://127.0.0.1:${port}/profiles/work/tasks`,
+          {
+            headers: {
+              authorization: `Bearer ${owner}`,
+              "x-todo-trace": traceId,
+              "x-todo-request": requestId,
+              "x-todo-action": actionId,
+            },
+          },
+        );
+        expect(firstList.status).toBe(200);
+        expect(firstList.headers.get("x-todo-request")).toBe(requestId);
+        expect(firstList.headers.get("server-timing")).toContain(
+          "todo-handler;dur=",
+        );
+
+        await http.call("GET", "/profiles/work/tasks", 200);
+
+        const streamPromise = openStream(
+          port,
+          "/profiles/work/patches",
+          owner,
+          {
+            ms: 2_500,
+          },
+        );
+        await settle(200);
+        await http.write("POST", "/profiles/work/tasks", {
+          title: "m68d-sse-handoff",
+        });
+        const stream = await streamPromise;
+        expect(stream.status).toBe(200);
+        expect(stream.frames.some((frame) => frame.event === "patch")).toBe(
+          true,
+        );
+
+        const observed = await until(async () => {
+          const runsRes = await fetch(
+            `http://127.0.0.1:${port}/diagnostics/profiler/runs`,
+            { headers: { authorization: `Bearer ${owner}` } },
+          );
+          if (runsRes.status !== 200) return null;
+          const runList = Schema.decodeUnknownSync(RecordingRunList)(
+            await runsRes.json(),
+          );
+          const serverRun = runList.runs.find(
+            (item) => item.run.app === "server",
+          );
+          if (!serverRun) return null;
+          const events = await exportAllRunEvents(
+            port,
+            owner,
+            serverRun.run.run_id,
+            serverRun.events,
+          );
+          const hasFirstUseTrue = events.some(
+            (event) =>
+              event.name === "span.finished" &&
+              event.process_role === "server" &&
+              event.stage === "entry" &&
+              event.request_id === requestId &&
+              event.metadata !== undefined &&
+              event.metadata.operation === "tasks.list" &&
+              event.metadata.first_use === true,
+          );
+          const hasFirstUseFalse = events.some(
+            (event) =>
+              event.name === "span.finished" &&
+              event.process_role === "server" &&
+              event.stage === "entry" &&
+              event.metadata !== undefined &&
+              event.metadata.operation === "tasks.list" &&
+              event.metadata.first_use === false,
+          );
+          const hasCommitSeen = events.some(
+            (event) =>
+              event.name === "stream.delivery" && event.stage === "commit_seen",
+          );
+          const hasHandoff = events.some(
+            (event) =>
+              event.name === "stream.delivery" &&
+              event.stage === "transport_handoff" &&
+              event.bytes !== null &&
+              event.bytes > 0,
+          );
+          if (
+            !hasFirstUseTrue ||
+            !hasFirstUseFalse ||
+            !hasCommitSeen ||
+            !hasHandoff
+          )
+            return null;
+          return events;
+        }, "M6-8d server run spans and stream.delivery events");
+
+        expect(recordingSequenceGaps(observed)).toBe(0);
+      });
+
+      const home = createScratchDirectory("todo-m68d-off-");
+      try {
+        const server = launchServer(binary, home.path, {
+          TODO_DIAGNOSTICS_RECORDING: "0",
+        });
+        try {
+          const ready = await server.ready;
+          const database = join(home.path, ".todo", "todo.db");
+          const passphrase = "kill-switch-test-passphrase";
+          expect(
+            await provision(`${database}.sock`, {
+              kind: "init",
+              profile: "work",
+              passphrase,
+            }),
+          ).toMatchObject({ kind: "initialized" });
+          const client = caller(ready.port);
+          const session = await client.login(passphrase);
+
+          expect(
+            existsSync(
+              join(
+                home.path,
+                ".todo",
+                "diagnostic-recordings",
+                "recordings.db",
+              ),
+            ),
+          ).toBe(false);
+
+          const diagRes = await fetch(
+            `http://127.0.0.1:${ready.port}/diagnostics`,
+            { headers: { authorization: `Bearer ${session}` } },
+          );
+          expect(diagRes.status).toBe(200);
+          const diag = Schema.decodeUnknownSync(DiagnosticsSnapshot)(
+            await diagRes.json(),
+          );
+          expect(diag.profiler).toBeUndefined();
+          expect(
+            diag.errors.some((item) => item.route === "Recording storage"),
+          ).toBe(false);
+
+          const runsRes = await fetch(
+            `http://127.0.0.1:${ready.port}/diagnostics/profiler/runs`,
+            { headers: { authorization: `Bearer ${session}` } },
+          );
+          expect(runsRes.status).toBe(503);
+          expect(await runsRes.json()).toMatchObject({
+            _tag: "ServiceUnavailable",
+            reason: "unavailable",
+            message: recordingUnavailableRefusals.unavailable,
+          });
+        } finally {
+          const ended = await server.stop();
+          expect(ended.stderr).not.toContain("recording unavailable");
+        }
+      } finally {
+        home.remove();
+      }
+    });
+
+    it("proves M6-8e GET /diagnostics?detail=true budgets, per-operation server summary, compare integrity, and server run persistence across restart", async () => {
+      await snapshotFixture(async ({ http, owner, port, restart }) => {
+        await http.call("GET", "/profiles", 200);
+        await http.call("GET", "/profiles/work/tasks", 200);
+        await http.write("POST", "/profiles/work/tasks", {
+          title: "m68e-objective-proof",
+        });
+
+        const detailSnap = await until(async () => {
+          const detailRes = await fetch(
+            `http://127.0.0.1:${port}/diagnostics?detail=true`,
+            { headers: { authorization: `Bearer ${owner}` } },
+          );
+          if (detailRes.status !== 200) return null;
+          const decoded = Schema.decodeUnknownSync(DiagnosticsSnapshot)(
+            await detailRes.json(),
+          );
+          if (
+            !decoded.profiler?.detail ||
+            decoded.profiler.detail.recent.length === 0
+          )
+            return null;
+          return decoded;
+        }, "M6-8e diagnostics detail snapshot");
+
+        expect(detailSnap.profiler?.budget_bytes).toBe(
+          diagnosticsDetailBudgetBytes,
+        );
+        expect(diagnosticEncodedBytes(detailSnap)).toBeLessThanOrEqual(
+          diagnosticsDetailBudgetBytes,
+        );
+        expect(detailSnap.profiler?.unobserved).toEqual([
+          ...diagnosticUnobserved,
+        ]);
+
+        const baseRes = await fetch(`http://127.0.0.1:${port}/diagnostics`, {
+          headers: { authorization: `Bearer ${owner}` },
+        });
+        expect(baseRes.status).toBe(200);
+        const baseSnap = Schema.decodeUnknownSync(DiagnosticsSnapshot)(
+          await baseRes.json(),
+        );
+        expect(baseSnap.profiler?.budget_bytes).toBe(diagnosticsBudgetBytes);
+        expect(baseSnap.profiler?.detail).toBeUndefined();
+        expect(diagnosticEncodedBytes(baseSnap)).toBeLessThanOrEqual(
+          diagnosticsBudgetBytes,
+        );
+
+        const firstServerRunId = detailSnap.profiler?.run_id;
+        expect(firstServerRunId).toBeDefined();
+        if (!firstServerRunId) return;
+
+        const serverSummary = await until(async () => {
+          const runsRes = await fetch(
+            `http://127.0.0.1:${port}/diagnostics/profiler/runs`,
+            { headers: { authorization: `Bearer ${owner}` } },
+          );
+          if (runsRes.status !== 200) return null;
+          const runList = Schema.decodeUnknownSync(RecordingRunList)(
+            await runsRes.json(),
+          );
+          const serverRun = runList.runs.find(
+            (item) => item.run.run_id === firstServerRunId,
+          );
+          if (!serverRun || serverRun.events === 0) return null;
+          const serverEvents = await exportAllRunEvents(
+            port,
+            owner,
+            firstServerRunId,
+            serverRun.events,
+          );
+          const summary = summarizeServerSpans(serverEvents, {
+            app: "server",
+          });
+          return summary.routes.some(
+            (row) =>
+              row.operation === "tasks.write" && row.by_outcome.completed >= 1,
+          )
+            ? summary
+            : null;
+        }, "M6-8e server run summary");
+        expect(serverSummary.sequence_gaps).toBe(0);
+        expect(serverSummary.clock_discontinuities).toBe(0);
+        expect(serverSummary.loss_incomplete).toBe(false);
+        expect(serverSummary.phases.length).toBeGreaterThan(0);
+
+        const cleanRun = Schema.decodeUnknownSync(DiagnosticRunId)(
+          randomUUID(),
+        );
+        const gapRun = Schema.decodeUnknownSync(DiagnosticRunId)(randomUUID());
+        const cleanAction = randomUUID();
+        const gapAction = randomUUID();
+        await http.call("POST", "/diagnostics/profiler/ingest", 200, {
+          payload: makeBatch(randomUUID(), cleanRun, [
+            makeUiInputEvent(cleanRun, 1, cleanAction),
+            makeUiResultEvent(cleanRun, 2, cleanAction, 14),
+          ]),
+        });
+        await http.call("POST", "/diagnostics/profiler/ingest", 200, {
+          payload: makeBatch(randomUUID(), gapRun, [
+            makeUiInputEvent(gapRun, 1, gapAction),
+            makeUiResultEvent(gapRun, 3, gapAction, 19),
+          ]),
+        });
+
+        const incompleteCompare = await http.call(
+          "GET",
+          `/diagnostics/profiler/compare?before=${cleanRun}&after=${gapRun}`,
+          400,
+        );
+        expect(incompleteCompare.body).toMatchObject({
+          _tag: "RecordingBadRequest",
+          reason: "incomplete_run",
+          message: recordingBadRequestRefusals.incomplete_run,
+        });
+
+        const restarted = await restart();
+        const afterSnap = await until(async () => {
+          const reply = await restarted.http.call("GET", "/diagnostics", 200);
+          const decoded = Schema.decodeUnknownSync(DiagnosticsSnapshot)(
+            reply.body,
+          );
+          return decoded.profiler ? decoded : null;
+        }, "M6-8e diagnostics after restart");
+        expect(afterSnap.profiler?.run_id).toBeDefined();
+        expect(afterSnap.profiler?.run_id).not.toBe(firstServerRunId);
+
+        const afterRuns = Schema.decodeUnknownSync(RecordingRunList)(
+          (await restarted.http.call("GET", "/diagnostics/profiler/runs", 200))
+            .body,
+        );
+        expect(
+          afterRuns.runs.some((item) => item.run.run_id === firstServerRunId),
+        ).toBe(true);
+      });
     });
   },
 );
