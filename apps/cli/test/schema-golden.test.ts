@@ -16,11 +16,15 @@ import { schemaOutput } from "../src/reference.ts";
 // of a previewed Copy, which candidate 15 publishes; `error` publishes `latest` with an optional `attachments` (candidate
 // 15's TaskViewSchema, presentation.ts:119, and what a refusal prints) and the `--filter` words an invalid filter reports.
 // P2 bf9ff7ab added `lookup`, `profile`, `profile list`, `profile delete`, and restored `{ visible_task_count }` on
-// `error` details (candidate 15 presentation.ts:196). They change again only when a printed shape does.
+// `error` details (candidate 15 presentation.ts:196).
+// P2 6f5e8cc3 added `batch-edit` and `import` (plus input schemas `batch-edit-input` and `import-item`).
+// They change again only when a printed shape does.
 const published: Readonly<Record<string, string>> = {
   add: "ba767f11dd58643ef555ba6a4e2f62b96f397f686be0842716a2acf01d5aaded",
   "batch-depend":
     "dfe71f8078a2e03b3adec310d148dfbc77286e814136f16617b35191a5fb7dfe",
+  "batch-edit":
+    "a93acb08068e64867a2cd833a7078fba6a601563394528a21282b210fce99530",
   cancel: "ba767f11dd58643ef555ba6a4e2f62b96f397f686be0842716a2acf01d5aaded",
   config: "343789308cf13f0fd22b31346a94c6acbec182282361019f7bd4a09bca0212ba",
   "config get":
@@ -38,6 +42,7 @@ const published: Readonly<Record<string, string>> = {
   graph: "881b5a3e671ab35e492d82c8871a87f47a0f2f0e9e070bb7c69312bdf6b3d890",
   help: "343789308cf13f0fd22b31346a94c6acbec182282361019f7bd4a09bca0212ba",
   history: "543ad8ce96d0bc9a8eb48e80b1c31ccba69c7db6fe485d6bab2844038d27cf64",
+  import: "e8b69e6129621c4b1d5b321960cb9cb81b316ec87e683c5317833047bb7014f2",
   init: "3e1360a58fa151ae37ca77f7aab8abf45ad12511ce4ea8cdf02428592e6c7f13",
   list: "4d62d8fc75eca99c326f39038f3c9748b230a7fc32cb1e6059112f65ada1a6b0",
   login: "83f5018b1dfeb6003fc1b91a08cd8ffaa402dfd986245074cf6b521fa5f83031",

@@ -228,11 +228,11 @@ C04	attach	gap	cli	-	-	-	-	-	26b557b0	the command is not registered in apps/cli
 C04	detach	gap	cli	-	-	-	-	-	26b557b0	the command is not registered in apps/cli
 C04	label-attachment	gap	cli	-	-	-	-	-	26b557b0	the command is not registered in apps/cli
 C04	attach-many	gap	cli	-	-	-	-	-	26b557b0	the command is not registered in apps/cli
-C04	batch-edit	gap	cli	-	-	-	-	-	6f5e8cc3	the command is not registered in apps/cli
+C04	batch-edit	claimed	cli	apps/cli/src/command-names.ts	command	"batch-edit",	-	-	-	-
 C04	depend	claimed	cli	apps/cli/src/command-names.ts	command	"depend",	-	-	-	-
 C04	undepend	claimed	cli	apps/cli/src/command-names.ts	command	"undepend",	-	-	-	-
 C04	batch-depend	claimed	cli	apps/cli/src/command-names.ts	command	"batch-depend",	-	-	-	-
-C04	import	gap	cli	-	-	-	-	-	6f5e8cc3	the command is not registered in apps/cli
+C04	import	claimed	cli	apps/cli/src/command-names.ts	command	"import",	-	-	-	-
 C05	profile.list	claimed	cli	apps/cli/src/command-names.ts	command	"profile.list",	-	-	-	-
 C05	profile.delete	claimed	cli	apps/cli/src/command-names.ts	command	"profile.delete",	-	-	-	-
 C05	lookup	claimed	cli	apps/cli/src/command-names.ts	command	"lookup",	-	-	-	-

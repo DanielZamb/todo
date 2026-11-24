@@ -24,6 +24,8 @@ it("treats exactly the commands that print text or read local metadata as read-o
     ["help", "list"],
     ["help", "config", "get"],
     ["list", "--help"],
+    ["batch-edit", "--help"],
+    ["import", "--help"],
     ["add", "-h"],
     ["review", "daily", "--help"],
     ["snapshot", "--help"],
@@ -74,6 +76,8 @@ it("leaves every command that can write, and every argv it cannot place, not rea
     ["graph", "t1"],
     ["graph", "t1", "--format", "mermaid"],
     ["batch-depend", "--file", "edges.json"],
+    ["batch-edit", "changes.json"],
+    ["import", "tasks.json"],
     ["review", "daily"],
     ["sync", "obsidian"],
     ["snapshot"],
@@ -138,6 +142,8 @@ it("is read-only for the manual's commands exactly where the set says, so a new 
     "undepend",
     "graph",
     "batch-depend",
+    "batch-edit",
+    "import",
     "history",
     "review",
     "review daily",
@@ -182,6 +188,10 @@ it("names the command the trace uses by its subcommand, config included", () => 
     "profile.delete",
   );
   expect(prepareArgv(["lookup", "--prefix", "ab"]).command).toBe("lookup");
+  expect(prepareArgv(["batch-edit", "changes.json"]).command).toBe(
+    "batch-edit",
+  );
+  expect(prepareArgv(["import", "tasks.json"]).command).toBe("import");
   expect(prepareArgv(["help", "list"]).command).toBe("list");
 });
 

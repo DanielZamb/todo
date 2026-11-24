@@ -1,12 +1,15 @@
 import {
   BatchEdgeRequest,
+  BatchEditRequest,
   CreateTask,
   DeleteTask,
   DependRequest,
+  ImportItem,
   TaskFilters,
 } from "@todo/contract";
 import { Schema } from "effect";
 import { Command } from "effect/cli";
+import { BatchEditReport15, bulkGuides, ImportReport15 } from "./bulk-shape.ts";
 import { WriteMode } from "./config.ts";
 import {
   BatchEdgeReport15,
@@ -335,6 +338,7 @@ const guides = {
     ["todo revert 42 --expected-version 3 --format json"],
   ),
   ...dependencyGuides,
+  ...bulkGuides,
   history: reference(
     "Read accepted and rejected Task History.",
     "todo history <task-id>",
@@ -448,6 +452,8 @@ const schemas = new Map<string, Schema.Constraint>([
   ["undepend", EdgeReport15],
   ["graph", GraphReport15],
   ["batch-depend", BatchEdgeReport15],
+  ["batch-edit", BatchEditReport15],
+  ["import", ImportReport15],
   ["history", HistoryResponse],
   ["review", TextResponse],
   ["review daily", ReviewResponse],
@@ -473,6 +479,8 @@ const schemas = new Map<string, Schema.Constraint>([
 
 const inputSchemas = new Map<string, Schema.Constraint>([
   ["add-input", CreateTask],
+  ["batch-edit-input", BatchEditRequest],
+  ["import-item", ImportItem],
   ["list-input", TaskFilters],
   ["rm-input", DeleteTask],
   ["depend-input", DependRequest],
@@ -537,6 +545,8 @@ export function manualPage(name: string) {
     "undepend",
     "graph",
     "batch-depend",
+    "batch-edit",
+    "import",
     "history",
     "review",
     "review daily",
@@ -554,5 +564,5 @@ export function manualPage(name: string) {
     "profile delete",
     "lookup",
   ].includes(name);
-  return `# todo man ${name}\n\n## Synopsis\n\n${guide.synopsis}\n\n## Detailed behavior\n\n${guide.purpose}\n\n## Flags\n\n${[...globals, ...guide.flags].map((flag) => `- ${flag}`).join("\n")}\n\n## Output contracts\n\n${guide.output}\n\n## Agent contract\n\n${agentContract}\n\n## Concurrency\n\n${name === "profile delete" ? "Takes a recovery Snapshot, then rechecks emptiness and the last Profile rule in the deletion transaction. Task History stays. The Profile cannot be restored in place; restore the Snapshot from Settings > Snapshots to recover it. Its name can be reused with a new ID." : ["edit", "done", "cancel", "reopen", "rm", "move", "copy", "revert", "depend", "undepend", "batch-depend"].includes(name) ? "Pass the Task's current Version. A Conflict returns the latest Task and the Version to retry with." : name === "add" ? "A new Task starts at Version 1." : "No Task Versions change."}\n\n## Auth\n\n${needsCredential ? `A stored credential is required. ${credentialSelection}` : name === "login" ? `Use the Owner passphrase to sign in. ${credentialSelection}` : name === "logout" ? credentialSelection : name === "reset-passphrase" ? "No Session required. Requires the macOS login password for this account." : name === "init" ? "No Session required. The Owner can be configured only once." : "No Session required."}\n\n## Practical examples\n\n${guide.examples.map((example) => `- ${example}`).join("\n")}\n\n## Exit codes\n\n${exitCodes}\n`;
+  return `# todo man ${name}\n\n## Synopsis\n\n${guide.synopsis}\n\n## Detailed behavior\n\n${guide.purpose}\n\n## Flags\n\n${[...globals, ...guide.flags].map((flag) => `- ${flag}`).join("\n")}\n\n## Output contracts\n\n${guide.output}\n\n## Agent contract\n\n${agentContract}\n\n## Concurrency\n\n${name === "profile delete" ? "Takes a recovery Snapshot, then rechecks emptiness and the last Profile rule in the deletion transaction. Task History stays. The Profile cannot be restored in place; restore the Snapshot from Settings > Snapshots to recover it. Its name can be reused with a new ID." : name === "batch-edit" ? "Input contains items with task_id and from_version, plus changes with exactly one field. Preview writes nothing. Apply reports each success and Conflict. Reload stale Tasks before applying again." : name === "import" ? "Preview captures from_version. Apply rejects stale Versions per Task. JSON exits 4 for any Conflict, 2 for other rejected Tasks and 0 when all Tasks are accepted. Apply creates an owner Snapshot first." : ["edit", "done", "cancel", "reopen", "rm", "move", "copy", "revert", "depend", "undepend", "batch-depend"].includes(name) ? "Pass the Task's current Version. A Conflict returns the latest Task and the Version to retry with." : name === "add" ? "A new Task starts at Version 1." : "No Task Versions change."}\n\n## Auth\n\n${needsCredential ? `A stored credential is required. ${credentialSelection}` : name === "login" ? `Use the Owner passphrase to sign in. ${credentialSelection}` : name === "logout" ? credentialSelection : name === "reset-passphrase" ? "No Session required. Requires the macOS login password for this account." : name === "init" ? "No Session required. The Owner can be configured only once." : "No Session required."}\n\n## Practical examples\n\n${guide.examples.map((example) => `- ${example}`).join("\n")}\n\n## Exit codes\n\n${exitCodes}\n`;
 }

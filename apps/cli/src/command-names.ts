@@ -23,6 +23,8 @@ export const commandNames: readonly string[] = [
   "undepend",
   "batch-depend",
   "graph",
+  "batch-edit",
+  "import",
   "list",
   "show",
   "history",

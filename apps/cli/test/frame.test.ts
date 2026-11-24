@@ -120,6 +120,7 @@ it("publishes the status, error pair and command index as Draft 2020-12", () => 
     commands: [
       "add",
       "batch-depend",
+      "batch-edit",
       "cancel",
       "config",
       "config get",
@@ -134,6 +135,7 @@ it("publishes the status, error pair and command index as Draft 2020-12", () => 
       "graph",
       "help",
       "history",
+      "import",
       "init",
       "list",
       "login",
@@ -166,7 +168,9 @@ it("publishes the status, error pair and command index as Draft 2020-12", () => 
     inputs: [
       "add-input",
       "batch-depend-input",
+      "batch-edit-input",
       "depend-input",
+      "import-item",
       "list-input",
       "rm-input",
       "undepend-input",
@@ -196,6 +200,22 @@ it("publishes the init synopsis and the real local database default in the manua
   expect(manualPage("lookup")).toContain("todo lookup --prefix <hex-prefix>");
   expect(manualPage("lookup")).toContain("A stored credential is required.");
   expect(manualPage("profile")).toContain("No Session required.");
+  expect(manualPage("batch-edit")).toContain(
+    "todo batch-edit <file|-> [--dry-run]",
+  );
+  expect(manualPage("batch-edit")).toContain(
+    "A stored credential is required.",
+  );
+  expect(manualPage("batch-edit")).toContain(
+    "Input contains items with task_id and from_version",
+  );
+  expect(manualPage("import")).toContain(
+    "todo import <file|-> [--dry-run] [--close-missing] [--format json]",
+  );
+  expect(manualPage("import")).toContain("A stored credential is required.");
+  expect(manualPage("import")).toContain(
+    "Apply creates an owner Snapshot first.",
+  );
   expect(manualPage("missing")).toBeUndefined();
 });
 

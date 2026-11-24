@@ -1,3 +1,4 @@
+import { bulkCommands } from "./bulk-commands.ts";
 import type { CommandHost } from "./command-context.ts";
 import { planningCommands } from "./planning-commands.ts";
 import { taskDependencies } from "./task-dependencies.ts";
@@ -14,6 +15,7 @@ export const taskCommands = (host: CommandHost) =>
     ...taskTransfers(host),
     taskRevert(host),
     ...taskDependencies(host),
+    ...bulkCommands(host),
     ...taskReads(host),
     ...planningCommands(host),
   ] as const;
