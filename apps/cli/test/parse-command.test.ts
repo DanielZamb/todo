@@ -95,6 +95,7 @@ async function runParse(
           chunks.push(text);
         }),
       trace: cliTrace(undefined, "dev"),
+      graphMermaid: false,
     };
     const program = cliRoot.pipe(
       Command.withSubcommands([parseCommand(host)] as never),

@@ -140,6 +140,7 @@ async function runSkip(
           chunks.push(text);
         }),
       trace: cliTrace(undefined, "dev"),
+      graphMermaid: false,
     };
     const program = cliRoot.pipe(
       Command.withSubcommands(taskWrites(host) as never),

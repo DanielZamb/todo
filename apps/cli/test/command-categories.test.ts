@@ -6,6 +6,7 @@ import { Command } from "effect/cli";
 import { prepareArgv } from "../src/argv.ts";
 import { cliRoot, commandHost } from "../src/command-context.ts";
 import { commandNames } from "../src/command-names.ts";
+import { extraCommandNames } from "../src/extra-command-names.ts";
 import { cliCommandTree } from "../src/program.ts";
 import { cliCategory, cliTrace } from "../src/trace.ts";
 
@@ -84,12 +85,7 @@ const expected: Record<string, string> = {
 };
 // Subtypes of the vocabulary whose command the program does not have yet. The unit that adds the command adds its name to
 // `commandNames`, and this list loses the subtype in the same change: the test fails while a listed subtype is registered.
-const notBuilt = [
-  "whoami",
-  "diagnostics",
-  "diagnostics.follow",
-  "top",
-];
+const notBuilt = ["whoami", "diagnostics", "diagnostics.follow", "top"];
 // Subtypes the vocabulary names that the CLI does not start an Interaction for, and why.
 const withoutInteraction: Record<string, string> = {
   help: "`--help` and `todo help` print text and start nothing: a `--help` under the real HOME once created ~/.todo (04:03 incident), and an Interaction may write a journal",
@@ -127,6 +123,13 @@ it("registers exactly the commands the trace names", () => {
     new Set([...commandNames, ...Object.keys(outsideVocabulary)]),
   );
   expect(new Set(commandNames).size).toBe(commandNames.length);
+  expect(new Set(extraCommandNames).size).toBe(extraCommandNames.length);
+  expect(new Set(extraCommandNames)).toEqual(
+    new Set(Object.keys(outsideVocabulary)),
+  );
+  expect(
+    extraCommandNames.filter((name) => commandNames.includes(name)),
+  ).toEqual([]);
   for (const name of Object.keys(outsideVocabulary))
     expect(cliCategory(name), name).toEqual(Option.none());
   expect(

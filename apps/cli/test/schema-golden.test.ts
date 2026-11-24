@@ -109,16 +109,30 @@ const published: Readonly<Record<string, string>> = {
 const publishedInputs: Readonly<Record<string, string>> = {
   "add-input":
     "e6bfe8de6f2890a673d9d0d5e2c2216543e0399ce1c6b83a7753afdb70b13949",
+  "attach-many-input":
+    "618cb7ae96b94d2e561725e74e5f5b636230ccad9a4e8a9e3a194f4aa6156abc",
   "batch-depend-input":
     "ce0cda354c044e70431123c156c12ba34bd0dbd05453b2df2ca3fa8a4043ab9f",
+  "batch-edit-input":
+    "649fdc341761865f6d8259816f7c7a89822bb3ea215330cd50fe3aed86ac3225",
   "depend-input":
     "cb35a3b431af55e1e72c8cdf51d381a970cf05a003b8700c7e2d9361617f3b51",
+  "import-item":
+    "570f745a48e37ea4f529fb011be9bc8c175024b5054f51a2ff13e9de36b5a08c",
   "list-input":
     "a9b1345f0f59d4c9aec56643824df4fea29c5b5de6445e3f22792ab1036a4b66",
+  "parse-input":
+    "a928fe9ec8da2b571e7cc8ad8b4efd00ab0ad00a581a554c4b8fd95fb813d7ef",
   "rm-input":
     "e54a244491a92b8a2c47f9eaccb90e18227b163c4fe4b89c52a44291f52fc043",
+  "skip-input":
+    "f1a611e25446d600d9d4e9040418e43bae160cc0fee46c110f2b00d8730594a2",
+  "token-issue-input":
+    "ad8bd3f15a7f4045ae005348d06ea4fbe036426a33b6268322cde9d6b205a0db",
   "undepend-input":
     "cb35a3b431af55e1e72c8cdf51d381a970cf05a003b8700c7e2d9361617f3b51",
+  "upload-attachment-input":
+    "b73cdcf5c215cf91a9bc234e66807e05ca11f5e6336a5357b5681502885087cf",
 };
 
 const hash = (name: string) => {

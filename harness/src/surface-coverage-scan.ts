@@ -71,6 +71,9 @@ export function listCliCommandNames(): Set<string> {
       ...readRepoText("apps/cli/src/command-names.ts").matchAll(
         /^\s+"([^"]+)",$/gmu,
       ),
+      ...readRepoText("apps/cli/src/extra-command-names.ts").matchAll(
+        /^\s+"([^"]+)",$/gmu,
+      ),
     ].map((m) => m[1] as string),
   );
 }

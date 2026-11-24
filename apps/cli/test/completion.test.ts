@@ -30,6 +30,7 @@ async function runCompletion(argv: readonly string[]) {
         chunks.push(text);
       }),
     trace: cliTrace(undefined, "dev"),
+    graphMermaid: false,
   };
   const program = cliCommandTree(host, "/nonexistent-todo-home");
   const format = argv.includes("json")
@@ -114,6 +115,9 @@ it("generates deterministic, syntactically valid completion scripts for bash, zs
   expect(fish).toContain("# fish completion for todo");
   expect(fish).toContain("complete -c todo -e");
   expect(fish).toContain("__fish_use_subcommand");
+  expect(fish).toContain("__fish_seen_subcommand_from token");
+  expect(fish).toContain("__fish_seen_subcommand_from snapshot");
+  expect(fish).toContain("__fish_seen_subcommand_from profile");
   expect(fish).toContain("__fish_seen_subcommand_from review");
   expect(fish).toContain("__fish_seen_subcommand_from sync");
   expect(fish).toContain("__fish_seen_subcommand_from config");

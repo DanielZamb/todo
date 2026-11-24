@@ -38,8 +38,8 @@ import {
 // Reads text only via harness/src/surface-coverage-{contract,scan}.ts and imports no app code (ADR-0010).
 
 const pinnedGapsBySurface = {
-  "client-core": 1,
-  cli: 27,
+  "client-core": 0,
+  cli: 1,
   electron: 31,
 } as const;
 const pinnedExcludedBySurface = {

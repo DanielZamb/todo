@@ -148,6 +148,7 @@ async function runCmd(
           chunks.push(text);
         }),
       trace: cliTrace(undefined, "dev"),
+      graphMermaid: false,
     };
     const program = cliRoot.pipe(
       Command.withSubcommands(attachmentImageCommands(host, io) as never),
