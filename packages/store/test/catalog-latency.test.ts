@@ -790,8 +790,23 @@ describe("P1 c6575e24 catalog latency, cache coherency & ADR-0018 eviction", () 
             .run(alphaTaskId);
         });
 
-        // First read on `work` detects external write via validateGlobalHeader(PRAGMA data_version) and clears `alpha` too!
-        authA.catalog({ credential: credA, profile: work }, day, undefined);
+        // First read on uncached `zeta` detects external write via validateGlobalHeader(PRAGMA data_version) and clears `alpha` BEFORE any subsequent local write bumps localWriteCount!
+        authA.catalog(
+          { credential: credA, profile: ProfileId.make("zeta") },
+          day,
+          undefined,
+        );
+        await authA.append({
+          credential: credA,
+          profile: work,
+          generation: generationOf(storeA),
+          occurredAt: t0,
+          command: {
+            kind: "CreateTask",
+            id: TaskId.make("interleaved-work"),
+            title: "Interleaved local write",
+          },
+        });
         const alphaAfterRaw = authA.catalog(
           { credential: credA, profile: alpha },
           day,
