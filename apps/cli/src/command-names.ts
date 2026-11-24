@@ -30,4 +30,5 @@ export const commandNames: readonly string[] = [
   "config.set",
   "man",
   "schema",
+  "completion",
 ];

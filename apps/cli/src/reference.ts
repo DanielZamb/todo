@@ -376,6 +376,18 @@ const guides = {
     ["--list (list command and input schema names)"],
     "Always prints one JSON object.",
   ),
+  completion: reference(
+    "Print a shell completion script for bash, zsh, or fish.",
+    "todo completion <bash|zsh|fish>",
+    [],
+    "Markdown and table print the raw shell completion script. JSON returns generated_at and text.",
+    [
+      "todo completion bash",
+      "todo completion zsh",
+      "todo completion fish",
+      "todo completion zsh --format json",
+    ],
+  ),
 };
 
 const schemas = new Map<string, Schema.Constraint>([
@@ -408,6 +420,7 @@ const schemas = new Map<string, Schema.Constraint>([
   ["init", InitResponse],
   ["man", TextResponse],
   ["schema", SchemaDocument],
+  ["completion", TextResponse],
 ]);
 
 const inputSchemas = new Map<string, Schema.Constraint>([
