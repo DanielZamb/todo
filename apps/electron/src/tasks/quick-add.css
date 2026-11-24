@@ -1,0 +1,392 @@
+/* Quick add inline command bar: one line with live spans, suggestions, hints, and dependencies. */
+
+.quick-bar {
+  margin-block-end: var(--group);
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius) * 3);
+  background: var(--card);
+  color: var(--card-foreground);
+  box-shadow: 0 18px 42px -24px rgb(0 0 0 / 0.35);
+}
+
+.quick-add-form {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.quick-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 4px 4px 14px;
+  border-radius: calc(var(--radius) * 2.2);
+  background: var(--surface-sunk);
+}
+
+.quick-line:focus-within {
+  box-shadow: inset 0 0 0 2px
+    color-mix(in oklch, var(--primary) 55%, transparent);
+}
+
+.quick-line-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  color: var(--primary);
+}
+
+.quick-line-icon svg {
+  width: 20px;
+  height: 20px;
+}
+
+.quick-field {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+}
+
+.quick-backdrop,
+.quick-input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font: 550 18px / 44px inherit;
+  letter-spacing: -0.01em;
+  /* Keep identical word-spacing across backdrop and transparent input so the caret matches drawn text. */
+  word-spacing: 0.25em;
+  white-space: pre;
+}
+
+.quick-backdrop {
+  overflow: hidden;
+  color: var(--foreground);
+  pointer-events: none;
+}
+
+.quick-backdrop mark {
+  border-radius: 6px;
+  color: inherit;
+  box-shadow: 0 0 0 2px var(--mark);
+  background: var(--mark);
+}
+
+.quick-backdrop mark[data-kind="due"],
+.quick-backdrop mark[data-kind="scheduled"],
+.quick-backdrop mark[data-kind="priority"] {
+  --mark: var(--tint-important);
+  color: var(--important-text);
+}
+
+.quick-backdrop mark[data-kind="tag"] {
+  --mark: var(--tint-primary);
+  color: color-mix(in oklch, var(--primary) 85%, var(--foreground));
+}
+
+:root[data-appearance="dark"] .quick-backdrop mark[data-kind="tag"] {
+  color: var(--link);
+}
+
+.quick-backdrop mark[data-kind="project"] {
+  --mark: color-mix(in oklch, var(--foreground) 10%, transparent);
+  color: var(--foreground);
+}
+
+.quick-backdrop mark[data-ignored] {
+  --mark: transparent;
+  color: var(--muted-foreground);
+  text-decoration: line-through;
+}
+
+.quick-input {
+  width: 100%;
+  background: transparent;
+  color: transparent;
+  caret-color: var(--foreground);
+  outline: none;
+}
+
+.quick-input::placeholder {
+  color: var(--muted-foreground);
+  font-weight: 450;
+}
+
+.quick-input::selection {
+  background: color-mix(in oklch, var(--primary) 30%, transparent);
+}
+
+.quick-line .quick-input:focus-visible {
+  outline: none;
+}
+
+.quick-depends[data-slot] {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--muted-foreground);
+}
+
+.quick-depends[data-slot]:hover {
+  background: var(--muted);
+  color: var(--foreground);
+}
+
+.quick-depends-count {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  display: grid;
+  place-items: center;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 9999px;
+  background: var(--important);
+  color: var(--important-foreground);
+  font-size: 10px;
+  font-weight: 750;
+}
+
+.quick-depends-tooltip[data-slot="tooltip-content"] {
+  z-index: 40;
+  padding: 6px 10px;
+  border-radius: var(--radius);
+  background: var(--foreground);
+  color: var(--background);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.quick-depends-popover[data-slot="popover-content"] {
+  z-index: 40;
+  width: min(320px, calc(100vw - 32px));
+  padding: var(--near);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+  color: var(--card-foreground);
+  box-shadow: 0 18px 42px -18px rgb(0 0 0 / 0.4);
+}
+
+.quick-depends-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 4px 8px;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.quick-depends-header small {
+  color: var(--muted-foreground);
+  font-weight: 600;
+}
+
+.quick-depends-command {
+  width: 100%;
+  border-color: var(--border);
+  background: var(--surface-sunk);
+}
+
+.quick-depends-command [data-slot="command-list"] {
+  max-height: 220px;
+}
+
+.quick-depends-command [data-slot="command-item"] {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.quick-depends-item-check {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  color: var(--primary);
+}
+
+.quick-depends-item-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.quick-depends-empty {
+  padding: 12px;
+  color: var(--muted-foreground);
+  font-size: 12.5px;
+}
+
+.quick-discover:empty {
+  display: none;
+}
+
+.quick-discover {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px 6px 46px;
+  min-height: 40px;
+}
+
+.quick-discover-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: 4px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.quick-hint-chip,
+.quick-suggestion {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 11px;
+  border: 1px dashed var(--border);
+  border-radius: 9999px;
+  background: transparent;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.quick-hint-chip svg {
+  width: 13px;
+  height: 13px;
+}
+
+.quick-hint-chip:hover,
+.quick-suggestion:hover {
+  border-style: solid;
+  background: var(--muted);
+  color: var(--foreground);
+}
+
+.quick-suggestion {
+  border-style: solid;
+  background: var(--muted);
+  color: var(--foreground);
+}
+
+.quick-suggestion:first-of-type {
+  background: var(--foreground);
+  border-color: var(--foreground);
+  color: var(--background);
+}
+
+.parsed-draft {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  padding: 10px 12px 2px 46px;
+}
+
+.parsed-draft .quick-add-chips {
+  display: contents;
+}
+
+.parsed-draft .quick-add-chip {
+  height: 26px;
+  padding: 0 8px 0 10px;
+  border-radius: 9999px;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.parsed-draft .quick-add-chip[data-kind="due"],
+.parsed-draft .quick-add-chip[data-kind="scheduled"],
+.parsed-draft .quick-add-chip[data-kind="priority"] {
+  border-color: transparent;
+  background: var(--tint-important);
+  color: var(--important-text);
+}
+
+.parsed-draft .quick-add-chip[data-kind="tag"] {
+  border-color: transparent;
+  background: var(--tint-primary);
+}
+
+.parsed-draft .quick-add-chip[data-kind="depends"] {
+  background: var(--surface-well);
+}
+
+.quick-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--near);
+  padding: 10px 4px 2px 46px;
+}
+
+.quick-destination {
+  margin-right: auto;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.quick-keys {
+  display: inline-flex;
+  gap: 2px;
+  margin-left: 4px;
+}
+
+.quick-foot > button[type="submit"] kbd {
+  background: color-mix(in oklch, var(--primary-foreground) 22%, transparent);
+  color: var(--primary-foreground);
+}
+
+.quick-notices {
+  padding: 4px 12px 6px 46px;
+  font-size: 13px;
+}
+
+.quick-notices p {
+  margin: 0;
+  color: var(--destructive);
+}
+
+.quick-parse-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--near);
+}
+
+[data-layout="compact"] .quick-bar {
+  padding: 6px;
+}
+
+[data-layout="compact"] .quick-input,
+[data-layout="compact"] .quick-backdrop {
+  font-size: 16px;
+}
+
+[data-layout="compact"] .parsed-draft,
+[data-layout="compact"] .quick-discover,
+[data-layout="compact"] .quick-notices,
+[data-layout="compact"] .quick-foot {
+  padding-left: 12px;
+}

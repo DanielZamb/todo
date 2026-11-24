@@ -2,13 +2,18 @@ import { ClientFailure, HttpRefusal } from "@todo/client-core";
 import type { QuickAddDraft } from "@todo/contract";
 import { expect, it, vi } from "vitest";
 import {
+  applyQuickAddIgnored,
+  caretWord,
   hasQuickAddTokens,
+  MAX_QUICK_ADD_DEPENDENCIES,
   quickAddChips,
   quickAddErrorMessage,
   quickAddInput,
   quickAddSubmitPlan,
   quickAddTimeZone,
   removeQuickAddChip,
+  suggestionsFor,
+  toggleQuickAddDependency,
 } from "./quick-add-state.ts";
 
 const draft = (overrides: Partial<QuickAddDraft> = {}): QuickAddDraft => ({
@@ -60,12 +65,43 @@ it("builds trimmed QuickAddInput only for non-empty text", () => {
 it("detects quick-add syntax tokens without flagging plain titles", () => {
   expect(hasQuickAddTokens("Call Alice")).toBe(false);
   expect(hasQuickAddTokens("Review stop1 metrics")).toBe(false);
+  expect(hasQuickAddTokens('Quote "tomorrow"')).toBe(false);
+  expect(hasQuickAddTokens("Buy milk tomorrow")).toBe(true);
+  expect(hasQuickAddTokens("Call friday 3pm")).toBe(true);
   expect(hasQuickAddTokens("Buy milk p1")).toBe(true);
   expect(hasQuickAddTokens("p4 triage")).toBe(true);
   expect(hasQuickAddTokens("Deploy #ops")).toBe(true);
   expect(hasQuickAddTokens("Spec @Launch")).toBe(true);
   expect(hasQuickAddTokens("Submit due:tomorrow")).toBe(true);
   expect(hasQuickAddTokens("Plan scheduled:2026-12-01")).toBe(true);
+});
+
+it("extracts caret words, quotes multi-word tag/project suggestions, caps dependencies at 13, and applies ignored keys", () => {
+  expect(caretWord('Meet @"Home Off', 15)).toEqual({
+    word: '@"Home Off',
+    start: 5,
+  });
+  expect(suggestionsFor('@"home', ["ops"], ["Home Office", "Work"])).toEqual([
+    '@"Home Office"',
+  ]);
+  expect(suggestionsFor("#op", ["ops log", "other"], [])).toEqual([
+    '#"ops log"',
+  ]);
+  expect(suggestionsFor("p", [], [])).toEqual(["p1", "p2", "p3", "p4"]);
+  expect(suggestionsFor("tom", [], [])).toEqual(["tomorrow"]);
+
+  let deps: readonly string[] = [];
+  for (let index = 0; index < MAX_QUICK_ADD_DEPENDENCIES + 2; index++) {
+    deps = toggleQuickAddDependency(deps as never, `t-${index}` as never);
+  }
+  expect(deps).toHaveLength(MAX_QUICK_ADD_DEPENDENCIES);
+  expect(toggleQuickAddDependency(deps as never, "t-0" as never)).toHaveLength(
+    MAX_QUICK_ADD_DEPENDENCIES - 1,
+  );
+
+  const reduced = applyQuickAddIgnored(draft(), ["priority", "due"]);
+  expect(reduced.priority).toBe("P3");
+  expect(reduced.due_at).toBeNull();
 });
 
 it("extracts display chips and supports removing each chip independently", () => {

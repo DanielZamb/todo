@@ -29,6 +29,7 @@ import {
   TriggerMenuStatus,
 } from "@ui-sdk/react/trigger-menu";
 import {
+  memo,
   type ReactNode,
   useCallback,
   useEffect,
@@ -44,6 +45,7 @@ import {
   type ShellProfiler,
 } from "../shell/interaction.ts";
 import { type OrderControl, planningOrders } from "../shell/navigation.tsx";
+import { latestCallback } from "../tasks/row-props.ts";
 import { displayCatalogGroups } from "./catalog-display.ts";
 import { ChipEditor } from "./chip-editor.tsx";
 import {
@@ -58,6 +60,7 @@ import {
   shouldRecordSearchEcho,
   useSearchEchoReceipt,
 } from "./search-interactions.ts";
+import { filterChipTone } from "./task-filter-model.ts";
 import { TaskFilters } from "./task-filters.tsx";
 import {
   type CatalogQuery,
@@ -68,6 +71,37 @@ import {
 import "./task-search.css";
 
 const orderItems = planningOrders.map(([value, label]) => ({ value, label }));
+
+const OrderSelect = memo(function OrderSelect({
+  order,
+  onSelect,
+}: {
+  readonly order: OrderControl["value"];
+  readonly onSelect: OrderControl["select"];
+}) {
+  return (
+    <Select
+      items={orderItems}
+      value={order}
+      onValueChange={(next, details) => {
+        const choice = planningOrders.find(([id]) => id === next);
+        if (choice) onSelect(choice[0], details.event);
+      }}
+    >
+      <SelectLabel className="sr-only">Task order</SelectLabel>
+      <SelectTrigger className="shell-control task-toolbar-control">
+        <SelectValue placeholder="Order" />
+      </SelectTrigger>
+      <SelectContent className="task-search-suggestions">
+        {planningOrders.map(([id, label]) => (
+          <SelectItem key={id} value={id}>
+            {label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+});
 
 type CatalogView = Extract<TaskQuery["view"], { kind: "catalog" }>["name"];
 const category = {
@@ -89,6 +123,7 @@ type Props = {
   readonly profiler?: ShellProfiler;
   readonly viewInteraction?: ShellInteraction;
   readonly onVisibleCount?: (count: number | undefined) => void;
+  readonly quickAdd?: ReactNode;
   readonly renderResults: (
     result: CatalogSearchResult,
     snapshot: ProfileSnapshot,
@@ -123,6 +158,7 @@ function ProfileTaskSearch({
   profiler,
   viewInteraction,
   onVisibleCount,
+  quickAdd,
   renderResults,
 }: Props) {
   const [controller] = useState(() => createTokenInputController());
@@ -225,6 +261,13 @@ function ProfileTaskSearch({
     });
   }
 
+  const [applyFiltersCallback] = useState(() => latestCallback(applyFilters));
+  const [selectOrderCallback] = useState(() => latestCallback(selectOrder));
+  useLayoutEffect(() => {
+    applyFiltersCallback.update(applyFilters);
+    selectOrderCallback.update(selectOrder);
+  });
+
   return (
     <div className="task-search">
       <div className="task-search-toolbar">
@@ -256,7 +299,10 @@ function ProfileTaskSearch({
             }}
             onSubmit={(current, { event }) => commit(current, event)}
             renderToken={(token) => (
-              <TokenInputToken className="task-search-chip">
+              <TokenInputToken
+                className="task-search-chip"
+                data-filter-tone={filterChipTone(token.value)}
+              >
                 <Button
                   type="button"
                   className="task-search-chip-button"
@@ -337,40 +383,26 @@ function ProfileTaskSearch({
           projects={snapshot.catalog.projects}
           tags={snapshot.catalog.tags}
           compact={compact}
+          planning={view !== "all"}
+          today={snapshot.view_clock.day}
           profiler={profiler}
-          apply={applyFilters}
+          apply={applyFiltersCallback.call}
         />
         {!compact && view === "all" && (
-          <Select
-            items={orderItems}
-            value={order}
-            onValueChange={(next, details) => {
-              const choice = planningOrders.find(([id]) => id === next);
-              if (choice) selectOrder(choice[0], details.event);
-            }}
-          >
-            <SelectLabel className="sr-only">Task order</SelectLabel>
-            <SelectTrigger className="shell-control task-toolbar-control">
-              <SelectValue placeholder="Order" />
-            </SelectTrigger>
-            <SelectContent className="task-search-suggestions">
-              {planningOrders.map(([id, label]) => (
-                <SelectItem key={id} value={id}>
-                  {label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <OrderSelect order={order} onSelect={selectOrderCallback.call} />
         )}
       </div>
+      {quickAdd}
       {draft.chips.length > 0 && (
         <Button
+          type="button"
           className="shell-control task-clear-filters"
           onClick={(event) => {
             applyFilters([], event.nativeEvent);
             controller.focus();
           }}
         >
+          <Icon name="close" />
           Clear filters
         </Button>
       )}
