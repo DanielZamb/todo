@@ -61,6 +61,7 @@ const published: Readonly<Record<string, string>> = {
   lookup: "9c23a51e75affaf7dad34e9323240168bf1b6f76ff3d7a15cd2ee14060368168",
   man: "343789308cf13f0fd22b31346a94c6acbec182282361019f7bd4a09bca0212ba",
   move: "af02893e427f0048a160a34e21f8d915fcfd7beacc6417b101c16b926173182d",
+  parse: "0af47c74c8d59671adb2a8813daced7c8984c3d95a6fb144698d5f2a3d98d8f6",
   profile: "343789308cf13f0fd22b31346a94c6acbec182282361019f7bd4a09bca0212ba",
   "profile delete":
     "773fca19d4f4f71a478d59cf22d3fdb8070f7cb9af0cf49153ec8868a5ff648a",

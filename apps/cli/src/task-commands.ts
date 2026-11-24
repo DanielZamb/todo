@@ -3,7 +3,9 @@ import { attachmentImageCommands } from "./attachment-image-commands.ts";
 import { bulkCommands } from "./bulk-commands.ts";
 import { catalogCommand } from "./catalog-commands.ts";
 import type { CommandHost } from "./command-context.ts";
+import { parseCommand } from "./parse-command.ts";
 import { planningCommands } from "./planning-commands.ts";
+import { withGuide } from "./reference.ts";
 import { taskDependencies } from "./task-dependencies.ts";
 import { taskReads } from "./task-reads.ts";
 import { taskRevert } from "./task-revert.ts";
@@ -24,4 +26,5 @@ export const taskCommands = (host: CommandHost) =>
     ...taskReads(host),
     catalogCommand(host),
     ...planningCommands(host),
+    parseCommand(host).pipe(withGuide("parse")),
   ] as const;

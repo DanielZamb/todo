@@ -5,6 +5,8 @@ import {
   DeleteTask,
   DependRequest,
   ImportItem,
+  QuickAddDraft,
+  QuickAddInput,
   SkipOccurrence,
   TaskFilters,
   TokenOptions,
@@ -35,7 +37,40 @@ import {
 import { CliErrorResponse } from "./error-shape.ts";
 import { ObsidianResponse } from "./obsidian-note.ts";
 import { generatedAt } from "./output.ts";
-import { OperationPosition15 } from "./output-shapes.ts";
+import { OperationPosition15, pickInOrder } from "./output-shapes.ts";
+
+type Source<Fields extends Schema.Struct.Fields> = {
+  readonly fields: Fields;
+  readonly ast: { readonly annotations?: object | undefined };
+};
+type Has<Keys extends string> = Schema.Struct.Fields &
+  Record<Keys, Schema.Struct.Fields[string]>;
+
+/** Build the frozen `parse` response schema from a `QuickAddDraft`-shaped struct. */
+export const parseResponse15 = <
+  Draft extends Has<
+    "title" | "due_at" | "scheduled_at" | "priority" | "tags" | "project"
+  >,
+>(
+  draft: Source<Draft>,
+) =>
+  Schema.Struct({
+    generated_at: Schema.String,
+    ...pickInOrder(draft.fields, ["title"]),
+    due_at: Schema.NullOr(Schema.String),
+    scheduled_at: Schema.NullOr(Schema.String),
+    ...pickInOrder(draft.fields, ["priority", "tags", "project"]),
+  });
+
+/** Frozen JSON response schema for `todo parse`. */
+export const ParseResponse15 = Schema.Struct({
+  generated_at: Schema.String,
+  ...pickInOrder(QuickAddDraft.fields, ["title"]),
+  due_at: Schema.NullOr(Schema.String),
+  scheduled_at: Schema.NullOr(Schema.String),
+  ...pickInOrder(QuickAddDraft.fields, ["priority", "tags", "project"]),
+});
+
 import { ExportResponse, ReviewResponse } from "./planning-output.ts";
 import {
   LookupResponse15,
@@ -436,6 +471,16 @@ const guides = {
   ),
   ...snapshotGuides,
   ...profileGuides,
+  parse: reference(
+    "Parse quick-add Task text through the server without creating a Task.",
+    "todo parse <text...>",
+    [],
+    "JSON returns generated_at, title, due_at, scheduled_at, priority, tags, and project. Markdown and table print the parsed fields.",
+    [
+      "todo parse Buy milk tomorrow p1 #home",
+      "todo parse 'Review PR @work due:2030-11-25' --format json",
+    ],
+  ),
   config: reference(
     "Read or write CLI settings.",
     "todo config show | get | set",
@@ -527,6 +572,7 @@ const schemas = new Map<string, Schema.Constraint>([
   ["profile", TextResponse],
   ["profile list", ProfileListResponse15],
   ["profile delete", ProfileDeletionReport15],
+  ["parse", ParseResponse15],
   ["help", TextResponse],
   ["init", InitResponse],
   ["man", TextResponse],
@@ -547,6 +593,7 @@ const inputSchemas = new Map<string, Schema.Constraint>([
   ["token-issue-input", TokenOptions],
   ["upload-attachment-input", UploadAttachment],
   ["skip-input", SkipOccurrence],
+  ["parse-input", QuickAddInput],
 ]);
 
 export function schemaOutput(name: string, list: boolean) {
@@ -636,6 +683,7 @@ export function manualPage(name: string) {
     "profile list",
     "profile delete",
     "lookup",
+    "parse",
   ].includes(name);
   return `# todo man ${name}\n\n## Synopsis\n\n${guide.synopsis}\n\n## Detailed behavior\n\n${guide.purpose}\n\n## Flags\n\n${[...globals, ...guide.flags].map((flag) => `- ${flag}`).join("\n")}\n\n## Output contracts\n\n${guide.output}\n\n## Agent contract\n\n${agentContract}\n\n## Concurrency\n\n${name === "profile delete" ? "Takes a recovery Snapshot, then rechecks emptiness and the last Profile rule in the deletion transaction. Task History stays. The Profile cannot be restored in place; restore the Snapshot from Settings > Snapshots to recover it. Its name can be reused with a new ID." : name === "batch-edit" ? "Input contains items with task_id and from_version, plus changes with exactly one field. Preview writes nothing. Apply reports each success and Conflict. Reload stale Tasks before applying again." : name === "import" ? "Preview captures from_version. Apply rejects stale Versions per Task. JSON exits 4 for any Conflict, 2 for other rejected Tasks and 0 when all Tasks are accepted. Apply creates an owner Snapshot first." : name === "attach-many" ? "Each Task needs its own from_version. A stale Version rejects that Task with current_version. Attachments for one Task commit together." : ["attach", "detach", "label-attachment"].includes(name) ? "Reads the current Version before writing when --expected-version is omitted, or checks the supplied Version. A Conflict returns the latest Task and the Version to retry with." : ["edit", "done", "cancel", "reopen", "skip", "rm", "move", "copy", "revert", "depend", "undepend", "batch-depend", "upload-attachment"].includes(name) ? "Pass the Task's current Version. A Conflict returns the latest Task and the Version to retry with." : name === "add" ? "A new Task starts at Version 1." : "No Task Versions change."}\n\n## Auth\n\n${needsCredential ? `A stored credential is required. ${credentialSelection}` : name === "login" ? `Use the Owner passphrase to sign in. ${credentialSelection}` : name === "logout" ? credentialSelection : name === "reset-passphrase" ? "No Session required. Requires the macOS login password for this account." : name === "init" ? "No Session required. The Owner can be configured only once." : "No Session required."}\n\n## Practical examples\n\n${guide.examples.map((example) => `- ${example}`).join("\n")}\n\n## Exit codes\n\n${exitCodes}\n`;
 }

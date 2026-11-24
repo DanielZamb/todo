@@ -74,6 +74,7 @@ const expected: Record<string, string> = {
   "profile.list": "C05",
   "profile.delete": "C05",
   lookup: "C05",
+  parse: "C07",
   "config.show": "C07",
   "config.get": "C07",
   "config.set": "C07",
@@ -94,7 +95,6 @@ const withoutInteraction: Record<string, string> = {
   help: "`--help` and `todo help` print text and start nothing: a `--help` under the real HOME once created ~/.todo (04:03 incident), and an Interaction may write a journal",
   version:
     "`--version` prints text and starts nothing, for the same reason as `--help`",
-  parse: "the program has no `parse` command, so a mistyped one is a refusal",
 };
 // Registered subcommands outside `@todo/profiler`'s current vocabulary (`packages/profiler` and `command-names.ts` stay
 // untouched under strict ownership so `census.tsv` remains 1:1 with `commandNames`).
@@ -187,6 +187,7 @@ it("names the words that look like a command but are not", () => {
   expect(prepareArgv(["config"]).command).toBe("config");
   expect(prepareArgv(["completion", "zsh"]).command).toBe("completion");
   expect(prepareArgv(["completion"]).command).toBe("completion");
+  expect(prepareArgv(["parse", "buy", "milk"]).command).toBe("parse");
   expect(prepareArgv([]).command).toBeUndefined();
 });
 

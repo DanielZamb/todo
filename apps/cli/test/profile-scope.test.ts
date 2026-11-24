@@ -216,6 +216,11 @@ const commands: readonly {
     route: "reads.quickAdd",
   },
   {
+    name: "parse",
+    argv: ["parse", "Pay rent p1"],
+    route: "reads.quickAdd",
+  },
+  {
     // `edit` reads the Task first (it keeps the Project). That read is the CLI's own: its refusal does
     // not end the command, the edit is sent and the server's answer to it is printed.
     name: "edit",
