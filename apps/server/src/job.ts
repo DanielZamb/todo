@@ -1,5 +1,6 @@
 import type { DiagnosticJobOperation, SpanSample } from "@todo/profiler";
 import { Effect } from "effect";
+import { traceJob } from "./http/tracing.ts";
 import {
   classifyFailure,
   type JobFailureKind,
@@ -69,44 +70,47 @@ export function job(options: JobOptions) {
   }
 
   function tick(): number {
-    const start_ms = performance.now();
-    const record = (
-      outcome: "completed" | "failed",
-      error?: JobFailureKind,
-    ) => {
-      try {
-        observe({
-          stage: "job",
-          start_ms,
-          duration_ms: performance.now() - start_ms,
-          outcome,
-          metadata: error === undefined ? { operation } : { operation, error },
-        });
-      } catch {
-        // Diagnostics cannot change what the job did.
-      }
-    };
-    try {
-      if (run()) {
-        record("completed");
+    return traceJob(() => {
+      const start_ms = performance.now();
+      const record = (
+        outcome: "completed" | "failed",
+        error?: JobFailureKind,
+      ) => {
         try {
-          wrote?.();
+          observe({
+            stage: "job",
+            start_ms,
+            duration_ms: performance.now() - start_ms,
+            outcome,
+            metadata:
+              error === undefined ? { operation } : { operation, error },
+          });
         } catch {
-          // What the write tells is also learned another way.
+          // Diagnostics cannot change what the job did.
         }
+      };
+      try {
+        if (run()) {
+          record("completed");
+          try {
+            wrote?.();
+          } catch {
+            // What the write tells is also learned another way.
+          }
+        }
+        const next = wait();
+        recorded.clear();
+        return planned(next);
+      } catch (error) {
+        const kind = classifyFailure(error);
+        const now = readClock(clock);
+        if (now === undefined || recordsFailure(recorded.get(kind), now)) {
+          if (now !== undefined) recorded.set(kind, now);
+          record("failed", kind);
+        }
+        return planned(retry);
       }
-      const next = wait();
-      recorded.clear();
-      return planned(next);
-    } catch (error) {
-      const kind = classifyFailure(error);
-      const now = readClock(clock);
-      if (now === undefined || recordsFailure(recorded.get(kind), now)) {
-        if (now !== undefined) recorded.set(kind, now);
-        record("failed", kind);
-      }
-      return planned(retry);
-    }
+    });
   }
 
   /** Waits `delay`, then ticks, and again after each delay it returns. */

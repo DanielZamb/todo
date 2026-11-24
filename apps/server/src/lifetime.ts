@@ -21,6 +21,7 @@ import {
 } from "./diagnostics/index.ts";
 import { replayCoverage } from "./feed/coverage.ts";
 import { createCursorCodec } from "./feed/cursor.ts";
+import { StreamDeliveryTracker } from "./feed/delivery.ts";
 import { loadCursorKey } from "./feed/key.ts";
 import { viewClock } from "./feed/view-clock.ts";
 import { webHandler } from "./http/router.ts";
@@ -99,6 +100,9 @@ export function serveTodo(
           )
         : null;
       recorder = recording?.recorder;
+      const streamDelivery = new StreamDeliveryTracker((event, joins) => {
+        void recorder?.observeEvent(event, joins, "server");
+      });
       const daily = dailySnapshots(store, spans.observe);
       yield* Effect.forkScoped(daily.follow(daily.tick()));
       const cleanup = credentialCleanup(store, spans.observe);
@@ -139,6 +143,7 @@ export function serveTodo(
           signal: feeds.signal,
           wake,
           clients: collector.clients,
+          delivery: streamDelivery,
           patch: {
             codec,
             coverage: replayCoverage(spans.observe),
