@@ -40,6 +40,8 @@ export type {
 } from "./intents.ts";
 export type { LocalClientOptions, SocketExchange } from "./local-socket.ts";
 export type {
+  RequestEvent,
+  RequestObserver,
   RequestOptions,
   RequestTrace,
   SpanObserver,
@@ -65,6 +67,8 @@ export type {
   TaskQueryResult,
   TaskQueryRow,
 } from "./query/types.ts";
+export { requestOutcome } from "./request-events.ts";
+export { knownRoutes, routeOperation } from "./route-operation.ts";
 export {
   calendarDateOf,
   defaultRuleDraft,

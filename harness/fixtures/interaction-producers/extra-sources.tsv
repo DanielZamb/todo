@@ -1,0 +1,3 @@
+inventory_id	subtype	source	how	snippet	bound_source	bound_snippet
+I12	complete	apps/electron/src/tasks/task-row.tsx	var:action	{ inventory_id: "I12", subtype: action }	apps/electron/src/tasks/task-row.tsx	const action = closed ? "reopen" : "complete";
+I12	reopen	apps/electron/src/tasks/task-row.tsx	var:action	{ inventory_id: "I12", subtype: action }	apps/electron/src/tasks/task-row.tsx	const action = closed ? "reopen" : "complete";

@@ -280,6 +280,35 @@ it("keeps search-oracle.ts's pinned Scenario sha256 equal to m52-cli-legacy-sear
   );
 });
 
+it("yields to delay while waiting for ready stdout in search-oracle, m53-cli-activation, and m54-pair", () => {
+  const repo = fileURLToPath(new URL("../..", import.meta.url)).replace(
+    /\/$/u,
+    "",
+  );
+  const collapse = (text: string) => text.replace(/\s+/gu, " ").trim();
+  for (const relative of [
+    "apps/cli/test/packaged/search-oracle.ts",
+    "harness/scripts/m53-cli-activation.ts",
+    "harness/scripts/m54-pair.ts",
+  ]) {
+    const source = readFileSync(join(repo, relative), "utf8");
+    const loop = source.match(
+      /while\s*\(([^;]*?\.stdout\.includes\('"state":"ready"'\))\s*\)\s*\{([\s\S]*?await delay\(40,[\s\S]*?;)\s*\}/u,
+    );
+    expect(loop, `ready-wait loop in ${relative}`).not.toBeNull();
+    const whileCondition = collapse(loop?.[1] ?? "");
+    const body = loop?.[2] ?? "";
+    const guard = body.match(/if\s*\(([^;]*?)\)\s*await delay\(40,/u);
+    expect(guard, `delay guard in ${relative}`).not.toBeNull();
+    const ifCondition = collapse(guard?.[1] ?? "");
+    expect(
+      ifCondition,
+      `delay guard must match while condition in ${relative}`,
+    ).toBe(whileCondition);
+    expect(ifCondition).toContain(`.stdout.includes('"state":"ready"')`);
+  }
+});
+
 const every = new Set([
   "/builds/c15/todo",
   "/builds/c15/todo-server",

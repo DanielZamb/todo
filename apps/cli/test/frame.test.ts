@@ -1,12 +1,8 @@
 import { expect, it } from "@effect/vitest";
 import { Schema } from "effect";
 import { prepareArgv } from "../src/argv.ts";
-import {
-  CliFailure,
-  ErrorResponse,
-  renderFailure,
-  terminalSafe,
-} from "../src/output.ts";
+import { renderFailure } from "../src/failure-output.ts";
+import { CliFailure, ErrorResponse, terminalSafe } from "../src/output.ts";
 import { manualPage, schemaOutput } from "../src/reference.ts";
 import { resolveDatabase } from "../src/server-host.ts";
 
@@ -79,8 +75,9 @@ it("prints the same shared refusal in Markdown, JSON and table", () => {
     "occ_conflict",
     "read the current Version",
     {
-      current_version: 2,
-      latest: null,
+      profile: { id: "work" as never, name: "work" },
+      task_id: "t",
+      recovery: "Run todo list.",
     },
   );
   const value = Schema.decodeUnknownSync(ErrorResponse)(
@@ -92,7 +89,11 @@ it("prints the same shared refusal in Markdown, JSON and table", () => {
     exit_meaning: "Conflict",
     code: "occ_conflict",
     message: "read the current Version",
-    details: { current_version: 2, latest: null },
+    details: {
+      profile: { id: "work", name: "work" },
+      task_id: "t",
+      recovery: "Run todo list.",
+    },
   });
   expect(renderFailure(failure, "table")).toBe(
     "error 4 - Conflict\nERROR\tocc_conflict\tread the current Version\n",

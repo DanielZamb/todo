@@ -14,10 +14,10 @@ import {
   generatedAt,
   invalidArgs,
   iso,
-  json,
+  printJson,
 } from "./output.ts";
 import { readPassphrase } from "./passphrase.ts";
-import { type LoginResponse, withGuide } from "./reference.ts";
+import { LoginResponse, StatusResponse, withGuide } from "./reference.ts";
 
 function signInFailure(error: unknown) {
   if (error instanceof HttpRefusal) {
@@ -87,12 +87,12 @@ export function sessionCommands(host: CommandHost) {
         });
         yield* host.write(
           cfg.format === "json"
-            ? json({
+            ? printJson(LoginResponse, {
                 generated_at: generatedAt(),
                 owner: "owner",
                 profile: cfg.profile,
                 expires_at,
-              } satisfies typeof LoginResponse.Type)
+              })
             : `logged in as owner (expires ${expires_at})\n`,
         );
       }),
@@ -119,7 +119,10 @@ export function sessionCommands(host: CommandHost) {
       });
       yield* host.write(
         cfg.format === "json"
-          ? json({ generated_at: generatedAt(), status: "logged_out" })
+          ? printJson(StatusResponse, {
+              generated_at: generatedAt(),
+              status: "logged_out",
+            })
           : "logged out\n",
       );
     }),
