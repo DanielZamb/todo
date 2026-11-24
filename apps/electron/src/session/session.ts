@@ -18,10 +18,12 @@ import {
   sessionError,
 } from "./connection.ts";
 import {
+  type AttachmentTargetId,
   type CredentialProgress,
   type History,
   type HistoryStatus,
   type HistoryTask,
+  loadFencedAttachmentImage,
   type Profile,
   type ProfileId,
   type Receipt,
@@ -587,6 +589,20 @@ export function createDesktopSession(
       } catch {
         settle({ kind: "failed" });
       }
+    },
+    async readAttachmentImage(
+      profile: ProfileId,
+      task: HistoryTask,
+      attachment: AttachmentTargetId,
+      options?: RequestOptions,
+    ) {
+      return loadFencedAttachmentImage(
+        () => ({ view, scope: active?.getScope() ?? undefined }),
+        profile,
+        task,
+        attachment,
+        options,
+      );
     },
   };
 }

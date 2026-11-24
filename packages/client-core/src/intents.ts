@@ -1,5 +1,6 @@
 import {
   AddedDependency,
+  AttachManyReport,
   BatchEdgeReport,
   BatchEditReport,
   Conflict,
@@ -32,6 +33,7 @@ export type IntentOutcome =
       readonly warnings?: readonly DependencyWarning[];
       readonly bulkReport?: BulkReport;
       readonly batchEdges?: BatchEdgeReport;
+      readonly attachMany?: AttachManyReport;
       readonly trace?: RequestTrace;
     }
   // The write changed nothing: an edge that was already there, or already gone, or a dry-run / no-op batch reply.
@@ -40,6 +42,7 @@ export type IntentOutcome =
       readonly kind: "unchanged";
       readonly bulkReport?: BulkReport;
       readonly batchEdges?: BatchEdgeReport;
+      readonly attachMany?: AttachManyReport;
       readonly trace?: RequestTrace;
     }
   | {
@@ -72,7 +75,8 @@ type WriteReply =
   | typeof RemovedDependency.Type
   | BatchEditReport
   | ImportReport
-  | BatchEdgeReport;
+  | BatchEdgeReport
+  | AttachManyReport;
 type WriteCall = (
   api: TodoHttpApi,
   profile: ProfileScope["profile"],
@@ -90,6 +94,7 @@ type Intent = PendingIntent & {
   warnings?: readonly DependencyWarning[];
   bulkReport?: BulkReport;
   batchEdges?: BatchEdgeReport;
+  attachMany?: AttachManyReport;
   readonly transmission?: AbortController;
   sent?: Promise<void>;
 };
@@ -112,6 +117,7 @@ const isEdgeReply = Schema.is(
 );
 const isBulkReport = Schema.is(Schema.Union([BatchEditReport, ImportReport]));
 const isBatchEdgeReply = Schema.is(BatchEdgeReport);
+const isAttachManyReply = Schema.is(AttachManyReport);
 const decodeReason = Schema.decodeUnknownOption(
   Schema.Struct({ message: Schema.String }),
 );
@@ -245,6 +251,9 @@ export function createIntents({
             ...(intent.batchEdges === undefined
               ? {}
               : { batchEdges: intent.batchEdges }),
+            ...(intent.attachMany === undefined
+              ? {}
+              : { attachMany: intent.attachMany }),
             trace,
             finish: resolve,
             position,
@@ -278,6 +287,7 @@ export function createIntents({
     complete(() => {
       const bulkReport = isBulkReport(reply) ? reply : undefined;
       const batchEdges = isBatchEdgeReply(reply) ? reply : undefined;
+      const attachMany = isAttachManyReply(reply) ? reply : undefined;
       const position =
         "operation_position" in reply ? reply.operation_position : undefined;
       if (!position) {
@@ -287,6 +297,10 @@ export function createIntents({
         }
         if (batchEdges) {
           intent.batchEdges = batchEdges;
+          return unchanged(intent);
+        }
+        if (attachMany) {
+          intent.attachMany = attachMany;
           return unchanged(intent);
         }
         return isEdgeReply(reply) && reply.outcome === "unchanged"
@@ -299,6 +313,7 @@ export function createIntents({
         intent.warnings = reply.warnings;
       if (bulkReport) intent.bulkReport = bulkReport;
       if (batchEdges) intent.batchEdges = batchEdges;
+      if (attachMany) intent.attachMany = attachMany;
       const through = getThrough();
       if (through && covers(through, position))
         return settled(intent, position);
@@ -337,6 +352,9 @@ function settled(intent: Intent, position: OperationPosition): IntentOutcome {
     ...(intent.batchEdges === undefined
       ? {}
       : { batchEdges: intent.batchEdges }),
+    ...(intent.attachMany === undefined
+      ? {}
+      : { attachMany: intent.attachMany }),
     ...(intent.trace === undefined ? {} : { trace: intent.trace }),
   };
 }
@@ -350,6 +368,9 @@ function unchanged(intent: Intent): IntentOutcome {
     ...(intent.batchEdges === undefined
       ? {}
       : { batchEdges: intent.batchEdges }),
+    ...(intent.attachMany === undefined
+      ? {}
+      : { attachMany: intent.attachMany }),
     ...(intent.trace === undefined ? {} : { trace: intent.trace }),
   };
 }
