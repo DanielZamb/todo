@@ -54,6 +54,10 @@ const expected: Record<string, string> = {
   "batch-depend": "C04",
   "batch-edit": "C04",
   import: "C04",
+  attach: "C04",
+  detach: "C04",
+  "label-attachment": "C04",
+  "attach-many": "C04",
   list: "C02",
   show: "C02",
   history: "C02",
@@ -80,10 +84,6 @@ const expected: Record<string, string> = {
 // `commandNames`, and this list loses the subtype in the same change: the test fails while a listed subtype is registered.
 const notBuilt = [
   "whoami",
-  "attach",
-  "detach",
-  "label-attachment",
-  "attach-many",
   "diagnostics",
   "diagnostics.follow",
   "top",

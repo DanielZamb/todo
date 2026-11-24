@@ -119,6 +119,8 @@ it("publishes the status, error pair and command index as Draft 2020-12", () => 
   expect(schemaOutput("", true)).toMatchObject({
     commands: [
       "add",
+      "attach",
+      "attach-many",
       "batch-depend",
       "batch-edit",
       "cancel",
@@ -128,6 +130,7 @@ it("publishes the status, error pair and command index as Draft 2020-12", () => 
       "config show",
       "copy",
       "depend",
+      "detach",
       "done",
       "edit",
       "error",
@@ -137,6 +140,7 @@ it("publishes the status, error pair and command index as Draft 2020-12", () => 
       "history",
       "import",
       "init",
+      "label-attachment",
       "list",
       "login",
       "logout",
@@ -167,6 +171,7 @@ it("publishes the status, error pair and command index as Draft 2020-12", () => 
     ],
     inputs: [
       "add-input",
+      "attach-many-input",
       "batch-depend-input",
       "batch-edit-input",
       "depend-input",
@@ -260,6 +265,16 @@ it("publishes the live Task Version and the typed Conflict details in the CLI sc
   expect(error).toContain('"latest"');
   expect(error).toContain('"version"');
   expect(error).not.toContain('"row_version"');
+  const attachSchema = JSON.stringify(schemaOutput("attach", false));
+  expect(attachSchema).toContain('"attachments"');
+  expect(attachSchema).toContain('"version"');
+  expect(attachSchema).not.toContain('"row_version"');
+  expect(attachSchema).not.toContain('"entity_version"');
+  for (const name of ["attach", "detach", "label-attachment", "attach-many"]) {
+    const page = manualPage(name) ?? "";
+    expect(page).toContain("A stored credential is required.");
+    expect(page).not.toContain("No Task Versions change.");
+  }
   const history = JSON.stringify(schemaOutput("history", false));
   expect(history).toContain('"row_version"');
   expect(history).toContain('"entity_version"');
