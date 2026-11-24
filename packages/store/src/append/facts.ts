@@ -203,6 +203,19 @@ export type CreateAttempt = {
   readonly input: unknown;
 };
 
+export type DependencyAttempt = {
+  readonly kind: DependencyEvent["kind"];
+  readonly occurred_at: Instant;
+  readonly dependent_id: TaskId;
+  readonly blocker_id: TaskId;
+  readonly from_version: Version;
+};
+
+export type DependencyProposedAttempt = DependencyAttempt & {
+  readonly entity_version: 1;
+  readonly to_version: number;
+};
+
 export type TaskRefusalFact =
   | StaleEditAttempt
   | MissingTaskAttempt
@@ -213,7 +226,9 @@ export type TaskRefusalFact =
   | TransitionEvent
   | TaskEditedEvent
   | TaskCreated
-  | CreateAttempt;
+  | CreateAttempt
+  | DependencyAttempt
+  | DependencyProposedAttempt;
 
 export function taskAttempt<K extends MissingTaskAttempt["kind"]>(
   kind: K,
