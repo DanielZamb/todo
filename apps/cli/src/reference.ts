@@ -10,6 +10,7 @@ import {
 import { Schema } from "effect";
 import { Command } from "effect/cli";
 import { BatchEditReport15, bulkGuides, ImportReport15 } from "./bulk-shape.ts";
+import { CatalogResponse15, catalogGuide } from "./catalog-shape.ts";
 import {
   AttachManyInputSchema,
   AttachManyReport15,
@@ -353,6 +354,7 @@ const guides = {
     "JSON returns generated_at and entries with raw event snapshots. Markdown and table show sequence, operation, outcome, Versions, time and reason.",
     ["todo history TASK --format json"],
   ),
+  catalog: catalogGuide,
   review: reference(
     "Review Tasks for daily or weekly planning.",
     "todo review daily|weekly",
@@ -466,6 +468,7 @@ const schemas = new Map<string, Schema.Constraint>([
   ["label-attachment", AttachmentCommandResponse15],
   ["attach-many", AttachManyReport15],
   ["history", HistoryResponse],
+  ["catalog", CatalogResponse15],
   ["review", TextResponse],
   ["review daily", ReviewResponse],
   ["review weekly", ReviewResponse],
@@ -564,6 +567,7 @@ export function manualPage(name: string) {
     "label-attachment",
     "attach-many",
     "history",
+    "catalog",
     "review",
     "review daily",
     "review weekly",
