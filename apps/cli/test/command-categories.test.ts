@@ -55,6 +55,7 @@ const expected: Record<string, string> = {
   "review.weekly": "C02",
   export: "C07",
   "sync.obsidian": "C07",
+  parse: "C07",
   "config.show": "C07",
   "config.get": "C07",
   "config.set": "C07",
@@ -93,7 +94,6 @@ const withoutInteraction: Record<string, string> = {
   help: "`--help` and `todo help` print text and start nothing: a `--help` under the real HOME once created ~/.todo (04:03 incident), and an Interaction may write a journal",
   version:
     "`--version` prints text and starts nothing, for the same reason as `--help`",
-  parse: "the program has no `parse` command, so a mistyped one is a refusal",
   completion:
     "the program has no `completion` command, so a mistyped one is a refusal",
 };
@@ -162,6 +162,7 @@ it("names the words that look like a command but are not", () => {
   );
   expect(prepareArgv(["help", "config", "show"]).command).toBe("config.show");
   expect(prepareArgv(["config"]).command).toBe("config");
+  expect(prepareArgv(["parse", "buy", "milk"]).command).toBe("parse");
   expect(prepareArgv([]).command).toBeUndefined();
 });
 

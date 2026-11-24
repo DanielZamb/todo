@@ -23,6 +23,7 @@ export const commandNames: readonly string[] = [
   "history",
   "review.daily",
   "review.weekly",
+  "parse",
   "export",
   "sync.obsidian",
   "config.show",

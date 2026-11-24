@@ -1,5 +1,7 @@
 import type { CommandHost } from "./command-context.ts";
+import { parseCommand } from "./parse-command.ts";
 import { planningCommands } from "./planning-commands.ts";
+import { withGuide } from "./reference.ts";
 import { taskReads } from "./task-reads.ts";
 import { taskRevert } from "./task-revert.ts";
 import { taskTransfers } from "./task-transfer.ts";
@@ -14,4 +16,5 @@ export const taskCommands = (host: CommandHost) =>
     taskRevert(host),
     ...taskReads(host),
     ...planningCommands(host),
+    parseCommand(host).pipe(withGuide("parse")),
   ] as const;

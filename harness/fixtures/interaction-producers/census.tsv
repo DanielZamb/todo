@@ -241,7 +241,7 @@ C06	snapshot.list	gap	cli	-	-	-	-	-	b335e62e	the command is not registered in ap
 C06	snapshot.show	gap	cli	-	-	-	-	-	b335e62e	the command is not registered in apps/cli
 C06	snapshot.restore	gap	cli	-	-	-	-	-	b335e62e	the command is not registered in apps/cli
 C06	snapshot.prune	gap	cli	-	-	-	-	-	b335e62e	the command is not registered in apps/cli
-C07	parse	gap	cli	-	-	-	-	-	bd3c0d63	no parse command; Quick add parse is `add --parse`
+C07	parse	claimed	cli	apps/cli/src/command-names.ts	command	"parse",	-	-	-	-
 C07	export	claimed	cli	apps/cli/src/command-names.ts	command	"export",	-	-	-	-
 C07	sync.obsidian	claimed	cli	apps/cli/src/command-names.ts	command	"sync.obsidian",	-	-	-	-
 C07	config.show	claimed	cli	apps/cli/src/command-names.ts	command	"config.show",	-	-	-	-

@@ -137,6 +137,7 @@ it("publishes the status, error pair and command index as Draft 2020-12", () => 
       "logout",
       "man",
       "move",
+      "parse",
       "reopen",
       "revert",
       "review",
@@ -148,7 +149,7 @@ it("publishes the status, error pair and command index as Draft 2020-12", () => 
       "sync",
       "sync obsidian",
     ],
-    inputs: ["add-input", "list-input", "rm-input"],
+    inputs: ["add-input", "list-input", "parse-input", "rm-input"],
   });
   expect(schemaOutput("missing", false)).toBeUndefined();
 });
@@ -208,6 +209,18 @@ it("publishes the live Task Version and the typed Conflict details in the CLI sc
   const history = JSON.stringify(schemaOutput("history", false));
   expect(history).toContain('"row_version"');
   expect(history).toContain('"entity_version"');
+  const parseSchema = JSON.stringify(schemaOutput("parse", false));
+  expect(parseSchema).toContain('"title"');
+  expect(parseSchema).toContain('"due_at"');
+  expect(parseSchema).toContain('"scheduled_at"');
+  expect(parseSchema).toContain('"priority"');
+  expect(parseSchema).toContain('"tags"');
+  expect(parseSchema).toContain('"project"');
+  const parseInput = JSON.stringify(schemaOutput("parse-input", false));
+  expect(parseInput).toContain('"text"');
+  expect(parseInput).toContain('"time_zone"');
+  expect(manualPage("parse")).toContain("No Task Versions change.");
+  expect(manualPage("parse")).toContain("A stored credential is required.");
 });
 
 it("keeps Quick add words together and does not consume the next flag", () => {
