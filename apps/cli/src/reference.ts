@@ -9,6 +9,13 @@ import { OperationPosition15 } from "./output-shapes.ts";
 import { ExportResponse, ReviewResponse } from "./planning-output.ts";
 import { RemoveResponse } from "./remove-shape.ts";
 import {
+  SnapshotListResponse,
+  SnapshotPruneResponse,
+  SnapshotResponse,
+  SnapshotRestoreResponse,
+  snapshotGuides,
+} from "./snapshot-shape.ts";
+import {
   HistoryResponse,
   ListResponse,
   TaskCommandResponse,
@@ -354,6 +361,7 @@ const guides = {
       "todo sync obsidian --vault ./vault --file Tasks.md",
     ],
   ),
+  ...snapshotGuides,
   config: reference(
     "Read or write CLI settings.",
     "todo config show | get | set",
@@ -404,6 +412,12 @@ const schemas = new Map<string, Schema.Constraint>([
   ["export", ExportResponse],
   ["sync", TextResponse],
   ["sync obsidian", ObsidianResponse],
+  ["snapshot", TextResponse],
+  ["snapshot create", SnapshotResponse],
+  ["snapshot list", SnapshotListResponse],
+  ["snapshot show", SnapshotResponse],
+  ["snapshot restore", SnapshotRestoreResponse],
+  ["snapshot prune", SnapshotPruneResponse],
   ["help", TextResponse],
   ["init", InitResponse],
   ["man", TextResponse],
@@ -476,6 +490,12 @@ export function manualPage(name: string) {
     "export",
     "sync",
     "sync obsidian",
+    "snapshot",
+    "snapshot create",
+    "snapshot list",
+    "snapshot show",
+    "snapshot restore",
+    "snapshot prune",
   ].includes(name);
   return `# todo man ${name}\n\n## Synopsis\n\n${guide.synopsis}\n\n## Detailed behavior\n\n${guide.purpose}\n\n## Flags\n\n${[...globals, ...guide.flags].map((flag) => `- ${flag}`).join("\n")}\n\n## Output contracts\n\n${guide.output}\n\n## Agent contract\n\n${agentContract}\n\n## Concurrency\n\n${["edit", "done", "cancel", "reopen", "rm", "move", "copy", "revert"].includes(name) ? "Pass the Task's current Version. A Conflict returns the latest Task and the Version to retry with." : name === "add" ? "A new Task starts at Version 1." : "No Task Versions change."}\n\n## Auth\n\n${needsCredential ? `A stored credential is required. ${credentialSelection}` : name === "login" ? `Use the Owner passphrase to sign in. ${credentialSelection}` : name === "logout" ? credentialSelection : name === "init" ? "No Session required. The Owner can be configured only once." : "No Session required."}\n\n## Practical examples\n\n${guide.examples.map((example) => `- ${example}`).join("\n")}\n\n## Exit codes\n\n${exitCodes}\n`;
 }
