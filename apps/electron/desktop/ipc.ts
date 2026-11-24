@@ -1,6 +1,9 @@
 import type { WebContents } from "electron";
 import {
   channels,
+  type ManagedServerBridge,
+  type ManagedServerBridgeResult,
+  type ManagedServerInstallInput,
   type ProvisioningInitInput,
   type ProvisioningInitResult,
 } from "./bridge.ts";
@@ -33,6 +36,58 @@ function textInput(value: unknown, limit: number, allowEmpty: boolean) {
     throw new Error("Todo bridge received invalid text.");
   return value;
 }
+
+export function validateManagedServerInstallInput(
+  value: unknown,
+):
+  | { readonly ok: true; readonly input: ManagedServerInstallInput }
+  | Extract<ManagedServerBridgeResult, { readonly ok: false }> {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    return {
+      ok: false,
+      code: "invalid_args",
+      message: "Invalid managed server install request.",
+    };
+  }
+  const record = value as Record<string, unknown>;
+  if (
+    typeof record.database !== "string" ||
+    record.database.length === 0 ||
+    record.database.includes("\0") ||
+    Buffer.byteLength(record.database) > 4096 ||
+    !record.database.startsWith("/")
+  ) {
+    return {
+      ok: false,
+      code: "invalid_args",
+      message: "Choose an absolute database path.",
+    };
+  }
+  if (
+    typeof record.port !== "number" ||
+    !Number.isInteger(record.port) ||
+    record.port < 0 ||
+    record.port > 65535 ||
+    record.port === 4310 ||
+    record.port === 14310
+  ) {
+    return {
+      ok: false,
+      code: "invalid_args",
+      message: "Choose a port from 0 to 65535, other than 4310 and 14310.",
+    };
+  }
+  return {
+    ok: true,
+    input: { database: record.database, port: record.port },
+  };
+}
+
+const unavailableServer: ManagedServerBridgeResult = {
+  ok: false,
+  code: "managed_server_failed",
+  message: "Managed server controls are unavailable.",
+};
 
 export function validateInitializeInput(
   value: unknown,
@@ -87,7 +142,6 @@ export function validateInitializeInput(
   }
   return { ok: true, input: { profile } };
 }
-
 export function installBridge({
   contents,
   policy,
@@ -96,6 +150,7 @@ export function installBridge({
   copyText,
   setCompact,
   observe,
+  managedServer,
 }: {
   contents: WebContents;
   policy: ReturnType<typeof assetPolicy>;
@@ -104,6 +159,7 @@ export function installBridge({
   copyText(value: string): void;
   setCompact(compact: boolean): void;
   observe: Parameters<typeof installBrowserPolicy>[2];
+  managedServer?: ManagedServerBridge;
 }) {
   const pipe = transport.http;
   let frame = new AbortController();
@@ -157,5 +213,27 @@ export function installBridge({
   handle(channels.httpOpen, pipe.open);
   handle(channels.httpRead, pipe.read);
   handle(channels.httpCancel, pipe.cancel);
+  handle(channels.serverStatus, () =>
+    managedServer ? managedServer.status() : unavailableServer,
+  );
+  handle(channels.serverInstall, (value) => {
+    const validated = validateManagedServerInstallInput(value);
+    if (!validated.ok) return validated;
+    return managedServer
+      ? managedServer.install(validated.input)
+      : unavailableServer;
+  });
+  handle(channels.serverUpdate, () =>
+    managedServer ? managedServer.update() : unavailableServer,
+  );
+  handle(channels.serverRepair, () =>
+    managedServer ? managedServer.repair() : unavailableServer,
+  );
+  handle(channels.serverRestart, () =>
+    managedServer ? managedServer.restart() : unavailableServer,
+  );
+  handle(channels.serverUninstall, () =>
+    managedServer ? managedServer.uninstall() : unavailableServer,
+  );
   installBrowserPolicy(contents, policy, observe);
 }

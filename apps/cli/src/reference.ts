@@ -76,6 +76,7 @@ import {
   ProfileListResponse15,
 } from "./profile-shape.ts";
 import { RemoveResponse } from "./remove-shape.ts";
+import { ServerResponse } from "./server-output.ts";
 import {
   SnapshotListResponse,
   SnapshotPruneResponse,
@@ -228,6 +229,13 @@ const schemas = new Map<string, Schema.Constraint>([
   ["man", TextResponse],
   ["schema", SchemaDocument],
   ["completion", TextResponse],
+  ["server", TextResponse],
+  ["server status", ServerResponse],
+  ["server install", ServerResponse],
+  ["server update", ServerResponse],
+  ["server repair", ServerResponse],
+  ["server restart", ServerResponse],
+  ["server uninstall", ServerResponse],
 ]);
 
 const inputSchemas = new Map<string, Schema.Constraint>([

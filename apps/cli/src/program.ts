@@ -36,6 +36,7 @@ import {
   TextResponse,
   withGuide,
 } from "./reference.ts";
+import { serverCommands } from "./server-commands.ts";
 import { sessionCommands } from "./session-commands.ts";
 import { snapshotCommands } from "./snapshot-commands.ts";
 import { taskCommands } from "./task-commands.ts";
@@ -206,6 +207,7 @@ export function cliCommandTree(host: CommandHost, directory: string) {
       snapshotCommands(host),
       ...profileCommands(host),
       config,
+      serverCommands(host, directory),
       manual,
       schema,
       completion,

@@ -192,12 +192,12 @@ I28	notificationPermission	gap	electron.renderer	-	-	-	-	-	6f089683	notification
 I28	testNotification	gap	electron.renderer	-	-	-	-	-	6f089683	notifications come with the scheduler
 I28	openNotification	gap	electron.renderer	-	-	-	-	-	6f089683	notifications come with the scheduler
 I28	checkCompatibility	gap	electron.renderer	-	-	-	-	-	7d7f9907	the Settings screen has no such control yet
-I29	serverStatus	gap	electron.renderer	-	-	-	-	-	36eba94c	Electron Settings 'Managed local server' (L2 21:07, Q3)
-I29	installServer	gap	electron.renderer	-	-	-	-	-	36eba94c	Electron Settings 'Managed local server' (L2 21:07, Q3)
-I29	updateServer	gap	electron.renderer	-	-	-	-	-	36eba94c	Electron Settings 'Managed local server' (L2 21:07, Q3)
-I29	repairServer	gap	electron.renderer	-	-	-	-	-	36eba94c	Electron Settings 'Managed local server' (L2 21:07, Q3)
-I29	restartServer	gap	electron.renderer	-	-	-	-	-	36eba94c	Electron Settings 'Managed local server' (L2 21:07, Q3)
-I29	uninstallServer	gap	electron.renderer	-	-	-	-	-	36eba94c	Electron Settings 'Managed local server' (L2 21:07, Q3)
+I29	serverStatus	claimed	electron.renderer	apps/electron/src/settings/server-settings-state.ts	pair	-	-	-	-	-
+I29	installServer	claimed	electron.renderer	apps/electron/src/settings/server-settings-state.ts	pair	-	-	-	-	-
+I29	updateServer	claimed	electron.renderer	apps/electron/src/settings/server-settings-state.ts	pair	-	-	-	-	-
+I29	repairServer	claimed	electron.renderer	apps/electron/src/settings/server-settings-state.ts	pair	-	-	-	-	-
+I29	restartServer	claimed	electron.renderer	apps/electron/src/settings/server-settings-state.ts	pair	-	-	-	-	-
+I29	uninstallServer	claimed	electron.renderer	apps/electron/src/settings/server-settings-state.ts	pair	-	-	-	-	-
 I30	reconnect	claimed	electron.renderer	apps/electron/src/session/session.ts	pair	-	-	-	-	-
 I30	retryLoad	claimed	electron.renderer	apps/electron/src/session/recovery-interactions.ts	pair	-	-	-	-	-
 I30	serverMismatch	claimed	electron.renderer	apps/electron/src/session/recovery-interactions.ts	pair	-	-	-	-	-

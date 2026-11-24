@@ -10,4 +10,10 @@ export const extraCommandNames: readonly string[] = [
   "upload-attachment",
   "attachment-image",
   "skip",
+  "server.status",
+  "server.install",
+  "server.update",
+  "server.repair",
+  "server.restart",
+  "server.uninstall",
 ];

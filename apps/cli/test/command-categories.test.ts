@@ -108,6 +108,18 @@ const outsideVocabulary: Record<string, string> = {
   "attachment-image":
     "P2 1ba7ce3b covers tasks.attachmentImage without modifying packages/profiler or command-names.ts",
   skip: "P2 f9b2d0e4 covers HTTP tasks.skipOccurrence (I17 Electron only in profiler vocabulary) without changing packages/profiler or command-names.ts",
+  "server.status":
+    "P2 36eba94c manages local LaunchAgent server without C01-C08 vocabulary rows",
+  "server.install":
+    "P2 36eba94c manages local LaunchAgent server without C01-C08 vocabulary rows",
+  "server.update":
+    "P2 36eba94c manages local LaunchAgent server without C01-C08 vocabulary rows",
+  "server.repair":
+    "P2 36eba94c manages local LaunchAgent server without C01-C08 vocabulary rows",
+  "server.restart":
+    "P2 36eba94c manages local LaunchAgent server without C01-C08 vocabulary rows",
+  "server.uninstall":
+    "P2 36eba94c manages local LaunchAgent server without C01-C08 vocabulary rows",
 };
 
 const clientSubtypes = interactionCategories
@@ -205,7 +217,6 @@ it("starts an Interaction of its category for a registered command and none for 
   try {
     for (const name of [
       ...commandNames,
-      ...Object.keys(outsideVocabulary),
       ...notBuilt,
       ...Object.keys(withoutInteraction),
       ...Object.keys(outsideVocabulary),

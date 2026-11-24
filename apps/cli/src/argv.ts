@@ -57,6 +57,7 @@ const valueFlags = new Set([
   "--mime",
   "--name",
   "--to",
+  "--port",
   "--on",
   "--from",
   "--reason",
@@ -86,6 +87,7 @@ const commandGroups = new Set([
   "snapshot",
   "diagnostics",
   "token",
+  "server",
 ]);
 
 /**
@@ -103,8 +105,8 @@ const tracedFlags = new Set(["--force", "--follow"]);
  * Whether an invocation only prints text or reads local metadata. Such an invocation writes nothing under the
  * Todo home, the first-run marker included (L3, decisions.md 2026-11-22 04:06; P1 f9e70b82). The set: `--help`
  * or `-h` ahead of a `--`, a bare `todo`, a lone `--version` or `-v`, `--help-human-flag`, `schema`, `man`,
- * `completion`, and `config show` or `config get`. Anything else, `config set` included, is not read-only,
- * and so is any argv this cannot place.
+ * `completion`, `server status`, and `config show` or `config get`. Anything else, `config set` included, is
+ * not read-only, and so is any argv this cannot place.
  */
 function readOnlyInvocation(facts: {
   readonly args: readonly string[];
@@ -119,6 +121,7 @@ function readOnlyInvocation(facts: {
   const [command, subcommand] = positional;
   if (command === "schema" || command === "man" || command === "completion")
     return true;
+  if (command === "server" && subcommand === "status") return true;
   return (
     command === "config" && (subcommand === "show" || subcommand === "get")
   );

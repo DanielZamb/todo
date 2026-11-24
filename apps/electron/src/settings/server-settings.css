@@ -1,0 +1,75 @@
+/* The "Managed local server" section of the Settings page (P2 36eba94c). */
+.server-settings {
+  display: grid;
+  gap: 12px;
+  padding-block: 16px;
+}
+
+.server-settings h2 {
+  margin: 0;
+}
+
+.server-rows {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+}
+
+.server-row {
+  display: grid;
+  grid-template-columns: minmax(0, 12rem) minmax(0, 1fr);
+  gap: 12px;
+}
+
+.server-row dt {
+  color: var(--muted-foreground);
+}
+
+.server-row dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.server-form {
+  display: grid;
+  gap: 8px;
+}
+
+.server-hint,
+.server-footnote,
+.server-note {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+}
+
+.server-error {
+  margin: 0;
+  color: var(--destructive);
+  user-select: text;
+}
+
+.server-progress {
+  margin: 0;
+}
+
+.server-confirm {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.server-actions,
+.server-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.server-confirm p {
+  margin: 0;
+  flex-basis: 100%;
+}

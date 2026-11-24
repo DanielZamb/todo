@@ -2,6 +2,7 @@ import type { ProfileSnapshot } from "@todo/client-core";
 import type { DesktopBridge } from "../../desktop/bridge.ts";
 import type { DesktopSession } from "../App.tsx";
 import type { Profile } from "../session/session-types.ts";
+import { ManagedServerSection } from "../settings/managed-server-section.tsx";
 import { DiagnosticsSection } from "./diagnostics-view.tsx";
 import type { ShellProfiler } from "./interaction.ts";
 import { SnapshotSettings } from "./snapshot-settings.tsx";
@@ -54,6 +55,7 @@ export function WorkspaceSettings({
         signingOut={signingOut}
         profiler={profiler}
       />
+      <ManagedServerSection bridge={bridge} profiler={profiler} />
     </>
   );
 }
