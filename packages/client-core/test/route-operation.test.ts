@@ -24,6 +24,7 @@ const expected: Record<string, string> = {
   "system.health": "health",
   "signIn.signIn": "auth",
   "credentials.signOut": "auth",
+  "credentials.whoami": "auth",
   "credentials.issueToken": "auth",
   "credentials.listTokens": "auth",
   "credentials.revokeToken": "auth",

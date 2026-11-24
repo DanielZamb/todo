@@ -55,6 +55,7 @@ const operationInventory = {
   "GET /health": ["system.health", "200,400"],
   "POST /auth/sessions": ["signIn.signIn", "200,400,401,429,500"],
   "DELETE /auth/session": ["credentials.signOut", "204,400,401,403,500"],
+  "GET /auth/session": ["credentials.whoami", "200,400,401,500"],
   "POST /auth/tokens": ["credentials.issueToken", "200,400,401,403,500"],
   "GET /auth/tokens": ["credentials.listTokens", "200,400,401,403,500"],
   "DELETE /auth/tokens/{name}": [
@@ -222,12 +223,26 @@ const operations = Object.entries(document.paths).flatMap(([path, methods]) =>
 
 it("pins the published OpenAPI bytes and contract ID", () => {
   const generated = `${JSON.stringify(OpenApi.fromApi(TodoApi), null, 2)}\n`;
-  expect(Buffer.byteLength(generated)).toBe(3_279_210);
+  expect(Buffer.byteLength(generated)).toBe(3_284_224);
   expect(createHash("sha256").update(generated).digest("hex")).toBe(
-    "e910f22ea0597c104c8ac28f69b5a68194fad4a69924622b7dbe12cadeb4f868",
+    "aa2f602ba2636a52da33f8984c742505262993ddc35ee1a8360b01d8a94eac50",
   );
   expect(CONTRACT_ID).toBe(
-    "7f8d56f1646fed6ed67b8cf4e2262b67a405a7ef868d70684e2d8234e3554b65",
+    "1dd4e89fdbdf48d63c326a53595c33335cf73fe63d5ef036244b21f479c2dd3c",
+  );
+});
+
+function beforeWhoami() {
+  const previous = structuredClone(document);
+  Reflect.deleteProperty(previous.paths["/auth/session"], "get");
+  return previous;
+}
+
+it("preserves every previous OpenAPI byte after removing GET /auth/session", () => {
+  const previous = `${JSON.stringify(beforeWhoami(), null, 2)}\n`;
+  expect(Buffer.byteLength(previous)).toBe(3_279_210);
+  expect(createHash("sha256").update(previous).digest("hex")).toBe(
+    "e910f22ea0597c104c8ac28f69b5a68194fad4a69924622b7dbe12cadeb4f868",
   );
 });
 
@@ -267,7 +282,7 @@ const schemasBeforeProfiler = [
 ];
 
 function beforeProfiler() {
-  const previous = structuredClone(document);
+  const previous = beforeWhoami();
   for (const path of Object.keys(previous.paths))
     if (path.startsWith("/diagnostics/profiler"))
       Reflect.deleteProperty(previous.paths, path);

@@ -16,6 +16,7 @@ const routes: readonly (readonly [Method, string, Operation])[] = [
   ["GET", "/health", "health"],
   ["POST", "/auth/sessions", "auth"],
   ["DELETE", "/auth/session", "auth"],
+  ["GET", "/auth/session", "auth"],
   ["POST", "/auth/tokens", "auth"],
   ["GET", "/auth/tokens", "auth"],
   ["DELETE", "/auth/tokens/[^/]+", "auth"],

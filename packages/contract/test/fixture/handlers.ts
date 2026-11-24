@@ -132,6 +132,15 @@ export const fixtureHandlers = (fingerprint: string = CONTRACT_ID) =>
     HttpApiBuilder.group(TodoApi, "credentials", (handlers) =>
       handlers
         .handle("signOut", () => owner)
+        .handle("whoami", () =>
+          Effect.map(BearerCredential, (credential) => {
+            const { credential: _secret, ...sessionInfo } = session;
+            return HttpApiSchema.withHeaders({
+              headers: { "cache-control": "no-store" },
+              body: credential === "fixture-session" ? sessionInfo : token,
+            });
+          }),
+        )
         .handle("listTokens", () => Effect.as(owner, [token]))
         .handle("issueToken", ({ payload }) =>
           Effect.as(owner, {

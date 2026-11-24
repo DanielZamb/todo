@@ -303,6 +303,7 @@ export const errorBodies: Readonly<
     500: [storage],
   },
   "credentials.signOut": { 400: rawQuery, ...owner },
+  "credentials.whoami": { 400: rawQuery, 401: [unauthorized], 500: [storage] },
   "credentials.issueToken": { 400: [...rawQuery, decoded], ...owner },
   "credentials.listTokens": { 400: rawQuery, ...owner },
   "credentials.revokeToken": { 400: [...rawQuery, decoded], ...owner },
