@@ -117,7 +117,7 @@ export const guides = {
     "List visible Tasks in the selected Profile. Filters combine.",
     "todo list [filters]",
     [
-      "--status open|closed|done|cancelled|snoozed",
+      "--status all|open|closed|done|cancelled|snoozed (default all)",
       "--project <name>",
       "--tag <name> (repeatable, matches every supplied Tag)",
       "--priority P1|P2|P3|P4",

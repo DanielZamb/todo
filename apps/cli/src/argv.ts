@@ -306,6 +306,17 @@ export function prepareArgv(input: readonly string[]) {
         throw invalidArgs(
           `${ambiguous} requires a value; use ${ambiguous}=<value> for a value starting with --`,
         );
+      if (
+        named === "list" &&
+        !help &&
+        !humanHelp &&
+        (flags.has("--all") || flags.has("--no-all"))
+      ) {
+        const flag = flags.has("--all") ? "--all" : "--no-all";
+        throw invalidArgs(
+          `Unrecognized flag: ${flag} in command todo list. Bare todo list (or todo list --status all) already returns all statuses.`,
+        );
+      }
       if (invalidBoolean)
         throw invalidArgs(
           `${invalidBoolean} accepts true only. Use --blocked or --status for another set of Tasks.`,
