@@ -151,9 +151,17 @@ export const guides = {
   edit: reference(
     "Edit the supplied Task fields. Other fields keep their values.",
     "todo edit <task-id> --expected-version <N> [flags]",
-    [versionFlag, "--title <title>", ...taskFlags],
+    [
+      versionFlag,
+      "--title <title>",
+      ...taskFlags,
+      "--append-desc <text> (append to description; mutually exclusive with --desc)",
+    ],
     changeOutput,
-    ["todo edit TASK --title Updated --expected-version 1"],
+    [
+      "todo edit TASK --title Updated --expected-version 1",
+      "todo edit TASK --append-desc 'Follow-up note' --expected-version 1",
+    ],
   ),
   done: reference(
     "Complete a Task.",

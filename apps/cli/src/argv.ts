@@ -26,6 +26,7 @@ const valueFlags = new Set([
   "--password",
   "--title",
   "--desc",
+  "--append-desc",
   "--external-id",
   "--project",
   "--priority",
