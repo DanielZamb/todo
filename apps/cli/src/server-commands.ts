@@ -1,6 +1,12 @@
+import { homedir } from "node:os";
+import type { ManagedServer } from "@todo/client-core";
 import { Effect, Option } from "effect";
 import { Command, Flag } from "effect/cli";
-import { type CommandHost, cliRoot } from "./command-context.ts";
+import {
+  type CommandHost,
+  cliRoot,
+  createManagedServerTarget,
+} from "./command-context.ts";
 import { readConfig } from "./config.ts";
 import { asCliFailure, generatedAt, printJson } from "./output.ts";
 import { withGuide } from "./reference.ts";
@@ -15,17 +21,22 @@ import {
 const optionalLabel = Flag.String("label").pipe(Flag.optional);
 const optionalPort = Flag.String("port").pipe(Flag.optional);
 
+function resolveTarget(host: CommandHost, label: Option.Option<string>) {
+  const name = Option.getOrUndefined(label);
+  return (
+    host.managedServer?.(name) ?? createManagedServerTarget(homedir(), name)
+  );
+}
+
 function respond(
   host: CommandHost,
   action: ServerAction,
   label: Option.Option<string>,
-  run: (
-    service: ReturnType<CommandHost["managedServer"]>["server"],
-  ) => ReturnType<ReturnType<CommandHost["managedServer"]>["server"]["status"]>,
+  run: (service: ManagedServer) => ReturnType<ManagedServer["status"]>,
 ) {
   return Effect.gen(function* () {
     const cfg = yield* cliRoot;
-    const target = host.managedServer(Option.getOrUndefined(label));
+    const target = resolveTarget(host, label);
     const report = yield* Effect.tryPromise({
       try: () => run(target.server),
       catch: asCliFailure,
@@ -61,7 +72,7 @@ export function serverCommands(
     ({ port, label }) =>
       Effect.gen(function* () {
         const cfg = yield* cliRoot;
-        const target = host.managedServer(Option.getOrUndefined(label));
+        const target = resolveTarget(host, label);
         const report = yield* Effect.tryPromise({
           try: async () => {
             const request = installRequest({

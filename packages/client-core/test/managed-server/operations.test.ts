@@ -406,6 +406,38 @@ it("maps non-managed labels and exit-1 Refusing to manage stderr to 'not ours' w
   expect(badLabel.message).toContain("not ours");
   expect(runCalls).toEqual([]);
 
+  const notManagedLabel = makeHarness({
+    customRun: (call) =>
+      call.args[0] === "status"
+        ? {
+            code: 1,
+            stdout: '{"refused":"not_managed_label"}\n',
+            stderr: "blocked\n",
+          }
+        : undefined,
+  });
+  const notManagedLabelErr = await failure(() =>
+    createManagedServer(notManagedLabel.ports).status(),
+  );
+  expect(notManagedLabelErr.code).toBe("managed_server_refused");
+  expect(notManagedLabelErr.message).toContain("LaunchAgent label is not ours");
+
+  const foreignStdout = makeHarness({
+    customRun: (call) =>
+      call.args[0] === "status"
+        ? {
+            code: 1,
+            stdout: '{"refused":"foreign_plist"}\n',
+            stderr: "blocked\n",
+          }
+        : undefined,
+  });
+  const foreignStdoutErr = await failure(() =>
+    createManagedServer(foreignStdout.ports).status(),
+  );
+  expect(foreignStdoutErr.code).toBe("managed_server_refused");
+  expect(foreignStdoutErr.message).toContain("LaunchAgent is not ours");
+
   const foreign = makeHarness({
     customRun: (call) =>
       call.args[0] === "status"

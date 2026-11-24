@@ -1,6 +1,5 @@
-import { isManagedServiceLabel } from "@todo/contract/lifecycle";
+import { isManagedServiceLabel, reservedPorts } from "@todo/contract/lifecycle";
 import { invalidArgs, runtimeFailure } from "../failures.ts";
-import { reservedPorts } from "./contract-standins.ts";
 import type { ManagedServerFiles, ManagedServerPorts } from "./ports.ts";
 
 // The rules that say no before anything is copied, written or run (P2 36eba94c). Each is pure but for `refuseRealHome` and

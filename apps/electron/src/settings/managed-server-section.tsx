@@ -1,10 +1,14 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type {
   DesktopBridge,
   ManagedServerBridge,
   ManagedServerBridgeResult,
 } from "../../desktop/bridge.ts";
-import { commitLayout, type ShellProfiler } from "../shell/interaction.ts";
+import {
+  commitLayout,
+  type ShellInteraction,
+  type ShellProfiler,
+} from "../shell/interaction.ts";
 import { ServerSettings } from "./server-settings.tsx";
 import {
   defaultServerPort,
@@ -77,31 +81,66 @@ export function applyManagedServerResult(
   return { kind: "unavailable", message: result.message };
 }
 
+type PendingReceipt = {
+  readonly interaction: ShellInteraction;
+  readonly outcome: "completed" | "failed";
+};
+
 export function createManagedServerController({
   managedServer,
   profiler,
   initialState = { kind: "reading" },
   onChange,
+  onReceipt,
 }: {
   readonly managedServer: ManagedServerBridge | undefined;
   readonly profiler?: Pick<ShellProfiler, "startInteraction"> | undefined;
   readonly initialState?: ServerSettingsState;
   readonly onChange: (next: ServerSettingsState) => void;
+  readonly onReceipt?: () => void;
 }) {
   let state: ServerSettingsState = initialState;
+  let generation = 0;
+  let disposed = false;
+  let inFlight:
+    | { readonly generation: number; readonly interaction?: ShellInteraction }
+    | undefined;
+  const receipts: PendingReceipt[] = [];
+
   const setState = (next: ServerSettingsState) => {
     state = next;
     onChange(next);
   };
+
+  function supersedeInFlight() {
+    inFlight?.interaction?.end("superseded");
+    inFlight = undefined;
+  }
+
+  function queueReceipt(
+    interaction: ShellInteraction | undefined,
+    outcome: "completed" | "failed",
+  ) {
+    if (interaction === undefined) return;
+    receipts.push({ interaction, outcome });
+    onReceipt?.();
+  }
 
   async function runBridgeAction(
     action: ServerAction,
     call: (bridge: ManagedServerBridge) => Promise<ManagedServerBridgeResult>,
     options: { readonly recordInteraction?: boolean } = {},
   ) {
+    if (disposed) return unavailableResult;
+    const requestGeneration = ++generation;
+    supersedeInFlight();
     const interaction = options.recordInteraction
       ? profiler?.startInteraction(serverInteractions[action])
       : undefined;
+    inFlight = {
+      generation: requestGeneration,
+      ...(interaction ? { interaction } : {}),
+    };
     if (state.kind === "report") {
       setState({
         ...state,
@@ -112,34 +151,72 @@ export function createManagedServerController({
     } else if (state.kind === "unavailable" || state.kind === "reading") {
       setState({ kind: "reading" });
     }
-    const result = managedServer
-      ? await call(managedServer)
-      : unavailableResult;
-    setState(applyManagedServerResult(state, result));
-    commitLayout(interaction, result.ok ? "completed" : "failed");
+    let result: ManagedServerBridgeResult;
+    try {
+      result = managedServer ? await call(managedServer) : unavailableResult;
+    } catch (error) {
+      result = {
+        ok: false,
+        code: "managed_server_failed",
+        message:
+          error instanceof Error && error.message.length > 0
+            ? error.message
+            : "Managed server operation failed.",
+      };
+    }
+    if (disposed || requestGeneration !== generation) return result;
+    inFlight = undefined;
+    const next = applyManagedServerResult(state, result);
+    queueReceipt(interaction, result.ok ? "completed" : "failed");
+    setState(next);
     return result;
   }
 
   return {
     current: () => state,
+    pendingReceiptCount: () => receipts.length,
+    flushLayoutReceipts(measure?: () => void) {
+      const ready = receipts.splice(0);
+      if (ready.length === 0) return 0;
+      measure?.();
+      for (const item of ready) {
+        commitLayout(item.interaction, item.outcome);
+      }
+      return ready.length;
+    },
+    dispose() {
+      if (disposed) return;
+      disposed = true;
+      generation += 1;
+      supersedeInFlight();
+      for (const item of receipts.splice(0)) {
+        item.interaction.end("superseded");
+      }
+    },
     refreshInitial: () => runBridgeAction("refresh", (b) => b.status()),
     async act(action: ServerAction, database: string, portText: string) {
+      if (disposed) return;
       if (action === "uninstall") {
+        generation += 1;
+        supersedeInFlight();
         const interaction = profiler?.startInteraction(
           serverInteractions.uninstall,
         );
+        queueReceipt(interaction, "completed");
         if (state.kind === "report") {
           setState({ ...state, error: null, confirmUninstall: true });
         }
-        commitLayout(interaction, "completed");
         return;
       }
       if (action === "install") {
         const parsedPort = parseServerPortInput(portText);
         if (!parsedPort.ok) {
+          generation += 1;
+          supersedeInFlight();
           const interaction = profiler?.startInteraction(
             serverInteractions.install,
           );
+          queueReceipt(interaction, "failed");
           if (state.kind === "report") {
             setState({
               ...state,
@@ -149,7 +226,6 @@ export function createManagedServerController({
           } else {
             setState({ kind: "unavailable", message: parsedPort.message });
           }
-          commitLayout(interaction, "failed");
           return;
         }
         await runBridgeAction(
@@ -182,6 +258,7 @@ export function createManagedServerController({
         recordInteraction: true,
       }),
     cancelUninstall() {
+      if (disposed) return;
       if (state.kind === "report" && state.confirmUninstall) {
         setState({ ...state, confirmUninstall: false });
       }
@@ -204,41 +281,67 @@ export function ManagedServerSection({
   const [database, setDatabase] = useState("");
   const [port, setPort] = useState(defaultServerPort);
   const [origin, setOrigin] = useState<string | undefined>(connectedOrigin);
-  const controllerRef = useRef<ReturnType<
-    typeof createManagedServerController
-  > | null>(null);
+  const [, setReceiptTick] = useState(0);
+  const sectionRef = useRef<HTMLElement | null>(null);
 
-  if (controllerRef.current === null) {
-    controllerRef.current = createManagedServerController({
-      managedServer: bridge.managedServer,
-      profiler,
-      onChange: setState,
-    });
-  }
+  const controller = useMemo(
+    () =>
+      createManagedServerController({
+        managedServer: bridge.managedServer,
+        profiler,
+        onChange: setState,
+        onReceipt: () => setReceiptTick((tick) => tick + 1),
+      }),
+    [bridge.managedServer, profiler],
+  );
 
   useEffect(() => {
-    void controllerRef.current?.refreshInitial();
-    if (connectedOrigin !== undefined || !bridge.endpoint) return;
+    setState({ kind: "reading" });
+    void controller.refreshInitial();
+    return () => {
+      controller.dispose();
+    };
+  }, [controller]);
+
+  useLayoutEffect(() => {
+    controller.flushLayoutReceipts(() => {
+      sectionRef.current?.getBoundingClientRect();
+    });
+  });
+
+  useEffect(() => {
+    if (connectedOrigin !== undefined || !bridge.endpoint) {
+      setOrigin(connectedOrigin);
+      return;
+    }
+    let cancelled = false;
+    setOrigin(undefined);
     void Promise.resolve(bridge.endpoint())
-      .then((ep) => setOrigin(ep.origin))
+      .then((ep) => {
+        if (!cancelled) setOrigin(ep.origin);
+      })
       .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
   }, [bridge, connectedOrigin]);
 
   const effectiveOrigin = connectedOrigin ?? origin;
   return (
     <ServerSettings
+      sectionRef={sectionRef}
       view={serverSettingsView(state, { database }, effectiveOrigin)}
       database={database}
       port={port}
       onDatabase={setDatabase}
       onPort={setPort}
       onAction={(action) => {
-        void controllerRef.current?.act(action, database, port);
+        void controller.act(action, database, port);
       }}
       onConfirm={() => {
-        void controllerRef.current?.confirmUninstall();
+        void controller.confirmUninstall();
       }}
-      onCancel={() => controllerRef.current?.cancelUninstall()}
+      onCancel={() => controller.cancelUninstall()}
     />
   );
 }

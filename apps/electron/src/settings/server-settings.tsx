@@ -1,6 +1,7 @@
 import { Button } from "@ui-sdk/react/button";
 import { Field } from "@ui-sdk/react/field";
 import { Input } from "@ui-sdk/react/input";
+import type { Ref } from "react";
 import {
   notAvailableYet,
   type ServerAction,
@@ -12,6 +13,7 @@ import "./server-settings.css";
 // The "Managed local server" section of the Settings page (P2 36eba94c): the rows, the fields while nothing is installed, the
 // controls, and the uninstall confirmation. It draws a `ServerSettingsView` and sends each press up; it keeps no state of its own.
 export function ServerSettings({
+  sectionRef,
   view,
   database,
   port,
@@ -21,6 +23,7 @@ export function ServerSettings({
   onConfirm,
   onCancel,
 }: {
+  sectionRef?: Ref<HTMLElement>;
   view: ServerSettingsView;
   database: string;
   port: string;
@@ -55,7 +58,11 @@ export function ServerSettings({
       </Button>
     );
   return (
-    <section className="server-settings" aria-labelledby="server-title">
+    <section
+      ref={sectionRef}
+      className="server-settings"
+      aria-labelledby="server-title"
+    >
       <h2 id="server-title">Managed local server</h2>
       {view.note !== null && (
         <p className="server-note" role="status">

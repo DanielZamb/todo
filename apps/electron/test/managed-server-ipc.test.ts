@@ -12,7 +12,23 @@ import {
   installBridge,
   validateManagedServerInstallInput,
 } from "../desktop/ipc.ts";
-import { createDesktopManagedServer } from "../desktop/managed-server.ts";
+import {
+  createDesktopManagedServer,
+  resolveManagedServerHome,
+} from "../desktop/managed-server.ts";
+
+it("prefers an absolute HOME override over fallbackHome for scratch packaged runs", () => {
+  expect(
+    resolveManagedServerHome({ HOME: "/scratch/user-home" }, "/fallback/user"),
+  ).toBe("/scratch/user-home");
+  expect(resolveManagedServerHome({}, "/fallback/user")).toBe("/fallback/user");
+  expect(resolveManagedServerHome({ HOME: "" }, "/fallback/user")).toBe(
+    "/fallback/user",
+  );
+  expect(
+    resolveManagedServerHome({ HOME: "relative/home" }, "/fallback/user"),
+  ).toBe("/fallback/user");
+});
 
 it("validates managed-server install payloads strictly", () => {
   expect(

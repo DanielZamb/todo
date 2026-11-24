@@ -34,6 +34,34 @@ export type ManagedServerTarget = {
   readonly server: ManagedServer;
 };
 
+export type CommandHost = {
+  readonly trace: ReturnType<typeof cliTrace>;
+  readonly write: CliWriter;
+  readonly graphMermaid: boolean;
+  local(cfg: {
+    readonly db: Option.Option<string>;
+  }): ReturnType<typeof localServer>;
+  readonly managedServer?: (label?: string) => ManagedServerTarget;
+};
+
+export function createManagedServerTarget(
+  home: string,
+  label?: string,
+): ManagedServerTarget {
+  return {
+    home,
+    copyFolder: serverDestination(home).directory,
+    server: createManagedServer(
+      nodeManagedServerPorts({
+        home,
+        bundled: join(dirname(process.execPath), "todo-server"),
+        environment: process.env,
+      }),
+      label === undefined ? {} : { label },
+    ),
+  };
+}
+
 export function commandHost(
   directory: string,
   trace: ReturnType<typeof cliTrace>,
@@ -43,7 +71,7 @@ export function commandHost(
     readonly home?: string;
     readonly managedServer?: (label?: string) => ManagedServerTarget;
   } = {},
-) {
+): CommandHost {
   const hostHome = options.home ?? homedir();
   return {
     trace,
@@ -65,23 +93,10 @@ export function commandHost(
     },
     managedServer(label?: string): ManagedServerTarget {
       if (options.managedServer) return options.managedServer(label);
-      return {
-        home: hostHome,
-        copyFolder: serverDestination(hostHome).directory,
-        server: createManagedServer(
-          nodeManagedServerPorts({
-            home: hostHome,
-            bundled: join(dirname(process.execPath), "todo-server"),
-            environment: process.env,
-          }),
-          label === undefined ? {} : { label },
-        ),
-      };
+      return createManagedServerTarget(hostHome, label);
     },
   };
 }
-
-export type CommandHost = ReturnType<typeof commandHost>;
 
 export function selectedSession(
   database: string,

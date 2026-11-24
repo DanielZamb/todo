@@ -42,6 +42,14 @@ export function mapManagedServerError(
   };
 }
 
+/** Prefers an absolute `HOME` override over `app.getPath("home")` (which reads `NSHomeDirectory()` on macOS) for scratch packaged runs. */
+export function resolveManagedServerHome(
+  environment: NodeJS.ProcessEnv,
+  fallbackHome: string,
+): string {
+  return environment.HOME?.startsWith("/") ? environment.HOME : fallbackHome;
+}
+
 /** Electron main-process adapter backing the IPC `managedServer` bridge without ever running `launchctl` itself. */
 export function createDesktopManagedServer({
   home,

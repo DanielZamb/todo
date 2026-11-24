@@ -48,6 +48,8 @@ function stubProfiler() {
   const observed: Array<{
     name: string;
     category?: { inventory_id: string; subtype: string };
+    outcome?: string;
+    render_stage?: string;
   }> = [];
   const profiler = createClientProfiler({
     run: {
@@ -61,14 +63,25 @@ function stubProfiler() {
     },
     observe(event) {
       if (event.name === "ui.input.observed") {
-        observed.push({
-          name: event.name,
-          category: event.category,
-        });
+        observed.push({ name: event.name, category: event.category });
+      } else if (event.name === "ui.result.committed") {
+        observed.push({ name: event.name, render_stage: event.render_stage });
+      } else if (event.name === "ui.action.ended") {
+        observed.push({ name: event.name, outcome: event.outcome });
       }
     },
   });
   return { profiler, observed };
+}
+
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  let reject!: (error: unknown) => void;
+  const promise = new Promise<T>((res, rej) => {
+    resolve = res;
+    reject = rej;
+  });
+  return { promise, resolve, reject };
 }
 
 it("validates port strings and rejects reserved candidate ports before IPC", () => {
@@ -109,7 +122,7 @@ it("transitions real_home_refused to real_home notice and preserves prior report
   });
 });
 
-it("drives all six I29 interactions and confirmation step through the controller", async () => {
+it("drives all six I29 interactions, confirmation step, and layout-committed receipts through the controller", async () => {
   const { profiler, observed } = stubProfiler();
   let state: ServerSettingsState = { kind: "reading" };
   let current: ManagedServerBridgeResult = {
@@ -155,31 +168,64 @@ it("drives all six I29 interactions and confirmation step through the controller
   expect(state).toMatchObject({ kind: "report", report: uninstalledReport });
   expect(observed).toEqual([]);
 
-  // Invalid port does not invoke install IPC and marks interaction failed
+  // Invalid port does not invoke install IPC and queues a failed layout receipt
   await ctrl.act("install", "/scratch/data/todo.db", "4310");
   expect(state).toMatchObject({
     kind: "report",
     report: uninstalledReport,
   });
+  expect(ctrl.pendingReceiptCount()).toBe(1);
+  expect(observed.some((entry) => entry.name === "ui.action.ended")).toBe(
+    false,
+  );
+  let measured = 0;
+  expect(
+    ctrl.flushLayoutReceipts(() => {
+      measured += 1;
+      expect(
+        observed.some((entry) => entry.name === "ui.result.committed"),
+      ).toBe(false);
+    }),
+  ).toBe(1);
+  expect(measured).toBe(1);
+  expect(ctrl.pendingReceiptCount()).toBe(0);
+  expect(observed.filter((entry) => entry.name === "ui.action.ended")).toEqual([
+    { name: "ui.action.ended", outcome: "failed" },
+  ]);
 
-  await ctrl.act("install", "/scratch/data/todo.db", "4311");
-  expect(state).toMatchObject({ kind: "report", report: installedReport });
-
-  await ctrl.act("refresh", "", "4311");
-  await ctrl.act("update", "", "4311");
-  await ctrl.act("repair", "", "4311");
-  await ctrl.act("restart", "", "4311");
+  for (const run of [
+    () => ctrl.act("install", "/scratch/data/todo.db", "4311"),
+    () => ctrl.act("refresh", "", "4311"),
+    () => ctrl.act("update", "", "4311"),
+    () => ctrl.act("repair", "", "4311"),
+    () => ctrl.act("restart", "", "4311"),
+  ]) {
+    await run();
+    expect(ctrl.pendingReceiptCount()).toBe(1);
+    expect(ctrl.flushLayoutReceipts()).toBe(1);
+  }
+  expect(state).toMatchObject({
+    kind: "report",
+    report: expect.objectContaining({ installed: true, needsUpdate: false }),
+  });
 
   await ctrl.act("uninstall", "", "4311");
   expect(state).toMatchObject({ kind: "report", confirmUninstall: true });
+  expect(ctrl.flushLayoutReceipts()).toBe(1);
   ctrl.cancelUninstall();
   expect(state).toMatchObject({ kind: "report", confirmUninstall: false });
 
   await ctrl.act("uninstall", "", "4311");
+  expect(ctrl.flushLayoutReceipts()).toBe(1);
   await ctrl.confirmUninstall();
   expect(state).toMatchObject({ kind: "report", report: uninstalledReport });
+  expect(ctrl.flushLayoutReceipts()).toBe(1);
 
-  expect(observed.map((entry) => entry.category)).toEqual([
+  expect(
+    observed
+      .filter((entry) => entry.name === "ui.input.observed")
+      .map((entry) => entry.category),
+  ).toEqual([
     { inventory_id: "I29", subtype: "installServer" },
     { inventory_id: "I29", subtype: "installServer" },
     { inventory_id: "I29", subtype: "serverStatus" },
@@ -189,6 +235,96 @@ it("drives all six I29 interactions and confirmation step through the controller
     { inventory_id: "I29", subtype: "uninstallServer" },
     { inventory_id: "I29", subtype: "uninstallServer" },
     { inventory_id: "I29", subtype: "uninstallServer" },
+  ]);
+});
+
+it("fences stale responses and ends superseded or disposed in-flight interactions cleanly", async () => {
+  const { profiler, observed } = stubProfiler();
+  let state: ServerSettingsState = { kind: "reading" };
+  const slowInitial = deferred<ManagedServerBridgeResult>();
+  const freshRepair = deferred<ManagedServerBridgeResult>();
+
+  let statusCall = 0;
+  const freshReport: ManagedServerReport = {
+    ...installedReport,
+    installedBuild: { build: "b-fresh", contract: "c1" },
+  };
+  const bridge: ManagedServerBridge = {
+    status: () => {
+      statusCall += 1;
+      if (statusCall === 1) return slowInitial.promise;
+      return Promise.resolve({ ok: true, report: freshReport });
+    },
+    install: async () => ({ ok: true, report: installedReport }),
+    update: async () => ({ ok: true, report: installedReport }),
+    repair: () => freshRepair.promise,
+    restart: async () => ({ ok: true, report: installedReport }),
+    uninstall: async () => ({ ok: true, report: uninstalledReport }),
+  };
+
+  const ctrl = createManagedServerController({
+    managedServer: bridge,
+    profiler,
+    onChange(next) {
+      state = next;
+    },
+  });
+
+  // Start slow initial refresh, then start a newer refresh and settle it first
+  const initialPromise = ctrl.refreshInitial();
+  await ctrl.act("refresh", "", "4311");
+  expect(state).toMatchObject({ kind: "report", report: freshReport });
+  expect(ctrl.flushLayoutReceipts()).toBe(1);
+
+  // Late slowInitial resolves afterward: must be fenced off and keep freshReport
+  slowInitial.resolve({ ok: true, report: uninstalledReport });
+  await initialPromise;
+  expect(state).toMatchObject({ kind: "report", report: freshReport });
+  expect(ctrl.pendingReceiptCount()).toBe(0);
+
+  // Disposing while repair is in flight marks that interaction superseded and ignores late settle
+  const repairPromise = ctrl.act("repair", "", "4311");
+  ctrl.dispose();
+  freshRepair.resolve({ ok: true, report: uninstalledReport });
+  await repairPromise;
+  expect(state).toMatchObject({
+    kind: "report",
+    busy: "repair",
+    report: freshReport,
+  });
+  expect(ctrl.pendingReceiptCount()).toBe(0);
+  expect(observed.filter((entry) => entry.name === "ui.action.ended")).toEqual([
+    { name: "ui.action.ended", outcome: "completed" },
+    { name: "ui.action.ended", outcome: "superseded" },
+  ]);
+});
+
+it("ends un-flushed queued receipts as superseded on dispose()", async () => {
+  const { profiler, observed } = stubProfiler();
+  let receiptNotifications = 0;
+  const ctrl = createManagedServerController({
+    managedServer: {
+      status: async () => ({ ok: true, report: installedReport }),
+      install: async () => ({ ok: true, report: installedReport }),
+      update: async () => ({ ok: true, report: installedReport }),
+      repair: async () => ({ ok: true, report: installedReport }),
+      restart: async () => ({ ok: true, report: installedReport }),
+      uninstall: async () => ({ ok: true, report: uninstalledReport }),
+    },
+    profiler,
+    onChange() {},
+    onReceipt() {
+      receiptNotifications += 1;
+    },
+  });
+
+  await ctrl.act("restart", "", "4311");
+  expect(receiptNotifications).toBe(1);
+  expect(ctrl.pendingReceiptCount()).toBe(1);
+  ctrl.dispose();
+  expect(ctrl.pendingReceiptCount()).toBe(0);
+  expect(observed.filter((entry) => entry.name === "ui.action.ended")).toEqual([
+    { name: "ui.action.ended", outcome: "superseded" },
   ]);
 });
 

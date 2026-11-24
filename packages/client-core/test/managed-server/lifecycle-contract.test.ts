@@ -3,18 +3,20 @@ import {
   formatServerVersion,
   isManagedServiceLabel,
   ManagedServerConfiguration,
+  ManagedServerOutput,
+  ManagedServerRefusal,
   ManagedServerStatus,
   managedServiceLabel,
   parseServerVersion,
+  reservedPorts,
 } from "@todo/contract/lifecycle";
 import { Schema } from "effect";
-import { reservedPorts } from "../../src/managed-server/contract-standins.ts";
 
-// `@todo/contract/lifecycle` is live on this branch; only `reservedPorts` stays as a one-line stand-in until PLATFORM Offer 1 (`P2 c4d38baf`).
-it("uses @todo/contract/lifecycle directly and reserves candidate 15's ports", () => {
+it("uses @todo/contract/lifecycle directly for labels, ports, status, and stdout refusals", () => {
   expect(managedServiceLabel).toBe("com.todo.server");
   expect(isManagedServiceLabel("com.todo.server")).toBe(true);
   expect(isManagedServiceLabel("com.todo-cli.server")).toBe(false);
+  expect(reservedPorts).toEqual([4310, 14310]);
   expect(
     parseServerVersion(formatServerVersion({ build: "b1", contract: "c1" })),
   ).toEqual({
@@ -39,5 +41,13 @@ it("uses @todo/contract/lifecycle directly and reserves candidate 15's ports", (
       configuration: null,
     }),
   ).toBe(true);
-  expect(reservedPorts).toEqual([4310, 14310]);
+  expect(
+    Schema.is(ManagedServerRefusal)({ refused: "not_managed_label" }),
+  ).toBe(true);
+  expect(Schema.is(ManagedServerRefusal)({ refused: "foreign_plist" })).toBe(
+    true,
+  );
+  expect(Schema.is(ManagedServerOutput)({ refused: "foreign_plist" })).toBe(
+    true,
+  );
 });

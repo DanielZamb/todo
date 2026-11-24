@@ -1,10 +1,11 @@
 import {
   type ManagedServerConfiguration,
+  ManagedServerRefusal,
   ManagedServerStatus,
   managedServiceLabel,
   parseServerVersion,
 } from "@todo/contract/lifecycle";
-import { Schema } from "effect";
+import { Option, Schema } from "effect";
 import { runtimeFailure } from "../failures.ts";
 import { copyServerPair } from "./copy-pair.ts";
 import { serverEnvironment } from "./environment.ts";
@@ -39,6 +40,7 @@ export interface ManagedServer {
 }
 
 const decodeStatus = Schema.decodeUnknownSync(ManagedServerStatus);
+const decodeRefusal = Schema.decodeUnknownOption(ManagedServerRefusal);
 const versionTimeoutMs = 5_000;
 const verbTimeoutMs = 30_000;
 
@@ -46,15 +48,43 @@ function stripServerPrefix(text: string): string {
   return text.trim().replace(/^todo-server:\s*/u, "");
 }
 
+function parseLifecycleRefusal(
+  stdout: string,
+): ManagedServerRefusal | undefined {
+  const trimmed = stdout.trim();
+  if (trimmed.length === 0) return undefined;
+  try {
+    const parsed: unknown = JSON.parse(trimmed);
+    const decoded = decodeRefusal(parsed);
+    return Option.isSome(decoded) ? decoded.value : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 function classifyChildFailure(verb: string, result: RunResult) {
   const detail = stripServerPrefix(result.stderr);
-  if (result.code === 1 && /Refusing to manage\b/u.test(result.stderr)) {
-    return runtimeFailure(
-      "managed_server_refused",
-      detail.length > 0
-        ? `That LaunchAgent is not ours and was left untouched. ${detail}`
-        : "That LaunchAgent is not ours and was left untouched.",
-    );
+  const suffix = detail.length > 0 ? ` ${detail}` : "";
+  if (result.code === 1) {
+    const refusal = parseLifecycleRefusal(result.stdout);
+    if (refusal?.refused === "not_managed_label") {
+      return runtimeFailure(
+        "managed_server_refused",
+        `That LaunchAgent label is not ours and was left untouched.${suffix}`,
+      );
+    }
+    if (refusal?.refused === "foreign_plist") {
+      return runtimeFailure(
+        "managed_server_refused",
+        `That LaunchAgent is not ours and was left untouched.${suffix}`,
+      );
+    }
+    if (/Refusing to manage\b/u.test(result.stderr)) {
+      return runtimeFailure(
+        "managed_server_refused",
+        `That LaunchAgent is not ours and was left untouched.${suffix}`,
+      );
+    }
   }
   return runtimeFailure(
     "managed_server_failed",
