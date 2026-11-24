@@ -10,9 +10,14 @@ import {
   Menu,
   Notification,
   safeStorage,
+  shell,
 } from "electron";
 import { assetPolicy } from "./asset-policy.ts";
 import { encryptedCredentials, memoryCredentials } from "./credentials.ts";
+import {
+  createDesktopShellActions,
+  isHeadlessOrTestShellEnv,
+} from "./desktop-shell-paths.ts";
 import { desktopTransport } from "./endpoint.ts";
 import { installBridge } from "./ipc.ts";
 import {
@@ -99,6 +104,32 @@ async function main() {
       process.env.TODO_MANAGED_SERVER_BIN ??
       join(process.resourcesPath ?? resolve("."), "bin", "todo-server"),
   });
+  const stubOsShell = isHeadlessOrTestShellEnv(Boolean(scratch), process.env);
+  const recordDesktopShell = (action: string, target: string) => {
+    observe("desktop-shell-action", {
+      action,
+      sha256: createHash("sha256").update(target).digest("hex"),
+    });
+  };
+  const desktopShell = createDesktopShellActions({
+    database: resolve(database),
+    openPath: stubOsShell
+      ? async (path) => {
+          recordDesktopShell("openPath", path);
+          return "";
+        }
+      : (path) => shell.openPath(path),
+    showItemInFolder: stubOsShell
+      ? (path) => {
+          recordDesktopShell("showItemInFolder", path);
+        }
+      : (path) => shell.showItemInFolder(path),
+    openExternal: stubOsShell
+      ? async (url) => {
+          recordDesktopShell("openExternal", url);
+        }
+      : (url) => shell.openExternal(url),
+  });
   startupPhase = "load-window";
   const notifications = createNotificationController({
     adapter: scratch
@@ -119,6 +150,7 @@ async function main() {
     policy,
     transport,
     managedServer,
+    desktopShell,
     copyText: scratch
       ? scratchClipboard.store
       : (value) => clipboard.writeText(value),

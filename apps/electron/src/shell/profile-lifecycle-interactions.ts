@@ -1,5 +1,9 @@
 import type { InteractionCategory } from "@todo/profiler";
 
+export const profileDiscoveryInteraction = {
+  discoveryShow: { inventory_id: "I03", subtype: "discoveryShow" },
+} as const satisfies Record<string, InteractionCategory>;
+
 export const discoveryInteraction = {
   openDiscovery: { inventory_id: "I24", subtype: "openDiscovery" },
   expandDiscovery: { inventory_id: "I24", subtype: "expandDiscovery" },

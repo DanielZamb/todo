@@ -20,7 +20,7 @@ const root = fileURLToPath(new URL("../..", import.meta.url)).replace(
   /\/$/u,
   "",
 );
-const pinnedGaps = 6;
+const pinnedGaps = 0;
 const pinnedExcluded = 3;
 const header = [
   "inventory_id",

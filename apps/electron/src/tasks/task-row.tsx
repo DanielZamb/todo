@@ -1,4 +1,4 @@
-import { type CSSProperties, memo } from "react";
+import { type CSSProperties, type DragEvent, memo } from "react";
 import { DescriptionMatch, MatchText } from "../search/match-text.tsx";
 import { Icon } from "../shell/icons.tsx";
 import { transitionTask } from "./commands.ts";
@@ -23,6 +23,14 @@ export const TaskRow = memo(function TaskRow({
   copyId,
   onMenuClick,
   onMenuKeyDown,
+  canDrag,
+  dragging,
+  dropTarget,
+  onDragStart,
+  onDragOver,
+  onDragLeave,
+  onDrop,
+  onDragEnd,
 }: RowProps) {
   const { title, id, priority, energy, estimate_min: estimate } = task;
   const busy = pending || writeState.kind === "pending";
@@ -51,6 +59,31 @@ export const TaskRow = memo(function TaskRow({
       data-selected={selected || undefined}
       data-menu-open={menuOpen ? "" : undefined}
       data-copy-visible={copyVisible ? "" : undefined}
+      data-dragging={dragging || undefined}
+      data-drop-target={dropTarget || undefined}
+      draggable={canDrag || undefined}
+      onDragStart={
+        onDragStart
+          ? (event: DragEvent<HTMLLIElement>) => onDragStart(task, event)
+          : undefined
+      }
+      onDragOver={
+        onDragOver
+          ? (event: DragEvent<HTMLLIElement>) => onDragOver(task, event)
+          : undefined
+      }
+      onDragLeave={
+        onDragLeave
+          ? (event: DragEvent<HTMLLIElement>) => onDragLeave(task, event)
+          : undefined
+      }
+      onDrop={
+        onDrop
+          ? (event: DragEvent<HTMLLIElement>) =>
+              onDrop(task, event, event.currentTarget)
+          : undefined
+      }
+      onDragEnd={onDragEnd ? () => onDragEnd() : undefined}
     >
       <button
         type="button"

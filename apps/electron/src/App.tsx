@@ -21,6 +21,7 @@ import {
   inputKind,
   type ShellProfiler,
 } from "./shell/interaction.ts";
+import { useCrossProfileDiscoveryShow } from "./shell/use-discovery-show.ts";
 import { useDesktopNotifications } from "./shell/use-notifications.ts";
 import type { Task } from "./tasks/commands.ts";
 import { TaskWorkspace } from "./tasks/workspace.tsx";
@@ -43,6 +44,7 @@ export function DesktopApp({
   }>();
   const [closeSettingsSignal, setCloseSettingsSignal] = useState(0);
   const root = useRef<HTMLDivElement>(null);
+  const discoveryShow = useCrossProfileDiscoveryShow(profiler, state, root);
   useEffect(() => {
     void session.restore();
     return session.close;
@@ -102,6 +104,7 @@ export function DesktopApp({
       if (state.kind === "profile" && state.snapshot.profile_id === profileId) {
         return "same-profile";
       }
+      discoveryShow.supersede();
       session.choose(profileId as ProfileId, source(event));
       return "switching-profile";
     },
@@ -235,6 +238,7 @@ export function DesktopApp({
                   <Button
                     key={id}
                     onClick={(event) => {
+                      discoveryShow.supersede();
                       setPendingSelection(undefined);
                       session.choose(id, source(event.nativeEvent));
                     }}
@@ -267,12 +271,14 @@ export function DesktopApp({
             }
             onConsumeInitialSelected={() => setPendingSelection(undefined)}
             onOpenTransferredTask={(profileId, taskId, event) => {
+              discoveryShow.supersede();
               setPendingSelection({ profileId, taskId });
               session.choose(profileId, source(event));
             }}
             onOpenDiscoveredTask={(profileId, taskId, event) => {
               setPendingSelection({ profileId, taskId });
               if (profileId !== state.snapshot.profile_id) {
+                discoveryShow.begin(profileId, taskId, event);
                 session.choose(profileId, source(event));
               }
             }}

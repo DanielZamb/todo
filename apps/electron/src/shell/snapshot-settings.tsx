@@ -1,6 +1,7 @@
 import type { InteractionCategory } from "@todo/profiler";
 import { Button } from "@ui-sdk/react/button";
 import { useEffect, useRef, useState } from "react";
+import type { DesktopBridge } from "../../desktop/bridge.ts";
 import type { DesktopSession } from "../App.tsx";
 import type {
   SnapshotManifest,
@@ -20,35 +21,18 @@ import {
   dismissRestoreDialog,
   formatSnapshotTimestamp,
   normalizeSnapshotReason,
+  type SnapshotSettingsInitialState,
   snapshotErrorMessage,
   sortSnapshotsNewestFirst,
 } from "./snapshot-state.ts";
+import { useSnapshotReveal } from "./use-snapshot-reveal.ts";
 import "./snapshot-settings.css";
 
-export type SnapshotSettingsInitialState = {
-  readonly status?: "loading" | "ready" | "error";
-  readonly snapshots?: readonly SnapshotManifest[];
-  readonly lastSnapshotAt?: string | null;
-  readonly error?: string;
-  readonly forbidden?: boolean;
-  readonly reasonDraft?: string;
-  readonly reasonError?: string;
-  readonly detail?: SnapshotManifest;
-  readonly restoreTarget?: SnapshotManifest;
-  readonly restorePreview?: SnapshotRestoreReport;
-  readonly restoreResult?: SnapshotRestoreReport;
-  readonly restoreBusy?: boolean;
-  readonly restoreError?: string;
-  readonly pruneOpen?: boolean;
-  readonly prunePreview?: SnapshotPruneReport;
-  readonly pruneResult?: SnapshotPruneReport;
-  readonly pruneBusy?: boolean;
-  readonly pruneError?: string;
-  readonly notice?: string;
-};
+export type { SnapshotSettingsInitialState };
 
 export function SnapshotSettings({
   session,
+  bridge,
   profiler,
   canWrite,
   generation,
@@ -56,6 +40,7 @@ export function SnapshotSettings({
   initial,
 }: {
   readonly session: DesktopSession;
+  readonly bridge?: Pick<DesktopBridge, "desktop">;
   readonly profiler?: ShellProfiler;
   readonly canWrite: boolean;
   readonly generation?: string;
@@ -124,6 +109,7 @@ export function SnapshotSettings({
   );
 
   const mountedRef = useRef(true);
+  const surfaceRef = useRef<HTMLElement>(null);
   const listControllerRef = useRef<AbortController | null>(null);
   const actionControllerRef = useRef<AbortController | null>(null);
   const initialSeededRef = useRef(
@@ -131,6 +117,13 @@ export function SnapshotSettings({
   );
   const loadedGenerationRef = useRef<string | undefined>(undefined);
   const startListLoadRef = useRef<() => void>(() => {});
+  const reveal = useSnapshotReveal({
+    desktop: bridge?.desktop,
+    profiler,
+    compact,
+    generation,
+    surfaceRef,
+  });
 
   function startI26(category: InteractionCategory, event: Event | undefined) {
     return profiler?.startInteraction(category, {
@@ -447,7 +440,11 @@ export function SnapshotSettings({
   }
 
   return (
-    <section className="snapshot-settings" aria-labelledby="snapshots-title">
+    <section
+      ref={surfaceRef}
+      className="snapshot-settings"
+      aria-labelledby="snapshots-title"
+    >
       <header className="snapshot-settings-head">
         <div>
           <h2 id="snapshots-title">Snapshots</h2>
@@ -514,6 +511,12 @@ export function SnapshotSettings({
         </div>
       )}
 
+      {reveal.error && (
+        <div className="snapshot-settings-alert" role="alert">
+          <p>{reveal.error}</p>
+        </div>
+      )}
+
       <SnapshotCreateForm
         reasonDraft={reasonDraft}
         reasonError={reasonError}
@@ -541,6 +544,7 @@ export function SnapshotSettings({
           snapshots={snapshots}
           adminDisabled={adminDisabled}
           loadingDetailId={loadingDetailId}
+          reveal={reveal.props}
           onShow={(snap, event) => void handleShow(snap, event)}
           onPreviewRestore={(snap, event) =>
             void handlePreviewRestore(snap, event)
@@ -552,6 +556,7 @@ export function SnapshotSettings({
         <SnapshotDetailCard
           manifest={detail}
           profiler={profiler}
+          reveal={reveal.props}
           onClose={() => setDetail(undefined)}
         />
       )}
