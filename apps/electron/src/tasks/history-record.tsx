@@ -1,4 +1,4 @@
-import type { OpLogEntry } from "@todo/contract";
+import type { ActedOpLogEntry } from "@todo/contract";
 import { Button } from "@ui-sdk/react/button";
 import {
   actorText,
@@ -32,13 +32,13 @@ const labels = {
   AuthAttemptRejected: "Access attempt",
 } satisfies Record<
   Exclude<
-    OpLogEntry["event"]["kind"],
+    ActedOpLogEntry["event"]["kind"],
     "TaskHistoryRedacted" | "TaskAttemptRejected"
   >,
   string
 >;
 
-function historyLabel(event: OpLogEntry["event"]) {
+function historyLabel(event: ActedOpLogEntry["event"]) {
   switch (event.kind) {
     case "TaskAttemptRejected":
       return labels[event.attempted_kind];
@@ -179,14 +179,14 @@ export function HistoryRecord({
   context = noContext,
   reverted = new Set(),
 }: {
-  entry: OpLogEntry;
+  entry: ActedOpLogEntry;
   now: number;
   context?: HistoryContext;
   reverted?: ReadonlySet<number>;
 }) {
   const { seq, event, outcome } = entry;
   const instant = new Date(event.occurred_at);
-  const actor = actorText(entry.actor);
+  const actor = actorText(entry);
   return (
     <li data-seq={seq} data-rejected={outcome === "rejected" || undefined}>
       <div className="history-record-heading">
