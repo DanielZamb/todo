@@ -1,6 +1,7 @@
 import {
   evaluateTaskList,
   type ProfileId,
+  prepareField,
   type TaskFilterClock,
   type TaskListPhase,
   type TaskListRequest,
@@ -19,6 +20,10 @@ import {
 } from "../projection/task-definitions.ts";
 import { materializeTasks, readVisibleTaskRows } from "../projection/tasks.ts";
 import type { ReadLease } from "../sqlite/transactions.ts";
+import {
+  readProfileSnapshot,
+  snapshotCacheForLease,
+} from "./profile-snapshot-cache.ts";
 
 const operation = "tasks.list";
 const storageMetadata = { operation, statement: "store.read" } as const;
@@ -34,45 +39,66 @@ export function readTaskList(
     { stage: "database", metadata: storageMetadata },
     () => {
       const predicates = request.filter?.predicates ?? [];
+      const needsProjects = predicates.some(
+        ({ kind }) => kind === "ProjectName" || kind === "ProjectId",
+      );
+      const needsTags = predicates.some(
+        ({ kind }) => kind === "TagName" || kind === "TagId",
+      );
+      if (snapshotCacheForLease(lease) !== undefined) {
+        const snapshot = readProfileSnapshot(lease, verifiedProfileId);
+        return {
+          cached: true as const,
+          tasks: snapshot.tasks,
+          edges: snapshot.dependencies,
+          projects: needsProjects ? snapshot.projects : ([] as const),
+          tags: needsTags ? snapshot.tags : ([] as const),
+        };
+      }
       return {
+        cached: false as const,
         tasks: readVisibleTaskRows(lease, verifiedProfileId),
         edges: readDependencyRows(lease, verifiedProfileId),
-        projects: predicates.some(
-          ({ kind }) => kind === "ProjectName" || kind === "ProjectId",
-        )
+        projects: needsProjects
           ? readProjectRows(lease, verifiedProfileId)
           : [],
-        tags: predicates.some(
-          ({ kind }) => kind === "TagName" || kind === "TagId",
-        )
-          ? readTagRows(lease, verifiedProfileId)
-          : [],
+        tags: needsTags ? readTagRows(lease, verifiedProfileId) : [],
       };
     },
   );
   const facts = lease.measureRead(
     { stage: "task_materialization", metadata: storageMetadata },
-    () => ({
-      profile_id: verifiedProfileId,
-      tasksById: materializeTasks(rows.tasks),
-      edges: materializeDependencies(rows.edges),
-      projects: materializeProjects(rows.projects),
-      tags: materializeTags(rows.tags),
-    }),
+    () =>
+      rows.cached
+        ? {
+            profile_id: verifiedProfileId,
+            tasksById: rows.tasks,
+            edges: rows.edges,
+            projects: rows.projects,
+            tags: rows.tags,
+          }
+        : {
+            profile_id: verifiedProfileId,
+            tasksById: materializeTasks(rows.tasks),
+            edges: materializeDependencies(rows.edges),
+            projects: materializeProjects(rows.projects),
+            tags: materializeTags(rows.tags),
+          },
   );
   const execution = taskSearchExecution();
   return evaluateTaskList(facts, request, clock, {
     search: {
       work: execution.work,
+      prepareSync(text) {
+        return lease.measureRead(
+          { stage: "search_preparation", metadata: { operation } },
+          () => prepareField(text),
+        );
+      },
       *prepare(text) {
         return lease.measureRead(
           { stage: "search_preparation", metadata: { operation } },
-          () => {
-            const preparation = execution.prepare(text);
-            let step = preparation.next();
-            while (!step.done) step = preparation.next();
-            return step.value;
-          },
+          () => prepareField(text),
         );
       },
     },

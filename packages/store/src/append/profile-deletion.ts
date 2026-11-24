@@ -22,6 +22,7 @@ import {
   resolveAuthority,
 } from "../authority/resolve.ts";
 import { readVisibleTask } from "../projection/tasks.ts";
+import { clearStoreSnapshotCache } from "../queries/profile-snapshot-cache.ts";
 import { generationOf, readPublicPosition } from "../sqlite/generation.ts";
 import { createOwnerSnapshot } from "../sqlite/owner-snapshot.ts";
 import { type Store, withSnapshotWriter } from "../sqlite/store.ts";
@@ -277,6 +278,7 @@ export async function appendProfileDeletion(
     spans.deliver();
   }
   if (written.kind === "deleted") {
+    clearStoreSnapshotCache(store);
     try {
       await wake?.();
     } catch {
