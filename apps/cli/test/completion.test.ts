@@ -119,6 +119,7 @@ it("generates deterministic, syntactically valid completion scripts for bash, zs
   expect(fish).toContain("__fish_seen_subcommand_from snapshot");
   expect(fish).toContain("__fish_seen_subcommand_from profile");
   expect(fish).toContain("__fish_seen_subcommand_from review");
+  expect(fish).toContain("__fish_seen_subcommand_from profiler");
   expect(fish).toContain("__fish_seen_subcommand_from sync");
   expect(fish).toContain("__fish_seen_subcommand_from config");
   expect(fish).toContain("__fish_seen_subcommand_from completion");

@@ -16,4 +16,9 @@ export const extraCommandNames: readonly string[] = [
   "server.repair",
   "server.restart",
   "server.uninstall",
+  "profiler.ingest",
+  "profiler.runs",
+  "profiler.show",
+  "profiler.export",
+  "profiler.compare",
 ];

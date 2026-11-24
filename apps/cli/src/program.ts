@@ -13,6 +13,7 @@ import {
 } from "./command-context.ts";
 import { completionScript, parseCompletionShell } from "./completion.ts";
 import { configKey, readConfig, writeConfig } from "./config.ts";
+import { diagnosticsCommands } from "./diagnostics-commands.ts";
 import { renderFailure } from "./failure-output.ts";
 import { firstRun } from "./first-run.ts";
 import {
@@ -26,6 +27,7 @@ import {
 } from "./output.ts";
 import { readPassphrase } from "./passphrase.ts";
 import { profileCommands } from "./profile-commands.ts";
+import { profilerCommand } from "./profiler-commands.ts";
 import {
   ConfigResponse,
   InitResponse,
@@ -206,6 +208,8 @@ export function cliCommandTree(host: CommandHost, directory: string) {
       ...taskCommands(host),
       snapshotCommands(host),
       ...profileCommands(host),
+      ...diagnosticsCommands(host),
+      profilerCommand(host),
       config,
       serverCommands(host, directory),
       manual,

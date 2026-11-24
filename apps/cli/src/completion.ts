@@ -12,6 +12,10 @@ export const completionCommands = [
   },
   { name: "login", summary: "Sign in and store a credential" },
   { name: "logout", summary: "Revoke the stored session" },
+  {
+    name: "whoami",
+    summary: "Show the authenticated owner, Profile, and expiry",
+  },
   { name: "reset-passphrase", summary: "Reset the Owner passphrase" },
   { name: "token", summary: "Manage Profile access tokens" },
   { name: "add", summary: "Create a Task or recurring Series" },
@@ -47,6 +51,9 @@ export const completionCommands = [
   { name: "snapshot", summary: "Manage recovery Snapshots" },
   { name: "profile", summary: "List or delete Profiles" },
   { name: "lookup", summary: "Locate a Task across Profiles" },
+  { name: "diagnostics", summary: "Inspect live server Diagnostics" },
+  { name: "top", summary: "Watch live server Diagnostics summary" },
+  { name: "profiler", summary: "Ingest and inspect profiler recordings" },
   { name: "config", summary: "Read or write CLI settings" },
   { name: "man", summary: "Show the CLI manual" },
   { name: "schema", summary: "Publish JSON Schemas" },
@@ -70,6 +77,13 @@ export const completionSubcommands = {
   profile: [
     { name: "list", summary: "List Profiles" },
     { name: "delete", summary: "Delete an empty Profile" },
+  ],
+  profiler: [
+    { name: "ingest", summary: "Ingest or dry-run validate a recording batch" },
+    { name: "runs", summary: "List visible recorded profiler runs" },
+    { name: "show", summary: "Summarize one recorded profiler run" },
+    { name: "export", summary: "Export one recorded batch page for a run" },
+    { name: "compare", summary: "Compare two comparable recorded runs" },
   ],
   review: [
     { name: "daily", summary: "Daily review" },

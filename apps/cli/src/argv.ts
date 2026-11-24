@@ -73,6 +73,10 @@ const valueFlags = new Set([
   "--known-stamp",
   "--target-profile",
   "--expires-at",
+  "--interval",
+  "--cursor",
+  "--before",
+  "--after",
 ]);
 
 /**
@@ -88,6 +92,7 @@ const commandGroups = new Set([
   "diagnostics",
   "token",
   "server",
+  "profiler",
 ]);
 
 /**
@@ -102,11 +107,11 @@ const falseWords = new Set(["false", "no", "off", "0", "n"]);
 const tracedFlags = new Set(["--force", "--follow"]);
 
 /**
- * Whether an invocation only prints text or reads local metadata. Such an invocation writes nothing under the
- * Todo home, the first-run marker included (L3, decisions.md 2026-11-22 04:06; P1 f9e70b82). The set: `--help`
+ * Whether an invocation only prints text or reads local metadata without writing under the Todo home,
+ * the first-run marker included (L3, decisions.md 2026-11-22 04:06; P1 f9e70b82). The set: `--help`
  * or `-h` ahead of a `--`, a bare `todo`, a lone `--version` or `-v`, `--help-human-flag`, `schema`, `man`,
- * `completion`, `server status`, and `config show` or `config get`. Anything else, `config set` included, is
- * not read-only, and so is any argv this cannot place.
+ * `completion`, `server status`, `whoami`, `diagnostics`, `top`, `profiler runs|show|export|compare`, and `config show` or
+ * `config get`. Anything else, `config set` and `profiler ingest` included, is not read-only, and so is any argv this cannot place.
  */
 function readOnlyInvocation(facts: {
   readonly args: readonly string[];
@@ -119,7 +124,22 @@ function readOnlyInvocation(facts: {
   if (args.length === 1 && (args[0] === "--version" || args[0] === "-v"))
     return true;
   const [command, subcommand] = positional;
-  if (command === "schema" || command === "man" || command === "completion")
+  if (
+    command === "schema" ||
+    command === "man" ||
+    command === "completion" ||
+    command === "whoami" ||
+    command === "diagnostics" ||
+    command === "top"
+  )
+    return true;
+  if (
+    command === "profiler" &&
+    (subcommand === "runs" ||
+      subcommand === "show" ||
+      subcommand === "export" ||
+      subcommand === "compare")
+  )
     return true;
   if (command === "server" && subcommand === "status") return true;
   return (

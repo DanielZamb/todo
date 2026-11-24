@@ -9,7 +9,7 @@ credentials.signOut	http	DELETE	/auth/session	client-core	covered	proxy	packages
 credentials.signOut	http	DELETE	/auth/session	cli	covered	command:logout	apps/cli/src/session-commands.ts	api.credentials.signOut()	apps/cli/src/session-commands.ts	Command.make("logout",	-	-
 credentials.signOut	http	DELETE	/auth/session	electron	covered	ui	apps/electron/src/session/connection.ts	api.credentials.signOut()	apps/electron/src/App.tsx	onClick={(event) => signOut(event.nativeEvent)}	-	-
 credentials.whoami	http	GET	/auth/session	client-core	covered	proxy	packages/client-core/src/http.ts	HttpApiClient.makeWith(TodoApi,	packages/client-core/src/client.ts	async request<A, E>(	-	-
-credentials.whoami	http	GET	/auth/session	cli	gap	-	-	-	-	-	b88b70e6	CLI todo whoami command awaiting Offer 1 GET /auth/session
+credentials.whoami	http	GET	/auth/session	cli	covered	command:whoami	apps/cli/src/session-commands.ts	api.credentials.whoami()	apps/cli/src/session-commands.ts	Command.make("whoami",	-	-
 credentials.whoami	http	GET	/auth/session	electron	gap	-	-	-	-	-	d8307ca7	Electron session and credential inspection UI awaiting Offer 1 GET /auth/session
 credentials.issueToken	http	POST	/auth/tokens	client-core	covered	proxy	packages/client-core/src/http.ts	HttpApiClient.makeWith(TodoApi,	packages/client-core/src/client.ts	async request<A, E>(	-	-
 credentials.issueToken	http	POST	/auth/tokens	cli	covered	command:token.issue	apps/cli/src/token-commands.ts	api.credentials.issueToken({ payload })	apps/cli/src/token-commands.ts	Command.make( "issue",	-	-
@@ -150,22 +150,22 @@ snapshots.prune	http	POST	/snapshots/prune	client-core	covered	proxy	packages/cl
 snapshots.prune	http	POST	/snapshots/prune	cli	covered	command:snapshot.prune	apps/cli/src/snapshot-commands.ts	api.snapshots.prune({ payload: { dry_run: dryRun } })	apps/cli/src/snapshot-commands.ts	Command.make( "prune",	-	-
 snapshots.prune	http	POST	/snapshots/prune	electron	covered	ui	apps/electron/src/session/session-snapshots.ts	api.snapshots.prune({ payload: { dry_run: dryRun } });	apps/electron/src/shell/snapshot-dialogs.tsx	onClick={(event) => onConfirm(event.nativeEvent)}	-	-
 diagnostics.read	http	GET	/diagnostics	client-core	covered	proxy	packages/client-core/src/http.ts	HttpApiClient.makeWith(TodoApi,	packages/client-core/src/client.ts	async request<A, E>(	-	-
-diagnostics.read	http	GET	/diagnostics	cli	gap	-	-	-	-	-	b05112f4	CLI todo diagnostics command not implemented yet
+diagnostics.read	http	GET	/diagnostics	cli	covered	command:diagnostics	apps/cli/src/diagnostics-commands.ts	api.diagnostics.read({	apps/cli/src/diagnostics-commands.ts	Command.make( "diagnostics",	-	-
 diagnostics.read	http	GET	/diagnostics	electron	covered	ui	apps/electron/src/session/session-diagnostics.ts	api.diagnostics.read({ query: detail ? { detail: "true" } : {} }),	apps/electron/src/shell/diagnostics-view.tsx	<DialogTrigger className="diagnostics-open">	-	-
 profiler.ingest	http	POST	/diagnostics/profiler/ingest	client-core	covered	proxy	packages/client-core/src/http.ts	HttpApiClient.makeWith(TodoApi,	packages/client-core/src/client.ts	async request<A, E>(	-	-
-profiler.ingest	http	POST	/diagnostics/profiler/ingest	cli	gap	-	-	-	-	-	b05112f4	CLI profiler recording ingest awaiting M6-8c..e
+profiler.ingest	http	POST	/diagnostics/profiler/ingest	cli	covered	command:profiler.ingest	apps/cli/src/profiler-commands.ts	api.profiler.ingest({	apps/cli/src/profiler-commands.ts	Command.make( "ingest",	-	-
 profiler.ingest	http	POST	/diagnostics/profiler/ingest	electron	gap	-	-	-	-	-	1652f2ba	Electron profiler recording ingest awaiting M6-8c..e
 profiler.runs	http	GET	/diagnostics/profiler/runs	client-core	covered	proxy	packages/client-core/src/http.ts	HttpApiClient.makeWith(TodoApi,	packages/client-core/src/client.ts	async request<A, E>(	-	-
-profiler.runs	http	GET	/diagnostics/profiler/runs	cli	gap	-	-	-	-	-	b05112f4	CLI profiler runs command awaiting M6-8c..e
+profiler.runs	http	GET	/diagnostics/profiler/runs	cli	covered	command:profiler.runs	apps/cli/src/profiler-commands.ts	api.profiler.runs({	apps/cli/src/profiler-commands.ts	Command.make( "runs",	-	-
 profiler.runs	http	GET	/diagnostics/profiler/runs	electron	gap	-	-	-	-	-	1652f2ba	Electron profiler runs view awaiting M6-8c..e
 profiler.show	http	GET	/diagnostics/profiler/runs/{run}	client-core	covered	proxy	packages/client-core/src/http.ts	HttpApiClient.makeWith(TodoApi,	packages/client-core/src/client.ts	async request<A, E>(	-	-
-profiler.show	http	GET	/diagnostics/profiler/runs/{run}	cli	gap	-	-	-	-	-	b05112f4	CLI profiler run show command awaiting M6-8c..e
+profiler.show	http	GET	/diagnostics/profiler/runs/{run}	cli	covered	command:profiler.show	apps/cli/src/profiler-commands.ts	api.profiler.show({ params: { run: runId } })	apps/cli/src/profiler-commands.ts	Command.make( "show",	-	-
 profiler.show	http	GET	/diagnostics/profiler/runs/{run}	electron	gap	-	-	-	-	-	1652f2ba	Electron profiler run show view awaiting M6-8c..e
 profiler.export	http	GET	/diagnostics/profiler/runs/{run}/export	client-core	covered	proxy	packages/client-core/src/http.ts	HttpApiClient.makeWith(TodoApi,	packages/client-core/src/client.ts	async request<A, E>(	-	-
-profiler.export	http	GET	/diagnostics/profiler/runs/{run}/export	cli	gap	-	-	-	-	-	b05112f4	CLI profiler run export command awaiting M6-8c..e
+profiler.export	http	GET	/diagnostics/profiler/runs/{run}/export	cli	covered	command:profiler.export	apps/cli/src/profiler-commands.ts	api.profiler.export({	apps/cli/src/profiler-commands.ts	Command.make( "export",	-	-
 profiler.export	http	GET	/diagnostics/profiler/runs/{run}/export	electron	gap	-	-	-	-	-	1652f2ba	Electron profiler run export action awaiting M6-8c..e
 profiler.compare	http	GET	/diagnostics/profiler/compare	client-core	covered	proxy	packages/client-core/src/http.ts	HttpApiClient.makeWith(TodoApi,	packages/client-core/src/client.ts	async request<A, E>(	-	-
-profiler.compare	http	GET	/diagnostics/profiler/compare	cli	gap	-	-	-	-	-	b05112f4	CLI profiler compare command awaiting M6-8c..e
+profiler.compare	http	GET	/diagnostics/profiler/compare	cli	covered	command:profiler.compare	apps/cli/src/profiler-commands.ts	api.profiler.compare({	apps/cli/src/profiler-commands.ts	Command.make( "compare",	-	-
 profiler.compare	http	GET	/diagnostics/profiler/compare	electron	gap	-	-	-	-	-	1652f2ba	Electron profiler compare view awaiting M6-8c..e
 provisioning.init	unix-socket	SOCKET	init	client-core	covered	direct	packages/client-core/src/provisioning.ts	kind: "init",	packages/client-core/src/provisioning.ts	async initialize(	-	-
 provisioning.init	unix-socket	SOCKET	init	cli	covered	command:init	apps/cli/src/program.ts	local.initialize(	apps/cli/src/program.ts	Command.make( "init",	-	-

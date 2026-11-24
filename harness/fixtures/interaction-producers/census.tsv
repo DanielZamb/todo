@@ -206,7 +206,7 @@ I30	disabledWriteIntent	claimed	electron.renderer	apps/electron/src/session/reco
 C01	init	claimed	cli	apps/cli/src/command-names.ts	command	"init",	-	-	-	-
 C01	login	claimed	cli	apps/cli/src/command-names.ts	command	"login",	-	-	-	-
 C01	logout	claimed	cli	apps/cli/src/command-names.ts	command	"logout",	-	-	-	-
-C01	whoami	gap	cli	-	-	-	-	-	b88b70e6	split from 3c6f1786; awaiting GET /auth/session (4a65ad41)
+C01	whoami	claimed	cli	apps/cli/src/command-names.ts	command	"whoami",	-	-	-	-
 C01	reset-passphrase	claimed	cli	apps/cli/src/command-names.ts	command	"reset-passphrase",	-	-	-	-
 C02	list	claimed	cli	apps/cli/src/command-names.ts	command	"list",	-	-	-	-
 C02	show	claimed	cli	apps/cli/src/command-names.ts	command	"show",	-	-	-	-
@@ -252,6 +252,6 @@ C07	man	claimed	cli	apps/cli/src/command-names.ts	command	"man",	-	-	-	-
 C07	help	excluded	cli	-	-	-	-	-	decision:L2-2026-11-22	--help and --version start nothing: a read-only run may not write under HOME (L2 21:19, from the 04:03 incident)
 C07	version	excluded	cli	-	-	-	-	-	decision:L2-2026-11-22	--help and --version start nothing: a read-only run may not write under HOME (L2 21:19, from the 04:03 incident)
 C07	completion	claimed	cli	apps/cli/src/command-names.ts	command	"completion",	-	-	-	-
-C08	diagnostics	gap	cli	-	-	-	-	-	M6-8	the command is not registered in apps/cli
-C08	diagnostics.follow	gap	cli	-	-	-	-	-	M6-8	the command is not registered in apps/cli
-C08	top	gap	cli	-	-	-	-	-	M6-8	the command is not registered in apps/cli
+C08	diagnostics	claimed	cli	apps/cli/src/command-names.ts	command	"diagnostics",	-	-	-	-
+C08	diagnostics.follow	claimed	cli	apps/cli/src/command-names.ts	command	"diagnostics.follow",	-	-	-	-
+C08	top	claimed	cli	apps/cli/src/command-names.ts	command	"top",	-	-	-	-

@@ -64,6 +64,26 @@ it("treats exactly the commands that print text or read local metadata as read-o
     ["server", "status"],
     ["server", "status", "--format", "json"],
     ["server", "status", "--label", "com.todo.server.dev"],
+    ["whoami"],
+    ["whoami", "--format", "json"],
+    ["--profile", "work", "whoami"],
+    ["whoami", "--credential-profile", "work"],
+    ["diagnostics"],
+    ["diagnostics", "--detail", "--format", "json"],
+    ["diagnostics", "--follow", "--interval", "500"],
+    ["top"],
+    ["top", "--interval", "500", "--format", "json"],
+    ["profiler", "runs"],
+    ["profiler", "show", "11111111-1111-4111-8111-111111111111"],
+    ["profiler", "export", "11111111-1111-4111-8111-111111111111"],
+    [
+      "profiler",
+      "compare",
+      "--before",
+      "11111111-1111-4111-8111-111111111111",
+      "--after",
+      "22222222-2222-4222-8222-222222222222",
+    ],
   ];
   for (const argv of read) expect(readOnly(argv), argv.join(" ")).toBe(true);
 });
@@ -112,6 +132,9 @@ it("leaves every command that can write, and every argv it cannot place, not rea
     ["profile", "list"],
     ["profile", "delete", "work"],
     ["lookup", "--prefix", "ab"],
+    ["profiler"],
+    ["profiler", "ingest", "batch.json"],
+    ["profiler", "ingest", "batch.json", "--dry-run"],
     ["config"],
     ["config", "set", "write-mode", "direct"],
     ["server"],
@@ -124,6 +147,10 @@ it("leaves every command that can write, and every argv it cannot place, not rea
     ["list", "schema"],
     ["list", "man"],
     ["list", "completion"],
+    ["list", "whoami"],
+    ["list", "diagnostics"],
+    ["list", "top"],
+    ["list", "profiler", "runs"],
     ["list", "config", "get"],
     ["manual"],
     ["schemas"],
@@ -156,6 +183,7 @@ it("is read-only for the manual's commands exactly where the set says, so a new 
     "init",
     "login",
     "logout",
+    "whoami",
     "reset-passphrase",
     "token",
     "token issue",
@@ -204,6 +232,14 @@ it("is read-only for the manual's commands exactly where the set says, so a new 
     "profile delete",
     "lookup",
     "parse",
+    "diagnostics",
+    "top",
+    "profiler",
+    "profiler ingest",
+    "profiler runs",
+    "profiler show",
+    "profiler export",
+    "profiler compare",
     "config",
     "config show",
     "config get",
@@ -224,9 +260,16 @@ it("is read-only for the manual's commands exactly where the set says, so a new 
     "completion",
     "config get",
     "config show",
+    "diagnostics",
     "man",
+    "profiler compare",
+    "profiler export",
+    "profiler runs",
+    "profiler show",
     "schema",
     "server status",
+    "top",
+    "whoami",
   ]);
 });
 
@@ -251,6 +294,27 @@ it("names the command the trace uses by its subcommand, config included", () => 
   );
   expect(prepareArgv(["import", "tasks.json"]).command).toBe("import");
   expect(prepareArgv(["token", "list"]).command).toBe("token.list");
+  expect(prepareArgv(["diagnostics"]).command).toBe("diagnostics");
+  expect(prepareArgv(["diagnostics", "--follow"]).command).toBe(
+    "diagnostics.follow",
+  );
+  expect(prepareArgv(["top"]).command).toBe("top");
+  expect(prepareArgv(["profiler", "ingest", "b.json"]).command).toBe(
+    "profiler.ingest",
+  );
+  expect(prepareArgv(["profiler", "runs", "--cursor", "10"]).command).toBe(
+    "profiler.runs",
+  );
+  expect(prepareArgv(["profiler", "show", "run-1"]).command).toBe(
+    "profiler.show",
+  );
+  expect(
+    prepareArgv(["profiler", "export", "run-1", "--cursor", "2"]).command,
+  ).toBe("profiler.export");
+  expect(
+    prepareArgv(["profiler", "compare", "--before", "a", "--after", "b"])
+      .command,
+  ).toBe("profiler.compare");
   expect(prepareArgv(["help", "list"]).command).toBe("list");
 });
 

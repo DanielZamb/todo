@@ -3,7 +3,9 @@ import { attachmentGuides } from "./attachment-shape.ts";
 import { bulkGuides } from "./bulk-shape.ts";
 import { catalogGuide } from "./catalog-shape.ts";
 import { dependencyGuides } from "./dependency-shape.ts";
+import { diagnosticsGuides } from "./diagnostics-shape.ts";
 import { profileGuides } from "./profile-shape.ts";
+import { profilerGuides } from "./profiler-shape.ts";
 import { snapshotGuides } from "./snapshot-shape.ts";
 import { tokenGuides } from "./token-shape.ts";
 
@@ -73,6 +75,13 @@ export const guides = {
     "todo logout",
     [],
     "JSON returns generated_at and status logged_out. Markdown and table print logged out.",
+  ),
+  whoami: reference(
+    "Show the authenticated owner, selected Profile, and fixed Session expiry.",
+    "todo whoami",
+    [],
+    "json returns generated_at, owner, profile, and expires_at. md and table print owner, Profile ID, and expiry. Invalid or missing Sessions return auth_required and exit 3.",
+    ["todo whoami", "todo --profile personal whoami"],
   ),
   "reset-passphrase": reference(
     "Verify the macOS account login password, replace the Owner passphrase, end any sign-in lock, and revoke every Session.",
@@ -319,6 +328,8 @@ export const guides = {
       "todo parse 'Review PR @work due:2030-11-25' --format json",
     ],
   ),
+  ...diagnosticsGuides,
+  ...profilerGuides,
   config: reference(
     "Read or write CLI settings.",
     "todo config show | get | set",

@@ -39,6 +39,7 @@ const expected: Record<string, string> = {
   init: "C01",
   login: "C01",
   logout: "C01",
+  whoami: "C01",
   "reset-passphrase": "C01",
   add: "C03",
   edit: "C03",
@@ -82,10 +83,13 @@ const expected: Record<string, string> = {
   man: "C07",
   schema: "C07",
   completion: "C07",
+  diagnostics: "C08",
+  "diagnostics.follow": "C08",
+  top: "C08",
 };
 // Subtypes of the vocabulary whose command the program does not have yet. The unit that adds the command adds its name to
 // `commandNames`, and this list loses the subtype in the same change: the test fails while a listed subtype is registered.
-const notBuilt = ["whoami", "diagnostics", "diagnostics.follow", "top"];
+const notBuilt: string[] = [];
 // Subtypes the vocabulary names that the CLI does not start an Interaction for, and why.
 const withoutInteraction: Record<string, string> = {
   help: "`--help` and `todo help` print text and start nothing: a `--help` under the real HOME once created ~/.todo (04:03 incident), and an Interaction may write a journal",
@@ -120,6 +124,16 @@ const outsideVocabulary: Record<string, string> = {
     "P2 36eba94c manages local LaunchAgent server without C01-C08 vocabulary rows",
   "server.uninstall":
     "P2 36eba94c manages local LaunchAgent server without C01-C08 vocabulary rows",
+  "profiler.ingest":
+    "P2 b05112f4 covers HTTP profiler.ingest under M6-8 without changing packages/profiler or command-names.ts",
+  "profiler.runs":
+    "P2 b05112f4 covers HTTP profiler.runs under M6-8 without changing packages/profiler or command-names.ts",
+  "profiler.show":
+    "P2 b05112f4 covers HTTP profiler.show under M6-8 without changing packages/profiler or command-names.ts",
+  "profiler.export":
+    "P2 b05112f4 covers HTTP profiler.export under M6-8 without changing packages/profiler or command-names.ts",
+  "profiler.compare":
+    "P2 b05112f4 covers HTTP profiler.compare under M6-8 without changing packages/profiler or command-names.ts",
 };
 
 const clientSubtypes = interactionCategories
@@ -131,7 +145,7 @@ const clientSubtypes = interactionCategories
 it("registers exactly the commands the trace names", () => {
   const names = registered.map((path) => prepareArgv(path).command ?? "(none)");
   expect(names).toEqual(registered.map((path) => path.join(".")));
-  expect(new Set([...names, "purge"])).toEqual(
+  expect(new Set([...names, "purge", "diagnostics.follow"])).toEqual(
     new Set([...commandNames, ...Object.keys(outsideVocabulary)]),
   );
   expect(new Set(commandNames).size).toBe(commandNames.length);
@@ -147,6 +161,14 @@ it("registers exactly the commands the trace names", () => {
   expect(
     prepareArgv(["skip", "task-1", "--expected-version", "2"]).command,
   ).toBe("skip");
+  expect(prepareArgv(["diagnostics", "--follow=false"]).command).toBe(
+    "diagnostics",
+  );
+  expect(prepareArgv(["profiler", "runs"]).command).toBe("profiler.runs");
+  expect(
+    prepareArgv(["profiler", "compare", "--before", "a", "--after", "b"])
+      .command,
+  ).toBe("profiler.compare");
 });
 
 it("puts every registered command in its category, by the vocabulary", () => {

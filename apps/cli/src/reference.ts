@@ -5,6 +5,7 @@ import {
   DeleteTask,
   DependRequest,
   ImportItem,
+  IncomingRecordingBatch,
   QuickAddDraft,
   QuickAddInput,
   SkipOccurrence,
@@ -31,10 +32,18 @@ import {
   EdgeReport15,
   GraphReport15,
 } from "./dependency-shape.ts";
+import { DiagnosticsResponse } from "./diagnostics-shape.ts";
 import { CliErrorResponse } from "./error-shape.ts";
 import { ObsidianResponse } from "./obsidian-note.ts";
 import { generatedAt } from "./output.ts";
 import { OperationPosition15, pickInOrder } from "./output-shapes.ts";
+import {
+  ProfilerCompareResponse,
+  ProfilerExportResponse,
+  ProfilerIngestResponse,
+  ProfilerRunsResponse,
+  ProfilerShowResponse,
+} from "./profiler-shape.ts";
 import { guides } from "./reference-guides.ts";
 
 type Source<Fields extends Schema.Struct.Fields> = {
@@ -114,6 +123,14 @@ export const LoginResponse = Schema.Struct({
   expires_at: Schema.String,
 });
 
+/** Frozen JSON response schema for `todo whoami` (`c15@d9a9ef9a:apps/cli/src/schema.ts:51-57`). */
+export const WhoamiResponse = Schema.Struct({
+  generated_at: Schema.String,
+  owner: Schema.Literal("owner"),
+  profile: Schema.String,
+  expires_at: Schema.String,
+});
+
 export const ResetPassphraseResponse = Schema.Struct({
   generated_at: Schema.String,
   status: Schema.Literal("passphrase_reset"),
@@ -176,6 +193,7 @@ const schemas = new Map<string, Schema.Constraint>([
   ["error", CliErrorResponse],
   ["login", LoginResponse],
   ["logout", InitResponse],
+  ["whoami", WhoamiResponse],
   ["reset-passphrase", ResetPassphraseResponse],
   ["token", TextResponse],
   ["token issue", TokenIssueResponse15],
@@ -224,6 +242,14 @@ const schemas = new Map<string, Schema.Constraint>([
   ["profile list", ProfileListResponse15],
   ["profile delete", ProfileDeletionReport15],
   ["parse", ParseResponse15],
+  ["diagnostics", DiagnosticsResponse],
+  ["top", DiagnosticsResponse],
+  ["profiler", TextResponse],
+  ["profiler ingest", ProfilerIngestResponse],
+  ["profiler runs", ProfilerRunsResponse],
+  ["profiler show", ProfilerShowResponse],
+  ["profiler export", ProfilerExportResponse],
+  ["profiler compare", ProfilerCompareResponse],
   ["help", TextResponse],
   ["init", InitResponse],
   ["man", TextResponse],
@@ -252,6 +278,7 @@ const inputSchemas = new Map<string, Schema.Constraint>([
   ["upload-attachment-input", UploadAttachment],
   ["skip-input", SkipOccurrence],
   ["parse-input", QuickAddInput],
+  ["profiler-ingest-input", IncomingRecordingBatch],
 ]);
 
 export function schemaOutput(name: string, list: boolean) {
@@ -299,6 +326,7 @@ export function manualPage(name: string) {
   const guide = pages.find(([page]) => page === name)?.[1];
   if (!guide) return undefined;
   const needsCredential = [
+    "whoami",
     "token",
     "token issue",
     "token list",
@@ -342,6 +370,14 @@ export function manualPage(name: string) {
     "profile delete",
     "lookup",
     "parse",
+    "diagnostics",
+    "top",
+    "profiler",
+    "profiler ingest",
+    "profiler runs",
+    "profiler show",
+    "profiler export",
+    "profiler compare",
   ].includes(name);
   return `# todo man ${name}\n\n## Synopsis\n\n${guide.synopsis}\n\n## Detailed behavior\n\n${guide.purpose}\n\n## Flags\n\n${[...globals, ...guide.flags].map((flag) => `- ${flag}`).join("\n")}\n\n## Output contracts\n\n${guide.output}\n\n## Agent contract\n\n${agentContract}\n\n## Concurrency\n\n${name === "profile delete" ? "Takes a recovery Snapshot, then rechecks emptiness and the last Profile rule in the deletion transaction. Task History stays. The Profile cannot be restored in place; restore the Snapshot from Settings > Snapshots to recover it. Its name can be reused with a new ID." : name === "batch-edit" ? "Input contains items with task_id and from_version, plus changes with exactly one field. Preview writes nothing. Apply reports each success and Conflict. Reload stale Tasks before applying again." : name === "import" ? "Preview captures from_version. Apply rejects stale Versions per Task. JSON exits 4 for any Conflict, 2 for other rejected Tasks and 0 when all Tasks are accepted. Apply creates an owner Snapshot first." : name === "attach-many" ? "Each Task needs its own from_version. A stale Version rejects that Task with current_version. Attachments for one Task commit together." : ["attach", "detach", "label-attachment"].includes(name) ? "Reads the current Version before writing when --expected-version is omitted, or checks the supplied Version. A Conflict returns the latest Task and the Version to retry with." : ["edit", "done", "cancel", "reopen", "skip", "rm", "move", "copy", "revert", "depend", "undepend", "batch-depend", "upload-attachment"].includes(name) ? "Pass the Task's current Version. A Conflict returns the latest Task and the Version to retry with." : name === "add" ? "A new Task starts at Version 1." : "No Task Versions change."}\n\n## Auth\n\n${needsCredential ? `A stored credential is required. ${credentialSelection}` : name === "login" ? `Use the Owner passphrase to sign in. ${credentialSelection}` : name === "logout" ? credentialSelection : name === "reset-passphrase" ? "No Session required. Requires the macOS login password for this account." : name === "init" ? "No Session required. The Owner can be configured only once." : "No Session required."}\n\n## Practical examples\n\n${guide.examples.map((example) => `- ${example}`).join("\n")}\n\n## Exit codes\n\n${exitCodes}\n`;
 }
