@@ -311,3 +311,88 @@ it("caches adminScope per connection+credential and wires lookup, preview/delete
     },
   ]);
 });
+
+it("guards deleteProfile post-profilesCall try and catch paths when sign-out, reconnect, or accessVersion changes in flight", async () => {
+  for (const mode of ["resolve", "reject"] as const) {
+    for (const transition of [
+      "signingOut",
+      "signedOut",
+      "reconnect",
+      "accessVersion",
+    ] as const) {
+      let currentConn = conn1;
+      let accessVersion = 1;
+      let view = makeContext().view;
+      let adminScope: AdminScopeState;
+      let setProfilesCount = 0;
+      let selectProfileCount = 0;
+      let clearActiveCount = 0;
+      let publishViewCount = 0;
+
+      const makeMockConn = (id: number) =>
+        ({
+          id,
+          admin: {
+            setScope: () => ({
+              request: async (call: (api: unknown) => unknown) => {
+                const api = {
+                  reads: {
+                    deleteProfile: () => ({ dry_run: false }),
+                    profiles: async () => {
+                      if (transition === "signingOut") {
+                        view = { ...view, signingOut: true };
+                      } else if (transition === "signedOut") {
+                        view = { kind: "signedOut" } as never;
+                      } else if (transition === "reconnect") {
+                        currentConn = conn2;
+                      } else {
+                        accessVersion += 1;
+                      }
+                      if (mode === "reject") {
+                        throw new Error("profiles failed after transition");
+                      }
+                      return [{ id: "home", name: "Home" }];
+                    },
+                  },
+                };
+                return await call(api);
+              },
+            }),
+          },
+        }) as never;
+
+      currentConn = makeMockConn(1);
+      const bridge = createProfileBridge({
+        getState: () => ({
+          view,
+          connection: currentConn,
+          credential: "ses_1",
+          accessVersion,
+          adminScope,
+        }),
+        setAdminScope: (next) => {
+          adminScope = next;
+        },
+        onCredentialRejected: () => {},
+        setProfiles: () => {
+          setProfilesCount += 1;
+        },
+        selectProfile: () => {
+          selectProfileCount += 1;
+        },
+        clearActiveProfile: () => {
+          clearActiveCount += 1;
+        },
+        publishView: () => {
+          publishViewCount += 1;
+        },
+      });
+
+      await bridge.deleteProfile("work" as never, true);
+      expect(setProfilesCount, `${mode}:${transition}`).toBe(0);
+      expect(selectProfileCount, `${mode}:${transition}`).toBe(0);
+      expect(clearActiveCount, `${mode}:${transition}`).toBe(0);
+      expect(publishViewCount, `${mode}:${transition}`).toBe(0);
+    }
+  }
+});

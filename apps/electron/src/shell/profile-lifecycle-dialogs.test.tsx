@@ -12,6 +12,8 @@ import type { Task } from "../tasks/commands.ts";
 import { DiscoveryDialog } from "./discovery-dialog.tsx";
 import { ProfileCreateDialog } from "./profile-create-dialog.tsx";
 import {
+  canRetryProfileDelete,
+  dispatchProfileDeleteRetry,
   ProfileDeleteDialog,
   runProfileDeletePreviewEffect,
   settleProfileDeleteOutcome,
@@ -162,6 +164,41 @@ describe("ProfileDeleteDialog SSR, offline & preview effect", () => {
       /data-testid="profile-delete-confirm"[^>]*disabled|disabled[^>]*data-testid="profile-delete-confirm"/,
     );
 
+    const previewReport: ProfileDeletionReport = {
+      generated_at:
+        "2026-01-01T00:00:00.000Z" as ProfileDeletionReport["generated_at"],
+      profile: {
+        id: "p-work" as ProfileId,
+        name: "Work",
+        created_at:
+          "2026-01-01T00:00:00.000Z" as ProfileDeletionReport["generated_at"],
+        updated_at:
+          "2026-01-01T00:00:00.000Z" as ProfileDeletionReport["generated_at"],
+      } as ProfileDeletionReport["profile"],
+      dry_run: true,
+      tasks_affected: 2,
+      sessions_revoked: 0,
+      access_tokens_revoked: 1,
+    };
+
+    const previewUncheckedHtml = renderToStaticMarkup(
+      <ProfileDeleteDialog
+        target={target}
+        session={fakeSession}
+        canWrite
+        onClose={vi.fn()}
+        initial={{
+          status: "ready",
+          requiresTasks: true,
+          withTasksChecked: false,
+          preview: previewReport,
+        }}
+      />,
+    );
+    expect(previewUncheckedHtml).toMatch(
+      /data-testid="profile-delete-confirm"[^>]*disabled|disabled[^>]*data-testid="profile-delete-confirm"/,
+    );
+
     const checkedHtml = renderToStaticMarkup(
       <ProfileDeleteDialog
         target={target}
@@ -172,22 +209,7 @@ describe("ProfileDeleteDialog SSR, offline & preview effect", () => {
           status: "ready",
           requiresTasks: true,
           withTasksChecked: true,
-          preview: {
-            generated_at:
-              "2026-01-01T00:00:00.000Z" as ProfileDeletionReport["generated_at"],
-            profile: {
-              id: "p-work" as ProfileId,
-              name: "Work",
-              created_at:
-                "2026-01-01T00:00:00.000Z" as ProfileDeletionReport["generated_at"],
-              updated_at:
-                "2026-01-01T00:00:00.000Z" as ProfileDeletionReport["generated_at"],
-            } as ProfileDeletionReport["profile"],
-            dry_run: true,
-            tasks_affected: 2,
-            sessions_revoked: 0,
-            access_tokens_revoked: 1,
-          },
+          preview: previewReport,
         }}
       />,
     );
@@ -233,6 +255,54 @@ describe("ProfileDeleteDialog SSR, offline & preview effect", () => {
       />,
     );
     expect(retryHtml).toContain('data-testid="profile-delete-retry"');
+    const retryBtnMatch = retryHtml.match(
+      /<button[^>]*data-testid="profile-delete-retry"[^>]*>/,
+    );
+    expect(retryBtnMatch?.[0]).toBeTruthy();
+    expect(retryBtnMatch?.[0]).not.toContain("disabled");
+    expect(retryHtml).toMatch(
+      /data-testid="profile-delete-confirm"[^>]*disabled|disabled[^>]*data-testid="profile-delete-confirm"/,
+    );
+
+    const retryRequiresTasksUncheckedHtml = renderToStaticMarkup(
+      <ProfileDeleteDialog
+        target={target}
+        session={fakeSession}
+        canWrite
+        onClose={vi.fn()}
+        initial={{
+          status: "error",
+          requiresTasks: true,
+          withTasksChecked: false,
+          retryable: true,
+          error: "Delete attempt timed out",
+        }}
+      />,
+    );
+    expect(retryRequiresTasksUncheckedHtml).toMatch(
+      /data-testid="profile-delete-retry"[^>]*disabled|disabled[^>]*data-testid="profile-delete-retry"/,
+    );
+
+    const retryRequiresTasksCheckedHtml = renderToStaticMarkup(
+      <ProfileDeleteDialog
+        target={target}
+        session={fakeSession}
+        canWrite
+        onClose={vi.fn()}
+        initial={{
+          status: "error",
+          requiresTasks: true,
+          withTasksChecked: true,
+          retryable: true,
+          error: "Delete attempt timed out",
+        }}
+      />,
+    );
+    const retryEnabledMatch = retryRequiresTasksCheckedHtml.match(
+      /<button[^>]*data-testid="profile-delete-retry"[^>]*>/,
+    );
+    expect(retryEnabledMatch?.[0]).toBeTruthy();
+    expect(retryEnabledMatch?.[0]).not.toContain("disabled");
 
     const deletedHtml = renderToStaticMarkup(
       <ProfileDeleteDialog
@@ -265,6 +335,84 @@ describe("ProfileDeleteDialog SSR, offline & preview effect", () => {
     expect(deletedHtml).toContain('data-testid="profile-delete-summary"');
     expect(deletedHtml).toContain('data-testid="profile-delete-done"');
     expect(deletedHtml).not.toContain('data-testid="profile-delete-confirm"');
+  });
+
+  it("gates and routes Profile delete retries without stray confirm/abort calls", () => {
+    expect(
+      canRetryProfileDelete({
+        canWrite: true,
+        busy: false,
+        requiresTasks: true,
+        withTasksChecked: false,
+      }),
+    ).toBe(false);
+    expect(
+      canRetryProfileDelete({
+        canWrite: true,
+        busy: false,
+        requiresTasks: true,
+        withTasksChecked: true,
+      }),
+    ).toBe(true);
+
+    const recordRetry = vi.fn();
+    const reloadPreview = vi.fn();
+    const retryConfirmDelete = vi.fn();
+
+    expect(
+      dispatchProfileDeleteRetry({
+        hasTarget: true,
+        canWrite: true,
+        busy: false,
+        previewLoaded: false,
+        requiresTasks: true,
+        withTasksChecked: false,
+        recordRetry,
+        reloadPreview,
+        retryConfirmDelete,
+      }),
+    ).toBe("ignored");
+    expect(recordRetry).not.toHaveBeenCalled();
+    expect(reloadPreview).not.toHaveBeenCalled();
+    expect(retryConfirmDelete).not.toHaveBeenCalled();
+
+    expect(
+      dispatchProfileDeleteRetry({
+        hasTarget: true,
+        canWrite: true,
+        busy: false,
+        previewLoaded: false,
+        requiresTasks: false,
+        withTasksChecked: false,
+        recordRetry,
+        reloadPreview,
+        retryConfirmDelete,
+      }),
+    ).toBe("preview");
+    expect(recordRetry).toHaveBeenCalledTimes(1);
+    expect(reloadPreview).toHaveBeenCalledTimes(1);
+    expect(retryConfirmDelete).not.toHaveBeenCalled();
+
+    recordRetry.mockClear();
+    reloadPreview.mockClear();
+    retryConfirmDelete.mockClear();
+
+    expect(
+      dispatchProfileDeleteRetry({
+        hasTarget: true,
+        canWrite: true,
+        busy: false,
+        previewLoaded: true,
+        requiresTasks: true,
+        withTasksChecked: true,
+        recordRetry,
+        reloadPreview,
+        retryConfirmDelete,
+      }),
+    ).toBe("confirm");
+    expect(recordRetry).toHaveBeenCalledTimes(1);
+    expect(retryConfirmDelete).toHaveBeenCalledTimes(1);
+    expect(reloadPreview).not.toHaveBeenCalled();
   });
 });
 

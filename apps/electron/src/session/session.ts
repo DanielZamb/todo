@@ -21,13 +21,7 @@ import {
   visibleRecoveryFor,
 } from "./session-profiles.ts";
 
-export type {
-  CredentialProgress,
-  LookupMatch,
-  ProfileDeletionReport,
-  ProfileOpResult,
-  SignInMethod,
-} from "./session-profiles.ts";
+export type { CredentialProgress, SignInMethod } from "./session-profiles.ts";
 
 export function createDesktopSession(
   bridge: DesktopBridge,
@@ -398,6 +392,7 @@ export function createDesktopSession(
       const endpoint = connection?.endpoint;
       const retainedRecovery = recovery;
       stopProfile();
+      adminScope = undefined;
       recovery = retainedRecovery;
       const version = accessVersion;
       const profileView =

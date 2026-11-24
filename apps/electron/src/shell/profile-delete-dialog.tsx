@@ -72,6 +72,40 @@ export function settleProfileDeleteOutcome(params: {
   commitLayout(params.interaction, "failed");
 }
 
+export function canRetryProfileDelete(params: {
+  readonly canWrite: boolean;
+  readonly busy: boolean;
+  readonly requiresTasks: boolean;
+  readonly withTasksChecked: boolean;
+}): boolean {
+  return (
+    params.canWrite &&
+    !params.busy &&
+    (!params.requiresTasks || params.withTasksChecked)
+  );
+}
+
+export function dispatchProfileDeleteRetry(params: {
+  readonly hasTarget: boolean;
+  readonly canWrite: boolean;
+  readonly busy: boolean;
+  readonly previewLoaded: boolean;
+  readonly requiresTasks: boolean;
+  readonly withTasksChecked: boolean;
+  readonly recordRetry: () => void;
+  readonly reloadPreview: () => void;
+  readonly retryConfirmDelete: () => void;
+}): "ignored" | "preview" | "confirm" {
+  if (!params.hasTarget || !canRetryProfileDelete(params)) return "ignored";
+  params.recordRetry();
+  if (!params.previewLoaded && !params.requiresTasks) {
+    params.reloadPreview();
+    return "preview";
+  }
+  params.retryConfirmDelete();
+  return "confirm";
+}
+
 export function runProfileDeletePreviewEffect(params: {
   readonly open: boolean;
   readonly hasInitial: boolean;
@@ -233,21 +267,32 @@ export function ProfileDeleteDialog({
   }
 
   function handleRetry(event: Event | undefined) {
-    if (!target || !canWrite || busy) return;
-    commitLayout(
-      profiler?.startInteraction(profileDeleteInteraction.retryDeleteProfile, {
-        input_kind: inputKind(event),
-      }),
-      "completed",
-    );
-    controllerRef.current?.abort();
-    const controller = new AbortController();
-    controllerRef.current = controller;
-    if (preview === undefined && !requiresTasks) {
-      void loadPreview(target, controller.signal, true);
-    } else {
-      void handleConfirmDelete(event);
-    }
+    dispatchProfileDeleteRetry({
+      hasTarget: target !== undefined,
+      canWrite,
+      busy,
+      previewLoaded: preview !== undefined,
+      requiresTasks,
+      withTasksChecked,
+      recordRetry: () =>
+        commitLayout(
+          profiler?.startInteraction(
+            profileDeleteInteraction.retryDeleteProfile,
+            { input_kind: inputKind(event) },
+          ),
+          "completed",
+        ),
+      reloadPreview: () => {
+        if (!target) return;
+        controllerRef.current?.abort();
+        const controller = new AbortController();
+        controllerRef.current = controller;
+        void loadPreview(target, controller.signal, true);
+      },
+      retryConfirmDelete: () => {
+        void handleConfirmDelete(event);
+      },
+    });
   }
 
   function handleDismiss(event: Event | undefined) {
@@ -267,12 +312,21 @@ export function ProfileDeleteDialog({
 
   const blockingRefusal =
     status === "error" && !requiresTasks && !retryable && error !== undefined;
+  const hasPreviewOrConfirmedTasks =
+    preview !== undefined || (requiresTasks && withTasksChecked);
   const canSubmitDelete =
     canWrite &&
     !busy &&
     status !== "loading" &&
     !blockingRefusal &&
+    hasPreviewOrConfirmedTasks &&
     (!requiresTasks || withTasksChecked);
+  const canRetry = canRetryProfileDelete({
+    canWrite,
+    busy,
+    requiresTasks,
+    withTasksChecked,
+  });
 
   return (
     <AlertDialog
@@ -343,7 +397,7 @@ export function ProfileDeleteDialog({
               <Button
                 type="button"
                 data-testid="profile-delete-retry"
-                disabled={!canWrite || busy}
+                disabled={!canRetry}
                 onClick={(event) => handleRetry(event.nativeEvent)}
               >
                 Retry

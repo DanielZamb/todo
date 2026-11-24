@@ -278,6 +278,7 @@ export async function runFencedProfileOp<T>(
     readonly onSuccess?: (
       value: T,
       scope: ProfileRequestScope,
+      isCurrent: () => boolean,
     ) => Promise<void> | void;
   } = {},
 ): Promise<ProfileOpResult<T>> {
@@ -298,6 +299,18 @@ export async function runFencedProfileOp<T>(
       message: "Offline (read only): reconnect to manage Profiles.",
     };
   }
+
+  const isCurrent = () => {
+    if (options?.signal?.aborted) return false;
+    const now = getContext();
+    return (
+      now.accessVersion === before.accessVersion &&
+      now.connection === before.connection &&
+      now.credential === before.credential &&
+      now.view.kind !== "signedOut" &&
+      !now.view.signingOut
+    );
+  };
 
   let value: T;
   try {
@@ -320,17 +333,11 @@ export async function runFencedProfileOp<T>(
     return classified.result;
   }
 
-  const after = getContext();
   if (options?.signal?.aborted) return { kind: "aborted" };
-  if (
-    after.accessVersion !== before.accessVersion ||
-    after.connection !== before.connection ||
-    after.credential !== before.credential ||
-    after.view.kind === "signedOut" ||
-    after.view.signingOut
-  ) {
+  if (!isCurrent()) {
     return { kind: "stale_scope" };
   }
+  const after = getContext();
   if (
     !allowProfileTransition &&
     (after.view.kind !== "profile" || after.view.reconnecting)
@@ -338,7 +345,7 @@ export async function runFencedProfileOp<T>(
     return { kind: "stale_scope" };
   }
   if (onSuccess) {
-    await onSuccess(value, before.scope);
+    await onSuccess(value, before.scope, isCurrent);
   }
   return { kind: "ok", value };
 }
@@ -470,11 +477,13 @@ export function createProfileBridge(deps: {
           allowProfileTransition: true,
           options,
           onCredentialRejected: deps.onCredentialRejected,
-          onSuccess: async (_report, scope) => {
+          onSuccess: async (_report, scope, isCurrent) => {
             try {
               const updated = await scope.request(profilesCall);
+              if (!isCurrent()) return;
               applyProfilesUpdate(updated, profile);
             } catch {
+              if (!isCurrent()) return;
               const currentView = deps.getState().view;
               const currentProfiles =
                 currentView.kind === "profile" ||
