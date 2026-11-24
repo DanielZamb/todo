@@ -24,6 +24,10 @@ import { Effect, Option, Schema, Struct } from "effect";
 import { Argument, Command, Flag, Prompt } from "effect/cli";
 import { booleanFlag } from "./argv.ts";
 import { type CommandHost, cliRoot } from "./command-context.ts";
+import {
+  resolveAppendedDescription,
+  validateAppendDesc,
+} from "./edit-description.ts";
 import { asCliFailure, generatedAt, invalidArgs } from "./output.ts";
 import { withGuide } from "./reference.ts";
 import {
@@ -80,6 +84,7 @@ type TaskChange =
       name: "edit";
       changes: EditTask["changes"];
       recurrence: SetRecurrence["recurrence"] | undefined;
+      appendDesc?: string;
     }
   | { name: "done" | "cancel" | "reopen" | "skip" };
 
@@ -132,12 +137,15 @@ async function editChanges(
   host: CommandHost,
   scope: ProfileScope,
   task: Task["id"],
+  fromVersion: Version,
   changes: EditTask["changes"],
+  appendDesc?: string,
 ) {
-  if (changes.project_name !== undefined) return changes;
+  if (changes.project_name !== undefined && appendDesc === undefined)
+    return changes;
   const current = await currentTask(host, scope, task).catch(
     (error: unknown) => {
-      // This read only fetches the Project the edit keeps; the edit itself is the user's operation. A
+      // This read only fetches the Project the edit keeps (and existing description for --append-desc); the edit itself is the user's operation. A
       // credential that is refused here, for the Task or for the whole Profile, still sends the edit,
       // and the server's answer to the edit is the one printed: the CLI never ends a write on a
       // refusal of its own preparatory read.
@@ -149,7 +157,23 @@ async function editChanges(
       throw error;
     },
   );
-  return current ? { ...changes, project_id: current.project_id } : changes;
+  const project =
+    changes.project_name === undefined && current
+      ? { project_id: current.project_id }
+      : {};
+  const description =
+    appendDesc !== undefined
+      ? {
+          description: current
+            ? resolveAppendedDescription(
+                current.description,
+                appendDesc,
+                current.version === fromVersion,
+              )
+            : appendDesc,
+        }
+      : {};
+  return { ...changes, ...project, ...description };
 }
 
 async function quickDraft(
@@ -297,7 +321,14 @@ export function taskWrites(host: CommandHost) {
             );
             const fields =
               command.name === "edit"
-                ? await editChanges(host, scope, task, command.changes)
+                ? await editChanges(
+                    host,
+                    scope,
+                    task,
+                    from_version,
+                    command.changes,
+                    command.appendDesc,
+                  )
                 : {};
             const result = await scope
               .request((api, profile) => {
@@ -343,16 +374,27 @@ export function taskWrites(host: CommandHost) {
 
   const edit = Command.make(
     "edit",
-    { ...taskOptions, ...targetOptions, title: optionalString("title") },
+    {
+      ...taskOptions,
+      ...targetOptions,
+      title: optionalString("title"),
+      appendDesc: optionalString("append-desc"),
+    },
     (input) =>
       Effect.try({
         try: () => {
+          const appendDesc = validateAppendDesc(input.desc, input.appendDesc);
           const changes = taskChanges(
             input,
             Option.getOrUndefined(input.title),
           );
           const recurrence = recurrenceFlag(input.recurrence, decodeEditRule);
-          return { name: "edit", changes, recurrence } as const;
+          return {
+            name: "edit",
+            changes,
+            recurrence,
+            ...(appendDesc !== undefined ? { appendDesc } : {}),
+          } as const;
         },
         catch: badInput,
       }).pipe(
