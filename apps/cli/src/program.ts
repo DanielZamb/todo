@@ -35,6 +35,7 @@ import {
   withGuide,
 } from "./reference.ts";
 import { sessionCommands } from "./session-commands.ts";
+import { snapshotCommands } from "./snapshot-commands.ts";
 import { taskCommands } from "./task-commands.ts";
 import { cliTrace } from "./trace.ts";
 
@@ -184,6 +185,7 @@ export function cliCommandTree(host: CommandHost, directory: string) {
       init,
       ...sessionCommands(host),
       ...taskCommands(host),
+      snapshotCommands(host),
       config,
       manual,
       schema,

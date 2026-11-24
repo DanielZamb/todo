@@ -26,6 +26,9 @@ it("treats exactly the commands that print text or read local metadata as read-o
     ["list", "--help"],
     ["add", "-h"],
     ["review", "daily", "--help"],
+    ["snapshot", "--help"],
+    ["snapshot", "list", "--help"],
+    ["help", "snapshot", "show"],
     ["init", "--help"],
     ["config", "set", "--help"],
     ["add", "--title", "x", "--help"],
@@ -34,8 +37,10 @@ it("treats exactly the commands that print text or read local metadata as read-o
     ["schema"],
     ["schema", "--list"],
     ["schema", "add"],
+    ["schema", "snapshot list"],
     ["man"],
     ["man", "list"],
+    ["man", "snapshot list"],
     ["--format", "json", "man"],
     // Onboarding text and local metadata: the brief's "anything else that only reads local metadata".
     ["--help-human-flag"],
@@ -67,6 +72,13 @@ it("leaves every command that can write, and every argv it cannot place, not rea
     ["batch-depend", "--file", "edges.json"],
     ["review", "daily"],
     ["sync", "obsidian"],
+    ["snapshot"],
+    ["snapshot", "create"],
+    ["snapshot", "create", "--reason", "manual"],
+    ["snapshot", "list"],
+    ["snapshot", "show", "00000000-0000-0000-0000-000000000000"],
+    ["snapshot", "restore", "00000000-0000-0000-0000-000000000000"],
+    ["snapshot", "prune"],
     ["config"],
     ["config", "set", "write-mode", "direct"],
     // `schema`, `man` and `config show` only read when they are the command, not when a command precedes them.
@@ -126,6 +138,12 @@ it("is read-only for the manual's commands exactly where the set says, so a new 
     "export",
     "sync",
     "sync obsidian",
+    "snapshot",
+    "snapshot create",
+    "snapshot list",
+    "snapshot show",
+    "snapshot restore",
+    "snapshot prune",
     "config",
     "config show",
     "config get",
@@ -144,6 +162,10 @@ it("names the command the trace uses by its subcommand, config included", () => 
   );
   expect(prepareArgv(["review", "daily"]).command).toBe("review.daily");
   expect(prepareArgv(["sync", "obsidian"]).command).toBe("sync.obsidian");
+  expect(prepareArgv(["snapshot", "list"]).command).toBe("snapshot.list");
+  expect(prepareArgv(["snapshot", "restore", "id"]).command).toBe(
+    "snapshot.restore",
+  );
   expect(prepareArgv(["help", "list"]).command).toBe("list");
 });
 

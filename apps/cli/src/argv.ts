@@ -57,6 +57,7 @@ const valueFlags = new Set([
   "--to",
   "--on",
   "--from",
+  "--reason",
 ]);
 
 /**

@@ -236,11 +236,11 @@ C04	import	gap	cli	-	-	-	-	-	6f5e8cc3	the command is not registered in apps/cli
 C05	profile.list	gap	cli	-	-	-	-	-	bf9ff7ab	the command is not registered in apps/cli
 C05	profile.delete	gap	cli	-	-	-	-	-	bf9ff7ab	the command is not registered in apps/cli
 C05	lookup	gap	cli	-	-	-	-	-	bf9ff7ab	the command is not registered in apps/cli
-C06	snapshot.create	gap	cli	-	-	-	-	-	b335e62e	the command is not registered in apps/cli
-C06	snapshot.list	gap	cli	-	-	-	-	-	b335e62e	the command is not registered in apps/cli
-C06	snapshot.show	gap	cli	-	-	-	-	-	b335e62e	the command is not registered in apps/cli
-C06	snapshot.restore	gap	cli	-	-	-	-	-	b335e62e	the command is not registered in apps/cli
-C06	snapshot.prune	gap	cli	-	-	-	-	-	b335e62e	the command is not registered in apps/cli
+C06	snapshot.create	claimed	cli	apps/cli/src/command-names.ts	command	"snapshot.create",	-	-	-	-
+C06	snapshot.list	claimed	cli	apps/cli/src/command-names.ts	command	"snapshot.list",	-	-	-	-
+C06	snapshot.show	claimed	cli	apps/cli/src/command-names.ts	command	"snapshot.show",	-	-	-	-
+C06	snapshot.restore	claimed	cli	apps/cli/src/command-names.ts	command	"snapshot.restore",	-	-	-	-
+C06	snapshot.prune	claimed	cli	apps/cli/src/command-names.ts	command	"snapshot.prune",	-	-	-	-
 C07	parse	gap	cli	-	-	-	-	-	bd3c0d63	no parse command; Quick add parse is `add --parse`
 C07	export	claimed	cli	apps/cli/src/command-names.ts	command	"export",	-	-	-	-
 C07	sync.obsidian	claimed	cli	apps/cli/src/command-names.ts	command	"sync.obsidian",	-	-	-	-
