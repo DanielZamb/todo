@@ -1,0 +1,230 @@
+import { expect, it } from "@effect/vitest";
+import { renderToStaticMarkup } from "react-dom/server";
+import type { DesktopBridge } from "../../desktop/bridge.ts";
+import type { DesktopSession } from "../App.tsx";
+import type {
+  CredentialInfo,
+  IssuedCredential,
+  Profile,
+} from "../session/session-tokens.ts";
+import { TokenIssueDialog, TokenRevokeDialog } from "./token-dialogs.tsx";
+import { TokenSettings } from "./token-settings.tsx";
+import { ALL_PROFILES_VALUE, TOKEN_OWNER_ONLY_MESSAGE } from "./token-state.ts";
+
+const nowMs = Date.parse("2026-11-24T12:00:00.000Z");
+
+const profiles: readonly Profile[] = [
+  { id: "work" as never, name: "Work" },
+  { id: "home" as never, name: "Home" },
+];
+
+const sampleTokens: readonly CredentialInfo[] = [
+  {
+    id: "tok-active",
+    kind: "token",
+    name: "ci-reader",
+    profile: null,
+    scope: "read-only",
+    created_at: "2026-11-01T10:00:00Z" as never,
+    expires_at: "2027-02-01T10:00:00Z" as never,
+    revoked_at: null,
+  },
+  {
+    id: "tok-expired",
+    kind: "token",
+    name: "old-writer",
+    profile: "work" as never,
+    scope: "read-write",
+    created_at: "2026-08-01T10:00:00Z" as never,
+    expires_at: "2026-11-01T10:00:00Z" as never,
+    revoked_at: null,
+  },
+  {
+    id: "tok-revoked",
+    kind: "token",
+    name: "leaked-bot",
+    profile: "home" as never,
+    scope: "read-write",
+    created_at: "2026-10-01T10:00:00Z" as never,
+    expires_at: "2027-02-01T10:00:00Z" as never,
+    revoked_at: "2026-11-15T12:30:00Z" as never,
+  },
+];
+
+const mockSession = {
+  listTokens: async () => ({ kind: "ok", value: [] }),
+  issueToken: async () => ({ kind: "aborted" }),
+  revokeToken: async () => ({ kind: "aborted" }),
+} as unknown as DesktopSession;
+
+const mockBridge = {
+  copyText: async () => {},
+} as unknown as Pick<DesktopBridge, "copyText">;
+
+it("renders token list with Active/Expired/Revoked badges, scopes, profiles, and disabled revoke guards", () => {
+  const html = renderToStaticMarkup(
+    <TokenSettings
+      session={mockSession}
+      bridge={mockBridge}
+      profiles={profiles}
+      profileId={"work" as never}
+      canWrite={true}
+      initial={{
+        status: "ready",
+        tokens: sampleTokens,
+        nowMs,
+      }}
+    />,
+  );
+  expect(html).toContain('data-testid="token-list"');
+  expect(html).toContain("ci-reader");
+  expect(html).toContain("All profiles");
+  expect(html).toContain("Read only");
+  expect(html).toContain("Read &amp; write");
+  expect(html).toContain("Active");
+  expect(html).toContain("Expired");
+  expect(html).toContain("Revoked");
+  expect(html).toMatch(
+    /data-status="revoked"[\s\S]*?data-testid="token-revoke-trigger"[^>]*disabled=""/,
+  );
+});
+
+it("renders 403 owner-only banner and offline read-only state", () => {
+  const forbiddenHtml = renderToStaticMarkup(
+    <TokenSettings
+      session={mockSession}
+      bridge={mockBridge}
+      profiles={profiles}
+      profileId={"work" as never}
+      canWrite={true}
+      initial={{
+        status: "error",
+        forbidden: true,
+        nowMs,
+      }}
+    />,
+  );
+  expect(forbiddenHtml).toContain('data-testid="token-owner-only"');
+  expect(forbiddenHtml).toContain(TOKEN_OWNER_ONLY_MESSAGE);
+  expect(forbiddenHtml).toMatch(
+    /data-testid="token-issue-open"[^>]*disabled=""/,
+  );
+  expect(forbiddenHtml).not.toContain('data-testid="token-list"');
+
+  const offlineHtml = renderToStaticMarkup(
+    <TokenSettings
+      session={mockSession}
+      bridge={mockBridge}
+      profiles={profiles}
+      profileId={"work" as never}
+      canWrite={false}
+      initial={{
+        status: "ready",
+        tokens: [sampleTokens[0]],
+        nowMs,
+      }}
+    />,
+  );
+  expect(offlineHtml).toContain("Offline (read only)");
+  expect(offlineHtml).toMatch(/data-testid="token-issue-open"[^>]*disabled=""/);
+});
+
+it("renders one-time secret reveal card and hides it when signingOut is true", () => {
+  const issued: IssuedCredential = {
+    operation_position: { generation: "initial", seq: 1 },
+    id: "tok-new",
+    kind: "token",
+    name: "release-bot",
+    profile: "work" as never,
+    scope: "read-write",
+    created_at: "2026-11-24T12:00:00Z" as never,
+    expires_at: "2027-02-22T12:00:00Z" as never,
+    revoked_at: null,
+    credential: "tok_secret_value_12345",
+  };
+
+  const revealHtml = renderToStaticMarkup(
+    <TokenSettings
+      session={mockSession}
+      bridge={mockBridge}
+      profiles={profiles}
+      profileId={"work" as never}
+      canWrite={true}
+      initial={{
+        status: "ready",
+        tokens: sampleTokens,
+        revealed: issued,
+        nowMs,
+      }}
+    />,
+  );
+  expect(revealHtml).toContain('data-testid="token-reveal-card"');
+  expect(revealHtml).toContain("tok_secret_value_12345");
+  expect(revealHtml).toContain("It will not be shown again");
+  expect(revealHtml).toContain('data-testid="token-copy-secret"');
+  expect(revealHtml).toContain('data-testid="token-reveal-dismiss"');
+
+  const signingOutHtml = renderToStaticMarkup(
+    <TokenSettings
+      session={mockSession}
+      bridge={mockBridge}
+      profiles={profiles}
+      profileId={"work" as never}
+      canWrite={true}
+      signingOut={true}
+      initial={{
+        status: "ready",
+        tokens: sampleTokens,
+        revealed: issued,
+        nowMs,
+      }}
+    />,
+  );
+  expect(signingOutHtml).not.toContain('data-testid="token-reveal-card"');
+  expect(signingOutHtml).not.toContain("tok_secret_value_12345");
+});
+
+it("renders TokenIssueDialog and TokenRevokeDialog with disabled write guards", () => {
+  const issueHtml = renderToStaticMarkup(
+    <TokenIssueDialog
+      open={true}
+      profiles={profiles}
+      name="ci-bot"
+      scope="read-only"
+      profileValue={ALL_PROFILES_VALUE}
+      preset="custom"
+      customIso="2027-01-15T00:00:00Z"
+      busy={false}
+      canWrite={false}
+      error="Enter a token name."
+      onNameChange={() => {}}
+      onScopeChange={() => {}}
+      onProfileChange={() => {}}
+      onPresetChange={() => {}}
+      onCustomIsoChange={() => {}}
+      onSubmit={() => {}}
+      onCancel={() => {}}
+    />,
+  );
+  expect(issueHtml).toContain('data-testid="token-issue-dialog"');
+  expect(issueHtml).toContain('data-testid="token-expiry-custom-input"');
+  expect(issueHtml).toContain("Enter a token name.");
+  expect(issueHtml).toMatch(/data-testid="token-issue-submit"[^>]*disabled=""/);
+
+  const revokeHtml = renderToStaticMarkup(
+    <TokenRevokeDialog
+      target={sampleTokens[0]}
+      busy={false}
+      canWrite={false}
+      error="Could not revoke token."
+      onConfirm={() => {}}
+      onCancel={() => {}}
+    />,
+  );
+  expect(revokeHtml).toContain('data-testid="token-revoke-dialog"');
+  expect(revokeHtml).toContain("ci-reader");
+  expect(revokeHtml).toContain("Could not revoke token.");
+  expect(revokeHtml).toMatch(
+    /data-testid="token-revoke-confirm"[^>]*disabled=""/,
+  );
+});
