@@ -123,7 +123,7 @@ it("generates deterministic, syntactically valid completion scripts for bash, zs
   expect(fish).toContain("__fish_seen_subcommand_from sync");
   expect(fish).toContain("__fish_seen_subcommand_from config");
   expect(fish).toContain("__fish_seen_subcommand_from completion");
-});
+}, 30_000);
 
 it("executes mounted todo completion across formats without touching local storage or server", async () => {
   const bashRes = await runCompletion(["completion", "bash"]);

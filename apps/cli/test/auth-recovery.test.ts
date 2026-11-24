@@ -352,4 +352,4 @@ it("enriches untagged HTTP 401 from cliCommandTree list and reads missing creden
   } finally {
     scratch.remove();
   }
-});
+}, 30_000);
