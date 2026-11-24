@@ -55,6 +55,7 @@ const valueFlags = new Set([
   "--vault",
   "--file",
   "--to",
+  "--port",
 ]);
 
 /**
@@ -68,6 +69,7 @@ const commandGroups = new Set([
   "profile",
   "snapshot",
   "diagnostics",
+  "server",
 ]);
 
 /**
@@ -100,6 +102,7 @@ function readOnlyInvocation(facts: {
     return true;
   const [command, subcommand] = positional;
   if (command === "schema" || command === "man") return true;
+  if (command === "server" && subcommand === "status") return true;
   return (
     command === "config" && (subcommand === "show" || subcommand === "get")
   );

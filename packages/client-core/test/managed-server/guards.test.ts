@@ -2,13 +2,16 @@ import { expect, it } from "@effect/vitest";
 import { ClientFailure } from "../../src/failures.ts";
 import {
   checkInstallInput,
+  checkManagedLabel,
   checkPort,
   isManagedProgram,
   managedServerCutover,
   normalizedPath,
+  realHomeDatabaseMessage,
   realHomeMessage,
   realHomeRefusal,
   refuseRealHome,
+  refuseRealHomeDatabase,
   serverDestination,
 } from "../../src/managed-server/index.ts";
 import { memoryFiles } from "./memory-ports.ts";
@@ -56,7 +59,7 @@ it("refuses a service whose HOME is the account's home, by real path", async () 
       files: same.files,
     }),
   );
-  expect(refused.code).toBe("managed_server_refused");
+  expect(refused.code).toBe("real_home_refused");
   expect(refused.exitCode).toBe(1);
   expect(refused.message).toBe(realHomeMessage);
   // Nothing was touched but the two real paths.
@@ -78,7 +81,7 @@ it("refuses a HOME that is a link to the account's home, and one written with do
         }),
       )
     ).code,
-  ).toBe("managed_server_refused");
+  ).toBe("real_home_refused");
   const dotted = memoryFiles({
     "/accounts/real/./": "folder",
     [account]: "folder",
@@ -93,7 +96,7 @@ it("refuses a HOME that is a link to the account's home, and one written with do
         }),
       )
     ).code,
-  ).toBe("managed_server_refused");
+  ).toBe("real_home_refused");
 });
 
 it("falls back to the text of a path it cannot resolve, so a missing home is not a way past", async () => {
@@ -105,7 +108,7 @@ it("falls back to the text of a path it cannot resolve, so a missing home is not
       files: missing.files,
     }),
   );
-  expect(refused.code).toBe("managed_server_refused");
+  expect(refused.code).toBe("real_home_refused");
 });
 
 it("lets a scratch HOME through", async () => {
@@ -244,4 +247,41 @@ it("knows the managed program by its path alone", () => {
   expect(
     isManagedProgram("/accounts/real/.todo/server/todo-server", scratch),
   ).toBe(false);
+});
+
+it("refuses real-home Todo, Todo-cli, and Application Support/Todo database paths pre-cutover", async () => {
+  const files = memoryFiles(
+    {
+      [account]: "folder",
+      "/scratch/real-alias": "link",
+      "/scratch/data": "folder",
+    },
+    { links: { "/scratch/real-alias": account } },
+  ).files;
+  for (const database of [
+    `${account}/.todo/todo.db`,
+    `${account}/.todo-cli/todo.db`,
+    `${account}/Library/Application Support/Todo/todo.db`,
+    "/scratch/real-alias/.todo/sub/todo.db",
+  ]) {
+    const err = await failure(() =>
+      refuseRealHomeDatabase(database, { realHome: () => account, files }),
+    );
+    expect(err.code, database).toBe("real_home_refused");
+    expect(err.message, database).toBe(realHomeDatabaseMessage);
+  }
+  await expect(
+    refuseRealHomeDatabase("/scratch/data/todo.db", {
+      realHome: () => account,
+      files,
+    }),
+  ).resolves.toBeUndefined();
+});
+
+it("refuses any LaunchAgent label that is not ours", async () => {
+  expect(() => checkManagedLabel("com.todo.server")).not.toThrow();
+  expect(() => checkManagedLabel("com.todo.server.dev-1")).not.toThrow();
+  const err = await failure(() => checkManagedLabel("com.todo-cli.server"));
+  expect(err.code).toBe("managed_server_refused");
+  expect(err.message).toContain("not ours");
 });

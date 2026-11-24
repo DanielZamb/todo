@@ -7,6 +7,7 @@ export const serverActions = [
   "install",
   "update",
   "repair",
+  "restart",
   "uninstall",
 ] as const;
 export type ServerAction = (typeof serverActions)[number];

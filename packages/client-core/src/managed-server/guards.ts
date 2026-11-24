@@ -1,9 +1,10 @@
+import { isManagedServiceLabel } from "@todo/contract/lifecycle";
 import { invalidArgs, runtimeFailure } from "../failures.ts";
 import { reservedPorts } from "./contract-standins.ts";
-import type { ManagedServerPorts } from "./ports.ts";
+import type { ManagedServerFiles, ManagedServerPorts } from "./ports.ts";
 
-// The rules that say no before anything is copied, written or run (P2 36eba94c). Each is pure but for `refuseRealHome`, which asks
-// the file port for the two real paths.
+// The rules that say no before anything is copied, written or run (P2 36eba94c). Each is pure but for `refuseRealHome` and
+// `refuseRealHomeDatabase`, which ask the file port for canonical paths.
 
 // The managed server is not installed into the person's own home folder until the switch to this app. There is no flag, no
 // environment variable and no option for it: the only switch is this constant, and M8-6 flips it by a commit. A test pins it.
@@ -12,6 +13,9 @@ export const managedServerCutover = false;
 export const realHomeMessage =
   "The managed server isn't installed into your own home folder yet. That comes with the switch to this app, and only you can decide when that happens.";
 
+export const realHomeDatabaseMessage =
+  "Cannot point a pre-cutover managed server install at the real-home Todo or Todo-cli folder.";
+
 /** The refusal for a service whose HOME is the account's home, both as real paths, before the switch; nothing otherwise. */
 export function realHomeRefusal(
   home: string,
@@ -19,21 +23,6 @@ export function realHomeRefusal(
   cutover: boolean,
 ): string | undefined {
   return !cutover && home === accountHome ? realHomeMessage : undefined;
-}
-
-/** Throws the refusal when the service's HOME is the account's, by real path: `HOME=` and a link to the real home do not pass. */
-export async function refuseRealHome(
-  ports: Pick<ManagedServerPorts, "home" | "realHome" | "files">,
-) {
-  const resolve = (path: string) =>
-    ports.files.realpath(path).then(normalizedPath, () => normalizedPath(path));
-  const [home, accountHome] = await Promise.all([
-    resolve(ports.home),
-    resolve(ports.realHome()),
-  ]);
-  const refusal = realHomeRefusal(home, accountHome, managedServerCutover);
-  if (refusal !== undefined)
-    throw runtimeFailure("managed_server_refused", refusal);
 }
 
 /** An absolute path with `.`, `..` and repeated slashes resolved, by its text alone (no link is followed). */
@@ -47,8 +36,79 @@ export function normalizedPath(path: string): string {
   return `/${parts.join("/")}`;
 }
 
+/**
+ * Resolves symlinks via `realpath` when the target exists, or resolves the deepest existing ancestor and re-attaches remaining
+ * path segments so symlinks on parent folders (e.g. `/var` or a linked directory) cannot hide the real target.
+ */
+export async function canonicalPath(
+  path: string,
+  files: Pick<ManagedServerFiles, "realpath">,
+): Promise<string> {
+  const normalized = normalizedPath(path);
+  try {
+    return normalizedPath(await files.realpath(path));
+  } catch {
+    let cursor = normalized;
+    const tail: string[] = [];
+    while (cursor !== "/") {
+      const slash = cursor.lastIndexOf("/");
+      tail.unshift(cursor.slice(slash + 1));
+      cursor = slash <= 0 ? "/" : cursor.slice(0, slash);
+      try {
+        const resolved = normalizedPath(await files.realpath(cursor));
+        const prefix = resolved === "/" ? "" : resolved;
+        return `${prefix}/${tail.join("/")}`;
+      } catch {
+        // Keep walking up until an ancestor resolves.
+      }
+    }
+    return normalized;
+  }
+}
+
+/** Throws `real_home_refused` when the service's HOME is the account's, by real path: `HOME=` and links to the real home fail. */
+export async function refuseRealHome(
+  ports: Pick<ManagedServerPorts, "home" | "realHome" | "files">,
+) {
+  const [home, accountHome] = await Promise.all([
+    canonicalPath(ports.home, ports.files),
+    canonicalPath(ports.realHome(), ports.files),
+  ]);
+  const refusal = realHomeRefusal(home, accountHome, managedServerCutover);
+  if (refusal !== undefined) throw runtimeFailure("real_home_refused", refusal);
+}
+
 const inside = (path: string, folder: string) =>
   path === folder || path.startsWith(`${folder}/`);
+
+/** Refuses pre-cutover installs whose database path resolves inside the account's live `.todo`, `.todo-cli`, or Application Support Todo folder. */
+export async function refuseRealHomeDatabase(
+  database: string,
+  ports: Pick<ManagedServerPorts, "realHome" | "files">,
+) {
+  if (managedServerCutover) return;
+  const [resolvedDb, accountHome] = await Promise.all([
+    canonicalPath(database, ports.files),
+    canonicalPath(ports.realHome(), ports.files),
+  ]);
+  const prefix = accountHome === "/" ? "" : accountHome;
+  const protectedFolders = [
+    `${prefix}/.todo`,
+    `${prefix}/.todo-cli`,
+    `${prefix}/Library/Application Support/Todo`,
+  ];
+  if (protectedFolders.some((folder) => inside(resolvedDb, folder)))
+    throw runtimeFailure("real_home_refused", realHomeDatabaseMessage);
+}
+
+/** Refuses any non-managed LaunchAgent label before touching files or child binaries. */
+export function checkManagedLabel(label: string) {
+  if (!isManagedServiceLabel(label))
+    throw runtimeFailure(
+      "managed_server_refused",
+      `That LaunchAgent label (${JSON.stringify(label)}) is not ours. Only com.todo.server or com.todo.server.<suffix> is managed.`,
+    );
+}
 
 const isPort = (port: number) =>
   Number.isInteger(port) && port >= 0 && port <= 65535;

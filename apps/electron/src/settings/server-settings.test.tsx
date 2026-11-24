@@ -92,11 +92,15 @@ it("draws Install off without a database and on with one", () => {
   ).not.toContain("disabled");
 });
 
-it("draws a running server's controls: Repair / restart with its help, no Install, no Update", () => {
+it("draws a running server's controls: Repair and Restart server with their help, no Install, no Update", () => {
   const html = draw(state(running));
-  expect(button(html, "repair")).toContain(">Repair / restart<");
+  expect(button(html, "repair")).toContain(">Repair<");
   expect(button(html, "repair")).toContain(
     'title="Repair the LaunchAgent using its saved configuration and restart the server."',
+  );
+  expect(button(html, "restart")).toContain(">Restart server<");
+  expect(button(html, "restart")).toContain(
+    'title="Restart the installed managed server using its saved configuration."',
   );
   expect(button(html, "install")).toBe("");
   expect(button(html, "update")).toBe("");

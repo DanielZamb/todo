@@ -1,18 +1,28 @@
 export { copyServerPair } from "./copy-pair.ts";
-export { serverEnvironment } from "./environment.ts";
+export { ensureBinInPath, serverEnvironment } from "./environment.ts";
 export {
+  canonicalPath,
   checkInstallInput,
+  checkManagedLabel,
   checkPort,
   engineSidecarName,
   isManagedProgram,
   managedServerCutover,
   normalizedPath,
+  realHomeDatabaseMessage,
   realHomeMessage,
   realHomeRefusal,
   refuseRealHome,
+  refuseRealHomeDatabase,
   serverDestination,
   serverProgramName,
 } from "./guards.ts";
+export {
+  createManagedServer,
+  defaultServerPort,
+  type ManagedServer,
+  type ManagedServerInstallRequest,
+} from "./operations.ts";
 export type {
   FileKind,
   ManagedServerFiles,

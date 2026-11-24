@@ -6,6 +6,7 @@ import { Command } from "effect/cli";
 import { prepareArgv } from "../src/argv.ts";
 import { cliRoot, commandHost } from "../src/command-context.ts";
 import { commandNames } from "../src/command-names.ts";
+import { extraCommandNames } from "../src/extra-command-names.ts";
 import { cliCommandTree } from "../src/program.ts";
 import { cliCategory, cliTrace } from "../src/trace.ts";
 
@@ -107,8 +108,14 @@ const clientSubtypes = interactionCategories
 it("registers exactly the commands the trace names", () => {
   const names = registered.map((path) => prepareArgv(path).command ?? "(none)");
   expect(names).toEqual(registered.map((path) => path.join(".")));
-  expect(new Set([...names, "purge"])).toEqual(new Set(commandNames));
+  expect(new Set([...names, "purge"])).toEqual(
+    new Set([...commandNames, ...extraCommandNames]),
+  );
+  expect(
+    extraCommandNames.filter((name) => commandNames.includes(name)),
+  ).toEqual([]);
   expect(new Set(commandNames).size).toBe(commandNames.length);
+  expect(new Set(extraCommandNames).size).toBe(extraCommandNames.length);
 });
 
 it("puts every registered command in its category, by the vocabulary", () => {
@@ -176,6 +183,7 @@ it("starts an Interaction of its category for a registered command and none for 
   try {
     for (const name of [
       ...commandNames,
+      ...extraCommandNames,
       ...notBuilt,
       ...Object.keys(withoutInteraction),
       "nothing",

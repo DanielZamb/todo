@@ -12,6 +12,7 @@ export type ServerAction =
   | "install"
   | "update"
   | "repair"
+  | "restart"
   | "uninstall";
 
 /** Each action is one interaction of the profiler's category I29, with the subtype its own vocabulary names. */
@@ -20,6 +21,7 @@ export const serverInteractions = {
   install: { inventory_id: "I29", subtype: "installServer" },
   update: { inventory_id: "I29", subtype: "updateServer" },
   repair: { inventory_id: "I29", subtype: "repairServer" },
+  restart: { inventory_id: "I29", subtype: "restartServer" },
   uninstall: { inventory_id: "I29", subtype: "uninstallServer" },
 } as const satisfies Record<ServerAction, InteractionCategory>;
 
@@ -73,6 +75,8 @@ const formNote =
   "Choose the database explicitly. Install starts the bundled server at this loopback port and keeps it running after the app closes.";
 const repairHelp =
   "Repair the LaunchAgent using its saved configuration and restart the server.";
+const restartHelp =
+  "Restart the installed managed server using its saved configuration.";
 const unavailableStatus: readonly [string, string] = [
   "Status",
   "Status unavailable",
@@ -106,6 +110,7 @@ const base = {
 export function serverSettingsView(
   state: ServerSettingsState,
   form: { readonly database: string },
+  connectedOrigin?: string,
 ): ServerSettingsView {
   switch (state.kind) {
     case "real_home":
@@ -152,7 +157,7 @@ export function serverSettingsView(
         ],
         ["Bundled server build", report.bundledBuild?.build ?? "Unknown"],
       ];
-      if (report.configuration !== null)
+      if (report.configuration !== null) {
         rows.push(
           ["Database", report.configuration.database],
           ["Executable", report.configuration.executable],
@@ -161,6 +166,17 @@ export function serverSettingsView(
             report.endpoint ?? "Dynamic port · see server log",
           ],
         );
+        if (
+          report.endpoint !== null &&
+          connectedOrigin !== undefined &&
+          connectedOrigin !== report.endpoint
+        ) {
+          rows.push([
+            "Address mismatch",
+            `Connected to ${connectedOrigin}, configured for ${report.endpoint}`,
+          ]);
+        }
+      }
       const enabled = (on: boolean): ControlState =>
         idle && on ? "enabled" : "disabled";
       const controls: ServerControl[] = [
@@ -170,7 +186,8 @@ export function serverSettingsView(
         if (report.needsUpdate)
           controls.push(control("update", "Update server", enabled(true)));
         controls.push(
-          control("repair", "Repair / restart", enabled(true), repairHelp),
+          control("repair", "Repair", enabled(true), repairHelp),
+          control("restart", "Restart server", enabled(true), restartHelp),
         );
       } else {
         controls.push(

@@ -6,6 +6,7 @@ type RuntimeCode =
   | "invalid_response"
   | "stale_scope"
   | "cancelled"
+  | "real_home_refused"
   | "managed_server_refused"
   | "managed_server_failed"
   | "runtime";

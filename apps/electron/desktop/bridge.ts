@@ -1,3 +1,5 @@
+import type { ManagedServerReport } from "@todo/client-core";
+
 export const channels = {
   endpoint: "todo:endpoint",
   readCredential: "todo:credential:read",
@@ -8,6 +10,12 @@ export const channels = {
   httpOpen: "todo:http:open",
   httpRead: "todo:http:read",
   httpCancel: "todo:http:cancel",
+  serverStatus: "todo:server:status",
+  serverInstall: "todo:server:install",
+  serverUpdate: "todo:server:update",
+  serverRepair: "todo:server:repair",
+  serverRestart: "todo:server:restart",
+  serverUninstall: "todo:server:uninstall",
 } as const;
 
 export const maxRequestBytes = 29 * 1024 * 1024;
@@ -46,8 +54,37 @@ export type HttpReply =
       readonly streaming: boolean;
     };
 
+export type ManagedServerBridgeErrorCode =
+  | "real_home_refused"
+  | "managed_server_refused"
+  | "managed_server_failed"
+  | "invalid_args";
+
+export type ManagedServerInstallInput = {
+  readonly database: string;
+  readonly port: number;
+};
+
+export type ManagedServerBridgeResult =
+  | { readonly ok: true; readonly report: ManagedServerReport }
+  | {
+      readonly ok: false;
+      readonly code: ManagedServerBridgeErrorCode;
+      readonly message: string;
+    };
+
+export interface ManagedServerBridge {
+  status(): Promise<ManagedServerBridgeResult>;
+  install(input: ManagedServerInstallInput): Promise<ManagedServerBridgeResult>;
+  update(): Promise<ManagedServerBridgeResult>;
+  repair(): Promise<ManagedServerBridgeResult>;
+  restart(): Promise<ManagedServerBridgeResult>;
+  uninstall(): Promise<ManagedServerBridgeResult>;
+}
+
 export interface DesktopBridge {
   endpoint(): Promise<DesktopEndpoint>;
+  managedServer?: ManagedServerBridge;
   credential: {
     read(): Promise<string | null>;
     store(value: string): Promise<void>;

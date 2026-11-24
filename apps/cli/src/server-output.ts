@@ -84,6 +84,8 @@ const after = ({ action, copyFolder }: ServerResult) => {
       return "Updated and restarted.";
     case "repair":
       return "Repaired from the saved configuration and restarted.";
+    case "restart":
+      return "Restarted from the saved configuration.";
     case "uninstall":
       return `Uninstalled. The database and the server logs stay, and so does the server's copy in ${copyFolder}.`;
   }

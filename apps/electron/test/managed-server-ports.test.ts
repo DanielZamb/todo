@@ -102,6 +102,20 @@ describe("Electron main's managed-server ports", () => {
   it("gives the service a PATH that holds /bin, where launchctl lives", () => {
     const ports = nodeManagedServerPorts({ home, bundled: "/scratch/bundled" });
     expect(ports.servicePath.split(":")).toContain("/bin");
+    expect(
+      nodeManagedServerPorts({
+        home,
+        bundled: "/scratch/bundled",
+        environment: { PATH: "/custom/bin" },
+      }).servicePath,
+    ).toBe("/custom/bin:/bin");
+    expect(
+      nodeManagedServerPorts({
+        home,
+        bundled: "/scratch/bundled",
+        environment: { PATH: "" },
+      }).servicePath,
+    ).toBe("/bin");
   });
 
   it("reads the account's home from the system, whatever $HOME says", () => {

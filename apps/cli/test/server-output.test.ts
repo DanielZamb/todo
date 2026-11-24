@@ -121,6 +121,7 @@ it.each([
   ["install", "Installed. The server keeps running after this command ends."],
   ["update", "Updated and restarted."],
   ["repair", "Repaired from the saved configuration and restarted."],
+  ["restart", "Restarted from the saved configuration."],
   [
     "uninstall",
     `Uninstalled. The database and the server logs stay, and so does the server's copy in ${folder}.`,

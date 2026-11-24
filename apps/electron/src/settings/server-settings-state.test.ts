@@ -58,6 +58,7 @@ it("names its interactions after the profiler's own category I29, and invents no
     install: { inventory_id: "I29", subtype: "installServer" },
     update: { inventory_id: "I29", subtype: "updateServer" },
     repair: { inventory_id: "I29", subtype: "repairServer" },
+    restart: { inventory_id: "I29", subtype: "restartServer" },
     uninstall: { inventory_id: "I29", subtype: "uninstallServer" },
   });
 });
@@ -161,12 +162,26 @@ it("shows a running server's rows, with Repair / restart and its help, and no fi
   expect(view.form).toBeNull();
   expect(controls(report(running))).toEqual([
     "refresh:Refresh status:enabled",
-    "repair:Repair / restart:enabled",
+    "repair:Repair:enabled",
+    "restart:Restart server:enabled",
     "uninstall:Uninstall…:enabled",
   ]);
   expect(view.controls.find(({ id }) => id === "repair")?.title).toBe(
     "Repair the LaunchAgent using its saved configuration and restart the server.",
   );
+  expect(view.controls.find(({ id }) => id === "restart")?.title).toBe(
+    "Restart the installed managed server using its saved configuration.",
+  );
+  expect(
+    serverSettingsView(
+      report(running),
+      { database: "" },
+      "http://127.0.0.1:4999",
+    ).rows,
+  ).toContainEqual([
+    "Address mismatch",
+    "Connected to http://127.0.0.1:4999, configured for http://127.0.0.1:4311",
+  ]);
 });
 
 it("adds Update server before Repair when the installed build differs", () => {
@@ -179,7 +194,8 @@ it("adds Update server before Repair when the installed build differs", () => {
   expect(controls(report(stale))).toEqual([
     "refresh:Refresh status:enabled",
     "update:Update server:enabled",
-    "repair:Repair / restart:enabled",
+    "repair:Repair:enabled",
+    "restart:Restart server:enabled",
     "uninstall:Uninstall…:enabled",
   ]);
   expect(serverSettingsView(report(stale), { database: "" }).rows[0]).toEqual([
@@ -213,7 +229,8 @@ it("turns every control off and says it is reading while an action runs", () => 
   const state = report(running, { busy: "repair" });
   expect(controls(state)).toEqual([
     "refresh:Refresh status:disabled",
-    "repair:Repair / restart:disabled",
+    "repair:Repair:disabled",
+    "restart:Restart server:disabled",
     "uninstall:Uninstall…:disabled",
   ]);
   expect(serverSettingsView(state, { database: "" }).progress).toBe(

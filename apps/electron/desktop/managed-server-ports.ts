@@ -11,12 +11,13 @@ import {
 } from "node:fs/promises";
 import { connect } from "node:net";
 import { userInfo } from "node:os";
-import type {
-  ManagedServerFiles,
-  ManagedServerPorts,
-  PortProbe,
-  RunCall,
-  RunResult,
+import {
+  ensureBinInPath,
+  type ManagedServerFiles,
+  type ManagedServerPorts,
+  type PortProbe,
+  type RunCall,
+  type RunResult,
 } from "@todo/client-core";
 
 // Electron's main-process ports for the managed-server module (P2 36eba94c). The CLI has its own copy,
@@ -135,22 +136,24 @@ const defined = (environment: NodeJS.ProcessEnv) =>
     ),
   );
 
-/** The ports for a service whose HOME is `home`, running the bundled `bundled` program. `/bin` holds `launchctl`. */
+/** The ports for a service whose HOME is `home`, running the bundled `bundled` program. Ensures `/bin` is on PATH so `launchctl` resolves. */
 export function nodeManagedServerPorts({
   home,
   bundled,
   environment = process.env,
+  servicePath,
 }: {
   readonly home: string;
   readonly bundled: string;
   readonly environment?: NodeJS.ProcessEnv;
+  readonly servicePath?: string;
 }): ManagedServerPorts {
   return {
     home,
     realHome: () => userInfo().homedir,
     bundled,
     environment: () => defined(environment),
-    servicePath: "/bin",
+    servicePath: servicePath ?? ensureBinInPath(environment.PATH),
     files: nodeFiles,
     run: nodeRun,
     probe: nodeProbe,

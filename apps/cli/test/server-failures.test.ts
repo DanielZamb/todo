@@ -1,9 +1,11 @@
 import { expect, it } from "@effect/vitest";
 import { ClientFailure } from "@todo/client-core";
-import { asCliFailure, renderFailure } from "../src/output.ts";
+import { renderFailure } from "../src/failure-output.ts";
+import { asCliFailure } from "../src/output.ts";
 
 // How a managed-server failure leaves `todo server …` (P2 36eba94c): the exit code and the code come from the failure itself.
 it.each([
+  [{ code: "real_home_refused", exitCode: 1 }, 1],
   [{ code: "managed_server_refused", exitCode: 1 }, 1],
   [{ code: "managed_server_failed", exitCode: 1 }, 1],
   [{ code: "invalid_args", exitCode: 2 }, 2],

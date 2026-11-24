@@ -1,19 +1,15 @@
-// What a host shows of the managed server (P2 36eba94c): the status the server verb printed, the two builds it was compared with and
-// whether the installed one needs an update. The operations of commit 2 build it; the CLI's output and the Settings section read it.
-// The shapes copy the contract's `ManagedServerStatus` fields (`@todo/contract/lifecycle`, not on main yet): replace them by that
-// import with the stand-ins.
+import type {
+  ManagedServerConfiguration,
+  ServerVersion,
+} from "@todo/contract/lifecycle";
 
-export type ReportConfiguration = {
-  readonly executable: string;
-  readonly database: string;
-  readonly port: number;
-};
+// What a host shows of the managed server (P2 36eba94c): the status the server verb printed, the two builds it was compared with and
+// whether the installed one needs an update.
+
+export type ReportConfiguration = ManagedServerConfiguration;
 
 /** The identity `todo-server --version` prints. */
-export type ReportBuild = {
-  readonly build: string;
-  readonly contract: string;
-};
+export type ReportBuild = ServerVersion;
 
 export type ManagedServerReport = {
   readonly label: string;

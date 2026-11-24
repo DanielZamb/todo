@@ -1,46 +1,43 @@
 import { expect, it } from "@effect/vitest";
 import {
+  formatServerVersion,
+  isManagedServiceLabel,
+  ManagedServerConfiguration,
+  ManagedServerStatus,
   managedServiceLabel,
-  reservedPorts,
-} from "../../src/managed-server/contract-standins.ts";
+  parseServerVersion,
+} from "@todo/contract/lifecycle";
+import { Schema } from "effect";
+import { reservedPorts } from "../../src/managed-server/contract-standins.ts";
 
-// `import.meta.glob` is Vite's: it lists the files that match, at the time the test runs, without importing them.
-declare global {
-  interface ImportMeta {
-    glob(pattern: string): Record<string, unknown>;
-  }
-}
-
-// The stand-ins (P2 36eba94c) hold the contract's values until PLATFORM's `@todo/contract/lifecycle` is on main. While the contract's
-// file is absent they stand alone, and the import must fail. The moment the file exists the import must succeed and every name it
-// exports must equal the stand-in's, so a typo in the path, a missing package export or a different value is a red test, never a pass.
-const specifier = "@todo/contract/lifecycle";
-const contractFile = Object.keys(
-  import.meta.glob("../../../contract/src/lifecycle.ts"),
-);
-
-type Lifecycle = {
-  readonly managedServiceLabel?: unknown;
-  readonly reservedPorts?: unknown;
-};
-
-it("holds the values the managed server's contract is to export", () => {
+// `@todo/contract/lifecycle` is live on this branch; only `reservedPorts` stays as a one-line stand-in until PLATFORM Offer 1 (`P2 c4d38baf`).
+it("uses @todo/contract/lifecycle directly and reserves candidate 15's ports", () => {
   expect(managedServiceLabel).toBe("com.todo.server");
+  expect(isManagedServiceLabel("com.todo.server")).toBe(true);
+  expect(isManagedServiceLabel("com.todo-cli.server")).toBe(false);
+  expect(
+    parseServerVersion(formatServerVersion({ build: "b1", contract: "c1" })),
+  ).toEqual({
+    build: "b1",
+    contract: "c1",
+  });
+  expect(
+    Schema.is(ManagedServerConfiguration)({
+      executable: "/scratch/bin/todo-server",
+      database: "/scratch/todo.db",
+      port: 4311,
+    }),
+  ).toBe(true);
+  expect(
+    Schema.is(ManagedServerStatus)({
+      build: "b1",
+      contract: "c1",
+      label: "com.todo.server",
+      path: "/scratch/Library/LaunchAgents/com.todo.server.plist",
+      installed: false,
+      loaded: false,
+      configuration: null,
+    }),
+  ).toBe(true);
   expect(reservedPorts).toEqual([4310, 14310]);
-});
-
-it("stands alone only while the contract's lifecycle file is absent", async () => {
-  if (contractFile.length === 0) {
-    await expect(import(/* @vite-ignore */ specifier)).rejects.toThrow();
-    return;
-  }
-  const contract = (await import(/* @vite-ignore */ specifier)) as Lifecycle;
-  expect(managedServiceLabel).toBe(contract.managedServiceLabel);
-});
-
-it("equals the contract's reserved ports once the contract exports them", async (context) => {
-  if (contractFile.length === 0) return context.skip();
-  const contract = (await import(/* @vite-ignore */ specifier)) as Lifecycle;
-  if (contract.reservedPorts === undefined) return context.skip();
-  expect(reservedPorts).toEqual(contract.reservedPorts);
 });

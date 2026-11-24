@@ -48,6 +48,19 @@ const published: Readonly<Record<string, string>> = {
     "2cea5a7ec79263de1f81f398f8c68781f13424433657b49abf0a60bfc7988267",
   rm: "d8b15893f702be65660b21e8ff0ba37edea0efc2160c7ab73d42d2dc625885ad",
   schema: "26fb2b156a6d372f36317a9552e7a1992cc5e6a9e737886f63fcd35f2eed258f",
+  server: "343789308cf13f0fd22b31346a94c6acbec182282361019f7bd4a09bca0212ba",
+  "server install":
+    "a8b41b25ab8bc9f27403ddfbba2669c6c6b07cfcfcbc8bd44deeb2a99ad97a10",
+  "server repair":
+    "a8b41b25ab8bc9f27403ddfbba2669c6c6b07cfcfcbc8bd44deeb2a99ad97a10",
+  "server restart":
+    "a8b41b25ab8bc9f27403ddfbba2669c6c6b07cfcfcbc8bd44deeb2a99ad97a10",
+  "server status":
+    "a8b41b25ab8bc9f27403ddfbba2669c6c6b07cfcfcbc8bd44deeb2a99ad97a10",
+  "server uninstall":
+    "a8b41b25ab8bc9f27403ddfbba2669c6c6b07cfcfcbc8bd44deeb2a99ad97a10",
+  "server update":
+    "a8b41b25ab8bc9f27403ddfbba2669c6c6b07cfcfcbc8bd44deeb2a99ad97a10",
   show: "05fce447f775e2e3135217180e1a2ee3134c77d4939e1ffcb79cf6abd5877395",
   sync: "343789308cf13f0fd22b31346a94c6acbec182282361019f7bd4a09bca0212ba",
   "sync obsidian":

@@ -1,5 +1,8 @@
 import { expect, it } from "@effect/vitest";
-import { serverEnvironment } from "../../src/managed-server/index.ts";
+import {
+  ensureBinInPath,
+  serverEnvironment,
+} from "../../src/managed-server/index.ts";
 
 // The environment a server verb runs with (P2 36eba94c).
 const base = {
@@ -62,4 +65,23 @@ it("leaves the host's own environment as it was", () => {
     label: "com.todo.server",
   });
   expect(base).toEqual(before);
+});
+
+it("ensures /bin is present in PATH while preserving leading directories and omitting unset label", () => {
+  expect(ensureBinInPath("/bin")).toBe("/bin");
+  expect(ensureBinInPath("/usr/local/bin")).toBe("/usr/local/bin:/bin");
+  expect(ensureBinInPath("/fake/bin:/usr/bin")).toBe("/fake/bin:/usr/bin:/bin");
+  expect(ensureBinInPath("")).toBe("/bin");
+  expect(ensureBinInPath(undefined)).toBe("/bin");
+  expect(
+    serverEnvironment({
+      base: { LANG: "C", TODO_DB: "/x" },
+      home: "/scratch/user-home",
+      path: "/fake/bin",
+    }),
+  ).toEqual({
+    LANG: "C",
+    HOME: "/scratch/user-home",
+    PATH: "/fake/bin:/bin",
+  });
 });

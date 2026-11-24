@@ -8,6 +8,7 @@ import { assetPolicy } from "./asset-policy.ts";
 import { encryptedCredentials, memoryCredentials } from "./credentials.ts";
 import { desktopTransport } from "./endpoint.ts";
 import { installBridge } from "./ipc.ts";
+import { createDesktopManagedServer } from "./managed-server.ts";
 import { configureScratch, scratchRecord } from "./scratch.ts";
 import { loadDesktopWindow } from "./window-load.ts";
 import { windowMode } from "./window-mode.ts";
@@ -77,12 +78,19 @@ async function main() {
     },
   });
   observe("window-created", { pid: process.pid });
+  const managedServer = createDesktopManagedServer({
+    home: app.getPath("home"),
+    bundled:
+      process.env.TODO_MANAGED_SERVER_BIN ??
+      join(process.resourcesPath ?? resolve("."), "bin", "todo-server"),
+  });
   startupPhase = "load-window";
   installBridge({
     contents: window.webContents,
     credentials,
     policy,
     transport,
+    managedServer,
     copyText: scratch
       ? scratchClipboard.store
       : (value) => clipboard.writeText(value),

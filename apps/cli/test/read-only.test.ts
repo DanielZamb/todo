@@ -45,6 +45,9 @@ it("treats exactly the commands that print text or read local metadata as read-o
     ["config", "show", "--format", "json"],
     ["--format", "json", "config", "show"],
     ["--profile", "work", "config", "get", "write-mode"],
+    ["server", "status"],
+    ["server", "status", "--format", "json"],
+    ["server", "status", "--label", "com.todo.server.dev"],
   ];
   for (const argv of read) expect(readOnly(argv), argv.join(" ")).toBe(true);
 });
@@ -62,6 +65,12 @@ it("leaves every command that can write, and every argv it cannot place, not rea
     ["sync", "obsidian"],
     ["config"],
     ["config", "set", "write-mode", "direct"],
+    ["server"],
+    ["server", "install"],
+    ["server", "update"],
+    ["server", "repair"],
+    ["server", "restart"],
+    ["server", "uninstall"],
     // `schema`, `man` and `config show` only read when they are the command, not when a command precedes them.
     ["list", "schema"],
     ["list", "man"],
@@ -120,9 +129,22 @@ it("is read-only for the manual's commands exactly where the set says, so a new 
     "config set",
     "man",
     "schema",
+    "server",
+    "server status",
+    "server install",
+    "server update",
+    "server repair",
+    "server restart",
+    "server uninstall",
   ]);
   const reads = names.filter((name) => readOnly(name.split(" "))).sort();
-  expect(reads).toEqual(["config get", "config show", "man", "schema"]);
+  expect(reads).toEqual([
+    "config get",
+    "config show",
+    "man",
+    "schema",
+    "server status",
+  ]);
 });
 
 it("names the command the trace uses by its subcommand, config included", () => {

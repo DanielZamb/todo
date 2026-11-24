@@ -8,6 +8,7 @@ import { generatedAt } from "./output.ts";
 import { OperationPosition15 } from "./output-shapes.ts";
 import { ExportResponse, ReviewResponse } from "./planning-output.ts";
 import { RemoveResponse } from "./remove-shape.ts";
+import { ServerResponse } from "./server-output.ts";
 import {
   HistoryResponse,
   ListResponse,
@@ -376,6 +377,43 @@ const guides = {
     ["--list (list command and input schema names)"],
     "Always prints one JSON object.",
   ),
+  server: reference(
+    "Inspect and manage the local LaunchAgent server.",
+    "todo server status | install | update | repair | restart | uninstall",
+  ),
+  "server status": reference(
+    "Read the managed LaunchAgent server status without modifying files or starting a server.",
+    "todo server status [--label <label>]",
+    ["--label <label> (default com.todo.server)"],
+  ),
+  "server install": reference(
+    "Install or replace the managed LaunchAgent server.",
+    "todo server install [--port <port>] [--label <label>]",
+    [
+      "--port <port> (0 to 65535, excluding 4310 and 14310; default 4311)",
+      "--label <label> (default com.todo.server)",
+    ],
+  ),
+  "server update": reference(
+    "Update the installed managed server to the bundled binary using its saved configuration.",
+    "todo server update [--label <label>]",
+    ["--label <label> (default com.todo.server)"],
+  ),
+  "server repair": reference(
+    "Repair the managed LaunchAgent server using its saved configuration and restart it.",
+    "todo server repair [--label <label>]",
+    ["--label <label> (default com.todo.server)"],
+  ),
+  "server restart": reference(
+    "Restart the installed managed LaunchAgent server using its saved configuration.",
+    "todo server restart [--label <label>]",
+    ["--label <label> (default com.todo.server)"],
+  ),
+  "server uninstall": reference(
+    "Stop and uninstall the managed LaunchAgent server while preserving its database and logs.",
+    "todo server uninstall [--label <label>]",
+    ["--label <label> (default com.todo.server)"],
+  ),
 };
 
 const schemas = new Map<string, Schema.Constraint>([
@@ -408,6 +446,13 @@ const schemas = new Map<string, Schema.Constraint>([
   ["init", InitResponse],
   ["man", TextResponse],
   ["schema", SchemaDocument],
+  ["server", TextResponse],
+  ["server status", ServerResponse],
+  ["server install", ServerResponse],
+  ["server update", ServerResponse],
+  ["server repair", ServerResponse],
+  ["server restart", ServerResponse],
+  ["server uninstall", ServerResponse],
 ]);
 
 const inputSchemas = new Map<string, Schema.Constraint>([
