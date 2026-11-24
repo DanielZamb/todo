@@ -30,6 +30,20 @@ it("starts from the main list's rule: the actions are hidden until a row is hove
   );
 });
 
+it("contains .task-row layout/style, elevates active rows above following rows, removes :has(), and keeps W2 census lines in task-row.tsx", () => {
+  expect(list).not.toContain(":has(");
+  expect(list).toContain("contain: layout style;");
+  expect(list).toMatch(
+    /\.task-row:is\(:hover, :focus-within, \[data-menu-open\], \[data-copy-visible\]\)\s*\{\s*z-index: 2;/,
+  );
+  const rowSource = readFileSync(
+    new URL("../src/tasks/task-row.tsx", import.meta.url),
+    "utf8",
+  );
+  expect(rowSource).toContain('const action = closed ? "reopen" : "complete";');
+  expect(rowSource).toContain('{ inventory_id: "I12", subtype: action }');
+});
+
 it("draws a blocked neighbour with a dashed outline and a closed one struck through", () => {
   expect(css).toMatch(
     /\.dependency-row\[data-state="blocked"\] \.dependency-link \{\s*outline: 1\.5px dashed/,
