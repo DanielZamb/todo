@@ -326,3 +326,94 @@
 .graph-gone p {
   margin: 0;
 }
+
+.graph-search {
+  display: grid;
+  gap: var(--bound);
+}
+
+.graph-search-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.graph-search-field > svg {
+  position: absolute;
+  inset-inline-start: 10px;
+  color: var(--muted-foreground);
+  pointer-events: none;
+}
+
+.graph-search-field [data-slot="input"] {
+  inline-size: 100%;
+  min-block-size: 36px;
+  padding-block: var(--bound);
+  padding-inline: 32px 32px;
+  border: 1px solid var(--input);
+  border-radius: var(--radius);
+  background: var(--background);
+  color: var(--foreground);
+  font: inherit;
+}
+
+.graph-search-field [data-slot="input"]::placeholder {
+  color: var(--muted-foreground);
+}
+
+.graph-search-field [data-slot="input"]:focus-visible {
+  outline: 2px solid var(--focus-outline);
+  outline-offset: 2px;
+}
+
+.graph-search-field [data-slot="input"]::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.graph-search-clear[data-slot="button"] {
+  position: absolute;
+  inset-inline-end: 4px;
+  display: grid;
+  place-items: center;
+  inline-size: 28px;
+  block-size: 28px;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--muted-foreground);
+  font-size: 16px;
+  line-height: 1;
+}
+
+.graph-search-clear[data-slot="button"]:hover {
+  color: var(--foreground);
+}
+
+.graph-search-error {
+  margin: 0;
+  color: var(--destructive);
+  font-size: 13px;
+}
+
+.graph-search-empty {
+  margin: 0;
+  padding: var(--near) 0;
+  color: var(--muted-foreground);
+  font-size: 13px;
+}
+
+.graph-rail .task-search-match {
+  border-radius: 2px;
+  background: var(--search-highlight);
+  color: var(--search-highlight-foreground);
+}
+
+.graph-rail .task-search-excerpt {
+  display: block;
+  overflow: hidden;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

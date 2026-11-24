@@ -18,7 +18,9 @@ export {
 export {
   type DependencyGraph,
   dependencyGraph,
+  type GraphTaskSearchResult,
   longestChain,
+  searchGraphTasks,
 } from "./dependency-graph.ts";
 export { dependencyRefusal } from "./dependency-refusal.ts";
 export type { ConnectOptions, StartServer } from "./discovery.ts";
