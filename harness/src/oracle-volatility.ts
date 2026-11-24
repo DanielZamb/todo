@@ -28,6 +28,7 @@ import {
   m63Equality,
   m63Normalization,
 } from "./oracle-m63.ts";
+import { isM66Scenario, m66Normalization } from "./oracle-m66.ts";
 import { bindsSelector, matchesHttpOperation } from "./oracle-operation.ts";
 import {
   matchesSetRecurrenceStep,
@@ -90,6 +91,12 @@ export function registeredNormalization(
         accepts: (value: unknown) => m63Accepts(rule.kind, value),
       }
     );
+  }
+  if (isM66Scenario(scenarioId)) {
+    const reason = m66Normalization(step, path);
+    return reason
+      ? { valueType: "RFC 3339 UTC instant", accepts: instant, reason }
+      : undefined;
   }
   if (scenarioId === setRecurrenceScenario) {
     if (

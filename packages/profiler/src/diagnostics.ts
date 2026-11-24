@@ -161,11 +161,8 @@ export const DiagnosticProfiler = Schema.Struct({
  */
 export const diagnosticUnobserved = [
   "socket_accept_to_entry",
-  "entry",
-  "writer_lock_wait",
   "response_handoff",
   "body_completion",
-  "stream_delivery",
   "client_receipt",
   "cross_process_commit",
 ] as const;

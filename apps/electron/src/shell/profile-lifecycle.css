@@ -1,0 +1,186 @@
+/* Cross-Profile Task discovery, Profile creation, and Profile delete dialogs. Theme tokens only. */
+
+.profile-dialog-backdrop {
+  background: rgb(0 0 0 / 0.35);
+  backdrop-filter: blur(4px);
+}
+
+.profile-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  inline-size: min(560px, calc(100vw - 32px));
+  max-block-size: calc(100dvh - 24px);
+  overflow: auto;
+  padding: 20px 24px;
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius) * 2.2);
+  background: var(--card);
+  color: var(--card-foreground);
+  font-size: 14px;
+}
+
+.profile-dialog-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.profile-dialog-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--near);
+}
+
+.profile-dialog-grow {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.profile-dialog-meta {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 12.5px;
+}
+
+.profile-dialog-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--near);
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--muted);
+  font-size: 13px;
+}
+
+.profile-dialog-banner p {
+  margin: 0;
+}
+
+.profile-dialog-alert {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--near);
+  padding: 10px 12px;
+  border: 1px dashed var(--destructive);
+  border-radius: var(--radius);
+  background: var(--tint-danger);
+  color: var(--destructive);
+  font-size: 13px;
+}
+
+.profile-dialog-alert p {
+  margin: 0;
+}
+
+.discovery-results {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.discovery-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+}
+
+.discovery-row-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.discovery-row-title {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 200px;
+}
+
+.discovery-row-title strong {
+  overflow-wrap: anywhere;
+}
+
+.discovery-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.discovery-details {
+  display: grid;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+  font-size: 12.5px;
+}
+
+.profile-mono {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.profile-summary-grid {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: color-mix(in oklch, var(--muted) 45%, transparent);
+}
+
+.profile-summary-grid > div {
+  display: grid;
+  grid-template-columns: 10rem minmax(0, 1fr);
+  gap: var(--near);
+  align-items: start;
+}
+
+.profile-summary-grid dt {
+  color: var(--muted-foreground);
+  font-size: 12.5px;
+  font-weight: 550;
+}
+
+.profile-summary-grid dd {
+  margin: 0;
+  font-size: 13px;
+}
+
+.profile-checkbox-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.profile-dialog-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-block-start: 6px;
+}

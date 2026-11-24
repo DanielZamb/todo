@@ -1,5 +1,6 @@
 import { isMainThread, parentPort, workerData } from "node:worker_threads";
 import { Schema } from "effect";
+import type { RecordingStatus } from "../recording-schemas.ts";
 import { DiagnosticCount, EngineMetadata } from "../vocabulary.ts";
 import { append } from "./append.ts";
 import { recordingLimits, strict } from "./metadata.ts";
@@ -9,7 +10,7 @@ import {
   type WorkerReply,
   workerKind,
 } from "./protocol.ts";
-import { readPage, runs } from "./read.ts";
+import { compareRuns, readPage, runs, showRun } from "./read.ts";
 import { CapacityError, count, expire } from "./retain.ts";
 import { recentSpans, windowSummary } from "./summary.ts";
 
@@ -42,6 +43,7 @@ export function runRecorderWorker(): boolean {
 
   let store: ReturnType<typeof openPrivateStore>;
   let boot: typeof Boot.Type;
+  let recoveredThrough = 0;
   try {
     boot = Schema.decodeUnknownSync(Boot, strict)(workerData);
     for (const [key, value] of Object.entries(recordingLimits)) {
@@ -56,6 +58,12 @@ export function runRecorderWorker(): boolean {
       boot.engine,
       boot.limits.totalBytes,
     );
+    recoveredThrough =
+      store.db
+        .query<{ n: number }, []>(
+          "SELECT coalesce(max(ordinal),0) n FROM events",
+        )
+        .get()?.n ?? 0;
   } catch (error) {
     reply({
       kind: "open_failed",
@@ -76,6 +84,19 @@ export function runRecorderWorker(): boolean {
   let maintenanceBlockedUntil = 0;
   let timeOffset = 0;
 
+  function addPendingLoss(status: RecordingStatus): RecordingStatus {
+    return {
+      ...status,
+      loss: {
+        ...status.loss,
+        dropped_batches: status.loss.dropped_batches + droppedBatches,
+        dropped_events: status.loss.dropped_events + droppedEvents,
+        capacity_events: status.loss.capacity_events + capacityEvents,
+        storage_failures: status.loss.storage_failures + failures,
+      },
+    };
+  }
+
   function mayWrite() {
     if (!stalledReader) return true;
     const checkpoint = db
@@ -85,21 +106,25 @@ export function runRecorderWorker(): boolean {
     return !stalledReader;
   }
 
-  function transaction<A>(work: () => A) {
+  function transaction<A>(work: () => A, dryRun = false) {
     db.exec("BEGIN IMMEDIATE");
     try {
       const result = work();
-      count(db, "dropped_batches", droppedBatches);
-      count(db, "dropped_events", droppedEvents);
-      count(db, "capacity_events", capacityEvents);
-      count(db, "storage_failures", failures);
-      if (!store.capacity()) throw new PhysicalCapacityError();
-      db.exec("COMMIT");
-      droppedBatches = droppedEvents = capacityEvents = failures = 0;
+      if (!dryRun) {
+        count(db, "dropped_batches", droppedBatches);
+        count(db, "dropped_events", droppedEvents);
+        count(db, "capacity_events", capacityEvents);
+        count(db, "storage_failures", failures);
+        if (!store.capacity()) throw new PhysicalCapacityError();
+        db.exec("COMMIT");
+        droppedBatches = droppedEvents = capacityEvents = failures = 0;
+      } else {
+        if (db.inTransaction) db.exec("ROLLBACK");
+      }
       return result;
     } catch (error) {
       if (db.inTransaction) db.exec("ROLLBACK");
-      if (error instanceof PhysicalCapacityError) {
+      if (!dryRun && error instanceof PhysicalCapacityError) {
         stalledReader = true;
         try {
           mayWrite();
@@ -157,24 +182,73 @@ export function runRecorderWorker(): boolean {
       }
       const cutoff = now - limits.retentionMs;
       switch (command.kind) {
-        case "ingest":
-          if (!mayWrite()) throw new CapacityError();
-          result(transaction(() => append(db, limits, command.batch, now)));
+        case "ingest": {
+          const dryRun = Boolean(command.dryRun);
+          if (!dryRun && !mayWrite()) throw new CapacityError();
+          const receipt = transaction(
+            () => append(db, limits, command.batch, now, dryRun),
+            dryRun,
+          );
+          result(
+            receipt.kind === "stored" || receipt.kind === "validated"
+              ? { ...receipt, status: addPendingLoss(receipt.status) }
+              : receipt,
+          );
           break;
+        }
         case "runs": {
           maintain(now, true);
           const list = db.transaction(() => runs(db, cutoff, command.offset))();
-          list.loss.dropped_batches += droppedBatches;
-          list.loss.dropped_events += droppedEvents;
-          list.loss.capacity_events += capacityEvents;
-          list.loss.storage_failures += failures;
-          result(list);
+          const status = addPendingLoss(list.status);
+          result({ ...list, status, loss: status.loss });
           break;
         }
-        case "read":
+        case "read": {
           maintain(now, true);
-          result(readPage(db, cutoff, command.run, command.after));
+          const page = readPage(db, cutoff, command.run, command.after);
+          result(
+            page.kind === "page"
+              ? { ...page, status: addPendingLoss(page.status) }
+              : page,
+          );
           break;
+        }
+        case "show": {
+          maintain(now, true);
+          const shown = showRun(db, cutoff, command.run, recoveredThrough);
+          result(
+            shown.kind === "show"
+              ? { ...shown, status: addPendingLoss(shown.status) }
+              : shown,
+          );
+          break;
+        }
+        case "compare": {
+          maintain(now, true);
+          const compared = compareRuns(
+            db,
+            cutoff,
+            command.before,
+            command.after,
+            recoveredThrough,
+          );
+          result(
+            compared.kind === "compare"
+              ? {
+                  ...compared,
+                  before: {
+                    ...compared.before,
+                    status: addPendingLoss(compared.before.status),
+                  },
+                  after: {
+                    ...compared.after,
+                    status: addPendingLoss(compared.after.status),
+                  },
+                }
+              : compared,
+          );
+          break;
+        }
         case "summary": {
           maintain(now, true);
           const summary = windowSummary(
@@ -204,7 +278,7 @@ export function runRecorderWorker(): boolean {
       }
     } catch (error) {
       const limited = error instanceof CapacityError;
-      if (command.kind === "ingest") {
+      if (command.kind === "ingest" && !command.dryRun) {
         droppedBatches++;
         droppedEvents += command.batch.events.length;
         if (limited) capacityEvents += command.batch.events.length;

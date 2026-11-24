@@ -1,3 +1,4 @@
+import { userInfo } from "node:os";
 import { HttpRefusal } from "@todo/client-core";
 import { Passphrase, TooManySignIns, Unauthorized } from "@todo/contract";
 import { Effect, Option, Redacted, Schema } from "effect";
@@ -8,6 +9,7 @@ import {
   cliRoot,
   selectedSession,
 } from "./command-context.ts";
+import { verifyMacPassword } from "./macos-password.ts";
 import {
   asCliFailure,
   CliFailure,
@@ -17,7 +19,40 @@ import {
   printJson,
 } from "./output.ts";
 import { readPassphrase } from "./passphrase.ts";
-import { LoginResponse, StatusResponse, withGuide } from "./reference.ts";
+import {
+  LoginResponse,
+  ResetPassphraseResponse,
+  StatusResponse,
+  withGuide,
+} from "./reference.ts";
+import {
+  type ResetSecrets,
+  readResetInput,
+  resetIsInteractive,
+  resetNeedsStdin,
+  resetPassphraseFlow,
+  resetPassphrasesDiffer,
+  resetSucceeded,
+} from "./reset-passphrase.ts";
+
+const defaultPromptPassword = (message: string) =>
+  Prompt.Password({ message }).pipe(Effect.map(Redacted.value));
+
+export type ResetPassphraseRuntime = {
+  readonly isTTY: () => boolean;
+  readonly username: () => string;
+  readonly readStdin: () => ResetSecrets;
+  readonly verify: (password: string) => Promise<boolean>;
+  readonly promptPassword: typeof defaultPromptPassword;
+};
+
+const defaultResetRuntime: ResetPassphraseRuntime = {
+  isTTY: () => Boolean(process.stdin.isTTY),
+  username: () => userInfo().username,
+  readStdin: readResetInput,
+  verify: verifyMacPassword,
+  promptPassword: defaultPromptPassword,
+};
 
 function signInFailure(error: unknown) {
   if (error instanceof HttpRefusal) {
@@ -43,7 +78,10 @@ function signInFailure(error: unknown) {
   return asCliFailure(error);
 }
 
-export function sessionCommands(host: CommandHost) {
+export function sessionCommands(
+  host: CommandHost,
+  resetRuntime: ResetPassphraseRuntime = defaultResetRuntime,
+) {
   const login = Command.make(
     "login",
     {
@@ -127,5 +165,67 @@ export function sessionCommands(host: CommandHost) {
       );
     }),
   ).pipe(withGuide("logout"));
-  return [login, logout] as const;
+
+  const resetPassphrase = Command.make(
+    "reset-passphrase",
+    { passwordStdin: booleanFlag("password-stdin") },
+    ({ passwordStdin }) =>
+      Effect.gen(function* () {
+        const cfg = yield* cliRoot;
+        let secrets: ResetSecrets;
+        if (
+          resetIsInteractive({
+            isTTY: resetRuntime.isTTY(),
+            passwordStdin,
+            format: cfg.format,
+          })
+        ) {
+          const account = yield* resetRuntime.promptPassword(
+            `macOS login password for ${resetRuntime.username()}`,
+          );
+          const next = yield* resetRuntime.promptPassword(
+            "New owner passphrase",
+          );
+          const repeated = yield* resetRuntime.promptPassword(
+            "Repeat the new passphrase",
+          );
+          if (next !== repeated)
+            return yield* Effect.fail(resetPassphrasesDiffer());
+          secrets = { account, next };
+        } else if (passwordStdin) {
+          secrets = yield* Effect.try({
+            try: resetRuntime.readStdin,
+            catch: asCliFailure,
+          });
+        } else {
+          return yield* Effect.fail(resetNeedsStdin());
+        }
+        const reset = yield* Effect.tryPromise({
+          try: () =>
+            resetPassphraseFlow({
+              secrets,
+              verify: resetRuntime.verify,
+              send: async (passphrase) => {
+                const local = host.local(cfg);
+                await local.connect();
+                return local.resetPassphrase(
+                  { passphrase },
+                  host.trace.request(),
+                );
+              },
+            }),
+          catch: asCliFailure,
+        });
+        yield* host.write(
+          cfg.format === "json"
+            ? printJson(ResetPassphraseResponse, {
+                generated_at: generatedAt(),
+                status: "passphrase_reset",
+                sessions_revoked: reset.sessions_revoked,
+              })
+            : resetSucceeded(reset.sessions_revoked),
+        );
+      }),
+  ).pipe(withGuide("reset-passphrase"));
+  return [login, logout, resetPassphrase] as const;
 }

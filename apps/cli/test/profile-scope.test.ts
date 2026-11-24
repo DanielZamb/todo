@@ -1,3 +1,4 @@
+import { writeFileSync } from "node:fs";
 import { BunServices } from "@effect/platform-bun";
 import { expect, it } from "@effect/vitest";
 import { HttpRefusal } from "@todo/client-core";
@@ -120,11 +121,12 @@ async function run(
   world: ReturnType<typeof standIn>,
   database: string,
 ) {
-  const { args, format, validate } = prepareArgv(argv);
+  const { args, format, graphMermaid, validate } = prepareArgv(argv);
   validate();
   const written: { text: string; stream: string }[] = [];
   const host = {
     trace: cliTrace(undefined, "test"),
+    graphMermaid,
     write: (text: string, stream?: { fd?: number }) =>
       Effect.sync(() => {
         written.push({
@@ -180,7 +182,8 @@ const text = (format: "json" | "md" | "table", output: string) =>
 // Every command, with its flags, and the one route its real operation reaches first.
 const commands: readonly {
   readonly name: string;
-  readonly argv: readonly string[];
+  readonly argv: readonly string[] | ((root: string) => readonly string[]);
+  readonly formats?: readonly (typeof formats)[number][];
   readonly route: string;
   /** A second request the command sends after its first is refused: only an edit's own PATCH. */
   readonly followedBy?: string;
@@ -199,11 +202,22 @@ const commands: readonly {
     route: "patches.stream",
   },
   { name: "show", argv: ["show", "task-1"], route: "tasks.show" },
+  {
+    name: "attachment-image",
+    argv: ["attachment-image", "task-1", "att-1"],
+    route: "tasks.attachmentImage",
+  },
   { name: "history", argv: ["history", "task-1"], route: "reads.history" },
+  { name: "catalog", argv: ["catalog"], route: "reads.catalog" },
   { name: "add", argv: ["add", "Pay rent"], route: "tasks.create" },
   {
     name: "add --parse",
     argv: ["add", "--parse", "Pay rent p1"],
+    route: "reads.quickAdd",
+  },
+  {
+    name: "parse",
+    argv: ["parse", "Pay rent p1"],
     route: "reads.quickAdd",
   },
   {
@@ -240,6 +254,11 @@ const commands: readonly {
     route: "tasks.transition",
   },
   {
+    name: "skip",
+    argv: ["skip", "task-1", "--expected-version", "1"],
+    route: "tasks.skipOccurrence",
+  },
+  {
     name: "rm",
     argv: ["rm", "task-1", "--expected-version", "1"],
     route: "tasks.delete",
@@ -267,9 +286,35 @@ const commands: readonly {
     route: "patches.stream",
   },
   {
+    name: "depend",
+    argv: ["depend", "task-1", "--on", "task-2", "--expected-version", "1"],
+    route: "tasks.depend",
+  },
+  {
+    name: "undepend",
+    argv: ["undepend", "task-1", "--from", "task-2", "--expected-version", "1"],
+    route: "tasks.undepend",
+  },
+  {
+    name: "graph",
+    argv: ["graph", "task-1"],
+    formats: ["json", "md"],
+    route: "tasks.graph",
+  },
+  {
+    name: "batch-depend",
+    argv: (root) => ["batch-depend", "--file", `${root}/edges.json`],
+    route: "tasks.batchDepend",
+  },
+  {
     // Without a Version a write first reads the Task, to name the Version it needs.
     name: "done without a Version",
     argv: ["done", "task-1"],
+    route: "tasks.show",
+  },
+  {
+    name: "skip without a Version",
+    argv: ["skip", "task-1"],
     route: "tasks.show",
   },
   {
@@ -288,7 +333,7 @@ const foreignToken = () =>
   });
 
 async function withCredential<A>(
-  use: (database: string) => Promise<A>,
+  use: (database: string, root: string) => Promise<A>,
   secret = "tok_foreign",
 ): Promise<A> {
   return withScratch("p1-scope", async (root) => {
@@ -296,18 +341,35 @@ async function withCredential<A>(
     sessionFile(database, { profile: "work", credentialProfile: "tok" }).save(
       secret,
     );
-    return use(database);
+    writeFileSync(
+      `${root}/edges.json`,
+      JSON.stringify({
+        items: [
+          {
+            action: "depend",
+            dependent_id: "task-1",
+            blocker_id: "task-2",
+            from_version: 1,
+          },
+        ],
+      }),
+    );
+    return use(database, root);
   });
 }
 
 for (const command of commands)
-  for (const format of formats)
+  for (const format of command.formats ?? formats)
     it(`${command.name} on a Profile the Token cannot reach: sends its real operation, then prints candidate 15's refusal (${format}), exit 3`, async () => {
-      await withCredential(async (database) => {
+      await withCredential(async (database, root) => {
         const world = foreignToken();
+        const argv =
+          typeof command.argv === "function"
+            ? command.argv(root)
+            : command.argv;
         const result = await run(
           [
-            ...command.argv,
+            ...argv,
             "--profile",
             "work",
             "--credential-profile",
@@ -549,13 +611,17 @@ const absent = () =>
 for (const command of commands.filter(({ route }) =>
   route.startsWith("tasks."),
 ))
-  for (const format of formats)
+  for (const format of command.formats ?? formats)
     it(`${command.name} on a Profile that is not there: the Profile text, not the Task's (${format})`, async () => {
-      await withCredential(async (database) => {
+      await withCredential(async (database, root) => {
         const world = standIn({ reachable: [], refuse: absent });
+        const argv =
+          typeof command.argv === "function"
+            ? command.argv(root)
+            : command.argv;
         const result = await run(
           [
-            ...command.argv,
+            ...argv,
             "--profile",
             "nowhere",
             "--credential-profile",

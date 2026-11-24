@@ -3,6 +3,9 @@ import { channels, type DesktopBridge } from "./bridge.ts";
 
 const bridge: DesktopBridge = {
   endpoint: () => ipcRenderer.invoke(channels.endpoint),
+  provisioning: {
+    initialize: (input) => ipcRenderer.invoke(channels.initialize, input),
+  },
   credential: {
     read: () => ipcRenderer.invoke(channels.readCredential),
     store: (value) => ipcRenderer.invoke(channels.storeCredential, value),

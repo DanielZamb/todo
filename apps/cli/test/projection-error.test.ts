@@ -4,6 +4,7 @@ import {
   CliErrorResponse,
   ConflictDetails,
   FilterWordErrors,
+  ProfileDeleteDetails,
   RowDetails,
 } from "../src/error-shape.ts";
 import { renderFailure } from "../src/failure-output.ts";
@@ -58,16 +59,20 @@ it.each(names)("prints %s in candidate 15's key order", (name) => {
 it("shares the lookup and the Dependency errors with the transfer rows", () => {
   const members = CliErrorDetails.members;
   expect(members[0]).toBe(ConflictDetails);
+  expect(members[1]).toBe(ProfileDeleteDetails);
   expect(members.at(-1)).toBe(FilterWordErrors);
-  expect(members.slice(1, -1)).toEqual(RowDetails.members.slice(1));
-  for (const [index, member] of members.slice(1, -1).entries())
+  expect(members.slice(2, -1)).toEqual(RowDetails.members.slice(1));
+  for (const [index, member] of members.slice(2, -1).entries())
     expect(member).toBe(RowDetails.members[index + 1]);
 });
 
-it("names the keys of the Task that changed and of the filter words", () => {
+it("names the keys of the Task that changed, Profile deletion count, and of the filter words", () => {
   expect(Object.keys(ConflictDetails.fields)).toEqual([
     "current_version",
     "latest",
+  ]);
+  expect(Object.keys(ProfileDeleteDetails.fields)).toEqual([
+    "visible_task_count",
   ]);
   expect(Object.keys(FilterWordErrors.fields)).toEqual(["errors"]);
   expect(Object.keys(FilterWordErrors.fields.errors.value.fields)).toEqual([

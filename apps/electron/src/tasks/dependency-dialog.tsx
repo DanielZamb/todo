@@ -27,6 +27,8 @@ import type { DesktopSession } from "../App.tsx";
 import { MatchText } from "../search/match-text.tsx";
 import { Icon } from "../shell/icons.tsx";
 import type { ShellProfiler } from "../shell/interaction.ts";
+import { BatchDependPanel } from "./batch-depend-dialog.tsx";
+import { batchDependInteraction } from "./batch-depend-interactions.ts";
 import type { Task } from "./commands.ts";
 import {
   type DependencyDirection,
@@ -137,6 +139,7 @@ export function DependencyDialogBody({
   const [state, setState] = useState<DependencyDialogState>(
     () => initial ?? openDependencyDialog(),
   );
+  const [batchMode, setBatchMode] = useState(false);
   const [candidates, setCandidates] = useState<readonly Task[]>([]);
   // Where the search words fall in each title, to mark them (candidate 16 marks them too).
   const [matches, setMatches] = useState<
@@ -144,6 +147,11 @@ export function DependencyDialogBody({
   >(new Map());
   const [searchFailure, setSearchFailure] = useState<string>();
   const write = useTaskWrite(session, root.profile_id, profiler);
+  const batchWrite = useTaskWrite<HTMLDivElement>(
+    session,
+    root.profile_id,
+    profiler,
+  );
   const search = useRef<HTMLInputElement>(null);
   const names = useId();
   const projects = new Map(
@@ -231,182 +239,225 @@ export function DependencyDialogBody({
 
   const direction = (next: DependencyDirection) =>
     setState((now) => changeDirection(now, next));
+
+  function openBatch(event: Event | undefined) {
+    if (busy || state.pending.size > 0) return;
+    const interaction = taskInteraction(
+      profiler,
+      batchDependInteraction.review,
+      event,
+    );
+    if (interaction)
+      batchWrite.receipt.current = { interaction, outcome: "completed" };
+    setBatchMode(true);
+  }
+
+  function closeBatch(event: Event | undefined) {
+    if (batchWrite.state.kind === "pending") return;
+    const interaction = taskInteraction(
+      profiler,
+      batchDependInteraction.cancel,
+      event,
+    );
+    if (interaction)
+      batchWrite.receipt.current = { interaction, outcome: "completed" };
+    batchWrite.reset();
+    setBatchMode(false);
+  }
+
   return (
     <>
       <DialogBackdrop className="dependency-backdrop" />
       <DialogContent
-        className="dependency-dialog"
-        data-testid="dependency-picker"
-        initialFocus={() => search.current}
+        ref={batchWrite.surface}
+        className={
+          batchMode
+            ? "dependency-dialog batch-depend-dialog"
+            : "dependency-dialog"
+        }
+        data-testid={batchMode ? "batch-depend-dialog" : "dependency-picker"}
+        initialFocus={() => (batchMode ? null : search.current)}
       >
-        <header>
-          <DialogTitle title={dialogTitle(rootNow.title, state.direction)}>
-            {dialogTitle(rootNow.title, state.direction)}
-          </DialogTitle>
-          <DialogDescription className="sr-only">
-            Choose Tasks in this Profile. Changes save immediately.
-          </DialogDescription>
-        </header>
-        <SegmentedControl
-          aria-label="Dependency direction"
-          value={state.direction}
-          onValueChange={(next) => {
-            if (next === "dependsOn" || next === "blocks") direction(next);
-          }}
-        >
-          <SegmentedControlIndicator />
-          <SegmentedControlItem value="dependsOn">
-            Depends on
-          </SegmentedControlItem>
-          <SegmentedControlItem value="blocks">Blocks</SegmentedControlItem>
-        </SegmentedControl>
-        <Field>
-          <Input
-            ref={search}
-            aria-label="Search Tasks in this Profile"
-            placeholder="Search Tasks in this Profile"
-            maxLength={200}
-            defaultValue={state.query}
-            onChange={(event) => {
-              const text = event.target.value;
-              setState((now) => changeQuery(now, text));
-            }}
+        {batchMode ? (
+          <BatchDependPanel
+            snapshot={snapshot}
+            root={rootNow}
+            canWrite={canWrite}
+            busy={busy}
+            profiler={profiler}
+            write={batchWrite}
+            onBack={closeBatch}
           />
-        </Field>
-        <div className="dependency-notices">
-          {state.failure && (
-            <Failure
-              view={state.failure}
-              attempted={state.attempted}
-              onReload={() => setState(reload)}
-              onDismiss={() => {
-                setState(dismissFailure);
-                search.current?.focus();
+        ) : (
+          <>
+            <header>
+              <DialogTitle title={dialogTitle(rootNow.title, state.direction)}>
+                {dialogTitle(rootNow.title, state.direction)}
+              </DialogTitle>
+              <DialogDescription className="sr-only">
+                Choose Tasks in this Profile. Changes save immediately.
+              </DialogDescription>
+            </header>
+            <SegmentedControl
+              aria-label="Dependency direction"
+              value={state.direction}
+              onValueChange={(next) => {
+                if (next === "dependsOn" || next === "blocks") direction(next);
               }}
-            />
-          )}
-          {searchFailure && (
-            <p role="status" className="dependency-search-failure">
-              {searchFailure}
-            </p>
-          )}
-          {state.warnings.map((warning) => {
-            const view = warningView(warning, tasks);
-            return (
-              <div
-                key={`${warning.code}:${warning.dependent_id}`}
-                role="status"
-                className="dependency-warning"
-              >
-                <p>{view.message}</p>
-                {view.path.length > 0 && (
-                  <ol className="dependency-witness">
-                    {view.path.map(({ id, title }) => (
-                      <li key={id}>{title}</li>
-                    ))}
-                  </ol>
-                )}
-              </div>
-            );
-          })}
-          {state.notice && <p role="status">{state.notice}</p>}
-        </div>
-        <div className="dependency-scroll">
-          {readOnlyNotice(writing) && (
-            <p role="status">
-              Dependencies are read-only while offline or writes are
-              unavailable.
-            </p>
-          )}
-          {choices.length === 0 && (
-            <p className="dependency-empty">No matching Tasks</p>
-          )}
-          <ul className="dependency-choices">
-            {choices.map(({ task, checked }) => {
-              const pending = state.pending.has(task.id);
-              return (
-                <li key={task.id}>
-                  <Label
-                    className="dependency-choice"
-                    data-pending={pending || undefined}
-                    aria-busy={pending || undefined}
+            >
+              <SegmentedControlIndicator />
+              <SegmentedControlItem value="dependsOn">
+                Depends on
+              </SegmentedControlItem>
+              <SegmentedControlItem value="blocks">Blocks</SegmentedControlItem>
+            </SegmentedControl>
+            <Field>
+              <Input
+                ref={search}
+                aria-label="Search Tasks in this Profile"
+                placeholder="Search Tasks in this Profile"
+                maxLength={200}
+                defaultValue={state.query}
+                onChange={(event) => {
+                  const text = event.target.value;
+                  setState((now) => changeQuery(now, text));
+                }}
+              />
+            </Field>
+            <div className="dependency-notices">
+              {state.failure && (
+                <Failure
+                  view={state.failure}
+                  attempted={state.attempted}
+                  onReload={() => setState(reload)}
+                  onDismiss={() => {
+                    setState(dismissFailure);
+                    search.current?.focus();
+                  }}
+                />
+              )}
+              {searchFailure && (
+                <p role="status" className="dependency-search-failure">
+                  {searchFailure}
+                </p>
+              )}
+              {state.warnings.map((warning) => {
+                const view = warningView(warning, tasks);
+                return (
+                  <div
+                    key={`${warning.code}:${warning.dependent_id}`}
+                    role="status"
+                    className="dependency-warning"
                   >
-                    <Checkbox
-                      data-testid={`dependency-choice-${task.id}`}
-                      aria-labelledby={`${names}-title-${task.id}`}
-                      aria-describedby={`${names}-meta-${task.id}`}
-                      checked={state.pending.get(task.id) ?? checked}
-                      disabled={
-                        writesHeld(writing) ||
-                        rowDisabled(state, root.id, task.id)
-                      }
-                      aria-invalid={isAttempted(state, task.id) || undefined}
-                      data-failure-role={
-                        state.failure && isAttempted(state, task.id)
-                          ? failureRole(state.failure.kind)
-                          : undefined
-                      }
-                      onCheckedChange={(next, details) =>
-                        toggle(task, next === true, details.event)
-                      }
-                    >
-                      <CheckboxIndicator>
-                        <Icon name="check" />
-                      </CheckboxIndicator>
-                    </Checkbox>
-                    <span className="dependency-choice-text">
-                      <span
-                        className="dependency-choice-title"
-                        id={`${names}-title-${task.id}`}
-                      >
-                        <MatchText
-                          text={task.title}
-                          field="title"
-                          matches={matches.get(task.id)}
-                        />
-                      </span>
-                      <span
-                        className="dependency-choice-meta"
-                        id={`${names}-meta-${task.id}`}
-                      >
-                        {statusLine(task, projects)}
-                      </span>
-                    </span>
-                    {pending && (
-                      <span className="dependency-choice-busy" role="status">
-                        Updating
-                      </span>
+                    <p>{view.message}</p>
+                    {view.path.length > 0 && (
+                      <ol className="dependency-witness">
+                        {view.path.map(({ id, title }) => (
+                          <li key={id}>{title}</li>
+                        ))}
+                      </ol>
                     )}
-                  </Label>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-        <footer>
-          <p className="dependency-save-hint">Changes save immediately.</p>
-          <span className="dependency-footer-actions">
-            <small
-              className="dependency-unavailable-note"
-              id={`${names}-batch`}
-            >
-              Not available yet
-            </small>
-            <Button
-              type="button"
-              className="dependency-unavailable"
-              aria-disabled="true"
-              aria-describedby={`${names}-batch`}
-              title="Not available yet"
-              onClick={(event) => event.preventDefault()}
-            >
-              Batch…
-            </Button>
-            <DialogClose data-testid="dependency-picker-close">
-              Close
-            </DialogClose>
-          </span>
-        </footer>
+                  </div>
+                );
+              })}
+              {state.notice && <p role="status">{state.notice}</p>}
+            </div>
+            <div className="dependency-scroll">
+              {readOnlyNotice(writing) && (
+                <p role="status">
+                  Dependencies are read-only while offline or writes are
+                  unavailable.
+                </p>
+              )}
+              {choices.length === 0 && (
+                <p className="dependency-empty">No matching Tasks</p>
+              )}
+              <ul className="dependency-choices">
+                {choices.map(({ task, checked }) => {
+                  const pending = state.pending.has(task.id);
+                  return (
+                    <li key={task.id}>
+                      <Label
+                        className="dependency-choice"
+                        data-pending={pending || undefined}
+                        aria-busy={pending || undefined}
+                      >
+                        <Checkbox
+                          data-testid={`dependency-choice-${task.id}`}
+                          aria-labelledby={`${names}-title-${task.id}`}
+                          aria-describedby={`${names}-meta-${task.id}`}
+                          checked={state.pending.get(task.id) ?? checked}
+                          disabled={
+                            writesHeld(writing) ||
+                            rowDisabled(state, root.id, task.id)
+                          }
+                          aria-invalid={
+                            isAttempted(state, task.id) || undefined
+                          }
+                          data-failure-role={
+                            state.failure && isAttempted(state, task.id)
+                              ? failureRole(state.failure.kind)
+                              : undefined
+                          }
+                          onCheckedChange={(next, details) =>
+                            toggle(task, next === true, details.event)
+                          }
+                        >
+                          <CheckboxIndicator>
+                            <Icon name="check" />
+                          </CheckboxIndicator>
+                        </Checkbox>
+                        <span className="dependency-choice-text">
+                          <span
+                            className="dependency-choice-title"
+                            id={`${names}-title-${task.id}`}
+                          >
+                            <MatchText
+                              text={task.title}
+                              field="title"
+                              matches={matches.get(task.id)}
+                            />
+                          </span>
+                          <span
+                            className="dependency-choice-meta"
+                            id={`${names}-meta-${task.id}`}
+                          >
+                            {statusLine(task, projects)}
+                          </span>
+                        </span>
+                        {pending && (
+                          <span
+                            className="dependency-choice-busy"
+                            role="status"
+                          >
+                            Updating
+                          </span>
+                        )}
+                      </Label>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+            <footer>
+              <p className="dependency-save-hint">Changes save immediately.</p>
+              <span className="dependency-footer-actions">
+                <Button
+                  type="button"
+                  className="dependency-batch-trigger"
+                  data-testid="dependency-batch-open"
+                  disabled={busy || state.pending.size > 0}
+                  onClick={(event) => openBatch(event.nativeEvent)}
+                >
+                  Batch…
+                </Button>
+                <DialogClose data-testid="dependency-picker-close">
+                  Close
+                </DialogClose>
+              </span>
+            </footer>
+          </>
+        )}
       </DialogContent>
     </>
   );

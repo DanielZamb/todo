@@ -188,7 +188,7 @@ export async function taskIntentRefusal(mode: "conflict" | "lost" | "invalid") {
       });
       assert.deepEqual(fixture.requests.slice(-2), [
         "A PATCH /profiles/work/tasks/draft",
-        "A GET /profiles/work/tasks/draft/history",
+        "A GET /profiles/work/tasks/draft/history/with-actors",
       ]);
     } else {
       assert.equal(outcome.kind, "refused");

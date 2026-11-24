@@ -100,6 +100,33 @@ export function ownerOperations(
         spans.deliver();
       }
     },
+    whoami(secret: string) {
+      const time = now();
+      const spans = authorizationSpans(observe);
+      try {
+        const { value } = store.readCut((reader) => {
+          const result = resolveAuthority(
+            reader,
+            { kind: "secret", secret },
+            { kind: "discovery" },
+            time,
+            spans.collect,
+          );
+          return result.kind === "denied"
+            ? result
+            : ({ kind: "credential", credential: result.credential } as const);
+        });
+        if (value.kind !== "denied") return value;
+        auditReadRefusal(
+          store,
+          { action: "authenticate", actor: value.actor, profile: null, time },
+          value.refusal,
+        );
+        return value.refusal;
+      } finally {
+        spans.deliver();
+      }
+    },
     issueToken(secret: string, token: TokenOptions) {
       return mutate("issueToken", secret, (writer, attempt) => {
         const expires_at =

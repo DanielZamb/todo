@@ -11,11 +11,13 @@ import {
 import { type DesktopBridge, wideWindowWidth } from "../desktop/bridge.ts";
 import { AccessPane, SignIn } from "./session/access.tsx";
 import { createDesktopSession } from "./session/session.ts";
+import type { ProfileId } from "./session/session-profiles.ts";
 import {
   commitLayout,
   inputKind,
   type ShellProfiler,
 } from "./shell/interaction.ts";
+import type { Task } from "./tasks/commands.ts";
 import { TaskWorkspace } from "./tasks/workspace.tsx";
 
 export type DesktopSession = ReturnType<typeof createDesktopSession>;
@@ -30,11 +32,21 @@ export function DesktopApp({
   profiler?: ShellProfiler;
 }) {
   const state = useSyncExternalStore(session.subscribe, session.getView);
+  const [pendingSelection, setPendingSelection] = useState<{
+    readonly profileId: ProfileId;
+    readonly taskId: Task["id"];
+  }>();
   const root = useRef<HTMLDivElement>(null);
   useEffect(() => {
     void session.restore();
     return session.close;
   }, [session]);
+
+  useEffect(() => {
+    if (state.kind === "signedOut" || state.kind === "unavailable") {
+      setPendingSelection(undefined);
+    }
+  }, [state.kind]);
 
   useLayoutEffect(() => {
     const receipt = session.takeReceipt(state);
@@ -96,6 +108,27 @@ export function DesktopApp({
             submit={(method, value, event) => {
               void session.signIn(method, value, source(event));
             }}
+            onInitializeOwner={
+              bridge.provisioning
+                ? async (input, event) => {
+                    const provisioning = bridge.provisioning;
+                    if (!provisioning) {
+                      return {
+                        ok: false,
+                        message: "Provisioning is unavailable.",
+                      };
+                    }
+                    const res = await provisioning.initialize(input);
+                    if (!res.ok) return { ok: false, message: res.message };
+                    await session.signIn(
+                      "passphrase",
+                      input.passphrase,
+                      source(event),
+                    );
+                    return { ok: true };
+                  }
+                : undefined
+            }
           />
         );
       case "unavailable":
@@ -124,9 +157,10 @@ export function DesktopApp({
                 {state.profiles.map(({ id, name }) => (
                   <Button
                     key={id}
-                    onClick={(event) =>
-                      session.choose(id, source(event.nativeEvent))
-                    }
+                    onClick={(event) => {
+                      setPendingSelection(undefined);
+                      session.choose(id, source(event.nativeEvent));
+                    }}
                   >
                     {profileLabel(state.profiles, id, name)}
                   </Button>
@@ -148,6 +182,22 @@ export function DesktopApp({
             session={session}
             profiler={profiler}
             state={state}
+            initialSelected={
+              pendingSelection?.profileId === state.snapshot.profile_id
+                ? pendingSelection.taskId
+                : undefined
+            }
+            onConsumeInitialSelected={() => setPendingSelection(undefined)}
+            onOpenTransferredTask={(profileId, taskId, event) => {
+              setPendingSelection({ profileId, taskId });
+              session.choose(profileId, source(event));
+            }}
+            onOpenDiscoveredTask={(profileId, taskId, event) => {
+              setPendingSelection({ profileId, taskId });
+              if (profileId !== state.snapshot.profile_id) {
+                session.choose(profileId, source(event));
+              }
+            }}
           />
         );
     }

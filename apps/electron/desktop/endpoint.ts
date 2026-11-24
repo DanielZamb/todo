@@ -1,9 +1,49 @@
 import { randomUUID } from "node:crypto";
 import { stat } from "node:fs/promises";
-import { createLocalClient } from "@todo/client-core";
-import type { DesktopEndpoint } from "./bridge.ts";
+import { ClientFailure, createLocalClient } from "@todo/client-core";
+import type {
+  DesktopEndpoint,
+  ProvisioningInitInput,
+  ProvisioningInitResult,
+} from "./bridge.ts";
 import { desktopHttpPipe } from "./http-pipe.ts";
 import { unixExchange } from "./unix-exchange.ts";
+
+export function mapProvisioningFailure(
+  error: unknown,
+  withPassphrase: boolean,
+): Extract<ProvisioningInitResult, { readonly ok: false }> {
+  if (error instanceof ClientFailure) {
+    if (error.code === "server_required") {
+      return {
+        ok: false,
+        code: "server_required",
+        message: "Could not reach the local Todo server.",
+      };
+    }
+    if (error.code === "invalid_args") {
+      return {
+        ok: false,
+        code: "invalid_profile",
+        message: error.message,
+      };
+    }
+    if (error.code === "auth_required") {
+      return {
+        ok: false,
+        code: "auth_rejected",
+        message: withPassphrase
+          ? "Owner setup was refused. An Owner passphrase may already be set, or the passphrase is invalid."
+          : "Initialize an Owner passphrase before creating additional Profiles.",
+      };
+    }
+  }
+  return {
+    ok: false,
+    code: "failed",
+    message: "Could not initialize Profile.",
+  };
+}
 
 export function desktopTransport(
   databasePath: string,
@@ -64,6 +104,49 @@ export function desktopTransport(
         () => {},
       );
       return discovery;
+    },
+    async initialize(
+      input: ProvisioningInitInput,
+      signal: AbortSignal,
+    ): Promise<ProvisioningInitResult> {
+      const profile = input.profile.trim();
+      if (profile.length === 0 || profile.length > 200) {
+        return {
+          ok: false,
+          code: "invalid_profile",
+          message:
+            profile.length === 0
+              ? "Enter a Profile name."
+              : "Profile names must be at most 200 characters.",
+        };
+      }
+      const passphrase = input.passphrase;
+      if (
+        passphrase !== undefined &&
+        (passphrase.length < 12 || passphrase.length > 1024)
+      ) {
+        return {
+          ok: false,
+          code: "invalid_passphrase",
+          message: "Owner passphrase must be between 12 and 1,024 characters.",
+        };
+      }
+      try {
+        await client.initialize(
+          {
+            profile,
+            ...(passphrase === undefined ? {} : { passphrase }),
+          },
+          { signal },
+        );
+        return {
+          ok: true,
+          profileName: profile,
+          ownerInitialized: passphrase !== undefined,
+        };
+      } catch (error) {
+        return mapProvisioningFailure(error, passphrase !== undefined);
+      }
     },
   };
 }

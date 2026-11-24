@@ -34,6 +34,7 @@ export function service(options: {
   if (!isManagedServiceLabel(label))
     throw new Refused(
       `Refusing to manage ${JSON.stringify(label)}: TODO_SERVICE_LABEL must be com.todo.server or com.todo.server.<suffix>`,
+      "not_managed_label",
     );
   if (!isAbsolute(home)) throw new Refused("HOME must be absolute");
   const directory = join(home, "Library", "LaunchAgents");

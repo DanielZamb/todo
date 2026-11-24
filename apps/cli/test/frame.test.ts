@@ -119,25 +119,43 @@ it("publishes the status, error pair and command index as Draft 2020-12", () => 
   expect(schemaOutput("", true)).toMatchObject({
     commands: [
       "add",
+      "attach",
+      "attach-many",
+      "attachment-image",
+      "batch-depend",
+      "batch-edit",
       "cancel",
+      "catalog",
+      "completion",
       "config",
       "config get",
       "config set",
       "config show",
       "copy",
+      "depend",
+      "detach",
       "done",
       "edit",
       "error",
       "export",
+      "graph",
       "help",
       "history",
+      "import",
       "init",
+      "label-attachment",
       "list",
       "login",
       "logout",
+      "lookup",
       "man",
       "move",
+      "parse",
+      "profile",
+      "profile delete",
+      "profile list",
       "reopen",
+      "reset-passphrase",
       "revert",
       "review",
       "review daily",
@@ -145,10 +163,37 @@ it("publishes the status, error pair and command index as Draft 2020-12", () => 
       "rm",
       "schema",
       "show",
+      "skip",
+      "snapshot",
+      "snapshot create",
+      "snapshot list",
+      "snapshot prune",
+      "snapshot restore",
+      "snapshot show",
       "sync",
       "sync obsidian",
+      "token",
+      "token issue",
+      "token list",
+      "token revoke",
+      "undepend",
+      "upload-attachment",
     ],
-    inputs: ["add-input", "list-input", "rm-input"],
+    inputs: [
+      "add-input",
+      "attach-many-input",
+      "batch-depend-input",
+      "batch-edit-input",
+      "depend-input",
+      "import-item",
+      "list-input",
+      "parse-input",
+      "rm-input",
+      "skip-input",
+      "token-issue-input",
+      "undepend-input",
+      "upload-attachment-input",
+    ],
   });
   expect(schemaOutput("missing", false)).toBeUndefined();
 });
@@ -161,6 +206,42 @@ it("publishes the init synopsis and the real local database default in the manua
     "--db <path> (default TODO_DB, config db.path, then ~/.todo/todo.db)",
   );
   expect(manualPage("index")).toContain("- todo man 'config get'\n");
+  expect(manualPage("profile list")).toContain(
+    "todo profile list [--projects]",
+  );
+  expect(manualPage("profile list")).toContain(
+    "A stored credential is required.",
+  );
+  expect(manualPage("profile delete")).toContain(
+    "todo profile delete <name> [--with-tasks] [--dry-run]",
+  );
+  expect(manualPage("profile delete")).toContain("Takes a recovery Snapshot");
+  expect(manualPage("lookup")).toContain("todo lookup --prefix <hex-prefix>");
+  expect(manualPage("lookup")).toContain("A stored credential is required.");
+  expect(manualPage("profile")).toContain("No Session required.");
+  expect(manualPage("batch-edit")).toContain(
+    "todo batch-edit <file|-> [--dry-run]",
+  );
+  expect(manualPage("batch-edit")).toContain(
+    "A stored credential is required.",
+  );
+  expect(manualPage("batch-edit")).toContain(
+    "Input contains items with task_id and from_version",
+  );
+  expect(manualPage("import")).toContain(
+    "todo import <file|-> [--dry-run] [--close-missing] [--format json]",
+  );
+  expect(manualPage("import")).toContain("A stored credential is required.");
+  expect(manualPage("import")).toContain(
+    "Apply creates an owner Snapshot first.",
+  );
+  expect(manualPage("completion")).toContain("todo completion <bash|zsh|fish>");
+  expect(manualPage("completion")).toContain("No Task Versions change.");
+  expect(manualPage("completion")).toContain("No Session required.");
+  expect(schemaOutput("completion", false)).toMatchObject({
+    type: "object",
+    required: ["generated_at", "text"],
+  });
   expect(manualPage("missing")).toBeUndefined();
 });
 
@@ -205,9 +286,72 @@ it("publishes the live Task Version and the typed Conflict details in the CLI sc
   expect(error).toContain('"latest"');
   expect(error).toContain('"version"');
   expect(error).not.toContain('"row_version"');
+  const attachSchema = JSON.stringify(schemaOutput("attach", false));
+  expect(attachSchema).toContain('"attachments"');
+  expect(attachSchema).toContain('"version"');
+  expect(attachSchema).not.toContain('"row_version"');
+  expect(attachSchema).not.toContain('"entity_version"');
+  for (const name of ["attach", "detach", "label-attachment", "attach-many"]) {
+    const page = manualPage(name) ?? "";
+    expect(page).toContain("A stored credential is required.");
+    expect(page).not.toContain("No Task Versions change.");
+  }
   const history = JSON.stringify(schemaOutput("history", false));
   expect(history).toContain('"row_version"');
   expect(history).toContain('"entity_version"');
+  const catalog = JSON.stringify(schemaOutput("catalog", false));
+  expect(catalog).toContain('"version"');
+  expect(catalog).toContain('"unchanged"');
+  expect(catalog).not.toContain('"row_version"');
+  expect(catalog).not.toContain('"entity_version"');
+  const page = manualPage("catalog") ?? "";
+  expect(page).toContain("A stored credential is required.");
+  expect(page).toContain("No Task Versions change.");
+  for (const name of ["token", "token issue", "token list", "token revoke"]) {
+    const tokenPage = manualPage(name) ?? "";
+    expect(tokenPage, name).toContain("A stored credential is required.");
+  }
+  const uploadSchema = JSON.stringify(schemaOutput("upload-attachment", false));
+  expect(uploadSchema).toContain('"attachments"');
+  expect(uploadSchema).toContain('"version"');
+  expect(uploadSchema).not.toContain('"row_version"');
+  expect(uploadSchema).not.toContain('"entity_version"');
+  const downloadSchema = JSON.stringify(
+    schemaOutput("attachment-image", false),
+  );
+  expect(downloadSchema).toContain('"mime_type"');
+  expect(downloadSchema).toContain('"data"');
+  expect(manualPage("upload-attachment")).toContain(
+    "Pass the Task's current Version.",
+  );
+  expect(manualPage("upload-attachment")).toContain(
+    "A stored credential is required.",
+  );
+  expect(manualPage("attachment-image")).toContain("No Task Versions change.");
+  expect(manualPage("attachment-image")).toContain(
+    "A stored credential is required.",
+  );
+  const skipSchema = JSON.stringify(schemaOutput("skip", false));
+  expect(skipSchema).toContain('"version"');
+  expect(skipSchema).toContain('"operation_position"');
+  expect(skipSchema).not.toContain('"row_version"');
+  expect(skipSchema).not.toContain('"entity_version"');
+  const skipInput = JSON.stringify(schemaOutput("skip-input", false));
+  expect(skipInput).toContain('"from_version"');
+  expect(manualPage("skip")).toContain("Pass the Task's current Version.");
+  expect(manualPage("skip")).toContain("A stored credential is required.");
+  const parseSchema = JSON.stringify(schemaOutput("parse", false));
+  expect(parseSchema).toContain('"title"');
+  expect(parseSchema).toContain('"due_at"');
+  expect(parseSchema).toContain('"scheduled_at"');
+  expect(parseSchema).toContain('"priority"');
+  expect(parseSchema).toContain('"tags"');
+  expect(parseSchema).toContain('"project"');
+  const parseInput = JSON.stringify(schemaOutput("parse-input", false));
+  expect(parseInput).toContain('"text"');
+  expect(parseInput).toContain('"time_zone"');
+  expect(manualPage("parse")).toContain("No Task Versions change.");
+  expect(manualPage("parse")).toContain("A stored credential is required.");
 });
 
 it("keeps Quick add words together and does not consume the next flag", () => {
