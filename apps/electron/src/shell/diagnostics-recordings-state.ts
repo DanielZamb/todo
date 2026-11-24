@@ -208,9 +208,15 @@ export function createRecordingsController({
   let disposed = false;
 
   const gens = { runs: 0, show: 0, export: 0, compare: 0, ingest: 0 };
-  const aborts: Partial<
-    Record<"runs" | "show" | "export" | "compare" | "ingest", AbortController>
-  > = {};
+  type ChannelKey = keyof typeof gens;
+  const CHANNELS: readonly ChannelKey[] = [
+    "runs",
+    "show",
+    "export",
+    "compare",
+    "ingest",
+  ];
+  const aborts: Partial<Record<ChannelKey, AbortController>> = {};
   let activeExportInteraction: ShellInteraction | undefined;
   let activeCompareInteraction: ShellInteraction | undefined;
 
@@ -230,9 +236,7 @@ export function createRecordingsController({
     for (const r of old) r.interaction.end("superseded");
   }
 
-  function startChannel(
-    channel: "runs" | "show" | "export" | "compare" | "ingest",
-  ) {
+  function startChannel(channel: ChannelKey) {
     gens[channel]++;
     aborts[channel]?.abort();
     const ac = new AbortController();
@@ -257,13 +261,7 @@ export function createRecordingsController({
   }
 
   function abortAll() {
-    for (const key of [
-      "runs",
-      "show",
-      "export",
-      "compare",
-      "ingest",
-    ] as const) {
+    for (const key of CHANNELS) {
       gens[key]++;
       aborts[key]?.abort();
       delete aborts[key];
@@ -416,8 +414,18 @@ export function createRecordingsController({
   async function copyExport() {
     if (!copyText || state.exportState.status !== "ready") return;
     const text = state.exportState.jsonText;
-    await copyText(text);
-    if (!disposed && state.exportState.status === "ready") {
+    const gen = gens.export;
+    try {
+      await copyText(text);
+    } catch {
+      return;
+    }
+    if (
+      !disposed &&
+      gen === gens.export &&
+      state.exportState.status === "ready" &&
+      state.exportState.jsonText === text
+    ) {
       update({ exportState: { ...state.exportState, copied: true } });
     }
   }
@@ -537,34 +545,24 @@ export function createRecordingsController({
     },
     setBlocked(blockedReason: string | undefined) {
       if (state.blockedReason === blockedReason) return;
-      if (blockedReason !== undefined) {
-        abortAll();
-        update({
-          blockedReason,
-          runs:
-            state.runs.status === "loading"
-              ? { status: "idle" }
-              : state.runs.status === "ready"
-                ? { ...state.runs, loadingMore: false }
-                : state.runs,
-          show:
-            state.show.status === "loading" ? { status: "idle" } : state.show,
-          exportState:
-            state.exportState.status === "loading"
-              ? { status: "idle" }
-              : state.exportState,
-          compare:
-            state.compare.status === "loading"
-              ? { status: "idle" }
-              : state.compare,
-          ingest:
-            state.ingest.status === "loading"
-              ? { status: "idle" }
-              : state.ingest,
-        });
+      if (blockedReason === undefined) {
+        update({ blockedReason: undefined });
         return;
       }
-      update({ blockedReason: undefined });
+      abortAll();
+      const idleIfLoading = <T extends { readonly status: string }>(s: T) =>
+        s.status === "loading" ? ({ status: "idle" } as const) : s;
+      update({
+        blockedReason,
+        runs:
+          state.runs.status === "ready"
+            ? { ...state.runs, loadingMore: false }
+            : idleIfLoading(state.runs),
+        show: idleIfLoading(state.show),
+        exportState: idleIfLoading(state.exportState),
+        compare: idleIfLoading(state.compare),
+        ingest: idleIfLoading(state.ingest),
+      });
     },
     setCompareBefore(compareBefore: string) {
       update({ compareBefore });

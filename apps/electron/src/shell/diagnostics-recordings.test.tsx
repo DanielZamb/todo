@@ -395,16 +395,95 @@ describe("createRecordingsController & I27 interactions", () => {
     expect(listSpy).toHaveBeenCalledTimes(1);
     ctrl.dispose();
   });
+
+  it("ignores rejected copyText and does not stamp copied onto a newer export", async () => {
+    const failingCtrl = createRecordingsController({
+      profilerApi: {
+        listProfilerRuns: vi.fn(),
+        showProfilerRun: vi.fn(),
+        exportProfilerRun: vi.fn(),
+        compareProfilerRuns: vi.fn(),
+        ingestProfilerBatch: vi.fn(),
+      },
+      copyText: async () => {
+        throw new Error("clipboard denied");
+      },
+      initialState: {
+        exportState: {
+          status: "ready",
+          runId: runA,
+          data: makeExport(),
+          jsonText: '{"export":1}',
+        },
+      },
+    });
+    await failingCtrl.copyExport();
+    expect(failingCtrl.getState().exportState).toMatchObject({
+      status: "ready",
+      jsonText: '{"export":1}',
+    });
+    expect(
+      (failingCtrl.getState().exportState as { copied?: boolean }).copied,
+    ).toBeUndefined();
+    failingCtrl.dispose();
+
+    const copyGate = deferred<void>();
+    const exportCalls: number[] = [];
+    const staleCtrl = createRecordingsController({
+      profilerApi: {
+        listProfilerRuns: vi.fn(),
+        showProfilerRun: vi.fn(),
+        exportProfilerRun: vi.fn(async () => {
+          const n = exportCalls.length + 1;
+          exportCalls.push(n);
+          return {
+            kind: "ok" as const,
+            value: { ...makeExport(), next_cursor: n + 10 },
+          };
+        }),
+        compareProfilerRuns: vi.fn(),
+        ingestProfilerBatch: vi.fn(),
+      },
+      copyText: () => copyGate.promise,
+      initialState: {
+        exportState: {
+          status: "ready",
+          runId: runA,
+          data: makeExport(),
+          jsonText: '{"export":1}',
+        },
+      },
+    });
+    const copying = staleCtrl.copyExport();
+    await staleCtrl.exportRun(runA, 1);
+    copyGate.resolve();
+    await copying;
+    expect(staleCtrl.getState().exportState).toMatchObject({
+      status: "ready",
+    });
+    expect(
+      (staleCtrl.getState().exportState as { copied?: boolean }).copied,
+    ).toBeUndefined();
+    staleCtrl.dispose();
+  });
 });
 
 describe("RecordingsPane & DiagnosticsDialogBody SSR", () => {
-  it("renders Recordings tab inside DiagnosticsDialogBody and all Recordings panels", () => {
+  it("renders Recordings tab inside DiagnosticsDialogBody, after-only compare rows, and all Recordings panels", () => {
     const fakeApi: ProfilerSessionApi = {
       listProfilerRuns: async () => ({ kind: "stale" }),
       showProfilerRun: async () => ({ kind: "stale" }),
       exportProfilerRun: async () => ({ kind: "stale" }),
       compareProfilerRuns: async () => ({ kind: "stale" }),
       ingestProfilerBatch: async () => ({ kind: "stale" }),
+    };
+
+    const baseCompare = makeCompare();
+    const templateRow = baseCompare.after.summary[0];
+    if (!templateRow) throw new Error("expected sample summary row");
+    const afterOnlyRow = {
+      ...templateRow,
+      category: recordingsInteraction.compare,
     };
 
     const html = renderToStaticMarkup(
@@ -427,7 +506,16 @@ describe("RecordingsPane & DiagnosticsDialogBody SSR", () => {
             data: makeExport(),
             jsonText: '{"ok":true}',
           },
-          compare: { status: "ready", compare: makeCompare() },
+          compare: {
+            status: "ready",
+            compare: {
+              ...baseCompare,
+              after: {
+                ...baseCompare.after,
+                summary: [...baseCompare.after.summary, afterOnlyRow],
+              },
+            },
+          },
           ingest: {
             status: "error",
             message: "Recording batch conflicts.",
@@ -441,6 +529,8 @@ describe("RecordingsPane & DiagnosticsDialogBody SSR", () => {
     expect(html).toContain('data-testid="recordings-blocked"');
     expect(html).toContain(`data-testid="recordings-run-${runA}"`);
     expect(html).toContain("exportRecording");
+    expect(html).toContain("I27 compareRecordings");
+    expect(html).toContain("<td>—</td>");
     expect(html).toContain('data-testid="recordings-export-json"');
     expect(html).toContain('data-testid="recordings-export-copy"');
     expect(html).toContain('data-testid="recordings-compare-ready"');

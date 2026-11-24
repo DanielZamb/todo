@@ -240,6 +240,18 @@ export function ExportPanel({
   );
 }
 
+function compareRowKey(
+  row: CompareChannelState & { status: "ready" } extends {
+    readonly compare: infer C;
+  }
+    ? C extends { readonly before: { readonly summary: readonly (infer R)[] } }
+      ? R
+      : never
+    : never,
+) {
+  return `${row.process_role}:${row.category.inventory_id}:${row.category.subtype}:${row.mode}:${row.input_kind}:${row.workload}`;
+}
+
 export function ComparePanel({
   compareState,
 }: {
@@ -271,12 +283,20 @@ export function ComparePanel({
     );
   }
   const { before, after } = compareState.compare;
-  const afterByKey = new Map(
-    after.summary.map((row) => [
-      `${row.process_role}:${row.category.inventory_id}:${row.category.subtype}:${row.mode}:${row.input_kind}:${row.workload}`,
-      row,
-    ]),
+  const beforeByKey = new Map(
+    before.summary.map((row) => [compareRowKey(row), row]),
   );
+  const afterByKey = new Map(
+    after.summary.map((row) => [compareRowKey(row), row]),
+  );
+  const orderedKeys: string[] = [];
+  for (const row of before.summary) {
+    orderedKeys.push(compareRowKey(row));
+  }
+  for (const row of after.summary) {
+    const key = compareRowKey(row);
+    if (!beforeByKey.has(key)) orderedKeys.push(key);
+  }
   return (
     <div data-testid="recordings-compare-ready">
       <StatGrid
@@ -298,26 +318,29 @@ export function ComparePanel({
           </tr>
         </thead>
         <tbody>
-          {before.summary.map((row) => {
-            const key = `${row.process_role}:${row.category.inventory_id}:${row.category.subtype}:${row.mode}:${row.input_kind}:${row.workload}`;
-            const match = afterByKey.get(key);
+          {orderedKeys.map((key) => {
+            const beforeRow = beforeByKey.get(key);
+            const afterRow = afterByKey.get(key);
+            const labelRow = beforeRow ?? afterRow;
+            if (!labelRow) return null;
             const delta =
-              row.p99_ms !== null && match?.p99_ms != null
-                ? match.p99_ms - row.p99_ms
+              beforeRow?.p99_ms != null && afterRow?.p99_ms != null
+                ? afterRow.p99_ms - beforeRow.p99_ms
                 : null;
             return (
               <tr key={key}>
                 <td>
-                  {row.category.inventory_id} {row.category.subtype} ({row.mode}
-                  )
+                  {labelRow.category.inventory_id} {labelRow.category.subtype} (
+                  {labelRow.mode})
                 </td>
                 <td>
-                  {formatDurationMs(row.p50_ms)} /{" "}
-                  {formatDurationMs(row.p99_ms)}
+                  {beforeRow
+                    ? `${formatDurationMs(beforeRow.p50_ms)} / ${formatDurationMs(beforeRow.p99_ms)}`
+                    : "—"}
                 </td>
                 <td>
-                  {match
-                    ? `${formatDurationMs(match.p50_ms)} / ${formatDurationMs(match.p99_ms)}`
+                  {afterRow
+                    ? `${formatDurationMs(afterRow.p50_ms)} / ${formatDurationMs(afterRow.p99_ms)}`
                     : "—"}
                 </td>
                 <td>
