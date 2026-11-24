@@ -32,6 +32,7 @@ export type {
 } from "./http.ts";
 export { isWriteMethod } from "./http.ts";
 export type {
+  BulkReport,
   IntentOptions,
   IntentOutcome,
   IntentSubmission,

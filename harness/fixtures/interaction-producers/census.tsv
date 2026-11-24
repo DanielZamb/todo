@@ -115,20 +115,20 @@ I18	applyAttachments	gap	electron.renderer	-	-	-	-	-	M6-9	the detail panel only 
 I18	openAttachment	gap	electron.renderer	-	-	-	-	-	M6-9	the detail panel only displays attachments; no attach, preview, open or reveal action
 I18	revealAttachment	gap	electron.renderer	-	-	-	-	-	M6-9	the detail panel only displays attachments; no attach, preview, open or reveal action
 I18	previewImage	gap	electron.renderer	-	-	-	-	-	M6-9	the detail panel only displays attachments; no attach, preview, open or reveal action
-I19	openBatch	gap	electron.renderer	-	-	-	-	-	M6-9	no batch screen; Batch edit is Edit Tasks
-I19	chooseBatchTasks	gap	electron.renderer	-	-	-	-	-	M6-9	no batch screen; Batch edit is Edit Tasks
-I19	editBatchChange	gap	electron.renderer	-	-	-	-	-	M6-9	no batch screen; Batch edit is Edit Tasks
-I19	batchPreview	gap	electron.renderer	-	-	-	-	-	M6-9	no batch screen; Batch edit is Edit Tasks
-I19	applyBatch	gap	electron.renderer	-	-	-	-	-	M6-9	no batch screen; Batch edit is Edit Tasks
-I19	reloadBatch	gap	electron.renderer	-	-	-	-	-	M6-9	no batch screen; Batch edit is Edit Tasks
-I19	cancelBatch	gap	electron.renderer	-	-	-	-	-	M6-9	no batch screen; Batch edit is Edit Tasks
-I20	openImport	gap	electron.renderer	-	-	-	-	-	M6-9	no import screen
-I20	chooseImport	gap	electron.renderer	-	-	-	-	-	M6-9	no import screen
-I20	editImport	gap	electron.renderer	-	-	-	-	-	M6-9	no import screen
-I20	importPreview	gap	electron.renderer	-	-	-	-	-	M6-9	no import screen
-I20	applyImport	gap	electron.renderer	-	-	-	-	-	M6-9	no import screen
-I20	inspectImport	gap	electron.renderer	-	-	-	-	-	M6-9	no import screen
-I20	retryImport	gap	electron.renderer	-	-	-	-	-	M6-9	no import screen
+I19	openBatch	claimed	electron.renderer	apps/electron/src/tasks/bulk-interactions.ts	pair	-	-	-	-	-
+I19	chooseBatchTasks	claimed	electron.renderer	apps/electron/src/tasks/bulk-interactions.ts	pair	-	-	-	-	-
+I19	editBatchChange	claimed	electron.renderer	apps/electron/src/tasks/bulk-interactions.ts	pair	-	-	-	-	-
+I19	batchPreview	claimed	electron.renderer	apps/electron/src/tasks/bulk-interactions.ts	pair	-	-	-	-	-
+I19	applyBatch	claimed	electron.renderer	apps/electron/src/tasks/bulk-interactions.ts	pair	-	-	-	-	-
+I19	reloadBatch	claimed	electron.renderer	apps/electron/src/tasks/bulk-interactions.ts	pair	-	-	-	-	-
+I19	cancelBatch	claimed	electron.renderer	apps/electron/src/tasks/bulk-interactions.ts	pair	-	-	-	-	-
+I20	openImport	claimed	electron.renderer	apps/electron/src/tasks/bulk-interactions.ts	pair	-	-	-	-	-
+I20	chooseImport	claimed	electron.renderer	apps/electron/src/tasks/bulk-interactions.ts	pair	-	-	-	-	-
+I20	editImport	claimed	electron.renderer	apps/electron/src/tasks/bulk-interactions.ts	pair	-	-	-	-	-
+I20	importPreview	claimed	electron.renderer	apps/electron/src/tasks/bulk-interactions.ts	pair	-	-	-	-	-
+I20	applyImport	claimed	electron.renderer	apps/electron/src/tasks/bulk-interactions.ts	pair	-	-	-	-	-
+I20	inspectImport	claimed	electron.renderer	apps/electron/src/tasks/bulk-interactions.ts	pair	-	-	-	-	-
+I20	retryImport	claimed	electron.renderer	apps/electron/src/tasks/bulk-interactions.ts	pair	-	-	-	-	-
 I21	openDependencyPicker	claimed	electron.renderer	apps/electron/src/tasks/task-editor-interactions.ts	pair	-	-	-	-	-
 I21	toggleDependency	claimed	electron.renderer	apps/electron/src/tasks/task-editor-interactions.ts	pair	-	-	-	-	-
 I21	openDependencies	gap	electron.renderer	-	-	-	-	-	e58b2cc5	the Dependency picker starts Interactions for open, toggle and close only

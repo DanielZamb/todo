@@ -1,6 +1,8 @@
 import {
   AddedDependency,
+  BatchEditReport,
   Conflict,
+  ImportReport,
   type OperationPosition,
   RemovedDependency,
   type Through,
@@ -12,6 +14,7 @@ import { ClientFailure, HttpRefusal, unknownWriteOutcome } from "./failures.ts";
 import type { TodoHttpApi } from "./http.ts";
 import type { RequestOptions, RequestTrace } from "./observation.ts";
 
+export type BulkReport = BatchEditReport | ImportReport;
 export type IntentOptions = RequestOptions & { readonly task?: TaskId };
 export type PendingIntent = { readonly id: number; readonly task?: TaskId };
 export type IntentOutcome =
@@ -26,11 +29,16 @@ export type IntentOutcome =
       // The Dependency warnings the write's reply carried (a Task with many Dependencies, a redundant edge), kept until
       // the snapshot covers the position, like `created`.
       readonly warnings?: readonly DependencyWarning[];
+      readonly bulkReport?: BulkReport;
       readonly trace?: RequestTrace;
     }
-  // The write changed nothing: an edge that was already there, or already gone. The server answers it with no operation
-  // position, so there is nothing to wait for in the snapshot.
-  | { readonly kind: "unchanged"; readonly trace?: RequestTrace }
+  // The write changed nothing: an edge that was already there, or already gone, or a dry-run / zero-mutation bulk reply.
+  // The server answers it with no operation position, so there is nothing to wait for in the snapshot.
+  | {
+      readonly kind: "unchanged";
+      readonly bulkReport?: BulkReport;
+      readonly trace?: RequestTrace;
+    }
   | {
       readonly kind: "refused";
       readonly reason: string;
@@ -58,7 +66,9 @@ type WriteReply =
     }
   // A Dependency edge's reply, which names no position when it changed nothing.
   | typeof AddedDependency.Type
-  | typeof RemovedDependency.Type;
+  | typeof RemovedDependency.Type
+  | BatchEditReport
+  | ImportReport;
 type WriteCall = (
   api: TodoHttpApi,
   profile: ProfileScope["profile"],
@@ -74,6 +84,7 @@ type Intent = PendingIntent & {
   position: OperationPosition | undefined;
   created?: TaskId;
   warnings?: readonly DependencyWarning[];
+  bulkReport?: BulkReport;
   readonly transmission?: AbortController;
   sent?: Promise<void>;
 };
@@ -94,6 +105,7 @@ const decodeConflict = Schema.decodeUnknownOption(Conflict);
 const isEdgeReply = Schema.is(
   Schema.Union([AddedDependency, RemovedDependency]),
 );
+const isBulkReport = Schema.is(Schema.Union([BatchEditReport, ImportReport]));
 const decodeReason = Schema.decodeUnknownOption(
   Schema.Struct({ message: Schema.String }),
 );
@@ -221,6 +233,9 @@ export function createIntents({
             ...(intent.warnings === undefined
               ? {}
               : { warnings: intent.warnings }),
+            ...(intent.bulkReport === undefined
+              ? {}
+              : { bulkReport: intent.bulkReport }),
             trace,
             finish: resolve,
             position,
@@ -252,16 +267,23 @@ export function createIntents({
       return;
     }
     complete(() => {
+      const bulkReport = isBulkReport(reply) ? reply : undefined;
       const position =
         "operation_position" in reply ? reply.operation_position : undefined;
-      if (!position)
+      if (!position) {
+        if (bulkReport) {
+          intent.bulkReport = bulkReport;
+          return unchanged(intent);
+        }
         return isEdgeReply(reply) && reply.outcome === "unchanged"
           ? unchanged(intent)
           : unknown(intent);
+      }
       if ("id" in reply && reply.id !== undefined && reply.id !== intent.task)
         intent.created = reply.id;
       if (isEdgeReply(reply) && reply.warnings.length > 0)
         intent.warnings = reply.warnings;
+      if (bulkReport) intent.bulkReport = bulkReport;
       const through = getThrough();
       if (through && covers(through, position))
         return settled(intent, position);
@@ -294,6 +316,9 @@ function settled(intent: Intent, position: OperationPosition): IntentOutcome {
     operation_position: position,
     ...(intent.created === undefined ? {} : { created: intent.created }),
     ...(intent.warnings === undefined ? {} : { warnings: intent.warnings }),
+    ...(intent.bulkReport === undefined
+      ? {}
+      : { bulkReport: intent.bulkReport }),
     ...(intent.trace === undefined ? {} : { trace: intent.trace }),
   };
 }
@@ -301,6 +326,9 @@ function settled(intent: Intent, position: OperationPosition): IntentOutcome {
 function unchanged(intent: Intent): IntentOutcome {
   return {
     kind: "unchanged",
+    ...(intent.bulkReport === undefined
+      ? {}
+      : { bulkReport: intent.bulkReport }),
     ...(intent.trace === undefined ? {} : { trace: intent.trace }),
   };
 }
