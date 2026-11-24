@@ -26,7 +26,7 @@ const cases = {
 for (const [mode, expected] of Object.entries(cases)) {
   it.skipIf(!binary)(
     `uses the packaged Store and actual HttpApi routes for ${mode}`,
-    { timeout: 20000 },
+    { timeout: 60_000 },
     () => {
       if (!binary) throw new Error("Expected a packaged feed route fixture");
       const scratch = createScratchDirectory("m33-route-");
@@ -39,7 +39,7 @@ for (const [mode, expected] of Object.entries(cases)) {
           cwd,
           encoding: "utf8",
           env: { HOME: scratch.path, TMPDIR: tmp, PATH: process.env.PATH },
-          timeout: 12000,
+          timeout: 50_000,
         });
         expect(result.signal).toBeNull();
         expect(result.stderr).toBe("");

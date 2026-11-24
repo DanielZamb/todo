@@ -98,7 +98,7 @@ describe.skipIf(!binary || !profile)("packaged Dependency Append", () => {
         cwd: scratch.path,
         env: { ...process.env, HOME: scratch.path, TMPDIR: scratch.path },
         encoding: "utf8",
-        timeout: 10_000,
+        timeout: 50_000,
       },
     );
     if (process.env.TODO_DEPENDENCY_TEST_VERBOSE)

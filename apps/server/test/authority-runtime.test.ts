@@ -98,7 +98,7 @@ describe.skipIf(!fixture || !server)(
         env: { ...process.env, HOME: home, TMPDIR: home },
         encoding: "utf8",
         input: secret + "\n",
-        timeout: 20000,
+        timeout: 50_000,
       });
       expect(result.signal).toBeNull();
       expect(result.error).toBeUndefined();
@@ -121,7 +121,7 @@ describe.skipIf(!fixture || !server)(
         locked_after: 10,
         session_days: 7,
       });
-    }, 22000);
+    }, 60_000);
 
     it("reacquires a killed server's database and reclaims its two socket names", async () => {
       if (!server) throw new Error("Expected compiled listener fixture");

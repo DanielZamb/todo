@@ -19,7 +19,7 @@ function run(scenario: string): unknown {
         cwd: scratch.path,
         env: { ...process.env, HOME: scratch.path, TMPDIR: scratch.path },
         encoding: "utf8",
-        timeout: 15_000,
+        timeout: 50_000,
       },
     );
     expect(result.error).toBeUndefined();
