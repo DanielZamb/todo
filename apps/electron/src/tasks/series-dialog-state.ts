@@ -238,24 +238,77 @@ export function conflictBase(
 // The three sides the Conflict resolution view merges for a Series: the draft (the field draft and the
 // rule the dialog would write; while the rule is not valid there is none, and Save resolution is held), the Version the draft started from
 // (the rule the dialog opened on) and the latest accepted one (the rule stored now).
+export function canSetTaskRecurrence(
+  status: Task["status"],
+  stored: boolean,
+): { attach: boolean; detach: boolean } {
+  const active = status === "open" || status === "snoozed";
+  return {
+    attach: active && !stored,
+    detach: active && stored,
+  };
+}
+
+export type RecurrenceActionControls = {
+  canAttach: boolean;
+  canDetach: boolean;
+  attachLabel: string;
+  detachLabel: string;
+  note?: string;
+};
+
+export function recurrenceControls({
+  status,
+  stored,
+  locked,
+  busy,
+  valid,
+}: {
+  status: Task["status"];
+  stored: boolean;
+  locked: boolean;
+  busy: boolean;
+  valid: boolean;
+}): RecurrenceActionControls {
+  const eligibility = canSetTaskRecurrence(status, stored);
+  const note =
+    status !== "open" && status !== "snoozed"
+      ? "Only open or snoozed tasks can repeat."
+      : undefined;
+  return {
+    canAttach: eligibility.attach && !locked && !busy && valid,
+    canDetach: eligibility.detach && !locked && !busy,
+    attachLabel: "Repeat this task",
+    detachLabel: "Stop repeating",
+    ...(note ? { note } : {}),
+  };
+}
+
 export function seriesSides({
   conflict,
   openedOn,
   latestRule,
   recurrence,
+  detach = false,
 }: {
   conflict: SeriesConflict;
   openedOn: SeriesRecurrence | undefined;
   latestRule: SeriesRecurrence | undefined;
   recurrence: SeriesRecurrence | null;
+  detach?: boolean;
 }): { draft: MergeValues; base: MergeValues; latest: MergeValues } {
+  const explicitNull =
+    detach || conflict.action === "attach" || conflict.action === "detach";
   return {
     draft: valuesOf(
       { ...conflict.base, ...conflict.values },
-      recurrence ?? undefined,
+      detach ? null : (recurrence ?? undefined),
     ),
-    base: valuesOf(conflict.base, openedOn),
-    latest: valuesOf(conflict.latest, latestRule),
+    base: valuesOf(conflict.base, explicitNull ? (openedOn ?? null) : openedOn),
+    latest: valuesOf(
+      conflict.latest,
+      explicitNull ? (latestRule ?? null) : latestRule,
+    ),
   };
 }
 
@@ -279,8 +332,9 @@ export const escapeGoesBack = (resolving: boolean, reason: string) =>
 export const resolutionHold = (
   action: SeriesConflict["action"],
   recurrence: SeriesRecurrence | null,
+  detach = false,
 ) =>
-  action === "save" && recurrence === null
+  (action === "save" || action === "attach") && !detach && recurrence === null
     ? "Fix the Series rule first"
     : undefined;
 

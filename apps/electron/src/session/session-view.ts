@@ -49,3 +49,25 @@ export type View = (
 ) & { signingOut?: boolean; signOutError?: string };
 
 export type Receipt = { interaction: ShellInteraction; failed: boolean };
+
+export type RetainedRecovery = {
+  profile: ProfileId;
+  databaseIdentity: string | undefined;
+  result: Recovery;
+};
+
+export function visibleRecovery(
+  snapshot: ProfileSnapshot,
+  recovery: RetainedRecovery | undefined,
+  databaseIdentity: string | undefined,
+) {
+  if (!recovery) return;
+  return recovery.profile === snapshot.profile_id &&
+    recovery.databaseIdentity !== undefined &&
+    recovery.databaseIdentity === databaseIdentity
+    ? recovery.result
+    : ({
+        ...recovery.result,
+        recovery: { kind: "history" },
+      } satisfies Recovery);
+}

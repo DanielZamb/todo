@@ -7,6 +7,7 @@ import {
   type SyncedProfileScope,
   type TodoHttpApi,
 } from "@todo/client-core";
+import type { QuickAddInput } from "@todo/contract";
 import type { DesktopBridge, DesktopEndpoint } from "../../desktop/bridge.ts";
 import { createDesktopHttpHost } from "../../desktop/http-host.ts";
 import type { HistoryTask } from "./session-view.ts";
@@ -48,6 +49,16 @@ export function readHistory(
     options,
   );
 }
+
+export const readQuickAdd = (
+  scope: SyncedProfileScope,
+  payload: QuickAddInput,
+  options?: RequestOptions,
+) =>
+  scope.request(
+    (api, profile) => api.reads.quickAdd({ params: { profile }, payload }),
+    options,
+  );
 
 export async function endDesktopSession(
   bridge: DesktopBridge,

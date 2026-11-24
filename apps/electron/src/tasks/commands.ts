@@ -3,6 +3,7 @@ import type {
   SyncedProfileScope,
   TodoHttpApi,
 } from "@todo/client-core";
+import type { QuickAddDraft } from "@todo/contract";
 
 export type Task = NonNullable<ReturnType<ProfileSnapshot["tasks"]["get"]>>;
 export type Transition = Parameters<
@@ -17,6 +18,21 @@ export type TaskCall = Parameters<SyncedProfileScope["submitIntent"]>[0];
 export function createTask(title: string): TaskCall {
   return (api, profile) =>
     api.tasks.create({ params: { profile }, payload: { title } });
+}
+
+export function createQuickAddTask(draft: QuickAddDraft): TaskCall {
+  return (api, profile) =>
+    api.tasks.create({
+      params: { profile },
+      payload: {
+        title: draft.title,
+        priority: draft.priority,
+        ...(draft.due_at ? { due_at: draft.due_at } : {}),
+        ...(draft.scheduled_at ? { scheduled_at: draft.scheduled_at } : {}),
+        ...(draft.tags.length > 0 ? { tag_names: [...draft.tags] } : {}),
+        ...(draft.project ? { project_name: draft.project } : {}),
+      },
+    });
 }
 
 function changedFields(base: Task, draft: TaskDraft) {
@@ -86,6 +102,20 @@ export function editSeries(
   const changes = changedFields(base, draft);
   return (api, profile) =>
     api.tasks.editSeries({
+      params: { profile, task: base.id },
+      payload: { from_version: version, changes, recurrence },
+    });
+}
+
+export function setRecurrence(
+  base: Task,
+  draft: TaskDraft,
+  version: Task["version"],
+  recurrence: SeriesRecurrence | null,
+): TaskCall {
+  const changes = changedFields(base, draft);
+  return (api, profile) =>
+    api.tasks.setRecurrence({
       params: { profile, task: base.id },
       payload: { from_version: version, changes, recurrence },
     });

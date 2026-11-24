@@ -1,13 +1,18 @@
 import { expect, it } from "@effect/vitest";
-import { ProfileId, TaskId, Version } from "@todo/domain";
+import { ProfileId, QuickAddInput, TaskId, Version } from "@todo/domain";
 import { DiagnosticRequestId, DiagnosticTraceId } from "@todo/profiler";
-import { Effect } from "effect";
+import { Effect, Schema } from "effect";
 import {
   actedHistory,
   edited,
   history,
 } from "../../contract/test/fixture/data.ts";
-import { createClient, type HttpHost, RequestNotSent } from "../src/index.ts";
+import {
+  createClient,
+  type HttpHost,
+  HttpRefusal,
+  RequestNotSent,
+} from "../src/index.ts";
 
 const work = ProfileId.make("work");
 const home = ProfileId.make("home");
@@ -562,4 +567,149 @@ it("decodes ActedOpLogEntry rows on reads.historyWithActors and classifies the r
       api.reads.historyWithActors({ params: { profile, task } }),
     ),
   ).rejects.toMatchObject({ code: "invalid_response" });
+});
+
+it("decodes quickAdd drafts and surfaces InvalidTask refusals", async () => {
+  const seen: { method: string; path: string; body: unknown }[] = [];
+  const draft = {
+    title: "Pay rent",
+    due_at: { kind: "date", date: "2026-12-01" },
+    scheduled_at: null,
+    priority: "P1",
+    tags: ["bills"],
+    project: "Home",
+  };
+  let status = 200;
+  const { scope } = fixture(async (request) => {
+    seen.push({
+      method: request.method,
+      path: new URL(request.url).pathname,
+      body: await request.json(),
+    });
+    if (status === 422)
+      return json(
+        {
+          _tag: "InvalidTask",
+          message: "Add a title.",
+          exit_code: 2,
+          exit_meaning: "validation or usage",
+        },
+        422,
+      );
+    return json(draft);
+  });
+  const payload = Schema.decodeUnknownSync(QuickAddInput)({
+    text: "Pay rent p1 #bills @Home due:2026-12-01",
+    now: "2026-11-24T00:00:00Z",
+    time_zone: "UTC",
+  });
+  const result = await scope.request((api, profile) =>
+    api.reads.quickAdd({ params: { profile }, payload }),
+  );
+  expect(result).toEqual(draft);
+  expect(seen[0]).toEqual({
+    method: "POST",
+    path: `/profiles/${work}/quick-add/parse`,
+    body: {
+      text: "Pay rent p1 #bills @Home due:2026-12-01",
+      now: "2026-11-24T00:00:00Z",
+      time_zone: "UTC",
+    },
+  });
+
+  status = 422;
+  await expect(
+    scope.request((api, profile) =>
+      api.reads.quickAdd({ params: { profile }, payload }),
+    ),
+  ).rejects.toMatchObject({
+    status: 422,
+    body: expect.objectContaining({ message: "Add a title." }),
+  });
+});
+
+it("sends PATCH /recurrence payloads for attach and detach and surfaces TaskConflict refusals", async () => {
+  const seen: { method: string; path: string; body: unknown }[] = [];
+  let conflict = false;
+  const { scope } = fixture(async (request) => {
+    seen.push({
+      method: request.method,
+      path: new URL(request.url).pathname,
+      body: await request.json(),
+    });
+    if (conflict)
+      return json(
+        {
+          _tag: "Conflict",
+          latest: edited,
+          exit_code: 4,
+          exit_meaning: "Conflict",
+        },
+        409,
+      );
+    return json({ ...edited, operation_position: { generation: "G", seq: 4 } });
+  });
+  const recurrence = {
+    dtstart: { kind: "date" as const, date: "2026-12-01" as never },
+    rrule: "FREQ=WEEKLY;BYDAY=TU" as never,
+    exdate: [],
+  };
+  await scope.request((api, profile) =>
+    api.tasks.setRecurrence({
+      params: { profile, task },
+      payload: {
+        from_version: Version.make(1),
+        changes: { title: "Repeat weekly" as never },
+        recurrence,
+      },
+    }),
+  );
+  await scope.request((api, profile) =>
+    api.tasks.setRecurrence({
+      params: { profile, task },
+      payload: {
+        from_version: Version.make(2),
+        changes: {},
+        recurrence: null,
+      },
+    }),
+  );
+  expect(seen).toEqual([
+    {
+      method: "PATCH",
+      path: `/profiles/${work}/tasks/${task}/recurrence`,
+      body: {
+        from_version: 1,
+        changes: { title: "Repeat weekly" },
+        recurrence: {
+          dtstart: { kind: "date", date: "2026-12-01" },
+          rrule: "FREQ=WEEKLY;BYDAY=TU",
+          exdate: [],
+        },
+      },
+    },
+    {
+      method: "PATCH",
+      path: `/profiles/${work}/tasks/${task}/recurrence`,
+      body: {
+        from_version: 2,
+        changes: {},
+        recurrence: null,
+      },
+    },
+  ]);
+
+  conflict = true;
+  await expect(
+    scope.request((api, profile) =>
+      api.tasks.setRecurrence({
+        params: { profile, task },
+        payload: {
+          from_version: Version.make(2),
+          changes: {},
+          recurrence: null,
+        },
+      }),
+    ),
+  ).rejects.toBeInstanceOf(HttpRefusal);
 });
