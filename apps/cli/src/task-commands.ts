@@ -1,5 +1,6 @@
 import type { CommandHost } from "./command-context.ts";
 import { planningCommands } from "./planning-commands.ts";
+import { taskDependencies } from "./task-dependencies.ts";
 import { taskReads } from "./task-reads.ts";
 import { taskRevert } from "./task-revert.ts";
 import { taskTransfers } from "./task-transfer.ts";
@@ -12,6 +13,7 @@ export const taskCommands = (host: CommandHost) =>
     ...taskWrites(host),
     ...taskTransfers(host),
     taskRevert(host),
+    ...taskDependencies(host),
     ...taskReads(host),
     ...planningCommands(host),
   ] as const;
