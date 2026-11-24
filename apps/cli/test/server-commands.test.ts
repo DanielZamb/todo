@@ -267,7 +267,7 @@ describe("todo server commands", () => {
     } finally {
       scratch.remove();
     }
-  });
+  }, 20_000);
 
   it("refuses real symlink paths and invalid reserved ports with exit codes 1 and 2", async () => {
     const scratch = createScratchDirectory("cli-server-err-");

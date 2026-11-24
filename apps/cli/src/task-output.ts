@@ -11,6 +11,16 @@ import {
   type TaskWrite,
 } from "@todo/contract";
 import { Schema } from "effect";
+import {
+  COMPACT_LIST_FIELDS,
+  COMPACT_SHOW_FIELDS,
+  type FieldOutputOptions,
+  printSelectedJson,
+  renderProjectedListMarkdown,
+  renderProjectedRecordMarkdown,
+  renderProjectedTable,
+  type TaskField,
+} from "./field-selection.ts";
 import { OpLogEntry15 } from "./history-shape.ts";
 import {
   type Format,
@@ -258,7 +268,39 @@ export function renderTask(
   format: Format,
   day?: string,
   write?: TaskWrite,
+  selection?: FieldOutputOptions<TaskField>,
 ) {
+  if (selection && (selection.fields !== undefined || selection.compact)) {
+    const activeFields = selection.fields ?? COMPACT_SHOW_FIELDS;
+    if (format === "json") {
+      const { dependency_warnings, operation_position } = write ?? {};
+      const ProjectedTaskPrint = Schema.Struct({
+        ...TaskCommandResponse.fields,
+        task: Schema.Struct(
+          pickInOrder(ListTaskView.fields, [...activeFields]),
+        ),
+      });
+      return printSelectedJson(
+        ProjectedTaskPrint,
+        {
+          ...(dependency_warnings?.length && { dependency_warnings }),
+          generated_at: generatedAt(),
+          task: view,
+          ...(operation_position && { operation_position }),
+        } as never,
+        selection.compact,
+      );
+    }
+    if (format === "table") {
+      return renderProjectedTable([view], activeFields, selection.compact);
+    }
+    return renderProjectedRecordMarkdown(
+      "Task",
+      view,
+      activeFields,
+      selection.compact,
+    );
+  }
   if (format === "json") {
     const { dependency_warnings, operation_position } = write ?? {};
     return printJson(TaskPrint, {
@@ -285,7 +327,40 @@ export function renderList(
   rows: readonly TaskOutputRow[],
   format: Format,
   filters: Record<string, string>,
+  selection?: FieldOutputOptions<TaskField>,
 ) {
+  if (selection && (selection.fields !== undefined || selection.compact)) {
+    const activeFields = selection.fields ?? COMPACT_LIST_FIELDS;
+    const views = rows.map(({ view }) => view);
+    if (format === "json") {
+      const ProjectedListResponse = Schema.Struct({
+        ...generated,
+        filters: ListResponse.fields.filters,
+        tasks: Schema.Array(
+          Schema.Struct(pickInOrder(ListTaskView.fields, [...activeFields])),
+        ),
+      });
+      return printSelectedJson(
+        ProjectedListResponse,
+        {
+          generated_at: generatedAt(),
+          ...(Object.keys(filters).length > 0 && { filters }),
+          tasks: views,
+        } as never,
+        selection.compact,
+      );
+    }
+    if (format === "table") {
+      return renderProjectedTable(views, activeFields, selection.compact);
+    }
+    return renderProjectedListMarkdown(
+      "Tasks",
+      views,
+      activeFields,
+      selection.compact,
+      "_No tasks found._",
+    );
+  }
   if (format === "table") return table(rows.map(({ view }) => view));
   if (format === "md")
     return `# Tasks\n\n${rows.length ? rows.map(({ view, day }) => taskLine(view, day)).join("\n") : "_No tasks found._"}\n`;

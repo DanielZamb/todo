@@ -158,7 +158,7 @@ export const profileGuides = {
     [
       "--projects (include defined Projects with stable ids, including empty Profiles)",
     ],
-    "json returns generated_at and profiles, including visible_task_count. --projects adds projects to every Profile, including [] for empty Profiles and Projects with no Tasks. Global --profile selects the stored credential unless --credential-profile is supplied; it does not change credential scope. Deleted Profiles stay hidden.",
+    "json returns generated_at and profiles, including open_task_count, inbox_task_count, and visible_task_count. --projects adds projects to every Profile, including [] for empty Profiles and Projects with no Tasks. Global --profile selects the stored credential unless --credential-profile is supplied; it does not change credential scope. Deleted Profiles stay hidden.",
     ["todo profile list --format json"],
   ),
   "profile delete": guide(
