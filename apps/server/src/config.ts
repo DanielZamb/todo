@@ -29,5 +29,11 @@ export function serverConfig(env: NodeJS.ProcessEnv) {
       .map((host) => host.trim().toLowerCase())
       .filter(Boolean),
   );
-  return { database: resolve(database), port, allowedHosts };
+  const recordingEnabled = env.TODO_DIAGNOSTICS_RECORDING !== "0";
+  return {
+    database: resolve(database),
+    port,
+    allowedHosts,
+    recordingEnabled,
+  };
 }

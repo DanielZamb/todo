@@ -80,15 +80,22 @@ export function serveTodo(
       const codec = yield* Effect.try(() =>
         createCursorCodec(loadCursorKey(store.databasePath)),
       );
-      const recording = yield* Effect.acquireRelease(
-        Effect.sync(() =>
-          initializeRecording(entry, build, initialized, store.databasePath),
-        ),
-        (recording) =>
-          Effect.promise(async () => {
-            await recording?.recorder.close();
-          }),
-      );
+      const recording = config.recordingEnabled
+        ? yield* Effect.acquireRelease(
+            Effect.sync(() =>
+              initializeRecording(
+                entry,
+                build,
+                initialized,
+                store.databasePath,
+              ),
+            ),
+            (recording) =>
+              Effect.promise(async () => {
+                await recording?.recorder.close();
+              }),
+          )
+        : null;
       recorder = recording?.recorder;
       const daily = dailySnapshots(store, spans.observe);
       yield* Effect.forkScoped(daily.follow(daily.tick()));
@@ -146,7 +153,8 @@ export function serveTodo(
               due.nextWakeAt(),
             ]),
           profiler: profilerSource(recorder, authority.ownerPermit),
-          recorderTrouble: () => recorderTrouble(recorder?.status()),
+          recorderTrouble: () =>
+            recorderTrouble(recorder?.status(), config.recordingEnabled),
         },
         profilerRecorder: recorder,
       });
@@ -238,13 +246,15 @@ export function serveTodo(
           port,
         })}\n`,
       );
-      if (!recording)
-        process.stderr.write("todo-server: recording unavailable\n");
-      else if (recording.startup) {
-        void recording.startup.then((receipt) => {
-          if (receipt.kind !== "stored")
-            process.stderr.write("todo-server: recording unavailable\n");
-        });
+      if (config.recordingEnabled) {
+        if (!recording)
+          process.stderr.write("todo-server: recording unavailable\n");
+        else if (recording.startup) {
+          void recording.startup.then((receipt) => {
+            if (receipt.kind !== "stored")
+              process.stderr.write("todo-server: recording unavailable\n");
+          });
+        }
       }
       yield* Effect.promise(() => stop.requested);
     }),
