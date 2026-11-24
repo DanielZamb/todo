@@ -2,7 +2,12 @@ import { randomUUID } from "node:crypto";
 import type { SnapshotManifest, TaskId } from "@todo/domain";
 import { redactHistoryMany } from "../append/redact-history.ts";
 import { instant } from "../authority/model.ts";
-import { copiedFacts, publishOwnerSnapshot } from "../sqlite/owner-snapshot.ts";
+import { currentVersion } from "../migrations/migrate.ts";
+import {
+  type CopiedFacts,
+  copiedFacts,
+  publishOwnerSnapshot,
+} from "../sqlite/owner-snapshot.ts";
 import { redactOwnerSnapshots } from "../sqlite/owner-snapshot-redaction.ts";
 import {
   attachmentFilesOf,
@@ -62,8 +67,22 @@ export function restoreSnapshot(
 ) {
   const directory = snapshotDirectory(store.databasePath);
   const source = readManifest(directory, id).value;
-  verifySnapshot(source);
+  const sourceFacts = verifySnapshot(source);
   const files = attachmentFilesOf(store);
+
+  const canZeroCopy = (
+    current: SnapshotManifest,
+    purged: readonly TaskId[],
+    cleanup: readonly CleanupRow[],
+  ) =>
+    sourceFacts.journalMode === "delete" &&
+    sourceFacts.version === currentVersion &&
+    sourceFacts.cleanupCount === 0 &&
+    sourceFacts.facts !== null &&
+    purged.length === 0 &&
+    cleanup.length === 0 &&
+    current.sha256 === source.sha256 &&
+    current.path === source.path;
 
   function stageFor(
     current: SnapshotManifest,
@@ -82,12 +101,15 @@ export function restoreSnapshot(
 
   if (options.dryRun) {
     const live = readLiveFacts(store);
-    const { stage, facts } = stageFor(
-      source,
-      union(live.purged, readJournal(directory)),
-      live.cleanup,
-    );
-    removeStage(stage);
+    const purged = union(live.purged, readJournal(directory));
+    let facts: CopiedFacts;
+    if (canZeroCopy(source, purged, live.cleanup) && sourceFacts.facts) {
+      facts = sourceFacts.facts;
+    } else {
+      const staged = stageFor(source, purged, live.cleanup);
+      facts = staged.facts;
+      removeStage(staged.stage);
+    }
     return {
       id,
       dry_run: true,
@@ -108,19 +130,37 @@ export function restoreSnapshot(
       reason: "pre-restore",
       now: options.now,
       copy: lease.copySnapshot,
+      facts: {
+        schema_version: currentVersion,
+        seq: live.seq,
+        task_counts: live.counts,
+      },
     });
     writeJournal(directory, purged);
     if (purged.length > 0)
       redactOwnerSnapshots(store.databasePath, (copy) =>
         redactHistoryMany(copy, purged),
       );
-    const { stage, facts } = stageFor(
-      readManifest(directory, id).value,
-      purged,
-      live.cleanup,
-    );
+    const current = readManifest(directory, id).value;
+    const generation = randomUUID();
+    if (canZeroCopy(current, purged, live.cleanup) && sourceFacts.facts) {
+      const replaced = lease.replace({
+        stage: current.path,
+        snapshot: id,
+        generation,
+        occurred_at: instant(options.now()),
+      });
+      return {
+        live,
+        facts: sourceFacts.facts,
+        safety,
+        generation,
+        seq: replaced.seq,
+        wal_peak_bytes: replaced.wal_peak_bytes,
+      };
+    }
+    const { stage, facts } = stageFor(current, purged, live.cleanup);
     try {
-      const generation = randomUUID();
       const replaced = lease.replace({
         stage,
         snapshot: id,

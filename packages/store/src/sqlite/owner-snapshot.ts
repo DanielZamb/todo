@@ -1,5 +1,5 @@
 import { Database } from "bun:sqlite";
-import { createHash, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import {
   closeSync,
   fsyncSync,
@@ -29,33 +29,43 @@ const readCounts = Schema.decodeUnknownSync(
 );
 const readNumber = Schema.decodeUnknownSync(count);
 
-export function copiedFacts(path: string) {
-  const db = new Database(path, { readonly: true, strict: true });
-  try {
-    const schema_version = readNumber(
-      db.query("PRAGMA user_version").values()[0]?.[0],
-    );
-    const seq = readNumber(
-      db.query("SELECT coalesce(max(seq), 0) FROM op_log").values()[0]?.[0],
-    );
-    const hasTasks =
-      db
-        .query(
-          "SELECT 1 FROM sqlite_schema WHERE type = 'table' AND name = 'tasks'",
-        )
-        .values().length === 1;
-    const task_counts = readCounts(
-      db
-        .query(
-          hasTasks
-            ? `SELECT p.id AS profile, p.name, count(t.id) AS count
+export interface CopiedFacts {
+  readonly schema_version: number;
+  readonly seq: number;
+  readonly task_counts: ReturnType<typeof readCounts>;
+}
+
+export function readCopiedFacts(db: Database): CopiedFacts {
+  const schema_version = readNumber(
+    db.query("PRAGMA user_version").values()[0]?.[0],
+  );
+  const seq = readNumber(
+    db.query("SELECT coalesce(max(seq), 0) FROM op_log").values()[0]?.[0],
+  );
+  const hasTasks =
+    db
+      .query(
+        "SELECT 1 FROM sqlite_schema WHERE type = 'table' AND name = 'tasks'",
+      )
+      .values().length === 1;
+  const task_counts = readCounts(
+    db
+      .query(
+        hasTasks
+          ? `SELECT p.id AS profile, p.name, count(t.id) AS count
          FROM profiles p LEFT JOIN tasks t ON t.profile_id = p.id
          GROUP BY p.id ORDER BY p.id`
-            : "SELECT p.id AS profile, p.name, 0 AS count FROM profiles p ORDER BY p.id",
-        )
-        .all(),
-    );
-    return { schema_version, seq, task_counts };
+          : "SELECT p.id AS profile, p.name, 0 AS count FROM profiles p ORDER BY p.id",
+      )
+      .all(),
+  );
+  return { schema_version, seq, task_counts };
+}
+
+export function copiedFacts(path: string): CopiedFacts {
+  const db = new Database(path, { readonly: true, strict: true });
+  try {
+    return readCopiedFacts(db);
   } finally {
     db.close(true);
   }
@@ -71,8 +81,8 @@ export function syncFile(path: string) {
 }
 
 export function checksum(path: string) {
-  const hash = createHash("sha256");
-  const bytes = Buffer.alloc(64 * 1024);
+  const hash = new Bun.CryptoHasher("sha256");
+  const bytes = Buffer.allocUnsafe(1024 * 1024);
   const fd = openSync(path, "r");
   try {
     for (
@@ -98,11 +108,13 @@ export function publishOwnerSnapshot({
   reason,
   now,
   copy: copySnapshot,
+  facts: precomputedFacts,
 }: {
   readonly databasePath: string;
   readonly reason: string;
   readonly now: () => number;
   readonly copy: (destination: string) => void;
+  readonly facts?: CopiedFacts | undefined;
 }) {
   const directory = join(dirname(databasePath), "snapshots");
   try {
@@ -125,7 +137,7 @@ export function publishOwnerSnapshot({
   try {
     copySnapshot(staged);
     ownedCopy = staged;
-    const facts = copiedFacts(staged);
+    const facts = precomputedFacts ?? copiedFacts(staged);
     const size = Number(privateFile(staged)?.size);
     if (!Number.isSafeInteger(size) || size <= 0)
       throw new Error("Missing staged Snapshot");
