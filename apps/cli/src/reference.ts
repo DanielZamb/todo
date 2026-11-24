@@ -113,6 +113,14 @@ export const LoginResponse = Schema.Struct({
   expires_at: Schema.String,
 });
 
+/** Frozen JSON response schema for `todo whoami` (`c15@d9a9ef9a:apps/cli/src/schema.ts:51-57`). */
+export const WhoamiResponse = Schema.Struct({
+  generated_at: Schema.String,
+  owner: Schema.Literal("owner"),
+  profile: Schema.String,
+  expires_at: Schema.String,
+});
+
 export const ResetPassphraseResponse = Schema.Struct({
   generated_at: Schema.String,
   status: Schema.Literal("passphrase_reset"),
@@ -175,6 +183,7 @@ const schemas = new Map<string, Schema.Constraint>([
   ["error", CliErrorResponse],
   ["login", LoginResponse],
   ["logout", InitResponse],
+  ["whoami", WhoamiResponse],
   ["reset-passphrase", ResetPassphraseResponse],
   ["token", TextResponse],
   ["token issue", TokenIssueResponse15],
@@ -291,6 +300,7 @@ export function manualPage(name: string) {
   const guide = pages.find(([page]) => page === name)?.[1];
   if (!guide) return undefined;
   const needsCredential = [
+    "whoami",
     "token",
     "token issue",
     "token list",

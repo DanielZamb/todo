@@ -17,12 +17,14 @@ import {
   invalidArgs,
   iso,
   printJson,
+  profileNotFound,
 } from "./output.ts";
 import { readPassphrase } from "./passphrase.ts";
 import {
   LoginResponse,
   ResetPassphraseResponse,
   StatusResponse,
+  WhoamiResponse,
   withGuide,
 } from "./reference.ts";
 import {
@@ -34,6 +36,7 @@ import {
   resetPassphrasesDiffer,
   resetSucceeded,
 } from "./reset-passphrase.ts";
+import { resolveVisibleProfile } from "./task-scope.ts";
 
 const defaultPromptPassword = (message: string) =>
   Prompt.Password({ message }).pipe(Effect.map(Redacted.value));
@@ -166,6 +169,47 @@ export function sessionCommands(
     }),
   ).pipe(withGuide("logout"));
 
+  const whoami = Command.make("whoami", {}, () =>
+    Effect.gen(function* () {
+      const cfg = yield* cliRoot;
+      const identity = yield* Effect.tryPromise({
+        try: async () => {
+          const local = host.local(cfg);
+          const credential = selectedSession(local.database, cfg).read();
+          const { client } = await local.connect();
+          const scope = client.setScope({ credential, profile: null });
+          try {
+            const { body: info } = await scope.request(
+              (api) => api.credentials.whoami(),
+              host.trace.request(),
+            );
+            const { found } = await resolveVisibleProfile(
+              scope,
+              cfg.profile,
+              host.trace.request(),
+            );
+            if (!found || (info.profile !== null && found.id !== info.profile))
+              throw profileNotFound();
+            return { profile: found.id, expires_at: iso(info.expires_at) };
+          } finally {
+            client.signOut();
+          }
+        },
+        catch: asCliFailure,
+      });
+      yield* host.write(
+        cfg.format === "json"
+          ? printJson(WhoamiResponse, {
+              generated_at: generatedAt(),
+              owner: "owner",
+              profile: identity.profile,
+              expires_at: identity.expires_at,
+            })
+          : `owner (${identity.profile}) expires ${identity.expires_at}\n`,
+      );
+    }),
+  ).pipe(withGuide("whoami"));
+
   const resetPassphrase = Command.make(
     "reset-passphrase",
     { passwordStdin: booleanFlag("password-stdin") },
@@ -227,5 +271,5 @@ export function sessionCommands(
         );
       }),
   ).pipe(withGuide("reset-passphrase"));
-  return [login, logout, resetPassphrase] as const;
+  return [login, logout, whoami, resetPassphrase] as const;
 }

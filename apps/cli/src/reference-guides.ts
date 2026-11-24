@@ -74,6 +74,13 @@ export const guides = {
     [],
     "JSON returns generated_at and status logged_out. Markdown and table print logged out.",
   ),
+  whoami: reference(
+    "Show the authenticated owner, selected Profile, and fixed Session expiry.",
+    "todo whoami",
+    [],
+    "json returns generated_at, owner, profile, and expires_at. md and table print owner, Profile ID, and expiry. Invalid or missing Sessions return auth_required and exit 3.",
+    ["todo whoami", "todo --profile personal whoami"],
+  ),
   "reset-passphrase": reference(
     "Verify the macOS account login password, replace the Owner passphrase, end any sign-in lock, and revoke every Session.",
     "todo reset-passphrase [--password-stdin]",

@@ -178,6 +178,7 @@ it("publishes the status, error pair and command index as Draft 2020-12", () => 
       "token revoke",
       "undepend",
       "upload-attachment",
+      "whoami",
     ],
     inputs: [
       "add-input",

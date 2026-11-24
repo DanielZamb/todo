@@ -12,6 +12,10 @@ export const completionCommands = [
   },
   { name: "login", summary: "Sign in and store a credential" },
   { name: "logout", summary: "Revoke the stored session" },
+  {
+    name: "whoami",
+    summary: "Show the authenticated owner, Profile, and expiry",
+  },
   { name: "reset-passphrase", summary: "Reset the Owner passphrase" },
   { name: "token", summary: "Manage Profile access tokens" },
   { name: "add", summary: "Create a Task or recurring Series" },

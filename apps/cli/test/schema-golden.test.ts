@@ -104,6 +104,7 @@ const published: Readonly<Record<string, string>> = {
   undepend: "5f2d6286be9e5716344cb809db67297598e7ea16b6f8a7cd36e0f9b9f130fe33",
   "upload-attachment":
     "0474657a53b5557b67b007cccc29c46b28f10dc8ee3f677250e7b7e6ff395755",
+  whoami: "83f5018b1dfeb6003fc1b91a08cd8ffaa402dfd986245074cf6b521fa5f83031",
 };
 
 const publishedInputs: Readonly<Record<string, string>> = {

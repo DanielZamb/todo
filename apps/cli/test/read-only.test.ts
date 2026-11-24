@@ -61,6 +61,10 @@ it("treats exactly the commands that print text or read local metadata as read-o
     ["config", "show", "--format", "json"],
     ["--format", "json", "config", "show"],
     ["--profile", "work", "config", "get", "write-mode"],
+    ["whoami"],
+    ["whoami", "--format", "json"],
+    ["--profile", "work", "whoami"],
+    ["whoami", "--credential-profile", "work"],
   ];
   for (const argv of read) expect(readOnly(argv), argv.join(" ")).toBe(true);
 });
@@ -115,6 +119,7 @@ it("leaves every command that can write, and every argv it cannot place, not rea
     ["list", "schema"],
     ["list", "man"],
     ["list", "completion"],
+    ["list", "whoami"],
     ["list", "config", "get"],
     ["manual"],
     ["schemas"],
@@ -147,6 +152,7 @@ it("is read-only for the manual's commands exactly where the set says, so a new 
     "init",
     "login",
     "logout",
+    "whoami",
     "reset-passphrase",
     "token",
     "token issue",
@@ -210,6 +216,7 @@ it("is read-only for the manual's commands exactly where the set says, so a new 
     "config show",
     "man",
     "schema",
+    "whoami",
   ]);
 });
 

@@ -39,6 +39,7 @@ const expected: Record<string, string> = {
   init: "C01",
   login: "C01",
   logout: "C01",
+  whoami: "C01",
   "reset-passphrase": "C01",
   add: "C03",
   edit: "C03",
@@ -85,7 +86,7 @@ const expected: Record<string, string> = {
 };
 // Subtypes of the vocabulary whose command the program does not have yet. The unit that adds the command adds its name to
 // `commandNames`, and this list loses the subtype in the same change: the test fails while a listed subtype is registered.
-const notBuilt = ["whoami", "diagnostics", "diagnostics.follow", "top"];
+const notBuilt = ["diagnostics", "diagnostics.follow", "top"];
 // Subtypes the vocabulary names that the CLI does not start an Interaction for, and why.
 const withoutInteraction: Record<string, string> = {
   help: "`--help` and `todo help` print text and start nothing: a `--help` under the real HOME once created ~/.todo (04:03 incident), and an Interaction may write a journal",

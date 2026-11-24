@@ -7,6 +7,7 @@ import {
   LoginResponse,
   ResetPassphraseResponse,
   StatusResponse,
+  WhoamiResponse,
 } from "../src/reference.ts";
 import { extra, withExtras } from "./extras.ts";
 
@@ -62,6 +63,24 @@ it("prints the sign-in and sign-out reports in the order of their schemas", () =
   ).toBe(
     `{\n  "generated_at": "${generated}",\n  "owner": "owner",\n  "profile": "default",\n  "expires_at": "2030-01-08T00:00:00Z"\n}\n`,
   );
+  const identity = {
+    generated_at: generated,
+    owner: "owner" as const,
+    profile: "default",
+    expires_at: "2030-01-08T00:00:00Z",
+  };
+  const whoamiPrinted = printJson(WhoamiResponse, identity);
+  expect(whoamiPrinted).toBe(
+    `{\n  "generated_at": "${generated}",\n  "owner": "owner",\n  "profile": "default",\n  "expires_at": "2030-01-08T00:00:00Z"\n}\n`,
+  );
+  expect(
+    printJson(WhoamiResponse, {
+      ...withExtras(identity),
+      kind: "token",
+      scope: "read-only",
+      credential: "secret_must_never_print",
+    } as never),
+  ).toBe(whoamiPrinted);
   expect(
     printJson(StatusResponse, {
       generated_at: generated,
