@@ -55,6 +55,16 @@ const valueFlags = new Set([
   "--vault",
   "--file",
   "--to",
+  "--view",
+  "--tasks",
+  "--project-id",
+  "--tag-id",
+  "--now",
+  "--time-zone",
+  "--known-generation",
+  "--known-seq",
+  "--known-day",
+  "--known-stamp",
 ]);
 
 /**

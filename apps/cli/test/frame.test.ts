@@ -120,6 +120,7 @@ it("publishes the status, error pair and command index as Draft 2020-12", () => 
     commands: [
       "add",
       "cancel",
+      "catalog",
       "config",
       "config get",
       "config set",
@@ -208,6 +209,14 @@ it("publishes the live Task Version and the typed Conflict details in the CLI sc
   const history = JSON.stringify(schemaOutput("history", false));
   expect(history).toContain('"row_version"');
   expect(history).toContain('"entity_version"');
+  const catalog = JSON.stringify(schemaOutput("catalog", false));
+  expect(catalog).toContain('"version"');
+  expect(catalog).toContain('"unchanged"');
+  expect(catalog).not.toContain('"row_version"');
+  expect(catalog).not.toContain('"entity_version"');
+  const page = manualPage("catalog") ?? "";
+  expect(page).toContain("A stored credential is required.");
+  expect(page).toContain("No Task Versions change.");
 });
 
 it("keeps Quick add words together and does not consume the next flag", () => {

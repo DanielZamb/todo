@@ -1,3 +1,4 @@
+import { catalogCommand } from "./catalog-commands.ts";
 import type { CommandHost } from "./command-context.ts";
 import { planningCommands } from "./planning-commands.ts";
 import { taskReads } from "./task-reads.ts";
@@ -13,5 +14,6 @@ export const taskCommands = (host: CommandHost) =>
     ...taskTransfers(host),
     taskRevert(host),
     ...taskReads(host),
+    catalogCommand(host),
     ...planningCommands(host),
   ] as const;

@@ -1,6 +1,7 @@
 import { CreateTask, DeleteTask, TaskFilters } from "@todo/contract";
 import { Schema } from "effect";
 import { Command } from "effect/cli";
+import { CatalogResponse15, catalogGuide } from "./catalog-shape.ts";
 import { WriteMode } from "./config.ts";
 import { CliErrorResponse } from "./error-shape.ts";
 import { ObsidianResponse } from "./obsidian-note.ts";
@@ -298,6 +299,7 @@ const guides = {
     "JSON returns generated_at and entries with raw event snapshots. Markdown and table show sequence, operation, outcome, Versions, time and reason.",
     ["todo history TASK --format json"],
   ),
+  catalog: catalogGuide,
   review: reference(
     "Review Tasks for daily or weekly planning.",
     "todo review daily|weekly",
@@ -398,6 +400,7 @@ const schemas = new Map<string, Schema.Constraint>([
   ["copy", TransferResponse],
   ["revert", TaskCommandResponse],
   ["history", HistoryResponse],
+  ["catalog", CatalogResponse15],
   ["review", TextResponse],
   ["review daily", ReviewResponse],
   ["review weekly", ReviewResponse],
@@ -470,6 +473,7 @@ export function manualPage(name: string) {
     "reopen",
     "rm",
     "history",
+    "catalog",
     "review",
     "review daily",
     "review weekly",
