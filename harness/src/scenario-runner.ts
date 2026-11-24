@@ -8,9 +8,23 @@ import {
   throwFailures,
 } from "./cleanup-error.mjs";
 import {
+  type AuditRead,
+  isAuditRead,
+  isRefusalRowPath,
+  type Refusal,
+  refusalTracker,
+} from "./oracle-refusal.ts";
+import {
   registeredCapture,
   registeredNormalization,
 } from "./oracle-volatility.ts";
+import { isPositionPointer, positionValue } from "./position-key.ts";
+import {
+  displayMasked,
+  leafAt,
+  leavesToMask,
+  withoutLeaves,
+} from "./position-mask.ts";
 import { untilAborted } from "./process-group.ts";
 import {
   bindingDestination,
@@ -30,7 +44,7 @@ import {
   readPointer,
 } from "./scenario-pointer.ts";
 import { type BuildRole, taskBindings } from "./scenario-task-bindings.ts";
-import { withinTieTolerance } from "./scenario-tie.ts";
+import { instantGapMs, isClockSplit } from "./scenario-tie.ts";
 import { ScratchCleanupRefused } from "./scratch.ts";
 
 type Json = Schema.Json;
@@ -120,6 +134,19 @@ export type ScenarioResult = {
   readonly normalize: Scenario["normalize"];
   readonly steps: readonly Observation[];
   readonly evidence?: readonly { step: string; raw: Json }[];
+  /** Literal absolute positions the rewrite did not show, carried to the Oracle under `parity: "outcome"` and decided there by order. */
+  readonly deferredPositions?: readonly {
+    step: string;
+    path: string;
+    expected: Json;
+    actual: Json;
+  }[];
+  /** Under `parity: "outcome"`: each audit read of the run, with the server-reached refusals it could judge and found no row for (`oracle-refusal.ts`). */
+  readonly auditReads?: readonly AuditRead[];
+  /** Under `parity: "outcome"`: refusals no audit read of the run could judge. A note, never a failure. */
+  readonly unjudgedRefusals?: readonly Refusal[];
+  /** Ties this build accepted with a gap above 0 (`scenario-tie.ts`), carried to the Oracle as `clock-tie` records. */
+  readonly clockTies?: readonly ClockTie[];
 } & ({ kind: "passed" } | { kind: "failed"; failure: ScenarioFailure });
 
 export type ScenarioDriver<Session> = (context: {
@@ -143,8 +170,48 @@ const decodeObservation = Schema.decodeUnknownSync(Schema.Json);
 type Expectation = ScenarioStep["expect"][number];
 type ArrayLength = Extract<Expectation, { arrayLength: number }>;
 type ResolvedExpectation =
-  | { path: Expectation["path"]; value: Json }
+  | {
+      path: Expectation["path"];
+      value: Json;
+      /** The leaves, relative to `path`, that `value` has left out and that the observed value is compared without (`position-mask.ts`). */
+      mask?: readonly string[];
+    }
   | ArrayLength;
+
+/**
+ * Under `parity: "outcome"` (owner, 2026-11-22 12:30) a literal absolute Operation-log position, or a position one operation after another
+ * (`seqOffset`), describes candidate 15's numbering. The candidate is checked against it; on the rewrite it is not a failure but a record the Oracle
+ * decides by order. Only an expectation on a position pointer qualifies, and only a literal or a `seqOffset` one: a position that must equal another
+ * observed position is a relation both builds keep.
+ *
+ * The same holds for the rows an audit read (`auth-rejections`) returned and for their count (`/rows/...`, `/operations`): how many refusal rows a build
+ * writes, what it labels them and in which order are the build's own, and the Oracle checks only that each server-reached refusal has one
+ * (`oracle-refusal.ts`). A row leaf bound to another step's value stays checked.
+ */
+export function defersPosition(
+  parity: Scenario["parity"],
+  role: BuildRole | undefined,
+  expectation: Exclude<Expectation, { readonly derived: string }>,
+  auditRead = false,
+) {
+  if (parity !== "outcome" || role !== "rewrite") return false;
+  if ("arrayLength" in expectation)
+    return auditRead && isRefusalRowPath(expectation.path);
+  // A scalar at a position pointer is the position itself. An object or an array there (`operation_position: { generation, seq }`) is masked leaf by leaf
+  // (`leavesToMask`), so that what is not a position in it stays exact.
+  const scalar =
+    !("value" in expectation) ||
+    expectation.value === null ||
+    typeof expectation.value !== "object";
+  return (
+    "value" in expectation &&
+    ((isPositionPointer(expectation.path) && scalar) ||
+      (auditRead && isRefusalRowPath(expectation.path))) &&
+    (expectation.bindings ?? []).every(
+      (binding) => "seqOffset" in binding && binding.seqOffset !== undefined,
+    )
+  );
+}
 
 function describe(cause: unknown) {
   return cause instanceof Error ? cause.message : String(cause);
@@ -214,37 +281,37 @@ function resolveExpectation(
     : { kind: "binding", step, fromStep: bytes.fromStep, path: bytes.path };
 }
 
+/** A tie a build accepted with the tied instant `gapMs` (above 0) after its source: one clock read for one build, two for the other. */
+export type ClockTie = {
+  readonly step: string;
+  readonly path: string;
+  readonly from: string;
+  readonly gapMs: number;
+};
+
 /**
- * What a step's `equalsCapture` ties find in what it observed: each tied path must equal its source,
- * except that a tie named in `scenario-tie.ts` takes the bound that build's clock leaves it.
+ * What a step's `equalsCapture` ties find in what it observed: each tied path must equal its source, except that two instants may differ by the clock
+ * split `scenario-tie.ts` bounds. A gap above 0 that is accepted is returned in `splits`; any other difference is exact, as before.
  */
 export function tieDifferences(
-  scenarioId: string,
   step: ScenarioStep,
   observed: Json,
-  role: BuildRole | undefined,
-): Difference[] | ExecutionFailure {
+): { failed: Difference[]; splits: ClockTie[] } | ExecutionFailure {
   const failed: Difference[] = [];
+  const splits: ClockTie[] = [];
   for (const { path, from } of step.equalsCapture ?? []) {
     const expected = readPointer(observed, from);
     if (expected === undefined || !isJsonScalar(expected))
       return { kind: "binding", step: step.id, fromStep: step.id, path: from };
     const actual = readPointer(observed, path);
-    if (
-      withinTieTolerance(
-        scenarioId,
-        step.id,
-        path,
-        from,
-        role,
-        actual,
-        expected,
-      )
-    )
+    const gap = instantGapMs(actual, expected);
+    if (isClockSplit(gap)) {
+      if (gap > 0) splits.push({ step: step.id, path, from, gapMs: gap });
       continue;
+    }
     failed.push(...differences([{ path, value: expected }], observed));
   }
-  return failed;
+  return { failed, splits };
 }
 
 function differences(
@@ -258,14 +325,26 @@ function differences(
     const matches =
       "arrayLength" in expectation
         ? Array.isArray(actual) && actual.length === expectation.arrayLength
-        : isDeepStrictEqual(actual, expectation.value);
+        : isDeepStrictEqual(
+            expectation.mask === undefined
+              ? actual
+              : withoutLeaves(
+                  actual,
+                  expectation.mask,
+                  (leaf, found) =>
+                    positionValue(`${path}${leaf}`, found) !== undefined,
+                ),
+            expectation.value,
+          );
     if (!matches)
       failures.push({
         path,
         expected:
           "arrayLength" in expectation
             ? { arrayLength: expectation.arrayLength }
-            : expectation.value,
+            : expectation.mask === undefined
+              ? expectation.value
+              : displayMasked(expectation.value),
         actual: observedValue(actual),
       });
   }
@@ -293,12 +372,28 @@ export async function runScenario<Session>(
   });
   const steps: Observation[] = [];
   const evidence: { step: string; raw: Json }[] = [];
+  const deferredPositions: {
+    step: string;
+    path: string;
+    expected: Json;
+    actual: Json;
+  }[] = [];
+  const refusals = refusalTracker();
+  const clockTies: ClockTie[] = [];
   const report = () => ({
     scenarioId: scenario.id,
     ...(scenario.boundary !== undefined && { boundary: scenario.boundary }),
     normalize: scenario.normalize,
     steps: [...steps],
     ...(evidence.length > 0 && { evidence: [...evidence] }),
+    ...(deferredPositions.length > 0 && {
+      deferredPositions: [...deferredPositions],
+    }),
+    ...(refusals.reads().length > 0 && { auditReads: refusals.reads() }),
+    ...(refusals.unjudged().length > 0 && {
+      unjudgedRefusals: refusals.unjudged(),
+    }),
+    ...(clockTies.length > 0 && { clockTies: [...clockTies] }),
   });
   let activeStep: string | null = null;
   let entered = false;
@@ -376,6 +471,13 @@ export async function runScenario<Session>(
       );
       if (input.kind === "binding") return input;
       const expectations: ResolvedExpectation[] = [];
+      const auditRead = isAuditRead(input.value);
+      const deferred: {
+        step: string;
+        path: Expectation["path"];
+        expected: Json;
+        length?: number;
+      }[] = [];
       for (const expectation of step.expect) {
         if ("derived" in expectation) {
           const rule = importOrderRule(scenario.id, step, expectation.path);
@@ -395,11 +497,50 @@ export async function runScenario<Session>(
           continue;
         }
         if ("arrayLength" in expectation) {
-          expectations.push(expectation);
+          if (
+            defersPosition(scenario.parity, buildRole, expectation, auditRead)
+          )
+            deferred.push({
+              step: step.id,
+              path: expectation.path,
+              expected: { arrayLength: expectation.arrayLength },
+              length: expectation.arrayLength,
+            });
+          else expectations.push(expectation);
           continue;
         }
         const expected = resolveExpectation(expectation, observations, step.id);
         if (expected.kind === "binding") return expected;
+        if (
+          defersPosition(scenario.parity, buildRole, expectation, auditRead)
+        ) {
+          deferred.push({
+            step: step.id,
+            path: expectation.path,
+            expected: expected.value,
+          });
+          continue;
+        }
+        const masked = leavesToMask(
+          scenario.parity,
+          buildRole,
+          expectation,
+          expected.value,
+        );
+        if (masked.length > 0) {
+          for (const leaf of masked)
+            deferred.push({
+              step: step.id,
+              path: `${expectation.path}${leaf}` as Expectation["path"],
+              expected: leafAt(expected.value, leaf) as Json,
+            });
+          expectations.push({
+            path: expectation.path,
+            value: withoutLeaves(expected.value, masked) as Json,
+            mask: masked,
+          });
+          continue;
+        }
         expectations.push({ path: expectation.path, value: expected.value });
       }
       let observed: Json;
@@ -439,10 +580,22 @@ export async function runScenario<Session>(
         return driverFailure(cause);
       }
       steps.push({ id: step.id, surface: step.surface, observed });
+      if (scenario.parity === "outcome")
+        refusals.observe(step, input.value, observed);
+      for (const { length, ...each } of deferred) {
+        const found = readPointer(observed, each.path);
+        const actual = observedValue(found);
+        const held =
+          length === undefined
+            ? isDeepStrictEqual(actual, { kind: "value", value: each.expected })
+            : Array.isArray(found) && found.length === length;
+        if (!held) deferredPositions.push({ ...each, actual: actual as Json });
+      }
       const failed = differences(expectations, observed);
-      const ties = tieDifferences(scenario.id, step, observed, buildRole);
-      if (!Array.isArray(ties)) return ties;
-      failed.push(...ties);
+      const ties = tieDifferences(step, observed);
+      if (!("failed" in ties)) return ties;
+      failed.push(...ties.failed);
+      clockTies.push(...ties.splits);
       if (failed.length > 0)
         return { kind: "assertion", step: step.id, differences: failed };
       for (const { step: stepId, path } of scenario.normalize) {

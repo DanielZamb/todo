@@ -1,5 +1,6 @@
 {
   "id": "cli-m54-set-recurrence",
+  "parity": "outcome",
   "steps": [
     {
       "id": "add",

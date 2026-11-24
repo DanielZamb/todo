@@ -1,5 +1,4 @@
 import { expect, it } from "@effect/vitest";
-import { dailySeqPaths } from "../ledger/witness-specs-snapshots.ts";
 import {
   m63CliPlan,
   m63Plan,
@@ -37,7 +36,7 @@ const length = (name: string, path: string) => {
 const sum = (count: (s: ScenarioStep) => number) =>
   scenario.steps.reduce((n, each) => n + count(each), 0);
 
-it("plans the 49 steps exactly, and every rule it uses is registered", () => {
+it("plans the 48 steps exactly, and every rule it uses is registered", () => {
   expect(scenario.id).toBe("http-m65-delete-rules");
   expect(scenario.steps.map(({ id }) => id)).toEqual([
     "dr-create-a0",
@@ -46,7 +45,6 @@ it("plans the 49 steps exactly, and every rule it uses is registered", () => {
     "dr-create-b2",
     "dr-delete-b2",
     "dr-init-d",
-    "dr-window",
     "dr-auth-none",
     "dr-auth-malformed",
     "dr-auth-session-shaped",
@@ -104,7 +102,7 @@ it("plans the 49 steps exactly, and every rule it uses is registered", () => {
     expect(
       registeredNormalization(find(name), path, scenario.id),
     ).toBeDefined();
-  expect(oracleRules(scenario).witnesses).toHaveLength(61);
+  expect(oracleRules(scenario).witnesses).toHaveLength(60);
 });
 
 it("states what each rule covers", () => {
@@ -157,20 +155,11 @@ it("witnesses the contract header on 45 steps, the Task version on 5 and the dai
       expect(candidate).toEqual({ kind: "missing" });
       expect(rewrite).toEqual({ kind: "value", value: "1" });
     }
-    if (row === "http.snapshots.daily-after-init") {
-      expect(dailySeqPaths.some(([at, p]) => at === step && p === path)).toBe(
-        true,
-      );
-      expect([step, path]).toEqual(["dr-files", "/snapshots/0/seq"]);
-      expect(candidate).toEqual({ kind: "value", value: 0 });
-      expect(rewrite).toEqual({ kind: "value", value: 1 });
-    }
   }
   expect(Object.fromEntries(rows)).toEqual({
     "http.header.contract-major": 45,
     "http.task-version.tasks-create.200.body": 12,
     "http.task-version.tasks-delete.200.body": 3,
-    "http.snapshots.daily-after-init": 1,
   });
   // Every step that shows an HTTP reply, and neither the CLI step, the audit steps nor the listing.
   for (const each of scenario.steps) {
@@ -179,9 +168,10 @@ it("witnesses the contract header on 45 steps, the Task version on 5 and the dai
       input.kind === "request" || input.kind === "probe",
     );
   }
-  // The daily Snapshot's position stands without an expectation where its witness is; its other fields are literal.
+  // The daily Snapshot's position is candidate 15's literal 0 (the rewrite's is its own: a `position-order` record, D2); its other fields are literal.
   expect(find("dr-files").expect.map(({ path }) => path)).toEqual([
     "/files",
+    "/snapshots/0/seq",
     "/snapshots/0/reason",
     "/snapshots/0/rows",
     "/snapshots/0/checksumMatches",
@@ -251,12 +241,13 @@ it("refuses every caller but the Owner, and the Owner's dry run asks nothing of 
       "/body/access_tokens_revoked",
     ].map((path) => value("dr-auth-owner", path)),
   ).toEqual(["m63-b", true, 2, 0, 1]);
-  // A window comes before the first credential arm, so no row can straddle a minute.
+  // `dr-window` once opened the arm early in a UTC minute, so the three anonymous refusals (one repeated key) filed one row on each build. The Scenario states the outcome now
+  // (P1 79f92716, D2): the rewrite's rows are its own, and the candidate's literal rows describe the candidate. If a UTC minute boundary falls between those three requests,
+  // the candidate files a second `anonymous` row and the run is `incomplete` at `dr-rows-auth`: rerun that pair.
   const order = scenario.steps.map(({ id }) => id);
-  expect(order.indexOf("dr-window")).toBeLessThan(
-    order.indexOf("dr-auth-none"),
-  );
-  expect(value("dr-window", "/ready")).toBe(true);
+  expect(order).not.toContain("dr-window");
+  expect(order.indexOf("dr-auth-none")).toBeGreaterThan(0);
+  expect(scenario.parity).toBe("outcome");
 });
 
 it("writes one rejection row for each caller and reason, at the positions both builds give them", () => {

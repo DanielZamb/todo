@@ -6,42 +6,6 @@ const value = (literal: string | number) =>
   ({ kind: "value", value: literal }) as const;
 
 /**
- * The daily Snapshot's position, at its place in each listing of the files step
- * (newest first, so after every Snapshot the Scenario made; `dr-files` of
- * http-m65-delete-rules lists the daily one alone, and the `dl-files-*` listings of http-m65-delete place it
- * at the index each shows). Candidate 15 takes
- * its daily Snapshot when its server starts, which is before the session's first
- * `init` (seq 0); the rewrite takes it right after the first `init` commits
- * (seq 1): M6-4.md, "The first daily Snapshot follows the first `init`", L2 and L3,
- * 2026-11-22. Every other position of every listing is compared literally.
- */
-export const dailySeqPaths = [
-  ["snap-files-existing", "/snapshots/1/seq"],
-  ["snap-files-newer", "/snapshots/2/seq"],
-  ["snap-files-fault", "/snapshots/2/seq"],
-  ["snap-files-purged", "/snapshots/3/seq"],
-  ["dr-files", "/snapshots/0/seq"],
-  ["dl-files-before", "/snapshots/0/seq"],
-  ["dl-files-dry", "/snapshots/0/seq"],
-  ["dl-files-after", "/snapshots/1/seq"],
-  ["dl-files-restored", "/snapshots/2/seq"],
-  ["dl-files-second", "/snapshots/3/seq"],
-  ["dl-files-end", "/snapshots/3/seq"],
-  ["dl-files-matrix", "/snapshots/3/seq"],
-] as const;
-
-export const snapshotDailySeq: WitnessSpec = {
-  appliesTo: (step) =>
-    dailySeqPaths.some(([id]) => id === step.id) && matchesM63Step(step),
-  locations: dailySeqPaths.map(([id, path]) => ({
-    path,
-    appliesTo: (step) => step.id === id,
-    candidate: value(0),
-    rewrite: value(1),
-  })),
-};
-
-/**
  * Since P1 7fd79a4f the rewrite also writes `snapshots/purged.json` at Purge, where
  * candidate 15 writes it only at Restore (decisions.md, 2026-11-22 01:26: an approved
  * erasure guarantee beyond parity). The Snapshot folder holds that file, so its entry
@@ -65,6 +29,5 @@ export const snapshotPurgeJournal: WitnessSpec = {
 /** The Ledger rows of the M6-3 CLI Scenarios that carry a witness spec of their own. */
 export const m63CliSpecs: readonly (readonly [string, WitnessSpec])[] = [
   ["cli.json.empty-attachments-key", attachmentsKey],
-  ["http.snapshots.daily-after-init", snapshotDailySeq],
   ["http.snapshots.purged-journal-at-purge", snapshotPurgeJournal],
 ];

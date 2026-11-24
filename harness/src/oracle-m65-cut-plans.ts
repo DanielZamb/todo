@@ -41,7 +41,6 @@ export const m65CutPlans: readonly M63Plan[] = [
     ),
     ["json", "body"],
   ),
-  plan("dc-window", "auth-window"),
   pinned(
     plan(
       "dc-open-other",
