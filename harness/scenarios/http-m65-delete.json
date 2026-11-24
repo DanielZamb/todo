@@ -1,5 +1,6 @@
 {
   "id": "http-m65-delete",
+  "parity": "outcome",
   "boundary": "Both builds run the same step list, each against its own server and scratch HOME, with the credentials of the M6-3 session: the Owner, a writer and a reader of m63-a, a Token of m63-b, and an unscoped one. Profile m63-b holds two visible Tasks, m65-0 and m65-1, and a deleted one; m63-a holds one. The Scenario deletes m63-b. A dry run changes nothing and takes no Snapshot. The apply deletes the Tasks, revokes the Token of m63-b and takes the Snapshot \"before Profile delete m63-b\" at the cut before its own rows; the listings of the Snapshot folder show each copy's reason, position, rows of a Task and checksum. The Token of m63-b is then refused as revoked, the others keep working, and a second deletion is a 404. Restore of that Snapshot, dry and apply, brings the Profile and its Tasks back and takes a safety Snapshot; the Token stays revoked. A second deletion follows, then the four arms that ask to delete m63-a, the last live Profile, which wins over \"not empty\". Last come the deleted Profile's reads (the Owner's and the unscoped Token's) and the carried batch-edit and Import matrix, then the name m63-b taken again, which is a new Profile. These come last because candidate 15 writes three AuthAttemptRejected rows (read, mutate, read, each profile_deleted) when the deleted Profile is read, and the rewrite writes none until P1 dc37e014 part 4, so every later operation position would differ; no step shows a position after them. Not shown here: the ProfileDeletionRejected rows, the rows of the deleted Profile's reads, the stream cut, the Snapshot fault and the race (the skip list of the report).",
   "steps": [
     {
@@ -546,6 +547,10 @@
           "value": 2
         },
         {
+          "path": "/snapshots/0/seq",
+          "value": 0
+        },
+        {
           "path": "/snapshots/0/reason",
           "value": "daily"
         },
@@ -669,6 +674,10 @@
           ]
         },
         {
+          "path": "/snapshots/0/seq",
+          "value": 0
+        },
+        {
           "path": "/snapshots/0/reason",
           "value": "daily"
         },
@@ -764,19 +773,6 @@
         {
           "path": "/body",
           "arrayLength": 1
-        }
-      ]
-    },
-    {
-      "id": "dl-window",
-      "surface": "http",
-      "input": {
-        "kind": "auth-window"
-      },
-      "expect": [
-        {
-          "path": "/ready",
-          "value": true
         }
       ]
     },
@@ -915,6 +911,10 @@
               "path": "/snapshots/0/created_at"
             }
           ]
+        },
+        {
+          "path": "/snapshots/1/seq",
+          "value": 0
         },
         {
           "path": "/snapshots/1/reason",
@@ -1875,6 +1875,10 @@
           ]
         },
         {
+          "path": "/snapshots/2/seq",
+          "value": 0
+        },
+        {
           "path": "/snapshots/2/reason",
           "value": "daily"
         },
@@ -2140,6 +2144,10 @@
               "path": "/snapshots/0/created_at"
             }
           ]
+        },
+        {
+          "path": "/snapshots/3/seq",
+          "value": 0
         },
         {
           "path": "/snapshots/3/reason",
@@ -2526,6 +2534,10 @@
               "path": "/snapshots/0/created_at"
             }
           ]
+        },
+        {
+          "path": "/snapshots/3/seq",
+          "value": 0
         },
         {
           "path": "/snapshots/3/reason",
@@ -3293,6 +3305,10 @@
               "path": "/snapshots/0/created_at"
             }
           ]
+        },
+        {
+          "path": "/snapshots/3/seq",
+          "value": 0
         },
         {
           "path": "/snapshots/3/reason",
@@ -4380,104 +4396,6 @@
       "rewrite": {
         "kind": "value",
         "value": "1"
-      }
-    },
-    {
-      "row": "http.snapshots.daily-after-init",
-      "ruling": "M6-4.md#Differences from candidate 15: the first daily Snapshot follows the first init (L2 and L3, 2026-11-22)",
-      "step": "dl-files-before",
-      "path": "/snapshots/0/seq",
-      "candidate": {
-        "kind": "value",
-        "value": 0
-      },
-      "rewrite": {
-        "kind": "value",
-        "value": 1
-      }
-    },
-    {
-      "row": "http.snapshots.daily-after-init",
-      "ruling": "M6-4.md#Differences from candidate 15: the first daily Snapshot follows the first init (L2 and L3, 2026-11-22)",
-      "step": "dl-files-dry",
-      "path": "/snapshots/0/seq",
-      "candidate": {
-        "kind": "value",
-        "value": 0
-      },
-      "rewrite": {
-        "kind": "value",
-        "value": 1
-      }
-    },
-    {
-      "row": "http.snapshots.daily-after-init",
-      "ruling": "M6-4.md#Differences from candidate 15: the first daily Snapshot follows the first init (L2 and L3, 2026-11-22)",
-      "step": "dl-files-after",
-      "path": "/snapshots/1/seq",
-      "candidate": {
-        "kind": "value",
-        "value": 0
-      },
-      "rewrite": {
-        "kind": "value",
-        "value": 1
-      }
-    },
-    {
-      "row": "http.snapshots.daily-after-init",
-      "ruling": "M6-4.md#Differences from candidate 15: the first daily Snapshot follows the first init (L2 and L3, 2026-11-22)",
-      "step": "dl-files-restored",
-      "path": "/snapshots/2/seq",
-      "candidate": {
-        "kind": "value",
-        "value": 0
-      },
-      "rewrite": {
-        "kind": "value",
-        "value": 1
-      }
-    },
-    {
-      "row": "http.snapshots.daily-after-init",
-      "ruling": "M6-4.md#Differences from candidate 15: the first daily Snapshot follows the first init (L2 and L3, 2026-11-22)",
-      "step": "dl-files-second",
-      "path": "/snapshots/3/seq",
-      "candidate": {
-        "kind": "value",
-        "value": 0
-      },
-      "rewrite": {
-        "kind": "value",
-        "value": 1
-      }
-    },
-    {
-      "row": "http.snapshots.daily-after-init",
-      "ruling": "M6-4.md#Differences from candidate 15: the first daily Snapshot follows the first init (L2 and L3, 2026-11-22)",
-      "step": "dl-files-end",
-      "path": "/snapshots/3/seq",
-      "candidate": {
-        "kind": "value",
-        "value": 0
-      },
-      "rewrite": {
-        "kind": "value",
-        "value": 1
-      }
-    },
-    {
-      "row": "http.snapshots.daily-after-init",
-      "ruling": "M6-4.md#Differences from candidate 15: the first daily Snapshot follows the first init (L2 and L3, 2026-11-22)",
-      "step": "dl-files-matrix",
-      "path": "/snapshots/3/seq",
-      "candidate": {
-        "kind": "value",
-        "value": 0
-      },
-      "rewrite": {
-        "kind": "value",
-        "value": 1
       }
     }
   ]

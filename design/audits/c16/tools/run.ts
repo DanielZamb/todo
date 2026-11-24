@@ -19,14 +19,14 @@ import { digest } from "../../../../harness/src/rewrite/build.ts";
 import { decodeControls } from "../../../../harness/src/rewrite/launcher.ts";
 import { processText, requireEmptyGroup, requireReleasedListener } from "../../../../harness/src/rewrite/process-evidence.ts";
 import { protectScratch, withScratch } from "../../../../harness/src/scratch.ts";
-import { historyServiceControl } from "./service-control.ts";
+import { dependencyServiceControl, historyServiceControl } from "./service-control.ts";
 
 const [side = "", runtimeArg = "", dist = "", cli = "", server = "", driver = "", evidence = "", day = "", ...appearances] = process.argv.slice(2);
 assert.ok(side === "candidate" || side === "rewrite" || side === "held");
 assert.ok(runtimeArg && dist && cli && server && driver && evidence && day);
 assert.ok([runtimeArg, dist, cli, server, driver, evidence].every(isAbsolute));
 assert.ok(/^\d{4}-\d\d-\d\d$/u.test(day));
-assert.ok(appearances.length > 0 && appearances.every((key) => /^(wide|compact)-(light|dark)(-(conflict|series-conflict|series|planning|secondary|history-state))?$/u.test(key)));
+assert.ok(appearances.length > 0 && appearances.every((key) => /^(wide|compact)-(light|dark)(-(conflict|series-conflict|series|planning|secondary|history-state|dependency-states))?$/u.test(key)));
 const candidate = side === "candidate";
 const runtime = realpathSync(runtimeArg);
 const node = Bun.which("node") ?? "";
@@ -202,6 +202,10 @@ require("./dist/desktop/main.cjs");`;
       report({ kind: "outside-control", key, ...(await lease.close()) });
       if (scene === "history-state") {
         stateControl = historyServiceControl({ root, port, server, service, caller: started, signal, voided, report });
+        await stateControl.drive();
+      }
+      if (scene === "dependency-states") {
+        stateControl = dependencyServiceControl({ root, port, server, service, caller: started, signal, voided, report });
         await stateControl.drive();
       }
       await waitFor(() => !started.running || voided(), signal);

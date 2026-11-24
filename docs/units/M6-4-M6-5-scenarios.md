@@ -14,7 +14,7 @@ report yet.
 | [`http-m65-lookup.json`](../../harness/scenarios/http-m65-lookup.json) | 81 | 909 | 168 | 8 | `GET /tasks/lookup?prefix=`: the caller matrix, the prefix grammar, the model arms and the credential rows. |
 | [`http-m65-delete-rules.json`](../../harness/scenarios/http-m65-delete-rules.json) | 49 | 395 | 61 | 19 | The rules of `DELETE /profiles/{profile}`, with nothing deleted: callers, bodies, paths, rule order. |
 | [`http-m65-delete.json`](../../harness/scenarios/http-m65-delete.json) | 47 | 554 | 63 | 50 | The deletion that applies: Snapshot, revocation, Restore, the last Profile, the name taken again. |
-| [`http-m65-delete-cut.json`](../../harness/scenarios/http-m65-delete-cut.json) | 25 | 490 | 16 | 2 | The event streams of the deleted Profile's Token and of the Owner, cut by the deletion; the two cuts in the Operation log. |
+| [`http-m65-delete-cut.json`](../../harness/scenarios/http-m65-delete-cut.json) | 24 | 489 | 16 | 2 | The event streams of the deleted Profile's Token and of the Owner, cut by the deletion; the two cuts in the Operation log. |
 | [`cli-rm-force-snapshots.json`](../../harness/scenarios/cli-rm-force-snapshots.json) | 21 | 550 | 25 | 30 | M6-3's Purge Scenario, repaired for the Purge-time journal (witness `http.snapshots.purged-journal-at-purge`). |
 
 ## What each Scenario shows
@@ -119,7 +119,11 @@ shows that the already-deleted Task gets no second `TaskDeleted` frame.
   `not_found` "Profile not found; choose a Profile from GET /profiles" at lastEventId 11, then the end. Nine frames in all.
 - **The rows** (`dc-read-revoked`, `dc-rows`): the Token's cut is `authenticate`/`revoked` at position 12, the Owner's cut
   `authenticate`/`profile_deleted` at 13 (P1 4168fe50; a plain expectation, no witness) and the read as the revoked Token `read`/`revoked`
-  at 14.
+  at 14. **Since P1 b601c5b4 the Scenario carries `parity: "outcome"`:** these three rows are candidate 15's, and the rewrite is not held to their
+  number, labels or positions. What binds is that each of the three refusals the server answered (the Token's request, the Token's stream cut and the
+  Owner's stream after the deletion) has a row on the rewrite, checked as one row of the right actor class under m63-b; the two builds' rows are
+  recorded side by side as a `refusal-row` method difference. The Scenario's `dc-window` step, which started the arm early in a UTC minute so that no
+  minute boundary split two identical refusals, is retired: a boundary can change a count, and a count is no longer compared.
 
 The streams are read through the sse surface: a step's `open` and `read` kinds, a frame's allocated leaves ruled under `/frame/data` only
 (see [Shared changes](#shared-changes)), and the credential alias mapped to its Token by the driver. The stream open and the rows of a
@@ -143,7 +147,7 @@ daily Snapshot's `seq`. The refused Purge (`snap-files-fault`) still counts 8, s
 | `http.task-version.tasks-create.200.body` | `http-m65-lookup`: 84; `http-m65-delete-rules`: 12; `http-m65-delete`: 12; `http-m65-delete-cut`: 6; `cli-rm-force-snapshots`: 3 | decisions.md#one Task Version on the wire |
 | `http.task-version.tasks-transition.200.body` | `http-m65-lookup`: 6 | decisions.md#one Task Version on the wire |
 | `http.task-version.tasks-delete.200.body` | `http-m65-lookup`: 6; `http-m65-delete-rules`: 3; `http-m65-delete`: 3; `http-m65-delete-cut`: 3; `cli-rm-force-snapshots`: 3 | decisions.md#one Task Version on the wire; decisions.md#M3-1 Patch wire review |
-| `http.snapshots.daily-after-init` | `http-m65-delete-rules`: 1; `http-m65-delete`: 7; `cli-rm-force-snapshots`: 4 | M6-4.md#Differences from candidate 15: the first daily Snapshot follows the first init (L2 and L3, 2026-11-22) |
+| `http.snapshots.daily-after-init` (RETIRED, P1 79f92716 D2: the daily Snapshot's `seq` is each build's own, a `position-order` record) | `http-m65-delete-rules`: 1; `http-m65-delete`: 7; `cli-rm-force-snapshots`: 4 | M6-4.md#Differences from candidate 15: the first daily Snapshot follows the first init (L2 and L3, 2026-11-22) |
 | `http.task-version.tasks-show.200.body` | `http-m65-delete`: 3 | decisions.md#one Task Version on the wire |
 | `cli.rm-force.snapshot-checksum` | `cli-rm-force-snapshots`: 5 | decisions.md#Purge refused by an older Snapshot's bad checksum (asked by SURFACES, from bbc3bbd9) |
 | `http.snapshots.purged-journal-at-purge` | `cli-rm-force-snapshots`: 1 | decisions.md#2026-11-22 01:26 -05: purged-id journal also written at Purge (asked by PLATFORM) |
@@ -163,7 +167,7 @@ Scenario and step for every part of its proof sentence and ends with the two gat
 | `http.operation.reads.deleteprofile` | `http-m65-delete` and `http-m65-delete-rules` | parity | Preview, perform, the last-Profile refusal, the not-empty refusal, the Task deletions and the Token revocation. |
 | `http.task-version.tasks-transition.200.body` | `http-m65-lookup` | approved difference | One `version` at the concurrency Version and neither candidate field. |
 | `http.snapshots.purged-journal-at-purge` | `cli-rm-force-snapshots` | approved difference | `snapshots/purged.json` is written at Purge on the rewrite (8 against 9 files). |
-| `http.snapshots.daily-after-init` | `cli-rm-force-snapshots`, `http-m65-delete-rules`, `http-m65-delete` | approved difference | The daily Snapshot's `seq` at 12 listings. |
+| `http.snapshots.daily-after-init` (retired, D2) | `cli-rm-force-snapshots`, `http-m65-delete-rules`, `http-m65-delete` | was an approved difference | The daily Snapshot's `seq` at 12 listings; now a `position-order` record, with candidate 15's seq 0 stated as a literal. |
 | `sse.event.profiledeleted` | `http-m65-delete-cut` | parity | The Owner's stream delivers only committed entries through the `ProfileDeleted` sequence and the terminal failure closes it. |
 | `sse.frame.ready` | `http-m65-delete-cut` | parity | The first frame of each stream is `ready`, null data, no authored id. |
 | `sse.frame.operation` | `http-m65-delete-cut` | parity | **Backlog replay, not live delivery:** an operation frame whose id equals the decimal seq, committed, matching Profile, typed payload. |

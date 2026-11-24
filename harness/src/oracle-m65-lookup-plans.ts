@@ -763,7 +763,6 @@ export const m65LookupPlans: readonly M63Plan[] = [
     { prefix: { from: null, length: 9 }, world: lookupWorld, visible: "all" },
     [...lookupFree, "/prefix/from"],
   ),
-  plan("lk-window", "auth-window"),
   pinned(plan("lk-cred-none", "request", "GET"), {
     path: "/tasks/lookup?prefix=1",
   }),

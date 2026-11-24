@@ -1,5 +1,6 @@
 {
   "id": "cli-m56-review-export-obsidian",
+  "parity": "outcome",
   "steps": [
     {
       "id": "empty-review-weekly",

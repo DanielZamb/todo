@@ -1,5 +1,6 @@
 {
   "id": "m7-9-refused-delete",
+  "parity": "outcome",
   "boundary": "Scoped writes create one Dependency and advance the blocker to Version 2. Each server reopens its own database before both complete History reads.",
   "steps": [
     {

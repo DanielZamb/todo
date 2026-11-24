@@ -12,6 +12,12 @@ import type { Task, TaskCall } from "./commands.ts";
 import { useTaskReceipt } from "./receipt.ts";
 
 export type Settled = Extract<IntentOutcome, { kind: "settled" }>;
+/** How a write counts in the profiler: a write that changed nothing (an edge already there) still completed. */
+export const receiptOutcome = (outcome: IntentOutcome) =>
+  outcome.kind === "settled" || outcome.kind === "unchanged"
+    ? ("completed" as const)
+    : ("failed" as const);
+
 export type WriteState = { kind: "idle" } | { kind: "pending" } | IntentOutcome;
 
 export function taskInteraction(
@@ -49,15 +55,17 @@ export function useTaskWrite<Element extends HTMLElement = HTMLElement>(
     call: TaskCall,
     task: Task["id"] | undefined,
     category: InteractionCategory,
-    event: Event,
+    event: Event | undefined,
     complete?: (outcome: Settled) => void,
-  ) {
+    // Told every outcome, settled or not (the Dependency dialog answers each in its own rows, not in the editor's alerts).
+    finished?: (outcome: IntentOutcome) => void,
+  ): boolean {
     if (
       inFlight.current ||
       state.kind === "unknown" ||
       state.kind === "stale_scope"
     )
-      return;
+      return false;
     const interaction = taskInteraction(profiler, category, event);
     const intent = session.submitTaskIntent(profile, call, {
       ...interaction?.request(),
@@ -66,7 +74,8 @@ export function useTaskWrite<Element extends HTMLElement = HTMLElement>(
     if (!intent) {
       if (interaction) receipt.current = { interaction, outcome: "failed" };
       setState({ kind: "stale_scope" });
-      return;
+      finished?.({ kind: "stale_scope" });
+      return false;
     }
     const write = { interaction };
     inFlight.current = write;
@@ -77,11 +86,13 @@ export function useTaskWrite<Element extends HTMLElement = HTMLElement>(
       if (interaction)
         receipt.current = {
           interaction,
-          outcome: outcome.kind === "settled" ? "completed" : "failed",
+          outcome: receiptOutcome(outcome),
         };
       if (outcome.kind === "settled") complete?.(outcome);
+      finished?.(outcome);
       setState(outcome);
     });
+    return true;
   }
 
   return { state, submit, reset: () => setState({ kind: "idle" }), ...layout };

@@ -8,7 +8,6 @@ export type Kind =
   | "snapshot-manifest"
   | "m65-lookup-model"
   | "auth-rejections"
-  | "auth-window"
   | "rejections"
   | "open"
   | "read";

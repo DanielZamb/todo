@@ -1,173 +1,67 @@
 import { readdirSync, readFileSync } from "node:fs";
+import { expect, it } from "@effect/vitest";
 import { Schema } from "effect";
-import { expect, it } from "vitest";
-import { oneSided } from "../src/position-scenarios.ts";
-import { loadScenario, type ScenarioStep } from "../src/scenario.ts";
+import {
+  type OracleBuild,
+  runOracle,
+  type ScenarioDriver,
+} from "../src/index.ts";
+import type { ScenarioStep } from "../src/scenario.ts";
 import { JsonPointer } from "../src/scenario-pointer.ts";
 import { tieDifferences } from "../src/scenario-runner.ts";
 import {
-  splitClockTies,
-  tieToleranceMs,
-  withinTieTolerance,
+  clockSkewMs,
+  instantGapMs,
+  isClockSplit,
 } from "../src/scenario-tie.ts";
 
+/**
+ * The clock-tie rule (unit C of the Oracle's method parity, P1 97d020c7; owner decision 2026-11-22 12:30): two instants of one response that a Scenario ties
+ * may differ by 0 to 5 ms on either build, never with the tied one first, and every gap above 0 is recorded as a `clock-tie` `method` difference.
+ */
+type Json = Schema.Json;
 const pointer = Schema.decodeUnknownSync(JsonPointer);
 const PATH = "/body/updated_at";
-const FROM = "/body/attachments/1/added_at";
-const ADDED = "2026-11-22T12:00:00.500Z";
-const at = (ms: number) => new Date(Date.parse(ADDED) + ms).toISOString();
+const FROM = "/body/created_at";
+const BASE = "2026-11-22T12:00:00.500Z";
+const at = (ms: number) => new Date(Date.parse(BASE) + ms).toISOString();
 
-/** The step of a Scenario with one tie, and what a build's reply shows for it. */
-const stepOf = (id = "upload-image", path = PATH, from = FROM) =>
+const stepOf = (id = "tie", path = PATH, from = FROM) =>
   ({
     id,
     surface: "http",
-    input: { kind: "request" },
+    input: null,
     expect: [],
     equalsCapture: [{ path: pointer(path), from: pointer(from) }],
   }) as unknown as ScenarioStep;
-const reply = (updated: unknown, added: unknown = ADDED) => ({
-  body: {
-    updated_at: updated,
-    attachments: [{ added_at: ADDED }, { added_at: added }],
-  },
-});
-type Role = "candidate" | "rewrite" | undefined;
+const reply = (updated: unknown, added: unknown = BASE): Json =>
+  ({
+    body: { updated_at: updated, created_at: added },
+  }) as Json;
 const ties = (
-  scenario: string,
   updated: unknown,
-  role: Role,
   step = stepOf(),
-  observed: unknown = reply(updated),
-) => tieDifferences(scenario, step, observed as never, role);
-const SCENARIOS = ["cli-m63-transfer", "http-m63-transfer", "cli-rm-force"];
+  observed: Json = reply(updated),
+) => tieDifferences(step, observed);
 
-it("names three ties and bounds each build separately: the candidate by 1 ms, the rewrite and an unnamed build by none", () => {
-  for (const scenario of SCENARIOS) {
-    expect(
-      tieToleranceMs(scenario, "upload-image", PATH, FROM, "candidate"),
-    ).toBe(1);
-    expect(
-      tieToleranceMs(scenario, "upload-image", PATH, FROM, "rewrite"),
-    ).toBe(0);
-    expect(
-      tieToleranceMs(scenario, "upload-image", PATH, FROM, undefined),
-    ).toBe(0);
-  }
-  // Nothing else: another Scenario, step, path or source, and the sibling link tie.
-  for (const [scenario, step, path, from] of [
-    ["cli-m63-bulk", "upload-image", PATH, FROM],
-    ["http-m65-lookup", "upload-image", PATH, FROM],
-    ["http-m63-transfer", "attach-reference", PATH, FROM],
-    ["http-m63-transfer", "upload-image", "/body/created_at", FROM],
-    [
-      "http-m63-transfer",
-      "upload-image",
-      "/body/updated_at",
-      "/body/attachments/0/added_at",
-    ],
-    [
-      "http-m63-transfer",
-      "upload-image",
-      "/body/updated_at",
-      "/body/created_at",
-    ],
-    [
-      "cli-m63-transfer",
-      "attach-reference",
-      "/body/updated_at",
-      "/body/attachments/0/added_at",
-    ],
-    ["", "", "", ""],
-  ] as const)
-    for (const role of ["candidate", "rewrite", undefined] as const)
-      expect(tieToleranceMs(scenario, step, path, from, role)).toBe(0);
+it("pins the skew at 5 ms and takes a split as 0 to 5 ms with the tied instant never before its source", () => {
+  expect(clockSkewMs).toBe(5);
+  expect([-1, 0, 1, 4, 5, 6, 100].map((ms) => isClockSplit(ms))).toEqual([
+    false,
+    true,
+    true,
+    true,
+    true,
+    false,
+    false,
+  ]);
+  expect(isClockSplit(undefined)).toBe(false);
+  expect(instantGapMs(at(3), BASE)).toBe(3);
+  expect(instantGapMs(at(-3), BASE)).toBe(-3);
+  expect(instantGapMs(BASE, BASE)).toBe(0);
 });
 
-it("accepts, for the candidate, a tied instant 0 or 1 ms after its source and nothing else", () => {
-  for (const scenario of SCENARIOS) {
-    for (const ms of [0, 1])
-      expect(ties(scenario, at(ms), "candidate")).toEqual([]);
-    for (const ms of [2, 3, 1000, -1, -2]) {
-      const found = ties(scenario, at(ms), "candidate");
-      expect(found).toEqual([
-        {
-          path: PATH,
-          expected: ADDED,
-          actual: { kind: "value", value: at(ms) },
-        },
-      ]);
-    }
-  }
-  // 1 ms across the second and the day; 2 ms across it is not accepted.
-  const last = "2026-11-22T23:59:59.999Z";
-  const across = (updated: string) => ({
-    body: { updated_at: updated, attachments: [{}, { added_at: last }] },
-  });
-  expect(
-    ties(
-      "http-m63-transfer",
-      "",
-      "candidate",
-      stepOf(),
-      across("2026-11-23T00:00:00.000Z"),
-    ),
-  ).toEqual([]);
-  expect(
-    ties(
-      "http-m63-transfer",
-      "",
-      "candidate",
-      stepOf(),
-      across("2026-11-23T00:00:00.001Z"),
-    ),
-  ).toHaveLength(1);
-});
-
-it("states the tolerance itself: 0 and 1 ms for the candidate, no more and none before, and none for the rewrite", () => {
-  for (const scenario of SCENARIOS) {
-    const accepts = (role: Role, ms: number) =>
-      withinTieTolerance(
-        scenario,
-        "upload-image",
-        PATH,
-        FROM,
-        role,
-        at(ms),
-        ADDED,
-      );
-    expect([-1, 0, 1, 2].map((ms) => accepts("candidate", ms))).toEqual([
-      false,
-      true,
-      true,
-      false,
-    ]);
-    for (const role of ["rewrite", undefined] as const)
-      expect([-1, 0, 1, 2].map((ms) => accepts(role, ms))).toEqual([
-        false,
-        false,
-        false,
-        false,
-      ]);
-  }
-});
-
-it("keeps the rewrite, and a run that names no build, exact", () => {
-  for (const scenario of SCENARIOS)
-    for (const role of ["rewrite", undefined] as const) {
-      expect(ties(scenario, at(0), role)).toEqual([]);
-      for (const ms of [1, 2, -1])
-        expect(ties(scenario, at(ms), role)).toEqual([
-          {
-            path: PATH,
-            expected: ADDED,
-            actual: { kind: "value", value: at(ms) },
-          },
-        ]);
-    }
-});
-
-it("accepts only two instants with milliseconds in UTC that exist", () => {
+it("reads a gap only between two instants with milliseconds in UTC that exist", () => {
   const bad: [string, unknown, unknown][] = [
     ["no milliseconds", "2026-11-22T12:00:01Z", "2026-11-22T12:00:00Z"],
     [
@@ -195,183 +89,269 @@ it("accepts only two instants with milliseconds in UTC that exist", () => {
     ["null", null, null],
     ["a boolean", true, true],
     ["microseconds", "2026-11-22T12:00:00.5011Z", "2026-11-22T12:00:00.5001Z"],
+    ["one of two", at(1), 5],
+    ["the other of two", "x", BASE],
   ];
-  for (const [name, updated, added] of bad) {
-    expect(
-      withinTieTolerance(
-        "http-m63-transfer",
-        "upload-image",
-        PATH,
-        FROM,
-        "candidate",
-        updated,
-        added,
-      ),
-      name,
-    ).toBe(false);
-  }
+  for (const [name, updated, added] of bad)
+    expect(instantGapMs(updated, added), name).toBeUndefined();
 });
 
-it("returns a binding failure when the source is missing or not a scalar, and compares the other ties exactly", () => {
-  expect(
-    ties("http-m63-transfer", at(1), "candidate", stepOf(), {
-      body: { updated_at: at(1), attachments: [{ added_at: ADDED }] },
-    }),
-  ).toEqual({
-    kind: "binding",
-    step: "upload-image",
-    fromStep: "upload-image",
-    path: FROM,
-  });
-  expect(
-    ties("http-m63-transfer", at(1), "candidate", stepOf(), {
-      body: { updated_at: at(1), attachments: [{}, { added_at: { x: 1 } }] },
-    }),
-  ).toEqual({
-    kind: "binding",
-    step: "upload-image",
-    fromStep: "upload-image",
-    path: FROM,
-  });
-  // A tie no bound names: 1 ms is a difference for either build.
-  for (const [scenario, step, path, from] of [
-    ["http-m63-transfer", "attach-reference", PATH, FROM],
-    ["http-m63-transfer", "upload-image", PATH, "/body/attachments/0/added_at"],
-    ["http-m63-transfer", "upload-image", "/body/created_at", FROM],
-    ["http-m65-lookup", "upload-image", PATH, FROM],
-  ] as const)
-    for (const role of ["candidate", "rewrite"] as const) {
-      const observed = {
-        body: {
-          updated_at: at(1),
-          created_at: at(1),
-          attachments: [{ added_at: ADDED }, { added_at: ADDED }],
+it("accepts a split on either build, records each gap above 0, and leaves no trace of an exact tie", () => {
+  expect(ties(BASE)).toEqual({ failed: [], splits: [] });
+  for (const ms of [1, 2, 5])
+    expect(ties(at(ms)), String(ms)).toEqual({
+      failed: [],
+      splits: [{ step: "tie", path: PATH, from: FROM, gapMs: ms }],
+    });
+});
+
+it("keeps a gap past the bound, one before the source, and any pair of other leaves exact", () => {
+  for (const ms of [6, 7, 1000, -1, -5])
+    expect(ties(at(ms)), String(ms)).toEqual({
+      failed: [
+        {
+          path: PATH,
+          expected: BASE,
+          actual: { kind: "value", value: at(ms) },
         },
-      };
-      expect(
-        ties(scenario, at(1), role, stepOf(step, path, from), observed),
-      ).toHaveLength(1);
-    }
-});
-
-it("names exactly the tie that each of the three Scenarios states, once", async () => {
-  for (const name of SCENARIOS) {
-    const scenario = await loadScenario(
-      new URL(`../scenarios/${name}.json`, import.meta.url),
-    );
-    const bounded: string[] = [];
-    for (const step of scenario.steps)
-      for (const { path, from } of step.equalsCapture ?? [])
-        if (tieToleranceMs(scenario.id, step.id, path, from, "candidate") > 0)
-          bounded.push(`${step.id} ${path} ${from}`);
-    expect(bounded).toEqual([`upload-image ${PATH} ${FROM}`]);
-    // That step captures its source, and no rewrite tie is bounded.
-    const upload = scenario.steps.find(({ id }) => id === "upload-image");
-    expect(upload?.capture).toContain(FROM);
-    for (const step of scenario.steps)
-      for (const { path, from } of step.equalsCapture ?? [])
-        expect(
-          tieToleranceMs(scenario.id, step.id, path, from, "rewrite"),
-        ).toBe(0);
-  }
-});
-
-/** Every tie of every Scenario file, with the request of its step: the guard that the registry names each image-upload tie. */
-const scenarioDirectory = new URL("../scenarios/", import.meta.url);
-type RawStep = {
-  id: string;
-  input?: { segments?: string[]; method?: string };
-  equalsCapture?: { path: string; from: string }[];
-};
-const rawTies = readdirSync(scenarioDirectory)
-  .filter((name) => name.endsWith(".json"))
-  .sort()
-  .flatMap((name) => {
-    const id = name.slice(0, -".json".length);
-    const document = JSON.parse(
-      readFileSync(new URL(name, scenarioDirectory), "utf8"),
-    ) as { steps: RawStep[] };
-    return document.steps.flatMap((step) =>
-      (step.equalsCapture ?? []).map(({ path, from }) => ({
-        scenario: id,
-        step: step.id,
-        path,
-        from,
-        // An image upload posts to `.../attachments/upload`; a reference attach posts to `.../attachments`.
-        upload:
-          step.input?.method === "POST" &&
-          step.input.segments?.at(-2) === "attachments" &&
-          step.input.segments.at(-1) === "upload",
-      })),
-    );
+      ],
+      splits: [],
+    });
+  // Two leaves that are not both instants: a difference of one is a difference, whatever the name.
+  const other = (path: string, from: string, observed: Json) =>
+    ties(undefined, stepOf("tie", path, from), observed);
+  expect(
+    other("/body/actor", "/body/first", { body: { actor: "a", first: "b" } }),
+  ).toMatchObject({ failed: [{ path: "/body/actor" }], splits: [] });
+  expect(
+    other("/body/actor", "/body/first", { body: { actor: "a", first: "a" } }),
+  ).toEqual({ failed: [], splits: [] });
+  expect(
+    other("/body/id", "/body/first", {
+      body: { id: "2026-11-22T12:00:00.501Z", first: "x" },
+    }),
+  ).toMatchObject({ failed: [{ path: "/body/id" }] });
+  expect(ties(1, stepOf(), reply(1, 0))).toMatchObject({
+    failed: [{ path: PATH }],
   });
-const uploadTie = (tie: (typeof rawTies)[number]) =>
-  tie.upload &&
-  tie.path === "/body/updated_at" &&
-  /^\/body\/attachments\/\d+\/added_at$/u.test(tie.from);
-const key = (tie: {
-  scenario: string;
-  step: string;
-  path: string;
-  from: string;
-}) => `${tie.scenario} ${tie.step} ${tie.path} ${tie.from}`;
-
-it("names the image-upload tie of every two-sided Scenario that states it, and no other", () => {
-  const found = rawTies
-    .filter((tie) => uploadTie(tie) && !oneSided.has(tie.scenario))
-    .map(key)
-    .sort();
-  const registered = splitClockTies.map(key).sort();
-  expect(found).toEqual([
-    `cli-m63-transfer upload-image ${PATH} ${FROM}`,
-    `cli-rm-force upload-image ${PATH} ${FROM}`,
-    `http-m63-transfer upload-image ${PATH} ${FROM}`,
-  ]);
-  // The registry holds exactly those, so a Scenario that states the tie and is not named fails here, and so does a key no Scenario states.
-  expect(registered).toEqual(found);
 });
 
-it("exempts one Scenario with the image-upload tie, the rewrite-only Purge contract, and no two-sided one", () => {
-  const exempt = rawTies
-    .filter((tie) => uploadTie(tie) && oneSided.has(tie.scenario))
-    .map(key);
-  expect(exempt).toEqual([
-    `http-m63-purge-contract image-upload ${PATH} ${FROM}`,
-  ]);
-  expect(oneSided.get("http-m63-purge-contract")).toContain("rewrite alone");
-  // Its bound is none for either build, because it is not named.
-  for (const role of ["candidate", "rewrite", undefined] as const)
-    expect(
-      tieToleranceMs(
-        "http-m63-purge-contract",
-        "image-upload",
-        PATH,
-        FROM,
-        role,
-      ),
-    ).toBe(0);
-});
-
-it("keeps every reference attach and every other tie exact by rule, not by name", () => {
-  const references = rawTies.filter(
-    (tie) =>
-      tie.path === "/body/updated_at" &&
-      tie.from.endsWith("/added_at") &&
-      !tie.upload,
+it("returns a binding failure when the source is missing or not a scalar", () => {
+  const binding = { kind: "binding", step: "tie", fromStep: "tie", path: FROM };
+  expect(ties(at(1), stepOf(), { body: { updated_at: at(1) } })).toEqual(
+    binding,
   );
-  // The reference attaches of the four Scenarios that state them: one clock read stamps both instants.
-  expect(references.map(key).sort()).toEqual([
-    `cli-m63-transfer attach-att ${PATH} /body/attachments/0/added_at`,
-    `cli-m63-transfer attach-reference ${PATH} /body/attachments/0/added_at`,
-    `cli-rm-force attach-reference ${PATH} /body/attachments/0/added_at`,
-    `http-m61-attachments attach-link ${PATH} /body/attachments/0/added_at`,
-    `http-m61-attachments attach-second-uri ${PATH} /body/attachments/1/added_at`,
-    `http-m63-purge-contract reference-attach ${PATH} /body/attachments/0/added_at`,
-    `http-m63-transfer attach-reference ${PATH} /body/attachments/0/added_at`,
+  expect(
+    ties(at(1), stepOf(), {
+      body: { updated_at: at(1), created_at: { x: 1 } },
+    }),
+  ).toEqual(binding);
+});
+
+// ---- the runner and the Oracle ----
+function build(
+  source: string,
+  ...observations: Json[]
+): OracleBuild<{ next: number }> {
+  const reply: ScenarioDriver<{ next: number }> = async ({ session }) => {
+    const observed = observations[session.next++];
+    if (observed === undefined) throw new Error("Fixture observation missing");
+    return observed;
+  };
+  return {
+    identity: { kind: "fixture", source },
+    withSession: async (use) => use({ next: 0 }),
+    drivers: { http: reply, cli: reply, sse: reply },
+  };
+}
+const run = (ids: string[], candidate: Json[], rewrite: Json[]) =>
+  runOracle(scenario(...ids), {
+    candidate: build("candidate", ...shows(ids, ...candidate)),
+    rewrite: build("rewrite", ...shows(ids, ...rewrite)),
+  });
+// A POST to a Profile's task list that captures `created_at` and ties `updated_at` to it is a tie the registry of volatile leaves knows; a last step binds
+// each capture, as a capture needs a later binding.
+const tiedStep = (id: string) => ({
+  id,
+  surface: "http",
+  input: {
+    kind: "request",
+    method: "POST",
+    segments: ["profiles", "m63-a", "tasks"],
+    bearer: "owner",
+    json: { title: "t" },
+  },
+  expect: [],
+  capture: [FROM],
+  equalsCapture: [{ path: PATH, from: FROM }],
+});
+const scenario = (...ids: string[]) => ({
+  id: "tie-fixture",
+  steps: [
+    ...ids.map(tiedStep),
+    {
+      id: "use",
+      surface: "http",
+      input: null,
+      expect: ids.map((id) => ({
+        path: `/${id}`,
+        value: null,
+        bindings: [{ valuePath: "", step: id, path: FROM }],
+      })),
+    },
+  ],
+  normalize: [],
+});
+/** What each build shows for a Scenario of `ids`: the replies of its tied steps, then the captures read back by the last step. */
+const shows = (ids: string[], ...replies: Json[]): Json[] => [
+  ...replies,
+  Object.fromEntries(ids.map((id) => [id, BASE])),
+];
+const counts = (clock: number) => ({
+  "position-order": 0,
+  "refusal-row": 0,
+  "clock-tie": clock,
+});
+const gaps = (candidate: number, rewrite: number) => ({
+  candidate: { kind: "value", value: { from: FROM, gapMs: candidate } },
+  rewrite: { kind: "value", value: { from: FROM, gapMs: rewrite } },
+});
+
+it("runner: a run records the splits it accepted, with the step, the two pointers and the gap", async () => {
+  const result = await run(
+    ["a", "b", "c"],
+    [reply(BASE), reply(at(2)), reply(at(5))],
+    [reply(BASE), reply(BASE), reply(BASE)],
+  );
+  expect(result.candidate.result.kind).toBe("passed");
+  expect(result.candidate.result.clockTies).toEqual([
+    { step: "b", path: PATH, from: FROM, gapMs: 2 },
+    { step: "c", path: PATH, from: FROM, gapMs: 5 },
   ]);
-  for (const tie of rawTies.filter((each) => !uploadTie(each)))
-    for (const role of ["candidate", "rewrite", undefined] as const)
-      expect(
-        tieToleranceMs(tie.scenario, tie.step, tie.path, tie.from, role),
-      ).toBe(0);
+  // A run that split nothing carries no field at all.
+  expect(result.rewrite.result.clockTies).toBeUndefined();
+});
+
+it("oracle: both builds' gaps go in one `clock-tie` record, never `different`, counted by class", async () => {
+  const result = await run(["a"], [reply(at(1))], [reply(BASE)]);
+  expect(result.kind).toBe("matched");
+  expect(result.methodCounts).toEqual(counts(1));
+  const record = result.differences.find(({ kind }) => kind === "method");
+  expect(record).toEqual({
+    step: "a",
+    path: PATH,
+    kind: "method",
+    class: "clock-tie",
+    ...gaps(1, 0),
+  });
+});
+
+it("oracle: a split on the rewrite alone is a record too, and a split on both is one record with both gaps", async () => {
+  const rewriteOnly = await run(["a"], [reply(BASE)], [reply(at(3))]);
+  expect(rewriteOnly.kind).toBe("matched");
+  expect(rewriteOnly.methodCounts).toEqual(counts(1));
+  expect(
+    rewriteOnly.differences.filter(({ kind }) => kind === "method"),
+  ).toEqual([
+    {
+      step: "a",
+      path: PATH,
+      kind: "method",
+      class: "clock-tie",
+      ...gaps(0, 3),
+    },
+  ]);
+  const both = await run(
+    ["a", "b"],
+    [reply(at(1)), reply(BASE)],
+    [reply(at(4)), reply(at(2))],
+  );
+  expect(both.kind).toBe("matched");
+  expect(both.methodCounts).toEqual(counts(2));
+  expect(both.differences.filter(({ kind }) => kind === "method")).toEqual([
+    {
+      step: "a",
+      path: PATH,
+      kind: "method",
+      class: "clock-tie",
+      ...gaps(1, 4),
+    },
+    {
+      step: "b",
+      path: PATH,
+      kind: "method",
+      class: "clock-tie",
+      ...gaps(0, 2),
+    },
+  ]);
+});
+
+it("oracle: an exact tie on both builds leaves no record", async () => {
+  const result = await run(["a"], [reply(BASE)], [reply(BASE)]);
+  expect(result.kind).toBe("matched");
+  expect(result.methodCounts).toEqual(counts(0));
+  expect(result.differences).toEqual([]);
+});
+
+it("oracle: a gap past the bound on either build fails that build's step, and the result is incomplete", async () => {
+  const late = await run(["a"], [reply(at(6))], [reply(BASE)]);
+  expect(late.kind).toBe("incomplete");
+  expect(late.candidate.result.kind).toBe("failed");
+  expect(late.rewrite.result.kind).toBe("passed");
+  const early = await run(["a"], [reply(BASE)], [reply(at(-1))]);
+  expect(early.kind).toBe("incomplete");
+  expect(early.rewrite.result.kind).toBe("failed");
+  // An incomplete run reports no clock-tie record, even when the failed build accepted a split before the step that failed.
+  const after = await run(
+    ["a", "b"],
+    [reply(at(3)), reply(at(6))],
+    [reply(BASE), reply(BASE)],
+  );
+  expect(after.kind).toBe("incomplete");
+  expect(after.candidate.result.clockTies).toEqual([
+    { step: "a", path: PATH, from: FROM, gapMs: 3 },
+  ]);
+  expect(after.methodCounts).toEqual(counts(0));
+  expect(late.methodCounts).toEqual(counts(0));
+});
+
+it("states the census of the ties the 31 Scenarios make: 269 ties, 248 between two `_at` leaves and 21 between other leaves, which stay exact by type", () => {
+  const directory = new URL("../scenarios/", import.meta.url);
+  const shapes = new Map<string, number>();
+  let ties269 = 0;
+  for (const name of readdirSync(directory).filter((each) =>
+    each.endsWith(".json"),
+  ))
+    for (const step of JSON.parse(
+      readFileSync(new URL(name, directory), "utf8"),
+    ).steps as {
+      equalsCapture?: { path: string; from: string }[];
+    }[])
+      for (const { path, from } of step.equalsCapture ?? []) {
+        ties269 += 1;
+        const leaf = (pointerText: string) =>
+          pointerText.split("/").at(-1) ?? "";
+        const key = `${leaf(path)} from ${leaf(from)}`;
+        shapes.set(key, (shapes.get(key) ?? 0) + 1);
+      }
+  const instants = [...shapes].filter(([key]) =>
+    key.split(" from ").every((leaf) => leaf.endsWith("_at")),
+  );
+  const others = [...shapes].filter(
+    ([key]) => !instants.some(([each]) => each === key),
+  );
+  expect(ties269).toBe(269);
+  expect(instants.reduce((n, [, count]) => n + count, 0)).toBe(248);
+  expect(others.reduce((n, [, count]) => n + count, 0)).toBe(21);
+  expect(
+    Object.fromEntries(others.sort(([a], [b]) => a.localeCompare(b))),
+  ).toEqual({
+    "actor from actor": 15,
+    "day from today": 1,
+    "generation from generation": 1,
+    "id from id": 2,
+    "id from task_id": 1,
+    "series_id from series_id": 1,
+  });
+  expect(shapes.get("updated_at from created_at")).toBe(142);
 });

@@ -17,6 +17,7 @@ type Fault =
   | "actor"
   | "instant"
   | "sequence"
+  | "order"
   | "non-UTC"
   | "version"
   | "history-field";
@@ -83,7 +84,11 @@ function fixture(rewrite: boolean, fault?: Fault) {
       violations: [{ field: "event", code: "conflict", received }],
     },
   ].map((event, i) => ({
-    seq: seq + i + (fault === "sequence" && i === 2 ? 1 : 0),
+    seq:
+      seq +
+      i +
+      (fault === "sequence" && i === 2 ? 1 : 0) +
+      (fault === "order" && i === 2 ? -3 : 0),
     actor: fault === "actor" && i === 1 ? "unrelated" : actor,
     profile: "task-core",
     from_version: i === 0 ? null : 1,
@@ -180,65 +185,63 @@ it("compares each build's own public actor, Version, clock and sequence with bot
   ).toMatchObject({
     candidate: { value: 4 },
     rewrite: { value: 6 },
-    kind: "capture",
+    kind: "method",
+    class: "position-order",
   });
+  // The Scenario states the outcome (P1 79f92716, D3): the rewrite is not held to the candidate's numbering, and each position that moved is a record.
+  expect(result.methodCounts["position-order"]).toBeGreaterThan(0);
   expect(a.calls).toHaveLength(7);
   expect(b.calls).toHaveLength(7);
 });
 
-it.each([
-  "actor",
-  "instant",
-  "sequence",
-  "non-UTC",
-  "version",
-  "history-field",
-] as const)("catches a changed %s through the public Oracle", async (fault) => {
-  const result = await runOracle(scenario, {
-    candidate: fixture(false).build,
-    rewrite: fixture(true, fault).build,
-  });
-  expect(result.kind).toBe(
-    fault === "history-field" ? "different" : "incomplete",
-  );
-  if (fault === "version")
-    expect(result.rewrite.result).toMatchObject({
-      failure: {
-        kind: "binding",
-        step: "edit",
-        fromStep: "show",
-        path: "/body/version",
-      },
+// "sequence" is not here any more: under the header a gap in the numbering is the build's own (see the two tests at the end).
+it.each(["actor", "instant", "non-UTC", "version", "history-field"] as const)(
+  "catches a changed %s through the public Oracle",
+  async (fault) => {
+    const result = await runOracle(scenario, {
+      candidate: fixture(false).build,
+      rewrite: fixture(true, fault).build,
     });
-  if (fault === "non-UTC")
-    expect(result.rewrite.result).toMatchObject({
-      failure: { kind: "binding", step: "edit", path: "/body/updated_at" },
-    });
-  if (fault === "instant" || fault === "actor" || fault === "sequence") {
-    const path =
-      fault === "instant"
-        ? "/body/2/event/violations/0/received/occurred_at"
-        : fault === "actor"
-          ? "/body/1/actor"
-          : "/body/2/seq";
-    expect(result.rewrite.result).toMatchObject({
-      failure: {
-        kind: "assertion",
-        step: "history",
-        differences: expect.arrayContaining([
-          expect.objectContaining({ path }),
-        ]),
-      },
-    });
-  }
-  if (fault === "history-field")
-    expect(result.differences).toContainEqual(
-      expect.objectContaining({
-        kind: "unexpected",
-        path: "/body/2/event/unexpected",
-      }),
+    expect(result.kind).toBe(
+      fault === "history-field" ? "different" : "incomplete",
     );
-});
+    if (fault === "version")
+      expect(result.rewrite.result).toMatchObject({
+        failure: {
+          kind: "binding",
+          step: "edit",
+          fromStep: "show",
+          path: "/body/version",
+        },
+      });
+    if (fault === "non-UTC")
+      expect(result.rewrite.result).toMatchObject({
+        failure: { kind: "binding", step: "edit", path: "/body/updated_at" },
+      });
+    if (fault === "instant" || fault === "actor") {
+      const path =
+        fault === "instant"
+          ? "/body/2/event/violations/0/received/occurred_at"
+          : "/body/1/actor";
+      expect(result.rewrite.result).toMatchObject({
+        failure: {
+          kind: "assertion",
+          step: "history",
+          differences: expect.arrayContaining([
+            expect.objectContaining({ path }),
+          ]),
+        },
+      });
+    }
+    if (fault === "history-field")
+      expect(result.differences).toContainEqual(
+        expect.objectContaining({
+          kind: "unexpected",
+          path: "/body/2/event/unexpected",
+        }),
+      );
+  },
+);
 
 it("refuses an unspecified build role, a borrowed Version row and a missing source witness", async () => {
   await expect(runScenario(scenario, fixture(true).build)).rejects.toThrow(
@@ -327,4 +330,33 @@ it("refuses a sequence offset on a title and same-response equality on an unrela
       field === "offset" ? "sequence destination" : "unregistered equality",
     );
   }
+});
+
+// Under `parity: "outcome"` (P1 79f92716, D0b; the header was added to the file in D3): a Task's History is output a client reads, its refused attempts included, so the order
+// of its rows binds. The rewrite is not held to the candidate's numbering (4 against 6 here), but a History refusal row placed BEFORE its predecessors is an order break: it was
+// `matched` before D0b, because the row was outside the rank domain and a binding rule absorbed its raw difference.
+
+it("under the header, a History refusal row at another number is a position-order record and a gap before it is allowed", async () => {
+  for (const fault of [undefined, "sequence"] as const) {
+    const result = await runOracle(scenario, {
+      candidate: fixture(false).build,
+      rewrite: fixture(true, fault).build,
+    });
+    expect(result.kind, String(fault)).toBe("matched");
+    expect(
+      result.methodCounts["position-order"],
+      String(fault),
+    ).toBeGreaterThan(0);
+  }
+});
+
+it("under the header, a History refusal row placed before its predecessors is `unexpected`, not `matched`", async () => {
+  const result = await runOracle(scenario, {
+    candidate: fixture(false).build,
+    rewrite: fixture(true, "order").build,
+  });
+  expect(result.kind).toBe("different");
+  expect(result.differences).toContainEqual(
+    expect.objectContaining({ kind: "unexpected", step: "history" }),
+  );
 });

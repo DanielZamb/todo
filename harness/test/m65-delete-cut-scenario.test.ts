@@ -1,5 +1,6 @@
 import { expect, it } from "@effect/vitest";
 import { m63Plan, matchesM63Step } from "../src/oracle-m63-steps.ts";
+import { refusalTracker } from "../src/oracle-refusal.ts";
 import { oracleRules } from "../src/oracle-rules.ts";
 import {
   isCaptureEquality,
@@ -40,13 +41,12 @@ const sum = (count: (s: ScenarioStep) => number) =>
   scenario.steps.reduce((n, each) => n + count(each), 0);
 const order = scenario.steps.map(({ id }) => id);
 
-it("plans the 25 steps exactly, and every rule it uses is registered", () => {
+it("plans the 24 steps exactly, and every rule it uses is registered", () => {
   expect(scenario.id).toBe("http-m65-delete-cut");
   expect(order).toEqual([
     "dc-create-b0",
     "dc-create-b1",
     "dc-delete-b1",
-    "dc-window",
     "dc-open-other",
     "dc-ready-other",
     "dc-open-owner",
@@ -79,7 +79,7 @@ it("plans the 25 steps exactly, and every rule it uses is registered", () => {
     for (const { path, from } of each.equalsCapture ?? [])
       expect(isCaptureEquality(scenario.id, each, path, from)).toBe(true);
   }
-  expect(surfaces).toEqual({ http: 7, sse: 18 });
+  expect(surfaces).toEqual({ http: 6, sse: 18 });
   for (const { step: name, path } of scenario.normalize)
     expect(
       registeredNormalization(find(name), path, scenario.id),
@@ -98,7 +98,7 @@ it("states what each rule covers", () => {
     captures: 10,
     ties: 6,
     normalizations: 2,
-    expectations: 490,
+    expectations: 489,
     texts: 0,
   });
   // Each id, instant and Actor is captured where it first appears and tied or bound where it shows again.
@@ -258,7 +258,6 @@ it("deletes m65-1 before any stream opens, so one Task is alive at the deletion 
     segments: ["profiles", "m63-b", "tasks"],
     bearer: "other",
   });
-  expect(find("dc-window").input).toEqual({ kind: "auth-window" });
   expect(
     values("dc-create-b0", [
       "/status",
@@ -315,7 +314,6 @@ it("deletes m65-1 before any stream opens, so one Task is alive at the deletion 
       "/body/profile/name",
     ]),
   ).toEqual([200, false, 1, 1, 0, "initial", 11, "m63-b", "m63-b"]);
-  expect(find("dc-window").expect).toEqual([{ path: "/ready", value: true }]);
 });
 
 it("opens the stream of m63-b for the Token and for the Owner and reads each to the end of its backlog", () => {
@@ -550,4 +548,96 @@ it("shows the two cuts and the read as the revoked Token in the Operation log, a
   expect(
     (scenario.differences ?? []).filter(({ step }) => step === "dc-rows"),
   ).toEqual([]);
+});
+
+it("opts in to parity of outcome: the rows are the build's own, each of the three refusals needs one, and no window step starts the arm early in a minute", () => {
+  expect(scenario.parity).toBe("outcome");
+  // A refusal row is one per (actor, Profile, action, detail, minute), so a minute boundary changes a count the Oracle no longer compares: the arm needs no window.
+  expect(
+    scenario.steps.filter(
+      (each) => (each.input as { kind?: unknown }).kind === "auth-window",
+    ),
+  ).toEqual([]);
+  // The candidate is still held to its literal rows, and the Oracle to a row for each of the three refusals the server answered:
+  // the Token's request (dc-read-revoked), the Token's stream cut (dc-after-other-1) and the Owner's stream after the deletion (dc-after-owner-3).
+  expect(
+    scenario.steps
+      .filter(({ expect: expected }) =>
+        expected.some(
+          (entry) =>
+            entry.path === "/body/message" &&
+            "value" in entry &&
+            entry.value === "revoked",
+        ),
+      )
+      .map(({ id }) => id),
+  ).toEqual(["dc-read-revoked"]);
+  expect(value("dc-after-other-1", "/frame/data/0/error/message")).toBe(
+    "revoked",
+  );
+  expect(value("dc-after-owner-3", "/frame/data/0/error/message")).toBe(
+    "Profile not found; choose a Profile from GET /profiles",
+  );
+});
+
+// The candidate's own literal expectations are a recording of what it showed: replayed as observations, they say which refusals the tracker stamps and what
+// the rows of `dc-rows` cover.
+function observedFrom(step: ScenarioStep) {
+  const root: Record<string, unknown> = {};
+  for (const entry of step.expect) {
+    if (!("value" in entry)) continue;
+    const segments = entry.path
+      .split("/")
+      .slice(1)
+      .map((each) => each.replaceAll("~1", "/").replaceAll("~0", "~"));
+    let at: Record<string, unknown> = root;
+    segments.forEach((name, index) => {
+      if (index === segments.length - 1) {
+        at[name] = entry.value;
+        return;
+      }
+      const next = segments[index + 1] ?? "";
+      at[name] ??= /^\d+$/u.test(next) ? [] : {};
+      at = at[name] as Record<string, unknown>;
+    });
+  }
+  return root as never;
+}
+
+function replay(rows: (observed: ReturnType<typeof observedFrom>) => unknown) {
+  const run = refusalTracker();
+  for (const each of scenario.steps) {
+    const observed = observedFrom(each);
+    run.observe(
+      each,
+      each.input,
+      each.id === "dc-rows" ? (rows(observed) as never) : observed,
+    );
+  }
+  return run;
+}
+
+it("stamps the three refusals the cut shows, under m63-b, and the candidate's three rows cover them", () => {
+  const run = replay((observed) => observed);
+  expect(run.reads()).toEqual([{ step: "dc-rows", missing: [] }]);
+  expect(run.unjudged()).toEqual([]);
+  // No row at all: all three server-reached refusals are missing, each named by its step.
+  const none = replay(() => ({ rows: [] }));
+  expect(none.reads()).toEqual([
+    {
+      step: "dc-rows",
+      missing: [
+        { step: "dc-after-other-1", actor: "unknown", profile: "m63-b" },
+        { step: "dc-after-owner-3", actor: "credential", profile: "m63-b" },
+        { step: "dc-read-revoked", actor: "unknown", profile: "m63-b" },
+      ],
+    },
+  ]);
+});
+
+it("says what a row covers: one credential row under m63-b covers all three, so the check is existence per (actor class, Profile) and no more", () => {
+  const one = replay((observed) => ({
+    rows: [(observed as { rows: unknown[] }).rows[0]],
+  }));
+  expect(one.reads()).toEqual([{ step: "dc-rows", missing: [] }]);
 });

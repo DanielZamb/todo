@@ -1,8 +1,10 @@
 import { expect, it } from "@effect/vitest";
 import {
   boundaries,
+  checkboxStep,
   completeSteps,
   conflictSegments,
+  dependencySegments,
   journeys,
   rowName,
   seeds,
@@ -390,4 +392,96 @@ it("reads the editor's Task id from its record, its version text and whether Tas
   // Neither name: no trigger, so never enabled.
   button.textContent = "More";
   expect(read("abc").enabled).toBe(false);
+});
+
+// The Dependency journey (P1 8ee817a3): three Tasks at Version 1, the dialog on the last one.
+it("seeds the Dependency journey with candidate 16's three Tasks, the one that is opened last", () => {
+  expect(seeds("dependency")).toEqual([
+    { role: "blocker", argv: ["add", "Write the release checklist"] },
+    { role: "other", argv: ["add", "Publish the launch post"] },
+    { role: "dependent", argv: ["add", "Prepare launch notes"] },
+  ]);
+});
+
+const label = (segment: object) =>
+  "steps" in segment
+    ? (
+        segment.steps as readonly {
+          id: string;
+          input: { role: string; name: string };
+        }[]
+      ).map(({ id, input }) => `${id}:${input.role}:${input.name}`)
+    : "checkbox" in segment
+      ? [`checkbox:${segment.checkbox}`]
+      : "focus" in segment
+        ? [`focus:${JSON.stringify(segment.focus)}`]
+        : ["other"];
+
+it("runs the Dependency journey on the rewrite: the tab, the dialog, add, add, remove, then a refused loop", () => {
+  const segments = dependencySegments("rewrite", {
+    "Prepare launch notes": "x",
+  });
+  expect(segments.flatMap(label)).toEqual([
+    "open-task:button:Open Prepare launch notes",
+    "open-dependencies:tab:Dependencies",
+    "open-dialog:button:Add dependency",
+    "dependency-dialog:dialog:Prepare launch notes depends on…",
+    'focus:{"role":"textbox","name":"Search Tasks in this Profile"}',
+    "search-checklist:textbox:Search Tasks in this Profile",
+    "checkbox:Write the release checklist",
+    "added-checklist:StaticText:Dependency added",
+    "search-post:textbox:Search Tasks in this Profile",
+    "checkbox:Publish the launch post",
+    "added-post:StaticText:Dependency added",
+    "checkbox:Write the release checklist",
+    "removed-checklist:StaticText:Dependency removed",
+    "direction-blocks:radio:Blocks",
+    "checkbox:Publish the launch post",
+    "loop-refused:StaticText:This Dependency would create a loop. Choose another Task.",
+    "dismiss:button:Dismiss",
+    "close:button:Close",
+    "dialog-closed:dialog:Prepare launch notes blocks…",
+    'focus:{"role":"button","name":"Add dependency"}',
+  ]);
+});
+
+it("runs the Dependency journey on candidate 15 without the tab and the focus checks, with toggle buttons for the direction", () => {
+  const segments = dependencySegments("candidate", {
+    "Prepare launch notes": "P1 Prepare launch notes",
+  });
+  const names = segments.flatMap(label);
+  expect(names).toContain("open-task:button:P1 Prepare launch notes");
+  expect(names).not.toContain("open-dependencies:tab:Dependencies");
+  expect(names.some((name) => name.startsWith("focus:"))).toBe(false);
+  expect(names).toContain("direction-blocks:button:Blocks");
+  expect(names).not.toContain("direction-blocks:radio:Blocks");
+  // The same sequence of Dependency writes, whichever build.
+  const writes = (side: "candidate" | "rewrite") =>
+    dependencySegments(side, {})
+      .flatMap(label)
+      .filter((name) => name.startsWith("checkbox:"));
+  expect(writes("candidate")).toEqual(writes("rewrite"));
+  expect(writes("rewrite")).toEqual([
+    "checkbox:Write the release checklist",
+    "checkbox:Publish the launch post",
+    "checkbox:Write the release checklist",
+    "checkbox:Publish the launch post",
+  ]);
+});
+
+it("decodes every step of the Dependency journey as Driver steps for both builds, and the row step by name", () => {
+  for (const side of ["candidate", "rewrite"] as const) {
+    const steps = dependencySegments(side, {}).flatMap((segment) =>
+      "steps" in segment ? segment.steps : [],
+    );
+    expect(() => scenario(side, steps)).not.toThrow();
+  }
+  expect(checkboxStep("c", "Write the release checklist open")).toMatchObject({
+    id: "c",
+    input: {
+      kind: "click",
+      role: "checkbox",
+      name: "Write the release checklist open",
+    },
+  });
 });
