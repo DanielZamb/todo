@@ -132,9 +132,14 @@ export function createSnapshotRevealController({
     revealError = undefined;
   }
 
+  function activate() {
+    disposed = false;
+  }
+
   function dispose() {
     disposed = true;
     generation += 1;
+    revealingId = undefined;
     supersedeInFlight();
     supersedePendingReceipt();
   }
@@ -150,6 +155,7 @@ export function createSnapshotRevealController({
   }
 
   return {
+    activate,
     reveal,
     props,
     get error() {
@@ -211,7 +217,10 @@ export function useSnapshotReveal({
     });
   });
 
-  useLayoutEffect(() => () => controller.dispose(), [controller]);
+  useLayoutEffect(() => {
+    controller.activate();
+    return () => controller.dispose();
+  }, [controller]);
 
   return {
     props: controller.props(),

@@ -2,6 +2,7 @@ import { expect, it } from "@effect/vitest";
 import { createClientProfiler, type ProfileSnapshot } from "@todo/client-core";
 import { type DiagnosticEvent, DiagnosticRunId } from "@todo/profiler";
 import { Menu, MenuContent } from "@ui-sdk/react/menu";
+import { StrictMode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import type {
   DesktopBridge,
@@ -12,6 +13,7 @@ import type { ProfileId } from "../session/session-profiles.ts";
 import type { SnapshotManifest } from "../session/session-snapshots.ts";
 import { attachmentInteraction } from "../tasks/attachment-interactions.ts";
 import { AttachmentRow } from "../tasks/attachment-row.tsx";
+import { AttachmentsPanel } from "../tasks/attachments-panel.tsx";
 import { addDependency, type Task } from "../tasks/commands.ts";
 import {
   canDropDependency,
@@ -983,4 +985,153 @@ it("strictly ends every started interaction handle exactly once across re-trigge
     expect(handle.outcomes, `handle ${index}`).toEqual(["superseded"]);
     expect(handle.commits, `handle ${index}`).toBe(0);
   }
+});
+
+it("keeps Snapshot reveal and Attachment open/reveal alive across React <StrictMode> mount -> dispose -> activate remount", async () => {
+  const { profiler, endsFor, commitsFor } = makeProfiler();
+
+  // 1. Snapshot Reveal across StrictMode double-invoke (mount -> dispose -> activate)
+  const pendingSnap = deferredPromise<{ readonly ok: true }>();
+  let snapSettledOnce = false;
+  const snap = {
+    id: "11111111-1111-4111-8111-111111111111",
+    created_at: "2030-01-01T00:00:00.000Z",
+    schema_version: 2,
+    seq: 1,
+    size: 100,
+    reason: "daily",
+    sha256: "a".repeat(64),
+    path: "/scratch/snapshots/11111111-1111-4111-8111-111111111111.sqlite",
+    task_counts: [],
+  } as unknown as SnapshotManifest;
+  const snapCtrl = createSnapshotRevealController({
+    getDesktop: () => ({
+      openAttachment: async () => ({ ok: true }),
+      revealAttachment: async () => ({ ok: true }),
+      revealSnapshot: async () => {
+        if (!snapSettledOnce) {
+          snapSettledOnce = true;
+          return pendingSnap.promise;
+        }
+        return { ok: true };
+      },
+    }),
+    getProfiler: () => profiler,
+    getCompact: () => false,
+    onStateChange: () => {},
+  });
+
+  snapCtrl.activate();
+  const inFlightSnap = snapCtrl.reveal(snap, undefined);
+  expect(snapCtrl.revealingId).toBe(snap.id);
+  snapCtrl.dispose();
+  expect(snapCtrl.revealingId).toBeUndefined();
+  pendingSnap.resolve({ ok: true });
+  await inFlightSnap;
+
+  // Remount #2 under StrictMode re-activates the persistent controller.
+  snapCtrl.activate();
+  await snapCtrl.reveal(snap, undefined);
+  snapCtrl.flushLayout(() => {});
+  expect(commitsFor("revealSnapshot")).toHaveLength(1);
+  expect(
+    endsFor("revealSnapshot").map((e) => (e as { outcome: string }).outcome),
+  ).toEqual(["superseded", "completed"]);
+
+  // 2. Attachment Open & Reveal across StrictMode double-invoke (mount -> dispose -> activate)
+  const pendingOpen = deferredPromise<{ readonly ok: true }>();
+  let openCount = 0;
+  const fileAtt = {
+    id: "att-strict",
+    kind: "file",
+    path: "/scratch/attachments/strict.txt",
+    name: "strict.txt",
+    added_at: "2026-11-21T00:00:00Z",
+  } as const;
+  const attCtrl = createAttachmentDesktopController({
+    getDesktop: () => ({
+      openAttachment: async () => {
+        openCount += 1;
+        return openCount === 1 ? pendingOpen.promise : { ok: true };
+      },
+      revealAttachment: async () => ({ ok: true }),
+      revealSnapshot: async () => ({ ok: true }),
+    }),
+    getProfiler: () => profiler,
+    compactNow: () => false,
+    onStateChange: () => {},
+  });
+
+  attCtrl.activate();
+  const inFlightAtt = attCtrl.open(fileAtt as never, undefined);
+  expect(attCtrl.rowProps(fileAtt as never).busyAction).toBe("open");
+  attCtrl.dispose();
+  expect(attCtrl.rowProps(fileAtt as never).busyAction).toBeUndefined();
+  pendingOpen.resolve({ ok: true });
+  await inFlightAtt;
+
+  // Remount #2 under StrictMode: openAttachment and revealAttachment must remain alive.
+  attCtrl.activate();
+  await attCtrl.open(fileAtt as never, undefined);
+  attCtrl.flushLayout(() => {});
+  await attCtrl.reveal(fileAtt as never, undefined);
+  attCtrl.flushLayout(() => {});
+
+  expect(commitsFor("openAttachment")).toHaveLength(1);
+  expect(
+    endsFor("openAttachment").map((e) => (e as { outcome: string }).outcome),
+  ).toEqual(["superseded", "completed"]);
+  expect(commitsFor("revealAttachment")).toHaveLength(1);
+  expect(
+    endsFor("revealAttachment").map((e) => (e as { outcome: string }).outcome),
+  ).toEqual(["completed"]);
+
+  // 3. StrictMode SSR wrapping SnapshotSettings & AttachmentsPanel keeps Reveal/Open active.
+  const desktopBridge: DesktopShellBridge = {
+    openAttachment: async () => ({ ok: true }),
+    revealAttachment: async () => ({ ok: true }),
+    revealSnapshot: async () => ({ ok: true }),
+  };
+  const taskA = fixtureTask({
+    id: tA,
+    profile_id: pWork,
+    title: "Strict task",
+    attachments: [fileAtt] as never,
+  });
+  const strictHtml = renderToStaticMarkup(
+    <StrictMode>
+      <SnapshotSettings
+        session={
+          {
+            listSnapshots: async () => ({ kind: "aborted" }),
+          } as unknown as DesktopSession
+        }
+        bridge={{ desktop: desktopBridge }}
+        canWrite={false}
+        initial={{ status: "ready", snapshots: [snap] }}
+      />
+      <AttachmentsPanel
+        editing={{
+          session: {
+            submitTaskIntent: () => undefined,
+          } as unknown as DesktopSession,
+          snapshot: makeSnapshot(pWork, [taskA]),
+          task: taskA,
+          canWrite: false,
+          busy: false,
+          desktop: desktopBridge,
+        }}
+        reveal={false}
+      />
+    </StrictMode>,
+  );
+  expect(strictHtml).toContain(`data-testid="snapshot-reveal-${snap.id}"`);
+  expect(strictHtml).toContain('data-testid="open-attachment-att-strict"');
+  expect(strictHtml).toContain('data-testid="reveal-attachment-att-strict"');
+  expect(strictHtml).not.toMatch(
+    /data-testid="open-attachment-att-strict"[^>]*disabled=""/,
+  );
+  expect(strictHtml).not.toMatch(
+    /data-testid="reveal-attachment-att-strict"[^>]*disabled=""/,
+  );
 });

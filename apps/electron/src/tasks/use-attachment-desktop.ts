@@ -269,9 +269,14 @@ export function createAttachmentDesktopController({
     missingByAttachment = new Set();
   }
 
+  function activate() {
+    disposed = false;
+  }
+
   function dispose() {
     disposed = true;
     generation += 1;
+    busyByAttachment = new Map();
     supersedeAll();
     supersedePendingReceipts();
   }
@@ -297,6 +302,7 @@ export function createAttachmentDesktopController({
   }
 
   return {
+    activate,
     open: (attachment: TaskAttachment, event: Event | undefined) =>
       run("open", attachment, event),
     reveal: (attachment: TaskAttachment, event: Event | undefined) =>
@@ -350,7 +356,10 @@ export function useAttachmentDesktop({
     });
   });
 
-  useLayoutEffect(() => () => controller.dispose(), [controller]);
+  useLayoutEffect(() => {
+    controller.activate();
+    return () => controller.dispose();
+  }, [controller]);
 
   return controller;
 }
