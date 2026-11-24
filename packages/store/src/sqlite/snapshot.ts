@@ -26,6 +26,7 @@ export function copyStagedSnapshot(source: string, destination: string) {
       throw new AggregateError(
         [error, cleanup],
         "Snapshot copy and cleanup failed",
+        { cause: error },
       );
     }
     throw error;
