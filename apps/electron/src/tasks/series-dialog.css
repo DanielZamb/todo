@@ -41,6 +41,7 @@
   overflow-y: auto;
   margin: -4px;
   padding: 4px 11px 4px 4px;
+  scroll-padding-block-start: var(--near);
 }
 
 .series-body {
@@ -763,6 +764,7 @@
   display: grid;
   gap: var(--near);
   margin-block-end: var(--apart);
+  scroll-margin-block-start: var(--near);
 }
 
 .series-conflict-block > p {

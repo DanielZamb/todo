@@ -272,8 +272,9 @@
   padding: var(--group);
   border-radius: var(--radius);
   background: var(--tint-warning);
-  /* The note brings itself into view (scrollIntoView): the room above it is the header's and the group's, so it never
+  /* The note brings itself into view: the room above it is the header's and the group's, so it never
      lands against the panel's top edge, where Compact puts it first. */
+  margin-block-end: var(--group);
   scroll-margin-block-start: calc(var(--group) + var(--near));
 }
 

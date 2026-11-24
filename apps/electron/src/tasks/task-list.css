@@ -254,6 +254,9 @@
 .task-energy i[data-on] {
   background: currentColor;
 }
+.task-status {
+  flex: none;
+}
 .task-row-date,
 .task-project,
 .task-tags {

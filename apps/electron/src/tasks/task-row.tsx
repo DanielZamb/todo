@@ -159,6 +159,11 @@ export const TaskRow = memo(function TaskRow({
               {date.text}
             </time>
           )}
+          {closed && (
+            <span className="task-status">
+              {task.status === "done" ? "done" : "cancelled"}
+            </span>
+          )}
           {project && (
             <span className="task-project" title={project}>
               {project}
@@ -179,11 +184,6 @@ export const TaskRow = memo(function TaskRow({
               title={tagText}
             >
               {tagText}
-            </span>
-          )}
-          {closed && (
-            <span className="sr-only">
-              {task.status === "done" ? "Completed" : "Cancelled"}
             </span>
           )}
         </div>

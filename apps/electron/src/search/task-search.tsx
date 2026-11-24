@@ -9,7 +9,9 @@ import {
   Select,
   SelectContent,
   SelectItem,
+  SelectLabel,
   SelectTrigger,
+  SelectValue,
 } from "@ui-sdk/react/select";
 import { useShortcut } from "@ui-sdk/react/shortcuts";
 import {
@@ -64,6 +66,8 @@ import {
   useSearchResults,
 } from "./use-search-results.ts";
 import "./task-search.css";
+
+const orderItems = planningOrders.map(([value, label]) => ({ value, label }));
 
 type CatalogView = Extract<TaskQuery["view"], { kind: "catalog" }>["name"];
 const category = {
@@ -338,20 +342,16 @@ function ProfileTaskSearch({
         />
         {!compact && view === "all" && (
           <Select
+            items={orderItems}
             value={order}
             onValueChange={(next, details) => {
               const choice = planningOrders.find(([id]) => id === next);
               if (choice) selectOrder(choice[0], details.event);
             }}
           >
-            <SelectTrigger
-              aria-label="Task order"
-              aria-description={
-                planningOrders.find(([id]) => id === order)?.[1]
-              }
-              className="shell-control task-toolbar-control"
-            >
-              Order
+            <SelectLabel className="sr-only">Task order</SelectLabel>
+            <SelectTrigger className="shell-control task-toolbar-control">
+              <SelectValue placeholder="Order" />
             </SelectTrigger>
             <SelectContent className="task-search-suggestions">
               {planningOrders.map(([id, label]) => (
