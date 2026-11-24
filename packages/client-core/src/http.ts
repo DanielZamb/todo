@@ -107,13 +107,31 @@ export function createHttp({
         signal: lifetime.signal,
       });
       const url = new URL(request.url);
-      const profileSegment = /^\/profiles\/([^/]+)(?:\/|$)/u.exec(
-        url.pathname,
-      )?.[1];
+      const profileMatch = /^\/profiles\/([^/]+)(\/.*)?$/u.exec(url.pathname);
+      const profileSegment = profileMatch?.[1];
+      const profileSubpath = profileMatch?.[2];
+      const allowedProfileDelete =
+        identity.profile === null &&
+        identity.credential !== null &&
+        request.method.toUpperCase() === "DELETE" &&
+        profileSegment !== undefined &&
+        profileSubpath === undefined;
+      let profileDiffers = false;
+      if (profileSegment !== undefined) {
+        try {
+          profileDiffers =
+            decodeURIComponent(profileSegment) !== identity.profile;
+        } catch {
+          throw invalidArgs(
+            "The Todo request targets a different origin or Profile.",
+          );
+        }
+      }
       if (
         url.origin !== base.origin ||
         (profileSegment !== undefined &&
-          decodeURIComponent(profileSegment) !== identity.profile)
+          !allowedProfileDelete &&
+          profileDiffers)
       )
         throw invalidArgs(
           "The Todo request targets a different origin or Profile.",
