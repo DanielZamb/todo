@@ -1,5 +1,6 @@
 import {
   AddedDependency,
+  AttachManyReport,
   Conflict,
   type OperationPosition,
   RemovedDependency,
@@ -26,11 +27,16 @@ export type IntentOutcome =
       // The Dependency warnings the write's reply carried (a Task with many Dependencies, a redundant edge), kept until
       // the snapshot covers the position, like `created`.
       readonly warnings?: readonly DependencyWarning[];
+      readonly attachMany?: AttachManyReport;
       readonly trace?: RequestTrace;
     }
-  // The write changed nothing: an edge that was already there, or already gone. The server answers it with no operation
-  // position, so there is nothing to wait for in the snapshot.
-  | { readonly kind: "unchanged"; readonly trace?: RequestTrace }
+  // The write changed nothing: an edge that was already there, or already gone, or a dry-run / no-op AttachMany reply.
+  // The server answers it with no operation position, so there is nothing to wait for in the snapshot.
+  | {
+      readonly kind: "unchanged";
+      readonly attachMany?: AttachManyReport;
+      readonly trace?: RequestTrace;
+    }
   | {
       readonly kind: "refused";
       readonly reason: string;
@@ -58,7 +64,8 @@ type WriteReply =
     }
   // A Dependency edge's reply, which names no position when it changed nothing.
   | typeof AddedDependency.Type
-  | typeof RemovedDependency.Type;
+  | typeof RemovedDependency.Type
+  | AttachManyReport;
 type WriteCall = (
   api: TodoHttpApi,
   profile: ProfileScope["profile"],
@@ -74,6 +81,7 @@ type Intent = PendingIntent & {
   position: OperationPosition | undefined;
   created?: TaskId;
   warnings?: readonly DependencyWarning[];
+  attachMany?: AttachManyReport;
   readonly transmission?: AbortController;
   sent?: Promise<void>;
 };
@@ -94,6 +102,7 @@ const decodeConflict = Schema.decodeUnknownOption(Conflict);
 const isEdgeReply = Schema.is(
   Schema.Union([AddedDependency, RemovedDependency]),
 );
+const isAttachManyReply = Schema.is(AttachManyReport);
 const decodeReason = Schema.decodeUnknownOption(
   Schema.Struct({ message: Schema.String }),
 );
@@ -221,6 +230,9 @@ export function createIntents({
             ...(intent.warnings === undefined
               ? {}
               : { warnings: intent.warnings }),
+            ...(intent.attachMany === undefined
+              ? {}
+              : { attachMany: intent.attachMany }),
             trace,
             finish: resolve,
             position,
@@ -252,16 +264,23 @@ export function createIntents({
       return;
     }
     complete(() => {
+      const attachMany = isAttachManyReply(reply) ? reply : undefined;
       const position =
         "operation_position" in reply ? reply.operation_position : undefined;
-      if (!position)
+      if (!position) {
+        if (attachMany) {
+          intent.attachMany = attachMany;
+          return unchanged(intent);
+        }
         return isEdgeReply(reply) && reply.outcome === "unchanged"
           ? unchanged(intent)
           : unknown(intent);
+      }
       if ("id" in reply && reply.id !== undefined && reply.id !== intent.task)
         intent.created = reply.id;
       if (isEdgeReply(reply) && reply.warnings.length > 0)
         intent.warnings = reply.warnings;
+      if (attachMany) intent.attachMany = attachMany;
       const through = getThrough();
       if (through && covers(through, position))
         return settled(intent, position);
@@ -294,6 +313,9 @@ function settled(intent: Intent, position: OperationPosition): IntentOutcome {
     operation_position: position,
     ...(intent.created === undefined ? {} : { created: intent.created }),
     ...(intent.warnings === undefined ? {} : { warnings: intent.warnings }),
+    ...(intent.attachMany === undefined
+      ? {}
+      : { attachMany: intent.attachMany }),
     ...(intent.trace === undefined ? {} : { trace: intent.trace }),
   };
 }
@@ -301,6 +323,9 @@ function settled(intent: Intent, position: OperationPosition): IntentOutcome {
 function unchanged(intent: Intent): IntentOutcome {
   return {
     kind: "unchanged",
+    ...(intent.attachMany === undefined
+      ? {}
+      : { attachMany: intent.attachMany }),
     ...(intent.trace === undefined ? {} : { trace: intent.trace }),
   };
 }
