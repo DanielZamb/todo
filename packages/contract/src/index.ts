@@ -11,6 +11,7 @@ export {
   SetRecurrence,
   SkipOccurrence,
   Task,
+  UploadAttachment,
   Version,
 } from "@todo/domain";
 export {

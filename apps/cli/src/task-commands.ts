@@ -1,3 +1,4 @@
+import { attachmentImageCommands } from "./attachment-image-commands.ts";
 import type { CommandHost } from "./command-context.ts";
 import { planningCommands } from "./planning-commands.ts";
 import { taskReads } from "./task-reads.ts";
@@ -12,6 +13,7 @@ export const taskCommands = (host: CommandHost) =>
     ...taskWrites(host),
     ...taskTransfers(host),
     taskRevert(host),
+    ...attachmentImageCommands(host),
     ...taskReads(host),
     ...planningCommands(host),
   ] as const;

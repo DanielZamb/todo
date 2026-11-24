@@ -97,6 +97,13 @@ const withoutInteraction: Record<string, string> = {
   completion:
     "the program has no `completion` command, so a mistyped one is a refusal",
 };
+// Registered commands added in this branch to cover HTTP surface operations outside the frozen profiler vocabulary.
+const outsideVocabulary: Record<string, string> = {
+  "upload-attachment":
+    "P2 1ba7ce3b covers tasks.uploadAttachment without modifying packages/profiler or command-names.ts",
+  "attachment-image":
+    "P2 1ba7ce3b covers tasks.attachmentImage without modifying packages/profiler or command-names.ts",
+};
 
 const clientSubtypes = interactionCategories
   .filter(({ id }) => id.startsWith("C"))
@@ -107,8 +114,12 @@ const clientSubtypes = interactionCategories
 it("registers exactly the commands the trace names", () => {
   const names = registered.map((path) => prepareArgv(path).command ?? "(none)");
   expect(names).toEqual(registered.map((path) => path.join(".")));
-  expect(new Set([...names, "purge"])).toEqual(new Set(commandNames));
+  expect(new Set([...names, "purge"])).toEqual(
+    new Set([...commandNames, ...Object.keys(outsideVocabulary)]),
+  );
   expect(new Set(commandNames).size).toBe(commandNames.length);
+  for (const name of Object.keys(outsideVocabulary))
+    expect(cliCategory(name), name).toEqual(Option.none());
 });
 
 it("puts every registered command in its category, by the vocabulary", () => {
@@ -178,6 +189,7 @@ it("starts an Interaction of its category for a registered command and none for 
       ...commandNames,
       ...notBuilt,
       ...Object.keys(withoutInteraction),
+      ...Object.keys(outsideVocabulary),
       "nothing",
     ])
       cliTrace(name, "dev").end("refused");
