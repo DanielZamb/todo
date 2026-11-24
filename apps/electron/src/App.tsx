@@ -17,6 +17,7 @@ import {
   inputKind,
   type ShellProfiler,
 } from "./shell/interaction.ts";
+import { useDesktopNotifications } from "./shell/use-notifications.ts";
 import type { Task } from "./tasks/commands.ts";
 import { TaskWorkspace } from "./tasks/workspace.tsx";
 
@@ -36,6 +37,7 @@ export function DesktopApp({
     readonly profileId: ProfileId;
     readonly taskId: Task["id"];
   }>();
+  const [closeSettingsSignal, setCloseSettingsSignal] = useState(0);
   const root = useRef<HTMLDivElement>(null);
   useEffect(() => {
     void session.restore();
@@ -61,6 +63,34 @@ export function DesktopApp({
       compact: matchMedia(`(width < ${wideWindowWidth}px)`).matches,
     };
   }
+
+  const notifications = useDesktopNotifications({
+    bridge,
+    session,
+    state,
+    profiler,
+    rootRef: root,
+    isCompact: () => matchMedia(`(width < ${wideWindowWidth}px)`).matches,
+    closeSettingsSignal,
+    onOpenTask: (profileId, taskId, event) => {
+      if (state.kind !== "profile" && state.kind !== "choosing") {
+        return "missing-profile";
+      }
+      if (!state.profiles.some((profile) => profile.id === profileId)) {
+        return "missing-profile";
+      }
+      setPendingSelection({
+        profileId: profileId as ProfileId,
+        taskId: taskId as Task["id"],
+      });
+      setCloseSettingsSignal((count) => count + 1);
+      if (state.kind === "profile" && state.snapshot.profile_id === profileId) {
+        return "same-profile";
+      }
+      session.choose(profileId as ProfileId, source(event));
+      return "switching-profile";
+    },
+  });
 
   const signOut = (event: Event) => {
     void session.signOut(source(event));
@@ -182,6 +212,7 @@ export function DesktopApp({
             session={session}
             profiler={profiler}
             state={state}
+            notifications={notifications}
             initialSelected={
               pendingSelection?.profileId === state.snapshot.profile_id
                 ? pendingSelection.taskId

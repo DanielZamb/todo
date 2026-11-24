@@ -56,6 +56,7 @@ export function TaskWorkspace({
   onConsumeInitialSelected,
   onOpenTransferredTask,
   onOpenDiscoveredTask,
+  notifications,
 }: {
   bridge: DesktopBridge;
   session: DesktopSession;
@@ -73,6 +74,7 @@ export function TaskWorkspace({
     taskId: Task["id"],
     event: Event | undefined,
   ) => void;
+  notifications?: Parameters<typeof WorkspaceSettings>[0]["notifications"];
 }) {
   const { snapshot, profiles } = state;
   const [selected, setSelected] = useState<Task["id"]>();
@@ -477,8 +479,10 @@ export function TaskWorkspace({
               reconnecting={state.reconnecting}
               signingOut={Boolean(state.signingOut)}
               connectionError={state.connectionError}
+              notifications={notifications}
             />
           }
+          closeSettingsSignal={notifications?.closeSettingsSignal}
           takeover={
             conflictOpen ? (
               <div className="conflict-host" ref={setConflictHost} />

@@ -1,0 +1,201 @@
+/* Notification Settings panel styles. Defined index.css tokens only. */
+
+.notification-settings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--group);
+  max-width: 920px;
+}
+
+.notification-settings-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--near);
+}
+
+.notification-settings-head h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 22px;
+}
+
+.notification-settings-meta {
+  margin: 2px 0 0;
+  color: var(--muted-foreground);
+  font-size: 12.5px;
+}
+
+.notification-settings-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--near);
+}
+
+.notification-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 10px;
+  border: 1px solid var(--border);
+  border-radius: 9999px;
+  background: var(--muted);
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.notification-badge[data-tone="active"] {
+  border-color: var(--ring);
+  background: var(--tint-primary);
+  color: var(--foreground);
+}
+
+.notification-badge[data-tone="error"] {
+  border-color: var(--destructive);
+  background: var(--tint-danger);
+  color: var(--destructive);
+}
+
+.notification-settings-banner {
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--muted);
+  font-size: 13px;
+}
+
+.notification-settings-banner p {
+  margin: 0;
+}
+
+.notification-settings-alert {
+  padding: 10px 12px;
+  border: 1px dashed var(--destructive);
+  border-radius: var(--radius);
+  background: var(--tint-danger);
+  color: var(--destructive);
+  font-size: 13px;
+}
+
+.notification-settings-alert p {
+  margin: 0;
+}
+
+.notification-toggle-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--group);
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+}
+
+.notification-toggle-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.notification-toggle-card [data-slot="switch"] {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  inline-size: 38px;
+  block-size: 22px;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: 9999px;
+  background: var(--muted);
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease;
+}
+
+.notification-toggle-card [data-slot="switch"][data-checked] {
+  border-color: var(--primary);
+  background: var(--primary);
+}
+
+.notification-toggle-card [data-slot="switch"][data-disabled] {
+  opacity: 0.55;
+}
+
+.notification-toggle-card [data-slot="switch-thumb"] {
+  display: block;
+  inline-size: 16px;
+  block-size: 16px;
+  border-radius: 9999px;
+  background: var(--background);
+  transition: transform 140ms ease;
+}
+
+.notification-toggle-card
+  [data-slot="switch"][data-checked]
+  [data-slot="switch-thumb"] {
+  background: var(--primary-foreground);
+  transform: translateX(16px);
+}
+
+.notification-recent {
+  display: flex;
+  flex-direction: column;
+  gap: var(--near);
+}
+
+.notification-recent h3 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--muted-foreground);
+}
+
+.notification-empty {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted-foreground);
+}
+
+.notification-recent-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--near);
+}
+
+.notification-recent-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--near);
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+}
+
+.notification-recent-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 240px;
+}
+
+.notification-recent-title {
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.notification-recent-body {
+  font-size: 12.5px;
+  color: var(--muted-foreground);
+}

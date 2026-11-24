@@ -64,6 +64,7 @@ export function Shell({
   takeover,
   record,
   settings,
+  closeSettingsSignal,
   focusOnMount,
 }: {
   setCompact: (compact: boolean) => Promise<void>;
@@ -90,6 +91,7 @@ export function Shell({
   // details on the right; Compact has no room for both and the host draws it over the window.
   record?: ReactNode;
   settings?: ReactNode;
+  closeSettingsSignal?: number | undefined;
   focusOnMount?: boolean;
 }) {
   const [view, setView] = useState<PlanningView>("all");
@@ -118,6 +120,7 @@ export function Shell({
   const pending = useRef<Pending | undefined>(undefined);
   const resizing = useRef(false);
   const focusAfterResize = useRef(false);
+  const lastCloseSettingsSignal = useRef(closeSettingsSignal);
   const page = settingsOpen ? "settings" : view;
   const project = projects?.find(({ id }) => id === projectId);
   const recordShown = !compact && !settingsOpen && Boolean(record);
@@ -134,6 +137,16 @@ export function Shell({
         setVisibleCount,
         orderControl,
       );
+
+  useLayoutEffect(() => {
+    if (
+      closeSettingsSignal !== undefined &&
+      closeSettingsSignal !== lastCloseSettingsSignal.current
+    ) {
+      lastCloseSettingsSignal.current = closeSettingsSignal;
+      setSettingsOpen(false);
+    }
+  }, [closeSettingsSignal]);
 
   useLayoutEffect(() => {
     if (focusOnMount) heading.current?.focus();

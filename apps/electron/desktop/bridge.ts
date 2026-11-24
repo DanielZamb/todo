@@ -9,6 +9,14 @@ export const channels = {
   httpOpen: "todo:http:open",
   httpRead: "todo:http:read",
   httpCancel: "todo:http:cancel",
+  notificationStatus: "todo:notification:status",
+  notificationSetEnabled: "todo:notification:set-enabled",
+  notificationShowReminder: "todo:notification:show-reminder",
+  notificationShowTest: "todo:notification:show-test",
+  notificationClear: "todo:notification:clear",
+  notificationFocus: "todo:notification:focus",
+  notificationOpened: "todo:notification:opened",
+  notificationStatusChanged: "todo:notification:status-changed",
 } as const;
 
 export const maxRequestBytes = 29 * 1024 * 1024;
@@ -72,6 +80,64 @@ export type ProvisioningInitResult =
       readonly message: string;
     };
 
+export type NotificationPermissionState = "granted" | "denied" | "unsupported";
+
+export type NotificationStatus = {
+  readonly enabled: boolean;
+  readonly supported: boolean;
+  readonly permission: NotificationPermissionState;
+  readonly failureGuidance?: string;
+};
+
+export type ReminderNotificationInput = {
+  readonly seq: number;
+  readonly generation: string;
+  readonly profileId: string;
+  readonly profileName: string;
+  readonly taskId: string;
+  readonly title: string;
+  readonly dueAt: string;
+};
+
+export type NotificationShowResult =
+  | { readonly kind: "shown"; readonly id: string }
+  | { readonly kind: "duplicate" }
+  | { readonly kind: "disabled" }
+  | { readonly kind: "unsupported"; readonly message: string }
+  | { readonly kind: "failed"; readonly message: string };
+
+export type NotificationOpenEvent = {
+  readonly id: string;
+  readonly kind: "reminder" | "test";
+  readonly profileId?: string;
+  readonly taskId?: string;
+  readonly seq?: number;
+  readonly title: string;
+};
+
+export function formatReminderNotificationBody(
+  profileName: string,
+  profileId: string,
+) {
+  const label = profileName.trim() || profileId;
+  return `Due now · ${label}`;
+}
+
+export interface DesktopNotificationsBridge {
+  status(): Promise<NotificationStatus>;
+  setEnabled(enabled: boolean): Promise<NotificationStatus>;
+  showReminder(
+    input: ReminderNotificationInput,
+  ): Promise<NotificationShowResult>;
+  showTest(input?: {
+    readonly profileName?: string;
+  }): Promise<NotificationShowResult>;
+  clear(generation?: string): Promise<void>;
+  focus(): Promise<void>;
+  onOpened(listener: (event: NotificationOpenEvent) => void): () => void;
+  onStatusChanged(listener: (status: NotificationStatus) => void): () => void;
+}
+
 export interface DesktopBridge {
   endpoint(): Promise<DesktopEndpoint>;
   provisioning?: {
@@ -89,6 +155,7 @@ export interface DesktopBridge {
     read(exchange: HttpExchange): Promise<Uint8Array<ArrayBuffer> | null>;
     cancel(exchange: HttpExchange): Promise<void>;
   };
+  notifications?: DesktopNotificationsBridge;
 }
 
 declare global {

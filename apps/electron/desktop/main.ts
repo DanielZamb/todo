@@ -3,11 +3,23 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { isAbsolute, join, resolve } from "node:path";
 import { createInterface } from "node:readline";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { app, BrowserWindow, clipboard, Menu, safeStorage } from "electron";
+import {
+  app,
+  BrowserWindow,
+  clipboard,
+  Menu,
+  Notification,
+  safeStorage,
+} from "electron";
 import { assetPolicy } from "./asset-policy.ts";
 import { encryptedCredentials, memoryCredentials } from "./credentials.ts";
 import { desktopTransport } from "./endpoint.ts";
 import { installBridge } from "./ipc.ts";
+import {
+  createElectronNotificationAdapter,
+  createNotificationController,
+  createScratchNotificationAdapter,
+} from "./notifications.ts";
 import { configureScratch, scratchRecord } from "./scratch.ts";
 import { loadDesktopWindow } from "./window-load.ts";
 import { windowMode } from "./window-mode.ts";
@@ -78,6 +90,19 @@ async function main() {
   });
   observe("window-created", { pid: process.pid });
   startupPhase = "load-window";
+  const notifications = createNotificationController({
+    adapter: scratch
+      ? createScratchNotificationAdapter((event) =>
+          observe("notification", event),
+        )
+      : createElectronNotificationAdapter(Notification),
+    focusWindow() {
+      if (window.isDestroyed()) return;
+      if (window.isMinimized()) window.restore();
+      window.show();
+      window.focus();
+    },
+  });
   installBridge({
     contents: window.webContents,
     credentials,
@@ -87,6 +112,7 @@ async function main() {
       ? scratchClipboard.store
       : (value) => clipboard.writeText(value),
     setCompact: windowMode(window),
+    notifications,
     observe(decision) {
       observe("browser-policy", decision);
       if (scratch && decision.kind === "blocked")
@@ -153,6 +179,7 @@ async function main() {
     observe("window-closed", { phase: result });
   } finally {
     input?.close();
+    notifications.dispose();
     if (scratch) {
       credentials.clear();
       scratchClipboard.clear();
