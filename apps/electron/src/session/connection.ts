@@ -2,10 +2,13 @@ import {
   ClientFailure,
   createClient,
   HttpRefusal,
+  type IntentOutcome,
   type RequestOptions,
   type SpanObserver,
+  type SyncedProfileScope,
   type TodoHttpApi,
 } from "@todo/client-core";
+import type { QuickAddInput } from "@todo/contract";
 import type { DesktopBridge, DesktopEndpoint } from "../../desktop/bridge.ts";
 import { createDesktopHttpHost } from "../../desktop/http-host.ts";
 
@@ -34,6 +37,30 @@ export function connectDesktop(
 
 export const profilesCall = (api: TodoHttpApi) =>
   api.reads.profiles({ query: {} });
+
+export type HistoryTask = NonNullable<
+  Extract<IntentOutcome, { kind: "unknown" }>["recovery"]["task"]
+>;
+
+export const readHistory = (
+  scope: SyncedProfileScope,
+  task: HistoryTask,
+  options?: RequestOptions,
+) =>
+  scope.request(
+    (api, profile) => api.reads.history({ params: { profile, task } }),
+    options,
+  );
+
+export const readQuickAdd = (
+  scope: SyncedProfileScope,
+  payload: QuickAddInput,
+  options?: RequestOptions,
+) =>
+  scope.request(
+    (api, profile) => api.reads.quickAdd({ params: { profile }, payload }),
+    options,
+  );
 
 export async function endDesktopSession(
   bridge: DesktopBridge,

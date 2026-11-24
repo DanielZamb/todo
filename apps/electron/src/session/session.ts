@@ -1,10 +1,10 @@
 import type {
-  IntentOutcome,
   ProfileSnapshot,
   ProfileSync,
   RequestOptions,
   SyncedProfileScope,
 } from "@todo/client-core";
+import type { QuickAddInput } from "@todo/contract";
 import type { InteractionCategory } from "@todo/profiler";
 import type { DesktopBridge } from "../../desktop/bridge.ts";
 import type { ShellInteraction, ShellProfiler } from "../shell/interaction.ts";
@@ -12,58 +12,25 @@ import {
   connectDesktop,
   endDesktopSession,
   profilesCall,
+  readHistory,
+  readQuickAdd,
   rejectedCredential,
   sessionError,
 } from "./connection.ts";
+import {
+  type CredentialProgress,
+  type History,
+  type HistoryStatus,
+  type HistoryTask,
+  type Profile,
+  type ProfileId,
+  type RetainedRecovery,
+  type SignInMethod,
+  type View,
+  visibleRecovery,
+} from "./session-view.ts";
 
-type ProfileId = ProfileSnapshot["profile_id"];
-type Profile = Pick<ProfileSnapshot["catalog"]["profile"], "id" | "name">;
-export type SignInMethod = "passphrase" | "token";
-export type CredentialProgress = "Signing in…" | "Signing out…";
-type Recovery = Extract<IntentOutcome, { kind: "unknown" }>;
-type HistoryTask = NonNullable<Recovery["recovery"]["task"]>;
-function readHistory(
-  scope: SyncedProfileScope,
-  task: HistoryTask,
-  options?: RequestOptions,
-) {
-  return scope.request(
-    (api, profile) => api.reads.history({ params: { profile, task } }),
-    options,
-  );
-}
-type HistoryStatus =
-  | { kind: "loading" }
-  | { kind: "loaded"; entries: Awaited<ReturnType<typeof readHistory>> }
-  | { kind: "failed" };
-type History = HistoryStatus & { task: HistoryTask };
-type View = (
-  | { kind: "starting" }
-  | {
-      kind: "signedOut";
-      error?: string;
-      busy?: CredentialProgress;
-      clearRequired?: boolean;
-    }
-  | { kind: "unavailable"; error: string; canSignOut: boolean }
-  | {
-      kind: "choosing";
-      profiles: readonly Profile[];
-      loading?: boolean;
-      error?: string;
-    }
-  | {
-      kind: "profile";
-      snapshot: ProfileSnapshot;
-      profiles: readonly Profile[];
-      recovery?: Recovery;
-      history?: History;
-      reconnecting: boolean;
-      connectionError?: string;
-      pending: ReturnType<ProfileSync["getPendingIntents"]>;
-      canWrite: boolean;
-    }
-) & { signingOut?: boolean; signOutError?: string };
+export type { CredentialProgress, SignInMethod };
 
 type Receipt = { interaction: ShellInteraction; failed: boolean };
 
@@ -83,13 +50,7 @@ export function createDesktopSession(
   let active: ProfileSync | undefined;
   let unsubscribe: (() => void) | undefined;
   let accessVersion = 0;
-  let recovery:
-    | {
-        result: Recovery;
-        profile: ProfileId;
-        databaseIdentity: string | undefined;
-      }
-    | undefined;
+  let recovery: RetainedRecovery | undefined;
 
   function publish(next: View, outcome?: "completed" | "failed") {
     view = next;
@@ -130,18 +91,6 @@ export function createDesktopSession(
     previous?.stop();
   }
 
-  function visibleRecovery(snapshot: ProfileSnapshot) {
-    if (!recovery) return;
-    return recovery.profile === snapshot.profile_id &&
-      recovery.databaseIdentity !== undefined &&
-      recovery.databaseIdentity === connection?.endpoint.databaseIdentity
-      ? recovery.result
-      : ({
-          ...recovery.result,
-          recovery: { kind: "history" },
-        } satisfies Recovery);
-  }
-
   function retireConnection() {
     stopProfile();
     connection?.close();
@@ -166,7 +115,11 @@ export function createDesktopSession(
         accessVersion++;
         recovery = undefined;
       }
-      const unknown = visibleRecovery(snapshot);
+      const unknown = visibleRecovery(
+        snapshot,
+        recovery,
+        connection?.endpoint.databaseIdentity,
+      );
       selection = snapshot.profile_id;
       publish(
         {
@@ -376,7 +329,11 @@ export function createDesktopSession(
       if (result.kind !== "unknown" || version !== accessVersion) return;
       recovery = { result, profile: scope.profile, databaseIdentity };
       if (view.kind === "profile" && !view.reconnecting) {
-        const unknown = visibleRecovery(view.snapshot);
+        const unknown = visibleRecovery(
+          view.snapshot,
+          recovery,
+          connection?.endpoint.databaseIdentity,
+        );
         if (unknown) publish({ ...view, recovery: unknown });
       }
     });
@@ -584,6 +541,21 @@ export function createDesktopSession(
       ...args: Parameters<ProfileSync["queryTasks"]>
     ) {
       if (active?.getSnapshot() === snapshot) return active.queryTasks(...args);
+    },
+    parseQuickAdd(
+      profile: ProfileId,
+      payload: QuickAddInput,
+      options?: RequestOptions,
+    ) {
+      if (
+        view.kind !== "profile" ||
+        view.snapshot.profile_id !== profile ||
+        view.reconnecting
+      )
+        return;
+      const scope = active?.getScope();
+      if (!scope || scope.profile !== view.snapshot.profile_id) return;
+      return readQuickAdd(scope, payload, options);
     },
     clearHistory(task: HistoryTask) {
       if (view.kind !== "profile" || view.history?.task !== task) return;

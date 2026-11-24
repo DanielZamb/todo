@@ -3,6 +3,7 @@ import {
   createSeries,
   editSeries,
   type SeriesRecurrence,
+  setRecurrence,
   skipOccurrence,
   type Task,
   type TaskCall,
@@ -37,13 +38,22 @@ export const dialogVersion = (
 // The two writes that act on the dialog's own Version, bound to the Version the dialog opened on (read when the person
 // presses, so a dialog that opens again carries the new one).
 export const atOpened = (
-  controller: Pick<SeriesController, "save" | "skip">,
+  controller: Pick<SeriesController, "save" | "skip"> &
+    Partial<Pick<SeriesController, "attach" | "detach">>,
   opened: { readonly current: Pick<Task, "version"> },
 ) => ({
   save: (recurrence: SeriesRecurrence, event: Event, done: () => void) =>
     controller.save(recurrence, event, done, opened.current.version),
   skip: (event: Event, done: () => void) =>
     controller.skip(event, done, opened.current.version),
+  ...(controller.attach && {
+    attach: (recurrence: SeriesRecurrence, event: Event, done: () => void) =>
+      controller.attach?.(recurrence, event, done, opened.current.version),
+  }),
+  ...(controller.detach && {
+    detach: (event: Event, done: () => void) =>
+      controller.detach?.(event, done, opened.current.version),
+  }),
 });
 
 // The Series dialog writes through the editor's own write, so a refusal, an
@@ -112,6 +122,7 @@ export function seriesController({
     locked,
     busy,
     alert,
+    taskStatus: task.status,
     create: (recurrence, event, done) =>
       submit(
         createSeries(base, values, recurrence),
@@ -139,6 +150,38 @@ export function seriesController({
           done();
         },
       ),
+    attach: (recurrence, event, done, openedAt = task.version) =>
+      submit(
+        setRecurrence(
+          base,
+          values,
+          dialogVersion(openedAt, draft?.base.version),
+          recurrence,
+        ),
+        task.id,
+        seriesInteraction.save,
+        event,
+        () => {
+          saved();
+          done();
+        },
+      ),
+    detach: (event, done, openedAt = task.version) =>
+      submit(
+        setRecurrence(
+          base,
+          values,
+          dialogVersion(openedAt, draft?.base.version),
+          null,
+        ),
+        task.id,
+        seriesInteraction.save,
+        event,
+        () => {
+          saved();
+          done();
+        },
+      ),
     // Skip carries no draft, but it skips the Occurrence the dialog opened on: at that Version, as Save Series.
     skip: (event, done, openedAt = task.version) =>
       submit(
@@ -149,10 +192,11 @@ export function seriesController({
         done,
       ),
     // The merged values against the latest accepted Version, so only what differs from it is sent.
-    resolve: (recurrence, merged, event, done, resolution) => {
+    resolve: (recurrence, merged, event, done, resolution, action) => {
       if (!conflict) return;
       const { latest } = conflict;
-      if (conflict.action === "skip")
+      const effectiveAction = action ?? conflict.action;
+      if (effectiveAction === "skip") {
         submit(
           skipOccurrence(latest, latest.version),
           task.id,
@@ -163,18 +207,32 @@ export function seriesController({
             done();
           },
         );
-      else
-        submit(
-          editSeries(latest, merged, latest.version, recurrence),
-          task.id,
-          seriesInteraction.save,
-          event,
-          () => {
-            saved();
-            if (resolution) resolved(resolution);
-            done();
-          },
-        );
+        return;
+      }
+      const nextRule = merged.rule === undefined ? recurrence : merged.rule;
+      const useSetRecurrence =
+        nextRule === null ||
+        effectiveAction === "attach" ||
+        effectiveAction === "detach";
+      if (!useSetRecurrence && nextRule === null) return;
+      submit(
+        useSetRecurrence
+          ? setRecurrence(latest, merged, latest.version, nextRule)
+          : editSeries(
+              latest,
+              merged,
+              latest.version,
+              nextRule as SeriesRecurrence,
+            ),
+        task.id,
+        seriesInteraction.save,
+        event,
+        () => {
+          saved();
+          if (resolution) resolved(resolution);
+          done();
+        },
+      );
     },
   };
 }

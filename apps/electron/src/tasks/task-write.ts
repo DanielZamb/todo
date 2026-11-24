@@ -34,7 +34,7 @@ export function taskInteraction(
 }
 
 export function useTaskWrite<Element extends HTMLElement = HTMLElement>(
-  session: DesktopSession,
+  session: Pick<DesktopSession, "submitTaskIntent">,
   profile: ProfileSnapshot["profile_id"],
   profiler: ShellProfiler | undefined,
 ) {
