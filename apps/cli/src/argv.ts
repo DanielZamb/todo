@@ -58,6 +58,30 @@ const valueFlags = new Set([
 ]);
 
 /**
+ * The commands whose second word names the command the trace and the Diagnostics know: `review daily` is `review.daily`, `config show`
+ * is `config.show`, and the vocabulary's `profile.*`, `snapshot.*` and `diagnostics.follow` are named the same way.
+ */
+const commandGroups = new Set([
+  "review",
+  "sync",
+  "config",
+  "profile",
+  "snapshot",
+  "diagnostics",
+]);
+
+/**
+ * The flags that decide which command the trace names (`rm --force` is `purge`, `diagnostics --follow` is `diagnostics.follow`) are read
+ * the way the program's own parse reads a Boolean flag, so the traced name is the command that runs. Effect's parser (`cli/internal/
+ * parser.ts`, `Primitive.Boolean`): a bare flag is true; `--flag=<word>` or `--flag <word>` (the next argument, when it is one of the
+ * words, is consumed as the value) is the word's value; `--no-flag` is false; any other word, a repeated flag or `--no-flag=<word>` is a
+ * refusal before anything runs. The words are `Schema.TrueLiterals` and `Schema.FalseLiterals`.
+ */
+const trueWords = new Set(["true", "yes", "on", "1", "y"]);
+const falseWords = new Set(["false", "no", "off", "0", "n"]);
+const tracedFlags = new Set(["--force", "--follow"]);
+
+/**
  * Whether an invocation only prints text or reads local metadata. Such an invocation writes nothing under the
  * Todo home, the first-run marker included (L3, decisions.md 2026-11-22 04:06; P1 f9e70b82). The set: `--help`
  * or `-h` ahead of a `--`, a bare `todo`, a lone `--version` or `-v`, `--help-human-flag`, `schema`, `man`,
@@ -106,7 +130,7 @@ export function prepareArgv(input: readonly string[]) {
       if (!arg.startsWith("-")) {
         positional.push(arg);
         if (command === undefined) command = arg;
-        else if (command === "review" || command === "sync") subcommand ??= arg;
+        else if (commandGroups.has(command)) subcommand ??= arg;
       }
       continue;
     }
@@ -143,9 +167,33 @@ export function prepareArgv(input: readonly string[]) {
         else index++;
       }
     }
-    const values = flags.get(name);
+    let key = name;
+    if (tracedFlags.has(name)) {
+      const next = args[index + 1];
+      if (
+        equals < 0 &&
+        next !== undefined &&
+        (trueWords.has(next) || falseWords.has(next))
+      ) {
+        value = next;
+        index++;
+      }
+    } else if (
+      name.startsWith("--no-") &&
+      tracedFlags.has(`--${name.slice(5)}`)
+    ) {
+      key = `--${name.slice(5)}`;
+      value = equals < 0 ? "false" : "invalid";
+    }
+    if (tracedFlags.has(key))
+      value = trueWords.has(value)
+        ? "true"
+        : falseWords.has(value)
+          ? "false"
+          : value;
+    const values = flags.get(key);
     if (values) values.push(value);
-    else flags.set(name, [value]);
+    else flags.set(key, [value]);
   }
 
   const formats = flags.get("--format") ?? [];
@@ -158,10 +206,26 @@ export function prepareArgv(input: readonly string[]) {
         : "md";
   const enabled = (name: string) => flags.get(name)?.includes("true");
   const humanHelp = enabled("--help-human-flag");
+  // A traced flag counts only when the parse would run the command with it: once, and true.
+  const once = (name: string) => {
+    const values = flags.get(name);
+    return values?.length === 1 && values[0] === "true";
+  };
+
+  // `rm --force` is the permanent delete, and `diagnostics --follow` is the stream of the same command: each is a command of its own
+  // in the Diagnostics' vocabulary (`purge`, `diagnostics.follow`).
+  const traced =
+    subcommand === undefined ? command : `${command}.${subcommand}`;
+  const named =
+    traced === "rm" && once("--force")
+      ? "purge"
+      : traced === "diagnostics" && once("--follow")
+        ? "diagnostics.follow"
+        : traced;
 
   return {
     args,
-    command: subcommand === undefined ? command : `${command}.${subcommand}`,
+    command: named,
     format,
     humanHelp,
     readOnly: readOnlyInvocation({

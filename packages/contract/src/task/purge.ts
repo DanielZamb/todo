@@ -23,12 +23,14 @@ export const PurgeRequiresDelete = Schema.Struct({
 }).annotate({ httpApiStatus: 422, identifier: "PurgeRequiresDelete" });
 
 /**
- * A stored Snapshot fails its checksum, so Purge stopped before it committed.
- * The Snapshot id is its own field, so a caller maps on `code` and never
- * parses the message.
+ * A stored Snapshot, or the folder that holds them, fails its integrity check,
+ * so Purge stopped before it committed. The Snapshot id is its own field, so a
+ * caller maps on `code` and never parses the message. `details` always
+ * exists; `snapshot_id` is there when the refusal names a stored Snapshot, and
+ * absent when it is about the folder.
  */
 export const PurgeStoppedBySnapshot = Schema.Struct({
   ...InvalidTaskInput.fields,
   code: Schema.Literal("invalid_snapshot"),
-  details: Schema.Struct({ snapshot_id: SnapshotId }),
+  details: Schema.Struct({ snapshot_id: Schema.optionalKey(SnapshotId) }),
 }).annotate({ httpApiStatus: 422, identifier: "PurgeStoppedBySnapshot" });

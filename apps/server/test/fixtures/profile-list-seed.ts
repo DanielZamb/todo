@@ -163,10 +163,16 @@ await Effect.runPromise(
           }),
         );
       } else if (mode === "delete") {
+        // Order binds, not an absolute position (the L3's 12:30 rule): the
+        // deletion is the very next row after the last one in the Operation
+        // log. The server that served the seed may already have pruned the
+        // seeded expired credential and written its `cleanupExpired` row, as
+        // candidate 15's scheduler does on its first pass (M5-3).
+        const last = store.readCut(() => null).marker.seq;
         const seq = recordProfileDeletion(store, deleted, updated_at, [
           "profile-list-revoked",
         ]);
-        assert.equal(seq, 1);
+        assert.equal(seq, last + 1);
         console.log(
           JSON.stringify({
             fixture: "seeded committed ProfileDeleted and scope revocation",

@@ -377,14 +377,23 @@ describe.skipIf(!binary)("real packaged HTTP", () => {
           })
         ).body,
       ).toEqual(unauthorized("revoked"));
-      await new Promise((resolve) => setTimeout(resolve, 850));
+      // The server's cleanup job prunes a credential within a second of its
+      // expiry, as candidate 15's scheduler did (M5-3; scheduler.ts:10 and
+      // auth.ts:1089-1102 there): once pruned, its bearer is unknown, not
+      // expired. Wait until clearly past the expiry plus the job's 1 s cap.
+      await new Promise((resolve) =>
+        setTimeout(
+          resolve,
+          Math.max(0, Date.parse(validToken.expires_at) + 1_100 - Date.now()),
+        ),
+      );
       expect(
         (
           await http.call("GET", tasks, 401, {
             authorization: validToken.credential,
           })
         ).body,
-      ).toEqual(unauthorized("expired"));
+      ).toEqual(unauthorized("invalid_credential"));
       expect((await http.call("DELETE", "/auth/session", 204)).content).toBe(
         "",
       );

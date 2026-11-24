@@ -177,7 +177,7 @@ const purgeStoppedBySnapshot = body(
   message,
   'code:"invalid_snapshot"',
   "details:object",
-  "details.snapshot_id:string",
+  "details.snapshot_id?:string",
 );
 const profileDeleteRefused = body(
   'code:"last_profile"|"profile_not_empty"',
