@@ -228,6 +228,32 @@ it("names only runner scripts that exist in this checkout", () => {
   }
 });
 
+it("keeps m54-pair.ts's pinned Scenario sha256 equal to cli-m54-set-recurrence.json", () => {
+  const repo = fileURLToPath(new URL("../..", import.meta.url)).replace(
+    /\/$/u,
+    "",
+  );
+  const runner = readFileSync(
+    join(repo, "harness/scripts/m54-pair.ts"),
+    "utf8",
+  );
+  const match = runner.match(
+    /verifyDigest\(\s*resolve\(scenarioFile\),\s*"([0-9a-f]{64})",?\s*\)/u,
+  );
+  expect(
+    match?.[1],
+    "verifyDigest literal in harness/scripts/m54-pair.ts",
+  ).toBe(
+    createHash("sha256")
+      .update(
+        readFileSync(
+          join(repo, "harness/scenarios/cli-m54-set-recurrence.json"),
+        ),
+      )
+      .digest("hex"),
+  );
+});
+
 const every = new Set([
   "/builds/c15/todo",
   "/builds/c15/todo-server",
