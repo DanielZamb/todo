@@ -21,6 +21,8 @@ import { inputKind, type ShellProfiler } from "../shell/interaction.ts";
 import { type ShellAction, ShellActions } from "../shell/navigation.tsx";
 import { Shell } from "../shell/shell.tsx";
 import { AddTask } from "./add-task.tsx";
+import { BatchEditDialog } from "./batch-edit-dialog.tsx";
+import { batchInteraction, importInteraction } from "./bulk-interactions.ts";
 import type { Task } from "./commands.ts";
 import { dependencyLists, type RelationRow } from "./dependency-lists.ts";
 import {
@@ -28,6 +30,7 @@ import {
   HistoryView,
   historyPlacement,
 } from "./history-view.tsx";
+import { ImportTasksDialog } from "./import-tasks-dialog.tsx";
 import { viewDate } from "./list-signals.ts";
 import { useTaskReceipt } from "./receipt.ts";
 import { type EditorDraft, TaskEditor } from "./task-editor.tsx";
@@ -40,21 +43,6 @@ type ProfileView = Extract<
   ReturnType<DesktopSession["getView"]>,
   { kind: "profile" }
 >;
-
-const unavailableActions: readonly ShellAction[] = [
-  {
-    id: "edit-tasks",
-    name: "Edit Tasks…",
-    disabled: true,
-    description: "Batch editing is unavailable in Electron.",
-  },
-  {
-    id: "import",
-    name: "Import…",
-    disabled: true,
-    description: "Import is unavailable in Electron.",
-  },
-];
 
 const compactQuery = `(width < ${wideWindowWidth}px)`;
 const compactNow = () => matchMedia(compactQuery).matches;
@@ -111,6 +99,8 @@ export function TaskWorkspace({
   const { snapshot, profiles } = state;
   const [selected, setSelected] = useState<Task["id"]>();
   const [quickOpen, setQuickOpen] = useState(false);
+  const [batchOpen, setBatchOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
   // The Conflict resolution view takes the Shell's work area (Wide keeps the sidebar). The editor draws it
   // through a portal into the element the Shell renders for it and keeps its own state while it is open.
   const [conflictHost, setConflictHost] = useState<HTMLElement | null>(null);
@@ -121,6 +111,7 @@ export function TaskWorkspace({
   const [deleted, setDeleted] = useState(false);
   const [announcement, setAnnouncement] = useState("");
   const addButton = useRef<HTMLButtonElement>(null);
+  const moreButton = useRef<HTMLButtonElement>(null);
   const returnTo = useRef<TaskOpener | null>(null);
   const focusBack = useRef(false);
   const { receipt, surface } = useTaskReceipt<HTMLDivElement>();
@@ -247,7 +238,7 @@ export function TaskWorkspace({
   }
 
   function open(task: Task, trigger: HTMLElement, event: Event) {
-    if (selected || quickOpen) return;
+    if (selected || quickOpen || batchOpen || importOpen) return;
     const observation = taskInteraction(
       profiler,
       {
@@ -281,6 +272,43 @@ export function TaskWorkspace({
   const reconnect = (event: Event) =>
     session.reconnect(keyboard(event, compactNow()));
   const reconnecting = state.reconnecting || state.signingOut;
+  const bulkDisabled = Boolean(
+    selected || quickOpen || batchOpen || importOpen,
+  );
+  const bulkActions: readonly ShellAction[] = [
+    {
+      id: "edit-tasks",
+      name: "Edit Tasks…",
+      disabled: bulkDisabled,
+      select: (event) => {
+        const observation = taskInteraction(
+          profiler,
+          batchInteraction.open,
+          event,
+        );
+        if (observation)
+          receipt.current = { interaction: observation, outcome: "completed" };
+        setDeleted(false);
+        setBatchOpen(true);
+      },
+    },
+    {
+      id: "import",
+      name: "Import…",
+      disabled: bulkDisabled,
+      select: (event) => {
+        const observation = taskInteraction(
+          profiler,
+          importInteraction.open,
+          event,
+        );
+        if (observation)
+          receipt.current = { interaction: observation, outcome: "completed" };
+        setDeleted(false);
+        setImportOpen(true);
+      },
+    },
+  ];
   const reconnectAction: ShellAction = {
     id: "reconnect",
     name: "Reconnect",
@@ -407,7 +435,7 @@ export function TaskWorkspace({
           profiler={profiler}
           counts={counts}
           projects={snapshot.catalog.projects}
-          compactActions={[...unavailableActions, reconnectAction]}
+          compactActions={[...bulkActions, reconnectAction]}
           profile={{
             id: snapshot.profile_id,
             name,
@@ -452,6 +480,7 @@ export function TaskWorkspace({
                 {!compact && (
                   <Menu>
                     <MenuTrigger
+                      ref={moreButton}
                       className="shell-control shell-more-trigger"
                       aria-label="More actions"
                       title="More actions"
@@ -464,7 +493,7 @@ export function TaskWorkspace({
                       sideOffset={8}
                       collisionPadding={12}
                     >
-                      <ShellActions actions={unavailableActions} />
+                      <ShellActions actions={bulkActions} />
                       <MenuSeparator />
                       <ShellActions actions={[reconnectAction]} />
                     </MenuContent>
@@ -494,7 +523,9 @@ export function TaskWorkspace({
                     profiler={profiler}
                     selected={selected}
                     pending={pending}
-                    canWrite={canWrite && !quickOpen}
+                    canWrite={
+                      canWrite && !quickOpen && !batchOpen && !importOpen
+                    }
                     open={open}
                   />
                 )}
@@ -510,6 +541,29 @@ export function TaskWorkspace({
           onAdded={() => setQuickOpen(false)}
           returnFocus={() => addButton.current}
           {...host}
+        />
+        <BatchEditDialog
+          open={batchOpen}
+          snapshot={snapshot}
+          orderedTaskIds={snapshot.catalog.views.all.flatMap(
+            (group) => group.task_ids,
+          )}
+          session={session}
+          profiler={profiler}
+          canWrite={canWrite}
+          pending={pending.has(undefined)}
+          onClose={() => setBatchOpen(false)}
+          returnFocus={() => moreButton.current ?? addButton.current}
+        />
+        <ImportTasksDialog
+          open={importOpen}
+          snapshot={snapshot}
+          session={session}
+          profiler={profiler}
+          canWrite={canWrite}
+          pending={pending.has(undefined)}
+          onClose={() => setImportOpen(false)}
+          returnFocus={() => moreButton.current ?? addButton.current}
         />
       </div>
       {place.overWindow && historyView}
