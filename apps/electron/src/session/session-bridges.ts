@@ -11,6 +11,7 @@ import {
   createDiagnosticsReader,
   selectReplacementProfile,
 } from "./session-diagnostics.ts";
+import { createProfilerBridge } from "./session-profiler.ts";
 import { createProfileBridge } from "./session-profiles.ts";
 import { createProfileRequestRunner } from "./session-requests.ts";
 import { createSnapshotBridge } from "./session-snapshots.ts";
@@ -159,6 +160,11 @@ export function createSessionBridges(deps: {
       onProfilesUpdated: deps.onProfilesUpdated,
     }),
     ...createTokenBridge({
+      getState: deps.getState,
+      adminScope: deps.adminScope,
+      onCredentialRejected: deps.onCredentialRejected,
+    }),
+    ...createProfilerBridge({
       getState: deps.getState,
       adminScope: deps.adminScope,
       onCredentialRejected: deps.onCredentialRejected,

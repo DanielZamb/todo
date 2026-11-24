@@ -49,6 +49,8 @@ export function WorkspaceSettings({
       />
       <DiagnosticsSection
         readDiagnostics={session.readDiagnostics}
+        profilerApi={session}
+        copyText={bridge.copyText}
         offline={Boolean(connectionError)}
         reconnecting={reconnecting}
         signingOut={signingOut}

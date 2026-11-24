@@ -181,8 +181,8 @@ I27	diagnosticsRow	claimed	electron.renderer	apps/electron/src/shell/diagnostics
 I27	pauseDiagnostics	claimed	electron.renderer	apps/electron/src/shell/diagnostics-interactions.ts	pair	-	-	-	-	-
 I27	resumeDiagnostics	claimed	electron.renderer	apps/electron/src/shell/diagnostics-interactions.ts	pair	-	-	-	-	-
 I27	followDiagnostics	claimed	electron.renderer	apps/electron/src/shell/diagnostics-interactions.ts	pair	-	-	-	-	-
-I27	exportRecording	gap	electron.renderer	-	-	-	-	-	M6-9	no Diagnostics screen; needs the Diagnostics routes
-I27	compareRecordings	gap	electron.renderer	-	-	-	-	-	M6-9	no Diagnostics screen; needs the Diagnostics routes
+I27	exportRecording	claimed	electron.renderer	apps/electron/src/shell/diagnostics-interactions.ts	pair	-	-	-	-	-
+I27	compareRecordings	claimed	electron.renderer	apps/electron/src/shell/diagnostics-interactions.ts	pair	-	-	-	-	-
 I28	openSettings	claimed	electron.renderer	apps/electron/src/shell/shell.tsx	pair	-	-	-	-	-
 I28	closeSettings	claimed	electron.renderer	apps/electron/src/shell/shell.tsx	pair	-	-	-	-	-
 I28	theme	claimed	electron.renderer	apps/electron/src/shell/shell.tsx	pair	-	-	-	-	-

@@ -13,6 +13,7 @@ import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/react/tabs";
 import { Toggle, ToggleIcon } from "@ui-sdk/react/toggle";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import type { DiagnosticsReadResult } from "../session/session-diagnostics.ts";
+import type { ProfilerSessionApi } from "../session/session-profiler.ts";
 import {
   type DiagnosticsPaneId,
   diagnosticsPanes,
@@ -26,6 +27,7 @@ import {
   StoragePane,
 } from "./diagnostics-panes.tsx";
 import { ProfilerPane } from "./diagnostics-profiler-pane.tsx";
+import { RecordingsPane } from "./diagnostics-recordings-pane.tsx";
 import {
   createDiagnosticsController,
   type DiagnosticsViewState,
@@ -62,9 +64,15 @@ function statusLine(state: DiagnosticsViewState) {
 export function DiagnosticsDialogBody({
   state,
   actions,
+  profilerApi,
+  profiler,
+  copyText,
 }: {
   readonly state: DiagnosticsViewState;
   readonly actions: DiagnosticsBodyActions;
+  readonly profilerApi?: ProfilerSessionApi;
+  readonly profiler?: ShellProfiler;
+  readonly copyText?: (value: string) => Promise<void>;
 }) {
   const blocked = state.blockedReason !== undefined;
   const forbidden = state.status.kind === "forbidden";
@@ -249,6 +257,21 @@ export function DiagnosticsDialogBody({
                 detailEnabled={state.detail}
               />
             </TabsPanel>
+            <TabsPanel value="recordings">
+              {profilerApi ? (
+                <RecordingsPane
+                  profilerApi={profilerApi}
+                  profiler={profiler}
+                  copyText={copyText}
+                  active={state.open && state.pane === "recordings"}
+                  blockedReason={state.blockedReason}
+                />
+              ) : (
+                <p className="diagnostics-empty">
+                  Profiler recordings bridge is unavailable.
+                </p>
+              )}
+            </TabsPanel>
           </Tabs>
         )}
       </div>
@@ -274,6 +297,8 @@ export function blockedDiagnosticsReason({
 
 export function DiagnosticsSection({
   readDiagnostics,
+  profilerApi,
+  copyText,
   offline,
   reconnecting,
   signingOut,
@@ -283,6 +308,8 @@ export function DiagnosticsSection({
     detail?: boolean,
     options?: RequestOptions,
   ) => Promise<DiagnosticsReadResult>;
+  readonly profilerApi?: ProfilerSessionApi;
+  readonly copyText?: (value: string) => Promise<void>;
   readonly offline: boolean;
   readonly reconnecting: boolean;
   readonly signingOut: boolean;
@@ -333,6 +360,9 @@ export function DiagnosticsSection({
         <DialogBackdrop className="diagnostics-backdrop" />
         <DiagnosticsDialogBody
           state={state}
+          profilerApi={profilerApi}
+          profiler={profiler}
+          copyText={copyText}
           actions={{
             onSelectPane: controller.selectPane,
             onSelectRow: controller.toggleRow,
