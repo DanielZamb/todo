@@ -300,6 +300,7 @@ export const pruneSnapshotsCall = (dryRun: boolean) => (api: TodoHttpApi) =>
 
 export type AdminScopeState =
   | {
+      readonly connection: ReturnType<typeof connectDesktop>;
       readonly credential: string;
       readonly scope: AdminScope;
     }
@@ -323,9 +324,14 @@ export function createSnapshotBridge(deps: {
       deps.setAdminScope(undefined);
       return undefined;
     }
-    if (adminScope?.credential === credential) return adminScope.scope;
+    if (
+      adminScope?.connection === connection &&
+      adminScope.credential === credential
+    ) {
+      return adminScope.scope;
+    }
     const scope = connection.admin.setScope({ credential, profile: null });
-    deps.setAdminScope({ credential, scope });
+    deps.setAdminScope({ connection, credential, scope });
     return scope;
   }
 

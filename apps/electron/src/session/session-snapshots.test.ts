@@ -1,8 +1,9 @@
 import { expect, it } from "@effect/vitest";
 import { ClientFailure, HttpRefusal } from "@todo/client-core";
-import type { SnapshotManifest } from "./session-snapshots.ts";
+import type { AdminScopeState, SnapshotManifest } from "./session-snapshots.ts";
 import {
   classifySnapshotFailure,
+  createSnapshotBridge,
   createSnapshotCall,
   listSnapshotsCall,
   pruneSnapshotsCall,
@@ -277,4 +278,106 @@ it("wires all 5 snapshot HTTP call wrappers with exact params and payloads", () 
     { op: "prune", arg: { payload: { dry_run: true } } },
     { op: "prune", arg: { payload: { dry_run: false } } },
   ]);
+});
+
+it("creates a fresh admin scope when connection swaps with the same credential (reconnect)", async () => {
+  const oldPayload = { snapshots: [], last_snapshot_at: null };
+  const nextPayload = {
+    snapshots: [
+      {
+        id: snapId,
+        created_at: "2030-01-01T00:00:00.000Z",
+        schema_version: 2,
+        seq: 5,
+        size: 1024,
+        reason: "reconnect-check",
+        sha256: "a".repeat(64),
+        path: "/tmp/snap.db",
+        task_counts: [],
+      },
+    ],
+    last_snapshot_at: "2030-01-01T00:00:00.000Z",
+  };
+
+  let oldClosed = false;
+  let oldSetScopeCalls = 0;
+  const oldConn = {
+    close() {
+      oldClosed = true;
+    },
+    admin: {
+      setScope() {
+        oldSetScopeCalls += 1;
+        return {
+          async request() {
+            if (oldClosed) {
+              throw new ClientFailure(
+                { code: "stale_scope", exitCode: 1 },
+                "Signed out",
+              );
+            }
+            return oldPayload;
+          },
+        };
+      },
+    },
+  };
+
+  let nextSetScopeCalls = 0;
+  const nextConn = {
+    close() {},
+    admin: {
+      setScope() {
+        nextSetScopeCalls += 1;
+        return {
+          async request() {
+            return nextPayload;
+          },
+        };
+      },
+    },
+  };
+
+  let connection: unknown = oldConn;
+  const credential = "sess_1";
+  let adminScope: AdminScopeState;
+
+  const bridge = createSnapshotBridge({
+    getState: () => ({
+      view: makeProfileView(true),
+      connection: connection as never,
+      credential,
+      accessVersion: 1,
+      adminScope,
+    }),
+    setAdminScope: (next) => {
+      adminScope = next;
+    },
+    onCredentialRejected: () => {},
+    onProfilesUpdated: () => {},
+  });
+
+  expect(await bridge.listSnapshots()).toEqual({
+    kind: "ok",
+    value: oldPayload,
+  });
+  expect(oldSetScopeCalls).toBe(1);
+  // Cached scope is reused while connection and credential match.
+  expect(await bridge.listSnapshots()).toEqual({
+    kind: "ok",
+    value: oldPayload,
+  });
+  expect(oldSetScopeCalls).toBe(1);
+
+  // Reconnect closes oldConn and swaps to nextConn with the same credential,
+  // intentionally leaving adminScope populated so resolveScope checks connection identity.
+  oldConn.close();
+  connection = nextConn;
+
+  expect(await bridge.listSnapshots()).toEqual({
+    kind: "ok",
+    value: nextPayload,
+  });
+  expect(nextSetScopeCalls).toBe(1);
+  expect(adminScope?.connection).toBe(nextConn as never);
 });

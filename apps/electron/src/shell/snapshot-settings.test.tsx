@@ -1,4 +1,5 @@
 import { expect, it } from "@effect/vitest";
+import { isValidElement, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { DesktopSession } from "../App.tsx";
 import type {
@@ -16,6 +17,7 @@ import {
   SnapshotSettings,
   type SnapshotSettingsInitialState,
 } from "./snapshot-settings.tsx";
+import { dismissRestoreDialog } from "./snapshot-state.ts";
 
 const id1 = "11111111-1111-4111-8111-111111111111" as SnapshotManifest["id"];
 const id2 = "22222222-2222-4222-8222-222222222222" as SnapshotManifest["id"];
@@ -144,6 +146,7 @@ it("renders two-step Restore preview AlertDialog and Prune preview/apply control
       busy={false}
       canWrite={true}
       onCancel={() => {}}
+      onDone={() => {}}
       onConfirm={() => {}}
     />,
   );
@@ -164,6 +167,7 @@ it("renders two-step Restore preview AlertDialog and Prune preview/apply control
       busy={false}
       canWrite={false}
       onCancel={() => {}}
+      onDone={() => {}}
       onConfirm={() => {}}
     />,
   );
@@ -186,6 +190,7 @@ it("renders two-step Restore preview AlertDialog and Prune preview/apply control
       busy={false}
       canWrite={true}
       onCancel={() => {}}
+      onDone={() => {}}
       onConfirm={() => {}}
     />,
   );
@@ -267,4 +272,170 @@ it("keeps Shell SSR clean with SnapshotSettings passed via settings slot", () =>
     />,
   );
   expect(html).toContain('class="todo-shell');
+});
+
+function findByTestId(
+  node: unknown,
+  testId: string,
+): ReactElement<Record<string, unknown>> | undefined {
+  if (Array.isArray(node)) {
+    for (const item of node) {
+      const match = findByTestId(item, testId);
+      if (match) return match;
+    }
+    return undefined;
+  }
+  if (!isValidElement<Record<string, unknown>>(node)) return undefined;
+  if (node.props["data-testid"] === testId) return node;
+  return findByTestId(node.props.children, testId);
+}
+
+it("emits cancelRestore when dismissing before completion, but not when clicking Done after restore succeeds", () => {
+  const events: string[] = [];
+  let aborted = 0;
+  let resetCalls = 0;
+
+  dismissRestoreDialog({
+    busy: true,
+    hasTarget: true,
+    hasResult: false,
+    event: undefined,
+    startCancel: () => {
+      events.push("startCancel");
+      return undefined;
+    },
+    abortInFlight: () => {
+      aborted += 1;
+    },
+    resetDialog: () => {
+      resetCalls += 1;
+    },
+  });
+  expect(events).toEqual([]);
+  expect(aborted).toBe(0);
+  expect(resetCalls).toBe(0);
+
+  dismissRestoreDialog({
+    busy: false,
+    hasTarget: true,
+    hasResult: false,
+    event: undefined,
+    startCancel: () => {
+      events.push("startCancel");
+      return {
+        resultCommitted: (info: unknown) => {
+          events.push(`commit:${JSON.stringify(info)}`);
+        },
+        end: (outcome: string) => {
+          events.push(`end:${outcome}`);
+        },
+      } as never;
+    },
+    abortInFlight: () => {
+      aborted += 1;
+    },
+    resetDialog: () => {
+      resetCalls += 1;
+    },
+  });
+  expect(events).toEqual([
+    "startCancel",
+    'commit:{"render_stage":"layout_complete","correct":true,"outcome":"completed"}',
+    "end:completed",
+  ]);
+  expect(aborted).toBe(1);
+  expect(resetCalls).toBe(1);
+
+  events.length = 0;
+  aborted = 0;
+  resetCalls = 0;
+  dismissRestoreDialog({
+    busy: false,
+    hasTarget: true,
+    hasResult: true,
+    event: undefined,
+    startCancel: () => {
+      events.push("startCancel");
+      return undefined;
+    },
+    abortInFlight: () => {
+      aborted += 1;
+    },
+    resetDialog: () => {
+      resetCalls += 1;
+    },
+  });
+  expect(events).toEqual([]);
+  expect(aborted).toBe(0);
+  expect(resetCalls).toBe(1);
+
+  const preview = {
+    id: id1,
+    dry_run: true,
+    seq_before: 30,
+    seq_after: 18,
+    seq_delta: -12,
+    task_counts: [{ profile: "work", name: "Work", before: 6, after: 4 }],
+    safety_snapshot: null,
+    generation: "gen-1",
+  } as unknown as SnapshotRestoreReport;
+  const completedResult = {
+    ...preview,
+    dry_run: false,
+    safety_snapshot: snapNew,
+    generation: "gen-2",
+  } as unknown as SnapshotRestoreReport;
+
+  let cancelCalls = 0;
+  let doneCalls = 0;
+  const cancellingTree = SnapshotRestoreDialog({
+    target: snapOld,
+    preview,
+    result: undefined,
+    busy: false,
+    canWrite: true,
+    onCancel: () => {
+      cancelCalls += 1;
+    },
+    onDone: () => {
+      doneCalls += 1;
+    },
+    onConfirm: () => {},
+  }) as ReactElement<{
+    onOpenChange: (
+      next: boolean,
+      details: { event: Event | undefined },
+    ) => void;
+  }>;
+  cancellingTree.props.onOpenChange(false, { event: undefined });
+  expect(cancelCalls).toBe(1);
+  expect(doneCalls).toBe(0);
+
+  cancelCalls = 0;
+  doneCalls = 0;
+  const completedTree = SnapshotRestoreDialog({
+    target: snapOld,
+    preview,
+    result: completedResult,
+    busy: false,
+    canWrite: true,
+    onCancel: () => {
+      cancelCalls += 1;
+    },
+    onDone: () => {
+      doneCalls += 1;
+    },
+    onConfirm: () => {},
+  }) as ReactElement<{
+    onOpenChange: (
+      next: boolean,
+      details: { event: Event | undefined },
+    ) => void;
+  }>;
+  completedTree.props.onOpenChange(false, { event: undefined });
+  const doneBtn = findByTestId(completedTree, "snapshot-restore-done");
+  expect(doneBtn).toBeDefined();
+  (doneBtn?.props.onClick as (() => void) | undefined)?.();
+  expect(cancelCalls).toBe(0);
+  expect(doneCalls).toBe(2);
 });

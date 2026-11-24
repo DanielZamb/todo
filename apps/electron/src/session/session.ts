@@ -490,6 +490,7 @@ export function createDesktopSession(
           if (!id) {
             stopProfile();
             old.close();
+            adminScope = undefined;
             connection = next;
             publish({ kind: "choosing", profiles }, "completed");
             return;
@@ -501,6 +502,7 @@ export function createDesktopSession(
           );
           signal.throwIfAborted();
           old.close();
+          adminScope = undefined;
           connection = next;
           selection = id;
           watch(sync);

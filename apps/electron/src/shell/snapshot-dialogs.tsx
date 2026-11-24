@@ -123,6 +123,7 @@ export function SnapshotRestoreDialog({
   canWrite,
   error,
   onCancel,
+  onDone,
   onConfirm,
 }: {
   readonly target: SnapshotManifest | undefined;
@@ -132,6 +133,7 @@ export function SnapshotRestoreDialog({
   readonly canWrite: boolean;
   readonly error?: string;
   readonly onCancel: (event: Event | undefined) => void;
+  readonly onDone: () => void;
   readonly onConfirm: (event: Event | undefined) => void;
 }) {
   const open = target !== undefined;
@@ -142,7 +144,10 @@ export function SnapshotRestoreDialog({
       open={open}
       dismissible={!busy}
       onOpenChange={(next, details) => {
-        if (!next) onCancel(details.event);
+        if (!next) {
+          if (completed) onDone();
+          else onCancel(details.event);
+        }
       }}
     >
       <AlertDialogBackdrop className="snapshot-dialog-backdrop" />
@@ -208,8 +213,9 @@ export function SnapshotRestoreDialog({
             <Button
               type="button"
               data-variant="solid"
+              data-testid="snapshot-restore-done"
               disabled={busy}
-              onClick={(event) => onCancel(event.nativeEvent)}
+              onClick={() => onDone()}
             >
               Done
             </Button>

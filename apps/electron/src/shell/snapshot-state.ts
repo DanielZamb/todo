@@ -5,6 +5,7 @@ import type {
   SnapshotPruneReport,
   SnapshotRestoreReport,
 } from "../session/session-snapshots.ts";
+import { commitLayout, type ShellInteraction } from "./interaction.ts";
 
 export const MAX_SNAPSHOT_REASON = 1_000;
 export const DEFAULT_SNAPSHOT_REASON = "manual";
@@ -117,5 +118,28 @@ export function snapshotErrorMessage<T>(
     case "refused":
     case "failed":
       return result.message;
+  }
+}
+
+export function dismissRestoreDialog(params: {
+  readonly busy: boolean;
+  readonly hasTarget: boolean;
+  readonly hasResult: boolean;
+  readonly event: Event | undefined;
+  readonly startCancel: (
+    event: Event | undefined,
+  ) => ShellInteraction | undefined;
+  readonly abortInFlight: () => void;
+  readonly resetDialog: () => void;
+}) {
+  if (params.busy) return;
+  const cancelling = params.hasTarget && !params.hasResult;
+  const interaction = cancelling ? params.startCancel(params.event) : undefined;
+  if (cancelling) {
+    params.abortInFlight();
+  }
+  params.resetDialog();
+  if (interaction) {
+    commitLayout(interaction, "completed");
   }
 }

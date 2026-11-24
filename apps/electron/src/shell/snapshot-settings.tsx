@@ -17,6 +17,7 @@ import {
 } from "./snapshot-dialogs.tsx";
 import { snapshotInteraction } from "./snapshot-interactions.ts";
 import {
+  dismissRestoreDialog,
   formatSnapshotTimestamp,
   normalizeSnapshotReason,
   snapshotErrorMessage,
@@ -327,17 +328,28 @@ export function SnapshotSettings({
     commitLayout(interaction, "completed");
   }
 
-  function handleCancelRestore(event: Event | undefined) {
-    if (restoreBusy) return;
-    const interaction = startI26(snapshotInteraction.cancelRestore, event);
-    if (restoreTarget && !restoreResult) {
-      actionControllerRef.current?.abort();
-    }
+  function resetRestoreDialog() {
     setRestoreTarget(undefined);
     setRestorePreview(undefined);
     setRestoreResult(undefined);
     setRestoreError(undefined);
-    commitLayout(interaction, "completed");
+  }
+
+  function handleDoneRestore() {
+    if (restoreBusy) return;
+    resetRestoreDialog();
+  }
+
+  function handleCancelRestore(event: Event | undefined) {
+    dismissRestoreDialog({
+      busy: restoreBusy,
+      hasTarget: restoreTarget !== undefined,
+      hasResult: restoreResult !== undefined,
+      event,
+      startCancel: (ev) => startI26(snapshotInteraction.cancelRestore, ev),
+      abortInFlight: () => actionControllerRef.current?.abort(),
+      resetDialog: resetRestoreDialog,
+    });
   }
 
   async function handleConfirmRestore(event: Event | undefined) {
@@ -552,6 +564,7 @@ export function SnapshotSettings({
         canWrite={canWrite && !forbidden}
         error={restoreError}
         onCancel={handleCancelRestore}
+        onDone={handleDoneRestore}
         onConfirm={(event) => void handleConfirmRestore(event)}
       />
 
