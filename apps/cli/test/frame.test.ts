@@ -135,8 +135,12 @@ it("publishes the status, error pair and command index as Draft 2020-12", () => 
       "list",
       "login",
       "logout",
+      "lookup",
       "man",
       "move",
+      "profile",
+      "profile delete",
+      "profile list",
       "reopen",
       "revert",
       "review",
@@ -161,6 +165,19 @@ it("publishes the init synopsis and the real local database default in the manua
     "--db <path> (default TODO_DB, config db.path, then ~/.todo/todo.db)",
   );
   expect(manualPage("index")).toContain("- todo man 'config get'\n");
+  expect(manualPage("profile list")).toContain(
+    "todo profile list [--projects]",
+  );
+  expect(manualPage("profile list")).toContain(
+    "A stored credential is required.",
+  );
+  expect(manualPage("profile delete")).toContain(
+    "todo profile delete <name> [--with-tasks] [--dry-run]",
+  );
+  expect(manualPage("profile delete")).toContain("Takes a recovery Snapshot");
+  expect(manualPage("lookup")).toContain("todo lookup --prefix <hex-prefix>");
+  expect(manualPage("lookup")).toContain("A stored credential is required.");
+  expect(manualPage("profile")).toContain("No Session required.");
   expect(manualPage("missing")).toBeUndefined();
 });
 

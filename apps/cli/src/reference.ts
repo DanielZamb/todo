@@ -7,6 +7,12 @@ import { ObsidianResponse } from "./obsidian-note.ts";
 import { generatedAt } from "./output.ts";
 import { OperationPosition15 } from "./output-shapes.ts";
 import { ExportResponse, ReviewResponse } from "./planning-output.ts";
+import {
+  LookupResponse15,
+  ProfileDeletionReport15,
+  ProfileListResponse15,
+  profileGuides,
+} from "./profile-shape.ts";
 import { RemoveResponse } from "./remove-shape.ts";
 import {
   HistoryResponse,
@@ -354,6 +360,7 @@ const guides = {
       "todo sync obsidian --vault ./vault --file Tasks.md",
     ],
   ),
+  ...profileGuides,
   config: reference(
     "Read or write CLI settings.",
     "todo config show | get | set",
@@ -404,6 +411,10 @@ const schemas = new Map<string, Schema.Constraint>([
   ["export", ExportResponse],
   ["sync", TextResponse],
   ["sync obsidian", ObsidianResponse],
+  ["lookup", LookupResponse15],
+  ["profile", TextResponse],
+  ["profile list", ProfileListResponse15],
+  ["profile delete", ProfileDeletionReport15],
   ["help", TextResponse],
   ["init", InitResponse],
   ["man", TextResponse],
@@ -476,6 +487,9 @@ export function manualPage(name: string) {
     "export",
     "sync",
     "sync obsidian",
+    "profile list",
+    "profile delete",
+    "lookup",
   ].includes(name);
-  return `# todo man ${name}\n\n## Synopsis\n\n${guide.synopsis}\n\n## Detailed behavior\n\n${guide.purpose}\n\n## Flags\n\n${[...globals, ...guide.flags].map((flag) => `- ${flag}`).join("\n")}\n\n## Output contracts\n\n${guide.output}\n\n## Agent contract\n\n${agentContract}\n\n## Concurrency\n\n${["edit", "done", "cancel", "reopen", "rm", "move", "copy", "revert"].includes(name) ? "Pass the Task's current Version. A Conflict returns the latest Task and the Version to retry with." : name === "add" ? "A new Task starts at Version 1." : "No Task Versions change."}\n\n## Auth\n\n${needsCredential ? `A stored credential is required. ${credentialSelection}` : name === "login" ? `Use the Owner passphrase to sign in. ${credentialSelection}` : name === "logout" ? credentialSelection : name === "init" ? "No Session required. The Owner can be configured only once." : "No Session required."}\n\n## Practical examples\n\n${guide.examples.map((example) => `- ${example}`).join("\n")}\n\n## Exit codes\n\n${exitCodes}\n`;
+  return `# todo man ${name}\n\n## Synopsis\n\n${guide.synopsis}\n\n## Detailed behavior\n\n${guide.purpose}\n\n## Flags\n\n${[...globals, ...guide.flags].map((flag) => `- ${flag}`).join("\n")}\n\n## Output contracts\n\n${guide.output}\n\n## Agent contract\n\n${agentContract}\n\n## Concurrency\n\n${name === "profile delete" ? "Takes a recovery Snapshot, then rechecks emptiness and the last Profile rule in the deletion transaction. Task History stays. The Profile cannot be restored in place; restore the Snapshot from Settings > Snapshots to recover it. Its name can be reused with a new ID." : ["edit", "done", "cancel", "reopen", "rm", "move", "copy", "revert"].includes(name) ? "Pass the Task's current Version. A Conflict returns the latest Task and the Version to retry with." : name === "add" ? "A new Task starts at Version 1." : "No Task Versions change."}\n\n## Auth\n\n${needsCredential ? `A stored credential is required. ${credentialSelection}` : name === "login" ? `Use the Owner passphrase to sign in. ${credentialSelection}` : name === "logout" ? credentialSelection : name === "init" ? "No Session required. The Owner can be configured only once." : "No Session required."}\n\n## Practical examples\n\n${guide.examples.map((example) => `- ${example}`).join("\n")}\n\n## Exit codes\n\n${exitCodes}\n`;
 }
