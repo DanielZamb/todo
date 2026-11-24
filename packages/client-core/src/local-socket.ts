@@ -19,6 +19,7 @@ import {
 import type { HttpHost } from "./http.ts";
 import {
   observeAsync,
+  type RequestObserver,
   type RequestOptions,
   type SpanObserver,
   startSpan,
@@ -38,6 +39,7 @@ export type LocalClientOptions = {
   readonly exchange: SocketExchange;
   readonly http?: HttpHost;
   readonly observe?: SpanObserver;
+  readonly observeRequest?: RequestObserver;
 };
 
 export class SocketUnavailable extends ClientFailure {

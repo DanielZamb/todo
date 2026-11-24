@@ -1,5 +1,6 @@
 import {
   type DiagnosticActionId,
+  type DiagnosticEventOf,
   type DiagnosticMetadata,
   type DiagnosticRequestId,
   type DiagnosticTraceId,
@@ -17,6 +18,27 @@ export type RequestTrace = {
 export type SpanObserver = (
   sample: SpanSample,
   trace: RequestTrace | undefined,
+) => void;
+
+/**
+ * What a request tells the Diagnostics of its own journey, without the run's envelope (the profiler adds it): it started, its headers
+ * arrived, it finished, and its body decoded. Only a request that carries a `request_id` has any (`request-events.ts`).
+ */
+export type RequestEvent =
+  | Pick<DiagnosticEventOf<"request.started">, "name" | "method" | "operation">
+  | Pick<
+      DiagnosticEventOf<"request.headers">,
+      "name" | "duration_ms" | "status"
+    >
+  | Pick<
+      DiagnosticEventOf<"request.finished">,
+      "name" | "duration_ms" | "outcome"
+    >
+  | Pick<DiagnosticEventOf<"decode.finished">, "name" | "duration_ms">;
+
+export type RequestObserver = (
+  event: RequestEvent,
+  trace: RequestTrace,
 ) => void;
 
 export type RequestOptions = {
