@@ -19,6 +19,10 @@ import { TaskSearch } from "../search/task-search.tsx";
 import { Icon } from "../shell/icons.tsx";
 import { inputKind, type ShellProfiler } from "../shell/interaction.ts";
 import { type ShellAction, ShellActions } from "../shell/navigation.tsx";
+import {
+  ProfileLifecycleDialogs,
+  profileNavigationActions,
+} from "../shell/profile-lifecycle-dialogs.tsx";
 import { Shell } from "../shell/shell.tsx";
 import { AddTask } from "./add-task.tsx";
 import type { Task } from "./commands.ts";
@@ -102,14 +106,30 @@ export function TaskWorkspace({
   session,
   profiler,
   state,
+  initialSelected,
+  onConsumeInitialSelected,
+  onOpenDiscoveredTask,
 }: {
   bridge: DesktopBridge;
   session: DesktopSession;
   profiler?: ShellProfiler;
   state: ProfileView;
+  initialSelected?: Task["id"];
+  onConsumeInitialSelected?: () => void;
+  onOpenDiscoveredTask?: (
+    profileId: Task["profile_id"],
+    taskId: Task["id"],
+    event: Event | undefined,
+  ) => void;
 }) {
   const { snapshot, profiles } = state;
   const [selected, setSelected] = useState<Task["id"]>();
+  const [discoveryOpen, setDiscoveryOpen] = useState(false);
+  const [createProfileOpen, setCreateProfileOpen] = useState(false);
+  const [deleteProfileTarget, setDeleteProfileTarget] = useState<{
+    readonly id: Task["profile_id"];
+    readonly name: string;
+  }>();
   const [quickOpen, setQuickOpen] = useState(false);
   // The Conflict resolution view takes the Shell's work area (Wide keeps the sidebar). The editor draws it
   // through a portal into the element the Shell renders for it and keeps its own state while it is open.
@@ -153,6 +173,17 @@ export function TaskWorkspace({
     input: inputKind(event),
     compact,
   });
+
+  useLayoutEffect(() => {
+    if (!initialSelected) return;
+    if (snapshot.tasks.has(initialSelected)) {
+      setDeleted(false);
+      setSelected(initialSelected);
+    } else {
+      setDeleted(true);
+    }
+    onConsumeInitialSelected?.();
+  }, [initialSelected, snapshot, onConsumeInitialSelected]);
 
   useLayoutEffect(() => {
     if (selected && !task) {
@@ -420,7 +451,13 @@ export function TaskWorkspace({
               select: (event) =>
                 session.choose(id, keyboard(event, compactNow())),
             })),
-            actions: [],
+            actions: profileNavigationActions({
+              profiler,
+              canWrite,
+              hasProvisioning: Boolean(bridge.provisioning),
+              onOpenDiscovery: () => setDiscoveryOpen(true),
+              onOpenCreateProfile: () => setCreateProfileOpen(true),
+            }),
             signOut: {
               id: "session-sign-out",
               name: state.signOutError ? "Retry sign-out" : "Sign out",
@@ -428,6 +465,14 @@ export function TaskWorkspace({
               select: (event) => {
                 void session.signOut(keyboard(event, compactNow()));
               },
+            },
+            deleteProfile: {
+              id: "delete-profile",
+              name: "Delete Profile…",
+              destructive: true,
+              disabled: !canWrite,
+              select: () =>
+                setDeleteProfileTarget({ id: snapshot.profile_id, name }),
             },
           }}
           detail={panel}
@@ -510,6 +555,29 @@ export function TaskWorkspace({
           onAdded={() => setQuickOpen(false)}
           returnFocus={() => addButton.current}
           {...host}
+        />
+        <ProfileLifecycleDialogs
+          profileId={snapshot.profile_id}
+          profiles={profiles}
+          snapshotTasks={snapshot.tasks}
+          session={session}
+          bridge={bridge}
+          profiler={profiler}
+          canWrite={canWrite}
+          discoveryOpen={discoveryOpen}
+          createProfileOpen={createProfileOpen}
+          deleteProfileTarget={deleteProfileTarget}
+          onCloseDiscovery={() => setDiscoveryOpen(false)}
+          onCloseCreateProfile={() => setCreateProfileOpen(false)}
+          onCloseDeleteProfile={() => setDeleteProfileTarget(undefined)}
+          onSelectLocalTask={(taskId) => {
+            setDeleted(false);
+            setSelected(taskId);
+          }}
+          onOpenDiscoveredTask={onOpenDiscoveredTask}
+          onSwitchProfile={(profileId, event) =>
+            session.choose(profileId, keyboard(event, compactNow()))
+          }
         />
       </div>
       {place.overWindow && historyView}

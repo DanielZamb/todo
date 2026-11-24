@@ -2,13 +2,15 @@ import { mkdir, readFile, stat, symlink } from "node:fs/promises";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { describe, expect, it } from "@effect/vitest";
+import { ClientFailure } from "@todo/client-core";
 import { withScratch } from "../../../harness/src/scratch.ts";
 import { assetPolicy } from "../desktop/asset-policy.ts";
 import {
   encryptedCredentials,
   memoryCredentials,
 } from "../desktop/credentials.ts";
-import { isTrustedAppFrame } from "../desktop/ipc.ts";
+import { mapProvisioningFailure } from "../desktop/endpoint.ts";
+import { isTrustedAppFrame, validateInitializeInput } from "../desktop/ipc.ts";
 import { loadDesktopWindow } from "../desktop/window-load.ts";
 
 describe("desktop boundaries", () => {
@@ -106,6 +108,68 @@ describe("desktop boundaries", () => {
         closed: closed.promise,
       }),
     ).rejects.toBe(failure);
+  });
+
+  it("validates provisioning.initialize IPC inputs and maps provisioning failures without leaking secrets", () => {
+    expect(validateInitializeInput(null)).toMatchObject({
+      ok: false,
+      code: "invalid_request",
+    });
+    expect(validateInitializeInput({ profile: 123 })).toMatchObject({
+      ok: false,
+      code: "invalid_profile",
+    });
+    expect(validateInitializeInput({ profile: "   " })).toMatchObject({
+      ok: false,
+      code: "invalid_profile",
+    });
+    expect(validateInitializeInput({ profile: "a".repeat(201) })).toMatchObject(
+      {
+        ok: false,
+        code: "invalid_profile",
+      },
+    );
+    expect(
+      validateInitializeInput({ profile: "Work", passphrase: "short" }),
+    ).toMatchObject({
+      ok: false,
+      code: "invalid_passphrase",
+    });
+    expect(
+      validateInitializeInput({
+        profile: "Work",
+        passphrase: "x".repeat(1025),
+      }),
+    ).toMatchObject({
+      ok: false,
+      code: "invalid_passphrase",
+    });
+    expect(validateInitializeInput({ profile: "  Personal  " })).toEqual({
+      ok: true,
+      input: { profile: "Personal" },
+    });
+    expect(
+      validateInitializeInput({
+        profile: "Work",
+        passphrase: "correct-horse-battery",
+      }),
+    ).toEqual({
+      ok: true,
+      input: { profile: "Work", passphrase: "correct-horse-battery" },
+    });
+
+    expect(
+      mapProvisioningFailure(
+        new ClientFailure({ code: "auth_required", exitCode: 3 }, "raw secret"),
+        true,
+      ),
+    ).toMatchObject({ ok: false, code: "auth_rejected" });
+    expect(
+      mapProvisioningFailure(
+        new ClientFailure({ code: "server_required", exitCode: 1 }, "Down"),
+        false,
+      ),
+    ).toMatchObject({ ok: false, code: "server_required" });
   });
 });
 
