@@ -15,7 +15,8 @@ import { schemaOutput } from "../src/reference.ts";
 // `external_id` conflict, Task lookup and Dependency errors, where they had an open record) and the managed-image counts
 // of a previewed Copy, which candidate 15 publishes; `error` publishes `latest` with an optional `attachments` (candidate
 // 15's TaskViewSchema, presentation.ts:119, and what a refusal prints) and the `--filter` words an invalid filter reports.
-// They change again only when a printed shape does.
+// P2 bf9ff7ab added `lookup`, `profile`, `profile list`, `profile delete`, and restored `{ visible_task_count }` on
+// `error` details (candidate 15 presentation.ts:196). They change again only when a printed shape does.
 const published: Readonly<Record<string, string>> = {
   add: "ba767f11dd58643ef555ba6a4e2f62b96f397f686be0842716a2acf01d5aaded",
   "batch-depend":
@@ -32,7 +33,7 @@ const published: Readonly<Record<string, string>> = {
   depend: "5f2d6286be9e5716344cb809db67297598e7ea16b6f8a7cd36e0f9b9f130fe33",
   done: "ba767f11dd58643ef555ba6a4e2f62b96f397f686be0842716a2acf01d5aaded",
   edit: "ba767f11dd58643ef555ba6a4e2f62b96f397f686be0842716a2acf01d5aaded",
-  error: "03e9a6efae1c421d1501dec1a8cf5a9d361df82b30219ab06cb9e2a671698f9a",
+  error: "27443dfc90c16a486c2fd5ddb46cb0746d7aca1d28c859404bb5f93adffd6d64",
   export: "29b2fb1ef2dbe147e4e3476b1a1f7632af5ac3d4ca617ba371dda45c2f5b59e5",
   graph: "881b5a3e671ab35e492d82c8871a87f47a0f2f0e9e070bb7c69312bdf6b3d890",
   help: "343789308cf13f0fd22b31346a94c6acbec182282361019f7bd4a09bca0212ba",
@@ -41,8 +42,14 @@ const published: Readonly<Record<string, string>> = {
   list: "4d62d8fc75eca99c326f39038f3c9748b230a7fc32cb1e6059112f65ada1a6b0",
   login: "83f5018b1dfeb6003fc1b91a08cd8ffaa402dfd986245074cf6b521fa5f83031",
   logout: "3e1360a58fa151ae37ca77f7aab8abf45ad12511ce4ea8cdf02428592e6c7f13",
+  lookup: "9c23a51e75affaf7dad34e9323240168bf1b6f76ff3d7a15cd2ee14060368168",
   man: "343789308cf13f0fd22b31346a94c6acbec182282361019f7bd4a09bca0212ba",
   move: "af02893e427f0048a160a34e21f8d915fcfd7beacc6417b101c16b926173182d",
+  profile: "343789308cf13f0fd22b31346a94c6acbec182282361019f7bd4a09bca0212ba",
+  "profile delete":
+    "773fca19d4f4f71a478d59cf22d3fdb8070f7cb9af0cf49153ec8868a5ff648a",
+  "profile list":
+    "891944503f8746cf901a3779717e3bb02c7b65699b864b803ee78ef30c9c7985",
   reopen: "ba767f11dd58643ef555ba6a4e2f62b96f397f686be0842716a2acf01d5aaded",
   "reset-passphrase":
     "35dc9df935935d2999dff54ad115067bbde1aa63cff3af5e54b3b2b3ab141c64",

@@ -24,6 +24,7 @@ import {
   terminalSafe,
 } from "./output.ts";
 import { readPassphrase } from "./passphrase.ts";
+import { profileCommands } from "./profile-commands.ts";
 import {
   ConfigResponse,
   InitResponse,
@@ -186,6 +187,7 @@ export function cliCommandTree(host: CommandHost, directory: string) {
       ...sessionCommands(host),
       ...taskCommands(host),
       snapshotCommands(host),
+      ...profileCommands(host),
       config,
       manual,
       schema,

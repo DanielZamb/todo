@@ -233,9 +233,9 @@ C04	depend	claimed	cli	apps/cli/src/command-names.ts	command	"depend",	-	-	-	-
 C04	undepend	claimed	cli	apps/cli/src/command-names.ts	command	"undepend",	-	-	-	-
 C04	batch-depend	claimed	cli	apps/cli/src/command-names.ts	command	"batch-depend",	-	-	-	-
 C04	import	gap	cli	-	-	-	-	-	6f5e8cc3	the command is not registered in apps/cli
-C05	profile.list	gap	cli	-	-	-	-	-	bf9ff7ab	the command is not registered in apps/cli
-C05	profile.delete	gap	cli	-	-	-	-	-	bf9ff7ab	the command is not registered in apps/cli
-C05	lookup	gap	cli	-	-	-	-	-	bf9ff7ab	the command is not registered in apps/cli
+C05	profile.list	claimed	cli	apps/cli/src/command-names.ts	command	"profile.list",	-	-	-	-
+C05	profile.delete	claimed	cli	apps/cli/src/command-names.ts	command	"profile.delete",	-	-	-	-
+C05	lookup	claimed	cli	apps/cli/src/command-names.ts	command	"lookup",	-	-	-	-
 C06	snapshot.create	claimed	cli	apps/cli/src/command-names.ts	command	"snapshot.create",	-	-	-	-
 C06	snapshot.list	claimed	cli	apps/cli/src/command-names.ts	command	"snapshot.list",	-	-	-	-
 C06	snapshot.show	claimed	cli	apps/cli/src/command-names.ts	command	"snapshot.show",	-	-	-	-
