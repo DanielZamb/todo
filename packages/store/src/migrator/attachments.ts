@@ -166,6 +166,36 @@ export function relocateTaskAttachments<
   return changed ? { ...task, attachments: nextAttachments } : task;
 }
 
+export function markActiveTargetAttachments(
+  task: {
+    readonly id: TaskId;
+    readonly attachments?: readonly Attachment[] | undefined;
+  },
+  targetRoot: string,
+  collector: AttachmentCollector,
+) {
+  const attachments = task.attachments;
+  if (!attachments || attachments.length === 0) return;
+  const resolvedTarget = resolve(targetRoot);
+  for (const attachment of attachments) {
+    if (attachment.kind !== "image") continue;
+    const location = parseManagedLocation(
+      resolvedTarget,
+      attachment.path,
+      task.id,
+      attachment.id,
+    );
+    if (!location) continue;
+    const relPath = join(
+      location.profileSegment,
+      location.taskSegment,
+      location.filename,
+    );
+    const existing = collector.references.get(relPath);
+    if (existing) existing.active = true;
+  }
+}
+
 export function relocateEventAttachments<E extends Event | TaskHistoryRedacted>(
   event: E,
   sourceRoot: string,

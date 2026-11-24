@@ -666,8 +666,8 @@ export function verifyMigration(input: {
   }
   c15HistoryPairs.sort(
     (a, b) =>
-      a.profile.localeCompare(b.profile) ||
-      a.task_id.localeCompare(b.task_id) ||
+      (a.profile < b.profile ? -1 : a.profile > b.profile ? 1 : 0) ||
+      (a.task_id < b.task_id ? -1 : a.task_id > b.task_id ? 1 : 0) ||
       a.seq - b.seq,
   );
   assertDeepEqual(
