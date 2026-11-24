@@ -790,12 +790,13 @@ describe("P1 c6575e24 catalog latency, cache coherency & ADR-0018 eviction", () 
             .run(alphaTaskId);
         });
 
-        // First read on uncached `zeta` detects external write via validateGlobalHeader(PRAGMA data_version) and clears `alpha` BEFORE any subsequent local write bumps localWriteCount!
+        // First read on uncached `zeta` detects external write via validateGlobalHeader(PRAGMA data_version) and clears `alpha` immediately BEFORE any subsequent local write bumps localWriteCount!
         authA.catalog(
           { credential: credA, profile: ProfileId.make("zeta") },
           day,
           undefined,
         );
+        expect(cacheA?.peek(alpha)).toBeUndefined();
         await authA.append({
           credential: credA,
           profile: work,
@@ -821,6 +822,145 @@ describe("P1 c6575e24 catalog latency, cache coherency & ADR-0018 eviction", () 
         }
         expect(alphaAfterRaw.value.value.rows.tasks[0]?.title).toBe(
           "Mutated Externally",
+        );
+      });
+    } finally {
+      scratch.remove();
+    }
+  });
+
+  it("evicts cached snapshots when an external Purge or raw SQL write is immediately followed by a local write with zero intervening read", async () => {
+    const scratch = createScratchDirectory("cat-lat-ext-zero-read-");
+    try {
+      const dbPath = join(scratch.path, "todo.db");
+      await seedBaseDb(dbPath);
+      const purgeSecret = "ZERO_READ_EXT_PURGE_SECRET_777";
+
+      await withDb(dbPath, async (storeA, authA, credA) => {
+        const cacheA = snapshotCacheForStore(storeA);
+        const purgeTaskId = TaskId.make("alpha-zero-read-purge");
+        const updateTaskId = TaskId.make("alpha-zero-read-update");
+
+        // (a) External Purge on `alpha` -> immediate local CreateTask on `work` (ZERO intervening read)
+        await authA.append({
+          credential: credA,
+          profile: alpha,
+          generation: generationOf(storeA),
+          occurredAt: t0,
+          command: {
+            kind: "CreateTask",
+            id: purgeTaskId,
+            title: `Purge Secret ${purgeSecret}`,
+            description: purgeSecret,
+          },
+        });
+        authA.catalog({ credential: credA, profile: alpha }, day, undefined);
+        expect(cacheA?.containsPlaintext(purgeSecret)).toBe(true);
+
+        const genBeforeExtPurge = generationOf(storeA);
+        withExternalWriteDb(dbPath, (extDb) => {
+          extDb.prepare("DELETE FROM tasks WHERE id = ?").run(purgeTaskId);
+          extDb
+            .prepare("INSERT OR IGNORE INTO purged_tasks (id) VALUES (?)")
+            .run(purgeTaskId);
+        });
+
+        // Immediate local write on `work` with ZERO intervening read
+        await authA.append({
+          credential: credA,
+          profile: work,
+          generation: genBeforeExtPurge,
+          occurredAt: t0,
+          command: {
+            kind: "CreateTask",
+            id: TaskId.make("work-after-ext-purge"),
+            title: "Work task after external purge",
+          },
+        });
+        expect(cacheA?.stats().size).toBe(0);
+        expect(cacheA?.containsPlaintext(purgeSecret)).toBe(false);
+
+        const alphaAfterPurge = authA.catalog(
+          { credential: credA, profile: alpha },
+          day,
+          undefined,
+        );
+        if (
+          alphaAfterPurge.kind !== "read" ||
+          alphaAfterPurge.value.kind !== "catalog" ||
+          alphaAfterPurge.value.value.unchanged
+        ) {
+          throw new Error("Expected alpha catalog after external purge");
+        }
+        expect(alphaAfterPurge.value.value.rows.tasks).toEqual([]);
+        expect(cacheA?.containsPlaintext(purgeSecret)).toBe(false);
+
+        // (b) External raw SQL UPDATE on `alpha` -> immediate local CreateTask on `work` (ZERO intervening read)
+        await authA.append({
+          credential: credA,
+          profile: alpha,
+          generation: generationOf(storeA),
+          occurredAt: t0,
+          command: {
+            kind: "CreateTask",
+            id: updateTaskId,
+            title: "Before Zero-Read External Update",
+          },
+        });
+        authA.catalog({ credential: credA, profile: alpha }, day, undefined);
+        expect(cacheA?.peek(alpha)).toBeDefined();
+
+        // First prove normal same-Store local write preserves cached `alpha` for delta reuse
+        const genBeforeLocal = generationOf(storeA);
+        await authA.append({
+          credential: credA,
+          profile: work,
+          generation: genBeforeLocal,
+          occurredAt: t0,
+          command: {
+            kind: "CreateTask",
+            id: TaskId.make("work-normal-local"),
+            title: "Normal local write",
+          },
+        });
+        expect(cacheA?.peek(alpha)).toBeDefined();
+
+        // Now external raw UPDATE (same generation, user_version, purged_tasks count, and op_log.seq) -> immediate local write with zero read
+        const genBeforeExtUpdate = generationOf(storeA);
+        withExternalWriteDb(dbPath, (extDb) => {
+          extDb
+            .prepare(
+              "UPDATE tasks SET payload = json_set(payload, '$.title', 'After Zero-Read External Update') WHERE id = ?",
+            )
+            .run(updateTaskId);
+        });
+
+        await authA.append({
+          credential: credA,
+          profile: work,
+          generation: genBeforeExtUpdate,
+          occurredAt: t0,
+          command: {
+            kind: "CreateTask",
+            id: TaskId.make("work-after-ext-update"),
+            title: "Work task after external update",
+          },
+        });
+
+        const alphaAfterUpdate = authA.catalog(
+          { credential: credA, profile: alpha },
+          day,
+          undefined,
+        );
+        if (
+          alphaAfterUpdate.kind !== "read" ||
+          alphaAfterUpdate.value.kind !== "catalog" ||
+          alphaAfterUpdate.value.value.unchanged
+        ) {
+          throw new Error("Expected alpha catalog after zero-read ext update");
+        }
+        expect(alphaAfterUpdate.value.value.rows.tasks[0]?.title).toBe(
+          "After Zero-Read External Update",
         );
       });
     } finally {
@@ -917,6 +1057,7 @@ describe("P1 c6575e24 catalog latency, cache coherency & ADR-0018 eviction", () 
         publicGeneration: "initial",
         userVersion: 10,
         dataVersion: 1,
+        purgedCount: 0,
         localWriteCount: 0,
         seq: 1,
         tasks: [],

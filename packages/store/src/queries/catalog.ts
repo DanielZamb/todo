@@ -101,6 +101,7 @@ export function readCatalog(
           cachedOther.publicGeneration === header.publicGeneration &&
           cachedOther.userVersion === header.userVersion &&
           cachedOther.dataVersion === header.dataVersion &&
+          cachedOther.purgedCount === header.purgedCount &&
           cachedOther.seq === header.seq
         ) {
           return { ...item, ...cachedOther.counts };

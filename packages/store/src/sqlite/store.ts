@@ -257,6 +257,19 @@ function acquire(options: StoreOptions, preview?: Uint8Array) {
   const { engine, writer, reader } = connection;
   try {
     const measurements = storageMeasurements(engine, observe);
+    function readWriterDataVersion(): number {
+      const row = writer
+        .query<{ data_version: number }, []>(
+          "SELECT data_version FROM pragma_data_version()",
+        )
+        .get();
+      if (!row || !Number.isSafeInteger(row.data_version)) {
+        throw new Error("Invalid SQLite writer data_version");
+      }
+      return row.data_version;
+    }
+    const snapshotCache = createProfileSnapshotCache();
+    let lastWriterDataVersion = readWriterDataVersion();
     let closed = false;
     let writerLeased = false;
     // Set when a Purge committed but its Purged-id journal write failed.
@@ -331,7 +344,17 @@ function acquire(options: StoreOptions, preview?: Uint8Array) {
       try {
         const result = inTransaction(writer, measurements, {
           mode: "write",
-          body,
+          body(lease) {
+            // Check writer data_version after BEGIN IMMEDIATE holds the write
+            // lock so external writes/Purges evict stale cache entries even
+            // when a local write happens with zero intervening read.
+            const writerDataVersion = readWriterDataVersion();
+            if (writerDataVersion !== lastWriterDataVersion) {
+              lastWriterDataVersion = writerDataVersion;
+              snapshotCache.clear();
+            }
+            return body(lease);
+          },
           ...(credentialUsed && { credentialUsed }),
         });
         snapshotCache.noteLocalWrite();
@@ -340,8 +363,6 @@ function acquire(options: StoreOptions, preview?: Uint8Array) {
         domainWriteAllowed = false;
       }
     }
-
-    const snapshotCache = createProfileSnapshotCache();
 
     const store: Store = Object.freeze({
       databasePath: connection.path,
@@ -461,6 +482,7 @@ function acquire(options: StoreOptions, preview?: Uint8Array) {
           );
           // Clear Store-internal caches synchronously on Purge commit (ADR-0018).
           snapshotCache.clear();
+          lastWriterDataVersion = readWriterDataVersion();
           // The transaction has committed: only a fault here is not a rollback.
           try {
             afterCommit?.(result);
@@ -495,6 +517,7 @@ function acquire(options: StoreOptions, preview?: Uint8Array) {
               } finally {
                 domainWriteAllowed = false;
                 snapshotCache.clear();
+                lastWriterDataVersion = readWriterDataVersion();
               }
               const wal_peak_bytes = Number(
                 privateFile(`${connection.path}-wal`)?.size ?? 0n,

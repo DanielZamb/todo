@@ -37,6 +37,7 @@ const decodeHeader = Schema.decodeUnknownSync(
     seq: countSchema,
     user_version: Schema.Int,
     data_version: Schema.Int,
+    purged_count: countSchema,
   }),
 );
 const decodeCounts = Schema.decodeUnknownSync(
@@ -67,6 +68,7 @@ export type StoreReadHeader = {
   readonly seq: number;
   readonly userVersion: number;
   readonly dataVersion: number;
+  readonly purgedCount: number;
 };
 
 export type ProfileCounts = {
@@ -81,6 +83,7 @@ export type ProfileSnapshot = {
   readonly publicGeneration: string;
   readonly userVersion: number;
   readonly dataVersion: number;
+  readonly purgedCount: number;
   readonly localWriteCount: number;
   readonly seq: number;
   readonly tasks: readonly Task[];
@@ -243,6 +246,7 @@ function buildSnapshot(args: {
     publicGeneration: args.header.publicGeneration,
     userVersion: args.header.userVersion,
     dataVersion: args.header.dataVersion,
+    purgedCount: args.header.purgedCount,
     localWriteCount: args.localWriteCount,
     seq: args.header.seq,
     tasks: frozenTasks,
@@ -295,6 +299,7 @@ export function createProfileSnapshotCache(options?: {
         lastHeader.internalGeneration !== header.internalGeneration ||
         lastHeader.publicGeneration !== header.publicGeneration ||
         lastHeader.userVersion !== header.userVersion ||
+        lastHeader.purgedCount !== header.purgedCount ||
         header.seq < lastHeader.seq ||
         (lastHeader.dataVersion !== header.dataVersion &&
           lastHeaderLocalWrites === localWrites)
@@ -316,6 +321,7 @@ export function createProfileSnapshotCache(options?: {
         entry.internalGeneration !== header.internalGeneration ||
         entry.publicGeneration !== header.publicGeneration ||
         entry.userVersion !== header.userVersion ||
+        entry.purgedCount !== header.purgedCount ||
         header.seq < entry.seq
       ) {
         clear();
@@ -444,7 +450,8 @@ export function readStoreHeader(reader: ReadLease): StoreReadHeader {
        s.public_generation AS generation,
        coalesce((SELECT max(seq) FROM op_log), 0) AS seq,
        (SELECT user_version FROM pragma_user_version()) AS user_version,
-       (SELECT data_version FROM pragma_data_version()) AS data_version
+       (SELECT data_version FROM pragma_data_version()) AS data_version,
+       (SELECT count(*) FROM purged_tasks) AS purged_count
      FROM store_state s WHERE s.singleton = 1`,
   );
   const parsed = decodeHeader(row);
@@ -454,6 +461,7 @@ export function readStoreHeader(reader: ReadLease): StoreReadHeader {
     seq: parsed.seq,
     userVersion: parsed.user_version,
     dataVersion: parsed.data_version,
+    purgedCount: parsed.purged_count,
   };
 }
 
@@ -683,6 +691,7 @@ export function readProfileSnapshot(
       entry.internalGeneration !== header.internalGeneration ||
       entry.publicGeneration !== header.publicGeneration ||
       entry.userVersion !== header.userVersion ||
+      entry.purgedCount !== header.purgedCount ||
       header.seq < entry.seq
     ) {
       cache.clear();
