@@ -54,6 +54,7 @@ export const TaskRow = memo(function TaskRow({
       data-energy={energy ?? undefined}
       data-urgency={urgency}
       data-closed={closed || undefined}
+      data-status={task.status}
       data-blocked={blocked > 0 || undefined}
       data-unblocks={unblocks > 0 || undefined}
       data-selected={selected || undefined}
@@ -153,9 +154,11 @@ export const TaskRow = memo(function TaskRow({
           {date && (
             <time
               className="task-row-date"
+              data-scheduled={task.due_at === null || undefined}
               dateTime={date.dateTime}
               title={date.description}
             >
+              {task.due_at === null && <Icon name="dates" />}
               {date.text}
             </time>
           )}

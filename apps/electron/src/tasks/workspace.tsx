@@ -199,13 +199,20 @@ export function TaskWorkspace({
     }
   }, [selected, task, quickOpen, surface]);
 
+  function recordReceipt(obs: ReturnType<typeof taskInteraction>) {
+    if (obs) receipt.current = { interaction: obs, outcome: "completed" };
+  }
+
   function recordTask(
     category: Parameters<typeof taskInteraction>[1],
     event: Event | undefined,
   ) {
-    const observation = taskInteraction(profiler, category, event);
-    if (observation)
-      receipt.current = { interaction: observation, outcome: "completed" };
+    recordReceipt(taskInteraction(profiler, category, event));
+  }
+
+  function openModal(setOpen: (open: boolean) => void) {
+    setDeleted(false);
+    setOpen(true);
   }
 
   function dismiss(event: Event | undefined) {
@@ -314,18 +321,9 @@ export function TaskWorkspace({
   const bulkActions = buildWorkspaceBulkActions({
     profiler,
     disabled: bulkDisabled,
-    recordReceipt: (observation) => {
-      if (observation)
-        receipt.current = { interaction: observation, outcome: "completed" };
-    },
-    onOpenBatch: () => {
-      setDeleted(false);
-      setBatchOpen(true);
-    },
-    onOpenImport: () => {
-      setDeleted(false);
-      setImportOpen(true);
-    },
+    recordReceipt,
+    onOpenBatch: () => openModal(setBatchOpen),
+    onOpenImport: () => openModal(setImportOpen),
   });
   const reconnectAction: ShellAction = {
     id: "reconnect",
@@ -385,8 +383,7 @@ export function TaskWorkspace({
       return closeQuickAdd();
     }
     recordTask({ inventory_id: "I11", subtype: "openQuickAdd" }, event);
-    setDeleted(false);
-    setQuickOpen(true);
+    openModal(setQuickOpen);
   }
   const shared = {
     bridge,
@@ -502,6 +499,7 @@ export function TaskWorkspace({
             project,
             setVisibleCount,
             order,
+            selectView,
           ) => ({
             eyebrow: viewDate(snapshot.view_clock.day),
             actions: (
@@ -534,6 +532,8 @@ export function TaskWorkspace({
                 profiler={profiler}
                 viewInteraction={observation}
                 onVisibleCount={setVisibleCount}
+                onOpenTask={open}
+                onSelectView={selectView}
                 quickAdd={
                   <WorkspaceQuickAdd
                     {...shared}
@@ -553,6 +553,12 @@ export function TaskWorkspace({
                     canWrite={
                       canWrite && !quickOpen && !batchOpen && !importOpen
                     }
+                    view={view}
+                    hasProject={Boolean(project)}
+                    compact={compact}
+                    lifecycle={lifecycle}
+                    onOpenQuickAdd={toggleQuickAdd}
+                    onSelectView={selectView}
                     open={open}
                   />
                 )}

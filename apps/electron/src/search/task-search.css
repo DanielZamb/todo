@@ -15,12 +15,16 @@
 
 .task-search {
   min-height: 0;
+  flex: 1 1 auto;
   display: flex;
   flex-direction: column;
 }
 
 .task-search-result {
   min-height: 0;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
   overflow: auto;
   scrollbar-gutter: stable;
   margin-inline: calc(-1 * var(--bound));

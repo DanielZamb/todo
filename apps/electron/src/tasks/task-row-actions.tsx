@@ -4,6 +4,7 @@ import {
   MenuContent,
   type MenuController,
   type MenuFinalFocus,
+  MenuGroup,
   MenuItem,
   type MenuOpenChangeReason,
   MenuSeparator,
@@ -220,18 +221,34 @@ export type RowMenuDependencyDrag = {
   readonly onCancel: () => void;
 };
 
+export type RowMenuActions = {
+  readonly canWrite: boolean;
+  readonly busy: (task: Task) => boolean;
+  readonly onTransition?: (
+    task: Task,
+    action: "cancel" | "reopen",
+    event: Event,
+  ) => void;
+  readonly onEditDependencies?: (task: Task, event: Event) => void;
+  readonly onMove?: (task: Task, event: Event) => void;
+  readonly onCopyToProfile?: (task: Task, event: Event) => void;
+  readonly onDelete?: (task: Task, event: Event) => void;
+};
+
 export function SharedRowMenuItems({
   payload,
   open,
   copyMessage,
   onCopy,
   drag,
+  actions,
 }: {
   readonly payload: Task;
   readonly open: boolean;
   readonly copyMessage: string | undefined;
   readonly onCopy: (taskId: Task["id"], event: Event) => void;
   readonly drag?: RowMenuDependencyDrag;
+  readonly actions?: RowMenuActions;
 }) {
   const feedback = copyFeedbackPlacement(copyMessage, open);
   const showStart = drag && !drag.activeSource && drag.canStart(payload);
@@ -240,8 +257,69 @@ export function SharedRowMenuItems({
     drag.activeSource.id !== payload.id &&
     drag.canDrop(payload);
   const showCancel = Boolean(drag?.activeSource);
+  const isClosed = payload.status === "done" || payload.status === "cancelled";
+  const transitionAction: "cancel" | "reopen" = isClosed ? "reopen" : "cancel";
+  const writeDisabled = actions
+    ? !actions.canWrite || actions.busy(payload)
+    : false;
   return (
     <>
+      {actions && (
+        <>
+          <MenuGroup>
+            {actions.onTransition && (
+              <MenuItem
+                value={transitionAction}
+                disabled={writeDisabled}
+                onSelect={(event) =>
+                  actions.onTransition?.(payload, transitionAction, event)
+                }
+              >
+                {transitionAction === "reopen" ? "Reopen task" : "Cancel task"}
+              </MenuItem>
+            )}
+            {actions.onEditDependencies && (
+              <MenuItem
+                value="edit-dependencies"
+                disabled={writeDisabled}
+                onSelect={(event) =>
+                  actions.onEditDependencies?.(payload, event)
+                }
+              >
+                Edit Dependencies…
+              </MenuItem>
+            )}
+          </MenuGroup>
+          {(actions.onMove || actions.onCopyToProfile) && (
+            <>
+              <MenuSeparator />
+              <MenuGroup>
+                {actions.onMove && (
+                  <MenuItem
+                    value="move-profile"
+                    disabled={writeDisabled}
+                    onSelect={(event) => actions.onMove?.(payload, event)}
+                  >
+                    Move to Profile…
+                  </MenuItem>
+                )}
+                {actions.onCopyToProfile && (
+                  <MenuItem
+                    value="copy-profile"
+                    disabled={writeDisabled}
+                    onSelect={(event) =>
+                      actions.onCopyToProfile?.(payload, event)
+                    }
+                  >
+                    Copy to Profile…
+                  </MenuItem>
+                )}
+              </MenuGroup>
+            </>
+          )}
+          <MenuSeparator />
+        </>
+      )}
       <MenuItem
         value="copy-id"
         label="Copy Task id"
@@ -264,31 +342,44 @@ export function SharedRowMenuItems({
       {showStart && drag && (
         <MenuItem
           value="drag-dependency-start"
-          label="Start dependency drag"
+          label="Link as blocker…"
           onSelect={(event) => drag.onStart(payload, event)}
         >
           <Icon name="network" />
-          <span>Start dependency drag (blocks…)</span>
+          <span>Link as blocker…</span>
         </MenuItem>
       )}
       {showDrop && drag?.activeSource && (
         <MenuItem
           value="drag-dependency-drop"
-          label={`Drop ${drag.activeSource.title} as blocker`}
+          label={`Mark blocked by ${drag.activeSource.title}`}
           onSelect={(event) => drag.onDrop(payload, event)}
         >
           <Icon name="add" />
-          <span>Drop &ldquo;{drag.activeSource.title}&rdquo; as blocker</span>
+          <span>Mark blocked by &ldquo;{drag.activeSource.title}&rdquo;</span>
         </MenuItem>
       )}
       {showCancel && drag && (
         <MenuItem
           value="drag-dependency-cancel"
-          label="Cancel dependency drag"
+          label="Cancel linking"
           onSelect={() => drag.onCancel()}
         >
-          <span>Cancel dependency drag</span>
+          <span>Cancel linking</span>
         </MenuItem>
+      )}
+      {actions?.onDelete && (
+        <>
+          <MenuSeparator />
+          <MenuItem
+            value="delete-task"
+            data-destructive=""
+            disabled={writeDisabled}
+            onSelect={(event) => actions.onDelete?.(payload, event)}
+          >
+            Delete task…
+          </MenuItem>
+        </>
       )}
     </>
   );
@@ -301,6 +392,7 @@ export function SharedRowMenu({
   copyMessageFor,
   onCopy,
   drag,
+  actions,
 }: {
   controller: MenuController<Task>;
   onOpenChange: (
@@ -311,6 +403,7 @@ export function SharedRowMenu({
   copyMessageFor: (id: string) => string | undefined;
   onCopy: (taskId: Task["id"], event: Event) => void;
   drag?: RowMenuDependencyDrag;
+  actions?: RowMenuActions;
 }) {
   return (
     <Menu controller={controller} onOpenChange={onOpenChange}>
@@ -330,6 +423,7 @@ export function SharedRowMenu({
               copyMessage={copyMessageFor(payload.id)}
               onCopy={onCopy}
               drag={drag}
+              actions={actions}
             />
           );
         }}
