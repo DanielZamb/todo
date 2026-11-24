@@ -29,6 +29,7 @@ function Chips({ report }: { report: Report }) {
           key={chip.kind}
           data-tone={chip.tone}
           data-kind={chip.kind}
+          data-count={chip.count}
           title={chip.title}
         >
           {chip.kind === "state" ? (
@@ -92,6 +93,8 @@ export function GraphStageView(props: GraphStageViewProps) {
         {report && <Chips report={report} />}
         {compact && report && (
           <SegmentedControl
+            className="graph-mode-switch"
+            data-testid="dependency-graph-mode"
             aria-label="Dependency view"
             value={diagram ? "diagram" : "list"}
             onValueChange={(next, details) => {
@@ -100,8 +103,18 @@ export function GraphStageView(props: GraphStageViewProps) {
             }}
           >
             <SegmentedControlIndicator />
-            <SegmentedControlItem value="list">List</SegmentedControlItem>
-            <SegmentedControlItem value="diagram">Diagram</SegmentedControlItem>
+            <SegmentedControlItem
+              value="list"
+              data-testid="dependency-graph-list"
+            >
+              List
+            </SegmentedControlItem>
+            <SegmentedControlItem
+              value="diagram"
+              data-testid="dependency-graph-diagram"
+            >
+              Diagram
+            </SegmentedControlItem>
           </SegmentedControl>
         )}
       </header>
@@ -148,6 +161,7 @@ export function GraphStageView(props: GraphStageViewProps) {
                 <Button
                   type="button"
                   data-testid="dependency-graph-overview"
+                  data-active={state.overview || undefined}
                   onClick={(event) => actions.toggleWhole(event.nativeEvent)}
                 >
                   <Icon name="network" />

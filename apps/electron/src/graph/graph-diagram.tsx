@@ -1,5 +1,5 @@
 import type { DependencyGraph } from "@todo/client-core";
-import { Button } from "@ui-sdk/react/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@ui-sdk/react/tooltip";
 import type { CSSProperties } from "react";
 import type { Task } from "../tasks/commands.ts";
 import { CanvasNode, CanvasRoot, CanvasWorld } from "./graph-canvas-parts.tsx";
@@ -47,6 +47,7 @@ export function Diagram({
       className="graph-canvas"
       aria-label="Task Dependency diagram"
       layout={layout}
+      focusId={state.root}
       controller={handle}
       onFocusChange={(id: string, event?: Event) =>
         actions.focusNode(id as Id, event)
@@ -85,19 +86,33 @@ export function Diagram({
               markerHeight="7"
               orient="auto-start-reverse"
             >
-              <path d="M0 0 10 5 0 10z" fill="currentColor" />
+              <path d="M0 0 10 5 0 10z" fill="var(--muted-foreground)" />
+            </marker>
+            <marker
+              id="graph-arrow-path"
+              viewBox="0 0 10 10"
+              refX="9"
+              refY="5"
+              markerWidth="7"
+              markerHeight="7"
+              orient="auto-start-reverse"
+            >
+              <path d="M0 0 10 5 0 10z" fill="var(--important)" />
             </marker>
           </defs>
-          {layout.curves.map((entry) => (
-            <path
-              key={`${entry.blocker}>${entry.dependent}`}
-              d={entry.path}
-              markerEnd="url(#graph-arrow)"
-              data-path={
-                links.has(`${entry.blocker}>${entry.dependent}`) || undefined
-              }
-            />
-          ))}
+          {layout.curves.map((entry) => {
+            const onPath = links.has(`${entry.blocker}>${entry.dependent}`);
+            return (
+              <path
+                key={`${entry.blocker}>${entry.dependent}`}
+                d={entry.path}
+                markerEnd={
+                  onPath ? "url(#graph-arrow-path)" : "url(#graph-arrow)"
+                }
+                data-path={onPath || undefined}
+              />
+            );
+          })}
         </svg>
         {layout.nodes.map((placed) => {
           const entry = byId.get(placed.id) as GraphNode;
@@ -134,28 +149,37 @@ export function Diagram({
         })}
       </CanvasWorld>
       <fieldset className="graph-zoom" aria-label="Diagram controls">
-        <Button
-          type="button"
-          aria-label="Zoom in"
-          onClick={(event) => actions.zoomIn(event.nativeEvent)}
-        >
-          <GraphIcon name="zoomIn" />
-        </Button>
-        <Button
-          type="button"
-          aria-label="Zoom out"
-          onClick={(event) => actions.zoomOut(event.nativeEvent)}
-        >
-          <GraphIcon name="zoomOut" />
-        </Button>
-        <Button
-          type="button"
-          aria-label="Reset diagram"
-          data-testid="dependency-graph-reset"
-          onClick={(event) => actions.reset(event.nativeEvent)}
-        >
-          <GraphIcon name="reset" />
-        </Button>
+        <Tooltip>
+          <TooltipTrigger
+            type="button"
+            aria-label="Zoom in"
+            onClick={(event) => actions.zoomIn(event.nativeEvent)}
+          >
+            <GraphIcon name="zoomIn" />
+          </TooltipTrigger>
+          <TooltipContent side="left">Zoom in</TooltipContent>
+        </Tooltip>
+        <Tooltip>
+          <TooltipTrigger
+            type="button"
+            aria-label="Zoom out"
+            onClick={(event) => actions.zoomOut(event.nativeEvent)}
+          >
+            <GraphIcon name="zoomOut" />
+          </TooltipTrigger>
+          <TooltipContent side="left">Zoom out</TooltipContent>
+        </Tooltip>
+        <Tooltip>
+          <TooltipTrigger
+            type="button"
+            aria-label="Reset diagram"
+            data-testid="dependency-graph-reset"
+            onClick={(event) => actions.reset(event.nativeEvent)}
+          >
+            <GraphIcon name="reset" />
+          </TooltipTrigger>
+          <TooltipContent side="left">Reset diagram</TooltipContent>
+        </Tooltip>
       </fieldset>
     </CanvasRoot>
   );

@@ -1,5 +1,5 @@
 import type { IntentOutcome, ProfileSnapshot } from "@todo/client-core";
-import type { AttachManyReport, AttachManyRow } from "@todo/contract";
+import type { AttachManyReport } from "@todo/contract";
 import { Button } from "@ui-sdk/react/button";
 import { Checkbox, CheckboxIndicator } from "@ui-sdk/react/checkbox";
 import {
@@ -12,7 +12,11 @@ import {
 import { Field, FieldLabel } from "@ui-sdk/react/field";
 import { Input } from "@ui-sdk/react/input";
 import { Label } from "@ui-sdk/react/label";
-import { Radio, RadioGroup, RadioIndicator } from "@ui-sdk/react/radio";
+import {
+  SegmentedControl,
+  SegmentedControlIndicator,
+  SegmentedControlItem,
+} from "@ui-sdk/react/segmented-control";
 import { useRef, useState } from "react";
 import type { DesktopSession } from "../App.tsx";
 import { Icon } from "../shell/icons.tsx";
@@ -26,7 +30,9 @@ import {
   attachManyRowsByTaskId,
   buildAttachManyRequest,
   captureAttachManyDrawn,
+  formatAttachManyRowStatus,
   formatAttachManySummary,
+  formatAttachmentWriteError,
   hasAttachManyDrifted,
   retainAttachManyTaskIds,
   validateAttachmentDraft,
@@ -41,6 +47,12 @@ type QueuedDraft = {
   readonly item: AttachmentDraftItem;
 };
 
+const batchKinds = [
+  { value: "link", label: "Link URL" },
+  { value: "file", label: "File path" },
+  { value: "image", label: "Image path" },
+] as const;
+
 function isAttachManyReport(outcome: IntentOutcome): outcome is Extract<
   IntentOutcome,
   { kind: "settled" | "unchanged" }
@@ -53,17 +65,6 @@ function isAttachManyReport(outcome: IntentOutcome): outcome is Extract<
   );
 }
 
-function rowStatusText(row: AttachManyRow, dryRun: boolean): string {
-  if (row.outcome === "rejected") {
-    const ver =
-      row.current_version === null ? "" : ` (v${row.current_version})`;
-    return `${row.error?.message ?? "Rejected"}${ver}`;
-  }
-  if (row.outcome === "attached")
-    return dryRun ? `Would attach ${row.attached}` : `Attached ${row.attached}`;
-  return dryRun ? "No change" : "Unchanged";
-}
-
 export type AttachManyInitialState = {
   readonly selected?: readonly Task["id"][];
   readonly queued?: readonly AttachmentDraftItem[];
@@ -74,6 +75,7 @@ export type AttachManyInitialState = {
 export function AttachManyDialogBody({
   snapshot,
   priorityTaskIds,
+  seedItem,
   canWrite,
   pending,
   write,
@@ -82,24 +84,31 @@ export function AttachManyDialogBody({
 }: {
   snapshot: ProfileSnapshot;
   priorityTaskIds?: readonly Task["id"][];
+  seedItem?: AttachmentDraftItem;
   canWrite: boolean;
   pending: boolean;
   write: TaskWrite;
   onClose: () => void;
   initial?: AttachManyInitialState;
 }) {
+  const initialItems = [
+    ...(seedItem ? [seedItem] : []),
+    ...(initial?.queued ?? []),
+  ];
   const [drawn, setDrawn] = useState<AttachManyDrawn>(() =>
     captureAttachManyDrawn(snapshot, priorityTaskIds),
   );
   const [selectedIds, setSelectedIds] = useState<Set<Task["id"]>>(
     () => new Set(initial?.selected ?? []),
   );
-  const [kind, setKind] = useState<AttachmentKind>("link");
+  const [kind, setKind] = useState<AttachmentKind>(
+    () => seedItem?.kind ?? "link",
+  );
   const [targetText, setTargetText] = useState("");
   const [labelText, setLabelText] = useState("");
-  const nextQueuedId = useRef((initial?.queued?.length ?? 0) + 1);
+  const nextQueuedId = useRef(initialItems.length + 1);
   const [queued, setQueued] = useState<readonly QueuedDraft[]>(() =>
-    (initial?.queued ?? []).map((item, id) => ({ id: id + 1, item })),
+    initialItems.map((item, id) => ({ id: id + 1, item })),
   );
   const [report, setReport] = useState<AttachManyReport | undefined>(
     () => initial?.report,
@@ -167,23 +176,14 @@ export function AttachManyDialogBody({
     );
   }
 
-  const writeError =
-    write.state.kind === "refused"
-      ? write.state.reason
-      : write.state.kind === "failed"
-        ? write.state.error.message
-        : write.state.kind === "unknown"
-          ? write.state.reason
-          : write.state.kind === "stale_scope"
-            ? "The authorized scope changed. Open History or Reload before trying again."
-            : undefined;
+  const writeError = formatAttachmentWriteError(write.state);
 
   return (
     <>
-      <header className="batch-depend-header">
+      <header className="attach-many-header">
         <div>
           <DialogTitle>Batch attach</DialogTitle>
-          <DialogDescription className="batch-depend-subtitle">
+          <DialogDescription className="attach-many-subtitle">
             {selectedIds.size} Tasks · {queued.length} Attachments queued
           </DialogDescription>
         </div>
@@ -216,9 +216,10 @@ export function AttachManyDialogBody({
           </div>
         )}
 
-        <section className="attachments-compose" aria-label="Attachment items">
-          <RadioGroup<AttachmentKind>
-            className="attachments-kind-row"
+        <fieldset className="attachments-batch-compose">
+          <legend className="sr-only">Attachment items</legend>
+          <SegmentedControl<AttachmentKind>
+            className="attachments-kind-switch"
             aria-label="Batch attachment kind"
             value={kind}
             disabled={busy || applied}
@@ -227,17 +228,13 @@ export function AttachManyDialogBody({
                 setKind(next);
             }}
           >
-            {(["link", "file", "image"] as const).map((choice) => (
-              <Radio key={choice} value={choice} className="attachments-chip">
-                <RadioIndicator />
-                {choice === "link"
-                  ? "Link URL"
-                  : choice === "file"
-                    ? "File path"
-                    : "Image path"}
-              </Radio>
+            <SegmentedControlIndicator />
+            {batchKinds.map((choice) => (
+              <SegmentedControlItem key={choice.value} value={choice.value}>
+                {choice.label}
+              </SegmentedControlItem>
             ))}
-          </RadioGroup>
+          </SegmentedControl>
 
           <Field name="attach-many-target">
             <FieldLabel>{kind === "link" ? "URL" : "Absolute path"}</FieldLabel>
@@ -280,7 +277,7 @@ export function AttachManyDialogBody({
             <ul className="attach-many-list" aria-label="Queued attachments">
               {queued.map((entry) => (
                 <li key={entry.id} className="attach-many-row">
-                  <span>
+                  <span className="attach-many-target-label">
                     {entry.item.label ? `${entry.item.label} · ` : ""}
                     {entry.item.kind === "link"
                       ? entry.item.url
@@ -301,10 +298,10 @@ export function AttachManyDialogBody({
               ))}
             </ul>
           )}
-        </section>
+        </fieldset>
 
-        <section aria-label="Target Tasks">
-          <ul className="attach-many-list">
+        <div className="attach-many-targets">
+          <ul className="attach-many-list" aria-label="Target Tasks">
             {drawn.tasks.map((candidate) => {
               const checked = selectedIds.has(candidate.id);
               const row = rowsByTask.get(candidate.id);
@@ -330,12 +327,21 @@ export function AttachManyDialogBody({
                         <Icon name="check" />
                       </CheckboxIndicator>
                     </Checkbox>
-                    <span>
+                    <span className="attach-many-task-title">
                       {candidate.title} (v{candidate.version})
                     </span>
                     {row && (
-                      <span className="attachments-status">
-                        {rowStatusText(row, report?.dry_run === true)}
+                      <span
+                        className={
+                          row.outcome === "rejected"
+                            ? "attachments-error"
+                            : "attachments-status"
+                        }
+                      >
+                        {formatAttachManyRowStatus(
+                          row,
+                          report?.dry_run === true,
+                        )}
                       </span>
                     )}
                   </Label>
@@ -343,7 +349,7 @@ export function AttachManyDialogBody({
               );
             })}
           </ul>
-        </section>
+        </div>
 
         {report && (
           <div className="attachments-banner" role="status">
@@ -400,6 +406,7 @@ export function AttachManyDialog({
   open,
   snapshot,
   priorityTaskIds,
+  seedItem,
   session,
   profiler,
   canWrite,
@@ -409,6 +416,7 @@ export function AttachManyDialog({
   open: boolean;
   snapshot: ProfileSnapshot;
   priorityTaskIds?: readonly Task["id"][];
+  seedItem?: AttachmentDraftItem;
   session: DesktopSession;
   profiler?: ShellProfiler;
   canWrite: boolean;
@@ -416,7 +424,11 @@ export function AttachManyDialog({
   onClose: () => void;
 }) {
   const focusStart = useRef<HTMLDivElement>(null);
-  const write = useTaskWrite(session, snapshot.profile_id, profiler);
+  const write = useTaskWrite<HTMLDivElement>(
+    session,
+    snapshot.profile_id,
+    profiler,
+  );
   const busy = pending || write.state.kind === "pending";
 
   function handleClose() {
@@ -426,7 +438,7 @@ export function AttachManyDialog({
   }
 
   return (
-    <section ref={write.surface}>
+    <div ref={write.surface}>
       <Dialog
         open={open}
         dismissible={!busy}
@@ -440,11 +452,12 @@ export function AttachManyDialog({
           data-testid="attach-many-dialog"
           initialFocus={() => focusStart.current}
         >
-          <div ref={focusStart} tabIndex={-1} className="attachments-panel">
+          <div ref={focusStart} tabIndex={-1} className="attach-many-shell">
             {open && (
               <AttachManyDialogBody
                 snapshot={snapshot}
                 priorityTaskIds={priorityTaskIds}
+                seedItem={seedItem}
                 canWrite={canWrite}
                 pending={pending}
                 write={write}
@@ -454,6 +467,6 @@ export function AttachManyDialog({
           </div>
         </DialogContent>
       </Dialog>
-    </section>
+    </div>
   );
 }

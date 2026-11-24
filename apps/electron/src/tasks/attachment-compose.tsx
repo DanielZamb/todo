@@ -1,24 +1,50 @@
 import { Button } from "@ui-sdk/react/button";
 import { Field, FieldLabel } from "@ui-sdk/react/field";
-import { Input } from "@ui-sdk/react/input";
-import { Radio, RadioGroup, RadioIndicator } from "@ui-sdk/react/radio";
 import {
-  type ChangeEvent,
-  type ClipboardEvent,
-  type DragEvent,
-  useRef,
-  useState,
-} from "react";
-import type { AttachmentKind } from "./attachment-state.ts";
+  createFileInputController,
+  FileInput,
+  FileInputDropzone,
+  FileInputTrigger,
+  type FileInputValueChangeDetails,
+} from "@ui-sdk/react/file-input";
+import { Input } from "@ui-sdk/react/input";
+import {
+  Popover,
+  PopoverClose,
+  PopoverContent,
+  PopoverDescription,
+  PopoverTitle,
+  PopoverTrigger,
+} from "@ui-sdk/react/popover";
+import {
+  SegmentedControl,
+  SegmentedControlIndicator,
+  SegmentedControlItem,
+} from "@ui-sdk/react/segmented-control";
+import { useState } from "react";
+import {
+  ATTACHMENT_IMAGE_LIMIT,
+  type AttachmentKind,
+  formatFileInputRejection,
+} from "./attachment-state.ts";
+import { AttachmentsIcon } from "./attachments-icons.tsx";
+
+const attachmentKinds = [
+  { value: "link", label: "Link URL" },
+  { value: "file", label: "File path" },
+  { value: "image", label: "Image path" },
+] as const;
 
 export function AttachmentCompose({
   kind,
   targetText,
   nameText,
   labelText,
+  addOpen,
   canInteract,
   busy,
   unknown,
+  onAddOpenChange,
   onKindChange,
   onTargetChange,
   onNameChange,
@@ -26,14 +52,17 @@ export function AttachmentCompose({
   onAttach,
   onOpenBatch,
   onPickImage,
+  onRejectImage,
 }: {
   readonly kind: AttachmentKind;
   readonly targetText: string;
   readonly nameText: string;
   readonly labelText: string;
+  readonly addOpen: boolean;
   readonly canInteract: boolean;
   readonly busy: boolean;
   readonly unknown: boolean;
+  readonly onAddOpenChange: (open: boolean) => void;
   readonly onKindChange: (next: AttachmentKind) => void;
   readonly onTargetChange: (next: string) => void;
   readonly onNameChange: (next: string) => void;
@@ -45,101 +74,130 @@ export function AttachmentCompose({
     source: "picker" | "drop" | "paste",
     event: Event | undefined,
   ) => void;
+  readonly onRejectImage?: (message: string) => void;
 }) {
-  const [dragging, setDragging] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [fileInputController] = useState(() => createFileInputController());
 
-  function onFileInputChange(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-    event.target.value = "";
-    if (file) onPickImage(file, "picker", event.nativeEvent);
-  }
-
-  function onDropzoneDrop(event: DragEvent<HTMLFieldSetElement>) {
-    event.preventDefault();
-    setDragging(false);
-    const file = event.dataTransfer.files?.[0];
-    if (file) onPickImage(file, "drop", event.nativeEvent);
-  }
-
-  function onDropzonePaste(event: ClipboardEvent<HTMLFieldSetElement>) {
-    const files = event.clipboardData?.files;
-    const file = files && files.length > 0 ? files[0] : undefined;
+  function handleImageFiles(
+    files: readonly File[],
+    details: FileInputValueChangeDetails,
+  ) {
+    const file = files[0];
     if (!file) return;
-    event.preventDefault();
-    onPickImage(file, "paste", event.nativeEvent);
+    const source =
+      details.reason === "drop"
+        ? "drop"
+        : details.reason === "paste"
+          ? "paste"
+          : "picker";
+    onPickImage(file, source, details.event);
   }
 
   return (
     <div className="attachments-compose">
-      <RadioGroup<AttachmentKind>
-        className="attachments-kind-row"
-        aria-label="Attachment kind"
-        value={kind}
-        disabled={!canInteract}
-        onValueChange={(next) => {
-          if (next === "link" || next === "file" || next === "image") {
-            onKindChange(next);
-          }
-        }}
-      >
-        {(["link", "file", "image"] as const).map((choice) => (
-          <Radio key={choice} value={choice} className="attachments-chip">
-            <RadioIndicator />
-            {choice === "link"
-              ? "Link URL"
-              : choice === "file"
-                ? "File path"
-                : "Image path"}
-          </Radio>
-        ))}
-      </RadioGroup>
+      <div className="attachments-toolbar">
+        <Popover open={addOpen} onOpenChange={onAddOpenChange}>
+          <PopoverTrigger
+            type="button"
+            className="attachments-toolbar-btn"
+            data-testid="open-add-attachment"
+            disabled={!canInteract}
+          >
+            <AttachmentsIcon name="plus" />
+            Add link or file…
+          </PopoverTrigger>
+          <PopoverContent
+            className="attachments-add-popover"
+            align="start"
+            sideOffset={6}
+          >
+            <div className="attachments-popover-head">
+              <PopoverTitle>Add attachment</PopoverTitle>
+              <PopoverDescription className="attachments-status">
+                Attach a link URL, local file path, or image path.
+              </PopoverDescription>
+            </div>
+            <SegmentedControl<AttachmentKind>
+              className="attachments-kind-switch"
+              aria-label="Attachment kind"
+              value={kind}
+              disabled={!canInteract}
+              onValueChange={(next) => {
+                if (next === "link" || next === "file" || next === "image") {
+                  onKindChange(next);
+                }
+              }}
+            >
+              <SegmentedControlIndicator />
+              {attachmentKinds.map((choice) => (
+                <SegmentedControlItem key={choice.value} value={choice.value}>
+                  {choice.label}
+                </SegmentedControlItem>
+              ))}
+            </SegmentedControl>
 
-      <Field name="attachment-target">
-        <FieldLabel>{kind === "link" ? "URL" : "Absolute path"}</FieldLabel>
-        <Input
-          aria-label={kind === "link" ? "Attachment URL" : "Attachment path"}
-          value={targetText}
-          readOnly={!canInteract}
-          placeholder={
-            kind === "link" ? "https://example.com/notes" : "/path/to/file"
-          }
-          onValueChange={onTargetChange}
-        />
-      </Field>
+            <Field name="attachment-target">
+              <FieldLabel>
+                {kind === "link" ? "URL" : "Absolute path"}
+              </FieldLabel>
+              <Input
+                aria-label={
+                  kind === "link" ? "Attachment URL" : "Attachment path"
+                }
+                value={targetText}
+                readOnly={!canInteract}
+                placeholder={
+                  kind === "link"
+                    ? "https://example.com/notes"
+                    : "/path/to/file"
+                }
+                onValueChange={onTargetChange}
+              />
+            </Field>
 
-      <Field name="attachment-name">
-        <FieldLabel>Name (optional)</FieldLabel>
-        <Input
-          aria-label="Attachment name"
-          value={nameText}
-          readOnly={!canInteract}
-          placeholder="Optional display name"
-          onValueChange={onNameChange}
-        />
-      </Field>
+            <div className="attachments-popover-meta">
+              <Field name="attachment-name">
+                <FieldLabel>Name (optional)</FieldLabel>
+                <Input
+                  aria-label="Attachment name"
+                  value={nameText}
+                  readOnly={!canInteract}
+                  placeholder="Optional display name"
+                  onValueChange={onNameChange}
+                />
+              </Field>
 
-      <Field name="attachment-label">
-        <FieldLabel>Label (optional)</FieldLabel>
-        <Input
-          aria-label="Attachment label"
-          value={labelText}
-          readOnly={!canInteract}
-          placeholder="Optional label"
-          onValueChange={onLabelChange}
-        />
-      </Field>
+              <Field name="attachment-label">
+                <FieldLabel>Label (optional)</FieldLabel>
+                <Input
+                  aria-label="Attachment label"
+                  value={labelText}
+                  readOnly={!canInteract}
+                  placeholder="Optional label"
+                  onValueChange={onLabelChange}
+                />
+              </Field>
+            </div>
 
-      <div className="attachments-kind-row">
+            <div className="attachments-popover-actions">
+              <PopoverClose type="button" disabled={busy}>
+                Cancel
+              </PopoverClose>
+              <Button
+                type="button"
+                data-variant="solid"
+                disabled={!canInteract}
+                onClick={(event) => onAttach(event.nativeEvent)}
+              >
+                Attach
+              </Button>
+            </div>
+          </PopoverContent>
+        </Popover>
+
         <Button
           type="button"
-          disabled={!canInteract}
-          onClick={(event) => onAttach(event.nativeEvent)}
-        >
-          Attach
-        </Button>
-        <Button
-          type="button"
+          className="attachments-toolbar-btn"
           data-testid="open-attach-many"
           disabled={busy || unknown}
           onClick={onOpenBatch}
@@ -148,41 +206,48 @@ export function AttachmentCompose({
         </Button>
       </div>
 
-      <fieldset
-        className="attachments-dropzone"
-        data-dragging={dragging}
-        aria-label="Upload image by choosing, dropping, or pasting"
-        onDragOver={(event) => {
-          if (!canInteract) return;
-          event.preventDefault();
-          setDragging(true);
+      <FileInput
+        className="attachments-file-input"
+        controller={fileInputController}
+        accept={["image/png", "image/jpeg", "image/gif", "image/webp"]}
+        maxSize={ATTACHMENT_IMAGE_LIMIT}
+        minSize={1}
+        maxFiles={1}
+        value={[]}
+        disabled={!canInteract}
+        onValueChange={(files, details) => handleImageFiles(files, details)}
+        onReject={(rejected) => {
+          const first = rejected[0];
+          if (first) onRejectImage?.(formatFileInputRejection(first.reasons));
         }}
-        onDragLeave={() => setDragging(false)}
-        onDrop={onDropzoneDrop}
-        onPaste={onDropzonePaste}
       >
-        <span>
-          Drop an image, paste here, or choose a PNG/JPEG/GIF/WebP file (max 20
-          MiB).
-        </span>
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept="image/png,image/jpeg,image/gif,image/webp"
-          className="sr-only"
-          aria-label="Choose image file"
-          onChange={onFileInputChange}
-        />
-        <div className="attachments-row-actions">
-          <Button
-            type="button"
-            disabled={!canInteract}
-            onClick={() => fileInputRef.current?.click()}
-          >
-            Choose image…
-          </Button>
-        </div>
-      </fieldset>
+        <FileInputDropzone
+          className="attachments-dropzone"
+          aria-label="Upload image by choosing, dropping, or pasting"
+        >
+          {(state) => (
+            <>
+              <div className="attachments-dropzone-copy">
+                <AttachmentsIcon name="upload" />
+                <span>
+                  {state.dragReject
+                    ? "Unsupported file. Use a PNG, JPEG, GIF, or WebP image (max 20 MiB)."
+                    : state.dragAccept
+                      ? "Release to upload image."
+                      : "Drop or paste a PNG, JPEG, GIF, or WebP image (max 20 MiB)."}
+                </span>
+              </div>
+              <FileInputTrigger
+                type="button"
+                className="attachments-upload-trigger"
+                aria-label="Choose image"
+              >
+                Choose image…
+              </FileInputTrigger>
+            </>
+          )}
+        </FileInputDropzone>
+      </FileInput>
     </div>
   );
 }

@@ -171,11 +171,15 @@ function List({
 
 function Card({
   report,
+  chain,
   state,
   projects,
   menuOpen,
   actions,
-}: Pick<GraphStageViewProps, "state" | "projects" | "menuOpen" | "actions"> & {
+}: Pick<
+  GraphStageViewProps,
+  "chain" | "state" | "projects" | "menuOpen" | "actions"
+> & {
   report: Report;
 }) {
   const previewed =
@@ -183,6 +187,7 @@ function Card({
   if (!previewed) return null;
   const { task } = previewed;
   const isRoot = task.id === state.root;
+  const onChain = chain.length >= 2 && chain.includes(task.id);
   const edit = actions.editGate(task.id);
   const project = task.project_id ? projects.get(task.project_id) : undefined;
   const closed = task.status === "done" || task.status === "cancelled";
@@ -191,6 +196,8 @@ function Card({
       className="graph-card"
       aria-label="Selected Task"
       data-state={closed ? "closed" : previewed.blocked ? "blocked" : "open"}
+      data-priority={task.priority}
+      data-path={onChain || undefined}
     >
       <p className="graph-label">{relation(report, state.root, task.id)}</p>
       <h3>{task.title}</h3>
@@ -210,6 +217,7 @@ function Card({
       <div className="graph-actions">
         <Button
           type="button"
+          data-variant="solid"
           className="graph-primary"
           onClick={() => actions.openTask(task)}
         >
@@ -287,7 +295,7 @@ function Card({
       )}
       <p className="graph-hint quiet">
         Click a node to preview it. Double-click or press Enter to open it.
-        Right-click for more.
+        Right-click to edit its Dependencies.
       </p>
     </section>
   );
@@ -345,6 +353,7 @@ export function Rail({
     >
       <Card
         report={report}
+        chain={chain}
         state={state}
         projects={projects}
         menuOpen={menuOpen}
@@ -451,18 +460,20 @@ export function Rail({
         </CollapsibleTrigger>
         <CollapsiblePanel>
           <section className="graph-section">
-            <dl>
-              <dt>Shape</dt>
-              <dd>
-                {chips(report).find((chip) => chip.kind === "shape")?.label}
-              </dd>
-              <dt>Depth</dt>
-              <dd>{taskOf(report, state.root)?.depth ?? 0}</dd>
-              <dt>Direct Dependencies</dt>
-              <dd>{taskOf(report, state.root)?.in_degree ?? 0}</dd>
-              <dt>Tasks blocked</dt>
-              <dd>{taskOf(report, state.root)?.out_degree ?? 0}</dd>
-            </dl>
+            <div className="graph-details-summary">
+              <dl>
+                <dt>Shape</dt>
+                <dd>
+                  {chips(report).find((chip) => chip.kind === "shape")?.label}
+                </dd>
+                <dt>Depth</dt>
+                <dd>{taskOf(report, state.root)?.depth ?? 0}</dd>
+                <dt>Direct Dependencies</dt>
+                <dd>{taskOf(report, state.root)?.in_degree ?? 0}</dd>
+                <dt>Tasks blocked</dt>
+                <dd>{taskOf(report, state.root)?.out_degree ?? 0}</dd>
+              </dl>
+            </div>
           </section>
           {detailLists.map((list) => (
             <List

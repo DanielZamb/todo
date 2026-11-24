@@ -10,7 +10,7 @@ import {
   type Viewport,
 } from "@ui-sdk/core";
 import { arrowTarget, edgeTarget, isArrow } from "./graph-arrows.ts";
-import type { Layout } from "./graph-layout.ts";
+import { type Layout, node as nodeBox } from "./graph-layout.ts";
 
 export type GraphCanvasHandle = {
   fit(): void;
@@ -23,6 +23,7 @@ export type GraphCanvasController = ReturnType<typeof createGraphCanvasHandle>;
 
 type GraphCanvasOptions = {
   layout?: Layout;
+  focusId?: string;
   controller?: ReturnType<typeof createGraphCanvasHandle>;
   onFocusChange?: (id: string, event?: Event) => void;
   onActivate?: (id: string) => void;
@@ -34,12 +35,61 @@ type GraphCanvasOptions = {
 };
 
 const padding = 48;
+export const MIN_FIT_ZOOM = 0.72;
+
+/**
+ * Computes a legible anchored viewport when fitting a wide multi-rank graph
+ * would shrink nodes below `MIN_FIT_ZOOM`, or returns `undefined` when pure
+ * whole-graph fit stays readable.
+ */
+export function computeFitViewport(
+  surfaceWidth: number,
+  surfaceHeight: number,
+  layout: Layout,
+  focusId?: string,
+): Viewport | undefined {
+  if (
+    surfaceWidth <= 0 ||
+    surfaceHeight <= 0 ||
+    layout.width <= 0 ||
+    layout.height <= 0
+  ) {
+    return undefined;
+  }
+  const innerWidth = Math.max(1, surfaceWidth - padding * 2);
+  const innerHeight = Math.max(1, surfaceHeight - padding * 2);
+  const wholeZoom = Math.min(
+    1,
+    innerWidth / layout.width,
+    innerHeight / layout.height,
+  );
+  if (wholeZoom >= MIN_FIT_ZOOM) return undefined;
+
+  const zoom = MIN_FIT_ZOOM;
+  const anchor = focusId
+    ? layout.nodes.find((entry) => entry.id === focusId)
+    : undefined;
+  const centerX = anchor ? anchor.x + nodeBox.width / 2 : layout.width / 2;
+  const centerY = anchor ? anchor.y + nodeBox.height / 2 : layout.height / 2;
+  const scaledWidth = layout.width * zoom;
+  const scaledHeight = layout.height * zoom;
+  const x =
+    scaledWidth + padding * 2 <= surfaceWidth
+      ? (surfaceWidth - scaledWidth) / 2
+      : surfaceWidth / 2 - centerX * zoom;
+  const y =
+    scaledHeight + padding * 2 <= surfaceHeight
+      ? (surfaceHeight - scaledHeight) / 2
+      : surfaceHeight / 2 - centerY * zoom;
+  return { x, y, zoom };
+}
 
 /** @ui-sdk/core primitive combining pan/zoom viewport with layout-aware roving node focus. */
 export const graphCanvas = definePrimitive({
   name: "graph-canvas",
   options: {
     layout: "value",
+    focusId: "value",
     controller: "value",
     onFocusChange: "callback",
     onActivate: "callback",
@@ -80,6 +130,19 @@ export const graphCanvas = definePrimitive({
       fit() {
         const layout = context.options().layout;
         if (!layout) return;
+        const rect = context.element("root")?.getBoundingClientRect();
+        const anchored = rect
+          ? computeFitViewport(
+              rect.width,
+              rect.height,
+              layout,
+              context.options().focusId,
+            )
+          : undefined;
+        if (anchored) {
+          viewport.setViewport(anchored, { reason: "imperative" });
+          return;
+        }
         viewport.fit(
           { left: 0, top: 0, right: layout.width, bottom: layout.height },
           { padding, maxZoom: 1 },

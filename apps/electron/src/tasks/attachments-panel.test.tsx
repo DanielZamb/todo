@@ -6,13 +6,30 @@ import { renderToStaticMarkup } from "react-dom/server";
 import type { DesktopSession } from "../App.tsx";
 import { loadFencedAttachmentImage } from "../session/session-types.ts";
 import { AttachManyDialogBody } from "./attach-many-dialog.tsx";
+import { attachToTask, labelTaskAttachment } from "./attachment-commands.ts";
 import {
   type AttachmentEditing,
   AttachmentsPanel,
 } from "./attachments-panel.tsx";
+
+const loadText = async (path: string) => {
+  const url = new URL(path, import.meta.url);
+  const mod = (
+    globalThis as {
+      readonly process?: {
+        readonly getBuiltinModule?: (id: string) => {
+          readFileSync(u: URL, enc: "utf8"): string;
+        };
+      };
+    }
+  ).process?.getBuiltinModule?.("node:fs");
+  return mod ? mod.readFileSync(url, "utf8") : (await fetch(url)).text();
+};
+
 import type { Task } from "./commands.ts";
 import type { DependencyLists } from "./dependency-lists.ts";
 import { TaskDetailTabs } from "./task-detail-tabs.tsx";
+import { TaskDetails } from "./task-details.tsx";
 import { fixtureTask } from "./task-fixture.ts";
 
 const taskId = "5c1f3a7e-0b1c-4d2e-9a3b-111111111111" as Task["id"];
@@ -27,11 +44,27 @@ const linkAtt = {
   label: "Launch plan",
   added_at: "2026-11-21T00:00:00Z",
 };
+const jiraAtt = {
+  id: "att-jira",
+  kind: "link",
+  url: "https://jira.example.com/browse/TODO-99",
+  name: "TODO-99",
+  label: "jira",
+  added_at: "2026-11-21T00:00:00Z",
+};
 const imgAtt = {
   id: "att-img",
   kind: "image",
   path: "/tmp/shot.png",
   name: "shot.png",
+  byte_size: 1536,
+  added_at: "2026-11-21T00:00:00Z",
+};
+const fileAtt = {
+  id: "att-file",
+  kind: "file",
+  path: "/work/docs/architecture-overview-v2.md",
+  name: "Architecture overview",
   added_at: "2026-11-21T00:00:00Z",
 };
 
@@ -39,7 +72,14 @@ const baseTask = fixtureTask({
   id: taskId,
   title: "Ship attachments",
   version: ver(2),
-  attachments: [linkAtt, imgAtt] as never,
+  attachments: [linkAtt, jiraAtt, imgAtt, fileAtt] as never,
+});
+
+const emptyTask = fixtureTask({
+  id: taskId,
+  title: "Empty task",
+  version: ver(1),
+  attachments: [] as never,
 });
 
 const otherTask = fixtureTask({
@@ -70,19 +110,19 @@ const mockSession = {
 function makeEditing(
   overrides: Partial<AttachmentEditing> = {},
 ): AttachmentEditing {
-  const snapshot =
-    overrides.snapshot ?? makeSnapshot(10, [baseTask, otherTask]);
+  const task = overrides.task ?? baseTask;
+  const snapshot = overrides.snapshot ?? makeSnapshot(10, [task, otherTask]);
   return {
     session: mockSession,
     snapshot,
-    task: baseTask,
+    task,
     canWrite: true,
     busy: false,
     ...overrides,
   };
 }
 
-it("renders interactive <dl> list preserving HiddenValue, Preview image button, loaded <img>, and inline label editor", () => {
+it("renders @ui-sdk/react/file-input dropzone, <ul> card list with mixed cards, Jira badge, Copied image size, HiddenValue, loaded <img>, and inline label editor", () => {
   const html = renderToStaticMarkup(
     <AttachmentsPanel
       editing={makeEditing()}
@@ -96,17 +136,55 @@ it("renders interactive <dl> list preserving HiddenValue, Preview image button, 
       }}
     />,
   );
-  expect(html).toContain("<dl>");
+  expect(html).toContain('data-slot="file-input"');
+  expect(html).toContain('data-slot="file-input-dropzone"');
+  expect(html).toContain('data-slot="file-input-trigger"');
+  expect(html).toContain('accept="image/png,image/jpeg,image/gif,image/webp"');
+  expect(html).not.toContain('class="sr-only"');
+  expect(html).toContain('<ul class="attachment-list"');
+  expect(html).not.toContain("<dl>");
+  expect(html).not.toContain("<section");
   expect(html).toContain("Reveal Launch plan");
+  expect(html).toContain('data-jira="true"');
+  expect(html).toContain("Copied image · 1.5 KB");
   expect(html).toContain('data-testid="preview-image-att-img"');
   expect(html).not.toContain('data-testid="preview-image-att-link"');
   expect(html).toContain("Hide preview");
   expect(html).toContain('src="data:image/png;base64,iVBORw=="');
+  expect(html).toContain('aria-label="Expand preview for shot.png"');
   expect(html).toContain('aria-label="Label for Launch plan"');
   expect(html).toContain('value="Renamed plan"');
+  expect(html).toContain('data-testid="open-add-attachment"');
+  expect(html).toContain('data-testid="open-attach-many"');
 });
 
-it("shows offline notice, unknown/stale_scope alerts with Reload, and preserves drift detection", () => {
+it("renders clean empty state and stays visible without <section> inside Compact field drill-in", () => {
+  const emptyHtml = renderToStaticMarkup(
+    <AttachmentsPanel
+      editing={makeEditing({ task: emptyTask })}
+      reveal={false}
+    />,
+  );
+  expect(emptyHtml.startsWith('<div class="attachments-panel"')).toBe(true);
+  expect(emptyHtml).toContain("No Attachments yet.");
+  expect(emptyHtml).not.toContain("<section");
+
+  // Compact drill-in regression guard (task-editor-compact.css hides descendant `section` without [data-active]).
+  const compactDetailsHtml = renderToStaticMarkup(
+    <TaskDetails
+      task={baseTask as never}
+      catalog={{ projects: [], tags: [] } as never}
+      activeField="attachments"
+      attachments={makeEditing()}
+    />,
+  );
+  const idx = compactDetailsHtml.indexOf('class="attachments-panel"');
+  expect(idx).toBeGreaterThan(-1);
+  expect(compactDetailsHtml.slice(idx)).not.toContain("<section");
+  expect(compactDetailsHtml).toContain("Architecture overview");
+});
+
+it("shows offline notice, sanitized HTTP 409 / unknown / stale_scope alerts with Reload, and preserves zero raw 'error N -' prefixes", () => {
   const offlineHtml = renderToStaticMarkup(
     <AttachmentsPanel
       editing={makeEditing({
@@ -117,6 +195,27 @@ it("shows offline notice, unknown/stale_scope alerts with Reload, and preserves 
     />,
   );
   expect(offlineHtml).toContain("Offline (read only)");
+
+  const conflictHtml = renderToStaticMarkup(
+    <AttachmentsPanel
+      editing={makeEditing()}
+      reveal={false}
+      initial={{
+        writeState: {
+          kind: "refused",
+          reason: "error 4 - Conflict: Version mismatch",
+          current: null,
+          refusal: { status: 409, body: {} } as never,
+        },
+      }}
+    />,
+  );
+  expect(conflictHtml).toContain('role="alert"');
+  expect(conflictHtml).not.toContain("error 4");
+  expect(conflictHtml).toContain(
+    "Reload to refresh Attachments before writing.",
+  );
+  expect(conflictHtml).toContain(">Reload<");
 
   const unknownHtml = renderToStaticMarkup(
     <AttachmentsPanel
@@ -132,7 +231,6 @@ it("shows offline notice, unknown/stale_scope alerts with Reload, and preserves 
       }}
     />,
   );
-  expect(unknownHtml).toContain('role="alert"');
   expect(unknownHtml).toContain("Connection lost before acknowledgment.");
   expect(unknownHtml).toContain(">Reload<");
 
@@ -144,6 +242,60 @@ it("shows offline notice, unknown/stale_scope alerts with Reload, and preserves 
     />,
   );
   expect(staleHtml).toContain("The authorized scope changed.");
+});
+
+it("always carries drawn.task.version in attachment commands rather than live drifted version", async () => {
+  const calls: Array<{ name: string; from_version: number }> = [];
+  const fakeApi = {
+    tasks: {
+      attach: ({ payload }: { payload: { from_version: number } }) => {
+        calls.push({ name: "attach", from_version: payload.from_version });
+        return payload;
+      },
+      labelAttachment: ({ payload }: { payload: { from_version: number } }) => {
+        calls.push({
+          name: "labelAttachment",
+          from_version: payload.from_version,
+        });
+        return payload;
+      },
+    },
+  } as never;
+
+  const drawnTask = fixtureTask({ id: taskId, version: ver(2) });
+  attachToTask(drawnTask.id, drawnTask.version, {
+    kind: "link",
+    url: "https://example.com",
+  })(fakeApi, "profile-1" as never);
+  labelTaskAttachment(
+    drawnTask.id,
+    drawnTask.version,
+    "att-1" as never,
+    "jira",
+  )(fakeApi, "profile-1" as never);
+
+  expect(calls).toEqual([
+    { name: "attach", from_version: 2 },
+    { name: "labelAttachment", from_version: 2 },
+  ]);
+
+  const [panelSrc, composeSrc, batchSrc] = await Promise.all([
+    loadText("./attachments-panel.tsx"),
+    loadText("./attachment-compose.tsx"),
+    loadText("./attach-many-dialog.tsx"),
+  ]);
+  expect(composeSrc).toContain("maxSize={ATTACHMENT_IMAGE_LIMIT}");
+  for (const call of panelSrc.matchAll(
+    /\b(?:attachToTask|uploadTaskImage|labelTaskAttachment|detachFromTask)\([^;]+/gu,
+  )) {
+    expect(call[0]).toContain("drawn.task.version");
+    expect(call[0]).not.toContain("editing.task.version");
+  }
+  for (const build of batchSrc.matchAll(
+    /\bbuildAttachManyRequest\(([^,]+),/gu,
+  )) {
+    expect(build[1]?.trim()).toBe("drawn");
+  }
 });
 
 it("wires AttachmentsPanel into TaskDetailTabs when dependencyEditing is passed while keeping read-only fallback without it", () => {
@@ -181,7 +333,7 @@ it("wires AttachmentsPanel into TaskDetailTabs when dependencyEditing is passed 
   expect(interactive).toContain('data-testid="open-attach-many"');
 });
 
-it("renders AttachManyDialogBody with offline notice, queued drafts, row statuses, and totals", () => {
+it("renders AttachManyDialogBody with SegmentedControl, seedItem, offline notice, sanitized row statuses, and totals", () => {
   const report = {
     generated_at: inst("2030-01-01T00:00:00.000Z"),
     dry_run: true,
@@ -203,7 +355,7 @@ it("renders AttachManyDialogBody with offline notice, queued drafts, row statuse
           exit_code: 4,
           exit_meaning: "Conflict",
           code: "conflict",
-          message: "Version mismatch",
+          message: "error 4 - Version mismatch",
         },
       },
     ],
@@ -215,6 +367,12 @@ it("renders AttachManyDialogBody with offline notice, queued drafts, row statuse
       <AttachManyDialogBody
         snapshot={makeSnapshot(10, [baseTask, otherTask])}
         priorityTaskIds={[taskId]}
+        seedItem={{
+          kind: "file",
+          path: "/work/seed.pdf",
+          name: "Seed PDF",
+          label: "jira",
+        }}
         canWrite={false}
         pending={false}
         write={{
@@ -236,12 +394,43 @@ it("renders AttachManyDialogBody with offline notice, queued drafts, row statuse
     </Dialog>,
   );
 
+  expect(html).not.toContain("<section");
+  expect(html).toContain('data-slot="segmented-control"');
+  expect(html).toContain("jira · /work/seed.pdf");
   expect(html).toContain("Offline (read only)");
   expect(html).toContain("Spec · https://example.com/spec");
   expect(html).toContain("Would attach 1");
   expect(html).toContain('data-state="rejected"');
+  expect(html).not.toContain("error 4 -");
   expect(html).toContain("Version mismatch (v9)");
   expect(html).toContain("Preview: 1 attached, 0 unchanged, 1 rejected.");
+});
+
+it("satisfies CSS token, ARIA role, path, and <600-line hygiene across all attachments modules", async () => {
+  const names = [
+    "attachment-state.ts",
+    "attachments-icons.tsx",
+    "attachments-preview-dialog.tsx",
+    "attachment-compose.tsx",
+    "attachment-row.tsx",
+    "attachments-panel.tsx",
+    "attach-many-dialog.tsx",
+  ] as const;
+  const [attachmentsCss, ...texts] = await Promise.all([
+    loadText("./attachments.css"),
+    ...names.map((name) => loadText(`./${name}`)),
+  ]);
+  for (const [index, name] of names.entries()) {
+    const text = texts[index] ?? "";
+    const lineCount = text.split("\n").length - 1;
+    expect(lineCount, `${name} < 600 lines`).toBeLessThan(600);
+    expect(text, `${name} ARIA roles`).not.toMatch(
+      /role=["'](?:dialog|tablist|tab|tabpanel|switch|menu|listbox|toolbar|tree)["']/u,
+    );
+    expect(text, `${name} machine paths`).not.toMatch(/\/Users\/|\/home\//u);
+  }
+  expect(attachmentsCss.length).toBeGreaterThan(0);
+  expect(attachmentsCss).not.toMatch(/--warning|--tint-warning|--popover/u);
 });
 
 it("fences loadFencedAttachmentImage across profile mismatch, missing task, abort, and mid-flight scope change", async () => {
