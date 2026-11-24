@@ -1,4 +1,9 @@
-import { CreateTask, DeleteTask, TaskFilters } from "@todo/contract";
+import {
+  CreateTask,
+  DeleteTask,
+  TaskFilters,
+  TokenOptions,
+} from "@todo/contract";
 import { Schema } from "effect";
 import { Command } from "effect/cli";
 import { WriteMode } from "./config.ts";
@@ -14,6 +19,12 @@ import {
   TaskCommandResponse,
   TaskResponse,
 } from "./task-output.ts";
+import {
+  TokenIssueResponse15,
+  TokenListResponse15,
+  TokenRevokeResponse15,
+  tokenGuides,
+} from "./token-shape.ts";
 import { TransferResponse } from "./transfer-schema.ts";
 
 export const StatusResponse = Schema.Struct({
@@ -146,6 +157,7 @@ const guides = {
     [],
     "JSON returns generated_at and status logged_out. Markdown and table print logged out.",
   ),
+  ...tokenGuides,
   add: reference(
     "Create a Task in the selected Profile. Literal words form the title.",
     "todo add <title...> [flags] | todo add --parse <text...> [flags]",
@@ -386,6 +398,10 @@ const schemas = new Map<string, Schema.Constraint>([
   ["error", CliErrorResponse],
   ["login", LoginResponse],
   ["logout", InitResponse],
+  ["token", TextResponse],
+  ["token issue", TokenIssueResponse15],
+  ["token list", TokenListResponse15],
+  ["token revoke", TokenRevokeResponse15],
   ["add", TaskCommandResponse],
   ["list", ListResponse],
   ["show", TaskResponse],
@@ -414,6 +430,7 @@ const inputSchemas = new Map<string, Schema.Constraint>([
   ["add-input", CreateTask],
   ["list-input", TaskFilters],
   ["rm-input", DeleteTask],
+  ["token-issue-input", TokenOptions],
 ]);
 
 export function schemaOutput(name: string, list: boolean) {
@@ -461,6 +478,10 @@ export function manualPage(name: string) {
   const guide = pages.find(([page]) => page === name)?.[1];
   if (!guide) return undefined;
   const needsCredential = [
+    "token",
+    "token issue",
+    "token list",
+    "token revoke",
     "add",
     "list",
     "show",

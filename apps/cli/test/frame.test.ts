@@ -147,8 +147,12 @@ it("publishes the status, error pair and command index as Draft 2020-12", () => 
       "show",
       "sync",
       "sync obsidian",
+      "token",
+      "token issue",
+      "token list",
+      "token revoke",
     ],
-    inputs: ["add-input", "list-input", "rm-input"],
+    inputs: ["add-input", "list-input", "rm-input", "token-issue-input"],
   });
   expect(schemaOutput("missing", false)).toBeUndefined();
 });
@@ -208,6 +212,10 @@ it("publishes the live Task Version and the typed Conflict details in the CLI sc
   const history = JSON.stringify(schemaOutput("history", false));
   expect(history).toContain('"row_version"');
   expect(history).toContain('"entity_version"');
+  for (const name of ["token", "token issue", "token list", "token revoke"]) {
+    const page = manualPage(name) ?? "";
+    expect(page, name).toContain("A stored credential is required.");
+  }
 });
 
 it("keeps Quick add words together and does not consume the next flag", () => {

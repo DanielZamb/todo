@@ -55,6 +55,8 @@ const valueFlags = new Set([
   "--vault",
   "--file",
   "--to",
+  "--target-profile",
+  "--expires-at",
 ]);
 
 /**
@@ -68,6 +70,7 @@ const commandGroups = new Set([
   "profile",
   "snapshot",
   "diagnostics",
+  "token",
 ]);
 
 /**

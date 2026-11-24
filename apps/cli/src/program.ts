@@ -36,6 +36,7 @@ import {
 } from "./reference.ts";
 import { sessionCommands } from "./session-commands.ts";
 import { taskCommands } from "./task-commands.ts";
+import { tokenCommand } from "./token-commands.ts";
 import { cliTrace } from "./trace.ts";
 
 const passwordNotice =
@@ -183,6 +184,7 @@ export function cliCommandTree(host: CommandHost, directory: string) {
     Command.withSubcommands([
       init,
       ...sessionCommands(host),
+      tokenCommand(host),
       ...taskCommands(host),
       config,
       manual,

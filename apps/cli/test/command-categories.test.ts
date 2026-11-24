@@ -97,6 +97,16 @@ const withoutInteraction: Record<string, string> = {
   completion:
     "the program has no `completion` command, so a mistyped one is a refusal",
 };
+// Registered subcommands outside `@todo/profiler`'s current vocabulary (`packages/profiler` and `command-names.ts` stay
+// untouched under strict ownership so `census.tsv` remains 1:1 with `commandNames`).
+const outsideVocabulary: Record<string, string> = {
+  "token.issue":
+    "`token` subcommands live on `matrix.tsv` and have no C01 vocabulary rows yet",
+  "token.list":
+    "`token` subcommands live on `matrix.tsv` and have no C01 vocabulary rows yet",
+  "token.revoke":
+    "`token` subcommands live on `matrix.tsv` and have no C01 vocabulary rows yet",
+};
 
 const clientSubtypes = interactionCategories
   .filter(({ id }) => id.startsWith("C"))
@@ -107,8 +117,12 @@ const clientSubtypes = interactionCategories
 it("registers exactly the commands the trace names", () => {
   const names = registered.map((path) => prepareArgv(path).command ?? "(none)");
   expect(names).toEqual(registered.map((path) => path.join(".")));
-  expect(new Set([...names, "purge"])).toEqual(new Set(commandNames));
+  expect(new Set([...names, "purge"])).toEqual(
+    new Set([...commandNames, ...Object.keys(outsideVocabulary)]),
+  );
   expect(new Set(commandNames).size).toBe(commandNames.length);
+  for (const name of Object.keys(outsideVocabulary))
+    expect(cliCategory(name), name).toEqual(Option.none());
 });
 
 it("puts every registered command in its category, by the vocabulary", () => {
@@ -176,6 +190,7 @@ it("starts an Interaction of its category for a registered command and none for 
   try {
     for (const name of [
       ...commandNames,
+      ...Object.keys(outsideVocabulary),
       ...notBuilt,
       ...Object.keys(withoutInteraction),
       "nothing",
