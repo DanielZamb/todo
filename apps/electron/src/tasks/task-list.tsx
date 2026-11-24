@@ -11,7 +11,15 @@ import {
 import type { DesktopBridge } from "../../desktop/bridge.ts";
 import type { DesktopSession } from "../App.tsx";
 import type { CatalogSearchResult } from "../search/use-search-results.ts";
-import type { ShellProfiler } from "../shell/interaction.ts";
+import {
+  commitLayout,
+  type ShellInteraction,
+  type ShellProfiler,
+} from "../shell/interaction.ts";
+import {
+  layoutInteraction,
+  toggleCollapsedGroup,
+} from "../shell/layout-interactions.ts";
 import { useCopyListTaskId } from "../shell/task-id.tsx";
 import type { Task } from "./commands.ts";
 import { listSignals } from "./list-signals.ts";
@@ -24,7 +32,7 @@ import {
 } from "./row-props.ts";
 import { TaskRow } from "./task-row.tsx";
 import { SharedRowMenu } from "./task-row-actions.tsx";
-import { useTaskListWrites } from "./task-write.ts";
+import { taskInteraction, useTaskListWrites } from "./task-write.ts";
 import "./task-list.css";
 
 export const TaskList = memo(function TaskList({
@@ -67,6 +75,10 @@ export const TaskList = memo(function TaskList({
 
   const [menu] = useState(() => createMenuController<Task>());
   const [menuTaskId, setMenuTaskId] = useState<Task["id"]>();
+  const [collapsedGroups, setCollapsedGroups] = useState<ReadonlySet<string>>(
+    () => new Set(),
+  );
+  const groupReceipt = useRef<ShellInteraction | undefined>(undefined);
   const [coordinator] = useState(() =>
     createRowMenuCoordinator({
       menu,
@@ -75,6 +87,30 @@ export const TaskList = memo(function TaskList({
     }),
   );
   useLayoutEffect(() => () => coordinator.dispose(), [coordinator]);
+  useLayoutEffect(() => {
+    const current = groupReceipt.current;
+    if (!current) return;
+    groupReceipt.current = undefined;
+    listSurface.current?.getBoundingClientRect();
+    commitLayout(current, "completed");
+  });
+  useLayoutEffect(
+    () => () => {
+      groupReceipt.current?.end("superseded");
+      groupReceipt.current = undefined;
+    },
+    [],
+  );
+
+  function onToggleGroup(name: string, event: Event) {
+    groupReceipt.current?.end("superseded");
+    groupReceipt.current = taskInteraction(
+      profiler,
+      layoutInteraction.toggleGroup,
+      event,
+    );
+    setCollapsedGroups((previous) => toggleCollapsedGroup(previous, name));
+  }
 
   const copy = useCopyListTaskId({ copyText: bridge.copyText, profiler });
   const writes = useTaskListWrites(session, profiler, listSurface);
@@ -137,21 +173,35 @@ export const TaskList = memo(function TaskList({
       {tasks.length === 0 && (
         <p className="task-list-empty">No Tasks in this view.</p>
       )}
-      {groupedRows.map(({ name, rows }) => (
-        <section key={name} aria-label={name} className="task-group">
-          <div className="task-group-heading">
-            <h2>{name}</h2>
-            <span>
-              {rows.length} {rows.length === 1 ? "task" : "tasks"}
-            </span>
-          </div>
-          <ul>
-            {rows.map((task) => (
-              <TaskRow key={task.id} {...rowPropsFor(task, context)} />
-            ))}
-          </ul>
-        </section>
-      ))}
+      {groupedRows.map(({ name, rows }) => {
+        const collapsed = collapsedGroups.has(name);
+        return (
+          <section key={name} aria-label={name} className="task-group">
+            <div className="task-group-heading">
+              <h2>
+                <button
+                  type="button"
+                  className="task-group-toggle"
+                  aria-expanded={!collapsed}
+                  onClick={(event) => onToggleGroup(name, event.nativeEvent)}
+                >
+                  {name}
+                </button>
+              </h2>
+              <span>
+                {rows.length} {rows.length === 1 ? "task" : "tasks"}
+              </span>
+            </div>
+            {!collapsed && (
+              <ul>
+                {rows.map((task) => (
+                  <TaskRow key={task.id} {...rowPropsFor(task, context)} />
+                ))}
+              </ul>
+            )}
+          </section>
+        );
+      })}
       <footer ref={listSurface} className="task-list-total">
         {tasks.length} {tasks.length === 1 ? "task" : "tasks"} total
       </footer>

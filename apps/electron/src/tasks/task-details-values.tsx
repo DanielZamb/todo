@@ -15,6 +15,13 @@ import {
   type SeriesController,
   SeriesRecurrence,
 } from "./series-recurrence.tsx";
+import { TaskDateField } from "./task-editor-dates.tsx";
+import {
+  EstimateField,
+  ExternalIdField,
+  ProjectField,
+  TagsField,
+} from "./task-editor-metadata.tsx";
 import { energyFromChange, energyFromClick } from "./task-editor-state.ts";
 import { TaskTimeValue } from "./task-time-value.tsx";
 
@@ -45,7 +52,7 @@ function TextValue({
   );
 }
 
-export type EditField = <Key extends "priority" | "energy">(
+export type EditField = <Key extends keyof TaskDraft>(
   key: Key,
   value: TaskDraft[Key],
   event: Event | undefined,
@@ -216,6 +223,10 @@ export function TaskDetailsValue({
   profiler,
   onEdit,
   locked = true,
+  datesDirty = false,
+  onSaveDates,
+  onDateChooser,
+  today,
   seriesRule,
   series,
   attachments,
@@ -228,6 +239,10 @@ export function TaskDetailsValue({
   profiler?: ShellProfiler;
   onEdit?: EditField;
   locked?: boolean;
+  datesDirty?: boolean;
+  onSaveDates?: (event: Event) => void;
+  onDateChooser?: (event: Event | undefined) => void;
+  today?: string;
   seriesRule?: SeriesRule;
   series?: SeriesController;
   attachments?: AttachmentEditing;
@@ -235,6 +250,20 @@ export function TaskDetailsValue({
 }) {
   switch (field.kind) {
     case "text":
+      if (onEdit && field.key === "external_id") {
+        const externalValue =
+          values.external_id !== undefined
+            ? values.external_id
+            : task.external_id;
+        return (
+          <ExternalIdField
+            value={externalValue}
+            locked={locked}
+            profiler={profiler}
+            onEdit={onEdit}
+          />
+        );
+      }
       return (
         <TextValue
           label={field.label}
@@ -243,8 +272,32 @@ export function TaskDetailsValue({
           profiler={profiler}
         />
       );
-    case "time":
+    case "time": {
+      const timeValue =
+        field.key === "due_at"
+          ? values.due_at !== undefined
+            ? values.due_at
+            : task.due_at
+          : values.scheduled_at !== undefined
+            ? values.scheduled_at
+            : task.scheduled_at;
+      if (onEdit) {
+        return (
+          <TaskDateField
+            fieldKey={field.key}
+            label={field.label}
+            value={timeValue}
+            locked={locked}
+            today={today}
+            datesDirty={datesDirty}
+            onEdit={onEdit}
+            onDateChooser={onDateChooser}
+            onSaveDates={field.key === "scheduled_at" ? onSaveDates : undefined}
+          />
+        );
+      }
       return <TaskTimeValue value={task[field.key]} />;
+    }
     case "occurrence": {
       const occurrence = task[field.key];
       return (
@@ -273,20 +326,61 @@ export function TaskDetailsValue({
           locked={locked}
         />
       );
-    case "project":
+    case "project": {
+      if (onEdit) {
+        const projectValue =
+          values.project_id !== undefined ? values.project_id : task.project_id;
+        return (
+          <ProjectField
+            value={projectValue}
+            projectName={values.project_name}
+            projects={catalog.projects}
+            locked={locked}
+            onEdit={onEdit}
+          />
+        );
+      }
       return (
         <ProjectValue value={task[field.key]} projects={catalog.projects} />
       );
-    case "tags":
+    }
+    case "tags": {
+      if (onEdit) {
+        const tagIds = values.tags !== undefined ? values.tags : task.tags;
+        return (
+          <TagsField
+            value={tagIds}
+            tagNames={values.tag_names}
+            catalogTags={catalog.tags}
+            locked={locked}
+            onEdit={onEdit}
+          />
+        );
+      }
       return <TagsValue value={task[field.key]} tags={catalog.tags} />;
+    }
     case "number":
       return field.key === "energy" ? (
         <EnergyValue value={values.energy} onEdit={onEdit} locked={locked} />
       ) : (
         <NumberValue value={task[field.key]} />
       );
-    case "minutes":
+    case "minutes": {
+      if (onEdit) {
+        const estimateValue =
+          values.estimate_min !== undefined
+            ? values.estimate_min
+            : task.estimate_min;
+        return (
+          <EstimateField
+            value={estimateValue}
+            locked={locked}
+            onEdit={onEdit}
+          />
+        );
+      }
       return <MinutesValue value={task[field.key]} />;
+    }
     case "attachments":
       return attachments ? (
         <AttachmentsPanel

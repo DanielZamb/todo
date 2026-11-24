@@ -26,6 +26,7 @@ import {
   type SeriesDraft,
   type SeriesStart,
 } from "./series-dialog-state.ts";
+import type { InitialDependencyCandidate } from "./series-extra-controls.tsx";
 import { seriesInteraction } from "./task-editor-interactions.ts";
 import type { ParkedRule } from "./task-editor-state.ts";
 import { taskInteraction } from "./task-write.ts";
@@ -65,9 +66,15 @@ export type SeriesController = {
   conflict?: SeriesConflict | undefined;
   // The names a Project or Tag card shows in the Conflict resolution view.
   names: Pick<TextContext, "projects" | "tags">;
+  candidates?: readonly InitialDependencyCandidate[];
   // Told when the dialog opens and closes, so the editor behind it does not say the conflict a second time.
   dialog?: (open: boolean) => void;
-  create: (recurrence: Recurrence, event: Event, done: () => void) => void;
+  create: (
+    recurrence: Recurrence,
+    event: Event,
+    done: () => void,
+    dependsOn?: readonly Task["id"][],
+  ) => void;
   // `openedAt`: the Version the dialog opened on, which Save Series and Skip Occurrence carry (series-controller.ts).
   save: (
     recurrence: Recurrence,
@@ -315,16 +322,20 @@ export function SeriesRecurrence({
           alert={controller.alert}
           conflict={effectiveConflict}
           names={controller.names}
+          candidates={controller.candidates}
           resolving={resolving}
           onResolving={setResolving}
           parked={controller.parked}
           onDraft={track}
           profiler={profiler}
           finalFocus={() => trigger.current ?? returnFocus()}
-          onCreate={(recurrence, event) => {
+          onCreate={(recurrence, event, dependsOn) => {
             setPendingAction(undefined);
-            controller.create(recurrence, event, () =>
-              finish("Series created"),
+            controller.create(
+              recurrence,
+              event,
+              () => finish("Series created"),
+              dependsOn,
             );
           }}
           onSave={(recurrence, event) => {

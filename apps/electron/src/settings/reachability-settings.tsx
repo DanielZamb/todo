@@ -1,0 +1,266 @@
+import type { RequestOptions } from "@todo/client-core";
+import { Button } from "@ui-sdk/react/button";
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
+import type { DesktopSession } from "../App.tsx";
+import type { CompatibilityCheckResult } from "../session/session-compatibility.ts";
+import type { Profile } from "../session/session-types.ts";
+import { Icon } from "../shell/icons.tsx";
+import type { ShellProfiler } from "../shell/interaction.ts";
+import {
+  browserSettingsStorage,
+  createReachabilityController,
+  type ReachabilityInitialState,
+  type SettingsStorage,
+} from "./reachability-state.ts";
+import "./reachability-settings.css";
+
+function profileDisplayLabel(
+  profiles: readonly Profile[],
+  profile: Profile,
+): string {
+  const duplicates = profiles.filter((entry) => entry.name === profile.name);
+  return duplicates.length > 1
+    ? `${profile.name} (${profile.id})`
+    : profile.name;
+}
+
+function compatibilitySummaryText(result: CompatibilityCheckResult): string {
+  switch (result.kind) {
+    case "compatible":
+      return `Compatible (contract v${result.contractMajor}, ${result.profileCount} ${result.profileCount === 1 ? "profile" : "profiles"}) at ${result.origin || "local server"}.`;
+    case "incompatible":
+    case "unreachable":
+      return result.message;
+    case "aborted":
+      return "Compatibility check was cancelled.";
+  }
+}
+
+export function ReachabilitySettings({
+  session,
+  profiles,
+  profiler,
+  signingOut = false,
+  storage = browserSettingsStorage(),
+  activeOrigin,
+  checkCompatibility,
+  onDefaultProfileChange,
+  initial,
+}: {
+  readonly session: DesktopSession;
+  readonly profiles: readonly Profile[];
+  readonly profiler?: ShellProfiler;
+  readonly signingOut?: boolean;
+  readonly storage?: SettingsStorage;
+  readonly activeOrigin?: string;
+  readonly checkCompatibility?: (
+    origin?: string,
+    options?: RequestOptions,
+  ) => Promise<CompatibilityCheckResult>;
+  readonly onDefaultProfileChange?: (profileId: string) => void;
+  readonly initial?: ReachabilityInitialState;
+}) {
+  const serverUrlId = useId();
+  const defaultProfileId = useId();
+  const resolvedOrigin =
+    activeOrigin ??
+    (typeof (session as { getEndpointOrigin?: unknown }).getEndpointOrigin ===
+    "function"
+      ? (
+          session as { getEndpointOrigin: () => string | undefined }
+        ).getEndpointOrigin()
+      : undefined);
+  const resolvedCheck =
+    checkCompatibility ??
+    (typeof (session as { checkCompatibility?: unknown }).checkCompatibility ===
+    "function"
+      ? (
+          session as {
+            checkCompatibility: (
+              origin?: string,
+              options?: RequestOptions,
+            ) => Promise<CompatibilityCheckResult>;
+          }
+        ).checkCompatibility
+      : undefined);
+  const checkRef = useRef(resolvedCheck);
+  checkRef.current = resolvedCheck;
+  const profilesRef = useRef(profiles);
+  profilesRef.current = profiles;
+  const originRef = useRef(resolvedOrigin);
+  originRef.current = resolvedOrigin;
+
+  const [controller] = useState(() =>
+    createReachabilityController({
+      storage,
+      profiles: () => profilesRef.current,
+      activeOrigin: () => originRef.current,
+      checkCompatibility: resolvedCheck
+        ? (origin, options) =>
+            checkRef.current
+              ? checkRef.current(origin, options)
+              : Promise.resolve({ kind: "aborted" } as const)
+        : undefined,
+      profiler,
+      onDefaultProfileChange,
+      initial,
+    }),
+  );
+
+  const state = useSyncExternalStore(
+    controller.subscribe,
+    controller.getState,
+    controller.getState,
+  );
+  const selectedDefaultProfile = profiles.some(
+    (profile) => profile.id === state.defaultProfileId,
+  )
+    ? state.defaultProfileId
+    : "";
+
+  useEffect(() => () => controller.dispose(), [controller]);
+
+  return (
+    <section
+      className="reachability-settings"
+      aria-labelledby="reachability-settings-title"
+      data-testid="reachability-settings"
+    >
+      <div className="reachability-settings-head">
+        <h2 id="reachability-settings-title">Server &amp; Profile Defaults</h2>
+        <p className="reachability-settings-meta">
+          Configure server reachability, default launch profile, and contract
+          compatibility checks.
+        </p>
+      </div>
+
+      <div className="reachability-card">
+        <form
+          className="reachability-row"
+          onSubmit={(event) => {
+            event.preventDefault();
+            controller.saveServerUrl(state.serverUrlInput, event.nativeEvent);
+          }}
+        >
+          <label className="reachability-label" htmlFor={serverUrlId}>
+            Server URL
+          </label>
+          <div className="reachability-controls">
+            <input
+              id={serverUrlId}
+              type="text"
+              className="reachability-input"
+              data-testid="settings-server-url-input"
+              placeholder={resolvedOrigin ?? "Local desktop server"}
+              value={state.serverUrlInput}
+              disabled={signingOut}
+              onChange={(event) =>
+                controller.setServerUrlInput(event.currentTarget.value)
+              }
+            />
+            <Button
+              type="submit"
+              className="shell-control"
+              data-testid="settings-server-url-save"
+              disabled={signingOut}
+            >
+              Save URL
+            </Button>
+            {state.savedServerUrl !== "" && (
+              <Button
+                type="button"
+                className="shell-control"
+                data-testid="settings-server-url-reset"
+                disabled={signingOut}
+                onClick={(event) =>
+                  controller.saveServerUrl("", event.nativeEvent)
+                }
+              >
+                Use local default
+              </Button>
+            )}
+          </div>
+          {state.serverUrlError ? (
+            <p className="reachability-error" role="alert">
+              {state.serverUrlError}
+            </p>
+          ) : (
+            <p className="reachability-hint">
+              {state.savedServerUrl
+                ? `Configured origin: ${state.savedServerUrl}`
+                : resolvedOrigin
+                  ? `Active local server: ${resolvedOrigin}`
+                  : "Using discovered local desktop server."}
+            </p>
+          )}
+        </form>
+
+        <div className="reachability-row">
+          <label className="reachability-label" htmlFor={defaultProfileId}>
+            Default Profile
+          </label>
+          <div className="reachability-controls">
+            <select
+              id={defaultProfileId}
+              className="reachability-select"
+              aria-label="Default profile"
+              data-testid="settings-default-profile"
+              value={selectedDefaultProfile}
+              disabled={signingOut}
+              onChange={(event) =>
+                controller.selectDefaultProfile(
+                  event.currentTarget.value,
+                  event.nativeEvent,
+                )
+              }
+            >
+              <option value="">Ask or choose automatically</option>
+              {profiles.map((profile) => (
+                <option key={profile.id} value={profile.id}>
+                  {profileDisplayLabel(profiles, profile)}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        <div className="reachability-row">
+          <div className="reachability-controls">
+            <Button
+              type="button"
+              className="shell-control"
+              data-testid="settings-check-compatibility"
+              disabled={signingOut || state.checking || !resolvedCheck}
+              onClick={(event) =>
+                void controller.runCompatibilityCheck(event.nativeEvent)
+              }
+            >
+              <Icon name="refresh" />
+              {state.checking
+                ? "Checking compatibility…"
+                : "Check compatibility"}
+            </Button>
+          </div>
+          {state.compatibility && (
+            <div
+              className="reachability-status"
+              data-kind={state.compatibility.kind}
+              data-testid="settings-compatibility-status"
+              role={
+                state.compatibility.kind === "compatible" ? "status" : "alert"
+              }
+            >
+              <p>{compatibilitySummaryText(state.compatibility)}</p>
+            </div>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}

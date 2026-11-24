@@ -257,3 +257,35 @@
 .history-view[data-layout="compact"] .history-records li::before {
   inset-block-start: 6px;
 }
+
+.history-failed {
+  display: grid;
+  justify-items: start;
+  gap: var(--near);
+}
+
+.history-record-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.history-record-details {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding-block-start: var(--near);
+  border-block-start: 1px solid var(--border);
+  font-size: 12px;
+}
+.history-record-details > div {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  gap: 12px;
+}
+.history-record-details dt {
+  color: var(--muted-foreground);
+}
+.history-record-details dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}

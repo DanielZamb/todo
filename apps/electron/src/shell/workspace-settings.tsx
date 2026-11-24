@@ -2,8 +2,11 @@ import type { ProfileSnapshot } from "@todo/client-core";
 import type { DesktopBridge } from "../../desktop/bridge.ts";
 import type { DesktopSession } from "../App.tsx";
 import type { Profile } from "../session/session-types.ts";
+import { ManagedServerSection } from "../settings/managed-server-section.tsx";
+import { ReachabilitySettings } from "../settings/reachability-settings.tsx";
 import { DiagnosticsSection } from "./diagnostics-view.tsx";
 import type { ShellProfiler } from "./interaction.ts";
+import { SessionStatusSection } from "./session-status.tsx";
 import { SnapshotSettings } from "./snapshot-settings.tsx";
 import { TokenSettings } from "./token-settings.tsx";
 
@@ -32,6 +35,20 @@ export function WorkspaceSettings({
 }) {
   return (
     <>
+      <SessionStatusSection
+        session={session}
+        profiles={profiles}
+        canWrite={canWrite}
+        reconnecting={reconnecting}
+        signingOut={signingOut}
+        connectionError={connectionError}
+      />
+      <ReachabilitySettings
+        session={session}
+        profiles={profiles}
+        profiler={profiler}
+        signingOut={signingOut}
+      />
       <SnapshotSettings
         session={session}
         profiler={profiler}
@@ -49,11 +66,14 @@ export function WorkspaceSettings({
       />
       <DiagnosticsSection
         readDiagnostics={session.readDiagnostics}
+        profilerApi={session}
+        copyText={bridge.copyText}
         offline={Boolean(connectionError)}
         reconnecting={reconnecting}
         signingOut={signingOut}
         profiler={profiler}
       />
+      <ManagedServerSection bridge={bridge} profiler={profiler} />
     </>
   );
 }

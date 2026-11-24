@@ -125,12 +125,18 @@ export type View = (
       busy?: CredentialProgress;
       clearRequired?: boolean;
     }
-  | { kind: "unavailable"; error: string; canSignOut: boolean }
+  | {
+      kind: "unavailable";
+      error: string;
+      canSignOut: boolean;
+      mismatch?: boolean;
+    }
   | {
       kind: "choosing";
       profiles: readonly Profile[];
       loading?: boolean;
       error?: string;
+      mismatch?: boolean;
     }
   | {
       kind: "profile";
@@ -140,6 +146,7 @@ export type View = (
       history?: History;
       reconnecting: boolean;
       connectionError?: string;
+      mismatch?: boolean;
       pending: ReturnType<ProfileSync["getPendingIntents"]>;
       canWrite: boolean;
     }

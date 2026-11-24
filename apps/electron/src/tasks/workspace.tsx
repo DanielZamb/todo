@@ -13,18 +13,19 @@ import { TaskSearch } from "../search/task-search.tsx";
 import { Icon } from "../shell/icons.tsx";
 import { inputKind, type ShellProfiler } from "../shell/interaction.ts";
 import type { ShellAction } from "../shell/navigation.tsx";
-import { profileNavigationActions } from "../shell/profile-lifecycle-dialogs.tsx";
 import { Shell } from "../shell/shell.tsx";
 import { WorkspaceSettings } from "../shell/workspace-settings.tsx";
 import type { Task } from "./commands.ts";
 import { dependencyLists, type RelationRow } from "./dependency-lists.ts";
 import { HistoryView, historyPlacement } from "./history-view.tsx";
 import { viewDate } from "./list-signals.ts";
+import { useInspectorOpenReceipt } from "./quick-add-interactions.ts";
 import { useTaskReceipt } from "./receipt.ts";
 import { type EditorDraft, TaskEditor } from "./task-editor.tsx";
 import { parkedAfterClose } from "./task-editor-state.ts";
 import { TaskList } from "./task-list.tsx";
 import { taskInteraction } from "./task-write.ts";
+import { useDraftProtection } from "./use-draft-protection.ts";
 import {
   resolveHistoryRevertVersion,
   useHistoryRevert,
@@ -33,8 +34,10 @@ import { useTaskHistory } from "./use-task-history.ts";
 import { useTaskLifecycle } from "./use-task-lifecycle.ts";
 import {
   buildWorkspaceBulkActions,
+  buildWorkspaceProfile,
   compactNow,
   findTaskOpener,
+  keyboard,
   subscribeToLayout,
   type TaskOpener,
   WorkspaceConnectionStatus,
@@ -125,6 +128,11 @@ export function TaskWorkspace({
     () => (task ? dependencyLists(snapshot, task.id) : undefined),
     [snapshot, task],
   );
+  const inspectorOpen = useInspectorOpenReceipt(
+    profiler,
+    Boolean(task && relations),
+    surface,
+  );
   const pending = useMemo(
     () => new Set(state.pending.map(({ task }) => task)),
     [state.pending],
@@ -145,9 +153,13 @@ export function TaskWorkspace({
     canWrite,
     profiler,
   });
-  const keyboard = (event: Event | undefined, compact: boolean) => ({
-    input: inputKind(event),
-    compact,
+  const draftGuard = useDraftProtection({
+    session,
+    profileId: snapshot.profile_id,
+    canWrite,
+    profiler,
+    onClearParked: (taskId) =>
+      setParked((previous) => parkedAfterClose(previous, taskId, undefined)),
   });
 
   useLayoutEffect(() => {
@@ -190,8 +202,7 @@ export function TaskWorkspace({
     );
     if (observation)
       receipt.current = { interaction: observation, outcome: "completed" };
-    if (quickOpen) setQuickOpen(false);
-    else closeEditor();
+    closeEditor();
   }
 
   function closeEditor(draft?: EditorDraft) {
@@ -255,8 +266,7 @@ export function TaskWorkspace({
     closeEditor(draft);
   }
 
-  function open(task: Task, trigger: HTMLElement, event: Event) {
-    if (selected || quickOpen || batchOpen || importOpen) return;
+  function openSelectedTask(target: Task, trigger: HTMLElement, event: Event) {
     const observation = taskInteraction(
       profiler,
       {
@@ -270,17 +280,31 @@ export function TaskWorkspace({
     );
     if (observation)
       receipt.current = { interaction: observation, outcome: "completed" };
+    if (!selected) inspectorOpen.begin(event);
     returnTo.current = {
-      id: task.id,
+      id: target.id,
       button: trigger,
       group: trigger.closest(".task-group")?.getAttribute("aria-label"),
     };
     setDeleted(false);
     setDeletedHistoryTask(undefined);
-    setSelected(task.id);
+    setSelected(target.id);
   }
 
-  const name = snapshot.catalog.profile.name;
+  function open(nextTask: Task, trigger: HTMLElement, event: Event) {
+    if (quickOpen || batchOpen || importOpen) return;
+    if (selected === nextTask.id) return;
+    if (selected) {
+      draftGuard.guardNavigation(
+        { kind: "task", targetId: nextTask.id, label: nextTask.title },
+        event,
+        () => openSelectedTask(nextTask, trigger, event),
+      );
+      return;
+    }
+    openSelectedTask(nextTask, trigger, event);
+  }
+
   const counts = {
     ...snapshot.catalog.counts,
     all: snapshot.catalog.views.all.reduce(
@@ -330,6 +354,7 @@ export function TaskWorkspace({
       announcement={announcement}
       hasHistoryTarget={Boolean(deletedHistoryTask || recoveryTask)}
       historyAllowed={history.allowed}
+      profiler={profiler}
       onReconnect={reconnect}
       onOpenHistory={history.open}
     />
@@ -384,6 +409,7 @@ export function TaskWorkspace({
         context: historyContext,
         result: history.tabResult,
         open: history.open,
+        retry: history.retry,
         viewOpen: Boolean(history.history),
         watch: history.watch,
         release: history.release,
@@ -393,6 +419,7 @@ export function TaskWorkspace({
       initialDraft={parked.get(task.id)}
       back={back}
       pending={pending.has(task.id)}
+      onDirtyDraftChange={draftGuard.setDirtyDraft}
       {...host}
     />
   );
@@ -411,6 +438,7 @@ export function TaskWorkspace({
         historyTask === recoveryTask ? state.recovery?.reason : undefined
       }
       back={history.back}
+      onRetry={history.retry}
       copyText={bridge.copyText}
       profiler={profiler}
       revert={revertControl}
@@ -427,42 +455,27 @@ export function TaskWorkspace({
           counts={counts}
           projects={snapshot.catalog.projects}
           compactActions={[...bulkActions, reconnectAction]}
-          profile={{
-            id: snapshot.profile_id,
-            name,
-            profiles: profiles.map(({ id, name }) => ({
-              id,
-              name:
-                profiles.filter((profile) => profile.name === name).length > 1
-                  ? `${name} (${id})`
-                  : name,
-              select: (event) =>
-                session.choose(id, keyboard(event, compactNow())),
-            })),
-            actions: profileNavigationActions({
-              profiler,
-              canWrite,
-              hasProvisioning: Boolean(bridge.provisioning),
-              onOpenDiscovery: () => setDiscoveryOpen(true),
-              onOpenCreateProfile: () => setCreateProfileOpen(true),
-            }),
-            signOut: {
-              id: "session-sign-out",
-              name: state.signOutError ? "Retry sign-out" : "Sign out",
-              disabled: state.signingOut,
-              select: (event) => {
-                void session.signOut(keyboard(event, compactNow()));
-              },
+          profile={buildWorkspaceProfile({
+            snapshot,
+            profiles,
+            canWrite,
+            hasProvisioning: Boolean(bridge.provisioning),
+            profiler,
+            signOutError: state.signOutError,
+            signingOut: Boolean(state.signingOut),
+            onSelectProfile: (id, profileName, event) =>
+              draftGuard.guardNavigation(
+                { kind: "profile", targetId: id, label: profileName },
+                event,
+                () => session.choose(id, keyboard(event, compactNow())),
+              ),
+            onOpenDiscovery: () => setDiscoveryOpen(true),
+            onOpenCreateProfile: () => setCreateProfileOpen(true),
+            onSignOut: (event) => {
+              void session.signOut(keyboard(event, compactNow()));
             },
-            deleteProfile: {
-              id: "delete-profile",
-              name: "Delete Profile…",
-              destructive: true,
-              disabled: !canWrite,
-              select: () =>
-                setDeleteProfileTarget({ id: snapshot.profile_id, name }),
-            },
-          }}
+            onRequestDeleteProfile: setDeleteProfileTarget,
+          })}
           detail={panel}
           record={place.inShell ? historyView : undefined}
           settings={
@@ -560,12 +573,12 @@ export function TaskWorkspace({
           onCloseDiscovery={() => setDiscoveryOpen(false)}
           onCloseCreateProfile={() => setCreateProfileOpen(false)}
           onCloseDeleteProfile={() => setDeleteProfileTarget(undefined)}
-          onDismiss={dismiss}
           onDeletedTask={setDeletedHistoryTask}
           onPurgedTask={() => setDeletedHistoryTask(undefined)}
           onOpenHistory={history.open}
           onOpenTransferredTask={onOpenTransferredTask}
-          onSelectLocalTask={(taskId) => {
+          onSelectLocalTask={(taskId, event) => {
+            if (!selected) inspectorOpen.begin(event);
             setDeleted(false);
             setSelected(taskId);
           }}
@@ -573,6 +586,7 @@ export function TaskWorkspace({
           onSwitchProfile={(profileId, event) =>
             session.choose(profileId, keyboard(event, compactNow()))
           }
+          draftGuard={draftGuard}
         />
       </div>
       {place.overWindow && historyView}

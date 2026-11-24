@@ -39,10 +39,12 @@ export function HistoryEntries({
   entries,
   context,
   revert,
+  profiler,
 }: {
   entries: Extract<History, { kind: "loaded" }>["entries"];
   context: HistoryContext;
   revert?: HistoryRevertControl;
+  profiler?: ShellProfiler;
 }) {
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
@@ -60,6 +62,7 @@ export function HistoryEntries({
           context={context}
           reverted={reverted}
           revert={revert}
+          profiler={profiler}
         />
       ))}
     </ol>
@@ -117,6 +120,7 @@ export function HistoryView({
   compact,
   intoEditor,
   back,
+  onRetry,
   result,
   recovery,
   copyText,
@@ -129,6 +133,7 @@ export function HistoryView({
   compact: boolean;
   intoEditor: boolean;
   back: (event: Event) => void;
+  onRetry?: (event: Event) => void;
   result: Ref<HTMLElement>;
   recovery?: string;
   copyText: DesktopBridge["copyText"];
@@ -221,10 +226,28 @@ export function HistoryView({
         </header>
       )}
       {history.kind === "loading" && <p role="status">Loading History…</p>}
-      {history.kind === "failed" && <p role="alert">Could not load History.</p>}
+      {history.kind === "failed" && (
+        <div className="history-failed">
+          <p role="alert">Could not load History.</p>
+          {onRetry && (
+            <Button
+              type="button"
+              className="shell-control history-retry"
+              onClick={(event) => onRetry(event.nativeEvent)}
+            >
+              Retry History
+            </Button>
+          )}
+        </div>
+      )}
       {entries?.length === 0 && <p role="status">No History entries.</p>}
       {entries && entries.length > 0 && (
-        <HistoryEntries entries={entries} context={context} revert={revert} />
+        <HistoryEntries
+          entries={entries}
+          context={context}
+          revert={revert}
+          profiler={profiler}
+        />
       )}
     </main>
   );

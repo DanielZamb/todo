@@ -1,8 +1,4 @@
-import type {
-  IntentOutcome,
-  ProfileSnapshot,
-  TaskQueryRow,
-} from "@todo/client-core";
+import type { IntentOutcome, ProfileSnapshot } from "@todo/client-core";
 import { Button } from "@ui-sdk/react/button";
 import { Checkbox, CheckboxIndicator } from "@ui-sdk/react/checkbox";
 import {
@@ -22,7 +18,7 @@ import {
   SegmentedControlIndicator,
   SegmentedControlItem,
 } from "@ui-sdk/react/segmented-control";
-import { type ReactNode, useEffect, useId, useRef, useState } from "react";
+import { type ReactNode, useId, useRef, useState } from "react";
 import type { DesktopSession } from "../App.tsx";
 import { MatchText } from "../search/match-text.tsx";
 import { Icon } from "../shell/icons.tsx";
@@ -34,6 +30,7 @@ import {
   type DependencyDirection,
   dependencyChoices,
   drawnVersions,
+  isInitialDependencyEdge,
 } from "./dependency-choices.ts";
 import {
   changeDirection,
@@ -57,6 +54,7 @@ import {
   failureRole,
   warningView,
 } from "./dependency-presentation.ts";
+import { useDependencySearch } from "./dependency-search.ts";
 import { useTaskReceipt } from "./receipt.ts";
 import { dialogContainer } from "./series-recurrence.tsx";
 import { dependencyInteraction } from "./task-editor-interactions.ts";
@@ -140,12 +138,7 @@ export function DependencyDialogBody({
     () => initial ?? openDependencyDialog(),
   );
   const [batchMode, setBatchMode] = useState(false);
-  const [candidates, setCandidates] = useState<readonly Task[]>([]);
-  // Where the search words fall in each title, to mark them (candidate 16 marks them too).
-  const [matches, setMatches] = useState<
-    ReadonlyMap<Task["id"], TaskQueryRow["search_matches"]>
-  >(new Map());
-  const [searchFailure, setSearchFailure] = useState<string>();
+  const searchEvent = useRef<Event | undefined>(undefined);
   const write = useTaskWrite(session, root.profile_id, profiler);
   const batchWrite = useTaskWrite<HTMLDivElement>(
     session,
@@ -160,38 +153,15 @@ export function DependencyDialogBody({
 
   // The Tasks the search finds (every Status, as candidate 16 lists them), from the snapshot the dialog is drawn from.
   const { query } = state;
-  useEffect(() => {
-    let current = true;
-    const run = setTimeout(
-      () => {
-        const result = session.queryTasks(
-          snapshot,
-          {
-            view: { kind: "list" },
-            ...(query ? { input: { kind: "text", text: query } } : {}),
-          },
-          {},
-        );
-        void result?.then((answer) => {
-          if (!current) return;
-          if (answer.kind === "list") {
-            setCandidates(answer.tasks);
-            setMatches(
-              new Map(answer.tasks.map((row) => [row.id, row.search_matches])),
-            );
-            setSearchFailure(undefined);
-          } else if (answer.kind === "too_broad")
-            setSearchFailure(answer.error.message);
-          else setSearchFailure("Couldn't search Tasks. Try again.");
-        });
-      },
-      query ? 250 : 0,
-    );
-    return () => {
-      current = false;
-      clearTimeout(run);
-    };
-  }, [query, session, snapshot]);
+  const { candidates, matches, searchFailure } = useDependencySearch({
+    session,
+    snapshot,
+    rootId: root.id,
+    query,
+    profiler,
+    surface: batchWrite.surface,
+    inputEventRef: searchEvent,
+  });
 
   const rootNow = snapshot.tasks.get(root.id) ?? root;
   const choices = dependencyChoices(
@@ -219,7 +189,9 @@ export function DependencyDialogBody({
     const sent = write.submit(
       call,
       dependent,
-      dependencyInteraction.toggle,
+      checked && isInitialDependencyEdge(snapshot, root.id)
+        ? dependencyInteraction.initialEdge
+        : dependencyInteraction.toggle,
       event,
       undefined,
       (outcome: IntentOutcome) =>
@@ -320,6 +292,7 @@ export function DependencyDialogBody({
                 defaultValue={state.query}
                 onChange={(event) => {
                   const text = event.target.value;
+                  searchEvent.current = event.nativeEvent;
                   setState((now) => changeQuery(now, text));
                 }}
               />

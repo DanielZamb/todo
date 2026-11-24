@@ -5,6 +5,16 @@ const bridge: DesktopBridge = {
   endpoint: () => ipcRenderer.invoke(channels.endpoint),
   provisioning: {
     initialize: (input) => ipcRenderer.invoke(channels.initialize, input),
+    resetPassphrase: (input) =>
+      ipcRenderer.invoke(channels.resetPassphrase, input),
+  },
+  managedServer: {
+    status: () => ipcRenderer.invoke(channels.serverStatus),
+    install: (input) => ipcRenderer.invoke(channels.serverInstall, input),
+    update: () => ipcRenderer.invoke(channels.serverUpdate),
+    repair: () => ipcRenderer.invoke(channels.serverRepair),
+    restart: () => ipcRenderer.invoke(channels.serverRestart),
+    uninstall: () => ipcRenderer.invoke(channels.serverUninstall),
   },
   credential: {
     read: () => ipcRenderer.invoke(channels.readCredential),

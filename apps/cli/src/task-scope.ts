@@ -28,23 +28,43 @@ export type TaskSettings = {
   readonly credentialProfile: Option.Option<string>;
 };
 
+export type DiscoveryScope = ReturnType<
+  Awaited<
+    ReturnType<ReturnType<CommandHost["local"]>["connect"]>
+  >["client"]["setScope"]
+>;
+
+/** Resolves a `--profile` id or name against the credential's visible Profiles (`api.reads.profiles`). */
+export async function resolveVisibleProfile(
+  scope: DiscoveryScope,
+  profileSelector: string,
+  request: RequestOptions,
+) {
+  const requested = Task.fields.profile_id.make(profileSelector);
+  const profiles = await scope.request(
+    (api) => api.reads.profiles({ query: {} }),
+    request,
+  );
+  const found =
+    profiles.find(({ id }) => id === requested) ??
+    profiles.find(({ name }) => name === profileSelector);
+  return { requested, found };
+}
+
 export async function taskScope(host: CommandHost, cfg: TaskSettings) {
   const local = host.local(cfg);
   const credential = selectedSession(local.database, cfg).read();
   const { client } = await local.connect();
-  const requested = Task.fields.profile_id.make(cfg.profile);
   const unscoped = client.setScope({ credential, profile: null });
-  const profiles = await unscoped.request(
-    (api) => api.reads.profiles({ query: {} }),
+  const { requested, found } = await resolveVisibleProfile(
+    unscoped,
+    cfg.profile,
     host.trace.request(),
   );
   // The list turns a name into an id, and nothing more. A Profile the credential cannot list is
   // not refused here: the user's real operation goes to it as named, and the server decides (a
   // Token of another Profile gets 403 `profile_scope`, an absent Profile 404), and records the
   // refusal as candidate 15's store does. See `profileScopeRefusal` in output.ts.
-  const found =
-    profiles.find(({ id }) => id === requested) ??
-    profiles.find(({ name }) => name === cfg.profile);
   const profile: Pick<typeof ProfileSummary.Type, "id" | "name"> = found ?? {
     id: requested,
     name: cfg.profile,

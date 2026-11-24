@@ -8,6 +8,7 @@ export const commandNames: readonly string[] = [
   "init",
   "login",
   "logout",
+  "whoami",
   "reset-passphrase",
   "add",
   "edit",
@@ -51,4 +52,7 @@ export const commandNames: readonly string[] = [
   "man",
   "schema",
   "completion",
+  "diagnostics",
+  "diagnostics.follow",
+  "top",
 ];

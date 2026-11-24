@@ -56,12 +56,15 @@ it("starts the Series dialog's Interactions as I17, each with a Budget row", () 
     Object.values(seriesInteraction).map(({ subtype }) => subtype),
   ).toEqual([
     "openSeries",
-    "closeSeries",
     "editRule",
     "editWeekdays",
+    "editTimeZone",
+    "editExclusions",
+    "initialDependencies",
     "createSeries",
     "saveSeries",
     "skipOccurrence",
+    "closeSeries",
   ]);
   expect(
     Object.values(seriesInteraction).map(({ inventory_id, subtype }) =>
@@ -72,12 +75,15 @@ it("starts the Series dialog's Interactions as I17, each with a Budget row", () 
   ).toEqual(
     [
       "openSeries",
-      "closeSeries",
       "editRule",
       "editWeekdays",
+      "editTimeZone",
+      "editExclusions",
+      "initialDependencies",
       "createSeries",
       "saveSeries",
       "skipOccurrence",
+      "closeSeries",
     ].map((subtype) => budget("I17", subtype)),
   );
 });

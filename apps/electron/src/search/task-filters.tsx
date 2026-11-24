@@ -1,4 +1,5 @@
 import { formatTaskPredicate, type ProfileSnapshot } from "@todo/client-core";
+import type { InteractionCategory } from "@todo/profiler";
 import { Button } from "@ui-sdk/react/button";
 import { Input } from "@ui-sdk/react/input";
 import {
@@ -9,9 +10,20 @@ import {
   PopoverTrigger,
 } from "@ui-sdk/react/popover";
 import type { Token } from "@ui-sdk/react/token-input";
-import { useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Icon } from "../shell/icons.tsx";
-import { commitChips, filterChip } from "./search-input.ts";
+import {
+  commitLayout,
+  inputKind,
+  type ShellInteraction,
+  type ShellProfiler,
+} from "../shell/interaction.ts";
+import { commitChips } from "./search-input.ts";
+import {
+  filterCategoryForGroup,
+  filterInteraction,
+  toggleFilterChoice,
+} from "./search-interactions.ts";
 
 const options = [
   {
@@ -59,16 +71,50 @@ const options = [
 export function TaskFilters({
   chips,
   projects,
+  tags = [],
+  compact = false,
+  profiler,
   apply,
 }: {
   chips: readonly Token[];
   projects: ProfileSnapshot["catalog"]["projects"];
+  tags?: ProfileSnapshot["catalog"]["tags"];
+  compact?: boolean;
+  profiler?: ShellProfiler;
   apply: (filters: readonly Token[], event: Event) => void;
 }) {
   const [opened, setOpened] = useState(false);
   const [filters, setFilters] = useState(chips);
   const [words, setWords] = useState("");
   const [error, setError] = useState("");
+  const receipt = useRef<ShellInteraction | undefined>(undefined);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const closedByAction = useRef(false);
+
+  useLayoutEffect(() => {
+    const active = receipt.current;
+    if (!active) return;
+    receipt.current = undefined;
+    triggerRef.current?.getBoundingClientRect();
+    commitLayout(active, "completed");
+  });
+
+  useEffect(
+    () => () => {
+      receipt.current?.end("superseded");
+      receipt.current = undefined;
+    },
+    [],
+  );
+
+  function startFilterReceipt(category: InteractionCategory, event?: Event) {
+    receipt.current?.end("superseded");
+    receipt.current = profiler?.startInteraction(category, {
+      mode: compact ? "compact" : "full",
+      input_kind: inputKind(event),
+    });
+  }
+
   const groups = [
     ...options,
     ...(projects.length
@@ -82,21 +128,40 @@ export function TaskFilters({
           },
         ]
       : []),
+    ...(tags.length
+      ? [
+          {
+            label: "Tag",
+            choices: tags.map(
+              ({ id, name }) =>
+                [
+                  formatTaskPredicate({ kind: "TagId", id }),
+                  `#${name}`,
+                ] as const,
+            ),
+          },
+        ]
+      : []),
   ];
 
   return (
     <Popover
       open={opened}
-      onOpenChange={(open) => {
-        setOpened(open);
+      onOpenChange={(open, details) => {
         if (open) {
+          closedByAction.current = false;
+          startFilterReceipt(filterInteraction.open, details?.event);
           setFilters(chips);
           setWords("");
           setError("");
+        } else if (!closedByAction.current) {
+          startFilterReceipt(filterInteraction.cancel, details?.event);
         }
+        setOpened(open);
       }}
     >
       <PopoverTrigger
+        ref={triggerRef}
         className="shell-control task-toolbar-control task-filter-trigger"
         aria-label={
           chips.length ? `Filters, ${chips.length} active` : "Filters"
@@ -124,6 +189,7 @@ export function TaskFilters({
               setError("Enter complete filter words, such as p1 or s:closed.");
               return;
             }
+            closedByAction.current = true;
             apply(
               [
                 ...filters,
@@ -142,6 +208,7 @@ export function TaskFilters({
             placeholder="Filter words"
             aria-invalid={Boolean(error) || undefined}
             onChange={(event) => {
+              startFilterReceipt(filterInteraction.edit, event.nativeEvent);
               setWords(event.currentTarget.value);
               setError("");
             }}
@@ -158,11 +225,15 @@ export function TaskFilters({
                     aria-pressed={
                       !filters.some(({ value }) => value.startsWith("s:"))
                     }
-                    onClick={() =>
+                    onClick={(event) => {
+                      startFilterReceipt(
+                        filterInteraction.edit,
+                        event.nativeEvent,
+                      );
                       setFilters((prior) =>
                         prior.filter(({ value }) => !value.startsWith("s:")),
-                      )
-                    }
+                      );
+                    }}
                   >
                     All
                   </Button>
@@ -177,17 +248,21 @@ export function TaskFilters({
                       type="button"
                       className="shell-control"
                       aria-pressed={selected}
-                      onClick={() =>
-                        setFilters((prior) => {
-                          const other = prior.filter(
-                            (filter) =>
-                              !choices.some(([word]) => word === filter.value),
-                          );
-                          return selected
-                            ? other
-                            : [...other, filterChip(value, name)];
-                        })
-                      }
+                      onClick={(event) => {
+                        startFilterReceipt(
+                          filterCategoryForGroup(label),
+                          event.nativeEvent,
+                        );
+                        setFilters((prior) =>
+                          toggleFilterChoice(
+                            prior,
+                            value,
+                            name,
+                            choices,
+                            label === "Tag",
+                          ),
+                        );
+                      }}
                     >
                       {name}
                     </Button>
@@ -201,6 +276,7 @@ export function TaskFilters({
               type="button"
               className="shell-control"
               onClick={(event) => {
+                closedByAction.current = true;
                 apply([], event.nativeEvent);
                 setOpened(false);
               }}

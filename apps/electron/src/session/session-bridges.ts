@@ -6,11 +6,13 @@ import type {
 import type { QuickAddInput } from "@todo/contract";
 import type { ShellInteraction } from "../shell/interaction.ts";
 import { type DesktopConnection, readQuickAdd } from "./connection.ts";
+import { createCompatibilityBridge } from "./session-compatibility.ts";
 import {
   type AdminScopeStore,
   createDiagnosticsReader,
   selectReplacementProfile,
 } from "./session-diagnostics.ts";
+import { createProfilerBridge } from "./session-profiler.ts";
 import { createProfileBridge } from "./session-profiles.ts";
 import { createProfileRequestRunner } from "./session-requests.ts";
 import { createSnapshotBridge } from "./session-snapshots.ts";
@@ -23,6 +25,7 @@ import {
   type ProfileId,
   type View,
 } from "./session-types.ts";
+import { createWhoamiBridge } from "./session-whoami.ts";
 
 export function buildSyncOptions({
   connection,
@@ -158,7 +161,21 @@ export function createSessionBridges(deps: {
       onCredentialRejected: deps.onCredentialRejected,
       onProfilesUpdated: deps.onProfilesUpdated,
     }),
+    ...createCompatibilityBridge({
+      getState: deps.getState,
+      adminScope: deps.adminScope,
+    }),
     ...createTokenBridge({
+      getState: deps.getState,
+      adminScope: deps.adminScope,
+      onCredentialRejected: deps.onCredentialRejected,
+    }),
+    ...createWhoamiBridge({
+      getState: deps.getState,
+      adminScope: deps.adminScope,
+      onCredentialRejected: deps.onCredentialRejected,
+    }),
+    ...createProfilerBridge({
       getState: deps.getState,
       adminScope: deps.adminScope,
       onCredentialRejected: deps.onCredentialRejected,

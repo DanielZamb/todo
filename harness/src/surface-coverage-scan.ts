@@ -131,7 +131,7 @@ export function collectClaimedSites(
     if (op) claimedApiSites.add(`${row.surface}|${row.source}|${op}`);
     else if (
       row.how !== "proxy" &&
-      /(?:kind:\s*["']|local\.|client\.(?:initialize|discover|syncProfile|reconnectProfile)|scope\.(?:patches|operation)|\/(?:events|patches))/u.test(
+      /(?:kind:\s*["']|local\.|client\.(?:initialize|resetPassphrase|discover|syncProfile|reconnectProfile)|scope\.(?:patches|operation)|\/(?:events|patches))/u.test(
         row.snippet,
       )
     ) {

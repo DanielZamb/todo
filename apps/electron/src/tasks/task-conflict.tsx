@@ -16,7 +16,7 @@ export function TaskConflict({
 }: {
   latest: Task;
   reviewRef: Ref<HTMLButtonElement>;
-  onReview: () => void;
+  onReview: (event?: Event) => void;
 }) {
   const section = useRef<HTMLElement>(null);
   const version = latest.version;
@@ -30,7 +30,11 @@ export function TaskConflict({
         {conflictNotice(latest)}
       </p>
       <div className="task-conflict-actions">
-        <Button ref={reviewRef} type="button" onClick={onReview}>
+        <Button
+          ref={reviewRef}
+          type="button"
+          onClick={(event) => onReview(event.nativeEvent)}
+        >
           Review conflict
         </Button>
       </div>

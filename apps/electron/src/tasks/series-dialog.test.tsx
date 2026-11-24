@@ -122,15 +122,18 @@ it("draws the parts the pixel comparison with the originals measures: c16's back
   ).toHaveLength(2);
 });
 
-it("draws Depends on with Add… disabled for the reason, on Create only", () => {
-  const html = render({});
+it("draws Time zone, Exclusions, and Depends on (Create only) controls", () => {
+  const html = render({
+    candidates: [{ id: "task-2" as never, title: "Follow up", status: "open" }],
+  });
+  expect(text(html)).toContain("Time zone");
+  expect(html).toContain('aria-label="Series time zone"');
+  expect(text(html)).toContain("Exclusions");
+  expect(html).toContain('aria-label="Exclude date"');
   expect(text(html)).toContain("Depends on");
   const add = button(html, "Add…") ?? "";
-  expect(add).toContain('aria-disabled="true"');
-  // Product copy names no milestone, round, unit or Task id: it says only that it is not there yet.
-  expect(add).toContain('title="Not available yet"');
-  expect(html).toContain("<small>Not available yet</small>");
-  expect(text(html) + add).not.toMatch(/round|milestone|M5-|P1 [0-9a-f]{8}/i);
+  expect(add).toContain('aria-label="Add initial dependency"');
+  expect(add).not.toContain("disabled");
   expect(text(render({ stored: stored("FREQ=DAILY") }))).not.toContain(
     "Depends on",
   );

@@ -126,6 +126,37 @@
   background: var(--card);
 }
 
+.shell-divider {
+  position: relative;
+  width: 6px;
+  height: auto;
+  border: 0;
+  margin-block: 0;
+  margin-inline: -2px;
+  flex: none;
+  align-self: stretch;
+  cursor: col-resize;
+  touch-action: none;
+  background: transparent;
+}
+.shell-divider::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 2px;
+  width: 1px;
+  background: var(--border);
+}
+.shell-divider:hover::after,
+.shell-divider:focus-visible::after {
+  width: 2px;
+  background: var(--primary);
+}
+.shell-divider:focus-visible {
+  outline: 2px solid var(--focus-outline);
+  outline-offset: -1px;
+}
+
 .shell-takeover {
   min-width: 0;
   flex: 1;

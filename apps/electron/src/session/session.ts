@@ -14,6 +14,13 @@ import {
   rejectedCredential,
   sessionError,
 } from "./connection.ts";
+import {
+  canRetryLoad,
+  choosingErrorView,
+  mismatchFlag,
+  recoveryInteraction,
+  unavailableView,
+} from "./recovery-interactions.ts";
 import { buildSyncOptions, createSessionBridges } from "./session-bridges.ts";
 import { createAdminScopeStore } from "./session-diagnostics.ts";
 import {
@@ -152,14 +159,12 @@ export function createDesktopSession(
             reconnecting: false,
             canWrite: false,
             connectionError: sessionError(error),
+            ...mismatchFlag(error),
           },
           "failed",
         );
       } else {
-        publish(
-          { kind: "choosing", profiles, error: sessionError(error) },
-          "failed",
-        );
+        publish(choosingErrorView(profiles, error), "failed");
       }
     });
   }
@@ -289,11 +294,7 @@ export function createDesktopSession(
         publish({ kind: "signedOut", error: sessionError(error) }, "failed");
       } else {
         publish(
-          {
-            kind: "unavailable",
-            error: sessionError(error),
-            canSignOut: hadSaved || session !== undefined,
-          },
+          unavailableView(error, hadSaved || session !== undefined),
           "failed",
         );
       }
@@ -361,6 +362,20 @@ export function createDesktopSession(
         input,
       );
       publish({ kind: "starting" });
+      return authorize(signal);
+    },
+    retryLoad(input: Input) {
+      if (!canRetryLoad(view)) return;
+      const signal = begin(recoveryInteraction.retryLoad, input);
+      const saved =
+        connection && session && selection
+          ? profiles.find((profile) => profile.id === selection)?.id
+          : undefined;
+      if (saved) {
+        select(saved);
+        return;
+      }
+      publish({ kind: "choosing", profiles, loading: true });
       return authorize(signal);
     },
     choose(id: ProfileId, input: Input) {
@@ -503,14 +518,7 @@ export function createDesktopSession(
         if (rejectedCredential(error)) await clearRejected();
         else {
           retireConnection();
-          publish(
-            {
-              kind: "unavailable",
-              error: sessionError(error),
-              canSignOut: true,
-            },
-            "failed",
-          );
+          publish(unavailableView(error, true), "failed");
         }
       }
     },

@@ -1,9 +1,16 @@
 import { homedir } from "node:os";
+import { dirname, join } from "node:path";
+import {
+  createManagedServer,
+  type ManagedServer,
+  serverDestination,
+} from "@todo/client-core";
 import type { Effect } from "effect";
 import { Option } from "effect";
 import { Command } from "effect/cli";
 import { sharedFlags } from "./argv.ts";
 import { readConfig } from "./config.ts";
+import { nodeManagedServerPorts } from "./managed-server-ports.ts";
 import type { CliFailure } from "./output.ts";
 import { withGuide } from "./reference.ts";
 import { localServer, resolveDatabase } from "./server-host.ts";
@@ -21,12 +28,51 @@ export type CliWriter = (
   final?: boolean,
 ) => Effect.Effect<void, CliFailure>;
 
+export type ManagedServerTarget = {
+  readonly home: string;
+  readonly copyFolder: string;
+  readonly server: ManagedServer;
+};
+
+export type CommandHost = {
+  readonly trace: ReturnType<typeof cliTrace>;
+  readonly write: CliWriter;
+  readonly graphMermaid: boolean;
+  local(cfg: {
+    readonly db: Option.Option<string>;
+  }): ReturnType<typeof localServer>;
+  readonly managedServer?: (label?: string) => ManagedServerTarget;
+};
+
+export function createManagedServerTarget(
+  home: string,
+  label?: string,
+): ManagedServerTarget {
+  return {
+    home,
+    copyFolder: serverDestination(home).directory,
+    server: createManagedServer(
+      nodeManagedServerPorts({
+        home,
+        bundled: join(dirname(process.execPath), "todo-server"),
+        environment: process.env,
+      }),
+      label === undefined ? {} : { label },
+    ),
+  };
+}
+
 export function commandHost(
   directory: string,
   trace: ReturnType<typeof cliTrace>,
   write: CliWriter,
   graphMermaid = false,
-) {
+  options: {
+    readonly home?: string;
+    readonly managedServer?: (label?: string) => ManagedServerTarget;
+  } = {},
+): CommandHost {
+  const hostHome = options.home ?? homedir();
   return {
     trace,
     write,
@@ -36,7 +82,7 @@ export function commandHost(
         Option.getOrUndefined(cfg.db),
         readConfig(directory).db_path ?? undefined,
         process.env,
-        homedir(),
+        hostHome,
       );
       return localServer({
         database,
@@ -45,10 +91,12 @@ export function commandHost(
         startSpan: () => trace.start("server_start"),
       });
     },
+    managedServer(label?: string): ManagedServerTarget {
+      if (options.managedServer) return options.managedServer(label);
+      return createManagedServerTarget(hostHome, label);
+    },
   };
 }
-
-export type CommandHost = ReturnType<typeof commandHost>;
 
 export function selectedSession(
   database: string,

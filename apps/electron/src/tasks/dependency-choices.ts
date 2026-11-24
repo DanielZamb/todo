@@ -78,3 +78,37 @@ export function dependencyWrite(
     version,
   );
 }
+
+export function isInitialDependencyEdge(
+  snapshot: Pick<Edges, "dependencies">,
+  root: Task["id"],
+): boolean {
+  for (const edge of snapshot.dependencies.values()) {
+    if (edge.dependent_id === root || edge.blocker_id === root) return false;
+  }
+  return true;
+}
+
+export function normalizeDependencyPrefix(query: string): string | undefined {
+  const trimmed = query.trim().toLowerCase();
+  if (!trimmed) return undefined;
+  if (trimmed.startsWith("id:")) {
+    const rest = trimmed.slice(3).trim();
+    return rest.length >= 2 && /^[a-z0-9-]+$/u.test(rest) ? rest : undefined;
+  }
+  const bare = trimmed.startsWith("#") ? trimmed.slice(1) : trimmed;
+  return /^[0-9a-f]{4,}(?:-[0-9a-f]*)*$/u.test(bare) ? bare : undefined;
+}
+
+export function matchDependencyPrefix(
+  snapshot: Pick<Edges, "tasks">,
+  root: Task["id"],
+  prefix: string,
+): readonly Task[] {
+  const matches: Task[] = [];
+  for (const task of snapshot.tasks.values()) {
+    if (task.id === root) continue;
+    if (task.id.toLowerCase().startsWith(prefix)) matches.push(task);
+  }
+  return matches.toSorted(byId);
+}

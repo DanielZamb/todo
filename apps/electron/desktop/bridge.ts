@@ -1,6 +1,9 @@
+import type { ManagedServerReport } from "@todo/client-core";
+
 export const channels = {
   endpoint: "todo:endpoint",
   initialize: "todo:provisioning:init",
+  resetPassphrase: "todo:provisioning:reset-passphrase",
   readCredential: "todo:credential:read",
   storeCredential: "todo:credential:store",
   clearCredential: "todo:credential:clear",
@@ -9,6 +12,12 @@ export const channels = {
   httpOpen: "todo:http:open",
   httpRead: "todo:http:read",
   httpCancel: "todo:http:cancel",
+  serverStatus: "todo:server:status",
+  serverInstall: "todo:server:install",
+  serverUpdate: "todo:server:update",
+  serverRepair: "todo:server:repair",
+  serverRestart: "todo:server:restart",
+  serverUninstall: "todo:server:uninstall",
 } as const;
 
 export const maxRequestBytes = 29 * 1024 * 1024;
@@ -72,11 +81,69 @@ export type ProvisioningInitResult =
       readonly message: string;
     };
 
+export type ManagedServerBridgeErrorCode =
+  | "real_home_refused"
+  | "managed_server_refused"
+  | "managed_server_failed"
+  | "invalid_args";
+
+export type ManagedServerInstallInput = {
+  readonly database: string;
+  readonly port: number;
+};
+
+export type ManagedServerBridgeResult =
+  | { readonly ok: true; readonly report: ManagedServerReport }
+  | {
+      readonly ok: false;
+      readonly code: ManagedServerBridgeErrorCode;
+      readonly message: string;
+    };
+
+export interface ManagedServerBridge {
+  status(): Promise<ManagedServerBridgeResult>;
+  install(input: ManagedServerInstallInput): Promise<ManagedServerBridgeResult>;
+  update(): Promise<ManagedServerBridgeResult>;
+  repair(): Promise<ManagedServerBridgeResult>;
+  restart(): Promise<ManagedServerBridgeResult>;
+  uninstall(): Promise<ManagedServerBridgeResult>;
+}
+
+export type ProvisioningResetInput = {
+  readonly accountPassword: string;
+  readonly newPassphrase: string;
+};
+
+export type ProvisioningResetErrorCode =
+  | "invalid_request"
+  | "invalid_passphrase"
+  | "auth_failed"
+  | "owner_missing"
+  | "busy"
+  | "server_required"
+  | "write_outcome_unknown"
+  | "failed";
+
+export type ProvisioningResetResult =
+  | {
+      readonly ok: true;
+      readonly sessionsRevoked: number;
+    }
+  | {
+      readonly ok: false;
+      readonly code: ProvisioningResetErrorCode;
+      readonly message: string;
+    };
+
 export interface DesktopBridge {
   endpoint(): Promise<DesktopEndpoint>;
   provisioning?: {
     initialize(input: ProvisioningInitInput): Promise<ProvisioningInitResult>;
+    resetPassphrase?(
+      input: ProvisioningResetInput,
+    ): Promise<ProvisioningResetResult>;
   };
+  managedServer?: ManagedServerBridge;
   credential: {
     read(): Promise<string | null>;
     store(value: string): Promise<void>;
