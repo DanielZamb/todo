@@ -11,6 +11,7 @@ import {
   SelectItem,
   SelectTrigger,
 } from "@ui-sdk/react/select";
+import { useShortcut } from "@ui-sdk/react/shortcuts";
 import {
   createTokenInputController,
   type Token,
@@ -50,6 +51,11 @@ import {
   replaceChip,
   searchInput,
 } from "./search-input.ts";
+import {
+  recordSearchFocus,
+  shouldRecordSearchEcho,
+  useSearchEchoReceipt,
+} from "./search-interactions.ts";
 import { TaskFilters } from "./task-filters.tsx";
 import {
   type CatalogQuery,
@@ -127,6 +133,22 @@ function ProfileTaskSearch({
   const pending = useRef<ShellInteraction>(undefined);
   const usedView = useRef<ShellInteraction>(undefined);
   const editor = useRef<HTMLDivElement>(null);
+  const focusTrigger = useRef<Event | undefined>(undefined);
+  const startSearchEcho = useSearchEchoReceipt(profiler, compact, editor);
+  useShortcut(
+    "mod+k",
+    (event) => {
+      event.preventDefault();
+      if (editor.current?.contains(document.activeElement)) {
+        recordSearchFocus(profiler, compact, event, editor.current);
+        return;
+      }
+      focusTrigger.current = event;
+      controller.focus();
+      focusTrigger.current = undefined;
+    },
+    { allowInInput: true },
+  );
   const query = useMemo(() => {
     const predicates: readonly TaskPredicate[] =
       project === undefined
@@ -224,6 +246,8 @@ function ProfileTaskSearch({
                         ? category.clearSearch
                         : category.search;
               observe(kind, details.event, details.source === "keyboard");
+              if (shouldRecordSearchEcho(kind))
+                startSearchEcho(details.event, details.source === "keyboard");
               setValue(next);
             }}
             onSubmit={(current, { event }) => commit(current, event)}
@@ -261,6 +285,11 @@ function ProfileTaskSearch({
               aria-invalid={!draft.draft.ok || undefined}
               placeholder="Search tasks"
               spellCheck={false}
+              onFocus={(event) => {
+                const trigger = focusTrigger.current ?? event.nativeEvent;
+                focusTrigger.current = undefined;
+                recordSearchFocus(profiler, compact, trigger, editor.current);
+              }}
               onKeyDownCapture={(event) => {
                 if (
                   event.key !== "Enter" ||
@@ -302,6 +331,9 @@ function ProfileTaskSearch({
         <TaskFilters
           chips={draft.chips}
           projects={snapshot.catalog.projects}
+          tags={snapshot.catalog.tags}
+          compact={compact}
+          profiler={profiler}
           apply={applyFilters}
         />
         {!compact && view === "all" && (

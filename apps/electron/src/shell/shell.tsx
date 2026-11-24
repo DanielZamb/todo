@@ -428,7 +428,7 @@ export function Shell({
           aria-label="Resize detail pane"
           aria-valuemin={280}
           aria-valuemax={640}
-          aria-valuenow={divider.initialWidth}
+          aria-valuenow={divider.currentWidth()}
           tabIndex={0}
           onPointerDown={divider.onPointerDown}
           onKeyDown={divider.onKeyDown}

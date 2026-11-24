@@ -7,23 +7,23 @@ I02	sessionExpiry	claimed	electron.renderer	apps/electron/src/session/session.ts
 I03	profileSwitch	claimed	electron.renderer	apps/electron/src/session/session.ts	pair	-	-	-	-	-
 I03	discoveryShow	gap	electron.renderer	-	-	-	-	-	M6-9	Profile discovery screen: the Profile switcher has no discovery entry yet
 I04	viewSwitch	claimed	electron.renderer	apps/electron/src/shell/shell.tsx	pair	-	-	-	-	-
-I05	filters	gap	electron.renderer	-	-	-	-	-	a257b9e7	the filter controls exist but start no Interaction
-I05	openFilters	gap	electron.renderer	-	-	-	-	-	a257b9e7	the filter controls exist but start no Interaction
+I05	filters	claimed	electron.renderer	apps/electron/src/search/search-interactions.ts	pair	-	-	-	-	-
+I05	openFilters	claimed	electron.renderer	apps/electron/src/search/search-interactions.ts	pair	-	-	-	-	-
 I05	applyFilters	claimed	electron.renderer	apps/electron/src/search/task-search.tsx	pair	-	-	-	-	-
-I05	cancelFilters	gap	electron.renderer	-	-	-	-	-	a257b9e7	the filter controls exist but start no Interaction
+I05	cancelFilters	claimed	electron.renderer	apps/electron/src/search/search-interactions.ts	pair	-	-	-	-	-
 I05	clearFilters	claimed	electron.renderer	apps/electron/src/search/task-search.tsx	pair	-	-	-	-	-
 I05	order	claimed	electron.renderer	apps/electron/src/shell/shell.tsx	pair	-	-	-	-	-
-I05	projectFilter	gap	electron.renderer	-	-	-	-	-	a257b9e7	the filter controls exist but start no Interaction
-I05	tagFilter	gap	electron.renderer	-	-	-	-	-	a257b9e7	the filter controls exist but start no Interaction
+I05	projectFilter	claimed	electron.renderer	apps/electron/src/search/search-interactions.ts	pair	-	-	-	-	-
+I05	tagFilter	claimed	electron.renderer	apps/electron/src/search/search-interactions.ts	pair	-	-	-	-	-
 I06	search	claimed	electron.renderer	apps/electron/src/search/task-search.tsx	pair	-	-	-	-	-
-I06	searchEcho	gap	electron.renderer	-	-	-	-	-	a257b9e7	the search input exists but this step starts no Interaction
+I06	searchEcho	claimed	electron.renderer	apps/electron/src/search/search-interactions.ts	pair	-	-	-	-	-
 I06	pasteSearch	claimed	electron.renderer	apps/electron/src/search/task-search.tsx	pair	-	-	-	-	-
 I06	clearSearch	claimed	electron.renderer	apps/electron/src/search/task-search.tsx	pair	-	-	-	-	-
-I06	focusSearch	gap	electron.renderer	-	-	-	-	-	a257b9e7	the search input exists but this step starts no Interaction
+I06	focusSearch	claimed	electron.renderer	apps/electron/src/search/search-interactions.ts	pair	-	-	-	-	-
 I06	retrySearch	claimed	electron.renderer	apps/electron/src/search/task-search.tsx	pair	-	-	-	-	-
 I07	task.selection.pointer	claimed	electron.renderer	apps/electron/src/tasks/workspace.tsx	near	inventory_id: "I07", subtype: inputKind(event) === "keyboard" ? "task.selection.keyboard" : "task.selection.pointer",	-	-	-	-
 I07	task.selection.keyboard	claimed	electron.renderer	apps/electron/src/tasks/workspace.tsx	near	inventory_id: "I07", subtype: inputKind(event) === "keyboard" ? "task.selection.keyboard" : "task.selection.pointer",	-	-	-	-
-I07	openInspector	gap	electron.renderer	-	-	-	-	-	a257b9e7	selection opens the editor through task.selection.*; openInspector starts no Interaction
+I07	openInspector	claimed	electron.renderer	apps/electron/src/tasks/task-editor-interactions.ts	pair	-	-	-	-	-
 I07	closeInspector	claimed	electron.renderer	apps/electron/src/tasks/workspace.tsx	near	inventory_id: "I07", subtype: compactNow() ? "compactBack" : "closeInspector",	-	-	-	-
 I07	compactBack	claimed	electron.renderer	apps/electron/src/tasks/workspace.tsx	near	inventory_id: "I07", subtype: compactNow() ? "compactBack" : "closeInspector",	-	-	-	-
 I08	scrollFrame	claimed	electron.renderer	apps/electron/src/shell/layout-interactions.ts	pair	-	-	-	-	-
@@ -55,15 +55,15 @@ I10	draftNavigate	gap	electron.renderer	-	-	-	-	-	7d7f9907	no draft-protection p
 I10	draftSave	gap	electron.renderer	-	-	-	-	-	7d7f9907	no draft-protection prompt exists: the editor parks a draft on Back and Escape, and Discard changes is I09 cancelDraft (L2 21:07, Q1)
 I10	draftDiscard	gap	electron.renderer	-	-	-	-	-	7d7f9907	no draft-protection prompt exists: the editor parks a draft on Back and Escape, and Discard changes is I09 cancelDraft (L2 21:07, Q1)
 I10	draftCancel	gap	electron.renderer	-	-	-	-	-	7d7f9907	no draft-protection prompt exists: the editor parks a draft on Back and Escape, and Discard changes is I09 cancelDraft (L2 21:07, Q1)
-I11	quickAdd	gap	electron.renderer	-	-	-	-	-	a257b9e7	the Quick add sheet starts Interactions for open, add and edit only
+I11	quickAdd	claimed	electron.renderer	apps/electron/src/tasks/quick-add-interactions.ts	pair	-	-	-	-	-
 I11	sheetAdd	claimed	electron.renderer	apps/electron/src/tasks/add-task.tsx	pair	-	-	-	-	-
 I11	openQuickAdd	claimed	electron.renderer	apps/electron/src/tasks/workspace.tsx	pair	-	-	-	-	-
-I11	closeQuickAdd	gap	electron.renderer	-	-	-	-	-	a257b9e7	the Quick add sheet starts Interactions for open, add and edit only
+I11	closeQuickAdd	claimed	electron.renderer	apps/electron/src/tasks/quick-add-interactions.ts	pair	-	-	-	-	-
 I11	editQuickAdd	claimed	electron.renderer	apps/electron/src/tasks/add-task.tsx	pair	-	-	-	-	-
-I11	parseQuickAdd	gap	electron.renderer	-	-	-	-	-	a257b9e7	the Quick add sheet starts Interactions for open, add and edit only
-I11	removeChip	gap	electron.renderer	-	-	-	-	-	a257b9e7	the Quick add sheet starts Interactions for open, add and edit only
-I11	adjustQuickAdd	gap	electron.renderer	-	-	-	-	-	a257b9e7	the Quick add sheet starts Interactions for open, add and edit only
-I11	addAndEdit	gap	electron.renderer	-	-	-	-	-	a257b9e7	the Quick add sheet starts Interactions for open, add and edit only
+I11	parseQuickAdd	claimed	electron.renderer	apps/electron/src/tasks/quick-add-interactions.ts	pair	-	-	-	-	-
+I11	removeChip	claimed	electron.renderer	apps/electron/src/tasks/quick-add-interactions.ts	pair	-	-	-	-	-
+I11	adjustQuickAdd	claimed	electron.renderer	apps/electron/src/tasks/quick-add-interactions.ts	pair	-	-	-	-	-
+I11	addAndEdit	claimed	electron.renderer	apps/electron/src/tasks/quick-add-interactions.ts	pair	-	-	-	-	-
 I12	save	claimed	electron.renderer	apps/electron/src/tasks/task-editor.tsx	pair	-	-	-	-	-
 I12	taskTransition	claimed	electron.renderer	apps/electron/src/tasks/task-editor-interactions.ts	pair	-	-	-	-	-
 I12	complete	claimed	electron.renderer	apps/electron/src/tasks/task-editor.tsx	var:action	function transition(action: Transition, event: Event) { setSeriesWriting(false); setAttemptedTransition(action); write.submit( transitionTask(task, action), task.id, { inventory_id: "I12", subtype: action },	packages/contract/src/task/intents.ts	action: Schema.Literals(["complete", "cancel", "reopen"]),	-	-
@@ -97,9 +97,9 @@ I16	cancelConflict	claimed	electron.renderer	apps/electron/src/tasks/conflict-in
 I17	openSeries	claimed	electron.renderer	apps/electron/src/tasks/task-editor-interactions.ts	pair	-	-	-	-	-
 I17	editRule	claimed	electron.renderer	apps/electron/src/tasks/task-editor-interactions.ts	pair	-	-	-	-	-
 I17	editWeekdays	claimed	electron.renderer	apps/electron/src/tasks/task-editor-interactions.ts	pair	-	-	-	-	-
-I17	editTimeZone	gap	electron.renderer	-	-	-	-	-	a257b9e7	the Series dialog has no such control yet
-I17	editExclusions	gap	electron.renderer	-	-	-	-	-	a257b9e7	the Series dialog has no such control yet
-I17	initialDependencies	gap	electron.renderer	-	-	-	-	-	a257b9e7	the Series dialog has no such control yet
+I17	editTimeZone	claimed	electron.renderer	apps/electron/src/tasks/task-editor-interactions.ts	pair	-	-	-	-	-
+I17	editExclusions	claimed	electron.renderer	apps/electron/src/tasks/task-editor-interactions.ts	pair	-	-	-	-	-
+I17	initialDependencies	claimed	electron.renderer	apps/electron/src/tasks/task-editor-interactions.ts	pair	-	-	-	-	-
 I17	createSeries	claimed	electron.renderer	apps/electron/src/tasks/task-editor-interactions.ts	pair	-	-	-	-	-
 I17	saveSeries	claimed	electron.renderer	apps/electron/src/tasks/task-editor-interactions.ts	pair	-	-	-	-	-
 I17	skipOccurrence	claimed	electron.renderer	apps/electron/src/tasks/task-editor-interactions.ts	pair	-	-	-	-	-

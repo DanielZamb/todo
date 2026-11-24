@@ -239,7 +239,6 @@ export function WorkspaceDialogs({
   onCloseDiscovery,
   onCloseCreateProfile,
   onCloseDeleteProfile,
-  onDismiss,
   onDeletedTask,
   onPurgedTask,
   onOpenHistory,
@@ -272,7 +271,6 @@ export function WorkspaceDialogs({
   readonly onCloseDiscovery: () => void;
   readonly onCloseCreateProfile: () => void;
   readonly onCloseDeleteProfile: () => void;
-  readonly onDismiss: (event: Event | undefined) => void;
   readonly onDeletedTask: (taskId: Task["id"]) => void;
   readonly onPurgedTask: () => void;
   readonly onOpenHistory: (event: Event, button: HTMLElement) => void;
@@ -281,7 +279,7 @@ export function WorkspaceDialogs({
     task: Task["id"],
     event: Event | undefined,
   ) => void;
-  readonly onSelectLocalTask: (taskId: Task["id"]) => void;
+  readonly onSelectLocalTask: (taskId: Task["id"], event?: Event) => void;
   readonly onOpenDiscoveredTask?: (
     profile: Task["profile_id"],
     task: Task["id"],
@@ -305,11 +303,15 @@ export function WorkspaceDialogs({
         pending={pendingRoot}
         open={quickOpen}
         onAdded={onCloseQuick}
+        onAddedAndEdit={(taskId, event) => {
+          onCloseQuick();
+          onSelectLocalTask(taskId, event);
+        }}
         returnFocus={() => addButton.current}
         session={session}
         profiler={profiler}
         canWrite={canWrite}
-        dismiss={onDismiss}
+        dismiss={onCloseQuick}
       />
       <BatchEditDialog
         open={batchOpen}

@@ -1,4 +1,5 @@
 import {
+  calendarDateOf,
   defaultRuleDraft,
   type Position,
   presetNames,
@@ -6,6 +7,7 @@ import {
   ruleDraft,
   ruleText,
   type SeriesPreset,
+  startOnDate,
   type Weekday,
   weekdayNames,
 } from "@todo/client-core";
@@ -22,7 +24,127 @@ import type { WriteState } from "./task-write.ts";
 // 59-62): it starts from the stored rule, or from the daily default, and it
 // survives a refused write because the dialog stays open.
 export type SeriesStart = NonNullable<Task["due_at"]>;
-export type SeriesDraft = { rule: RuleDraft; start: SeriesStart | null };
+export type SeriesDraft = {
+  rule: RuleDraft;
+  start: SeriesStart | null;
+  exdates?: readonly SeriesStart[];
+  dependsOn?: readonly EditorTask["id"][];
+};
+
+export const MAX_INITIAL_DEPENDENCIES = 13;
+export const MAX_EXCLUSIONS = 1000;
+export const COMMON_TIME_ZONES = [
+  "UTC",
+  "America/New_York",
+  "America/Chicago",
+  "America/Denver",
+  "America/Los_Angeles",
+  "America/Bogota",
+  "Europe/London",
+  "Europe/Berlin",
+  "Asia/Tokyo",
+  "Australia/Sydney",
+] as const;
+
+export function isValidTimeZone(zone: string): boolean {
+  if (!/^[A-Za-z]/u.test(zone)) return false;
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone: zone });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function isValidCalendarDate(date: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/u.test(date)) return false;
+  const ms = Date.parse(`${date}T00:00:00Z`);
+  return (
+    Number.isFinite(ms) && new Date(ms).toISOString().slice(0, 10) === date
+  );
+}
+
+export function withSeriesTimeZone(
+  start: SeriesStart | null,
+  zone: string,
+): SeriesStart | null {
+  if (start === null) return null;
+  if (zone === "") {
+    return { kind: "date", date: calendarDateOf(start) } as SeriesStart;
+  }
+  if (!isValidTimeZone(zone)) return start;
+  if (start.kind === "instant") {
+    return { ...start, time_zone: zone } as SeriesStart;
+  }
+  const target = Date.parse(`${start.date}T09:00:00Z`);
+  const wall = (ms: number) => {
+    const parts = new Map(
+      new Intl.DateTimeFormat("en-US", {
+        timeZone: zone,
+        hourCycle: "h23",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+      })
+        .formatToParts(new Date(ms))
+        .map(({ type, value }) => [type, value]),
+    );
+    return Date.UTC(
+      Number(parts.get("year")),
+      Number(parts.get("month")) - 1,
+      Number(parts.get("day")),
+      Number(parts.get("hour")),
+      Number(parts.get("minute")),
+      Number(parts.get("second")),
+    );
+  };
+  let utc = target;
+  for (let pass = 0; pass < 2; pass++) utc = target - (wall(utc) - utc);
+  return {
+    kind: "instant",
+    utc: new Date(utc).toISOString().replace(".000Z", "Z"),
+    time_zone: zone,
+  } as SeriesStart;
+}
+
+export function addExclusionDate(
+  exdates: readonly SeriesStart[],
+  date: string,
+  start: SeriesStart | null,
+): readonly SeriesStart[] {
+  if (!isValidCalendarDate(date) || exdates.length >= MAX_EXCLUSIONS) {
+    return exdates;
+  }
+  if (exdates.some((item) => calendarDateOf(item) === date)) {
+    return exdates;
+  }
+  const entry = start
+    ? (startOnDate(start, date) as SeriesStart)
+    : ({ kind: "date", date } as SeriesStart);
+  return [...exdates, entry];
+}
+
+export function removeExclusionAt(
+  exdates: readonly SeriesStart[],
+  index: number,
+): readonly SeriesStart[] {
+  if (index < 0 || index >= exdates.length) return exdates;
+  return exdates.filter((_, itemIndex) => itemIndex !== index);
+}
+
+export function toggleInitialDependency(
+  dependsOn: readonly EditorTask["id"][],
+  taskId: EditorTask["id"],
+): readonly EditorTask["id"][] {
+  if (dependsOn.includes(taskId)) {
+    return dependsOn.filter((id) => id !== taskId);
+  }
+  if (dependsOn.length >= MAX_INITIAL_DEPENDENCIES) return dependsOn;
+  return [...dependsOn, taskId];
+}
 
 // A new Series starts when the Task is scheduled, else when it is due, else
 // today as a date (candidate 16, renderer.tsx:4756-4764).
@@ -39,9 +161,11 @@ export function initialSeriesDraft(
   rule: SeriesRule | undefined,
   start: SeriesStart,
 ): SeriesDraft {
+  const exdates = rule?.recurrence.exdate;
   return {
     rule: rule ? ruleDraft(rule.recurrence.rrule) : defaultRuleDraft,
     start: rule?.recurrence.dtstart ?? start,
+    ...(exdates && exdates.length > 0 ? { exdates } : {}),
   };
 }
 
@@ -52,13 +176,26 @@ export function seriesDraftDiffers(
   openedOn: SeriesRecurrence | undefined,
   start: SeriesStart,
 ): boolean {
-  const same = ({ rule, start }: SeriesDraft) =>
-    JSON.stringify({ ...rule, days: [...rule.days].sort() }) +
-    JSON.stringify(start);
+  const same = (
+    item: SeriesDraft,
+    exdates: readonly SeriesStart[],
+    dependsOn: readonly EditorTask["id"][],
+  ) =>
+    JSON.stringify({
+      rule: { ...item.rule, days: [...item.rule.days].sort() },
+      start: item.start,
+      exdates,
+      dependsOn: [...dependsOn].sort(),
+    });
+  const openedExdates = openedOn?.exdate ?? [];
+  const draftExdates = draft.exdates ?? openedExdates;
   const opened = openedOn
     ? { rule: ruleDraft(openedOn.rrule), start: openedOn.dtstart }
     : { rule: defaultRuleDraft, start };
-  return same(draft) !== same(opened);
+  return (
+    same(draft, draftExdates, draft.dependsOn ?? []) !==
+    same(opened, openedExdates, [])
+  );
 }
 
 // A rule the presets cannot write, such as COUNT or UNTIL, is kept as it is.
@@ -71,7 +208,11 @@ export type SeriesAction =
   | { type: "dayOfMonth"; day: number }
   | { type: "position"; position: Position }
   | { type: "weekday"; weekday: Weekday }
-  | { type: "start"; start: SeriesStart | null };
+  | { type: "start"; start: SeriesStart | null }
+  | { type: "timeZone"; timeZone: string }
+  | { type: "addExclusion"; date: string }
+  | { type: "removeExclusion"; index: number }
+  | { type: "toggleDependency"; taskId: EditorTask["id"] };
 
 export function seriesReducer(
   draft: SeriesDraft,
@@ -99,6 +240,33 @@ export function seriesReducer(
       return { ...draft, rule: { ...rule, weekday: action.weekday } };
     case "start":
       return { ...draft, start: action.start };
+    case "timeZone":
+      return {
+        ...draft,
+        start: withSeriesTimeZone(draft.start, action.timeZone),
+      };
+    case "addExclusion":
+      return {
+        ...draft,
+        exdates: addExclusionDate(
+          draft.exdates ?? [],
+          action.date,
+          draft.start,
+        ),
+      };
+    case "removeExclusion":
+      return {
+        ...draft,
+        exdates: removeExclusionAt(draft.exdates ?? [], action.index),
+      };
+    case "toggleDependency":
+      return {
+        ...draft,
+        dependsOn: toggleInitialDependency(
+          draft.dependsOn ?? [],
+          action.taskId,
+        ),
+      };
   }
 }
 
@@ -123,7 +291,7 @@ export function seriesRecurrence(
     rrule: isCustomRule(stored)
       ? (stored?.recurrence.rrule ?? "")
       : ruleText(draft.rule),
-    exdate: stored?.recurrence.exdate ?? [],
+    exdate: draft.exdates ?? stored?.recurrence.exdate ?? [],
   } as SeriesRecurrence;
 }
 

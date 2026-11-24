@@ -9,6 +9,10 @@ export const drillInteraction = {
   back: { inventory_id: "I08", subtype: "fieldBack" },
 } as const satisfies Record<string, InteractionCategory>;
 
+export const inspectorInteraction = {
+  open: { inventory_id: "I07", subtype: "openInspector" },
+} as const satisfies Record<string, InteractionCategory>;
+
 // The detail panel's tabs: choosing one is a change of view (I04), as the History view's Back is.
 export const tabInteraction = {
   inventory_id: "I04",
@@ -34,12 +38,18 @@ export const primaryTransitionFor = (status: Task["status"]): Transition =>
 // its three writes. The profiler already names every subtype.
 export const seriesInteraction = {
   open: { inventory_id: "I17", subtype: "openSeries" },
-  close: { inventory_id: "I17", subtype: "closeSeries" },
   editRule: { inventory_id: "I17", subtype: "editRule" },
   editWeekdays: { inventory_id: "I17", subtype: "editWeekdays" },
+  editTimeZone: { inventory_id: "I17", subtype: "editTimeZone" },
+  editExclusions: { inventory_id: "I17", subtype: "editExclusions" },
+  initialDependencies: {
+    inventory_id: "I17",
+    subtype: "initialDependencies",
+  },
   create: { inventory_id: "I17", subtype: "createSeries" },
   save: { inventory_id: "I17", subtype: "saveSeries" },
   skip: { inventory_id: "I17", subtype: "skipOccurrence" },
+  close: { inventory_id: "I17", subtype: "closeSeries" },
 } as const satisfies Record<string, InteractionCategory>;
 
 // The Dependency dialog's Interactions: opening, searching, prefix lookup, initial edge creation, toggle, and closing.

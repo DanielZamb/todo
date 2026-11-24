@@ -41,7 +41,12 @@ const positionNames: readonly (readonly [Position, string])[] = [
 ];
 const weekdayName = (day: Weekday) => weekdayNames[day];
 
-export type SeriesDialogEdit = "editRule" | "editWeekdays";
+export type SeriesDialogEdit =
+  | "editRule"
+  | "editWeekdays"
+  | "editTimeZone"
+  | "editExclusions"
+  | "initialDependencies";
 
 export function PresetCards({
   draft,

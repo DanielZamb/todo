@@ -12,6 +12,7 @@ import {
 import type { TextContext } from "./conflict-merge.ts";
 import type { Resolution } from "./conflict-view-model.ts";
 import { seriesStartFor } from "./series-dialog-state.ts";
+import type { InitialDependencyCandidate } from "./series-extra-controls.tsx";
 import type { SeriesConflict, SeriesController } from "./series-recurrence.tsx";
 import { seriesInteraction } from "./task-editor-interactions.ts";
 import type { EditorDraft, ParkedRule } from "./task-editor-state.ts";
@@ -67,6 +68,7 @@ export function seriesController({
   conflict,
   compact,
   names,
+  candidates,
   today,
   locked,
   busy,
@@ -89,6 +91,7 @@ export function seriesController({
   conflict: SeriesConflict | undefined;
   compact: boolean;
   names: Pick<TextContext, "projects" | "tags">;
+  candidates?: readonly InitialDependencyCandidate[];
   today: string;
   locked: boolean;
   busy: boolean;
@@ -116,6 +119,7 @@ export function seriesController({
     conflict,
     compact,
     names,
+    candidates,
     dialog,
     start: seriesStartFor(task, today),
     today,
@@ -123,9 +127,9 @@ export function seriesController({
     busy,
     alert,
     taskStatus: task.status,
-    create: (recurrence, event, done) =>
+    create: (recurrence, event, done, dependsOn) =>
       submit(
-        createSeries(base, values, recurrence),
+        createSeries(base, values, recurrence, dependsOn),
         task.id,
         seriesInteraction.create,
         event,

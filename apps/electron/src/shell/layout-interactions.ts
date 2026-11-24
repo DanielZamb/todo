@@ -319,19 +319,23 @@ export function useDetailDivider({
   }
 
   useEffect(() => {
+    const preservedWidth =
+      controllerRef.current?.currentWidth() ?? DETAIL_WIDTH_DEFAULT;
     controllerRef.current?.dispose();
     controllerRef.current = createDividerController({
       profiler,
       shellRef,
       separatorRef,
       getCompact: () => compactRef.current,
+      initialWidth: preservedWidth,
     });
     return () => controllerRef.current?.dispose();
   }, [profiler, shellRef]);
 
   return {
     separatorRef,
-    initialWidth: DETAIL_WIDTH_DEFAULT,
+    currentWidth: () =>
+      controllerRef.current?.currentWidth() ?? DETAIL_WIDTH_DEFAULT,
     onPointerDown: (event: ReactPointerEvent<HTMLHRElement>) =>
       controllerRef.current?.onPointerDown(event),
     onKeyDown: (event: ReactKeyboardEvent<HTMLHRElement>) =>

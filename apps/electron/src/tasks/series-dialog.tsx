@@ -48,6 +48,12 @@ import {
   seriesReducer,
   seriesSides,
 } from "./series-dialog-state.ts";
+import {
+  type InitialDependencyCandidate,
+  SeriesExclusionsControl,
+  SeriesInitialDependencies,
+  SeriesTimeZoneControl,
+} from "./series-extra-controls.tsx";
 import type { SeriesConflict } from "./series-recurrence.tsx";
 import { RhythmPanel } from "./series-rhythm-view.tsx";
 import { seriesInteraction } from "./task-editor-interactions.ts";
@@ -80,8 +86,13 @@ export type SeriesDialogProps = {
   parked?: ParkedRule | undefined;
   // The draft as it stands, so the wrapper can park it if the dialog closes on a conflict.
   onDraft?: (draft: SeriesDraft) => void;
+  candidates?: readonly InitialDependencyCandidate[];
   profiler?: ShellProfiler;
-  onCreate: (recurrence: SeriesRecurrence, event: Event) => void;
+  onCreate: (
+    recurrence: SeriesRecurrence,
+    event: Event,
+    dependsOn?: readonly Task["id"][],
+  ) => void;
   onSave: (recurrence: SeriesRecurrence, event: Event) => void;
   onAttach?: (recurrence: SeriesRecurrence, event: Event) => void;
   onDetach?: (event: Event) => void;
@@ -103,6 +114,7 @@ export function SeriesFooter({
   recurrence,
   stored,
   conflict,
+  dependsOn,
   onCreate,
   onSave,
   onSkip,
@@ -112,6 +124,7 @@ export function SeriesFooter({
   recurrence: SeriesRecurrence | null;
   stored: boolean;
   conflict?: SeriesConflict | undefined;
+  dependsOn?: readonly Task["id"][];
   onCreate: SeriesDialogProps["onCreate"];
   onSave: SeriesDialogProps["onSave"];
   onSkip: SeriesDialogProps["onSkip"];
@@ -144,7 +157,7 @@ export function SeriesFooter({
           if (!recurrence) return;
           if (conflict) onReview(event);
           else if (stored) onSave(recurrence, event);
-          else onCreate(recurrence, event);
+          else onCreate(recurrence, event, dependsOn);
         })}
       >
         {controls.saveLabel}
@@ -171,6 +184,7 @@ export function SeriesDialogBody({
   onResolving,
   parked,
   onDraft,
+  candidates = [],
   profiler,
   onCreate,
   onSave,
@@ -196,7 +210,10 @@ export function SeriesDialogBody({
       seriesInteraction[kind],
       event,
     );
-    if (interaction) receipt.current = { interaction, outcome: "completed" };
+    if (interaction) {
+      receipt.current?.interaction.end("superseded");
+      receipt.current = { interaction, outcome: "completed" };
+    }
   };
   const custom = isCustomRule(stored);
   const recurrence = seriesRecurrence(draft, stored);
@@ -393,19 +410,28 @@ export function SeriesDialogBody({
                       dispatch({ type: "start", start: next });
                     }}
                   />
+                  <SeriesTimeZoneControl
+                    start={draft.start}
+                    disabled={!controls.start}
+                    onChange={(timeZone, event) => {
+                      onEdit("editTimeZone", event);
+                      dispatch({ type: "timeZone", timeZone });
+                    }}
+                  />
+                  <SeriesExclusionsControl
+                    exdates={draft.exdates ?? []}
+                    disabled={!controls.start}
+                    dispatch={dispatch}
+                    onEdit={onEdit}
+                  />
                   {!stored && (
-                    <div className="series-depends">
-                      <span>Depends on</span>
-                      <Button
-                        type="button"
-                        aria-disabled="true"
-                        title="Not available yet"
-                        onClick={(event) => event.preventDefault()}
-                      >
-                        Add…
-                      </Button>
-                      <small>Not available yet</small>
-                    </div>
+                    <SeriesInitialDependencies
+                      dependsOn={draft.dependsOn ?? []}
+                      candidates={candidates}
+                      disabled={locked}
+                      dispatch={dispatch}
+                      onEdit={onEdit}
+                    />
                   )}
                 </div>
                 <div className="series-side">
@@ -413,10 +439,12 @@ export function SeriesDialogBody({
                   <div className="rule-preview">
                     <span className="quiet">{controls.ruleLabel}</span>
                     <code>{rule}</code>
-                    {stored && stored.recurrence.exdate.length > 0 && (
+                    {(recurrence?.exdate.length ??
+                      stored?.recurrence.exdate.length ??
+                      0) > 0 && (
                       <p className="quiet">
                         Excluded:{" "}
-                        {stored.recurrence.exdate
+                        {(recurrence?.exdate ?? stored?.recurrence.exdate ?? [])
                           .map((value) => timeLabel(value))
                           .join(", ")}
                       </p>
@@ -494,6 +522,7 @@ export function SeriesDialogBody({
               recurrence={recurrence}
               stored={stored !== undefined}
               conflict={conflict}
+              dependsOn={draft.dependsOn}
               onCreate={onCreate}
               onSave={onSave}
               onSkip={onSkip}

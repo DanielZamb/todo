@@ -668,6 +668,20 @@ export function TaskEditor({
                   : undefined,
                 compact,
                 names: { projects: catalog.projects, tags: catalog.tags },
+                candidates: snapshot
+                  ? [...snapshot.tasks.values()]
+                      .filter((candidate) => candidate.id !== task.id)
+                      .map((candidate) => ({
+                        id: candidate.id,
+                        title: candidate.title,
+                        status: candidate.status,
+                      }))
+                      .toSorted(
+                        (left, right) =>
+                          left.title.localeCompare(right.title) ||
+                          left.id.localeCompare(right.id),
+                      )
+                  : [],
                 today: new Date().toLocaleDateString("en-CA"),
                 dialog: setSeriesOpen,
                 park: (rule) => dispatch({ type: "park", rule }),

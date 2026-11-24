@@ -385,6 +385,27 @@
 .quick-add-chip-remove:hover {
   color: var(--foreground);
 }
+.quick-add-adjust {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--bound);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.quick-add-adjust-button {
+  block-size: 24px;
+  padding-inline: var(--close);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--card-foreground);
+  font-size: 12px;
+  font-weight: 600;
+}
+.quick-add-adjust-button[aria-pressed="true"] {
+  background: var(--selection);
+}
 
 .quick-add-status {
   margin: var(--close) 0 0;

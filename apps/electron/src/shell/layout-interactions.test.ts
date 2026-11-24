@@ -467,3 +467,13 @@ it("renders semantic vertical divider hr in Wide mode when detail is visible, an
     globalThis.matchMedia = prevMatch;
   }
 });
+
+it("preserves custom initialWidth in createDividerController for separator aria-valuenow sync", () => {
+  const controller = createDividerController({
+    shellRef: { current: null },
+    separatorRef: { current: null },
+    getCompact: () => false,
+    initialWidth: 510,
+  });
+  expect(controller.currentWidth()).toBe(510);
+});
