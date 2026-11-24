@@ -390,7 +390,7 @@ export function Shell({
         </header>
         <div role="alert">{error}</div>
         {settingsOpen ? (
-          <>
+          <div className="shell-settings">
             <AppearanceSettings
               appearance={appearance}
               onChange={(next, event) => {
@@ -399,7 +399,7 @@ export function Shell({
               }}
             />
             {settings}
-          </>
+          </div>
         ) : (
           <>
             {content?.toolbar}

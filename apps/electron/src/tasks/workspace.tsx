@@ -20,6 +20,7 @@ import { Icon } from "../shell/icons.tsx";
 import { inputKind, type ShellProfiler } from "../shell/interaction.ts";
 import { type ShellAction, ShellActions } from "../shell/navigation.tsx";
 import { Shell } from "../shell/shell.tsx";
+import { TokenSettings } from "../shell/token-settings.tsx";
 import { AddTask } from "./add-task.tsx";
 import type { Task } from "./commands.ts";
 import { dependencyLists, type RelationRow } from "./dependency-lists.ts";
@@ -432,6 +433,16 @@ export function TaskWorkspace({
           }}
           detail={panel}
           record={place.inShell ? historyView : undefined}
+          settings={
+            <TokenSettings
+              session={session}
+              bridge={bridge}
+              profiles={profiles}
+              profileId={snapshot.profile_id}
+              canWrite={canWrite}
+              signingOut={Boolean(state.signingOut)}
+            />
+          }
           takeover={
             conflictOpen ? (
               <div className="conflict-host" ref={setConflictHost} />
