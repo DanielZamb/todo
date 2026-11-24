@@ -39,13 +39,13 @@ import {
 
 const pinnedGapsBySurface = {
   "client-core": 0,
-  cli: 1,
-  electron: 31,
+  cli: 7,
+  electron: 8,
 } as const;
 const pinnedExcludedBySurface = {
   "client-core": 0,
   cli: 6,
-  electron: 8,
+  electron: 9,
 } as const;
 
 const gapOwnerShape = /^(?:M\d-\d|[0-9a-f]{8})$/u;
