@@ -125,10 +125,10 @@ it("is read-only for the manual's commands exactly where the set says, so a new 
   expect(reads).toEqual(["config get", "config show", "man", "schema"]);
 });
 
-it("keeps the command name the trace uses: no subcommand is added for config", () => {
-  expect(prepareArgv(["config", "show"]).command).toBe("config");
+it("names the command the trace uses by its subcommand, config included", () => {
+  expect(prepareArgv(["config", "show"]).command).toBe("config.show");
   expect(prepareArgv(["config", "set", "write-mode", "direct"]).command).toBe(
-    "config",
+    "config.set",
   );
   expect(prepareArgv(["review", "daily"]).command).toBe("review.daily");
   expect(prepareArgv(["sync", "obsidian"]).command).toBe("sync.obsidian");

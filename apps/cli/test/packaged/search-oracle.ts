@@ -89,7 +89,7 @@ const rewrite: OracleBuild<CliSession> = {
           timeout.throwIfAborted();
           assert(bound.running, bound.stderr);
           port = loopbackPort(bound.pgid);
-          if (port === undefined)
+          if (port === undefined || !bound.stdout.includes('"state":"ready"'))
             await delay(40, undefined, { signal: timeout });
         }
         assert.equal(

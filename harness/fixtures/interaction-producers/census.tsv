@@ -1,0 +1,257 @@
+inventory_id	subtype	status	host	source	how	snippet	bound_source	bound_snippet	owner	note
+I01	signIn	claimed	electron.renderer	apps/electron/src/session/session.ts	pair	-	-	-	-	-
+I01	restoreSession	claimed	electron.renderer	apps/electron/src/session/session.ts	pair	-	-	-	-	-
+I01	retrySession	claimed	electron.renderer	apps/electron/src/session/session.ts	pair	-	-	-	-	-
+I02	signOut	claimed	electron.renderer	apps/electron/src/session/session.ts	pair	-	-	-	-	-
+I02	sessionExpiry	claimed	electron.renderer	apps/electron/src/session/session.ts	pair	-	-	-	-	-
+I03	profileSwitch	claimed	electron.renderer	apps/electron/src/session/session.ts	pair	-	-	-	-	-
+I03	discoveryShow	gap	electron.renderer	-	-	-	-	-	M6-9	Profile discovery screen: the Profile switcher has no discovery entry yet
+I04	viewSwitch	claimed	electron.renderer	apps/electron/src/shell/shell.tsx	pair	-	-	-	-	-
+I05	filters	gap	electron.renderer	-	-	-	-	-	a257b9e7	the filter controls exist but start no Interaction
+I05	openFilters	gap	electron.renderer	-	-	-	-	-	a257b9e7	the filter controls exist but start no Interaction
+I05	applyFilters	claimed	electron.renderer	apps/electron/src/search/task-search.tsx	pair	-	-	-	-	-
+I05	cancelFilters	gap	electron.renderer	-	-	-	-	-	a257b9e7	the filter controls exist but start no Interaction
+I05	clearFilters	claimed	electron.renderer	apps/electron/src/search/task-search.tsx	pair	-	-	-	-	-
+I05	order	claimed	electron.renderer	apps/electron/src/shell/shell.tsx	pair	-	-	-	-	-
+I05	projectFilter	gap	electron.renderer	-	-	-	-	-	a257b9e7	the filter controls exist but start no Interaction
+I05	tagFilter	gap	electron.renderer	-	-	-	-	-	a257b9e7	the filter controls exist but start no Interaction
+I06	search	claimed	electron.renderer	apps/electron/src/search/task-search.tsx	pair	-	-	-	-	-
+I06	searchEcho	gap	electron.renderer	-	-	-	-	-	a257b9e7	the search input exists but this step starts no Interaction
+I06	pasteSearch	claimed	electron.renderer	apps/electron/src/search/task-search.tsx	pair	-	-	-	-	-
+I06	clearSearch	claimed	electron.renderer	apps/electron/src/search/task-search.tsx	pair	-	-	-	-	-
+I06	focusSearch	gap	electron.renderer	-	-	-	-	-	a257b9e7	the search input exists but this step starts no Interaction
+I06	retrySearch	claimed	electron.renderer	apps/electron/src/search/task-search.tsx	pair	-	-	-	-	-
+I07	task.selection.pointer	claimed	electron.renderer	apps/electron/src/tasks/workspace.tsx	near	inventory_id: "I07", subtype: inputKind(event) === "keyboard" ? "task.selection.keyboard" : "task.selection.pointer",	-	-	-	-
+I07	task.selection.keyboard	claimed	electron.renderer	apps/electron/src/tasks/workspace.tsx	near	inventory_id: "I07", subtype: inputKind(event) === "keyboard" ? "task.selection.keyboard" : "task.selection.pointer",	-	-	-	-
+I07	openInspector	gap	electron.renderer	-	-	-	-	-	a257b9e7	selection opens the editor through task.selection.*; openInspector starts no Interaction
+I07	closeInspector	claimed	electron.renderer	apps/electron/src/tasks/workspace.tsx	near	inventory_id: "I07", subtype: compactNow() ? "compactBack" : "closeInspector",	-	-	-	-
+I07	compactBack	claimed	electron.renderer	apps/electron/src/tasks/workspace.tsx	near	inventory_id: "I07", subtype: compactNow() ? "compactBack" : "closeInspector",	-	-	-	-
+I08	scrollFrame	gap	electron.renderer	-	-	-	-	-	e58b2cc5	layout and frame controls start no Interaction
+I08	scrollSettled	gap	electron.renderer	-	-	-	-	-	e58b2cc5	layout and frame controls start no Interaction
+I08	resizeFrame	gap	electron.renderer	-	-	-	-	-	e58b2cc5	layout and frame controls start no Interaction
+I08	resizeSettled	gap	electron.renderer	-	-	-	-	-	e58b2cc5	layout and frame controls start no Interaction
+I08	moveDivider	gap	electron.renderer	-	-	-	-	-	e58b2cc5	layout and frame controls start no Interaction
+I08	toggleCompact	claimed	electron.renderer	apps/electron/src/shell/shell.tsx	pair	-	-	-	-	-
+I08	toggleGroup	gap	electron.renderer	-	-	-	-	-	e58b2cc5	layout and frame controls start no Interaction
+I08	toggleMetadata	claimed	electron.renderer	apps/electron/src/shell/hidden-value.tsx	pair	-	-	-	-	-
+I08	openField	claimed	electron.renderer	apps/electron/src/tasks/task-editor-interactions.ts	pair	-	-	-	-	-
+I08	fieldBack	claimed	electron.renderer	apps/electron/src/tasks/task-editor-interactions.ts	pair	-	-	-	-	-
+I09	editTitle	claimed	electron.renderer	apps/electron/src/tasks/task-editor-interactions.ts	pair	-	-	-	-	-
+I09	editDescription	claimed	electron.renderer	apps/electron/src/tasks/task-editor-interactions.ts	pair	-	-	-	-	-
+I09	editPriority	claimed	electron.renderer	apps/electron/src/tasks/task-editor-interactions.ts	pair	-	-	-	-	-
+I09	editProject	gap	electron.renderer	-	-	-	-	-	7d7f9907	the Electron editor edits title, description, priority and energy only; these fields have no control yet
+I09	editTags	gap	electron.renderer	-	-	-	-	-	7d7f9907	the Electron editor edits title, description, priority and energy only; these fields have no control yet
+I09	editDates	gap	electron.renderer	-	-	-	-	-	7d7f9907	the Electron editor edits title, description, priority and energy only; these fields have no control yet
+I09	editEnergy	claimed	electron.renderer	apps/electron/src/tasks/task-editor-interactions.ts	pair	-	-	-	-	-
+I09	editEstimate	gap	electron.renderer	-	-	-	-	-	7d7f9907	the Electron editor edits title, description, priority and energy only; these fields have no control yet
+I09	editSource	gap	electron.renderer	-	-	-	-	-	7d7f9907	the Electron editor edits title, description, priority and energy only; these fields have no control yet
+I09	editExternalId	gap	electron.renderer	-	-	-	-	-	7d7f9907	the Electron editor edits title, description, priority and energy only; these fields have no control yet
+I09	newProject	gap	electron.renderer	-	-	-	-	-	7d7f9907	the Electron editor edits title, description, priority and energy only; these fields have no control yet
+I09	newTag	gap	electron.renderer	-	-	-	-	-	7d7f9907	the Electron editor edits title, description, priority and energy only; these fields have no control yet
+I09	dateChooser	gap	electron.renderer	-	-	-	-	-	7d7f9907	the Electron editor edits title, description, priority and energy only; these fields have no control yet
+I09	copyTaskId	claimed	electron.renderer	apps/electron/src/shell/task-id.tsx	pair	-	-	-	-	-
+I09	cancelDraft	claimed	electron.renderer	apps/electron/src/tasks/workspace.tsx	pair	-	-	-	-	-
+I10	draftNavigate	gap	electron.renderer	-	-	-	-	-	7d7f9907	no draft-protection prompt exists: the editor parks a draft on Back and Escape, and Discard changes is I09 cancelDraft (L2 21:07, Q1)
+I10	draftSave	gap	electron.renderer	-	-	-	-	-	7d7f9907	no draft-protection prompt exists: the editor parks a draft on Back and Escape, and Discard changes is I09 cancelDraft (L2 21:07, Q1)
+I10	draftDiscard	gap	electron.renderer	-	-	-	-	-	7d7f9907	no draft-protection prompt exists: the editor parks a draft on Back and Escape, and Discard changes is I09 cancelDraft (L2 21:07, Q1)
+I10	draftCancel	gap	electron.renderer	-	-	-	-	-	7d7f9907	no draft-protection prompt exists: the editor parks a draft on Back and Escape, and Discard changes is I09 cancelDraft (L2 21:07, Q1)
+I11	quickAdd	gap	electron.renderer	-	-	-	-	-	a257b9e7	the Quick add sheet starts Interactions for open, add and edit only
+I11	sheetAdd	claimed	electron.renderer	apps/electron/src/tasks/add-task.tsx	pair	-	-	-	-	-
+I11	openQuickAdd	claimed	electron.renderer	apps/electron/src/tasks/workspace.tsx	pair	-	-	-	-	-
+I11	closeQuickAdd	gap	electron.renderer	-	-	-	-	-	a257b9e7	the Quick add sheet starts Interactions for open, add and edit only
+I11	editQuickAdd	claimed	electron.renderer	apps/electron/src/tasks/add-task.tsx	pair	-	-	-	-	-
+I11	parseQuickAdd	gap	electron.renderer	-	-	-	-	-	a257b9e7	the Quick add sheet starts Interactions for open, add and edit only
+I11	removeChip	gap	electron.renderer	-	-	-	-	-	a257b9e7	the Quick add sheet starts Interactions for open, add and edit only
+I11	adjustQuickAdd	gap	electron.renderer	-	-	-	-	-	a257b9e7	the Quick add sheet starts Interactions for open, add and edit only
+I11	addAndEdit	gap	electron.renderer	-	-	-	-	-	a257b9e7	the Quick add sheet starts Interactions for open, add and edit only
+I12	save	claimed	electron.renderer	apps/electron/src/tasks/task-editor.tsx	pair	-	-	-	-	-
+I12	taskTransition	gap	electron.renderer	-	-	-	-	-	e58b2cc5	the three transitions are produced as complete, cancel and reopen; taskTransition starts none
+I12	complete	claimed	electron.renderer	apps/electron/src/tasks/task-editor.tsx	var:action	function transition(action: Transition, event: Event) { setSeriesWriting(false); setAttemptedTransition(action); write.submit( transitionTask(task, action), task.id, { inventory_id: "I12", subtype: action },	packages/contract/src/task/intents.ts	action: Schema.Literals(["complete", "cancel", "reopen"]),	-	-
+I12	cancel	claimed	electron.renderer	apps/electron/src/tasks/task-editor.tsx	var:action	function transition(action: Transition, event: Event) { setSeriesWriting(false); setAttemptedTransition(action); write.submit( transitionTask(task, action), task.id, { inventory_id: "I12", subtype: action },	packages/contract/src/task/intents.ts	action: Schema.Literals(["complete", "cancel", "reopen"]),	-	-
+I12	reopen	claimed	electron.renderer	apps/electron/src/tasks/task-editor.tsx	var:action	function transition(action: Transition, event: Event) { setSeriesWriting(false); setAttemptedTransition(action); write.submit( transitionTask(task, action), task.id, { inventory_id: "I12", subtype: action },	packages/contract/src/task/intents.ts	action: Schema.Literals(["complete", "cancel", "reopen"]),	-	-
+I12	snooze	gap	electron.renderer	-	-	-	-	-	6f089683	snooze needs the scheduler's Electron control
+I12	saveDates	gap	electron.renderer	-	-	-	-	-	7d7f9907	no dates editor in the Electron editor yet
+I13	openMove	gap	electron.renderer	-	-	-	-	-	M6-9	no Move or Copy screen yet; the CLI's move and copy are C03
+I13	openCopy	gap	electron.renderer	-	-	-	-	-	M6-9	no Move or Copy screen yet; the CLI's move and copy are C03
+I13	transferDestination	gap	electron.renderer	-	-	-	-	-	M6-9	no Move or Copy screen yet; the CLI's move and copy are C03
+I13	previewTransfer	gap	electron.renderer	-	-	-	-	-	M6-9	no Move or Copy screen yet; the CLI's move and copy are C03
+I13	confirmMove	gap	electron.renderer	-	-	-	-	-	M6-9	no Move or Copy screen yet; the CLI's move and copy are C03
+I13	confirmCopy	gap	electron.renderer	-	-	-	-	-	M6-9	no Move or Copy screen yet; the CLI's move and copy are C03
+I13	openTransferredTask	gap	electron.renderer	-	-	-	-	-	M6-9	no Move or Copy screen yet; the CLI's move and copy are C03
+I13	dismissTransfer	gap	electron.renderer	-	-	-	-	-	M6-9	no Move or Copy screen yet; the CLI's move and copy are C03
+I14	delete	gap	electron.renderer	-	-	-	-	-	M6-9	no Delete or Purge screen yet; the CLI's rm and purge are C03
+I14	openDelete	gap	electron.renderer	-	-	-	-	-	M6-9	no Delete or Purge screen yet; the CLI's rm and purge are C03
+I14	reviewDelete	gap	electron.renderer	-	-	-	-	-	M6-9	no Delete or Purge screen yet; the CLI's rm and purge are C03
+I14	cancelDelete	gap	electron.renderer	-	-	-	-	-	M6-9	no Delete or Purge screen yet; the CLI's rm and purge are C03
+I14	purge	gap	electron.renderer	-	-	-	-	-	M6-9	no Delete or Purge screen yet; the CLI's rm and purge are C03
+I15	openHistory	claimed	electron.renderer	apps/electron/src/tasks/use-task-history.ts	pair	-	-	-	-	-
+I15	retryHistory	gap	electron.renderer	-	-	-	-	-	e58b2cc5	the History view starts an Interaction on open only
+I15	expandHistory	gap	electron.renderer	-	-	-	-	-	e58b2cc5	the History view starts an Interaction on open only
+I15	revert	gap	electron.renderer	-	-	-	-	-	M6-9	no Electron revert yet; the CLI's revert is C03
+I15	revertRefusal	gap	electron.renderer	-	-	-	-	-	M6-9	no Electron revert yet; the CLI's revert is C03
+I16	openLatest	gap	electron.renderer	-	-	-	-	-	e58b2cc5	the Conflict view starts an Interaction for retryAction only (its save is I12 save)
+I16	resolveField	gap	electron.renderer	-	-	-	-	-	e58b2cc5	the Conflict view starts an Interaction for retryAction only (its save is I12 save)
+I16	saveResolution	gap	electron.renderer	-	-	-	-	-	e58b2cc5	the Conflict view starts an Interaction for retryAction only (its save is I12 save)
+I16	retryAction	claimed	electron.renderer	apps/electron/src/tasks/task-editor.tsx	pair	-	-	-	-	-
+I16	cancelConflict	gap	electron.renderer	-	-	-	-	-	e58b2cc5	the Conflict view starts an Interaction for retryAction only (its save is I12 save)
+I17	openSeries	claimed	electron.renderer	apps/electron/src/tasks/task-editor-interactions.ts	pair	-	-	-	-	-
+I17	editRule	claimed	electron.renderer	apps/electron/src/tasks/task-editor-interactions.ts	pair	-	-	-	-	-
+I17	editWeekdays	claimed	electron.renderer	apps/electron/src/tasks/task-editor-interactions.ts	pair	-	-	-	-	-
+I17	editTimeZone	gap	electron.renderer	-	-	-	-	-	a257b9e7	the Series dialog has no such control yet
+I17	editExclusions	gap	electron.renderer	-	-	-	-	-	a257b9e7	the Series dialog has no such control yet
+I17	initialDependencies	gap	electron.renderer	-	-	-	-	-	a257b9e7	the Series dialog has no such control yet
+I17	createSeries	claimed	electron.renderer	apps/electron/src/tasks/task-editor-interactions.ts	pair	-	-	-	-	-
+I17	saveSeries	claimed	electron.renderer	apps/electron/src/tasks/task-editor-interactions.ts	pair	-	-	-	-	-
+I17	skipOccurrence	claimed	electron.renderer	apps/electron/src/tasks/task-editor-interactions.ts	pair	-	-	-	-	-
+I17	closeSeries	claimed	electron.renderer	apps/electron/src/tasks/task-editor-interactions.ts	pair	-	-	-	-	-
+I18	attachFile	gap	electron.renderer	-	-	-	-	-	M6-9	the detail panel only displays attachments; no attach, preview, open or reveal action
+I18	attachLink	gap	electron.renderer	-	-	-	-	-	M6-9	the detail panel only displays attachments; no attach, preview, open or reveal action
+I18	pasteImage	gap	electron.renderer	-	-	-	-	-	M6-9	the detail panel only displays attachments; no attach, preview, open or reveal action
+I18	dropImage	gap	electron.renderer	-	-	-	-	-	M6-9	the detail panel only displays attachments; no attach, preview, open or reveal action
+I18	labelAttachment	gap	electron.renderer	-	-	-	-	-	M6-9	the detail panel only displays attachments; no attach, preview, open or reveal action
+I18	detach	gap	electron.renderer	-	-	-	-	-	M6-9	the detail panel only displays attachments; no attach, preview, open or reveal action
+I18	previewAttachments	gap	electron.renderer	-	-	-	-	-	M6-9	the detail panel only displays attachments; no attach, preview, open or reveal action
+I18	applyAttachments	gap	electron.renderer	-	-	-	-	-	M6-9	the detail panel only displays attachments; no attach, preview, open or reveal action
+I18	openAttachment	gap	electron.renderer	-	-	-	-	-	M6-9	the detail panel only displays attachments; no attach, preview, open or reveal action
+I18	revealAttachment	gap	electron.renderer	-	-	-	-	-	M6-9	the detail panel only displays attachments; no attach, preview, open or reveal action
+I18	previewImage	gap	electron.renderer	-	-	-	-	-	M6-9	the detail panel only displays attachments; no attach, preview, open or reveal action
+I19	openBatch	gap	electron.renderer	-	-	-	-	-	M6-9	no batch screen; Batch edit is Edit Tasks
+I19	chooseBatchTasks	gap	electron.renderer	-	-	-	-	-	M6-9	no batch screen; Batch edit is Edit Tasks
+I19	editBatchChange	gap	electron.renderer	-	-	-	-	-	M6-9	no batch screen; Batch edit is Edit Tasks
+I19	batchPreview	gap	electron.renderer	-	-	-	-	-	M6-9	no batch screen; Batch edit is Edit Tasks
+I19	applyBatch	gap	electron.renderer	-	-	-	-	-	M6-9	no batch screen; Batch edit is Edit Tasks
+I19	reloadBatch	gap	electron.renderer	-	-	-	-	-	M6-9	no batch screen; Batch edit is Edit Tasks
+I19	cancelBatch	gap	electron.renderer	-	-	-	-	-	M6-9	no batch screen; Batch edit is Edit Tasks
+I20	openImport	gap	electron.renderer	-	-	-	-	-	M6-9	no import screen
+I20	chooseImport	gap	electron.renderer	-	-	-	-	-	M6-9	no import screen
+I20	editImport	gap	electron.renderer	-	-	-	-	-	M6-9	no import screen
+I20	importPreview	gap	electron.renderer	-	-	-	-	-	M6-9	no import screen
+I20	applyImport	gap	electron.renderer	-	-	-	-	-	M6-9	no import screen
+I20	inspectImport	gap	electron.renderer	-	-	-	-	-	M6-9	no import screen
+I20	retryImport	gap	electron.renderer	-	-	-	-	-	M6-9	no import screen
+I21	openDependencyPicker	claimed	electron.renderer	apps/electron/src/tasks/task-editor-interactions.ts	pair	-	-	-	-	-
+I21	toggleDependency	claimed	electron.renderer	apps/electron/src/tasks/task-editor-interactions.ts	pair	-	-	-	-	-
+I21	openDependencies	gap	electron.renderer	-	-	-	-	-	e58b2cc5	the Dependency picker starts Interactions for open, toggle and close only
+I21	dependencySearch	gap	electron.renderer	-	-	-	-	-	e58b2cc5	the Dependency picker starts Interactions for open, toggle and close only
+I21	dependencyPrefix	gap	electron.renderer	-	-	-	-	-	e58b2cc5	the Dependency picker starts Interactions for open, toggle and close only
+I21	initialEdge	gap	electron.renderer	-	-	-	-	-	e58b2cc5	the Dependency picker starts Interactions for open, toggle and close only
+I21	closeDependencyPicker	claimed	electron.renderer	apps/electron/src/tasks/task-editor-interactions.ts	pair	-	-	-	-	-
+I22	dependencyDrag	gap	electron.renderer	-	-	-	-	-	M6-9	the Batch control in the Dependency dialog is disabled; no drag
+I22	dependencyDrop	gap	electron.renderer	-	-	-	-	-	M6-9	the Batch control in the Dependency dialog is disabled; no drag
+I22	reviewDependency	gap	electron.renderer	-	-	-	-	-	M6-9	the Batch control in the Dependency dialog is disabled; no drag
+I22	cancelDependency	gap	electron.renderer	-	-	-	-	-	M6-9	the Batch control in the Dependency dialog is disabled; no drag
+I22	confirmDependency	gap	electron.renderer	-	-	-	-	-	M6-9	the Batch control in the Dependency dialog is disabled; no drag
+I22	previewDependencyBatch	gap	electron.renderer	-	-	-	-	-	M6-9	the Batch control in the Dependency dialog is disabled; no drag
+I22	applyDependencyBatch	gap	electron.renderer	-	-	-	-	-	M6-9	the Batch control in the Dependency dialog is disabled; no drag
+I23	showDependencyDiagram	gap	electron.renderer	-	-	-	-	-	4d661598	the Dependency graph stage is not on main; Open Task has no subtype in the vocabulary, so it has no row
+I23	graphSelect	gap	electron.renderer	-	-	-	-	-	4d661598	the Dependency graph stage is not on main; Open Task has no subtype in the vocabulary, so it has no row
+I23	graphMenu	gap	electron.renderer	-	-	-	-	-	4d661598	the Dependency graph stage is not on main; Open Task has no subtype in the vocabulary, so it has no row
+I23	graphExpand	gap	electron.renderer	-	-	-	-	-	4d661598	the Dependency graph stage is not on main; Open Task has no subtype in the vocabulary, so it has no row
+I23	graphGroup	gap	electron.renderer	-	-	-	-	-	4d661598	the Dependency graph stage is not on main; Open Task has no subtype in the vocabulary, so it has no row
+I23	graphPan	gap	electron.renderer	-	-	-	-	-	4d661598	the Dependency graph stage is not on main; Open Task has no subtype in the vocabulary, so it has no row
+I23	graphZoom	gap	electron.renderer	-	-	-	-	-	4d661598	the Dependency graph stage is not on main; Open Task has no subtype in the vocabulary, so it has no row
+I23	graphReset	gap	electron.renderer	-	-	-	-	-	4d661598	the Dependency graph stage is not on main; Open Task has no subtype in the vocabulary, so it has no row
+I23	retryGraph	gap	electron.renderer	-	-	-	-	-	4d661598	the Dependency graph stage is not on main; Open Task has no subtype in the vocabulary, so it has no row
+I23	closeGraph	gap	electron.renderer	-	-	-	-	-	4d661598	the Dependency graph stage is not on main; Open Task has no subtype in the vocabulary, so it has no row
+I24	openDiscovery	gap	electron.renderer	-	-	-	-	-	M6-9	no discovery screen
+I24	expandDiscovery	gap	electron.renderer	-	-	-	-	-	M6-9	no discovery screen
+I24	copyDiscovery	gap	electron.renderer	-	-	-	-	-	M6-9	no discovery screen
+I24	editLookup	gap	electron.renderer	-	-	-	-	-	M6-9	no discovery screen
+I24	findTask	gap	electron.renderer	-	-	-	-	-	M6-9	no discovery screen
+I24	retryLookup	gap	electron.renderer	-	-	-	-	-	M6-9	no discovery screen
+I24	showDiscoveredTask	gap	electron.renderer	-	-	-	-	-	M6-9	no discovery screen
+I24	closeDiscovery	gap	electron.renderer	-	-	-	-	-	M6-9	no discovery screen
+I25	deleteProfile	gap	electron.renderer	-	-	-	-	-	M6-9	the shell menu has a deleteProfile slot nothing fills
+I25	confirmDeleteProfileTasks	gap	electron.renderer	-	-	-	-	-	M6-9	the shell menu has a deleteProfile slot nothing fills
+I25	cancelDeleteProfile	gap	electron.renderer	-	-	-	-	-	M6-9	the shell menu has a deleteProfile slot nothing fills
+I25	retryDeleteProfile	gap	electron.renderer	-	-	-	-	-	M6-9	the shell menu has a deleteProfile slot nothing fills
+I26	listSnapshots	gap	electron.renderer	-	-	-	-	-	M6-9	no Snapshots screen
+I26	retrySnapshots	gap	electron.renderer	-	-	-	-	-	M6-9	no Snapshots screen
+I26	createSnapshot	gap	electron.renderer	-	-	-	-	-	M6-9	no Snapshots screen
+I26	showSnapshot	gap	electron.renderer	-	-	-	-	-	M6-9	no Snapshots screen
+I26	previewRestore	gap	electron.renderer	-	-	-	-	-	M6-9	no Snapshots screen
+I26	restoreSnapshot	gap	electron.renderer	-	-	-	-	-	M6-9	no Snapshots screen
+I26	cancelRestore	gap	electron.renderer	-	-	-	-	-	M6-9	no Snapshots screen
+I26	pruneSnapshots	gap	electron.renderer	-	-	-	-	-	M6-9	no Snapshots screen
+I26	revealSnapshot	gap	electron.renderer	-	-	-	-	-	M6-9	no Snapshots screen
+I27	openDiagnostics	gap	electron.renderer	-	-	-	-	-	M6-9	no Diagnostics screen; needs the Diagnostics routes
+I27	closeDiagnostics	gap	electron.renderer	-	-	-	-	-	M6-9	no Diagnostics screen; needs the Diagnostics routes
+I27	diagnosticsPane	gap	electron.renderer	-	-	-	-	-	M6-9	no Diagnostics screen; needs the Diagnostics routes
+I27	diagnosticsRow	gap	electron.renderer	-	-	-	-	-	M6-9	no Diagnostics screen; needs the Diagnostics routes
+I27	pauseDiagnostics	gap	electron.renderer	-	-	-	-	-	M6-9	no Diagnostics screen; needs the Diagnostics routes
+I27	resumeDiagnostics	gap	electron.renderer	-	-	-	-	-	M6-9	no Diagnostics screen; needs the Diagnostics routes
+I27	followDiagnostics	gap	electron.renderer	-	-	-	-	-	M6-9	no Diagnostics screen; needs the Diagnostics routes
+I27	exportRecording	gap	electron.renderer	-	-	-	-	-	M6-9	no Diagnostics screen; needs the Diagnostics routes
+I27	compareRecordings	gap	electron.renderer	-	-	-	-	-	M6-9	no Diagnostics screen; needs the Diagnostics routes
+I28	openSettings	claimed	electron.renderer	apps/electron/src/shell/shell.tsx	pair	-	-	-	-	-
+I28	closeSettings	claimed	electron.renderer	apps/electron/src/shell/shell.tsx	pair	-	-	-	-	-
+I28	theme	claimed	electron.renderer	apps/electron/src/shell/shell.tsx	pair	-	-	-	-	-
+I28	serverURL	gap	electron.renderer	-	-	-	-	-	7d7f9907	the Settings screen has no such control yet
+I28	defaultProfile	gap	electron.renderer	-	-	-	-	-	7d7f9907	the Settings screen has no such control yet
+I28	notificationPermission	gap	electron.renderer	-	-	-	-	-	6f089683	notifications come with the scheduler
+I28	testNotification	gap	electron.renderer	-	-	-	-	-	6f089683	notifications come with the scheduler
+I28	openNotification	gap	electron.renderer	-	-	-	-	-	6f089683	notifications come with the scheduler
+I28	checkCompatibility	gap	electron.renderer	-	-	-	-	-	7d7f9907	the Settings screen has no such control yet
+I29	serverStatus	gap	electron.renderer	-	-	-	-	-	36eba94c	Electron Settings 'Managed local server' (L2 21:07, Q3)
+I29	installServer	gap	electron.renderer	-	-	-	-	-	36eba94c	Electron Settings 'Managed local server' (L2 21:07, Q3)
+I29	updateServer	gap	electron.renderer	-	-	-	-	-	36eba94c	Electron Settings 'Managed local server' (L2 21:07, Q3)
+I29	repairServer	gap	electron.renderer	-	-	-	-	-	36eba94c	Electron Settings 'Managed local server' (L2 21:07, Q3)
+I29	restartServer	gap	electron.renderer	-	-	-	-	-	36eba94c	Electron Settings 'Managed local server' (L2 21:07, Q3)
+I29	uninstallServer	gap	electron.renderer	-	-	-	-	-	36eba94c	Electron Settings 'Managed local server' (L2 21:07, Q3)
+I30	reconnect	claimed	electron.renderer	apps/electron/src/session/session.ts	pair	-	-	-	-	-
+I30	retryLoad	gap	electron.renderer	-	-	-	-	-	e58b2cc5	the recovery views start an Interaction for reconnect only
+I30	serverMismatch	gap	electron.renderer	-	-	-	-	-	e58b2cc5	the recovery views start an Interaction for reconnect only
+I30	offlineView	gap	electron.renderer	-	-	-	-	-	e58b2cc5	the recovery views start an Interaction for reconnect only
+I30	disabledWriteIntent	gap	electron.renderer	-	-	-	-	-	e58b2cc5	the recovery views start an Interaction for reconnect only
+C01	init	claimed	cli	apps/cli/src/command-names.ts	command	"init",	-	-	-	-
+C01	login	claimed	cli	apps/cli/src/command-names.ts	command	"login",	-	-	-	-
+C01	logout	claimed	cli	apps/cli/src/command-names.ts	command	"logout",	-	-	-	-
+C01	whoami	gap	cli	-	-	-	-	-	3c6f1786	no such command is registered in apps/cli
+C01	reset-passphrase	gap	cli	-	-	-	-	-	3c6f1786	no such command is registered in apps/cli
+C02	list	claimed	cli	apps/cli/src/command-names.ts	command	"list",	-	-	-	-
+C02	show	claimed	cli	apps/cli/src/command-names.ts	command	"show",	-	-	-	-
+C02	history	claimed	cli	apps/cli/src/command-names.ts	command	"history",	-	-	-	-
+C02	review.daily	claimed	cli	apps/cli/src/command-names.ts	command	"review.daily",	-	-	-	-
+C02	review.weekly	claimed	cli	apps/cli/src/command-names.ts	command	"review.weekly",	-	-	-	-
+C02	graph	gap	cli	-	-	-	-	-	90cc3111	no graph command is registered in apps/cli
+C03	add	claimed	cli	apps/cli/src/command-names.ts	command	"add",	-	-	-	-
+C03	edit	claimed	cli	apps/cli/src/command-names.ts	command	"edit",	-	-	-	-
+C03	done	claimed	cli	apps/cli/src/command-names.ts	command	"done",	-	-	-	-
+C03	cancel	claimed	cli	apps/cli/src/command-names.ts	command	"cancel",	-	-	-	-
+C03	reopen	claimed	cli	apps/cli/src/command-names.ts	command	"reopen",	-	-	-	-
+C03	rm	claimed	cli	apps/cli/src/command-names.ts	command	"rm",	-	-	-	-
+C03	purge	claimed	cli	apps/cli/src/command-names.ts	command	"purge",	-	-	-	-
+C03	revert	claimed	cli	apps/cli/src/command-names.ts	command	"revert",	-	-	-	-
+C03	move	claimed	cli	apps/cli/src/command-names.ts	command	"move",	-	-	-	-
+C03	copy	claimed	cli	apps/cli/src/command-names.ts	command	"copy",	-	-	-	-
+C04	attach	gap	cli	-	-	-	-	-	26b557b0	the command is not registered in apps/cli
+C04	detach	gap	cli	-	-	-	-	-	26b557b0	the command is not registered in apps/cli
+C04	label-attachment	gap	cli	-	-	-	-	-	26b557b0	the command is not registered in apps/cli
+C04	attach-many	gap	cli	-	-	-	-	-	26b557b0	the command is not registered in apps/cli
+C04	batch-edit	gap	cli	-	-	-	-	-	6f5e8cc3	the command is not registered in apps/cli
+C04	depend	gap	cli	-	-	-	-	-	90cc3111	the command is not registered in apps/cli
+C04	undepend	gap	cli	-	-	-	-	-	90cc3111	the command is not registered in apps/cli
+C04	batch-depend	gap	cli	-	-	-	-	-	90cc3111	the command is not registered in apps/cli
+C04	import	gap	cli	-	-	-	-	-	6f5e8cc3	the command is not registered in apps/cli
+C05	profile.list	gap	cli	-	-	-	-	-	bf9ff7ab	the command is not registered in apps/cli
+C05	profile.delete	gap	cli	-	-	-	-	-	bf9ff7ab	the command is not registered in apps/cli
+C05	lookup	gap	cli	-	-	-	-	-	bf9ff7ab	the command is not registered in apps/cli
+C06	snapshot.create	gap	cli	-	-	-	-	-	b335e62e	the command is not registered in apps/cli
+C06	snapshot.list	gap	cli	-	-	-	-	-	b335e62e	the command is not registered in apps/cli
+C06	snapshot.show	gap	cli	-	-	-	-	-	b335e62e	the command is not registered in apps/cli
+C06	snapshot.restore	gap	cli	-	-	-	-	-	b335e62e	the command is not registered in apps/cli
+C06	snapshot.prune	gap	cli	-	-	-	-	-	b335e62e	the command is not registered in apps/cli
+C07	parse	gap	cli	-	-	-	-	-	bd3c0d63	no parse command; Quick add parse is `add --parse`
+C07	export	claimed	cli	apps/cli/src/command-names.ts	command	"export",	-	-	-	-
+C07	sync.obsidian	claimed	cli	apps/cli/src/command-names.ts	command	"sync.obsidian",	-	-	-	-
+C07	config.show	claimed	cli	apps/cli/src/command-names.ts	command	"config.show",	-	-	-	-
+C07	config.get	claimed	cli	apps/cli/src/command-names.ts	command	"config.get",	-	-	-	-
+C07	config.set	claimed	cli	apps/cli/src/command-names.ts	command	"config.set",	-	-	-	-
+C07	schema	claimed	cli	apps/cli/src/command-names.ts	command	"schema",	-	-	-	-
+C07	man	claimed	cli	apps/cli/src/command-names.ts	command	"man",	-	-	-	-
+C07	help	excluded	cli	-	-	-	-	-	decision:L2-2026-11-22	--help and --version start nothing: a read-only run may not write under HOME (L2 21:19, from the 04:03 incident)
+C07	version	excluded	cli	-	-	-	-	-	decision:L2-2026-11-22	--help and --version start nothing: a read-only run may not write under HOME (L2 21:19, from the 04:03 incident)
+C07	completion	gap	cli	-	-	-	-	-	176ab9a7	no completion command is registered in apps/cli
+C08	diagnostics	gap	cli	-	-	-	-	-	M6-8	the command is not registered in apps/cli
+C08	diagnostics.follow	gap	cli	-	-	-	-	-	M6-8	the command is not registered in apps/cli
+C08	top	gap	cli	-	-	-	-	-	M6-8	the command is not registered in apps/cli
