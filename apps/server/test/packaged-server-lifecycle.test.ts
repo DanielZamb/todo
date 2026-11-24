@@ -10,6 +10,7 @@ import {
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import {
+  ManagedServerOutput,
   ManagedServerStatus,
   managedServiceLabel,
 } from "@todo/contract/lifecycle";
@@ -31,6 +32,7 @@ import {
 
 const binary = process.env.TODO_HTTP_TEST_SERVER ?? "";
 const decode = Schema.decodeUnknownSync(ManagedServerStatus);
+const decodeOutput = Schema.decodeUnknownSync(ManagedServerOutput);
 // "One line of JSON" on stdout: the JSON and its newline, nothing else.
 const oneLine = (stdout: string) => {
   const lines = stdout.split("\n");
@@ -191,7 +193,11 @@ describe.skipIf(!binary)("the compiled todo-server's lifecycle", () => {
           TODO_PORT: "4311",
         });
         expect(run.status, verb).toBe(1);
-        expect(run.stdout).toBe("");
+        oneLine(run.stdout);
+        expect(run.stdout, verb).toBe('{"refused":"not_managed_label"}\n');
+        expect(decodeOutput(JSON.parse(run.stdout)), verb).toEqual({
+          refused: "not_managed_label",
+        });
         expect(run.stderr, verb).toBe(refusedLabel(c15Label));
       }
       expect(digest(path)).toBe(before);
@@ -219,7 +225,11 @@ describe.skipIf(!binary)("the compiled todo-server's lifecycle", () => {
           TODO_DB: join(fake.home, "data", "todo.db"),
         });
         expect(run.status, verb).toBe(1);
-        expect(run.stdout).toBe("");
+        oneLine(run.stdout);
+        expect(run.stdout, verb).toBe('{"refused":"foreign_plist"}\n');
+        expect(decodeOutput(JSON.parse(run.stdout)), verb).toEqual({
+          refused: "foreign_plist",
+        });
         expect(run.stderr, verb).toBe(
           `todo-server: Refusing to manage a foreign plist at ${path}\n`,
         );

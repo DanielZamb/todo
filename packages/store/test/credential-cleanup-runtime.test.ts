@@ -45,6 +45,14 @@ it.skipIf(!fixture)(
       // At the expiry the retained row answers expired (a revoked one answers
       // revoked). One pass deletes both Tokens, revoked or not, writes one row
       // and takes one Writer transaction. Then neither bearer is known.
+      expect(result.boundary).toMatchObject({
+        deleted: 2,
+        rows: 1,
+        writers: 1,
+        after: {
+          short: "invalid_credential",
+        },
+      });
       expect(result.boundary).toEqual({
         before: { short: "expired", revoked: "revoked" },
         deleted: 2,

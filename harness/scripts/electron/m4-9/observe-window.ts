@@ -166,7 +166,7 @@ export const editorExpression = `(() => {
   if (!editor) return null;
   const version = editor.querySelector(".task-version").textContent.split(" · Version ");
   return {
-    id: editor.querySelector(".task-identity code").textContent,
+    id: editor.querySelector(".task-id-record code").textContent,
     title: editor.querySelector("[name=title]").value,
     version: Number(version[1]),
     status: version[0],
@@ -179,10 +179,18 @@ export const listExpression = `(() => {
   return {
     busy: region?.getAttribute("aria-busy") ?? null,
     alert: region?.querySelector('[role="alert"]')?.textContent ?? null,
-    rows: Array.from(region?.querySelectorAll(".task-row") ?? [], row => ({
-      id: row.querySelector(".task-identity code").textContent,
-      title: row.querySelector(".task-open").getAttribute("aria-label").slice(5),
-      status: row.querySelector(".task-row-status").textContent,
-    })),
+    rows: Array.from(region?.querySelectorAll(".task-row") ?? [], row => {
+      const closedLabel = row.querySelector(".task-row-meta .sr-only")?.textContent?.trim();
+      return {
+        id: row.querySelector(".task-row-identity code").textContent,
+        title: row.querySelector(".task-open").getAttribute("aria-label").slice(5),
+        status:
+          closedLabel === "Completed"
+            ? "done"
+            : closedLabel === "Cancelled"
+              ? "cancelled"
+              : "open",
+      };
+    }),
   };
 })()`;

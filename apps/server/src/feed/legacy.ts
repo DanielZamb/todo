@@ -2,6 +2,7 @@ import type { FeedWake } from "@todo/store";
 import { Effect } from "effect";
 import { missingProfile } from "../http/errors.ts";
 import { inspect, type Publications, type Subscription } from "./connection.ts";
+import type { StreamDeliveryHandle } from "./delivery.ts";
 import { changeFrame, failureFrame } from "./wire.ts";
 
 export function legacySequence(value: string | undefined) {
@@ -17,6 +18,7 @@ export async function* legacyPublications(
   last: number,
   suppliedGeneration: string | undefined,
   delivered?: (eventId: string) => void,
+  delivery?: StreamDeliveryHandle,
 ): Publications {
   let after = last;
   let generation = "initial";
@@ -83,6 +85,7 @@ export async function* legacyPublications(
     }
     if (tail.kind !== "profile_absent") {
       for (const entry of tail.entries) {
+        const tracked = delivery?.track(generation, entry.seq);
         if (
           !(yield {
             fence,
@@ -91,6 +94,7 @@ export async function* legacyPublications(
               id: String(entry.seq),
               data: entry,
             }),
+            ...(tracked ? { handedOff: tracked.onEnqueue } : {}),
             // Diagnostics lists the id of the last event a stream sent.
             sent: () => delivered?.(String(entry.seq)),
           })

@@ -206,14 +206,14 @@ I30	disabledWriteIntent	claimed	electron.renderer	apps/electron/src/session/reco
 C01	init	claimed	cli	apps/cli/src/command-names.ts	command	"init",	-	-	-	-
 C01	login	claimed	cli	apps/cli/src/command-names.ts	command	"login",	-	-	-	-
 C01	logout	claimed	cli	apps/cli/src/command-names.ts	command	"logout",	-	-	-	-
-C01	whoami	gap	cli	-	-	-	-	-	3c6f1786	no such command is registered in apps/cli
-C01	reset-passphrase	gap	cli	-	-	-	-	-	3c6f1786	no such command is registered in apps/cli
+C01	whoami	gap	cli	-	-	-	-	-	b88b70e6	split from 3c6f1786; awaiting GET /auth/session (4a65ad41)
+C01	reset-passphrase	claimed	cli	apps/cli/src/command-names.ts	command	"reset-passphrase",	-	-	-	-
 C02	list	claimed	cli	apps/cli/src/command-names.ts	command	"list",	-	-	-	-
 C02	show	claimed	cli	apps/cli/src/command-names.ts	command	"show",	-	-	-	-
 C02	history	claimed	cli	apps/cli/src/command-names.ts	command	"history",	-	-	-	-
 C02	review.daily	claimed	cli	apps/cli/src/command-names.ts	command	"review.daily",	-	-	-	-
 C02	review.weekly	claimed	cli	apps/cli/src/command-names.ts	command	"review.weekly",	-	-	-	-
-C02	graph	gap	cli	-	-	-	-	-	90cc3111	no graph command is registered in apps/cli
+C02	graph	claimed	cli	apps/cli/src/command-names.ts	command	"graph",	-	-	-	-
 C03	add	claimed	cli	apps/cli/src/command-names.ts	command	"add",	-	-	-	-
 C03	edit	claimed	cli	apps/cli/src/command-names.ts	command	"edit",	-	-	-	-
 C03	done	claimed	cli	apps/cli/src/command-names.ts	command	"done",	-	-	-	-
@@ -224,24 +224,24 @@ C03	purge	claimed	cli	apps/cli/src/command-names.ts	command	"purge",	-	-	-	-
 C03	revert	claimed	cli	apps/cli/src/command-names.ts	command	"revert",	-	-	-	-
 C03	move	claimed	cli	apps/cli/src/command-names.ts	command	"move",	-	-	-	-
 C03	copy	claimed	cli	apps/cli/src/command-names.ts	command	"copy",	-	-	-	-
-C04	attach	gap	cli	-	-	-	-	-	26b557b0	the command is not registered in apps/cli
-C04	detach	gap	cli	-	-	-	-	-	26b557b0	the command is not registered in apps/cli
-C04	label-attachment	gap	cli	-	-	-	-	-	26b557b0	the command is not registered in apps/cli
-C04	attach-many	gap	cli	-	-	-	-	-	26b557b0	the command is not registered in apps/cli
-C04	batch-edit	gap	cli	-	-	-	-	-	6f5e8cc3	the command is not registered in apps/cli
-C04	depend	gap	cli	-	-	-	-	-	90cc3111	the command is not registered in apps/cli
-C04	undepend	gap	cli	-	-	-	-	-	90cc3111	the command is not registered in apps/cli
-C04	batch-depend	gap	cli	-	-	-	-	-	90cc3111	the command is not registered in apps/cli
-C04	import	gap	cli	-	-	-	-	-	6f5e8cc3	the command is not registered in apps/cli
-C05	profile.list	gap	cli	-	-	-	-	-	bf9ff7ab	the command is not registered in apps/cli
-C05	profile.delete	gap	cli	-	-	-	-	-	bf9ff7ab	the command is not registered in apps/cli
-C05	lookup	gap	cli	-	-	-	-	-	bf9ff7ab	the command is not registered in apps/cli
-C06	snapshot.create	gap	cli	-	-	-	-	-	b335e62e	the command is not registered in apps/cli
-C06	snapshot.list	gap	cli	-	-	-	-	-	b335e62e	the command is not registered in apps/cli
-C06	snapshot.show	gap	cli	-	-	-	-	-	b335e62e	the command is not registered in apps/cli
-C06	snapshot.restore	gap	cli	-	-	-	-	-	b335e62e	the command is not registered in apps/cli
-C06	snapshot.prune	gap	cli	-	-	-	-	-	b335e62e	the command is not registered in apps/cli
-C07	parse	gap	cli	-	-	-	-	-	bd3c0d63	no parse command; Quick add parse is `add --parse`
+C04	attach	claimed	cli	apps/cli/src/command-names.ts	command	"attach",	-	-	-	-
+C04	detach	claimed	cli	apps/cli/src/command-names.ts	command	"detach",	-	-	-	-
+C04	label-attachment	claimed	cli	apps/cli/src/command-names.ts	command	"label-attachment",	-	-	-	-
+C04	attach-many	claimed	cli	apps/cli/src/command-names.ts	command	"attach-many",	-	-	-	-
+C04	batch-edit	claimed	cli	apps/cli/src/command-names.ts	command	"batch-edit",	-	-	-	-
+C04	depend	claimed	cli	apps/cli/src/command-names.ts	command	"depend",	-	-	-	-
+C04	undepend	claimed	cli	apps/cli/src/command-names.ts	command	"undepend",	-	-	-	-
+C04	batch-depend	claimed	cli	apps/cli/src/command-names.ts	command	"batch-depend",	-	-	-	-
+C04	import	claimed	cli	apps/cli/src/command-names.ts	command	"import",	-	-	-	-
+C05	profile.list	claimed	cli	apps/cli/src/command-names.ts	command	"profile.list",	-	-	-	-
+C05	profile.delete	claimed	cli	apps/cli/src/command-names.ts	command	"profile.delete",	-	-	-	-
+C05	lookup	claimed	cli	apps/cli/src/command-names.ts	command	"lookup",	-	-	-	-
+C06	snapshot.create	claimed	cli	apps/cli/src/command-names.ts	command	"snapshot.create",	-	-	-	-
+C06	snapshot.list	claimed	cli	apps/cli/src/command-names.ts	command	"snapshot.list",	-	-	-	-
+C06	snapshot.show	claimed	cli	apps/cli/src/command-names.ts	command	"snapshot.show",	-	-	-	-
+C06	snapshot.restore	claimed	cli	apps/cli/src/command-names.ts	command	"snapshot.restore",	-	-	-	-
+C06	snapshot.prune	claimed	cli	apps/cli/src/command-names.ts	command	"snapshot.prune",	-	-	-	-
+C07	parse	claimed	cli	apps/cli/src/command-names.ts	command	"parse",	-	-	-	-
 C07	export	claimed	cli	apps/cli/src/command-names.ts	command	"export",	-	-	-	-
 C07	sync.obsidian	claimed	cli	apps/cli/src/command-names.ts	command	"sync.obsidian",	-	-	-	-
 C07	config.show	claimed	cli	apps/cli/src/command-names.ts	command	"config.show",	-	-	-	-
@@ -251,7 +251,7 @@ C07	schema	claimed	cli	apps/cli/src/command-names.ts	command	"schema",	-	-	-	-
 C07	man	claimed	cli	apps/cli/src/command-names.ts	command	"man",	-	-	-	-
 C07	help	excluded	cli	-	-	-	-	-	decision:L2-2026-11-22	--help and --version start nothing: a read-only run may not write under HOME (L2 21:19, from the 04:03 incident)
 C07	version	excluded	cli	-	-	-	-	-	decision:L2-2026-11-22	--help and --version start nothing: a read-only run may not write under HOME (L2 21:19, from the 04:03 incident)
-C07	completion	gap	cli	-	-	-	-	-	176ab9a7	no completion command is registered in apps/cli
+C07	completion	claimed	cli	apps/cli/src/command-names.ts	command	"completion",	-	-	-	-
 C08	diagnostics	gap	cli	-	-	-	-	-	M6-8	the command is not registered in apps/cli
 C08	diagnostics.follow	gap	cli	-	-	-	-	-	M6-8	the command is not registered in apps/cli
 C08	top	gap	cli	-	-	-	-	-	M6-8	the command is not registered in apps/cli

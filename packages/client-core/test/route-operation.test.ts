@@ -24,10 +24,10 @@ const expected: Record<string, string> = {
   "system.health": "health",
   "signIn.signIn": "auth",
   "credentials.signOut": "auth",
+  "credentials.whoami": "auth",
   "credentials.issueToken": "auth",
   "credentials.listTokens": "auth",
   "credentials.revokeToken": "auth",
-  "diagnostics.read": "diagnostics",
   "reads.profiles": "profiles",
   "reads.lookup": "profiles.lookup",
   "reads.deleteProfile": "profiles.delete",
@@ -71,6 +71,12 @@ const expected: Record<string, string> = {
   "snapshots.show": "snapshots",
   "snapshots.restore": "snapshots",
   "snapshots.prune": "snapshots",
+  "diagnostics.read": "diagnostics",
+  "profiler.ingest": "profiler.ingest",
+  "profiler.runs": "profiler.runs",
+  "profiler.show": "profiler.show",
+  "profiler.export": "profiler.export",
+  "profiler.compare": "profiler.compare",
 };
 const concrete = (path: string) => path.replace(/\{[^}]+\}/gu, "sample");
 
@@ -97,20 +103,7 @@ const soon: readonly {
   readonly path: string;
   readonly operation: string;
   readonly operationId?: string;
-}[] = [
-  ...[
-    ["POST", "/diagnostics/profiler/ingest"],
-    ["GET", "/diagnostics/profiler/runs"],
-    ["GET", "/diagnostics/profiler/runs/{run}"],
-    ["GET", "/diagnostics/profiler/runs/{run}/export"],
-    ["GET", "/diagnostics/profiler/compare"],
-  ].map(([method, path]) => ({
-    landsWith: "8c",
-    method: method as string,
-    path: path as string,
-    operation: "diagnostics",
-  })),
-];
+}[] = [];
 const served = operations.map(
   ({ method, path }) => `${method} ${concrete(path)}`,
 );
@@ -143,7 +136,7 @@ it("keeps its table and the contract the same set of routes", () => {
 });
 
 it("names the routes that are coming as the operation they will be", () => {
-  expect(soon.length).toBe(5);
+  expect(soon.length).toBe(0);
   for (const { method, path, operation } of soon)
     expect(routeOperation(method, concrete(path))).toBe(operation);
   expect(
@@ -151,6 +144,21 @@ it("names the routes that are coming as the operation they will be", () => {
   ).toBe("history");
   expect(routeOperation("GET", "/profiles/work/tasks/t1/history")).toBe(
     "history",
+  );
+  expect(routeOperation("POST", "/diagnostics/profiler/ingest")).toBe(
+    "profiler.ingest",
+  );
+  expect(routeOperation("GET", "/diagnostics/profiler/runs")).toBe(
+    "profiler.runs",
+  );
+  expect(routeOperation("GET", "/diagnostics/profiler/runs/r1")).toBe(
+    "profiler.show",
+  );
+  expect(routeOperation("GET", "/diagnostics/profiler/runs/r1/export")).toBe(
+    "profiler.export",
+  );
+  expect(routeOperation("GET", "/diagnostics/profiler/compare")).toBe(
+    "profiler.compare",
   );
 });
 

@@ -1,5 +1,5 @@
 import { Schema } from "effect";
-import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
+import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
 import {
   CredentialInfo,
   IssuedCredential,
@@ -26,6 +26,12 @@ export const Credentials = HttpApiGroup.make("credentials")
   .add(
     HttpApiEndpoint.delete("signOut", "/auth/session", {
       error: ownerErrors,
+    }),
+    HttpApiEndpoint.get("whoami", "/auth/session", {
+      success: HttpApiSchema.WithHeaders(CredentialInfo, {
+        "cache-control": Schema.Literal("no-store"),
+      }),
+      error: [QueryRejected, InternalError],
     }),
     HttpApiEndpoint.post("issueToken", "/auth/tokens", {
       payload: TokenOptions,

@@ -53,6 +53,9 @@ export class SocketUnavailable extends ClientFailure {
 
 const maxReplyBytes = provisioningHeaderBytes + provisioningPayloadLimit;
 
+const isProvisioningWrite = (message: ProvisioningRequest) =>
+  message.kind === "init" || message.kind === "reset-passphrase";
+
 export function localSocket({
   databasePath,
   platform,
@@ -97,14 +100,14 @@ export function localSocket({
         );
       } catch (error) {
         if (error instanceof RequestNotSent) throw new SocketUnavailable();
-        if (message.kind === "init" && lifetime.signal.aborted)
+        if (isProvisioningWrite(message) && lifetime.signal.aborted)
           throw unknownWriteOutcome();
         lifetime.assertCurrent();
         if (error instanceof ClientFailure) throw error;
-        if (message.kind === "init") throw unknownWriteOutcome();
+        if (isProvisioningWrite(message)) throw unknownWriteOutcome();
         throw serverRequired();
       }
-      if (message.kind === "init" && lifetime.signal.aborted)
+      if (isProvisioningWrite(message) && lifetime.signal.aborted)
         throw unknownWriteOutcome();
       lifetime.assertCurrent();
       try {

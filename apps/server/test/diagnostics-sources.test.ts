@@ -196,6 +196,15 @@ it("names the recorder when it is not well, and says nothing when it is", () => 
       route: "Recording storage",
     },
   ]);
+  for (const workerReason of ["held_reader", "capacity", "unavailable"]) {
+    expect(recorderTrouble({ ...well, reason: workerReason })).toEqual([
+      {
+        code: `Recordings ready (${workerReason}); failures: 0; dropped batches: 0; dropped events: 0`,
+        route: "Recording storage",
+      },
+    ]);
+  }
+  expect(recorderTrouble({ ...well, reason: null })).toEqual([]);
 });
 
 it("counts a response under its method, its path without the query, how long it took and its status", () => {

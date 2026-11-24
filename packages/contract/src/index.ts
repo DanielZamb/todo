@@ -1,16 +1,23 @@
 export {
+  AttachManyItem,
+  AttachManyRequest,
+  AttachmentInput,
+  AttachTask,
   BatchEditRequest,
   CreateSeries,
   DependencyEdge,
+  DetachTask,
   EditSeries,
   ImportCancellation,
   ImportItem,
   ImportRequest,
+  LabelAttachment,
   QuickAddDraft,
   QuickAddInput,
   SetRecurrence,
   SkipOccurrence,
   Task,
+  UploadAttachment,
   Version,
 } from "@todo/domain";
 export {
@@ -22,7 +29,29 @@ export {
   OpLogEntry,
   RejectedOperation,
 } from "@todo/domain/history";
-export { DiagnosticsSnapshot } from "@todo/profiler";
+export {
+  DiagnosticsSnapshot,
+  IncomingRecordingBatch,
+  IncomingRecordingRun,
+  RecordedRecordingBatch,
+  RecordedRun,
+  RecordingAdmission,
+  RecordingApp,
+  RecordingBadRequestReason,
+  RecordingClientApp,
+  RecordingCompare,
+  RecordingComparison,
+  RecordingConflictReason,
+  RecordingExport,
+  RecordingOutcomes,
+  RecordingReceipt,
+  RecordingRunItem,
+  RecordingRunList,
+  RecordingShow,
+  RecordingStatus,
+  RecordingSummaryRow,
+  RecordingUnavailableReason,
+} from "@todo/profiler";
 export { TodoApi } from "./api.ts";
 export { CONTRACT_ID } from "./contract-id.ts";
 export {
@@ -64,7 +93,10 @@ export {
   NotFound,
   ProfileNotFound,
   QueryRejected,
+  RecordingBadRequest,
+  RecordingConflict,
   SearchTooBroadResponse,
+  ServiceUnavailable,
   TaskConflict,
   TooManySignIns,
   Unauthorized,
@@ -86,6 +118,7 @@ export {
 } from "./http/middleware.ts";
 export { ProfileList, ProfileSummary } from "./http/profiles.ts";
 export { Health } from "./http/system.ts";
+export { type ReservedPort, reservedPorts } from "./ports.ts";
 export {
   DeleteProfile,
   LookupMatch,
