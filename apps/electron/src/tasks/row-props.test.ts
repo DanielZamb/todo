@@ -264,9 +264,23 @@ it("gives each row its own selection, pending, writeState, menuOpen, and copy st
   expect(otherProps.writeState).toBe(idleWriteState);
 });
 
-it("compares signals field by field", () => {
+it("compares signals field by field and short-circuits identical RowSignals references", () => {
   expect(sameSignals(signals, { ...signals })).toBe(true);
   expect(sameSignals(signals, { ...signals, blocked: 3 })).toBe(false);
+
+  let reads = 0;
+  const tracked = {} as RowSignals;
+  for (const key of Object.keys(signals) as (keyof RowSignals)[]) {
+    Object.defineProperty(tracked, key, {
+      enumerable: true,
+      get() {
+        reads += 1;
+        return signals[key];
+      },
+    });
+  }
+  expect(sameSignals(tracked, tracked)).toBe(true);
+  expect(reads).toBe(0);
 });
 
 // The Writes rule under memo: a row sends the Version it shows, and it shows the Version the published model holds.

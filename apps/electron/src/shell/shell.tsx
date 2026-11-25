@@ -34,6 +34,21 @@ import {
   type ViewCounts,
 } from "./navigation.tsx";
 import "./shell.css";
+import {
+  createVisibleCountStore,
+  useVisibleCount,
+  type VisibleCountStore,
+} from "./visible-count.ts";
+
+function WideVisibleCount({ store }: { store: VisibleCountStore }) {
+  const visibleCount = useVisibleCount(store);
+  if (visibleCount === undefined) return null;
+  return (
+    <span>
+      {visibleCount} {visibleCount === 1 ? "task" : "tasks"} here
+    </span>
+  );
+}
 
 const compactQuery = `(width < ${wideWindowWidth}px)`;
 
@@ -104,7 +119,7 @@ export function Shell({
   const [view, setView] = useState<PlanningView>("all");
   const [projectId, setProjectId] = useState<ProjectId>();
   const [order, setOrder] = useState<PlanningOrder>("planning");
-  const [visibleCount, setVisibleCount] = useState<number>();
+  const [visibleCountStore] = useState(() => createVisibleCountStore());
   const [viewInteraction, setViewInteraction] = useState<ShellInteraction>();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [compact, setCompactViewport] = useState(
@@ -145,7 +160,7 @@ export function Shell({
         compact,
         viewInteraction,
         project?.id,
-        setVisibleCount,
+        visibleCountStore.set,
         orderControl,
         (next, event) => select(next, event),
       );
@@ -237,7 +252,7 @@ export function Shell({
     if (next === "settings") setViewInteraction(undefined);
     else {
       publishQueryInteraction();
-      setVisibleCount(undefined);
+      visibleCountStore.set(undefined);
       setProjectId(id);
       setView(next);
     }
@@ -343,7 +358,7 @@ export function Shell({
                   title={project?.name}
                   profile={profile}
                   counts={counts}
-                  visibleCount={visibleCount}
+                  visibleCountStore={visibleCountStore}
                   actions={compactActions}
                   order={view === "all" ? orderControl : undefined}
                   projects={projects}
@@ -391,11 +406,7 @@ export function Shell({
                     {counts.today} for today
                   </Button>
                 )}
-                {visibleCount !== undefined && (
-                  <span>
-                    {visibleCount} {visibleCount === 1 ? "task" : "tasks"} here
-                  </span>
-                )}
+                <WideVisibleCount store={visibleCountStore} />
               </div>
             )}
           </div>

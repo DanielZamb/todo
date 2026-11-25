@@ -77,10 +77,19 @@ const signalFields = {
   tags: sameList,
 } satisfies { [Field in keyof RowSignals]-?: Compare<RowSignals[Field]> };
 
+const comparedSignalFields = Object.keys(signalFields) as (keyof RowSignals)[];
+
 export function sameSignals(left: RowSignals, right: RowSignals) {
-  return (Object.keys(signalFields) as (keyof RowSignals)[]).every((field) =>
-    (signalFields[field] as Compare<unknown>)(left[field], right[field]),
-  );
+  if (left === right) return true;
+  for (let index = 0; index < comparedSignalFields.length; index++) {
+    const field = comparedSignalFields[index];
+    if (
+      field !== undefined &&
+      !(signalFields[field] as Compare<unknown>)(left[field], right[field])
+    )
+      return false;
+  }
+  return true;
 }
 
 // The Task is compared as the object, never by its id or Version alone: the object is what a publication replaces, so it is what
@@ -113,9 +122,15 @@ const rowFields = {
 export const comparedRowProps = Object.keys(rowFields) as (keyof RowProps)[];
 
 export function sameRowProps(previous: RowProps, next: RowProps) {
-  return comparedRowProps.every((prop) =>
-    (rowFields[prop] as Compare<unknown>)(previous[prop], next[prop]),
-  );
+  for (let index = 0; index < comparedRowProps.length; index++) {
+    const prop = comparedRowProps[index];
+    if (
+      prop !== undefined &&
+      !(rowFields[prop] as Compare<unknown>)(previous[prop], next[prop])
+    )
+      return false;
+  }
+  return true;
 }
 
 /** What the list knows once for all its rows. */

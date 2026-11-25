@@ -14,10 +14,10 @@ import {
 import type { Task } from "./commands.ts";
 import {
   canDropDependency,
-  canStartDependencyDrag,
   DEPENDENCY_DRAG_MIME,
   dependencyDropCall,
   hasForeignDragTypes,
+  isRowWritable,
 } from "./dependency-drag.ts";
 import { dependencyDragInteraction } from "./dependency-drag-interactions.ts";
 import {
@@ -72,7 +72,12 @@ export function createDependencyDragController({
   }
 
   function canDrag(task: Task): boolean {
-    return canStartDependencyDrag(task, availabilityFor(task.id));
+    if (!getCanWrite()) return false;
+    return isRowWritable(
+      true,
+      getPending().has(task.id),
+      getWriteState(task.id),
+    );
   }
 
   function canDropOn(targetTask: Task): boolean {

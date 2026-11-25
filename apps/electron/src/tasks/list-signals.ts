@@ -33,7 +33,21 @@ export function listSignals(snapshot: ProfileSnapshot) {
   }
   const overdue = new Set(snapshot.catalog.views.overdue[0].task_ids);
   const dueToday = new Set(snapshot.catalog.views.today[1].task_ids);
-  return (task: Task) => {
+  let clockNowDate: Date | undefined;
+  const todayByZone = new Map<string, { day: string; noonMs: number }>();
+  const todayForZone = (zone: string) => {
+    let found = todayByZone.get(zone);
+    if (found === undefined) {
+      if (clockNowDate === undefined) {
+        clockNowDate = new Date(snapshot.view_clock.now);
+      }
+      const day = dateInZoneFormatter(zone).format(clockNowDate);
+      found = { day, noonMs: Date.parse(`${day}T12:00:00Z`) };
+      todayByZone.set(zone, found);
+    }
+    return found;
+  };
+  const computeSignals = (task: Task) => {
     const closed = isClosed(task);
     const urgency: Urgency | undefined = closed
       ? undefined
@@ -53,12 +67,21 @@ export function listSignals(snapshot: ProfileSnapshot) {
       unblocks,
       project:
         task.project_id === null ? undefined : projects.get(task.project_id),
-      date: rowDate(task, snapshot.view_clock),
+      date: rowDate(task, snapshot.view_clock, todayForZone),
       tags: task.tags.flatMap((id) => {
         const name = tags.get(id);
         return name === undefined ? [] : [name];
       }),
     };
+  };
+  // Key strictly by Task object reference (never task.id) so patched Tasks get fresh signals for the Writes rule.
+  const cache = new WeakMap<Task, ReturnType<typeof computeSignals>>();
+  return (task: Task) => {
+    const cached = cache.get(task);
+    if (cached !== undefined) return cached;
+    const next = computeSignals(task);
+    cache.set(task, next);
+    return next;
   };
 }
 
@@ -70,8 +93,11 @@ export type RowSignals = ReturnType<ReturnType<typeof listSignals>>;
 // options x zone, never a Task: this file uses five shapes, and the zones are the Profile's and those of the Tasks' own instants, so
 // the cache holds as many formatters as the list has distinct zones times five.
 const formatters = new Map<string, Intl.DateTimeFormat>();
-const formatter = (locale: string, options: Intl.DateTimeFormatOptions) => {
-  const key = `${locale} ${JSON.stringify(options)}`;
+const cachedFormatter = (
+  key: string,
+  locale: string,
+  options: Intl.DateTimeFormatOptions,
+) => {
   let found = formatters.get(key);
   if (found === undefined) {
     found = new Intl.DateTimeFormat(locale, options);
@@ -80,23 +106,54 @@ const formatter = (locale: string, options: Intl.DateTimeFormatOptions) => {
   return found;
 };
 
-function rowDate(task: Task, clock: Clock) {
-  const value = task.due_at ?? task.scheduled_at;
-  if (!value) return undefined;
-  const dateTime = value.kind === "date" ? value.date : value.utc;
-  const zone = value.kind === "date" ? clock.time_zone : value.time_zone;
-  const dateInZone = formatter("en-CA", {
+const dateInZoneFormatter = (zone: string) =>
+  cachedFormatter(`en-CA:ymd:${zone}`, "en-CA", {
     timeZone: zone,
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
   });
+const weekdayFormatter = () =>
+  cachedFormatter("en-US:weekday:UTC", "en-US", {
+    weekday: "short",
+    timeZone: "UTC",
+  });
+const monthDayFormatter = () =>
+  cachedFormatter("en-US:md:UTC", "en-US", {
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  });
+const monthDayYearFormatter = () =>
+  cachedFormatter("en-US:mdy:UTC", "en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+const timeInZoneFormatter = (zone: string) =>
+  cachedFormatter(`en-US:hm:${zone}`, "en-US", {
+    timeZone: zone,
+    hour: "numeric",
+    minute: "2-digit",
+  });
+
+function rowDate(
+  task: Task,
+  clock: Clock,
+  todayForZone: (zone: string) => { day: string; noonMs: number },
+) {
+  const value = task.due_at ?? task.scheduled_at;
+  if (!value) return undefined;
+  const dateTime = value.kind === "date" ? value.date : value.utc;
+  const zone = value.kind === "date" ? clock.time_zone : value.time_zone;
+  const { day: today, noonMs: todayNoonMs } = todayForZone(zone);
   const day =
-    value.kind === "date" ? value.date : dateInZone.format(new Date(dateTime));
-  const today = dateInZone.format(new Date(clock.now));
-  const date = new Date(`${day}T12:00:00Z`);
-  const distance =
-    (date.getTime() - Date.parse(`${today}T12:00:00Z`)) / 86_400_000;
+    value.kind === "date"
+      ? value.date
+      : dateInZoneFormatter(zone).format(new Date(dateTime));
+  const dayNoonMs = Date.parse(`${day}T12:00:00Z`);
+  const distance = (dayNoonMs - todayNoonMs) / 86_400_000;
   const relative =
     distance === 0
       ? "Today"
@@ -104,26 +161,15 @@ function rowDate(task: Task, clock: Clock) {
         ? "Tomorrow"
         : distance === -1
           ? "Yesterday"
-          : formatter(
-              "en-US",
-              Math.abs(distance) < 7
-                ? { weekday: "short", timeZone: "UTC" }
-                : {
-                    month: "short",
-                    day: "numeric",
-                    timeZone: "UTC",
-                    ...(day.slice(0, 4) !== today.slice(0, 4) && {
-                      year: "numeric",
-                    }),
-                  },
-            ).format(date);
+          : (Math.abs(distance) < 7
+              ? weekdayFormatter()
+              : day.slice(0, 4) === today.slice(0, 4)
+                ? monthDayFormatter()
+                : monthDayYearFormatter()
+            ).format(new Date(dayNoonMs));
   const time =
     value.kind === "instant"
-      ? formatter("en-US", {
-          timeZone: zone,
-          hour: "numeric",
-          minute: "2-digit",
-        }).format(new Date(dateTime))
+      ? timeInZoneFormatter(zone).format(new Date(dateTime))
       : undefined;
   const text =
     time === undefined
