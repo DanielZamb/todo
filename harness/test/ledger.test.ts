@@ -210,11 +210,38 @@ describe("Capability Ledger", () => {
       "http.operation.local.nudge",
       "http.operation.local.runcommand",
     ]);
-    expect(counts(rows)).toMatchObject({
+    const rawDropRows = rows.map(
+      ({
+        id,
+        surface,
+        source,
+        scenario,
+        policy,
+        ruling,
+        candidate: c,
+        expect: ex,
+      }) => ({
+        id,
+        surface,
+        source,
+        scenario,
+        policy,
+        ruling,
+        candidate: c,
+        expect: ex,
+      }),
+    );
+    expect(counts(readLedger(rawDropRows, "{}"))).toMatchObject({
       total: 3,
       policy: { parity: 0, "approved-difference": 0, dropped: 3, open: 0 },
       disposition: { parity: 0, "approved-difference": 0, dropped: 0, open: 3 },
       proof: { planned: 3, "c15-exercised": 0, "green-rewrite": 0 },
+    });
+    expect(counts(rows)).toMatchObject({
+      total: 3,
+      policy: { parity: 0, "approved-difference": 0, dropped: 3, open: 0 },
+      disposition: { parity: 0, "approved-difference": 0, dropped: 3, open: 0 },
+      proof: { planned: 0, "c15-exercised": 0, "green-rewrite": 3 },
     });
   });
 });
