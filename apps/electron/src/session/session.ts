@@ -125,6 +125,9 @@ export function createDesktopSession(
         recovery,
         connection?.endpoint.databaseIdentity,
       );
+      const conn = sync.getConnectionState?.() ?? "connected";
+      const canWrite = sync.getScope() !== null && conn === "connected";
+      const reconnecting = conn === "reconnecting";
       selection = snapshot.profile_id;
       publish(
         {
@@ -132,21 +135,28 @@ export function createDesktopSession(
           snapshot,
           profiles,
           pending: sync.getPendingIntents(),
-          canWrite: sync.getScope() !== null,
-          reconnecting: previous?.reconnecting ?? false,
+          canWrite,
+          reconnecting,
           ...(unknown && { recovery: unknown }),
           ...(previous?.history && { history: previous.history }),
           ...(previous?.signOutError && {
             signOutError: previous.signOutError,
           }),
-          ...(previous?.connectionError && {
-            connectionError: previous.connectionError,
-          }),
+          ...(conn !== "connected" && previous?.connectionError
+            ? { connectionError: previous.connectionError }
+            : {}),
         },
-        previous?.reconnecting ? undefined : "completed",
+        conn === "connected" && !previous?.reconnecting
+          ? "completed"
+          : undefined,
       );
     };
-    unsubscribe = sync.subscribe(update);
+    const offStore = sync.subscribe(update);
+    const offConn = sync.subscribeConnection?.(update);
+    unsubscribe = () => {
+      offStore();
+      offConn?.();
+    };
     if (sync.getSnapshot()) update();
     void sync.done.catch(async (error: unknown) => {
       if (active !== sync) return;

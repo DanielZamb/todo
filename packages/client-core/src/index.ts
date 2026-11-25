@@ -111,6 +111,7 @@ export {
   seriesRuleForTask,
 } from "./profile-store.ts";
 export type {
+  ConnectionState,
   ProfileSync,
   ProfileSyncOptions,
   SelectProfile,

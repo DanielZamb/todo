@@ -1,0 +1,344 @@
+/* Reusable iOS-polished Calendar, DateInput & TimeInput popover styles. Theme tokens only. */
+
+.task-date-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px;
+  min-inline-size: 0;
+  min-block-size: 30px;
+  padding: 2px 8px;
+  margin-inline: -8px;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--foreground);
+  font-size: 16px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  text-align: start;
+  white-space: normal;
+  cursor: pointer;
+}
+
+.task-date-trigger:hover:not(:disabled) {
+  background: color-mix(in oklch, var(--foreground) 6%, transparent);
+}
+
+.task-date-trigger:disabled {
+  color: var(--muted-foreground);
+  cursor: default;
+}
+
+.task-date-placeholder {
+  color: var(--muted-foreground);
+  font-weight: 500;
+}
+
+.task-date-calendar-add {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  block-size: 30px;
+  padding-inline: 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  background: var(--card);
+  color: var(--foreground);
+  font-size: 12.5px;
+  font-weight: 550;
+  cursor: pointer;
+}
+
+.task-date-calendar-add:hover:not(:disabled) {
+  background: var(--muted);
+}
+
+.task-date-calendar-add:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.task-date-popover {
+  z-index: 60;
+  inline-size: min(296px, calc(100vw - 24px));
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  background: var(--card);
+  color: var(--card-foreground);
+  box-shadow: 0 14px 36px
+    color-mix(in oklch, var(--foreground) 16%, transparent);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.task-date-presets {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+
+.task-date-preset {
+  block-size: 26px;
+  padding-inline: 6px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--surface-well);
+  color: var(--foreground);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.task-date-preset:hover:not(:disabled) {
+  background: var(--muted);
+}
+
+.task-cal-header {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) 30px;
+  align-items: center;
+  gap: 4px;
+}
+
+.task-cal-header [data-slot="calendar-heading"] {
+  margin: 0;
+  text-align: center;
+  font-size: 13.5px;
+  font-weight: 650;
+  color: var(--foreground);
+}
+
+.task-cal-header
+  :is([data-slot="calendar-previous"], [data-slot="calendar-next"]) {
+  inline-size: 28px;
+  block-size: 28px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 9999px;
+  background: var(--surface-well);
+  color: var(--foreground);
+  cursor: pointer;
+}
+
+.task-cal-header
+  :is([data-slot="calendar-previous"], [data-slot="calendar-next"]):hover:not(
+    :disabled
+  ) {
+  background: var(--muted);
+}
+
+.task-date-popover [data-slot="calendar-grid"] {
+  inline-size: 100%;
+  border-collapse: collapse;
+}
+
+.task-date-popover [data-slot="calendar-weekday"] {
+  padding-block: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted-foreground);
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.task-date-popover [data-slot="calendar-day"] {
+  text-align: center;
+  padding: 2px 0;
+}
+
+.task-date-popover [data-slot="calendar-day"] button {
+  inline-size: 32px;
+  block-size: 32px;
+  margin-inline: auto;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 9999px;
+  background: transparent;
+  color: var(--foreground);
+  font-size: 13px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.task-date-popover [data-slot="calendar-day"][data-outside] button {
+  color: var(--muted-foreground);
+  opacity: 0.55;
+}
+
+.task-date-popover [data-slot="calendar-day"][data-today] button {
+  background: var(--surface-well);
+  font-weight: 700;
+}
+
+.task-date-popover [data-slot="calendar-day"] button:hover:not(:disabled) {
+  background: var(--muted);
+}
+
+.task-date-popover [data-slot="calendar-day"][data-selected] button {
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-weight: 700;
+  opacity: 1;
+}
+
+.task-date-inputs-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-block-start: 8px;
+  border-block-start: 1px solid var(--border);
+}
+
+.task-date-input-row {
+  display: grid;
+  grid-template-columns: 4.5rem minmax(0, 1fr);
+  align-items: center;
+  gap: var(--near);
+}
+
+.task-date-field-label {
+  font-size: 12px;
+  font-weight: 550;
+  color: var(--muted-foreground);
+}
+
+.task-date-popover :is([data-slot="date-input"], [data-slot="time-input"]) {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  block-size: 30px;
+  padding-inline: 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-well);
+  color: var(--foreground);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.task-date-popover
+  :is([data-slot="date-input"], [data-slot="time-input"])
+  [data-segment] {
+  padding-inline: 2px;
+  border-radius: 3px;
+}
+
+.task-date-popover
+  :is([data-slot="date-input"], [data-slot="time-input"])
+  [data-segment]:focus {
+  background: var(--primary);
+  color: var(--primary-foreground);
+  outline: none;
+}
+
+.task-date-time-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.task-date-time-actions {
+  display: flex;
+}
+
+.task-date-add-time,
+.task-date-remove-time,
+.task-date-clear,
+.task-date-done {
+  block-size: 28px;
+  padding-inline: 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--muted);
+  color: var(--foreground);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.task-date-add-time {
+  border-color: transparent;
+  background: transparent;
+  color: var(--link);
+  padding-inline: 2px;
+}
+
+.task-date-remove-time {
+  inline-size: 28px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: transparent;
+  color: var(--muted-foreground);
+}
+
+.task-date-done[data-variant="solid"] {
+  border-color: transparent;
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.task-date-zone-wrap {
+  position: relative;
+  display: inline-flex;
+  inline-size: 100%;
+}
+
+.task-date-zone-select {
+  inline-size: 100%;
+  block-size: 30px;
+  padding: 0 26px 0 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-well);
+  color: var(--foreground);
+  font: inherit;
+  font-size: 12.5px;
+  appearance: none;
+}
+
+.task-date-zone-wrap svg {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-end: 8px;
+  translate: 0 -50%;
+  inline-size: 14px;
+  block-size: 14px;
+  color: var(--muted-foreground);
+  pointer-events: none;
+}
+
+.task-date-error {
+  margin: 0;
+  color: var(--destructive);
+  font-size: 12px;
+  font-weight: 550;
+}
+
+.task-date-popover-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--near);
+  padding-block-start: 4px;
+}
+
+.task-date-clear {
+  border-color: transparent;
+  background: transparent;
+  color: var(--destructive);
+  padding-inline: 4px;
+}

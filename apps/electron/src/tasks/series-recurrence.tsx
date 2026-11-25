@@ -23,6 +23,7 @@ import {
   closeDecision,
   conflictBase,
   escapeGoesBack,
+  type SeriesDialogMode,
   type SeriesDraft,
   type SeriesStart,
 } from "./series-dialog-state.ts";
@@ -54,8 +55,10 @@ export type SeriesController = {
   // A rule draft parked with the Task, which the dialog opens on, and how to park or take one away.
   parked?: ParkedRule | undefined;
   park: (rule: ParkedRule | undefined) => void;
-  // Counts the editor's requests to open the dialog on that draft (its Save and Review conflict).
+  // Counts the editor's requests to open the dialog on that draft (Save, Review conflict, or Repeat this task).
   request: number;
+  requestedMode?: SeriesDialogMode;
+  onTriggerOpen?: () => void;
   start: SeriesStart;
   today: string;
   locked: boolean;
@@ -274,7 +277,10 @@ export function SeriesRecurrence({
         if (!next) {
           leave();
           setResolving(false);
-        } else begin();
+        } else {
+          if (details.reason) controller.onTriggerOpen?.();
+          begin();
+        }
         const interaction = taskInteraction(
           profiler,
           next ? seriesInteraction.open : seriesInteraction.close,
@@ -286,16 +292,18 @@ export function SeriesRecurrence({
       }}
     >
       <div className="series-recurrence-value" ref={surface}>
-        <div className="series-recurrence-summary">
-          {rule ? (
-            <>
-              {date}
-              <span>{label}</span>
-            </>
-          ) : (
-            (date ?? "Once")
-          )}
-        </div>
+        {(rule || date) && (
+          <div className="series-recurrence-summary">
+            {rule ? (
+              <>
+                {date}
+                <span>{label}</span>
+              </>
+            ) : (
+              date
+            )}
+          </div>
+        )}
         {actionable && (
           <DialogTrigger
             ref={trigger}
@@ -313,6 +321,7 @@ export function SeriesRecurrence({
       {open === key && (
         <SeriesDialogBody
           stored={rule}
+          mode={rule ? "edit" : controller.requestedMode}
           start={controller.start}
           today={controller.today}
           locked={controller.locked}

@@ -353,7 +353,6 @@
   font-size: 12px;
 }
 
-.series-timezone,
 .series-exclusions,
 .series-depends-section {
   display: flex;
@@ -361,71 +360,34 @@
   gap: var(--near);
 }
 
-.series-timezone label,
-.series-exclusions h3 {
-  margin: 0;
+.series-exclusions-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted-foreground);
   font-size: 13px;
   font-weight: 600;
+  cursor: pointer;
 }
 
-.series-timezone-wrap {
-  position: relative;
-  display: inline-flex;
-  inline-size: 100%;
-}
-
-.series-timezone-select {
-  inline-size: 100%;
-  block-size: 32px;
-  padding: 4px 32px 4px 10px;
-  border: 0;
-  border-radius: var(--radius-xl);
-  background: var(--surface-well);
+.series-exclusions-trigger:hover {
   color: var(--foreground);
-  font: inherit;
-  font-size: 14px;
-  appearance: none;
 }
 
-.series-timezone-wrap svg {
-  position: absolute;
-  inset-block-start: 50%;
-  inset-inline-end: 10px;
-  translate: 0 -50%;
-  color: var(--muted-foreground);
-  pointer-events: none;
+.series-exclusions-trigger svg {
+  inline-size: 14px;
+  block-size: 14px;
 }
 
-.series-exclusion-entry {
+.series-exclusions-panel {
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  align-items: flex-start;
   gap: var(--near);
-}
-
-.series-exclusion-entry input {
-  flex: 1 1 auto;
-  min-inline-size: 0;
-  block-size: 32px;
-  padding-inline: 10px;
-  border: 0;
-  border-radius: var(--radius-xl);
-  background: var(--surface-well);
-  box-shadow: inset 0 0 0 1px var(--border);
-  color: var(--foreground);
-  font: inherit;
-  font-size: 14px;
-}
-
-.series-exclusion-add {
-  block-size: 32px;
-  padding-inline: 12px;
-  border: 0;
-  border-radius: var(--radius-xl);
-  font-size: 14px;
-  font-weight: 500;
-  background: var(--background);
-  box-shadow: inset 0 0 0 1px var(--border);
-  color: var(--foreground);
+  padding-block-start: 4px;
 }
 
 .series-exclusion-list,
@@ -822,17 +784,7 @@
   background: transparent;
 }
 
-/* Focus, as c16 draws it. The rule is c16's index.css:215-228 (candidate 16 at 1a4448eb):
-   `:is(button, a[href], input, textarea, select, [role=radio], [role=checkbox], [role=tab],
-   [role=switch]):focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }`, which also cancels
-   the tailwind ring. It covers every control here: the pattern cards (role radio), the buttons (Starts,
-   Add..., the footer, Close, the calendar's previous and next), the selects and the input. A calendar day is
-   a button in c16 and a gridcell here, so it takes the same rule; the Days toggles take the same outline as
-   c16's own .weekday-toggle:has(input:focus-visible) (shell.css:3413). The dialog's scroll box has 4px of room
-   on each side, exactly the 2px and the 2px. A control that has a border of its own in c16 (shadcn's
-   focus-visible:border-ring: a Button, the input, a select, a day) also turns that edge to the ring colour;
-   a card and a toggle have no border width, so only their outline changes (measured on the original's focused
-   Day of month: a ring-coloured edge, a 2px gap, a 2px ring-coloured outline). */
+/* Focus rings match c16's index.css :focus-visible rule (2px solid --ring, 2px offset, plus --ring border). */
 .preset-cards > [data-slot="radio"]:focus-visible,
 .weekdays > [data-slot="toggle"]:focus-visible,
 .series-start:focus-visible,
@@ -847,9 +799,7 @@
   ):focus-visible,
 .series-day-of-month input:focus-visible,
 .series-select select:focus-visible,
-.series-timezone-select:focus-visible,
-.series-exclusion-entry input:focus-visible,
-.series-exclusion-add:focus-visible,
+.series-exclusions-trigger:focus-visible,
 .series-chip-remove:focus-visible,
 .series-depends-options [data-slot="button"]:focus-visible,
 .series-start-calendar [data-slot="calendar-day"]:focus-visible {
@@ -869,9 +819,6 @@
   ):focus-visible,
 .series-day-of-month input:focus-visible,
 .series-select select:focus-visible,
-.series-timezone-select:focus-visible,
-.series-exclusion-entry input:focus-visible,
-.series-exclusion-add:focus-visible,
 .series-start-calendar [data-slot="calendar-day"]:focus-visible {
   box-shadow: inset 0 0 0 1px var(--ring);
 }

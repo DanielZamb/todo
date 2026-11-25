@@ -50,8 +50,18 @@ import {
 import { useDependencyOpenReceipt } from "./dependency-search.ts";
 import { DependencySummary } from "./dependency-summary.tsx";
 import type { OpenGraphWithDraft } from "./graph-opening.ts";
-import { seriesController } from "./series-controller.ts";
-import { seriesAction, seriesAlert } from "./series-dialog-state.ts";
+import {
+  dependencyCandidates,
+  editorProjectName,
+  editorRecurrenceMenu,
+  editorSeriesConflict,
+  seriesController,
+} from "./series-controller.ts";
+import {
+  type SeriesDialogMode,
+  seriesAction,
+  seriesAlert,
+} from "./series-dialog-state.ts";
 import { ResolvedNotice, TaskConflict } from "./task-conflict.tsx";
 import {
   type DetailTab,
@@ -86,7 +96,7 @@ import {
   tabInteraction,
   transitionInteraction,
 } from "./task-editor-interactions.ts";
-import { EditorContext, LeadFields } from "./task-editor-lead.tsx";
+import { EditorContext, focusField, LeadFields } from "./task-editor-lead.tsx";
 import {
   TaskEditorMenu,
   type TaskLifecycleTriggers,
@@ -203,7 +213,9 @@ export function TaskEditor({
     initialEditorState,
   );
   const [attemptedTransition, setAttemptedTransition] = useState<Transition>();
+  const [attemptedDetach, setAttemptedDetach] = useState(false);
   const [seriesAttempt, setSeriesAttempt] = useState<string>();
+  const [seriesMode, setSeriesMode] = useState<SeriesDialogMode>("create");
   // What the last settled resolution kept, said in the Task details until dismissed or the next edit.
   const [resolved, setResolved] = useState<Resolution>();
   const body = useRef<HTMLDivElement>(null);
@@ -296,8 +308,8 @@ export function TaskEditor({
   const standing = standingConflict(conflict, kept.current, write.state.kind);
   if (!standing) kept.current = undefined;
   const { newer } = conflictLatest(standing, task);
-  const locked =
-    !canWrite || busy || unknown || Boolean(attemptedTransition && conflict);
+  const retrying = Boolean(attemptedTransition) || attemptedDetach;
+  const locked = !canWrite || busy || unknown || Boolean(retrying && conflict);
   const draft = state.draft;
   // The editor shows and writes the field part of the draft only while it holds one; a rule parked alone is not a
   // field part, and what the editor shows is the Task as it is (each parked part keeps the Version it was based on).
@@ -353,7 +365,7 @@ export function TaskEditor({
     unknown,
     dirty,
     conflict: Boolean(conflict),
-    attemptedTransition: Boolean(attemptedTransition),
+    attemptedTransition: retrying,
     ruleOnly,
   });
   // A draft is never resent against a Task that moved on (conflict-guard.ts): while a conflict
@@ -400,6 +412,7 @@ export function TaskEditor({
     event: Event | undefined,
   ) {
     setAttemptedTransition(undefined);
+    setAttemptedDetach(false);
     commit(taskInteraction(profiler, editCategoryForKey(key), event));
     dispatch({ type: "change", task, key, value } as EditorAction);
   }
@@ -437,21 +450,14 @@ export function TaskEditor({
     dispatch({ type: "back" });
   }
 
-  function submitFields(
-    category: {
-      readonly inventory_id: "I12";
-      readonly subtype: "save" | "saveDates";
-    },
-    event: Event,
-    datesOnly: boolean,
-  ) {
+  function save(event: Event) {
     const plan = savePlan({
       canWrite,
       busy,
       unknown,
       dirty,
       conflict: Boolean(conflict),
-      attemptedTransition: Boolean(attemptedTransition),
+      attemptedTransition: retrying,
       ruleOnly,
     });
     if (plan === "none") {
@@ -460,7 +466,7 @@ export function TaskEditor({
       return;
     }
     if (plan === "series") {
-      // A parked rule has no field to send: the dialog opens on it, and Save Series sends it at its base Version.
+      setSeriesMode("create");
       setSeriesRequest((count) => count + 1);
       return;
     }
@@ -473,9 +479,13 @@ export function TaskEditor({
       return;
     }
     setSeriesWriting(false);
-    const canSaveDates =
-      hasDirtyDates(fields) && !hasNonDateFieldChanges(fields);
-    if (plan === "edit" && fields && (!datesOnly || canSaveDates)) {
+    setAttemptedDetach(false);
+    if (plan === "edit" && fields) {
+      const datesOnly =
+        hasDirtyDates(fields) && !hasNonDateFieldChanges(fields);
+      const category = datesOnly
+        ? saveDatesInteraction
+        : ({ inventory_id: "I12", subtype: "save" } as const);
       const call = datesOnly
         ? editTaskDates(fields.base, fields.values, fields.base.version)
         : editTask(fields.base, fields.values, fields.base.version);
@@ -485,29 +495,21 @@ export function TaskEditor({
     }
   }
 
-  function save(event: Event) {
-    submitFields({ inventory_id: "I12", subtype: "save" }, event, false);
-  }
-
-  function saveDates(event: Event) {
-    submitFields(saveDatesInteraction, event, true);
-  }
-
-  // Save resolution: the draft with every choice applied, written at the latest Version. A second
-  // refusal names a newer one and the view shows it; a settled write clears the draft and the view.
-  // Retry action is the same call for a refused transition, which carries no draft.
   function resolve(merged: MergeValues, event: Event, resolution: Resolution) {
     if (!conflict) return;
     write.submit(
-      resolutionCall(conflict, merged, attemptedTransition),
+      resolutionCall(conflict, merged, attemptedTransition, attemptedDetach),
       task.id,
-      attemptedTransition
+      retrying
         ? { inventory_id: "I16", subtype: "retryAction" }
         : conflictInteraction.saveResolution,
       event,
       () => {
         if (attemptedTransition) setAttemptedTransition(undefined);
-        else dispatch({ type: "savedFields" });
+        else if (attemptedDetach) {
+          setAttemptedDetach(false);
+          dispatch({ type: "saved" });
+        } else dispatch({ type: "savedFields" });
         setResolved(resolution);
         conflictPane.closeView();
       },
@@ -518,6 +520,7 @@ export function TaskEditor({
     if (menu.transitionsDisabled) return;
     const nextAction = primaryTransitionFor(task.status);
     setSeriesWriting(false);
+    setAttemptedDetach(false);
     setAttemptedTransition(nextAction);
     write.submit(
       transitionTask(task, nextAction),
@@ -538,18 +541,38 @@ export function TaskEditor({
       event,
       () => setAttemptedTransition(undefined),
     );
+    setAttemptedDetach(false);
   }
 
-  const activeProjectId =
-    fields?.values.project_id !== undefined
-      ? fields.values.project_id
-      : task.project_id;
-  const projectName = fields?.values.project_name?.trim()
-    ? fields.values.project_name.trim()
-    : activeProjectId === null
-      ? "No Project"
-      : (catalog.projects.find(({ id }) => id === activeProjectId)?.name ??
-        activeProjectId);
+  const recurrenceMenu = editorRecurrenceMenu({
+    task,
+    base: fields?.base ?? task,
+    values,
+    hasSeriesRule: seriesRule !== undefined,
+    disabled: menu.transitionsDisabled,
+    submit: write.submit,
+    onStartDetach: () => {
+      setAttemptedTransition(undefined);
+      setAttemptedDetach(true);
+      setSeriesWriting(false);
+    },
+    onDetached: () => {
+      setAttemptedDetach(false);
+      dispatch({ type: "saved" });
+    },
+    onStartAttach: () => {
+      setAttemptedDetach(false);
+      setSeriesMode("attach");
+      setSeriesRequest((count) => count + 1);
+    },
+  });
+
+  const projectName = editorProjectName(
+    task.project_id,
+    fields?.values.project_id,
+    fields?.values.project_name,
+    catalog.projects,
+  );
   const today = new Date().toLocaleDateString("en-CA");
 
   // Where the conflict is said: first in the lead (above context and headline) in both Wide and Compact,
@@ -570,7 +593,7 @@ export function TaskEditor({
     conflictPane.viewOpen && standing && conflictHost
       ? createPortal(
           <ConflictResolution
-            mode={attemptedTransition ? "retry" : "edit"}
+            mode={retrying ? "retry" : "edit"}
             host="pane"
             compact={compact}
             baseVersion={(fields?.base ?? task).version}
@@ -645,6 +668,7 @@ export function TaskEditor({
             menu={menu}
             actions={actions}
             onTransition={transition}
+            recurrence={recurrenceMenu}
             copyFeedback={feedback.menu}
             onCopyId={(event) => {
               void copyId.copy(event);
@@ -703,61 +727,49 @@ export function TaskEditor({
               task={task}
               values={values}
               seriesRule={seriesRule}
-              series={seriesController({
-                task,
-                draft: fields,
-                rule: draft?.rule,
-                values,
-                conflict: standing
-                  ? {
-                      latest: standing,
-                      base: fields?.base ?? task,
-                      values,
-                      newer,
-                      action: seriesAction(seriesAttempt),
-                    }
-                  : undefined,
-                compact,
-                names: { projects: catalog.projects, tags: catalog.tags },
-                candidates: snapshot
-                  ? [...snapshot.tasks.values()]
-                      .filter((candidate) => candidate.id !== task.id)
-                      .map((candidate) => ({
-                        id: candidate.id,
-                        title: candidate.title,
-                        status: candidate.status,
-                      }))
-                      .toSorted(
-                        (left, right) =>
-                          left.title.localeCompare(right.title) ||
-                          left.id.localeCompare(right.id),
-                      )
-                  : [],
-                today,
-                dialog: setSeriesOpen,
-                park: (rule) => dispatch({ type: "park", rule }),
-                request: seriesRequest,
-                resolved: setResolved,
-                locked,
-                busy,
-                alert: seriesWriting ? seriesAlert(write.state) : undefined,
-                submit: (call, id, category, event, complete) => {
-                  setSeriesWriting(true);
-                  setSeriesAttempt(category.subtype);
-                  write.submit(call, id, category, event, complete);
-                },
-                saved: () => dispatch({ type: "saved" }),
-                openCreated: (created) =>
-                  openCreated(created, draft, "Series created"),
-              })}
+              series={{
+                ...seriesController({
+                  task,
+                  draft: fields,
+                  rule: draft?.rule,
+                  values,
+                  conflict: editorSeriesConflict(
+                    standing,
+                    fields?.base ?? task,
+                    values,
+                    newer,
+                    seriesAction(seriesAttempt),
+                  ),
+                  compact,
+                  names: { projects: catalog.projects, tags: catalog.tags },
+                  candidates: dependencyCandidates(
+                    snapshot?.tasks.values(),
+                    task.id,
+                  ),
+                  today,
+                  dialog: setSeriesOpen,
+                  park: (rule) => dispatch({ type: "park", rule }),
+                  request: seriesRequest,
+                  resolved: setResolved,
+                  locked,
+                  busy,
+                  alert: seriesWriting ? seriesAlert(write.state) : undefined,
+                  submit: (call, id, category, event, complete) => {
+                    setSeriesWriting(true);
+                    setSeriesAttempt(category.subtype);
+                    write.submit(call, id, category, event, complete);
+                  },
+                  saved: () => dispatch({ type: "saved" }),
+                  openCreated: (created) =>
+                    openCreated(created, draft, "Series created"),
+                }),
+                requestedMode: seriesMode,
+                onTriggerOpen: () => setSeriesMode("create"),
+              }}
               catalog={catalog}
               profiler={profiler}
               onEdit={change}
               locked={locked}
-              datesDirty={
-                hasDirtyDates(fields) && !hasNonDateFieldChanges(fields)
-              }
-              onSaveDates={saveDates}
               onDateChooser={(event) =>
                 commit(
                   taskInteraction(
@@ -772,15 +784,6 @@ export function TaskEditor({
               omit={compact ? [] : ["Attachments"]}
               attachments={dependencyEditing}
             />
-            {view.kind === "wide" && (
-              <TaskExtraMetadata
-                task={task}
-                values={values}
-                locked={locked}
-                profiler={profiler}
-                onEdit={change}
-              />
-            )}
             {view.kind === "field" &&
               !writableFields.has(view.field) &&
               !sectionFields.has(view.field) && (
@@ -825,7 +828,15 @@ export function TaskEditor({
               />
             </section>
           )}
-          {connection}
+          {view.kind === "wide" && (
+            <TaskExtraMetadata
+              task={task}
+              values={values}
+              locked={locked}
+              profiler={profiler}
+              onEdit={change}
+            />
+          )}
           <div className="task-editor-record">
             <TaskIdRecord
               id={task.id}
@@ -836,6 +847,7 @@ export function TaskEditor({
             />
           </div>
         </div>
+        {connection}
         <EditorFooter
           state={footer}
           form={formId}
@@ -859,12 +871,4 @@ export function TaskEditor({
       {resolution}
     </>
   );
-}
-
-function focusField(form: HTMLFormElement) {
-  const target =
-    form.querySelector<HTMLElement>(
-      '[data-active] :is(textarea, [role="radio"][aria-checked="true"], [role="radio"]:not([aria-disabled="true"]), button:not(:disabled))',
-    ) ?? form.querySelector<HTMLElement>("[data-active]");
-  target?.focus();
 }
