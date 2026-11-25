@@ -184,6 +184,20 @@ const globals = [
 ];
 const exitCodes =
   "0 success\n1 runtime failure\n2 validation or usage\n3 not found or auth missing\n4 Conflict";
+const compactExitCodes =
+  "0 success, 1 runtime failure, 2 validation or usage, 3 not found or auth missing, 4 Conflict";
+const globalFlagsReference =
+  "Global flags: --format, --profile, --credential-profile, --db, --no-color, --help-human-flag (see todo --help or todo man index).";
+const rootDiscovery = [
+  "Task filters (todo list): --ready | --blocked | --status all|open|closed|done|cancelled|snoozed | --text <query> | --filter <typed words> | --prefix <hex> | --fields <a,b,...> | --compact",
+  "Task lookup & Profiles: todo show <task-id|unique-prefix> | todo lookup --prefix <hex> | todo profile list [--projects]",
+  "Full reference: todo man index | todo man <command> | todo schema --list",
+].join("\n");
+const indexQuickFilters = [
+  "- Task filters (`todo list`): `--ready`, `--blocked`, `--status all|open|closed|done|cancelled|snoozed` (bare `todo list` includes all statuses), `--text <query>`, `--filter <typed words>`, `--prefix <hex>`, `--fields <a,b,...>`, `--compact`.",
+  "- Task lookup: `todo show <task-id|unique-prefix>` (accepts unique hex prefix in `--profile`), `todo lookup --prefix <hex>` (across Profiles).",
+  "- Profile counts (`todo profile list --format json`): each Profile includes `open_task_count`, `inbox_task_count`, and `visible_task_count`.",
+].join("\n");
 
 const schemas = new Map<string, Schema.Constraint>([
   ["config", TextResponse],
@@ -306,10 +320,12 @@ export const withGuide =
     command: Command.Command<Name, Input, ContextInput, E, R>,
   ) => {
     const guide = guides[name];
+    const description =
+      name === "todo"
+        ? `Purpose:\n${guide.purpose}\n\nDefaults and flags:\n${globals.join("\n")}\n\nCommon filters & discovery:\n${rootDiscovery}\n\nExit codes:\n${exitCodes}\n\nExamples:\n${guide.examples.join("\n")}`
+        : `Purpose:\n${guide.purpose}\n\nDefaults and flags:\n${guide.flags.length ? guide.flags.join("\n") : "(none — command-specific)"}\n\nExamples:\n${guide.examples.join("\n")}\n\n${globalFlagsReference}\n\nExit codes: ${compactExitCodes}`;
     return command.pipe(
-      Command.withDescription(
-        `Purpose:\n${guide.purpose}\n\nDefaults and flags:\n${[...globals, ...guide.flags].join("\n")}\n\nExit codes:\n${exitCodes}\n\nExamples:\n${guide.examples.join("\n")}`,
-      ),
+      Command.withDescription(description),
       Command.withShortDescription(guide.purpose),
     );
   };
@@ -318,11 +334,11 @@ export function manualPage(name: string) {
   const pages = Object.entries(guides);
   if (name === "index")
     return `# Todo CLI Manual\n\nAvailable manual pages:\n${pages
-      .filter(([name]) => name !== "todo")
-      .map(([name]) => `- todo man ${name.includes(" ") ? `'${name}'` : name}`)
+      .filter(([page]) => page !== "todo")
+      .map(([page]) => `- todo man ${page.includes(" ") ? `'${page}'` : page}`)
       .join(
         "\n",
-      )}\n\nUse: todo man <command>\n\n## Agent contract\n\n${agentContract}\n\n## Exit codes\n\n${exitCodes}\n`;
+      )}\n\nUse: todo man <command>\n\n## Global flags\n\n${globals.map((flag) => `- ${flag}`).join("\n")}\n\n${credentialSelection}\n\n${routing}\n\n## Agent contract\n\n### Quick filters & discovery\n\n${indexQuickFilters}\n\n${agentContract}\n\n## Exit codes\n\n${exitCodes}\n`;
   const guide = pages.find(([page]) => page === name)?.[1];
   if (!guide) return undefined;
   const needsCredential = [
@@ -379,5 +395,19 @@ export function manualPage(name: string) {
     "profiler export",
     "profiler compare",
   ].includes(name);
-  return `# todo man ${name}\n\n## Synopsis\n\n${guide.synopsis}\n\n## Detailed behavior\n\n${guide.purpose}\n\n## Flags\n\n${[...globals, ...guide.flags].map((flag) => `- ${flag}`).join("\n")}\n\n## Output contracts\n\n${guide.output}\n\n## Agent contract\n\n${agentContract}\n\n## Concurrency\n\n${name === "profile delete" ? "Takes a recovery Snapshot, then rechecks emptiness and the last Profile rule in the deletion transaction. Task History stays. The Profile cannot be restored in place; restore the Snapshot from Settings > Snapshots to recover it. Its name can be reused with a new ID." : name === "batch-edit" ? "Input contains items with task_id and from_version, plus changes with exactly one field. Preview writes nothing. Apply reports each success and Conflict. Reload stale Tasks before applying again." : name === "import" ? "Preview captures from_version. Apply rejects stale Versions per Task. JSON exits 4 for any Conflict, 2 for other rejected Tasks and 0 when all Tasks are accepted. Apply creates an owner Snapshot first." : name === "attach-many" ? "Each Task needs its own from_version. A stale Version rejects that Task with current_version. Attachments for one Task commit together." : ["attach", "detach", "label-attachment"].includes(name) ? "Reads the current Version before writing when --expected-version is omitted, or checks the supplied Version. A Conflict returns the latest Task and the Version to retry with." : ["edit", "done", "cancel", "reopen", "skip", "rm", "move", "copy", "revert", "depend", "undepend", "batch-depend", "upload-attachment"].includes(name) ? "Pass the Task's current Version. A Conflict returns the latest Task and the Version to retry with." : name === "add" ? "A new Task starts at Version 1." : "No Task Versions change."}\n\n## Auth\n\n${needsCredential ? `A stored credential is required. ${credentialSelection}` : name === "login" ? `Use the Owner passphrase to sign in. ${credentialSelection}` : name === "logout" ? credentialSelection : name === "reset-passphrase" ? "No Session required. Requires the macOS login password for this account." : name === "init" ? "No Session required. The Owner can be configured only once." : "No Session required."}\n\n## Practical examples\n\n${guide.examples.map((example) => `- ${example}`).join("\n")}\n\n## Exit codes\n\n${exitCodes}\n`;
+  const flagLines = guide.flags.length
+    ? guide.flags.map((flag) => `- ${flag}`)
+    : ["- None (command-specific)"];
+  const auth = needsCredential
+    ? "A stored credential is required. Credential selection: see todo man index (--credential-profile / --profile)."
+    : name === "login"
+      ? "Use the Owner passphrase to sign in. Credential selection: see todo man index (--credential-profile / --profile)."
+      : name === "logout"
+        ? "Credential selection: see todo man index (--credential-profile / --profile)."
+        : name === "reset-passphrase"
+          ? "No Session required. Requires the macOS login password for this account."
+          : name === "init"
+            ? "No Session required. The Owner can be configured only once."
+            : "No Session required.";
+  return `# todo man ${name}\n\n## Synopsis\n\n${guide.synopsis}\n\n## Detailed behavior\n\n${guide.purpose}\n\n## Flags\n\n${[...flagLines, `- ${globalFlagsReference}`].join("\n")}\n\n## Practical examples\n\n${guide.examples.map((example) => `- ${example}`).join("\n")}\n\n## Output contracts\n\n${guide.output}\n\n## Agent contract\n\nWith --format json, writes one JSON object with generated_at (schema: todo schema ${name}). Full contract: todo man index.\n\n## Concurrency\n\n${name === "profile delete" ? "Takes a recovery Snapshot, then rechecks emptiness and the last Profile rule in the deletion transaction. Task History stays. The Profile cannot be restored in place; restore the Snapshot from Settings > Snapshots to recover it. Its name can be reused with a new ID." : name === "batch-edit" ? "Input contains items with task_id and from_version, plus changes with exactly one field. Preview writes nothing. Apply reports each success and Conflict. Reload stale Tasks before applying again." : name === "import" ? "Preview captures from_version. Apply rejects stale Versions per Task. JSON exits 4 for any Conflict, 2 for other rejected Tasks and 0 when all Tasks are accepted. Apply creates an owner Snapshot first." : name === "attach-many" ? "Each Task needs its own from_version. A stale Version rejects that Task with current_version. Attachments for one Task commit together." : ["attach", "detach", "label-attachment"].includes(name) ? "Reads the current Version before writing when --expected-version is omitted, or checks the supplied Version. A Conflict returns the latest Task and the Version to retry with." : ["edit", "done", "cancel", "reopen", "skip", "rm", "move", "copy", "revert", "depend", "undepend", "batch-depend", "upload-attachment"].includes(name) ? "Pass the Task's current Version. A Conflict returns the latest Task and the Version to retry with." : name === "add" ? "A new Task starts at Version 1." : "No Task Versions change."}\n\n## Auth\n\n${auth}\n\n## Exit codes\n\n${compactExitCodes}\n`;
 }

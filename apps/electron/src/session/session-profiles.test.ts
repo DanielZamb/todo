@@ -1,11 +1,18 @@
 import { expect, it } from "@effect/vitest";
-import { ClientFailure, HttpRefusal } from "@todo/client-core";
+import {
+  ClientFailure,
+  createClient,
+  type HttpHost,
+  HttpRefusal,
+} from "@todo/client-core";
+import { exitStatus } from "@todo/contract";
 import { createAdminScopeStore } from "./session-diagnostics.ts";
 import {
   classifyProfileFailure,
   createProfileBridge,
   deleteProfileCall,
   lookupTasksCall,
+  type ProfileId,
   type ProfileOpContext,
   runFencedProfileOp,
 } from "./session-profiles.ts";
@@ -389,4 +396,149 @@ it("guards deleteProfile post-profilesCall try and catch paths when sign-out, re
       expect(publishViewCount, `${mode}:${transition}`).toBe(0);
     }
   }
+});
+
+it("sends previewDeleteProfile and deleteProfile through real createClient/createHttp adminScope transport", async () => {
+  const seen: Array<{
+    method: string;
+    path: string;
+    auth: string | null;
+    body: unknown;
+  }> = [];
+  const home = {
+    id: "home",
+    name: "Home",
+    created_at: "2030-01-01T00:00:00.000Z",
+    updated_at: "2030-01-01T00:00:00.000Z",
+    open_task_count: 0,
+    inbox_task_count: 0,
+    visible_task_count: 0,
+  };
+  let refuse = false;
+  const http: HttpHost = async (request) => {
+    const { pathname } = new URL(request.url);
+    const body = request.method === "GET" ? null : await request.json();
+    seen.push({
+      method: request.method,
+      path: pathname,
+      auth: request.headers.get("authorization"),
+      body,
+    });
+    if (request.method === "GET" && pathname === "/profiles") {
+      return Response.json([home], {
+        status: 200,
+        headers: { "X-Todo-Contract-Major": "1" },
+      });
+    }
+    if (request.method === "DELETE" && pathname.startsWith("/profiles/")) {
+      if (refuse) {
+        return Response.json(
+          {
+            ...exitStatus(2),
+            generated_at: "2030-01-01T00:00:00.000Z",
+            code: "profile_not_empty",
+            message: "Profile has 2 visible Tasks",
+            details: { visible_task_count: 2 },
+          },
+          { status: 422, headers: { "X-Todo-Contract-Major": "1" } },
+        );
+      }
+      const id = decodeURIComponent(pathname.slice("/profiles/".length));
+      const dryRun = Boolean((body as { dry_run: boolean }).dry_run);
+      return Response.json(
+        {
+          operation_position: { generation: "gen-1", seq: 7 },
+          generated_at: "2030-01-01T00:00:00.000Z",
+          profile: {
+            id,
+            name: id,
+            created_at: "2030-01-01T00:00:00.000Z",
+            updated_at: "2030-01-01T00:00:00.000Z",
+          },
+          dry_run: dryRun,
+          tasks_affected: 1,
+          sessions_revoked: 0,
+          access_tokens_revoked: 0,
+        },
+        { status: 200, headers: { "X-Todo-Contract-Major": "1" } },
+      );
+    }
+    return Response.json(
+      {},
+      { status: 500, headers: { "X-Todo-Contract-Major": "1" } },
+    );
+  };
+
+  const admin = createClient({ baseUrl: "http://fixture.invalid", http });
+  const connection = { admin } as never;
+  const view = makeContext().view;
+  const adminScope = createAdminScopeStore();
+  const updated: unknown[] = [];
+  const selected: string[] = [];
+  const bridge = createProfileBridge({
+    getState: () => ({
+      view,
+      connection,
+      credential: "ses_owner",
+      accessVersion: 1,
+    }),
+    adminScope,
+    onCredentialRejected: () => {},
+    setProfiles: (profiles) => updated.push(profiles),
+    selectProfile: (id) => selected.push(id),
+    clearActiveProfile: () => {},
+    publishView: () => {},
+  });
+
+  const preview = await bridge.previewDeleteProfile(
+    "planning/Review + South" as ProfileId,
+    false,
+  );
+  expect(preview).toMatchObject({
+    kind: "ok",
+    value: { dry_run: true, profile: { id: "planning/Review + South" } },
+  });
+
+  const removed = await bridge.deleteProfile("work" as ProfileId, true);
+  expect(removed).toMatchObject({
+    kind: "ok",
+    value: { dry_run: false, profile: { id: "work" } },
+  });
+  expect(selected).toEqual(["home"]);
+  expect(updated).toHaveLength(1);
+
+  refuse = true;
+  expect(await bridge.deleteProfile("home" as ProfileId, false)).toEqual({
+    kind: "delete_refused",
+    code: "profile_not_empty",
+    message: "Profile has 2 visible Tasks",
+    visibleTaskCount: 2,
+  });
+
+  expect(seen).toEqual([
+    {
+      method: "DELETE",
+      path: "/profiles/planning%2FReview%20%2B%20South",
+      auth: "Bearer ses_owner",
+      body: { with_tasks: false, dry_run: true },
+    },
+    {
+      method: "DELETE",
+      path: "/profiles/work",
+      auth: "Bearer ses_owner",
+      body: { with_tasks: true, dry_run: false },
+    },
+    {
+      method: "GET",
+      path: "/profiles",
+      auth: "Bearer ses_owner",
+      body: null,
+    },
+    {
+      method: "DELETE",
+      path: "/profiles/home",
+      auth: "Bearer ses_owner",
+      body: { with_tasks: false, dry_run: false },
+    },
+  ]);
 });
