@@ -21,6 +21,7 @@ export type TaskGroupSnapshot = {
 
 export type AdaptedElectronWindow = ElectronWindow & {
   readonly command: PageCommand;
+  readText(node: number, signal: AbortSignal): Promise<string | undefined>;
   select(node: number, value: string, signal: AbortSignal): Promise<void>;
   press(
     key: string,

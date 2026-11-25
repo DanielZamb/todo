@@ -3,11 +3,8 @@ import {
   collectArmProjection,
   seedJourneyTasks,
 } from "../scripts/electron/candidate/arm-store.ts";
-import {
-  boundaries,
-  resolveSeedArgv,
-  step,
-} from "../scripts/electron/candidate/journeys.ts";
+import { resolveSeedArgv } from "../scripts/electron/candidate/cli-requests.ts";
+import { boundaries, step } from "../scripts/electron/candidate/journeys.ts";
 import {
   matchTaskGroups,
   runSegments,
@@ -30,7 +27,7 @@ it("adapts CDP select, press, readText, and releases object references even on s
       case "Runtime.callFunctionOn": {
         const fn =
           (args as { functionDeclaration?: string }).functionDeclaration ?? "";
-        if (fn.includes("HTMLSelectElement")) {
+        if (fn.includes("HTMLSelectElement.prototype")) {
           const target = (args as { arguments?: Array<{ value: string }> })
             .arguments?.[0]?.value;
           if (target === "missing")
@@ -286,7 +283,7 @@ it("seeds blocked-complete with `{blocker}` reference and projects blocker/depen
     call,
     journey: "blocked-complete",
     versionKey: "version",
-    beforeCount: 0,
+    beforeCount: 2,
     after: Object.values(mockTasks),
     seedId,
   });

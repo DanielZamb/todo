@@ -12,6 +12,7 @@ import {
   fenceBetaTitle,
   fixtureTitle,
   otherTitle,
+  passphrase,
   rowName,
   type Seed,
   type Segment,
