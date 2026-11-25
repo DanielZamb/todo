@@ -2,6 +2,8 @@ import { expect, it } from "@effect/vitest";
 import type { DiagnosticsSnapshot } from "@todo/profiler";
 import { Dialog } from "@ui-sdk/react/dialog";
 import { renderToStaticMarkup } from "react-dom/server";
+import type { DesktopBridge } from "../../desktop/bridge.ts";
+import type { DesktopSession } from "../App.tsx";
 import type { DiagnosticsReadResult } from "../session/session-diagnostics.ts";
 import type { DiagnosticsPaneId } from "./diagnostics-format.ts";
 import { diagnosticsInteraction } from "./diagnostics-interactions.ts";
@@ -10,7 +12,12 @@ import {
   type DiagnosticsBodyActions,
   DiagnosticsDialogBody,
   DiagnosticsSection,
+  DiagnosticsSurface,
 } from "./diagnostics-view.tsx";
+import {
+  DiagnosticsWindowApp,
+  isDiagnosticsWindowLocation,
+} from "./diagnostics-window-app.tsx";
 import type { ShellProfiler } from "./interaction.ts";
 
 const loadText = async (path: string) => {
@@ -504,4 +511,193 @@ it("suppresses duplicate Profile slugs, truncates and copies 40-char Version SHA
   expect(compactBlock).toContain("grid-template-columns: minmax(0, 1fr);");
   expect(css).toContain("overflow-wrap: anywhere;");
   expect(css).not.toMatch(/--(?:warning|tint-warning|popover)/u);
+  expect(css).toContain(".diagnostics-window");
+  expect(css).toContain(".diagnostics-surface");
+});
+
+function fakeWindowSession(
+  view: ReturnType<DesktopSession["getView"]>,
+): DesktopSession {
+  return {
+    getView: () => view,
+    subscribe: () => () => {},
+    takeReceipt: () => undefined,
+    restore: async () => {},
+    close() {},
+    retry() {},
+    readDiagnostics: async () => ({
+      kind: "ok" as const,
+      snapshot: fullSnapshot(),
+    }),
+  } as never;
+}
+
+const fakeWindowBridge = {
+  copyText() {},
+  diagnostics: {
+    openWindow: async () => {},
+    setAppearance() {},
+    onAppearanceChanged: () => () => {},
+    notifyAuthCleared: async () => {},
+    onAuthCleared: () => () => {},
+  },
+} as never as DesktopBridge;
+
+it("renders DiagnosticsSection with a dedicated window trigger when onOpenWindow is provided", () => {
+  const windowTriggerHtml = renderToStaticMarkup(
+    <DiagnosticsSection
+      readDiagnostics={async () => ({ kind: "ok", snapshot: fullSnapshot() })}
+      copyText={() => {}}
+      offline={false}
+      reconnecting={false}
+      signingOut={false}
+      onOpenWindow={() => {}}
+    />,
+  );
+  expect(windowTriggerHtml).toContain('class="diagnostics-open"');
+  expect(windowTriggerHtml).toContain('type="button"');
+  expect(windowTriggerHtml).not.toContain('role="dialog"');
+
+  const fallbackHtml = renderToStaticMarkup(
+    <DiagnosticsSection
+      readDiagnostics={async () => ({ kind: "ok", snapshot: fullSnapshot() })}
+      copyText={() => {}}
+      offline={false}
+      reconnecting={false}
+      signingOut={false}
+    />,
+  );
+  expect(fallbackHtml).toContain('class="diagnostics-open"');
+});
+
+it("renders DiagnosticsSurface in window variant with SVG charts on Overview, Operations, and Latency panes", async () => {
+  const controller = createDiagnosticsController({
+    readDiagnostics: async () => ({
+      kind: "ok",
+      snapshot: fullSnapshot(),
+    }),
+  });
+  try {
+    controller.open();
+    await controller.refresh();
+    controller.pause();
+
+    const actions: DiagnosticsBodyActions = {
+      onSelectPane: controller.selectPane,
+      onSelectRow: controller.toggleRow,
+      onPause: controller.pause,
+      onResume: controller.resume,
+      onToggleFollow: controller.setFollow,
+      onToggleDetail: controller.setDetail,
+      onRefresh: controller.refresh,
+    };
+
+    const overviewHtml = renderToStaticMarkup(
+      <DiagnosticsSurface
+        variant="window"
+        state={controller.getState()}
+        profilerApi={fakeWindowSession({ kind: "signedOut" })}
+        copyText={() => {}}
+        actions={actions}
+      />,
+    );
+    expect(overviewHtml).toContain('class="diagnostics-surface"');
+    expect(overviewHtml).toContain('class="diagnostics-charts-grid"');
+    expect(overviewHtml).toContain("Request latency trend");
+    expect(overviewHtml).toContain("Operation load");
+    expect(overviewHtml).toContain('class="diagnostics-chart-svg"');
+    expect(overviewHtml).not.toContain("NaN");
+
+    controller.selectPane("operations");
+    const operationsHtml = renderToStaticMarkup(
+      <DiagnosticsSurface
+        variant="window"
+        state={controller.getState()}
+        profilerApi={fakeWindowSession({ kind: "signedOut" })}
+        copyText={() => {}}
+        actions={actions}
+      />,
+    );
+    expect(operationsHtml).toContain("Operation load");
+    expect(operationsHtml).not.toContain("Request latency trend");
+
+    controller.selectPane("latency");
+    const latencyHtml = renderToStaticMarkup(
+      <DiagnosticsSurface
+        variant="window"
+        state={controller.getState()}
+        profilerApi={fakeWindowSession({ kind: "signedOut" })}
+        copyText={() => {}}
+        actions={actions}
+      />,
+    );
+    expect(latencyHtml).toContain("Request latency trend");
+    expect(latencyHtml).not.toContain("Operation load");
+  } finally {
+    controller.dispose();
+  }
+});
+
+it("detects diagnostics window locations and renders DiagnosticsWindowApp across session states", () => {
+  expect(
+    isDiagnosticsWindowLocation({ hash: "#diagnostics", search: "" }),
+  ).toBe(true);
+  expect(
+    isDiagnosticsWindowLocation({ hash: "", search: "?window=diagnostics" }),
+  ).toBe(true);
+  expect(isDiagnosticsWindowLocation({ hash: "#settings", search: "" })).toBe(
+    false,
+  );
+  expect(
+    isDiagnosticsWindowLocation({ hash: "", search: "?window=other" }),
+  ).toBe(false);
+  expect(isDiagnosticsWindowLocation(undefined)).toBe(false);
+
+  const startingHtml = renderToStaticMarkup(
+    <DiagnosticsWindowApp
+      bridge={fakeWindowBridge}
+      session={fakeWindowSession({ kind: "starting" })}
+    />,
+  );
+  expect(startingHtml).toContain('class="diagnostics-window"');
+  expect(startingHtml).toContain("Checking for a saved credential");
+
+  const signedOutHtml = renderToStaticMarkup(
+    <DiagnosticsWindowApp
+      bridge={fakeWindowBridge}
+      session={fakeWindowSession({
+        kind: "signedOut",
+        error: "Expired credential",
+      })}
+    />,
+  );
+  expect(signedOutHtml).toContain(
+    "Sign in in the main Todo window to view Diagnostics.",
+  );
+  expect(signedOutHtml).toContain("Expired credential");
+  expect(signedOutHtml).toContain("Check session");
+
+  const unavailableHtml = renderToStaticMarkup(
+    <DiagnosticsWindowApp
+      bridge={fakeWindowBridge}
+      session={fakeWindowSession({
+        kind: "unavailable",
+        hasCredential: true,
+        error: "Server offline",
+      } as never)}
+    />,
+  );
+  expect(unavailableHtml).toContain("Server offline");
+  expect(unavailableHtml).toContain("Retry connection");
+
+  const choosingHtml = renderToStaticMarkup(
+    <DiagnosticsWindowApp
+      bridge={fakeWindowBridge}
+      session={fakeWindowSession({
+        kind: "choosing",
+        profiles: [],
+      } as never)}
+    />,
+  );
+  expect(choosingHtml).toContain('class="diagnostics-surface"');
 });

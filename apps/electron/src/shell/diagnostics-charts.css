@@ -1,0 +1,279 @@
+.diagnostics-charts-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--group);
+  min-width: 0;
+}
+
+.diagnostics-chart-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--near);
+  min-width: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+  color: var(--card-foreground);
+}
+
+.diagnostics-chart-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--bound) var(--near);
+  min-width: 0;
+}
+
+.diagnostics-chart-head h3 {
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 20px;
+}
+
+.diagnostics-chart-sub {
+  margin-block-start: 2px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+
+.diagnostics-chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--near);
+  font-size: 11px;
+  color: var(--muted-foreground);
+}
+
+.diagnostics-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.diagnostics-legend-item::before {
+  content: "";
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: 9999px;
+  background: var(--primary);
+}
+
+.diagnostics-legend-item[data-series="throughput"]::before {
+  background: var(--chart-3);
+}
+
+.diagnostics-legend-item[data-series="rolling"]::before {
+  background: var(--chart-2);
+}
+
+.diagnostics-legend-item[data-series="mean"]::before {
+  background: var(--muted-foreground);
+}
+
+.diagnostics-legend-item[data-series="peak"]::before {
+  background: var(--destructive);
+}
+
+.diagnostics-chart-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(76px, 1fr));
+  gap: var(--near);
+  min-width: 0;
+  padding: 8px 10px;
+  border-radius: var(--radius);
+  background: var(--surface-well);
+}
+
+.diagnostics-chart-stats > div {
+  min-width: 0;
+}
+
+.diagnostics-chart-stats dt {
+  color: var(--muted-foreground);
+  font-size: 11px;
+}
+
+.diagnostics-chart-stats dd {
+  margin: 2px 0 0;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.diagnostics-chart-stats > div[data-tone="danger"] dd {
+  color: var(--destructive);
+}
+
+.diagnostics-chart-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  min-height: 152px;
+}
+
+.diagnostics-chart-grid {
+  stroke: var(--border);
+  stroke-width: 1;
+}
+
+.diagnostics-chart-axis {
+  fill: var(--muted-foreground);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.diagnostics-chart-area-top[data-series="latency"] {
+  stop-color: var(--primary);
+  stop-opacity: 0.24;
+}
+
+.diagnostics-chart-area-bottom[data-series="latency"] {
+  stop-color: var(--primary);
+  stop-opacity: 0.02;
+}
+
+.diagnostics-chart-area-top[data-series="throughput"] {
+  stop-color: var(--chart-3);
+  stop-opacity: 0.24;
+}
+
+.diagnostics-chart-area-bottom[data-series="throughput"] {
+  stop-color: var(--chart-3);
+  stop-opacity: 0.02;
+}
+
+.diagnostics-chart-line {
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.diagnostics-chart-line[data-series="latency"] {
+  stroke: var(--primary);
+}
+
+.diagnostics-chart-line[data-series="rolling"] {
+  stroke: var(--chart-2);
+  stroke-width: 1.75;
+}
+
+.diagnostics-chart-line[data-series="throughput"] {
+  stroke: var(--chart-3);
+}
+
+.diagnostics-chart-ref {
+  stroke-width: 1.25;
+  vector-effect: non-scaling-stroke;
+}
+
+.diagnostics-chart-ref[data-series="mean"] {
+  stroke: var(--muted-foreground);
+}
+
+.diagnostics-chart-ref[data-series="peak"] {
+  stroke: var(--destructive);
+  stroke-opacity: 0.8;
+}
+
+.diagnostics-chart-dot {
+  stroke: var(--card);
+  stroke-width: 1.5;
+}
+
+.diagnostics-chart-dot[data-series="latency"] {
+  fill: var(--primary);
+}
+
+.diagnostics-chart-dot[data-series="throughput"] {
+  fill: var(--chart-3);
+}
+
+.diagnostics-chart-dot[data-series="peak"] {
+  fill: var(--destructive);
+}
+
+.diagnostics-chart-empty {
+  display: grid;
+  place-items: center;
+  min-height: 152px;
+  padding: 16px;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+  color: var(--muted-foreground);
+  font-size: 13px;
+  text-align: center;
+}
+
+:root[data-appearance="dark"] .diagnostics-chart-line[data-series="latency"],
+:root[data-appearance="dark"] .diagnostics-chart-dot[data-series="latency"] {
+  stroke: var(--link);
+  fill: var(--link);
+}
+
+:root[data-appearance="dark"] .diagnostics-chart-line[data-series="latency"] {
+  fill: none;
+}
+
+:root[data-appearance="dark"] .diagnostics-chart-line[data-series="throughput"],
+:root[data-appearance="dark"] .diagnostics-chart-dot[data-series="throughput"] {
+  stroke: var(--chart-1);
+  fill: var(--chart-1);
+}
+
+:root[data-appearance="dark"]
+  .diagnostics-chart-line[data-series="throughput"] {
+  fill: none;
+}
+
+:root[data-appearance="dark"] .diagnostics-chart-line[data-series="rolling"] {
+  stroke: var(--chart-2);
+}
+
+:root[data-appearance="dark"]
+  .diagnostics-legend-item[data-series="latency"]::before {
+  background: var(--link);
+}
+
+:root[data-appearance="dark"]
+  .diagnostics-legend-item[data-series="throughput"]::before {
+  background: var(--chart-1);
+}
+
+:root[data-appearance="dark"] .diagnostics-chart-dot {
+  stroke: var(--card);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-appearance="light"])
+    .diagnostics-chart-line[data-series="latency"] {
+    stroke: var(--link);
+  }
+
+  :root:not([data-appearance="light"])
+    .diagnostics-chart-dot[data-series="latency"] {
+    fill: var(--link);
+  }
+
+  :root:not([data-appearance="light"])
+    .diagnostics-chart-line[data-series="throughput"] {
+    stroke: var(--chart-1);
+  }
+
+  :root:not([data-appearance="light"])
+    .diagnostics-chart-dot[data-series="throughput"] {
+    fill: var(--chart-1);
+  }
+}
+
+@media (max-width: 760px) {
+  .diagnostics-charts-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -62,6 +62,76 @@
   outline: none;
 }
 
+.diagnostics-window {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-block-size: 100dvh;
+  block-size: 100dvh;
+  padding: 20px 24px;
+  background: var(--background);
+  color: var(--foreground);
+}
+
+.diagnostics-surface {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-block-size: 0;
+  gap: var(--group);
+  overflow-wrap: anywhere;
+}
+
+.diagnostics-window-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--group);
+  min-width: 0;
+}
+
+.diagnostics-window-title {
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.diagnostics-subtitle {
+  margin-block-start: var(--bound);
+  color: var(--muted-foreground);
+  font-size: 13px;
+}
+
+.diagnostics-window-auth {
+  display: flex;
+  flex-direction: column;
+  gap: var(--group);
+  max-inline-size: 480px;
+  margin-block: auto;
+  margin-inline: auto;
+  padding: 24px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+  color: var(--card-foreground);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.diagnostics-window-auth h1 {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 26px;
+}
+
+.diagnostics-window-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--near);
+}
+
 .diagnostics-dialog-head {
   display: flex;
   align-items: flex-start;
