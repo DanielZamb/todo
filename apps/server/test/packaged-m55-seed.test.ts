@@ -73,17 +73,13 @@ describe.skipIf(!seedBinary || !serverBinary || !cliBinary)(
         TMPDIR: tmp,
       };
 
-      const seeded = spawnSync(
-        seedBinary,
-        ["--db", db, "--passphrase-stdin"],
-        {
-          cwd: scratch.path,
-          env: baseEnv,
-          input: `${passphrase}\n`,
-          encoding: "utf8",
-          timeout: 50_000,
-        },
-      );
+      const seeded = spawnSync(seedBinary, ["--db", db, "--passphrase-stdin"], {
+        cwd: scratch.path,
+        env: baseEnv,
+        input: `${passphrase}\n`,
+        encoding: "utf8",
+        timeout: 50_000,
+      });
       expect(seeded.error).toBeUndefined();
       expect(seeded.signal).toBeNull();
       expect(seeded.status, seeded.stderr).toBe(0);
@@ -165,8 +161,7 @@ describe.skipIf(!seedBinary || !serverBinary || !cliBinary)(
           .credential;
 
         for (const task of expectedTasks) {
-          const auth =
-            task.profile_id === "default" ? reader : undefined;
+          const auth = task.profile_id === "default" ? reader : undefined;
           const shown = await http.call(
             "GET",
             `/profiles/${task.profile_id}/tasks/${task.id}`,
@@ -210,7 +205,14 @@ describe.skipIf(!seedBinary || !serverBinary || !cliBinary)(
         );
         expect(singleGraph.body).toMatchObject({
           edges: [],
-          nodes: [{ task: { id: "30000000-0000-4000-8000-000000000003", title: "Sink" } }],
+          nodes: [
+            {
+              task: {
+                id: "30000000-0000-4000-8000-000000000003",
+                title: "Sink",
+              },
+            },
+          ],
         });
 
         const added = await http.call(

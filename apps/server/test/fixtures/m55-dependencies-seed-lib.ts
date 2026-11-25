@@ -1,11 +1,6 @@
 import { existsSync, mkdirSync, realpathSync } from "node:fs";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
-import {
-  Instant,
-  ProfileId,
-  TaskId,
-  type TaskPriority,
-} from "@todo/domain";
+import { Instant, ProfileId, TaskId, type TaskPriority } from "@todo/domain";
 import {
   createAuthority,
   type EngineIdentity,
@@ -339,7 +334,6 @@ export async function seedM55Dependencies(
               profile: ProfileId.make(spec.profile_id),
               generation: 1,
               occurredAt: instant,
-              includeOperationPosition: true,
               command: {
                 kind: "CreateTask",
                 id: TaskId.make(spec.id),

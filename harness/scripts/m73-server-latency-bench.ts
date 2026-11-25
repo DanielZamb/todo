@@ -16,6 +16,31 @@ import {
 import { protectScratch, withScratch } from "../src/scratch.ts";
 
 type FixtureSize = "ordinary" | "large";
+type TimingPhases = Readonly<Record<string, number>>;
+type SampleRecord = {
+  readonly rttMs: number;
+  readonly serverTiming: TimingPhases;
+};
+type HttpResult = {
+  readonly status: number;
+  readonly body: unknown;
+  readonly record: SampleRecord;
+};
+type Quantiles = {
+  readonly count: number;
+  readonly min: number;
+  readonly p50: number;
+  readonly p95: number;
+  readonly p99: number;
+  readonly max: number;
+};
+type Config = {
+  readonly binDir: string;
+  readonly outDir: string;
+  readonly samples: number;
+  readonly warmup: number;
+  readonly fixtures: readonly FixtureSize[];
+};
 
 const readySchema = Schema.decodeUnknownSync(
   Schema.Struct({
@@ -30,20 +55,20 @@ const readySchema = Schema.decodeUnknownSync(
   }),
 );
 
-type Config = {
-  readonly binDir: string;
-  readonly outDir: string;
-  readonly samples: number;
-  readonly warmup: number;
-  readonly fixtures: readonly FixtureSize[];
-};
+const round3 = (n: number) => Number(n.toFixed(3));
+const sha256File = (path: string) =>
+  createHash("sha256").update(readFileSync(path)).digest("hex");
+
+function failUsage(msg: string): never {
+  console.error(msg);
+  process.exit(2);
+}
 
 function parseArgs(argv: readonly string[]): Config {
   if (argv.length < 2 || !argv[0] || !argv[1]) {
-    console.error(
+    failUsage(
       "Usage: m73-server-latency-bench.ts <rewrite-bin-dir> <out-dir> [--samples <n>] [--warmup <n>] [--fixtures ordinary,large]",
     );
-    process.exit(2);
   }
   const binDir = resolve(argv[0]);
   const outDir = resolve(argv[1]);
@@ -54,44 +79,25 @@ function parseArgs(argv: readonly string[]): Config {
   for (let i = 2; i < argv.length; i++) {
     const flag = argv[i];
     const next = argv[++i];
-    if (!next) {
-      console.error(`Missing value for ${flag}`);
-      process.exit(2);
-    }
+    if (!next) failUsage(`Missing value for ${flag}`);
     if (flag === "--samples") samples = Number(next);
     else if (flag === "--warmup") warmup = Number(next);
     else if (flag === "--fixtures") {
       fixtures = next.split(",").map((v) => {
-        if (v !== "ordinary" && v !== "large") {
-          console.error(`Unknown fixture: ${v}`);
-          process.exit(2);
-        }
+        if (v !== "ordinary" && v !== "large")
+          failUsage(`Unknown fixture: ${v}`);
         return v;
       });
-    } else {
-      console.error(`Unknown flag: ${flag}`);
-      process.exit(2);
-    }
+    } else failUsage(`Unknown flag: ${flag}`);
   }
   assert.ok(Number.isInteger(samples) && samples > 0, "Invalid --samples");
   assert.ok(Number.isInteger(warmup) && warmup >= 0, "Invalid --warmup");
   return { binDir, outDir, samples, warmup, fixtures };
 }
 
-type TimingPhases = Readonly<Record<string, number>>;
-type SampleRecord = { readonly rttMs: number; readonly serverTiming: TimingPhases };
-type Quantiles = {
-  readonly count: number;
-  readonly min: number;
-  readonly p50: number;
-  readonly p95: number;
-  readonly p99: number;
-  readonly max: number;
-};
-
 function nearestRank(sorted: readonly number[], p: number): number {
-  const index = Math.min(sorted.length - 1, Math.max(0, Math.ceil((p / 100) * sorted.length) - 1));
-  return Number((sorted[index] ?? 0).toFixed(3));
+  const raw = Math.ceil((p / 100) * sorted.length) - 1;
+  return round3(sorted[Math.min(sorted.length - 1, Math.max(0, raw))] ?? 0);
 }
 
 function summarizeNumbers(values: readonly number[]): Quantiles {
@@ -99,11 +105,11 @@ function summarizeNumbers(values: readonly number[]): Quantiles {
   const sorted = [...values].sort((a, b) => a - b);
   return {
     count: sorted.length,
-    min: Number((sorted[0] ?? 0).toFixed(3)),
+    min: round3(sorted[0] ?? 0),
     p50: nearestRank(sorted, 50),
     p95: nearestRank(sorted, 95),
     p99: nearestRank(sorted, 99),
-    max: Number((sorted[sorted.length - 1] ?? 0).toFixed(3)),
+    max: round3(sorted[sorted.length - 1] ?? 0),
   };
 }
 
@@ -119,19 +125,24 @@ function parseServerTiming(header: string | null): TimingPhases {
 
 function summarizeSeries(records: readonly SampleRecord[]) {
   const rtt = summarizeNumbers(records.map((r) => r.rttMs));
-  const phaseKeys = new Set<string>();
-  for (const r of records) for (const key of Object.keys(r.serverTiming)) phaseKeys.add(key);
+  const keys = new Set<string>();
+  for (const r of records) {
+    for (const k of Object.keys(r.serverTiming)) keys.add(k);
+  }
   const phases: Record<string, Quantiles> = {};
-  for (const key of [...phaseKeys].sort()) {
-    const vals = records.map((r) => r.serverTiming[key]).filter((v): v is number => v !== undefined);
-    if (vals.length > 0) phases[key] = summarizeNumbers(vals);
+  for (const k of [...keys].sort()) {
+    const vals = records
+      .map((r) => r.serverTiming[k])
+      .filter((v): v is number => v !== undefined);
+    if (vals.length > 0) phases[k] = summarizeNumbers(vals);
   }
   return { rtt_ms: rtt, server_timing_ms: phases };
 }
 
-const sha256File = (path: string) => createHash("sha256").update(readFileSync(path)).digest("hex");
-
-async function waitForReady(server: ReturnType<typeof startGroup>, signal: AbortSignal) {
+async function waitForReady(
+  server: ReturnType<typeof startGroup>,
+  signal: AbortSignal,
+) {
   if (server.pgid === undefined) {
     await server.exited;
     throw new Error("todo-server failed to start");
@@ -139,9 +150,9 @@ async function waitForReady(server: ReturnType<typeof startGroup>, signal: Abort
   const deadline = AbortSignal.any([signal, AbortSignal.timeout(10_000)]);
   while (server.running) {
     deadline.throwIfAborted();
-    const firstLine = server.stdout.split("\n")[0];
-    if (server.stdout.includes("\n") && firstLine) {
-      const parsed = readySchema(JSON.parse(firstLine));
+    const first = server.stdout.split("\n")[0];
+    if (server.stdout.includes("\n") && first) {
+      const parsed = readySchema(JSON.parse(first));
       const port = loopbackPort(server.pgid);
       if (port === parsed.port) {
         assert.ok(port > 0 && port !== 4310 && port !== 14310);
@@ -160,7 +171,7 @@ async function httpJson(
   expectedStatus: number,
   bearer?: string,
   payload?: unknown,
-): Promise<{ readonly status: number; readonly body: unknown; readonly record: SampleRecord }> {
+): Promise<HttpResult> {
   const headers: Record<string, string> = {
     ...(bearer ? { authorization: `Bearer ${bearer}` } : {}),
     ...(payload === undefined ? {} : { "content-type": "application/json" }),
@@ -178,18 +189,21 @@ async function httpJson(
   return {
     status: res.status,
     body: text ? (JSON.parse(text) as unknown) : null,
-    record: { rttMs, serverTiming: parseServerTiming(res.headers.get("server-timing")) },
+    record: {
+      rttMs,
+      serverTiming: parseServerTiming(res.headers.get("server-timing")),
+    },
   };
 }
 
-async function runSeries<T>(
+async function runSeries(
   warmup: number,
   samples: number,
-  step: (index: number) => Promise<{ readonly record: SampleRecord; readonly value: T }>,
+  step: (index: number) => Promise<SampleRecord>,
 ) {
   for (let i = 0; i < warmup; i++) await step(i);
   const collected: SampleRecord[] = [];
-  for (let i = 0; i < samples; i++) collected.push((await step(warmup + i)).record);
+  for (let i = 0; i < samples; i++) collected.push(await step(warmup + i));
   return summarizeSeries(collected);
 }
 
@@ -206,10 +220,10 @@ class PatchSseWaiter {
 
   private async nextFrame(): Promise<{ event: string; data: string }> {
     for (;;) {
-      const boundary = this.buffer.indexOf("\n\n");
-      if (boundary >= 0) {
-        const raw = this.buffer.slice(0, boundary);
-        this.buffer = this.buffer.slice(boundary + 2);
+      const idx = this.buffer.indexOf("\n\n");
+      if (idx >= 0) {
+        const raw = this.buffer.slice(0, idx);
+        this.buffer = this.buffer.slice(idx + 2);
         if (raw.startsWith(":")) continue;
         let event = "";
         let data = "";
@@ -263,7 +277,12 @@ async function measureFixture(config: Config, size: FixtureSize) {
     const database = join(root, "todo.db");
     const server = startGroup([sandboxExec, "-f", profile, serverBin], {
       cwd: root,
-      env: { ...env, TODO_DB: database, TODO_PORT: "0", TODO_DIAGNOSTICS_RECORDING: "1" },
+      env: {
+        ...env,
+        TODO_DB: database,
+        TODO_PORT: "0",
+        TODO_DIAGNOSTICS_RECORDING: "1",
+      },
     });
 
     return withCleanup(
@@ -271,7 +290,15 @@ async function measureFixture(config: Config, size: FixtureSize) {
         const { ready } = await waitForReady(server, signal);
         const baseUrl = `http://127.0.0.1:${ready.port}`;
         const initRes = await runGroupBytes(
-          [sandboxExec, "-f", profile, cliBin, "init", "--profile", "default", "--password-stdin", "--format", "json"],
+          [
+            sandboxExec,
+            "-f",
+            profile,
+            cliBin,
+            ..."init --profile default --password-stdin --format json".split(
+              " ",
+            ),
+          ],
           {
             cwd: root,
             env: { ...env, TODO_DB: database },
@@ -283,13 +310,23 @@ async function measureFixture(config: Config, size: FixtureSize) {
         );
         assert.equal(initRes.exitCode, 0, initRes.stderrBytes.toString("utf8"));
 
-        const login = await httpJson(baseUrl, "POST", "/auth/sessions", 200, undefined, { passphrase });
+        const login = await httpJson(
+          baseUrl,
+          "POST",
+          "/auth/sessions",
+          200,
+          undefined,
+          { passphrase },
+        );
         const token = (login.body as { credential: string }).credential;
+        const p = "/profiles/default";
+        const req = (m: string, path: string, body?: unknown) =>
+          httpJson(baseUrl, m, path, 200, token, body);
 
         const seedIds: string[] = [];
         for (let i = 0; i < count; i++) {
           const priority = (["P1", "P2", "P3", "P4"] as const)[i % 4];
-          const res = await httpJson(baseUrl, "POST", "/profiles/default/tasks", 200, token, {
+          const res = await req("POST", `${p}/tasks`, {
             title: `${size} task ${i} benchmark`,
             priority,
             project_name: `Project ${(i % 4) + 1}`,
@@ -303,81 +340,94 @@ async function measureFixture(config: Config, size: FixtureSize) {
         const graphA = seedIds[1] as string;
         const graphB = seedIds[2] as string;
         const graphC = seedIds[3] as string;
-        await httpJson(baseUrl, "POST", `/profiles/default/tasks/${graphB}/dependencies`, 200, token, {
+        const tp = `${p}/tasks/${primaryId}`;
+        const gc = `${p}/tasks/${graphC}`;
+
+        await req("POST", `${p}/tasks/${graphB}/dependencies`, {
           blocker_id: graphA,
           from_version: 1,
         });
         let graphCVersion = 1;
-        await httpJson(baseUrl, "POST", `/profiles/default/tasks/${graphC}/dependencies`, 200, token, {
+        await req("POST", `${gc}/dependencies`, {
           blocker_id: graphB,
           from_version: graphCVersion++,
         });
 
         let primaryVersion = 1;
-        const edit = await runSeries(config.warmup, config.samples, async (i) => {
-          const r = await httpJson(baseUrl, "PATCH", `/profiles/default/tasks/${primaryId}`, 200, token, {
+        const patchPrimary = async (title: string) => {
+          const r = await req("PATCH", tp, {
             from_version: primaryVersion,
-            changes: { title: `Edited ${i}` },
+            changes: { title },
           });
-          primaryVersion = (r.body as { version: number }).version;
-          return { record: r.record, value: primaryVersion };
-        });
+          const b = r.body as {
+            version: number;
+            operation_position: { seq: number };
+          };
+          primaryVersion = b.version;
+          return { record: r.record, seq: b.operation_position.seq };
+        };
 
-        const transition = await runSeries(config.warmup, config.samples, async (i) => {
-          const action = i % 2 === 0 ? "complete" : "reopen";
-          const r = await httpJson(baseUrl, "POST", `/profiles/default/tasks/${primaryId}/transition`, 200, token, {
+        const edit = await runSeries(
+          config.warmup,
+          config.samples,
+          async (i) => (await patchPrimary(`Edited ${i}`)).record,
+        );
+
+        const transition = await runSeries(
+          config.warmup,
+          config.samples,
+          async (i) => {
+            const action = i % 2 === 0 ? "complete" : "reopen";
+            const r = await req("POST", `${tp}/transition`, {
+              from_version: primaryVersion,
+              action,
+            });
+            primaryVersion = (r.body as { version: number }).version;
+            return r.record;
+          },
+        );
+        if ((config.warmup + config.samples) % 2 === 1) {
+          const r = await req("POST", `${tp}/transition`, {
             from_version: primaryVersion,
-            action,
+            action: "reopen",
           });
           primaryVersion = (r.body as { version: number }).version;
-          return { record: r.record, value: primaryVersion };
-        });
-        if ((config.warmup + config.samples) % 2 === 1) {
-          const reopened = await httpJson(
-            baseUrl,
-            "POST",
-            `/profiles/default/tasks/${primaryId}/transition`,
-            200,
-            token,
-            { from_version: primaryVersion, action: "reopen" },
-          );
-          primaryVersion = (reopened.body as { version: number }).version;
         }
 
-        const createdForDelete: { id: string }[] = [];
-        const create = await runSeries(config.warmup, config.samples, async (i) => {
-          const r = await httpJson(baseUrl, "POST", "/profiles/default/tasks", 200, token, {
-            title: `Transient ${i}`,
-            priority: "P3",
-          });
-          createdForDelete.push(r.body as { id: string });
-          return { record: r.record, value: r.body };
-        });
+        const created: { id: string }[] = [];
+        const create = await runSeries(
+          config.warmup,
+          config.samples,
+          async (i) => {
+            const r = await req("POST", `${p}/tasks`, {
+              title: `Transient ${i}`,
+              priority: "P3",
+            });
+            created.push(r.body as { id: string });
+            return r.record;
+          },
+        );
 
         let deleteIdx = 0;
         const del = await runSeries(config.warmup, config.samples, async () => {
-          const target = createdForDelete[deleteIdx++];
+          const target = created[deleteIdx++];
           if (!target) throw new Error("Missing created task to delete");
-          const r = await httpJson(baseUrl, "DELETE", `/profiles/default/tasks/${target.id}?from_version=1`, 200, token);
-          return { record: r.record, value: r.body };
+          return (await req("DELETE", `${p}/tasks/${target.id}?from_version=1`))
+            .record;
         });
 
         const dependSamples: SampleRecord[] = [];
         const undependSamples: SampleRecord[] = [];
         for (let i = 0; i < config.warmup + config.samples; i++) {
-          const addRes = await httpJson(baseUrl, "POST", `/profiles/default/tasks/${graphC}/dependencies`, 200, token, {
+          const addRes = await req("POST", `${gc}/dependencies`, {
             blocker_id: primaryId,
             from_version: graphCVersion,
           });
           graphCVersion = (addRes.body as { to_version: number }).to_version;
-          const remRes = await httpJson(
-            baseUrl,
-            "POST",
-            `/profiles/default/tasks/${graphC}/dependencies/remove`,
-            200,
-            token,
-            { blocker_id: primaryId, from_version: graphCVersion },
-          );
+          const remRes = await req("POST", `${gc}/dependencies/remove`, {
+            blocker_id: primaryId,
+            from_version: graphCVersion,
+          });
           graphCVersion = (remRes.body as { to_version: number }).to_version;
           if (i >= config.warmup) {
             dependSamples.push(addRes.record);
@@ -385,18 +435,18 @@ async function measureFixture(config: Config, size: FixtureSize) {
           }
         }
 
-        const getSeries = (path: string) =>
-          runSeries(config.warmup, config.samples, async () => {
-            const r = await httpJson(baseUrl, "GET", path, 200, token);
-            return { record: r.record, value: r.body };
-          });
+        const get = (path: string) =>
+          runSeries(
+            config.warmup,
+            config.samples,
+            async () => (await req("GET", path)).record,
+          );
 
-        const show = await getSeries(`/profiles/default/tasks/${primaryId}`);
-        const history = await getSeries(`/profiles/default/tasks/${primaryId}/history`);
-        const list = await getSeries("/profiles/default/tasks?status=open&priority=P1");
-        const catalogWarm = await getSeries("/profiles/default/catalog");
-
-        const head = (await httpJson(baseUrl, "GET", "/profiles/default/catalog", 200, token)).body as {
+        const show = await get(tp);
+        const history = await get(`${tp}/history`);
+        const list = await get(`${p}/tasks?status=open&priority=P1`);
+        const catalogWarm = await get(`${p}/catalog`);
+        const head = (await req("GET", `${p}/catalog`)).body as {
           position: { generation: string; seq: number };
           day: string;
           stamp: string;
@@ -407,14 +457,17 @@ async function measureFixture(config: Config, size: FixtureSize) {
           known_day: head.day,
           known_stamp: head.stamp,
         }).toString();
-        const catalogUnchanged = await getSeries(`/profiles/default/catalog?${catalogQuery}`);
-        const graph = await getSeries(`/profiles/default/tasks/${graphC}/graph`);
-        const diagnostics = await getSeries("/diagnostics");
-        const diagnosticsDetail = await getSeries("/diagnostics?detail=true");
+        const catalogUnchanged = await get(`${p}/catalog?${catalogQuery}`);
+        const graph = await get(`${gc}/graph`);
+        const diagnostics = await get("/diagnostics");
+        const diagnosticsDetail = await get("/diagnostics?detail=true");
 
         const sseAbort = new AbortController();
-        const sseRes = await fetch(`${baseUrl}/profiles/default/patches`, {
-          headers: { authorization: `Bearer ${token}`, accept: "text/event-stream" },
+        const sseRes = await fetch(`${baseUrl}${p}/patches`, {
+          headers: {
+            authorization: `Bearer ${token}`,
+            accept: "text/event-stream",
+          },
           signal: AbortSignal.any([signal, sseAbort.signal]),
         });
         const sseWaiter = new PatchSseWaiter(sseRes);
@@ -423,13 +476,8 @@ async function measureFixture(config: Config, size: FixtureSize) {
           await sseWaiter.consumeBootstrap();
           for (let i = 0; i < config.warmup + config.samples; i++) {
             const tStart = performance.now();
-            const res = await httpJson(baseUrl, "PATCH", `/profiles/default/tasks/${primaryId}`, 200, token, {
-              from_version: primaryVersion,
-              changes: { title: `SSE edit ${i}` },
-            });
-            const wrote = res.body as { version: number; operation_position: { seq: number } };
-            primaryVersion = wrote.version;
-            const tPatch = await sseWaiter.waitForSeq(wrote.operation_position.seq);
+            const wrote = await patchPrimary(`SSE edit ${i}`);
+            const tPatch = await sseWaiter.waitForSeq(wrote.seq);
             if (i >= config.warmup) sseEndToEndMs.push(tPatch - tStart);
           }
         } finally {
@@ -440,41 +488,39 @@ async function measureFixture(config: Config, size: FixtureSize) {
         const concurrentReadSamples: SampleRecord[] = [];
         const concurrentWriteSamples: SampleRecord[] = [];
         let writingActive = true;
+        const readPaths = [
+          tp,
+          `${p}/tasks?status=open&priority=P1`,
+          `${p}/catalog`,
+          `${gc}/graph`,
+        ];
         const readers = Array.from({ length: 4 }, (_, readerIdx) =>
           (async () => {
-            const paths = [
-              `/profiles/default/tasks/${primaryId}`,
-              "/profiles/default/tasks?status=open&priority=P1",
-              "/profiles/default/catalog",
-              `/profiles/default/tasks/${graphC}/graph`,
-            ];
             let iter = 0;
             while (writingActive) {
-              const path = paths[(readerIdx + iter++) % paths.length] as string;
-              concurrentReadSamples.push((await httpJson(baseUrl, "GET", path, 200, token)).record);
+              const path = readPaths[
+                (readerIdx + iter++) % readPaths.length
+              ] as string;
+              concurrentReadSamples.push((await req("GET", path)).record);
             }
           })(),
         );
         try {
           for (let i = 0; i < config.samples; i++) {
-            const w = await httpJson(baseUrl, "PATCH", `/profiles/default/tasks/${primaryId}`, 200, token, {
-              from_version: primaryVersion,
-              changes: { title: `Concurrent ${i}` },
-            });
-            primaryVersion = (w.body as { version: number }).version;
-            concurrentWriteSamples.push(w.record);
+            concurrentWriteSamples.push(
+              (await patchPrimary(`Concurrent ${i}`)).record,
+            );
           }
         } finally {
           writingActive = false;
           await Promise.all(readers);
         }
 
-        const runsRes = (await httpJson(baseUrl, "GET", "/diagnostics/profiler/runs", 200, token)).body as {
-          runs: Array<{ run: { run_id: string }; events: number; batches: number }>;
-        };
+        const runsRes = (await req("GET", "/diagnostics/profiler/runs"))
+          .body as { runs: Array<{ run: { run_id: string } }> };
         const latestRunId = runsRes.runs[0]?.run.run_id;
         const runShow = latestRunId
-          ? (await httpJson(baseUrl, "GET", `/diagnostics/profiler/runs/${latestRunId}`, 200, token)).body
+          ? (await req("GET", `/diagnostics/profiler/runs/${latestRunId}`)).body
           : null;
 
         const routes = {
@@ -494,8 +540,12 @@ async function measureFixture(config: Config, size: FixtureSize) {
           diagnostics_detail: diagnosticsDetail,
         };
         const budgetViolations = Object.entries(routes)
-          .filter(([, series]) => series.rtt_ms.p50 > 20 || series.rtt_ms.p99 > 300)
-          .map(([route, series]) => ({ route, p50_ms: series.rtt_ms.p50, p99_ms: series.rtt_ms.p99 }));
+          .filter(([, s]) => s.rtt_ms.p50 > 20 || s.rtt_ms.p99 > 300)
+          .map(([route, s]) => ({
+            route,
+            p50_ms: s.rtt_ms.p50,
+            p99_ms: s.rtt_ms.p99,
+          }));
 
         return {
           fixture: size,
@@ -527,7 +577,9 @@ async function main() {
     engine: sha256File(join(config.binDir, "libtodo-sqlite3.dylib")),
   };
   const results = [];
-  for (const fixture of config.fixtures) results.push(await measureFixture(config, fixture));
+  for (const fixture of config.fixtures) {
+    results.push(await measureFixture(config, fixture));
+  }
   const report = {
     benchmark: "m7-3-server-latency",
     generated_at: new Date().toISOString(),
@@ -538,7 +590,9 @@ async function main() {
     results,
   };
   const outPath = join(config.outDir, "m73-latency-report.json");
-  writeFileSync(outPath, `${JSON.stringify(report, null, 2)}\n`, { mode: 0o600 });
+  writeFileSync(outPath, `${JSON.stringify(report, null, 2)}\n`, {
+    mode: 0o600,
+  });
   process.stdout.write(`${JSON.stringify({ outPath, digests, results })}\n`);
 }
 

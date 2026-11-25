@@ -233,9 +233,13 @@ describe.skipIf(!binary)(
         expect(diag.errors).toEqual([]);
         expect(diag.storage.journal_pending).toBe(false);
 
-        const afterCrash = await http2.write("POST", "/profiles/default/tasks", {
-          title: "After crash write",
-        });
+        const afterCrash = await http2.write(
+          "POST",
+          "/profiles/default/tasks",
+          {
+            title: "After crash write",
+          },
+        );
         expect(afterCrash.operation_position?.seq ?? 0).toBeGreaterThan(
           lastPreCrash.operation_position?.seq ?? 0,
         );

@@ -264,10 +264,9 @@ describe("P3 4768cbde m55-dependencies-seed helper", () => {
       );
       expectSeedError(
         () =>
-          parseM55SeedArgs(
-            ["--db", validDb, "--passphrase-stdin", "--bogus"],
-            { HOME: scratch.path },
-          ),
+          parseM55SeedArgs(["--db", validDb, "--passphrase-stdin", "--bogus"], {
+            HOME: scratch.path,
+          }),
         2,
       );
       expectSeedError(
@@ -329,11 +328,7 @@ describe("P3 4768cbde m55-dependencies-seed helper", () => {
         expectSeedError(
           () =>
             parseM55SeedArgs(
-              [
-                "--db",
-                join(symlinkDir, "escaped.db"),
-                "--passphrase-stdin",
-              ],
+              ["--db", join(symlinkDir, "escaped.db"), "--passphrase-stdin"],
               { HOME: scratch.path },
             ),
           2,
