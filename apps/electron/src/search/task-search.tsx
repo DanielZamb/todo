@@ -375,6 +375,18 @@ function ProfileTaskSearch({
               }}
               onKeyDownCapture={(event) => {
                 if (
+                  event.key === "Escape" &&
+                  !event.nativeEvent.isComposing &&
+                  !editor.current?.getAttribute("aria-activedescendant") &&
+                  !edit &&
+                  draft.source
+                ) {
+                  clearSearchText(event.nativeEvent);
+                  event.preventDefault();
+                  event.stopPropagation();
+                  return;
+                }
+                if (
                   event.key !== "Enter" ||
                   event.shiftKey ||
                   event.nativeEvent.isComposing ||
