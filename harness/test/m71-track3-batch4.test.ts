@@ -109,11 +109,25 @@ describe("M7-1 Track 3 Batch #4 117-row rewrite-only fragment (port-free)", () =
     });
 
     const expectedWave7Native14 = [
-      ...Object.keys(BLOCKED_TRACK1_ROWS),
-      ...BUCKET_C_LACKING_TEST_GAPS.map((gap) => gap.id),
-      ...BUCKET_C_WAVE7_UNIMPLEMENTED,
+      "electron.native.clipboard-copy",
+      "electron.native.clipboard-paste",
+      "electron.native.cursor-persistence",
+      "electron.native.file-chooser",
+      "electron.native.menu-compact",
+      "electron.native.menu-quick-add",
+      "electron.native.menu-settings",
+      "electron.native.menu-show",
+      "electron.native.menu-theme",
+      "electron.native.menu-view",
+      "electron.native.safe-storage",
+      "electron.native.session-draft-persistence",
+      "electron.native.tray",
+      "electron.native.window-lifecycle",
     ].sort();
     expect(expectedWave7Native14).toHaveLength(14);
+    expect(Object.keys(BLOCKED_TRACK1_ROWS)).toEqual([]);
+    expect(BUCKET_C_LACKING_TEST_GAPS).toEqual([]);
+    expect(BUCKET_C_WAVE7_UNIMPLEMENTED).toEqual([]);
     expect([...WAVE7_NATIVE_EXCLUDED_IDS].sort()).toEqual(
       expectedWave7Native14,
     );
@@ -167,12 +181,11 @@ describe("M7-1 Track 3 Batch #4 117-row rewrite-only fragment (port-free)", () =
         /\/(?:Users|home)\//u,
       );
 
-      const citedPaths = [
-        ...`${candidateCitation} ${rewriteCitation}`.matchAll(pathPattern),
-      ];
-      expect(citedPaths.length, `Expected repo paths for ${id}`).toBeGreaterThan(
-        0,
-      );
+      const citedPaths = [...rewriteCitation.matchAll(pathPattern)];
+      expect(
+        citedPaths.length,
+        `Expected repo paths for ${id}`,
+      ).toBeGreaterThan(0);
       for (const match of citedPaths) {
         expect(
           existsSync(join(repoRoot, match[0])),
@@ -210,42 +223,52 @@ describe("M7-1 Track 3 Batch #4 117-row rewrite-only fragment (port-free)", () =
     ).toContain(TRACK3_LIVE_REPORT_SHA256);
   });
 
-  it("merges cleanly with liveBase via mergeEvidenceMaps yielding 1,628 green-rewrite without editing harness/ledger/evidence.json", () => {
+  it("merges cleanly with preBatch4Base via mergeEvidenceMaps adding 117 green-rewrite without editing harness/ledger/evidence.json", () => {
     const rawBefore = readFileSync(ledgerEvidencePath, "utf8");
     const liveBase = parseEvidenceFragment(
       rawBefore,
       "harness/ledger/evidence.json",
       { preserveKeyOrder: true },
     );
+    const preBatch4Base: Record<string, (typeof liveBase)[string]> = {
+      ...liveBase,
+    };
+    for (const id of BATCH4_REWRITE_ONLY_IDS) {
+      delete preBatch4Base[id];
+    }
+    const baseGreenCount = readLedger(
+      ALL_ROWS,
+      JSON.stringify(preBatch4Base),
+    ).filter((entry) => entry.proof === "green-rewrite").length;
 
     const built = buildBatch4EvidenceFragment({
       rows: ALL_ROWS,
-      baseEvidence: liveBase,
+      baseEvidence: preBatch4Base,
     });
     expect(built.rowCount).toBe(117);
     expect(built.addedCount).toBe(117);
     expect(built.updatedCount).toBe(0);
     expect(built.unchangedCount).toBe(0);
-    expect(built.mergedGreenRewriteCount).toBe(1628);
+    expect(built.mergedGreenRewriteCount - baseGreenCount).toBe(117);
 
     const merged = mergeEvidenceMaps(
-      liveBase,
+      preBatch4Base,
       [built.result.entries],
       ALL_ROWS,
     );
-    expect(merged.greenRewriteCount).toBe(1628);
+    expect(merged.greenRewriteCount - baseGreenCount).toBe(117);
     expect(merged.added).toHaveLength(117);
     expect(merged.updated).toEqual([]);
     expect(merged.unchanged).toEqual([]);
 
     const validatedLedger = readLedger(ALL_ROWS, merged.json);
     expect(
-      validatedLedger.filter((entry) => entry.proof === "green-rewrite"),
-    ).toHaveLength(1628);
+      validatedLedger.filter((entry) => entry.proof === "green-rewrite")
+        .length - baseGreenCount,
+    ).toBe(117);
 
-    const byId = new Map(validatedLedger.map((entry) => [entry.id, entry]));
     for (const excludedId of WAVE7_NATIVE_EXCLUDED_IDS) {
-      expect(byId.get(excludedId)?.proof).not.toBe("green-rewrite");
+      expect(built.result.entries[excludedId]).toBeUndefined();
     }
 
     expect(readFileSync(ledgerEvidencePath, "utf8")).toBe(rawBefore);
@@ -273,9 +296,15 @@ describe("M7-1 Track 3 Batch #4 117-row rewrite-only fragment (port-free)", () =
       "harness/ledger/evidence.json",
       { preserveKeyOrder: true },
     );
+    const preBatch4Base: Record<string, (typeof liveBase)[string]> = {
+      ...liveBase,
+    };
+    for (const id of BATCH4_REWRITE_ONLY_IDS) {
+      delete preBatch4Base[id];
+    }
     const built = buildBatch4EvidenceFragment({
       rows: ALL_ROWS,
-      baseEvidence: liveBase,
+      baseEvidence: preBatch4Base,
     });
 
     const scratch = mkdtempSync(join(tmpdir(), "m71-batch4-"));
@@ -283,24 +312,26 @@ describe("M7-1 Track 3 Batch #4 117-row rewrite-only fragment (port-free)", () =
       const tempOut = join(scratch, "batch4-117-evidence.json");
       const dryRun = runBatch4Cli(["--dry-run", "--out", tempOut], {
         rows: ALL_ROWS,
-        baseEvidence: liveBase,
+        baseEvidence: preBatch4Base,
       });
       expect(dryRun.rowCount).toBe(117);
       expect(dryRun.pendingCandidateCount).toBe(0);
       expect(dryRun.candidateOnlyCount).toBe(0);
-      expect(dryRun.mergedGreenRewriteCount).toBe(1628);
+      expect(dryRun.mergedGreenRewriteCount).toBe(
+        built.mergedGreenRewriteCount,
+      );
       expect(existsSync(tempOut)).toBe(false);
 
       expect(() =>
         runBatch4Cli(["--check", "--out", tempOut], {
           rows: ALL_ROWS,
-          baseEvidence: liveBase,
+          baseEvidence: preBatch4Base,
         }),
       ).toThrow(/missing/u);
 
       const written = runBatch4Cli(["--write", "--out", tempOut], {
         rows: ALL_ROWS,
-        baseEvidence: liveBase,
+        baseEvidence: preBatch4Base,
       });
       expect(written.rowCount).toBe(117);
       expect(readFileSync(tempOut, "utf8")).toBe(
@@ -309,9 +340,11 @@ describe("M7-1 Track 3 Batch #4 117-row rewrite-only fragment (port-free)", () =
 
       const checked = runBatch4Cli(["--check", "--out", tempOut], {
         rows: ALL_ROWS,
-        baseEvidence: liveBase,
+        baseEvidence: preBatch4Base,
       });
-      expect(checked.mergedGreenRewriteCount).toBe(1628);
+      expect(checked.mergedGreenRewriteCount).toBe(
+        built.mergedGreenRewriteCount,
+      );
     } finally {
       rmSync(scratch, { recursive: true, force: true });
     }

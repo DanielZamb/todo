@@ -2,7 +2,10 @@ import type { ClipboardEvent as ReactClipboardEvent } from "react";
 import type { DesktopBridge } from "../../desktop/bridge.ts";
 import { attachToTask } from "./attachment-commands.ts";
 import { attachmentInteraction } from "./attachment-interactions.ts";
-import { ALLOWED_IMAGE_MIMES, type AttachmentDraftItem } from "./attachment-state.ts";
+import {
+  ALLOWED_IMAGE_MIMES,
+  type AttachmentDraftItem,
+} from "./attachment-state.ts";
 import type { Task, TaskCall } from "./commands.ts";
 
 function findClipboardImageFile(

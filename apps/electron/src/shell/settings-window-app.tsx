@@ -40,8 +40,11 @@ import {
   DEFAULT_PROFILE_STORAGE_KEY,
   resolveDefaultProfileId,
 } from "../settings/reachability-state.ts";
-import { initSystemAppearance, syncSystemAppearance } from "./appearance-init.ts";
 import { type Appearance, AppearanceSettings } from "./appearance.tsx";
+import {
+  initSystemAppearance,
+  syncSystemAppearance,
+} from "./appearance-init.ts";
 import { DiagnosticsSection } from "./diagnostics-view.tsx";
 import { Icon, type IconName } from "./icons.tsx";
 import { commitLayout, inputKind, type ShellProfiler } from "./interaction.ts";
@@ -71,7 +74,9 @@ export interface SettingsWindowBridge {
   openWindow(): Promise<void>;
   closeWindow(): Promise<void>;
   setAppearance(appearance: DesktopAppearance): Promise<void>;
-  onAppearanceChanged(listener: (appearance: DesktopAppearance) => void): () => void;
+  onAppearanceChanged(
+    listener: (appearance: DesktopAppearance) => void,
+  ): () => void;
   notifyAuthCleared(): Promise<void>;
   onAuthCleared(listener: () => void): () => void;
 }
@@ -113,13 +118,16 @@ function initialAppearance(): Appearance {
     if (explicit === "dark" || explicit === "light") return explicit;
   }
   if (typeof matchMedia === "function") {
-    return matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    return matchMedia("(prefers-color-scheme: dark)").matches
+      ? "dark"
+      : "light";
   }
   return "light";
 }
 
 function isInteractiveEscapeTarget(target: EventTarget | null): boolean {
-  if (typeof Element === "undefined" || !(target instanceof Element)) return false;
+  if (typeof Element === "undefined" || !(target instanceof Element))
+    return false;
   if (target.closest("[data-open], input, textarea, select")) return true;
   for (let el: Element | null = target; el; el = el.parentElement) {
     const role = el.getAttribute("role");
@@ -138,7 +146,8 @@ export function SettingsWindowApp({
 }: SettingsWindowAppProps) {
   const settingsBridge =
     settingsWindow ??
-    (bridge as DesktopBridge & { readonly settings?: SettingsWindowBridge }).settings;
+    (bridge as DesktopBridge & { readonly settings?: SettingsWindowBridge })
+      .settings;
   const sessionState = useSyncExternalStore(
     session.subscribe,
     session.getView,
@@ -234,13 +243,19 @@ export function SettingsWindowApp({
         resolveDefaultProfileId(stored, sessionState.profiles) ||
         sessionState.profiles[0]?.id;
       if (preferred) {
-        session.choose(preferred as ProfileId, { input: "unknown", compact: narrow });
+        session.choose(preferred as ProfileId, {
+          input: "unknown",
+          compact: narrow,
+        });
       }
     }
     const receipt = session.takeReceipt(sessionState);
     if (receipt) {
       rootRef.current?.getBoundingClientRect();
-      commitLayout(receipt.interaction, receipt.failed ? "failed" : "completed");
+      commitLayout(
+        receipt.interaction,
+        receipt.failed ? "failed" : "completed",
+      );
     }
   }, [session, sessionState, narrow]);
 
@@ -249,7 +264,10 @@ export function SettingsWindowApp({
       ({
         subscribe: session.subscribe,
         getView: session.getView,
-      }) as Pick<DesktopSession, "subscribe" | "getView" | "pollRemindersForRange">,
+      }) as Pick<
+        DesktopSession,
+        "subscribe" | "getView" | "pollRemindersForRange"
+      >,
     [session],
   );
 
@@ -322,7 +340,11 @@ export function SettingsWindowApp({
                 </p>
               )}
               <div className="settings-window-auth-actions">
-                <Button type="button" data-variant="outline" onClick={() => void session.restore()}>
+                <Button
+                  type="button"
+                  data-variant="outline"
+                  onClick={() => void session.restore()}
+                >
                   <Icon name="refresh" /> Check session
                 </Button>
               </div>
@@ -361,7 +383,9 @@ export function SettingsWindowApp({
                   <Button
                     type="button"
                     data-variant="outline"
-                    onClick={(e) => void session.retryLoad(sourceInput(e.nativeEvent))}
+                    onClick={(e) =>
+                      void session.retryLoad(sourceInput(e.nativeEvent))
+                    }
                   >
                     Retry load
                   </Button>
@@ -374,7 +398,9 @@ export function SettingsWindowApp({
                       key={p.id}
                       type="button"
                       data-variant="outline"
-                      onClick={(e) => session.choose(p.id, sourceInput(e.nativeEvent))}
+                      onClick={(e) =>
+                        session.choose(p.id, sourceInput(e.nativeEvent))
+                      }
                     >
                       {profileDisplayLabel(sessionState.profiles, p)}
                     </Button>
@@ -396,14 +422,19 @@ export function SettingsWindowApp({
 
   const { snapshot, profiles } = sessionState;
   const signingOut = Boolean(sessionState.signingOut);
-  const canWrite = sessionState.canWrite && !sessionState.reconnecting && !signingOut;
+  const canWrite =
+    sessionState.canWrite && !sessionState.reconnecting && !signingOut;
   const activeProfile = profiles.find((p) => p.id === snapshot.profile_id) ?? {
     id: snapshot.profile_id,
     name: snapshot.catalog.profile.name,
   };
 
   return (
-    <div ref={rootRef} className="settings-window" data-layout={narrow ? "compact" : "full"}>
+    <div
+      ref={rootRef}
+      className="settings-window"
+      data-layout={narrow ? "compact" : "full"}
+    >
       <Tabs
         className="settings-window-tabs"
         value={section}
@@ -412,7 +443,10 @@ export function SettingsWindowApp({
           if (isSettingsSection(next)) setSection(next);
         }}
       >
-        <aside className="settings-window-rail" aria-label="Settings navigation">
+        <aside
+          className="settings-window-rail"
+          aria-label="Settings navigation"
+        >
           <div className="settings-window-rail-head">
             <p className="settings-window-eyebrow">Todo</p>
             <div className="settings-window-title-row">
@@ -426,8 +460,14 @@ export function SettingsWindowApp({
                 value={snapshot.profile_id}
                 disabled={signingOut}
                 onValueChange={(next, details) => {
-                  if (typeof next === "string" && next !== snapshot.profile_id) {
-                    session.choose(next as ProfileId, sourceInput(details.event));
+                  if (
+                    typeof next === "string" &&
+                    next !== snapshot.profile_id
+                  ) {
+                    session.choose(
+                      next as ProfileId,
+                      sourceInput(details.event),
+                    );
                   }
                 }}
               >
@@ -436,13 +476,21 @@ export function SettingsWindowApp({
                   aria-label="Active profile"
                   data-testid="settings-window-profile-select"
                 >
-                  <SelectValue>{profileDisplayLabel(profiles, activeProfile)}</SelectValue>
+                  <SelectValue>
+                    {profileDisplayLabel(profiles, activeProfile)}
+                  </SelectValue>
                   <Icon name="chevronDown" />
                 </SelectTrigger>
                 <SelectContent className="settings-window-profile-content">
                   {profiles.map((p) => (
-                    <SelectItem key={p.id} value={p.id} className="settings-window-profile-item">
-                      <SelectItemText>{profileDisplayLabel(profiles, p)}</SelectItemText>
+                    <SelectItem
+                      key={p.id}
+                      value={p.id}
+                      className="settings-window-profile-item"
+                    >
+                      <SelectItemText>
+                        {profileDisplayLabel(profiles, p)}
+                      </SelectItemText>
                       <SelectItemIndicator>
                         <Icon name="check" />
                       </SelectItemIndicator>
@@ -451,10 +499,15 @@ export function SettingsWindowApp({
                 </SelectContent>
               </Select>
             ) : (
-              <p className="settings-window-profile-badge">{activeProfile.name}</p>
+              <p className="settings-window-profile-badge">
+                {activeProfile.name}
+              </p>
             )}
           </div>
-          <TabsList className="settings-window-nav" aria-label="Settings sections">
+          <TabsList
+            className="settings-window-nav"
+            aria-label="Settings sections"
+          >
             {SETTINGS_SECTIONS.map((item) => (
               <TabsTab
                 key={item.id}
@@ -469,11 +522,16 @@ export function SettingsWindowApp({
               </TabsTab>
             ))}
           </TabsList>
-          {!narrow && <div className="settings-window-rail-foot">{closeButton}</div>}
+          {!narrow && (
+            <div className="settings-window-rail-foot">{closeButton}</div>
+          )}
         </aside>
         <main className="settings-window-content" aria-label="Settings panels">
           <TabsPanel value="general" className="settings-window-panel">
-            <AppearanceSettings appearance={appearance} onChange={changeAppearance} />
+            <AppearanceSettings
+              appearance={appearance}
+              onChange={changeAppearance}
+            />
             <SessionStatusSection
               session={session}
               profiles={profiles}

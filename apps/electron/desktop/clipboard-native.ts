@@ -37,6 +37,24 @@ export interface ClipboardImageAdapter {
   readImage?: () => ClipboardNativeImage;
 }
 
+export interface ClipboardAsyncItemLike {
+  readonly types: readonly string[];
+  getType(
+    type: string,
+  ): Promise<
+    | { arrayBuffer(): Promise<ArrayBuffer> }
+    | { readonly title: string; readonly url: string }
+  >;
+}
+
+export interface AsyncClipboardImageAdapter {
+  read(): Promise<readonly ClipboardAsyncItemLike[]>;
+}
+
+export type ClipboardImageSource =
+  | ClipboardImageAdapter
+  | AsyncClipboardImageAdapter;
+
 export type ClipboardImagePayload = {
   readonly bytes: Uint8Array<ArrayBuffer>;
   readonly mimeType: SupportedClipboardImageMime;
@@ -265,6 +283,57 @@ export function readClipboardImage(
     mimeType: "image/png",
     fileName: fileNameForImageMime("image/png"),
   };
+}
+
+function isSyncClipboardImageAdapter(
+  source: ClipboardImageSource,
+): source is ClipboardImageAdapter {
+  return "availableFormats" in source && "readBuffer" in source;
+}
+
+function hasArrayBuffer(
+  value: unknown,
+): value is { arrayBuffer(): Promise<ArrayBuffer> } {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "arrayBuffer" in value &&
+    typeof value.arrayBuffer === "function"
+  );
+}
+
+/**
+ * Reads the first supported image from either a synchronous `ClipboardImageAdapter`
+ * or Electron's async `Clipboard.read()` interface.
+ */
+export async function readClipboardImageFromSource(
+  source: ClipboardImageSource,
+  options?: { readonly maxBytes?: number },
+): Promise<ClipboardImagePayload | null> {
+  if (isSyncClipboardImageAdapter(source)) {
+    return readClipboardImage(source, options);
+  }
+  const maxBytes = options?.maxBytes ?? MAX_CLIPBOARD_IMAGE_BYTES;
+  const items = await source.read();
+  for (const item of items) {
+    for (const type of item.types) {
+      const mimeType = normalizeClipboardImageMime(type);
+      if (!mimeType) continue;
+      const entry = await item.getType(type);
+      if (!hasArrayBuffer(entry)) continue;
+      const raw = new Uint8Array(await entry.arrayBuffer());
+      if (raw.byteLength === 0) continue;
+      if (raw.byteLength > maxBytes) {
+        throw new Error("Todo clipboard image exceeds maximum size.");
+      }
+      return {
+        bytes: copyBytes(raw),
+        mimeType,
+        fileName: fileNameForImageMime(mimeType),
+      };
+    }
+  }
+  return null;
 }
 
 /** Wraps the OS open-file dialog with multi-selection enabled, returning `[]` on cancel. */

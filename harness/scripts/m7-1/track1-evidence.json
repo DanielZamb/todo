@@ -1447,10 +1447,34 @@
       "result": "green"
     }
   },
+  "electron.native.cursor-persistence": {
+    "rewrite": {
+      "scenario": "electron-native-cursor-persistence",
+      "citation": "docs/units/M5-9.md, docs/units/M8-5-checklist.md; packages/client-core/src/profile-sync.ts (initialSnapshot cursor persistence across relaunches), apps/electron/desktop/desktop-state.ts, apps/electron/src/session/session-state-persistence.ts; packages/client-core/test/profile-sync-cursor.test.ts, apps/electron/test/desktop-native-wave7.test.ts, apps/electron/test/desktop-wave7-glue.test.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "electron.native.menu-settings": {
+    "rewrite": {
+      "scenario": "electron-native-menu-settings",
+      "citation": "docs/units/M8-5-checklist.md; apps/electron/desktop/app-menu.ts (Todo > Settings..., CommandOrControl+,), apps/electron/desktop/settings-window.ts, apps/electron/src/shell/settings-window-app.tsx; apps/electron/test/desktop-native-wave7.test.ts, apps/electron/test/settings-window.test.ts, apps/electron/test/desktop-wave7-glue.test.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
   "electron.native.notification-show": {
     "rewrite": {
       "scenario": "electron-native-notification-show",
       "citation": "docs/units/P2-6f089683.md, docs/units/M6-9.md (m69-notifications live packaged scenario passed); apps/electron/desktop/bridge.ts (`Due now` reminder body formatting); apps/electron/test/desktop-notifications.test.ts (`delivers ReminderFired once per sequence with Task title, Due now + Profile body`), apps/electron/src/shell/notification-settings.test.tsx, apps/electron/src/session/session-reminders.test.ts.",
+      "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "electron.native.tray": {
+    "rewrite": {
+      "scenario": "electron-native-tray",
+      "citation": "docs/units/M8-5-checklist.md; apps/electron/desktop/tray-composer.ts (macOS Menu Bar Tray icon + standalone Quick Add composer BrowserWindow), apps/electron/src/tasks/tray-composer-app.tsx; apps/electron/test/desktop-native-wave7.test.ts, apps/electron/test/tray-composer.test.ts, apps/electron/test/desktop-wave7-glue.test.ts.",
       "kind": "approved-difference",
       "result": "green"
     }

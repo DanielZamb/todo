@@ -1,17 +1,6 @@
 import type { QuickAddDraft, Task } from "@todo/contract";
-import { Button } from "@ui-sdk/react/button";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectItemIndicator,
-  SelectItemText,
-  SelectTrigger,
-  SelectValue,
-} from "@ui-sdk/react/select";
 import {
   type KeyboardEvent as ReactKeyboardEvent,
-  type ReactNode,
   useCallback,
   useEffect,
   useRef,
@@ -21,18 +10,22 @@ import {
 import type { DesktopAppearance, DesktopBridge } from "../../desktop/bridge.ts";
 import type { DesktopSession } from "../App.tsx";
 import type { ProfileId } from "../session/session-types.ts";
-import { profileDisplayLabel } from "../settings/reachability-settings.tsx";
 import {
   browserSettingsStorage,
   DEFAULT_PROFILE_STORAGE_KEY,
   resolveDefaultProfileId,
 } from "../settings/reachability-state.ts";
-import { initSystemAppearance, syncSystemAppearance } from "../shell/appearance-init.ts";
-import { Icon } from "../shell/icons.tsx";
-import { commitLayout, inputKind, type ShellProfiler } from "../shell/interaction.ts";
+import {
+  initSystemAppearance,
+  syncSystemAppearance,
+} from "../shell/appearance-init.ts";
+import { commitLayout, type ShellProfiler } from "../shell/interaction.ts";
 import { QuickAddPreview } from "./add-task.tsx";
 import { createQuickAddTask, createTask } from "./commands.ts";
-import { quickAddInteraction, quickAddSubmitCategory } from "./quick-add-interactions.ts";
+import {
+  quickAddInteraction,
+  quickAddSubmitCategory,
+} from "./quick-add-interactions.ts";
 import { QuickAddLine } from "./quick-add-line.tsx";
 import {
   applyQuickAddIgnored,
@@ -43,8 +36,15 @@ import {
   quickAddSubmitPlan,
   removeQuickAddChip,
 } from "./quick-add-state.ts";
-import { type TaskEditorHost, WriteFeedback } from "./task-editor.tsx";
+import type { TaskEditorHost } from "./task-editor.tsx";
 import { taskInteraction, useTaskWrite } from "./task-write.ts";
+import {
+  trayCompactInput as compactInput,
+  TrayHeader,
+  TrayNonProfileCard,
+  TrayProfileSelect,
+  TrayQuickAddNotices,
+} from "./tray-composer-states.tsx";
 import "./quick-add.css";
 import "./tray-composer.css";
 
@@ -52,7 +52,9 @@ export interface TrayComposerBridge {
   closeWindow(): Promise<void>;
   handoffToMain(taskId: string, profileId?: string): Promise<void>;
   openMainForSignIn(): Promise<void>;
-  onAppearanceChanged?(listener: (appearance: DesktopAppearance) => void): () => void;
+  onAppearanceChanged?(
+    listener: (appearance: DesktopAppearance) => void,
+  ): () => void;
   onAuthCleared?(listener: () => void): () => void;
 }
 
@@ -88,12 +90,12 @@ type TrayFormSession = Omit<TaskEditorHost["session"], "parseQuickAdd"> & {
   parseQuickAdd?: DesktopSession["parseQuickAdd"];
 } & Pick<DesktopSession, "choose" | "reconnect">;
 
-const compactInput = (event?: Event) => ({ input: inputKind(event), compact: true });
 const POPUP_ROLES = new Set(["listbox", "menu"]);
 const noopKeyDown = () => {};
 
 function isOpenPopupEscapeTarget(target: EventTarget | null): boolean {
-  if (typeof Element === "undefined" || !(target instanceof Element)) return false;
+  if (typeof Element === "undefined" || !(target instanceof Element))
+    return false;
   if (target.closest("[data-open]")) return true;
   for (let el: Element | null = target; el; el = el.parentElement) {
     const role = el.getAttribute("role");
@@ -102,26 +104,14 @@ function isOpenPopupEscapeTarget(target: EventTarget | null): boolean {
   return false;
 }
 
-function TrayHeader(props: {
-  readonly onClose: () => void;
-  readonly disabled?: boolean;
-  readonly actions?: ReactNode;
-}) {
-  return (
-    <header className="tray-composer-head">
-      <h1>Quick add</h1>
-      <div className="tray-composer-head-actions">
-        {props.actions}
-        <Button type="button" className="tray-close-btn" aria-label="Close quick add" disabled={props.disabled} onClick={props.onClose}>
-          <Icon name="close" />
-        </Button>
-      </div>
-    </header>
-  );
-}
-
 function TrayQuickAddForm({
-  session, profiler, view, initialTitle, initialParsedDraft, onClose, onHandoffToMain,
+  session,
+  profiler,
+  view,
+  initialTitle,
+  initialParsedDraft,
+  onClose,
+  onHandoffToMain,
 }: {
   readonly session: TrayFormSession;
   readonly profiler?: ShellProfiler | undefined;
@@ -129,7 +119,10 @@ function TrayQuickAddForm({
   readonly initialTitle?: string | undefined;
   readonly initialParsedDraft?: QuickAddDraft | undefined;
   readonly onClose: () => void;
-  readonly onHandoffToMain: (taskId: Task["id"], profileId: ProfileId) => Promise<void>;
+  readonly onHandoffToMain: (
+    taskId: Task["id"],
+    profileId: ProfileId,
+  ) => Promise<void>;
 }) {
   const { snapshot, profiles, reconnecting, connectionError } = view;
   const signingOut = Boolean(view.signingOut);
@@ -141,7 +134,9 @@ function TrayQuickAddForm({
   const hasInitial = Boolean(initialTitle && initialParsedDraft);
   const [title, setTitle] = useState(initialTitle ?? "");
   const [ignored, setIgnored] = useState<readonly string[]>([]);
-  const [parsed, setParsed] = useState<{ source: string; draft: QuickAddDraft } | undefined>(
+  const [parsed, setParsed] = useState<
+    { source: string; draft: QuickAddDraft } | undefined
+  >(
     hasInitial && initialTitle && initialParsedDraft
       ? { source: initialTitle, draft: initialParsedDraft }
       : undefined,
@@ -153,11 +148,14 @@ function TrayQuickAddForm({
   const fieldRef = useRef<HTMLInputElement>(null);
   const prevProfileRef = useRef(profile);
   const parseRun = useRef<AbortController | undefined>(undefined);
-  const lastAutoText = useRef<string | undefined>(hasInitial ? initialTitle?.trim() : undefined);
+  const lastAutoText = useRef<string | undefined>(
+    hasInitial ? initialTitle?.trim() : undefined,
+  );
 
   const write = useTaskWrite(session, profile, profiler);
   const busy = write.state.kind === "pending";
-  const unknown = write.state.kind === "unknown" || write.state.kind === "stale_scope";
+  const unknown =
+    write.state.kind === "unknown" || write.state.kind === "stale_scope";
   const effectiveCanWrite = view.canWrite && !reconnecting && !signingOut;
 
   const cancelParse = useCallback(() => {
@@ -188,12 +186,15 @@ function TrayQuickAddForm({
       setParseBusy(true);
       setParseError(undefined);
       const finish = () => {
-        if (controller.signal.aborted || parseRun.current !== controller) return false;
+        if (controller.signal.aborted || parseRun.current !== controller)
+          return false;
         parseRun.current = undefined;
         setParseBusy(false);
         return true;
       };
-      const pending = session.parseQuickAdd(profile, payload, { signal: controller.signal });
+      const pending = session.parseQuickAdd(profile, payload, {
+        signal: controller.signal,
+      });
       if (!pending) {
         finish();
         return;
@@ -235,28 +236,56 @@ function TrayQuickAddForm({
   }, [profile, cancelParse, resetMessages]);
 
   useEffect(() => {
-    if (!effectiveCanWrite || busy || unknown || !session.parseQuickAdd) return cancelParse;
+    if (!effectiveCanWrite || busy || unknown || !session.parseQuickAdd)
+      return cancelParse;
     const trimmed = title.trim();
     if (!hasQuickAddTokens(title)) {
       cancelParse();
       lastAutoText.current = undefined;
       return;
     }
-    if (lastAutoText.current === trimmed || parsed?.source.trim() === trimmed) return;
-    const timer = setTimeout(() => { lastAutoText.current = trimmed; requestParse(title); }, 160);
+    if (lastAutoText.current === trimmed || parsed?.source.trim() === trimmed)
+      return;
+    const timer = setTimeout(() => {
+      lastAutoText.current = trimmed;
+      requestParse(title);
+    }, 160);
     return () => clearTimeout(timer);
-  }, [effectiveCanWrite, busy, unknown, title, session, parsed?.source, cancelParse, requestParse]);
+  }, [
+    effectiveCanWrite,
+    busy,
+    unknown,
+    title,
+    session,
+    parsed?.source,
+    cancelParse,
+    requestParse,
+  ]);
 
   function submit(event: Event, editAfter = false) {
-    const plan = quickAddSubmitPlan({ rawText: title, draft: parsed?.draft, draftSource: parsed?.source });
+    const plan = quickAddSubmitPlan({
+      rawText: title,
+      draft: parsed?.draft,
+      draftSource: parsed?.source,
+    });
     if (!effectiveCanWrite || busy || unknown || !plan) return;
     cancelParse();
     resetMessages();
-    const category = quickAddSubmitCategory(plan.kind, editAfter, { inventory_id: "I11", subtype: "sheetAdd" });
-    const draft = plan.kind === "parsed" ? applyQuickAddIgnored(plan.draft, ignored) : undefined;
+    const category = quickAddSubmitCategory(plan.kind, editAfter, {
+      inventory_id: "I11",
+      subtype: "sheetAdd",
+    });
+    const draft =
+      plan.kind === "parsed"
+        ? applyQuickAddIgnored(plan.draft, ignored)
+        : undefined;
     write.submit(
-      draft ? createQuickAddTask(draft) : createTask(plan.kind === "plain" ? plan.title : title.trim()),
-      undefined, category, event,
+      draft
+        ? createQuickAddTask(draft)
+        : createTask(plan.kind === "plain" ? plan.title : title.trim()),
+      undefined,
+      category,
+      event,
       ({ created }) => {
         lastAutoText.current = undefined;
         setTitle("");
@@ -279,7 +308,11 @@ function TrayQuickAddForm({
     if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
       event.preventDefault();
       submit(event.nativeEvent, true);
-    } else if (event.key === "Escape" && !busy && !isOpenPopupEscapeTarget(event.target)) {
+    } else if (
+      event.key === "Escape" &&
+      !busy &&
+      !isOpenPopupEscapeTarget(event.target)
+    ) {
       event.preventDefault();
       onClose();
     }
@@ -292,39 +325,25 @@ function TrayQuickAddForm({
   const parsedChips = matchedDraft ? quickAddChips(matchedDraft) : [];
 
   return (
-    <section ref={write.surface} className="tray-composer-card" aria-label="Menu bar quick add">
+    <section
+      ref={write.surface}
+      className="tray-composer-card"
+      aria-label="Menu bar quick add"
+    >
       <TrayHeader
         disabled={busy}
         onClose={onClose}
         actions={
-          <Select
-            value={profile}
+          <TrayProfileSelect
+            profile={profile}
+            profiles={profiles}
+            activeProfile={activeProfile}
             disabled={busy || signingOut || profiles.length <= 1}
-            onValueChange={(next, details) => {
-              if (typeof next === "string" && next !== profile) {
-                taskInteraction(profiler, quickAddInteraction.adjust, details.event);
-                session.choose(next as ProfileId, compactInput(details.event));
-              }
+            onSelect={(next, ev) => {
+              taskInteraction(profiler, quickAddInteraction.adjust, ev);
+              session.choose(next, compactInput(ev));
             }}
-          >
-            <SelectTrigger
-              className="tray-profile-trigger"
-              aria-label="Profile"
-              data-testid="tray-profile-select"
-              disabled={busy || signingOut || profiles.length <= 1}
-            >
-              <SelectValue>{profileDisplayLabel(profiles, activeProfile)}</SelectValue>
-              <Icon name="chevronDown" />
-            </SelectTrigger>
-            <SelectContent className="tray-profile-content">
-              {profiles.map((entry) => (
-                <SelectItem key={entry.id} value={entry.id} className="tray-profile-item">
-                  <SelectItemText>{profileDisplayLabel(profiles, entry)}</SelectItemText>
-                  <SelectItemIndicator><Icon name="check" /></SelectItemIndicator>
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          />
         }
       />
       <div className="quick-bar">
@@ -337,7 +356,9 @@ function TrayQuickAddForm({
           }}
           aria-busy={busy}
         >
-          <label htmlFor="tray-quick-title" className="sr-only">Title</label>
+          <label htmlFor="tray-quick-title" className="sr-only">
+            Title
+          </label>
           <QuickAddLine
             id="tray-quick-title"
             value={title}
@@ -347,11 +368,14 @@ function TrayQuickAddForm({
             ignored={ignored}
             tags={snapshot.catalog.tags.map((t) => t.name)}
             projects={snapshot.catalog.projects.map((p) => p.name)}
-            submitDisabled={!effectiveCanWrite || busy || unknown || !title.trim()}
+            submitDisabled={
+              !effectiveCanWrite || busy || unknown || !title.trim()
+            }
             onChange={(next) => {
               setTitle(next);
               resetMessages();
-              if (parsed && parsed.source.trim() !== next.trim()) setParsed(undefined);
+              if (parsed && parsed.source.trim() !== next.trim())
+                setParsed(undefined);
             }}
             onKeyDown={noopKeyDown}
             understood={
@@ -362,8 +386,14 @@ function TrayQuickAddForm({
                     draft={matchedDraft}
                     disabled={busy || unknown}
                     onRemove={(chipId) => {
-                      setIgnored((c) => (c.includes(chipId) ? c : [...c, chipId]));
-                      setParsed((c) => (c ? { ...c, draft: removeQuickAddChip(c.draft, chipId) } : c));
+                      setIgnored((c) =>
+                        c.includes(chipId) ? c : [...c, chipId],
+                      );
+                      setParsed((c) =>
+                        c
+                          ? { ...c, draft: removeQuickAddChip(c.draft, chipId) }
+                          : c,
+                      );
                     }}
                   />
                 </div>
@@ -373,56 +403,52 @@ function TrayQuickAddForm({
             onAddAndEdit={(event) => submit(event, true)}
             onSubmitClick={(event) => submit(event)}
           />
-          {parseBusy && <span className="sr-only" role="status">Parsing quick add…</span>}
-          {!view.canWrite && !reconnecting && !signingOut && (
-            <div className="tray-offline-bar" role="status">
-              <span>{connectionError ?? "Offline (read only)"}</span>
-              <Button
-                type="button"
-                data-variant="outline"
-                onClick={(e) => void session.reconnect(compactInput(e.nativeEvent))}
-              >
-                Reconnect
-              </Button>
-            </div>
-          )}
-          {reconnecting && <p className="tray-status-line" role="status">Reconnecting…</p>}
-          {(parseError || handoffError || write.state.kind !== "settled" || unknown) && (
-            <div className="quick-notices">
-              {parseError && (
-                <div className="quick-parse-error">
-                  <p role="alert">{parseError}</p>
-                  {session.parseQuickAdd && (
-                    <Button
-                      type="button"
-                      data-variant="outline"
-                      disabled={busy || parseBusy || !effectiveCanWrite || unknown}
-                      onClick={() => requestParse(title)}
-                    >
-                      Retry
-                    </Button>
-                  )}
-                </div>
-              )}
-              {handoffError && <p role="alert">{handoffError}</p>}
-              {write.state.kind !== "settled" && <WriteFeedback state={write.state} pending={busy} />}
-              {unknown && <p>Open Todo to inspect History for this Task before trying again.</p>}
-            </div>
-          )}
+          <TrayQuickAddNotices
+            parseBusy={parseBusy}
+            canWrite={view.canWrite}
+            reconnecting={reconnecting}
+            signingOut={signingOut}
+            connectionError={connectionError}
+            parseError={parseError}
+            handoffError={handoffError}
+            hasParseQuickAdd={Boolean(session.parseQuickAdd)}
+            busy={busy}
+            effectiveCanWrite={effectiveCanWrite}
+            unknown={unknown}
+            writeState={write.state}
+            onReconnect={(ev) => void session.reconnect(compactInput(ev))}
+            onRetryParse={() => requestParse(title)}
+          />
         </form>
       </div>
-      {showAdded && <p className="tray-added-status" role="status">Task added</p>}
+      {showAdded && (
+        <p className="tray-added-status" role="status">
+          Task added
+        </p>
+      )}
     </section>
   );
 }
 
 export function TrayComposerApp({
-  bridge, session, profiler, tray, initialTitle, initialParsedDraft,
-  onClose, onHandoffToMain, onOpenMainForSignIn,
+  bridge,
+  session,
+  profiler,
+  tray,
+  initialTitle,
+  initialParsedDraft,
+  onClose,
+  onHandoffToMain,
+  onOpenMainForSignIn,
 }: TrayComposerAppProps) {
   const trayBridge =
-    tray ?? (bridge as DesktopBridge & { readonly tray?: TrayComposerBridge }).tray;
-  const sessionState = useSyncExternalStore(session.subscribe, session.getView, session.getView);
+    tray ??
+    (bridge as DesktopBridge & { readonly tray?: TrayComposerBridge }).tray;
+  const sessionState = useSyncExternalStore(
+    session.subscribe,
+    session.getView,
+    session.getView,
+  );
   const rootRef = useRef<HTMLDivElement>(null);
 
   const closeComposer = useCallback(() => {
@@ -467,15 +493,24 @@ export function TrayComposerApp({
       !sessionState.error &&
       sessionState.profiles.length > 0
     ) {
-      const stored = browserSettingsStorage()?.getItem(DEFAULT_PROFILE_STORAGE_KEY) ?? null;
+      const stored =
+        browserSettingsStorage()?.getItem(DEFAULT_PROFILE_STORAGE_KEY) ?? null;
       const preferred =
-        resolveDefaultProfileId(stored, sessionState.profiles) || sessionState.profiles[0]?.id;
-      if (preferred) session.choose(preferred as ProfileId, { input: "unknown", compact: true });
+        resolveDefaultProfileId(stored, sessionState.profiles) ||
+        sessionState.profiles[0]?.id;
+      if (preferred)
+        session.choose(preferred as ProfileId, {
+          input: "unknown",
+          compact: true,
+        });
     }
     const receipt = session.takeReceipt(sessionState);
     if (receipt) {
       rootRef.current?.getBoundingClientRect();
-      commitLayout(receipt.interaction, receipt.failed ? "failed" : "completed");
+      commitLayout(
+        receipt.interaction,
+        receipt.failed ? "failed" : "completed",
+      );
     }
   }, [session, sessionState]);
 
@@ -507,49 +542,16 @@ export function TrayComposerApp({
           }}
         />
       ) : (
-        <section className="tray-composer-card">
-          <TrayHeader onClose={closeComposer} />
-          {sessionState.kind === "starting" && (
-            <p className="tray-status-line" role="status">Checking for a saved credential…</p>
-          )}
-          {sessionState.kind === "signedOut" && (
-            <>
-              <p className="tray-sign-in-copy">Sign in to Todo to add Tasks from the menu bar.</p>
-              {sessionState.error && <p className="tray-error-line" role="alert">{sessionState.error}</p>}
-              <div className="tray-auth-actions">
-                <Button
-                  type="button"
-                  data-variant="solid"
-                  data-testid="tray-open-sign-in"
-                  onClick={() =>
-                    void (onOpenMainForSignIn ? onOpenMainForSignIn() : trayBridge?.openMainForSignIn())
-                  }
-                >
-                  Open Todo to sign in
-                </Button>
-              </div>
-            </>
-          )}
-          {sessionState.kind === "unavailable" && (
-            <>
-              <p className="tray-error-line" role="alert">{sessionState.error}</p>
-              <div className="tray-auth-actions">
-                <Button type="button" data-variant="outline" onClick={(e) => session.retry(compactInput(e.nativeEvent))}>
-                  <Icon name="refresh" /> Retry connection
-                </Button>
-              </div>
-            </>
-          )}
-          {sessionState.kind === "choosing" && (
-            <>
-              {sessionState.loading && <p className="tray-status-line" role="status">Loading Profile…</p>}
-              {sessionState.error && <p className="tray-error-line" role="alert">{sessionState.error}</p>}
-              {sessionState.profiles.length === 0 && !sessionState.loading && (
-                <p className="tray-sign-in-copy">No Profiles are available to this credential.</p>
-              )}
-            </>
-          )}
-        </section>
+        <TrayNonProfileCard
+          sessionState={sessionState}
+          onClose={closeComposer}
+          onOpenMainForSignIn={() =>
+            void (onOpenMainForSignIn
+              ? onOpenMainForSignIn()
+              : trayBridge?.openMainForSignIn())
+          }
+          onRetry={(ev) => session.retry(compactInput(ev))}
+        />
       )}
     </main>
   );

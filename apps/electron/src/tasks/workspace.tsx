@@ -28,17 +28,17 @@ import { type EditorDraft, TaskEditor } from "./task-editor.tsx";
 import { parkedAfterClose } from "./task-editor-state.ts";
 import { TaskList } from "./task-list.tsx";
 import { taskInteraction } from "./task-write.ts";
+import {
+  type OpenProfileTask,
+  type ProfileView,
+  useDesktopMenuActions,
+} from "./use-desktop-menu-actions.ts";
 import { useDraftProtection } from "./use-draft-protection.ts";
 import {
   resolveHistoryRevertVersion,
   useHistoryRevert,
 } from "./use-history-revert.ts";
 import { useTaskHistory } from "./use-task-history.ts";
-import {
-  type OpenProfileTask,
-  type ProfileView,
-  useDesktopMenuActions,
-} from "./use-desktop-menu-actions.ts";
 import { useTaskLifecycle } from "./use-task-lifecycle.ts";
 import {
   buildEditorHistory,

@@ -22,7 +22,11 @@ import {
   validateTrayHandoffInput,
 } from "./tray-composer.ts";
 
-const FORBIDDEN_PROFILE_IDS = new Set(["__proto__", "constructor", "prototype"]);
+const FORBIDDEN_PROFILE_IDS = new Set([
+  "__proto__",
+  "constructor",
+  "prototype",
+]);
 
 export interface NativeBridgeHost {
   readonly stateStore?: DesktopStateStore;
@@ -31,7 +35,10 @@ export interface NativeBridgeHost {
     copyMermaid(value: unknown): string;
     copyText(value: unknown): string;
   };
-  readonly readClipboardImage?: () => ClipboardImagePayload | null;
+  readonly readClipboardImage?: () =>
+    | ClipboardImagePayload
+    | null
+    | Promise<ClipboardImagePayload | null>;
   readonly fileChooser?: {
     chooseFiles(options?: {
       readonly title?: string;
@@ -122,8 +129,8 @@ export function installDiagnosticsAndNativeBridge({
     fn: (...args: unknown[]) => T | Promise<T>,
   ) => void;
   canSend: () => boolean;
-  diagnostics?: DiagnosticsWindowBridgeHost;
-  native?: NativeBridgeHost;
+  diagnostics?: DiagnosticsWindowBridgeHost | undefined;
+  native?: NativeBridgeHost | undefined;
 }): () => void {
   const cleanups: Array<() => void> = [];
 
@@ -251,9 +258,7 @@ export function installDiagnosticsAndNativeBridge({
     handle(channels.trayAppearanceSet, (value) =>
       tray.setAppearance(validateDesktopAppearance(value), contents.id),
     );
-    handle(channels.trayAuthCleared, () =>
-      tray.notifyAuthCleared(contents.id),
-    );
+    handle(channels.trayAuthCleared, () => tray.notifyAuthCleared(contents.id));
     cleanups.push(
       tray.subscribeAppearance((appearance, sourceId) => {
         if (sourceId !== contents.id && canSend()) {

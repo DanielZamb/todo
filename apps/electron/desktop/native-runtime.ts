@@ -2,11 +2,11 @@ import type { BrowserWindowConstructorOptions } from "electron";
 import { type AppMenuApi, createAppMenuController } from "./app-menu.ts";
 import { channels, type DesktopAppearance } from "./bridge.ts";
 import {
-  type ClipboardImageAdapter,
+  type ClipboardImageSource,
   createClipboardCopyHandler,
   createFileChooser,
   type FileChooserDialogAdapter,
-  readClipboardImage,
+  readClipboardImageFromSource,
 } from "./clipboard-native.ts";
 import { createDesktopStateStore } from "./desktop-state.ts";
 import type { DiagnosticsWindowBridgeHost } from "./diagnostics-window.ts";
@@ -42,11 +42,13 @@ export interface RuntimeDiagnosticsHost extends DiagnosticsWindowBridgeHost {
 }
 
 export interface DesktopNativeRuntimeDeps<
-  W extends RuntimeMainWindow & SettingsBrowserWindow & TrayComposerBrowserWindow,
+  W extends RuntimeMainWindow &
+    SettingsBrowserWindow &
+    TrayComposerBrowserWindow,
 > {
   readonly app: LifecycleApp;
   readonly appName: string;
-  readonly clipboard: ClipboardImageAdapter;
+  readonly clipboard: ClipboardImageSource;
   readonly dialog: FileChooserDialogAdapter;
   readonly menuApi: AppMenuApi;
   readonly platform: NodeJS.Platform;
@@ -68,7 +70,9 @@ export interface DesktopNativeRuntimeDeps<
 
 /** Wires Wave 7 native desktop controllers, cross-window sync, menu, tray, and lifecycle. */
 export function createDesktopNativeRuntime<
-  W extends RuntimeMainWindow & SettingsBrowserWindow & TrayComposerBrowserWindow,
+  W extends RuntimeMainWindow &
+    SettingsBrowserWindow &
+    TrayComposerBrowserWindow,
 >({
   app,
   appName,
@@ -93,7 +97,7 @@ export function createDesktopNativeRuntime<
 }: DesktopNativeRuntimeDeps<W>) {
   const stateStore = createDesktopStateStore({ userData, scratch });
   const clipboardHandler = createClipboardCopyHandler({ writeText });
-  const readImage = () => readClipboardImage(clipboard);
+  const readImage = () => readClipboardImageFromSource(clipboard);
   const fileChooser = createFileChooser(dialog, {
     title: "Attach files",
     buttonLabel: "Attach",
@@ -115,7 +119,7 @@ export function createDesktopNativeRuntime<
     scratch,
     createWindow,
     onWindowCreated: onChildWindowCreated,
-    observe,
+    ...(observe === undefined ? {} : { observe }),
   });
 
   let lifecycle!: ReturnType<typeof createWindowLifecycleController<W>>;
@@ -124,16 +128,18 @@ export function createDesktopNativeRuntime<
     entry,
     preload,
     scratch,
-    createTray,
+    ...(createTray === undefined ? {} : { createTray }),
     createWindow,
-    getWorkArea,
+    ...(getWorkArea === undefined ? {} : { getWorkArea }),
     onWindowCreated: onChildWindowCreated,
     onHandoffToMain: async (target: TrayHandoffTarget) => {
       await lifecycle.showMainWindow();
       sendToMain(channels.trayMainSelectTask, target);
     },
-    onOpenMainForSignIn: () => lifecycle.showMainWindow(),
-    observe,
+    onOpenMainForSignIn: async () => {
+      await lifecycle.showMainWindow();
+    },
+    ...(observe === undefined ? {} : { observe }),
   });
 
   let syncingAppearance = false;
@@ -219,7 +225,7 @@ export function createDesktopNativeRuntime<
     scratch,
     getMainWindow: () => (mainWindow.isDestroyed() ? undefined : mainWindow),
     onBeforeQuit: dispose,
-    observe,
+    ...(observe === undefined ? {} : { observe }),
   });
   lifecycle.attachMainWindow(mainWindow);
 
@@ -235,7 +241,9 @@ export function createDesktopNativeRuntime<
       await lifecycle.showMainWindow();
       sendToMain(channels.menuQuickAdd);
     },
-    onShowTodo: () => lifecycle.showMainWindow(),
+    onShowTodo: async () => {
+      await lifecycle.showMainWindow();
+    },
     onToggleCompact: async () => {
       await lifecycle.showMainWindow();
       sendToMain(channels.menuToggleCompact);

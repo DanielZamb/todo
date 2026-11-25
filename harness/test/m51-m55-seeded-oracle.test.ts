@@ -31,7 +31,10 @@ type ScenarioJson = {
   readonly steps: readonly {
     readonly id: string;
     readonly input?: { readonly bearer?: string };
-    readonly expect?: readonly { readonly path: string; readonly value?: unknown }[];
+    readonly expect?: readonly {
+      readonly path: string;
+      readonly value?: unknown;
+    }[];
   }[];
 };
 
@@ -97,8 +100,9 @@ it("aligns http-m51 seed identities, pre-seed timestamps, seq 9 boundary, and v7
   expect([...bearers].sort()).toEqual(["ordinary-read", "ordinary-writer"]);
   const createOverlap = m51.steps.find((s) => s.id === "create-overlap");
   expect(
-    createOverlap?.expect?.find((e) => e.path === "/body/operation_position/seq")
-      ?.value,
+    createOverlap?.expect?.find(
+      (e) => e.path === "/body/operation_position/seq",
+    )?.value,
   ).toBe(9);
   const workProfile = {
     id: "work",
@@ -123,7 +127,10 @@ it("aligns http-m51 seed identities, pre-seed timestamps, seq 9 boundary, and v7
     body: { unchanged: false, profiles: [workProfile] },
   };
   expect(
-    matchesCatalogStamp(v7Stamp, { session: { storeUserVersion: 7 }, observed }),
+    matchesCatalogStamp(v7Stamp, {
+      session: { storeUserVersion: 7 },
+      observed,
+    }),
   ).toBe(true);
   expect(
     matchesCatalogStamp(v10Stamp, {
@@ -140,10 +147,15 @@ it("aligns http-m55 seed task UUIDs, baseline timestamp, bearers, and seq 13 bou
       .map((s) => s.input?.bearer)
       .filter((b): b is string => b !== undefined),
   );
-  expect([...bearers].sort()).toEqual(["m55-owner", "m55-reader", "m55-writer"]);
+  expect([...bearers].sort()).toEqual([
+    "m55-owner",
+    "m55-reader",
+    "m55-writer",
+  ]);
   const added = m55.steps.find((s) => s.id === "added");
   expect(
-    added?.expect?.find((e) => e.path === "/body/operation_position/seq")?.value,
+    added?.expect?.find((e) => e.path === "/body/operation_position/seq")
+      ?.value,
   ).toBe(13);
   const jsonText = JSON.stringify(m55);
   for (const id of [
@@ -152,7 +164,6 @@ it("aligns http-m55 seed task UUIDs, baseline timestamp, bearers, and seq 13 bou
     "30000000-0000-4000-8000-000000000003",
     "40000000-0000-4000-8000-000000000004",
     "50000000-0000-4000-8000-000000000005",
-    "60000000-0000-4000-8000-000000000006",
     "2026-11-20T12:00:00.000Z",
   ])
     expect(jsonText).toContain(id);
@@ -178,6 +189,7 @@ it("preserves ADR-0010, Offer 8 CLI contract, initPassphrase, and prepareStore p
   expect(oracleSource).toContain("0o600");
   expect(oracleSource).toContain("TODO_M55_DEPENDENCIES_SEED");
   expect(oracleSource).toContain("m55-dependencies-seed");
+  expect(oracleSource).toContain("60000000-0000-4000-8000-000000000006");
   expect(oracleSource).toContain("--passphrase-stdin");
   expect(oracleSource).toContain("initPassphrase: false");
   expect(sessionSource).toContain("initPassphrase");

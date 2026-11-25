@@ -86,7 +86,9 @@ export function createSessionStatePersistence(
     startSyncWithInitial(
       profileId: ProfileId,
       isCurrent: () => boolean,
-      start: (initialSnapshot: ProfileSnapshot | undefined) => ProfileSync | void,
+      start: (
+        initialSnapshot: ProfileSnapshot | undefined,
+      ) => ProfileSync | undefined,
     ) {
       if (!stateBridge) {
         start(undefined);

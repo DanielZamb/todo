@@ -10,20 +10,33 @@ import {
   connectDesktop,
   endDesktopSession,
   profilesCall,
+  readHistory,
   rejectedCredential,
   sessionError,
 } from "./connection.ts";
 import {
   canRetryLoad,
-  choosingErrorView,
-  mismatchFlag,
+  carryProfileState,
+  commitHistoryResult,
+  findRestorableProfile,
+  readInitialStoredSession,
   recoveryInteraction,
+  resolveUnknownRecoveryUpdate,
+  signingOutView,
+  syncFailureView,
   unavailableView,
 } from "./recovery-interactions.ts";
-import { buildSyncOptions, createSessionBridges } from "./session-bridges.ts";
+import {
+  buildSyncOptions,
+  createSessionBridges,
+  fetchReconnectedProfileList,
+} from "./session-bridges.ts";
 import { createAdminScopeStore } from "./session-diagnostics.ts";
 import { createSessionStatePersistence } from "./session-state-persistence.ts";
 import {
+  type History,
+  type HistoryStatus,
+  type HistoryTask,
   type Profile,
   type ProfileId,
   type Receipt,
@@ -31,7 +44,6 @@ import {
   type SignInMethod,
   startSessionInteraction,
   type View,
-  visibleRecovery,
 } from "./session-types.ts";
 
 export type { ProfileRequestResult } from "./session-requests.ts";
@@ -111,23 +123,19 @@ export function createDesktopSession(
         publish({ kind: "choosing", profiles, loading: true });
         return;
       }
-      const previous =
-        view.kind === "profile" &&
-        view.snapshot.profile_id === snapshot.profile_id
-          ? view
-          : undefined;
       if (selection !== snapshot.profile_id) {
         accessVersion++;
         recovery = undefined;
       }
-      const unknown = visibleRecovery(
+      const conn = sync.getConnectionState?.() ?? "connected";
+      const canWrite = sync.getScope() !== null && conn === "connected";
+      const carried = carryProfileState(
+        view,
         snapshot,
         recovery,
         connection?.endpoint.databaseIdentity,
+        conn,
       );
-      const conn = sync.getConnectionState?.() ?? "connected";
-      const canWrite = sync.getScope() !== null && conn === "connected";
-      const reconnecting = conn === "reconnecting";
       selection = snapshot.profile_id;
       persistence.scheduleSave(snapshot);
       publish(
@@ -137,19 +145,10 @@ export function createDesktopSession(
           profiles,
           pending: sync.getPendingIntents(),
           canWrite,
-          reconnecting,
-          ...(unknown && { recovery: unknown }),
-          ...(previous?.history && { history: previous.history }),
-          ...(previous?.signOutError && {
-            signOutError: previous.signOutError,
-          }),
-          ...(conn !== "connected" && previous?.connectionError
-            ? { connectionError: previous.connectionError }
-            : {}),
+          reconnecting: conn === "reconnecting",
+          ...carried.fields,
         },
-        conn === "connected" && !previous?.reconnecting
-          ? "completed"
-          : undefined,
+        carried.outcome,
       );
     };
     const offStore = sync.subscribe(update);
@@ -163,20 +162,9 @@ export function createDesktopSession(
       if (active !== sync) return;
       if (rejectedCredential(error)) {
         await expireSession();
-      } else if (view.kind === "profile") {
-        publish(
-          {
-            ...view,
-            reconnecting: false,
-            canWrite: false,
-            connectionError: sessionError(error),
-            ...mismatchFlag(error),
-          },
-          "failed",
-        );
-      } else {
-        publish(choosingErrorView(profiles, error), "failed");
+        return;
       }
+      publish(syncFailureView(view, profiles, error), "failed");
     });
   }
 
@@ -205,14 +193,15 @@ export function createDesktopSession(
         token === selectSeq &&
         connection !== undefined &&
         session !== undefined &&
-        selection === id,
+        selection === id &&
+        session?.value === credential,
       (initialSnapshot) => {
-        if (!connection || !session) return;
+        if (!connection) return;
         watch(
           connection.data.syncProfile(
-            { profile: id, credential: session.value },
+            { profile: id, credential },
             {
-              ...syncOptions(connection, session.value),
+              ...syncOptions(connection, credential),
               ...(initialSnapshot ? { initialSnapshot } : {}),
             },
           ),
@@ -263,21 +252,24 @@ export function createDesktopSession(
     const hadSaved = session !== undefined;
     try {
       if (!input && !session) {
-        const saved = await bridge.credential.read();
-        signal.throwIfAborted();
-        if (saved === null) {
+        const loaded = await readInitialStoredSession(
+          () => bridge.credential.read(),
+          signal,
+        );
+        if (!loaded) {
           observation?.end("superseded");
           observation = undefined;
           publish({ kind: "signedOut" });
           return;
         }
-        session = { value: saved, stored: true };
+        session = loaded;
       }
       const endpoint = await bridge.endpoint();
       signal.throwIfAborted();
       retireConnection();
       const current = connectDesktop(bridge, endpoint, profiler?.observeSpan);
       connection = current;
+      const reqOpts = observation?.request(signal) ?? { signal };
       let value = input?.value ?? session?.value;
       if (input?.method === "passphrase") {
         const publicScope = current.authority.setScope({
@@ -286,7 +278,7 @@ export function createDesktopSession(
         });
         const issued = await publicScope.request(
           (api) => api.signIn.signIn({ payload: { passphrase: input.value } }),
-          observation?.request(signal) ?? { signal },
+          reqOpts,
         );
         value = issued.credential;
       }
@@ -295,10 +287,7 @@ export function createDesktopSession(
         credential: value,
         profile: null,
       });
-      const list = await directory.request(
-        profilesCall,
-        observation?.request(signal) ?? { signal },
-      );
+      const list = await directory.request(profilesCall, reqOpts);
       signal.throwIfAborted();
       if (!session?.stored) {
         await bridge.credential.store(value);
@@ -340,14 +329,12 @@ export function createDesktopSession(
     void intent.result.then((result) => {
       if (result.kind !== "unknown" || version !== accessVersion) return;
       recovery = { result, profile: scope.profile, databaseIdentity };
-      if (view.kind === "profile" && !view.reconnecting) {
-        const unknown = visibleRecovery(
-          view.snapshot,
-          recovery,
-          connection?.endpoint.databaseIdentity,
-        );
-        if (unknown) publish({ ...view, recovery: unknown });
-      }
+      const updated = resolveUnknownRecoveryUpdate(
+        view,
+        recovery,
+        databaseIdentity,
+      );
+      if (updated) publish(updated);
     });
     return intent;
   }
@@ -393,10 +380,11 @@ export function createDesktopSession(
     retryLoad(input: Input) {
       if (!canRetryLoad(view)) return;
       const signal = begin(recoveryInteraction.retryLoad, input);
-      const saved =
-        connection && session && selection
-          ? profiles.find((profile) => profile.id === selection)?.id
-          : undefined;
+      const saved = findRestorableProfile(
+        Boolean(connection && session),
+        selection,
+        profiles,
+      );
       if (saved) {
         select(saved);
         return;
@@ -430,16 +418,7 @@ export function createDesktopSession(
       adminScope.clear();
       recovery = retainedRecovery;
       const version = accessVersion;
-      const profileView =
-        before.kind === "profile"
-          ? {
-              ...before,
-              canWrite: false,
-              pending: [],
-              reconnecting: false,
-            }
-          : before;
-      if (profileView.kind === "profile") delete profileView.history;
+      const profileView = signingOutView(before);
       publish({ ...profileView, signingOut: true });
       const stillCurrent = () =>
         !signal.aborted && session === saved && accessVersion === version;
@@ -500,22 +479,18 @@ export function createDesktopSession(
         const endpoint = await bridge.endpoint();
         signal.throwIfAborted();
         const next = connectDesktop(bridge, endpoint, profiler?.observeSpan);
-        const directory = next.authority.setScope({
-          credential,
-          profile: null,
-        });
         unsubscribe?.();
         unsubscribe = undefined;
         publish({ kind: "choosing", profiles: [], loading: true });
         try {
-          const list = await directory.request(
-            profilesCall,
-            observation?.request(signal) ?? { signal },
-          );
-          signal.throwIfAborted();
+          const { list, id } = await fetchReconnectedProfileList({
+            next,
+            credential,
+            profile,
+            signal,
+            requestOptions: observation?.request(signal) ?? { signal },
+          });
           profiles = list;
-          const id =
-            list.find((entry) => entry.id === profile)?.id ?? list[0]?.id;
           if (!id) {
             stopProfile();
             adminScope.clear();
@@ -563,6 +538,29 @@ export function createDesktopSession(
         return;
       return submitIntent(...args);
     },
+    async openHistory(selected?: HistoryTask, options?: RequestOptions) {
+      if (view.kind !== "profile" || view.reconnecting || view.signingOut)
+        return;
+      const task = selected ?? view.recovery?.recovery.task;
+      const scope = active?.getScope();
+      if (!task || !scope || scope.profile !== view.snapshot.profile_id) return;
+      const request: History = { task, kind: "loading" };
+      publish({ ...view, history: request });
+      let result: HistoryStatus = { kind: "failed" };
+      try {
+        const entries = await readHistory(scope, task, options);
+        result = { kind: "loaded", entries };
+      } catch {}
+      commitHistoryResult(
+        scope,
+        () => view,
+        publish,
+        request,
+        options?.signal?.aborted,
+        task,
+        result,
+      );
+    },
     ...createSessionBridges({
       adminScope,
       getState: () => ({
@@ -577,9 +575,8 @@ export function createDesktopSession(
       },
       onProfilesUpdated: (updated) => {
         profiles = updated;
-        if (view.kind === "profile" || view.kind === "choosing") {
+        if (view.kind === "profile" || view.kind === "choosing")
           publish({ ...view, profiles });
-        }
       },
       selectProfile: select,
       clearActiveProfile: () => {

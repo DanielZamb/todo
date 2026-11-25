@@ -22,6 +22,7 @@ import {
   MAX_TASK_ID_UTF16_LENGTH,
   normalizeClipboardImageMime,
   readClipboardImage,
+  readClipboardImageFromSource,
   validateMermaidCopy,
   validateTaskIdCopy,
 } from "../desktop/clipboard-native.ts";
@@ -194,9 +195,11 @@ describe("desktop-state persistence", () => {
       ] as const) {
         expect(resolveInitialSnapshot(pid, bad)).toBeUndefined();
       }
-      expect(serializeProfileSnapshot(
-        profileSnapshotFromBootstrap(makeBootstrapFixture()),
-      ).tasks).toHaveLength(1);
+      expect(
+        serializeProfileSnapshot(
+          profileSnapshotFromBootstrap(makeBootstrapFixture()),
+        ).tasks,
+      ).toHaveLength(1);
 
       const scratchDir = join(scratch.path, "scratch-user-data");
       const mem = createDesktopStateStore({
@@ -358,12 +361,24 @@ describe("app-menu native items and controller", () => {
       appName: "Todo",
       platform: "darwin",
       compact: true,
-      onOpenSettings: () => calls.push("settings"),
-      onQuickAdd: () => calls.push("quick-add"),
-      onShowTodo: () => calls.push("show"),
-      onToggleCompact: () => calls.push("compact"),
-      onToggleAppearance: (focused) => calls.push(["appearance", focused]),
-      onOpenDiagnostics: () => calls.push("diagnostics"),
+      onOpenSettings: () => {
+        calls.push("settings");
+      },
+      onQuickAdd: () => {
+        calls.push("quick-add");
+      },
+      onShowTodo: () => {
+        calls.push("show");
+      },
+      onToggleCompact: () => {
+        calls.push("compact");
+      },
+      onToggleAppearance: (focused) => {
+        calls.push(["appearance", focused]);
+      },
+      onOpenDiagnostics: () => {
+        calls.push("diagnostics");
+      },
     });
 
     const appMenuItem = macMenu[0];
@@ -563,6 +578,38 @@ describe("clipboard-native copy, image paste, and multi-file chooser", () => {
         { maxBytes: 3 },
       ),
     ).toThrow("Todo clipboard image exceeds maximum size.");
+  });
+
+  it("reads clipboard images from Electron 44 async Clipboard.read()", async () => {
+    const png = Uint8Array.from([137, 80, 78, 71]);
+    await expect(
+      readClipboardImageFromSource({
+        async read() {
+          return [
+            {
+              types: ["text/plain", "image/png"],
+              async getType(mime) {
+                if (mime !== "image/png") {
+                  return { title: "ignored", url: "https://example.invalid" };
+                }
+                return {
+                  async arrayBuffer() {
+                    return png.buffer.slice(
+                      png.byteOffset,
+                      png.byteOffset + png.byteLength,
+                    );
+                  },
+                };
+              },
+            },
+          ];
+        },
+      }),
+    ).resolves.toEqual({
+      bytes: png,
+      mimeType: "image/png",
+      fileName: "clipboard-image.png",
+    });
   });
 
   it("configures multi-file OS dialog and returns empty list on cancel", async () => {

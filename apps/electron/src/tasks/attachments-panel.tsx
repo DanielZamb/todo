@@ -10,8 +10,8 @@ import {
   uploadTaskImage,
 } from "./attachment-commands.ts";
 import { AttachmentCompose } from "./attachment-compose.tsx";
-import { useAttachmentNativeHandlers } from "./attachment-native-hooks.ts";
 import { attachmentInteraction } from "./attachment-interactions.ts";
+import { useAttachmentNativeHandlers } from "./attachment-native-hooks.ts";
 import { AttachmentRow } from "./attachment-row.tsx";
 import {
   type AttachmentDraftItem,

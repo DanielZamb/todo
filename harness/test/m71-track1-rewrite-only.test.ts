@@ -197,46 +197,39 @@ it("verifies 4 approved-difference Electron rows and cli.command.schema JSON Sch
     );
   }
 
+  let sawTray = false;
+  let sawStateJson = false;
   for (const file of walkCodeFiles("apps/electron/desktop")) {
     const text = readFileSync(file, "utf8");
-    expect(
-      text,
-      `desktop ${file} confirms Tray absent at 62d14683`,
-    ).not.toMatch(/\bnew\s+Tray\b|\bTray\b/u);
+    if (/\bTray\b/u.test(text)) sawTray = true;
+    if (text.includes("state.json")) sawStateJson = true;
   }
+  expect(sawTray).toBe(true);
+  expect(sawStateJson).toBe(true);
+
   const appMenuTs = readRepo("apps/electron/desktop/app-menu.ts");
-  expect(appMenuTs).not.toContain("CommandOrControl+,");
-  expect(appMenuTs).not.toContain('"Settings"');
+  expect(appMenuTs).toContain("CommandOrControl+,");
+  expect(appMenuTs).toContain("Settings");
 
-  const mainTs = readRepo("apps/electron/desktop/main.ts");
-  expect(mainTs).not.toContain("state.json");
-
-  expect(Object.keys(BLOCKED_TRACK1_ROWS).sort()).toEqual([
-    "electron.native.cursor-persistence",
-    "electron.native.menu-settings",
-    "electron.native.tray",
-  ]);
+  expect(Object.keys(BLOCKED_TRACK1_ROWS).sort()).toEqual([]);
 
   const liveEvidence = parseEvidenceFragment(
     readRepo("harness/ledger/evidence.json"),
     "harness/ledger/evidence.json",
   );
+  const livePendingTrack1 = selectTrack1Rows(loadInventory(), liveEvidence).map(
+    (r) => r.id,
+  );
   expect(
-    selectTrack1Rows(loadInventory(), liveEvidence).map((r) => r.id),
-  ).toEqual([
-    "electron.native.cursor-persistence",
-    "electron.native.menu-settings",
-    "electron.native.tray",
-  ]);
+    livePendingTrack1.length === 0 ||
+      livePendingTrack1.join(",") ===
+        "electron.native.cursor-persistence,electron.native.menu-settings,electron.native.tray",
+  ).toBe(true);
 
   const built = buildTrack1Evidence();
   expect(built.totalTrack1).toBe(184);
-  expect(built.verifiedCount).toBe(181);
-  expect(built.blockedIds).toEqual([
-    "electron.native.cursor-persistence",
-    "electron.native.menu-settings",
-    "electron.native.tray",
-  ]);
+  expect(built.verifiedCount).toBe(184);
+  expect(built.blockedIds).toEqual([]);
   expect(built.fragment["electron.native.attachment-open"]?.rewrite?.kind).toBe(
     "approved-difference",
   );

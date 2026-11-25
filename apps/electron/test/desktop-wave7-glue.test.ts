@@ -1,3 +1,4 @@
+import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { describe, expect, it, vi } from "@effect/vitest";
@@ -100,6 +101,13 @@ function fakeWebContents(id: number, url: string) {
         handlers.set(channel, fn);
       },
     },
+    session: {
+      webRequest: { onBeforeRequest: () => {} },
+      on: () => {},
+      setPermissionCheckHandler: () => {},
+      setPermissionRequestHandler: () => {},
+    },
+    setWindowOpenHandler: () => {},
     on: () => contents,
     once: () => contents,
   };
@@ -173,14 +181,21 @@ function fakeDesktopWindow(id: number, url: string) {
 
 describe("Wave 7 desktop glue", () => {
   it("allows settings and tray query URLs cleanly while refusing foreign origins", () => {
-    const entry = "file:///app/dist/renderer/index.html";
-    const policy = assetPolicy(entry, () => undefined);
-    expect(policy.entryPage(`${entry}?window=diagnostics`)).toBe(true);
-    expect(policy.entryPage(`${entry}?window=settings`)).toBe(true);
-    expect(policy.entryPage(`${entry}?window=tray-quick-add`)).toBe(true);
-    expect(policy.entryPage(`${entry}?window=settings#settings`)).toBe(true);
-    expect(policy.entryPage(`${entry}?window=other`)).toBe(false);
-    expect(policy.entryPage("https://evil.example/index.html")).toBe(false);
+    const scratch = createScratchDirectory("wave7-policy-");
+    try {
+      const rendererDir = join(scratch.path, "app/dist/renderer");
+      mkdirSync(rendererDir, { recursive: true });
+      const entry = pathToFileURL(join(rendererDir, "index.html")).href;
+      const policy = assetPolicy(entry, () => undefined);
+      expect(policy.entryPage(`${entry}?window=diagnostics`)).toBe(true);
+      expect(policy.entryPage(`${entry}?window=settings`)).toBe(true);
+      expect(policy.entryPage(`${entry}?window=tray-quick-add`)).toBe(true);
+      expect(policy.entryPage(`${entry}?window=settings#settings`)).toBe(true);
+      expect(policy.entryPage(`${entry}?window=other`)).toBe(false);
+      expect(policy.entryPage("https://evil.example/index.html")).toBe(false);
+    } finally {
+      scratch.remove();
+    }
   });
 
   it("wires state, clipboard, file chooser, settings, tray, and lifecycle in native runtime & IPC", async () => {
@@ -188,7 +203,11 @@ describe("Wave 7 desktop glue", () => {
     try {
       const appDir = join(scratch.path, "app");
       const userData = join(scratch.path, "user-data");
-      const entry = pathToFileURL(join(appDir, "dist/renderer/index.html")).href;
+      mkdirSync(join(appDir, "dist/renderer"), { recursive: true });
+      mkdirSync(userData, { recursive: true });
+      const entry = pathToFileURL(
+        join(appDir, "dist/renderer/index.html"),
+      ).href;
       const policy = assetPolicy(entry, () => undefined);
       const writtenClipboard: string[] = [];
       const appListeners = new Map<string, Set<() => void>>();
@@ -219,9 +238,7 @@ describe("Wave 7 desktop glue", () => {
           diagAppearance = next;
           for (const fn of diagAppListeners) fn(next, sourceId);
         },
-        subscribeAppearance(
-          fn: (a: DesktopAppearance, src?: number) => void,
-        ) {
+        subscribeAppearance(fn: (a: DesktopAppearance, src?: number) => void) {
           diagAppListeners.add(fn);
           return () => diagAppListeners.delete(fn);
         },
@@ -236,13 +253,22 @@ describe("Wave 7 desktop glue", () => {
       };
 
       const builtMenus: Array<unknown[]> = [];
-      let menuAppearanceClick: ((item: unknown, focused: unknown) => void) | undefined;
+      let menuAppearanceClick:
+        | ((item: unknown, focused: unknown) => void)
+        | undefined;
       const menuApi = {
         buildFromTemplate(template: unknown[]) {
           builtMenus.push(template);
           const viewMenu = template.find(
             (x) => (x as { label?: string }).label === "View",
-          ) as { submenu?: Array<{ label?: string; click?: (i: unknown, w: unknown) => void }> } | undefined;
+          ) as
+            | {
+                submenu?: Array<{
+                  label?: string;
+                  click?: (i: unknown, w: unknown) => void;
+                }>;
+              }
+            | undefined;
           menuAppearanceClick = viewMenu?.submenu?.find(
             (x) => x.label === "Toggle appearance",
           )?.click;
@@ -363,6 +389,7 @@ describe("Wave 7 desktop glue", () => {
       ).resolves.toEqual(["/tmp/a.txt", "/tmp/b.md"]);
       expect(chosenDialogOptions[0]).toEqual({
         title: "Pick attachments",
+        buttonLabel: "Attach",
         properties: ["openFile", "multiSelections"],
       });
 

@@ -17,7 +17,8 @@ export function sortedQuickAddCandidates(
     }))
     .toSorted(
       (left, right) =>
-        left.title.localeCompare(right.title) || left.id.localeCompare(right.id),
+        left.title.localeCompare(right.title) ||
+        left.id.localeCompare(right.id),
     );
 }
 

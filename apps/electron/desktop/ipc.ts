@@ -385,9 +385,9 @@ export function installBridge({
   observe: Parameters<typeof installBrowserPolicy>[2];
   managedServer?: ManagedServerBridge;
   desktopShell?: DesktopShellBridge;
-  diagnostics?: DiagnosticsWindowBridgeHost;
-  native?: NativeBridgeHost;
-  ownsTransport?: boolean;
+  diagnostics?: DiagnosticsWindowBridgeHost | undefined;
+  native?: NativeBridgeHost | undefined;
+  ownsTransport?: boolean | undefined;
 }) {
   const pipe = transport.http;
   const ownedExchanges = ownsTransport

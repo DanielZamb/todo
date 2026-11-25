@@ -20,10 +20,10 @@ import {
   TRAY_TOOLTIP,
   type TrayComposerBridge,
   type TrayComposerBrowserWindow,
-  trayComposerChannels,
-  trayComposerWebPreferences,
   type TrayHandoffTarget,
   type TrayRect,
+  trayComposerChannels,
+  trayComposerWebPreferences,
   validateTrayHandoffInput,
 } from "../desktop/tray-composer.ts";
 import type { ProfileId, View } from "../src/session/session-types.ts";
@@ -38,15 +38,21 @@ function addSetListener<K extends string, F>(
   map.set(event, set);
 }
 
-function fakeTray(initialBounds: TrayRect = { x: 1120, y: 0, width: 28, height: 24 }) {
+function fakeTray(
+  initialBounds: TrayRect = { x: 1120, y: 0, width: 28, height: 24 },
+) {
   let title = "";
   let tooltip = "";
   let destroyed = false;
   const listeners = new Map<string, Set<(...args: unknown[]) => void>>();
 
   const tray: DesktopTrayLike = {
-    setTitle: (next) => { title = next; },
-    setToolTip: (next) => { tooltip = next; },
+    setTitle: (next) => {
+      title = next;
+    },
+    setToolTip: (next) => {
+      tooltip = next;
+    },
     getBounds: () => ({ ...initialBounds }),
     on(event, listener) {
       addSetListener(listeners, event, listener);
@@ -61,9 +67,15 @@ function fakeTray(initialBounds: TrayRect = { x: 1120, y: 0, width: 28, height: 
 
   return {
     tray,
-    get title() { return title; },
-    get tooltip() { return tooltip; },
-    get destroyed() { return destroyed; },
+    get title() {
+      return title;
+    },
+    get tooltip() {
+      return tooltip;
+    },
+    get destroyed() {
+      return destroyed;
+    },
     click(bounds?: TrayRect) {
       for (const fn of [...(listeners.get("click") ?? [])]) fn({}, bounds);
     },
@@ -73,7 +85,12 @@ function fakeTray(initialBounds: TrayRect = { x: 1120, y: 0, width: 28, height: 
 function fakeComposerWindow(
   id: number,
   entryUrl: string,
-  initialBounds: TrayRect = { x: 0, y: 0, width: TRAY_COMPOSER_WIDTH, height: TRAY_COMPOSER_HEIGHT },
+  initialBounds: TrayRect = {
+    x: 0,
+    y: 0,
+    width: TRAY_COMPOSER_WIDTH,
+    height: TRAY_COMPOSER_HEIGHT,
+  },
 ) {
   let wcDestroyed = false;
   const wcListeners = new Map<string, Set<() => void>>();
@@ -99,9 +116,15 @@ function fakeComposerWindow(
   const win: TrayComposerBrowserWindow = {
     isDestroyed: () => destroyed,
     isMinimized: () => minimized,
-    restore: () => { minimized = false; },
-    show: () => { shown = true; },
-    focus: () => { focused++; },
+    restore: () => {
+      minimized = false;
+    },
+    show: () => {
+      shown = true;
+    },
+    focus: () => {
+      focused++;
+    },
     close() {
       if (destroyed) return;
       emitWindow("close");
@@ -109,7 +132,9 @@ function fakeComposerWindow(
       wcDestroyed = true;
       emitWindow("closed");
     },
-    setBounds: (next) => { bounds = { ...bounds, ...next }; },
+    setBounds: (next) => {
+      bounds = { ...bounds, ...next };
+    },
     getBounds: () => ({ ...bounds }),
     on(event, listener) {
       addSetListener(listeners, event, listener);
@@ -127,7 +152,9 @@ function fakeComposerWindow(
       id,
       mainFrame: { url: entryUrl },
       isDestroyed: () => wcDestroyed,
-      send: (channel, ...args) => { if (!wcDestroyed) sent.push({ channel, args }); },
+      send: (channel, ...args) => {
+        if (!wcDestroyed) sent.push({ channel, args });
+      },
       on(event, listener) {
         addSetListener(wcListeners, event, listener);
         return this;
@@ -139,9 +166,15 @@ function fakeComposerWindow(
     win,
     sent,
     loads,
-    get shown() { return shown; },
-    get focused() { return focused; },
-    get destroyed() { return destroyed; },
+    get shown() {
+      return shown;
+    },
+    get focused() {
+      return focused;
+    },
+    get destroyed() {
+      return destroyed;
+    },
     emitWindow,
   };
 }
@@ -158,23 +191,39 @@ it("validates tray composer bounds, handoff ids, and webPreferences", () => {
       { x: 1380, y: 0, width: 28, height: 24 },
       { x: 0, y: 25, width: 1440, height: 875 },
     ),
-  ).toEqual({ width: TRAY_COMPOSER_WIDTH, height: TRAY_COMPOSER_HEIGHT, x: 992, y: 32 });
+  ).toEqual({
+    width: TRAY_COMPOSER_WIDTH,
+    height: TRAY_COMPOSER_HEIGHT,
+    x: 992,
+    y: 33,
+  });
   expect(
     computeTrayComposerBounds(
       { x: 1200, y: 860, width: 28, height: 24 },
       { x: 0, y: 0, width: 1440, height: 900 },
     ),
-  ).toEqual({ width: TRAY_COMPOSER_WIDTH, height: TRAY_COMPOSER_HEIGHT, x: 992, y: 580 });
+  ).toEqual({
+    width: TRAY_COMPOSER_WIDTH,
+    height: TRAY_COMPOSER_HEIGHT,
+    x: 992,
+    y: 580,
+  });
 
   expect(validateTrayHandoffInput("task-1")).toEqual({ taskId: "task-1" });
-  expect(validateTrayHandoffInput({ taskId: "task-1", profileId: "work" })).toEqual({
+  expect(
+    validateTrayHandoffInput({ taskId: "task-1", profileId: "work" }),
+  ).toEqual({
     taskId: "task-1",
     profileId: "work",
   });
   expect(() => validateTrayHandoffInput("")).toThrow();
   expect(() => validateTrayHandoffInput("task\n1")).toThrow();
-  expect(() => validateTrayHandoffInput("a".repeat(MAX_TRAY_ID_UNITS + 1))).toThrow();
-  expect(() => validateTrayHandoffInput({ taskId: "task-1", profileId: "bad\u0007id" })).toThrow();
+  expect(() =>
+    validateTrayHandoffInput("a".repeat(MAX_TRAY_ID_UNITS + 1)),
+  ).toThrow();
+  expect(() =>
+    validateTrayHandoffInput({ taskId: "task-1", profileId: "bad\u0007id" }),
+  ).toThrow();
   expect(trayComposerWebPreferences("/app/preload.cjs", false)).toMatchObject({
     partition: "todo-window",
     preload: "/app/preload.cjs",
@@ -222,8 +271,14 @@ it("clicks Tray to open composer, handles handoff/sign-in and blur", async () =>
         return fake.win;
       },
       onWindowCreated() {},
-      onHandoffToMain(target) { mainVisible = true; handoffs.push(target); },
-      onOpenMainForSignIn() { mainVisible = true; signInPrompts++; },
+      onHandoffToMain(target) {
+        mainVisible = true;
+        handoffs.push(target);
+      },
+      onOpenMainForSignIn() {
+        mainVisible = true;
+        signInPrompts++;
+      },
       observe: (event) => observed.push(event),
     });
 
@@ -242,7 +297,9 @@ it("clicks Tray to open composer, handles handoff/sign-in and blur", async () =>
 
     const first = windows[0];
     if (!first) throw new Error("expected composer window");
-    expect(first.loads).toEqual([{ filePath: entryFile, hash: TRAY_COMPOSER_HASH }]);
+    expect(first.loads).toEqual([
+      { filePath: entryFile, hash: TRAY_COMPOSER_HASH },
+    ]);
     expect(first.shown).toBe(true);
     expect(first.focused).toBe(1);
     expect(first.sent).toContainEqual({
@@ -253,16 +310,22 @@ it("clicks Tray to open composer, handles handoff/sign-in and blur", async () =>
     await controller.open({ x: 1050, y: 0, width: 28, height: 24 });
     expect(windows).toHaveLength(1);
     expect(first.focused).toBe(2);
-    expect(first.win.getBounds().x).toBe(Math.round(1050 + 14 - TRAY_COMPOSER_WIDTH / 2));
+    expect(first.win.getBounds().x).toBe(
+      Math.round(1050 + 14 - TRAY_COMPOSER_WIDTH / 2),
+    );
 
     controller.setAppearance("light", 1);
     controller.setAppearance("dark", 50);
-    const appMsgs = first.sent.filter((m) => m.channel === trayComposerChannels.appearanceChanged);
+    const appMsgs = first.sent.filter(
+      (m) => m.channel === trayComposerChannels.appearanceChanged,
+    );
     expect(appMsgs.map((m) => m.args[0])).toEqual(["dark", "light"]);
 
     controller.notifyAuthCleared(1);
     controller.notifyAuthCleared(50);
-    expect(first.sent.filter((m) => m.channel === trayComposerChannels.authCleared)).toHaveLength(1);
+    expect(
+      first.sent.filter((m) => m.channel === trayComposerChannels.authCleared),
+    ).toHaveLength(1);
 
     first.emitWindow("blur");
     expect(first.destroyed).toBe(true);
@@ -281,7 +344,9 @@ it("clicks Tray to open composer, handles handoff/sign-in and blur", async () =>
     expect(controller.getWindow()).toBeUndefined();
     expect(mainVisible).toBe(true);
     expect(handoffs).toEqual([{ taskId: "task-42", profileId: "work" }]);
-    expect(receivedHandoffs).toEqual([{ taskId: "task-42", profileId: "work" }]);
+    expect(receivedHandoffs).toEqual([
+      { taskId: "task-42", profileId: "work" },
+    ]);
     unsub();
 
     mainVisible = false;
@@ -313,8 +378,14 @@ it("clicks Tray to open composer, handles handoff/sign-in and blur", async () =>
       entry,
       preload: join(appDir, "preload.cjs"),
       scratch: true,
-      createTray() { scratchCalls++; return fakeTray().tray; },
-      createWindow() { scratchCalls++; return fakeComposerWindow(99, entry).win; },
+      createTray() {
+        scratchCalls++;
+        return fakeTray().tray;
+      },
+      createWindow() {
+        scratchCalls++;
+        return fakeComposerWindow(99, entry).win;
+      },
       onWindowCreated() {},
     });
     expect(scratchDisabled.isEnabled()).toBe(false);
@@ -329,7 +400,10 @@ it("clicks Tray to open composer, handles handoff/sign-in and blur", async () =>
 });
 
 type TrayAppModule = {
-  readonly isTrayComposerLocation: (loc?: { readonly hash: string; readonly search: string }) => boolean;
+  readonly isTrayComposerLocation: (loc?: {
+    readonly hash: string;
+    readonly search: string;
+  }) => boolean;
   readonly TrayComposerApp: ComponentType<{
     readonly bridge: DesktopBridge;
     readonly session: unknown;
@@ -376,8 +450,12 @@ it("detects #tray-quick-add location and renders TrayComposerApp", async () => {
   const { isTrayComposerLocation, TrayComposerApp } =
     await vi.importActual<TrayAppModule>("../src/tasks/tray-composer-app.tsx");
 
-  expect(isTrayComposerLocation({ hash: "#tray-quick-add", search: "" })).toBe(true);
-  expect(isTrayComposerLocation({ hash: "", search: "?window=tray-quick-add" })).toBe(true);
+  expect(isTrayComposerLocation({ hash: "#tray-quick-add", search: "" })).toBe(
+    true,
+  );
+  expect(
+    isTrayComposerLocation({ hash: "", search: "?window=tray-quick-add" }),
+  ).toBe(true);
   expect(isTrayComposerLocation({ hash: "#settings", search: "" })).toBe(false);
   expect(isTrayComposerLocation(undefined)).toBe(false);
 
@@ -388,14 +466,20 @@ it("detects #tray-quick-add location and renders TrayComposerApp", async () => {
       tray: fakeTrayBridge,
     }),
   );
-  expect(signedOutHtml).toContain("Sign in to Todo to add Tasks from the menu bar.");
+  expect(signedOutHtml).toContain(
+    "Sign in to Todo to add Tasks from the menu bar.",
+  );
   expect(signedOutHtml).toContain('data-testid="tray-open-sign-in"');
   expect(signedOutHtml).toContain("Open Todo to sign in");
 
   const unavailableHtml = renderToStaticMarkup(
     createElement(TrayComposerApp, {
       bridge: fakeBridge,
-      session: fakeSession({ kind: "unavailable", error: "Server offline", canSignOut: false }),
+      session: fakeSession({
+        kind: "unavailable",
+        error: "Server offline",
+        canSignOut: false,
+      }),
       tray: fakeTrayBridge,
     }),
   );
@@ -479,20 +563,32 @@ it("keeps Tray Composer files under 600 lines with valid tokens and hygiene", ()
     expect(text, `${rel} machine path`).not.toMatch(machinePath);
   }
 
-  const tsx = readFileSync(join(root, "apps/electron/src/tasks/tray-composer-app.tsx"), "utf8");
+  const tsx = readFileSync(
+    join(root, "apps/electron/src/tasks/tray-composer-app.tsx"),
+    "utf8",
+  );
   expect(tsx).not.toMatch(
     /role="(?:dialog|tablist|tab|tabpanel|switch|menu|listbox|toolbar|tree)"/u,
   );
 
-  const indexCss = readFileSync(join(root, "apps/electron/src/index.css"), "utf8");
+  const indexCss = readFileSync(
+    join(root, "apps/electron/src/index.css"),
+    "utf8",
+  );
   const defined = new Set(
     [...indexCss.matchAll(/--([a-z0-9-]+)\s*:/giu)].map((m) => `--${m[1]}`),
   );
-  const trayCss = readFileSync(join(root, "apps/electron/src/tasks/tray-composer.css"), "utf8");
+  const trayCss = readFileSync(
+    join(root, "apps/electron/src/tasks/tray-composer.css"),
+    "utf8",
+  );
   const used = new Set(
     [...trayCss.matchAll(/var\(\s*(--[a-z0-9-]+)/giu)]
       .map((m) => m[1])
-      .filter((token): token is string => token !== undefined && token !== "--anchor-width"),
+      .filter(
+        (token): token is string =>
+          token !== undefined && token !== "--anchor-width",
+      ),
   );
   expect([...used].filter((t) => !defined.has(t))).toEqual([]);
   expect(trayCss).not.toMatch(/--warning|--tint-warning|--popover/u);

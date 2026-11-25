@@ -9,8 +9,8 @@ import {
   clipboard,
   dialog,
   Menu,
-  nativeImage,
   Notification,
+  nativeImage,
   safeStorage,
   screen,
   shell,
@@ -165,9 +165,7 @@ async function main() {
     if (scratch && decision.kind === "blocked") setImmediate(() => app.exit(1));
   };
   const preloadPath = join(app.getAppPath(), "dist/desktop/preload.cjs");
-  let nativeRuntime:
-    | ReturnType<typeof createDesktopNativeRuntime>
-    | undefined;
+  let nativeRuntime: ReturnType<typeof createDesktopNativeRuntime> | undefined;
   const diagnosticsWindow = createDiagnosticsWindowController({
     entry,
     preload: preloadPath,

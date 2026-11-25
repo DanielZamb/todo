@@ -19,32 +19,8 @@ export type BlockedTrack1Row = {
   readonly codeEvidence: string;
 };
 
-export const BLOCKED_TRACK1_ROWS: Readonly<Record<string, BlockedTrack1Row>> = {
-  "electron.native.cursor-persistence": {
-    scenario: "electron-native-cursor-persistence",
-    ruling:
-      "decisions.md#owner answer RW-2 (batch 5, 25 open Ledger rows), recorded (row 5)",
-    gap: "On-disk Patch Cursor and materialized Profile view persistence across app relaunches is not implemented in apps/electron or client-core at 62d14683; client-core holds the cursor only in memory during live session reconnects.",
-    codeEvidence:
-      "packages/client-core/src/profile-sync.ts (in-memory store.getSnapshot()?.cursor for Last-Event-ID reconnects) and apps/electron/desktop/main.ts (no state.json cursor persistence).",
-  },
-  "electron.native.menu-settings": {
-    scenario: "electron-native-menu-settings",
-    ruling:
-      "decisions.md#owner answer RW-2 (batch 5, 25 open Ledger rows), recorded (row 11)",
-    gap: "Native Todo > Settings menu item, Command+comma shortcut, and separate Settings BrowserWindow are not implemented at 62d14683; Settings opens inline inside the main shell window.",
-    codeEvidence:
-      "apps/electron/desktop/app-menu.ts (registers Window > Diagnostics Cmd+Shift+D only) and apps/electron/src/shell/shell.tsx (inline settingsOpen state).",
-  },
-  "electron.native.tray": {
-    scenario: "electron-native-tray",
-    ruling:
-      "decisions.md#owner answer RW-2 (batch 5, 25 open Ledger rows), recorded (row 24)",
-    gap: "macOS menu bar Tray icon and standalone Quick add menu bar composer window are not implemented in apps/electron/desktop at 62d14683.",
-    codeEvidence:
-      "apps/electron/desktop/main.ts (imports BrowserWindow, Menu, Notification, clipboard, safeStorage, shell; zero Tray usage).",
-  },
-};
+export const BLOCKED_TRACK1_ROWS: Readonly<Record<string, BlockedTrack1Row>> =
+  {};
 
 export function selectTrack1Rows(
   rows: readonly Capability[],
@@ -110,8 +86,14 @@ const exactScenarioCitations: Readonly<Record<string, string>> = {
     "docs/units/M1-1.md, harness/ledger/README.md; static source audit in harness/test/m71-track1-rewrite-only.test.ts proves server_unverified is absent across apps/cli/src and packages/client-core/src while unreachable server fails with server_required exit 1; harness/scripts/m7-1/track1-proof.ts.",
   "electron-native-attachment-open":
     "docs/units/M6-9.md, decision:L3-2026-11-25-surfaces-wave6-esc-batch1; apps/electron/desktop/desktop-shell-paths.ts, apps/electron/desktop/desktop-shell-opener.ts (OBSIDIAN_BUNDLE_ID = md.obsidian); apps/electron/test/desktop-shell-paths.test.ts (eligible URL/file opens, Finder Reveal, unsafe-target refusals before lookup, .md/.MD -> md.obsidian when installed and system fallback when absent, .md links open via openExternal); real-OS Obsidian check tracked in docs/units/M8-5-checklist.md.",
+  "electron-native-cursor-persistence":
+    "docs/units/M5-9.md, docs/units/M8-5-checklist.md; packages/client-core/src/profile-sync.ts (initialSnapshot cursor persistence across relaunches), apps/electron/desktop/desktop-state.ts, apps/electron/src/session/session-state-persistence.ts; packages/client-core/test/profile-sync-cursor.test.ts, apps/electron/test/desktop-native-wave7.test.ts, apps/electron/test/desktop-wave7-glue.test.ts.",
+  "electron-native-menu-settings":
+    "docs/units/M8-5-checklist.md; apps/electron/desktop/app-menu.ts (Todo > Settings..., CommandOrControl+,), apps/electron/desktop/settings-window.ts, apps/electron/src/shell/settings-window-app.tsx; apps/electron/test/desktop-native-wave7.test.ts, apps/electron/test/settings-window.test.ts, apps/electron/test/desktop-wave7-glue.test.ts.",
   "electron-native-notification-show":
     "docs/units/P2-6f089683.md, docs/units/M6-9.md (m69-notifications live packaged scenario passed); apps/electron/desktop/bridge.ts (`Due now` reminder body formatting); apps/electron/test/desktop-notifications.test.ts (`delivers ReminderFired once per sequence with Task title, Due now + Profile body`), apps/electron/src/shell/notification-settings.test.tsx, apps/electron/src/session/session-reminders.test.ts.",
+  "electron-native-tray":
+    "docs/units/M8-5-checklist.md; apps/electron/desktop/tray-composer.ts (macOS Menu Bar Tray icon + standalone Quick Add composer BrowserWindow), apps/electron/src/tasks/tray-composer-app.tsx; apps/electron/test/desktop-native-wave7.test.ts, apps/electron/test/tray-composer.test.ts, apps/electron/test/desktop-wave7-glue.test.ts.",
   "electron-search-debounce":
     "docs/units/M5-2.md, docs/units/M5-9.md; local synced-Profile search executes without a 250ms debounce timer or per-input server round trip and retains/replaces superseded cuts cleanly: apps/electron/src/search/use-search-results.test.tsx, apps/electron/src/search/task-search-cut.test.tsx, apps/electron/test/search-input.test.ts; harness/test/m71-track1-rewrite-only.test.ts.",
   "electron-series-rule-conflict":
