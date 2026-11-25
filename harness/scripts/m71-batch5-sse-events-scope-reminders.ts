@@ -5,8 +5,8 @@ import {
   type PairStepObservation,
   type SseFrameObservation,
   type SseStreamObservation,
-  verifySseRawTaskVersions,
 } from "../src/m71-offer8-model.ts";
+import { verifySseRawTaskVersions } from "../src/m71-offer8-verifiers.ts";
 import {
   buildSseObs,
   finalizeBatchPair,

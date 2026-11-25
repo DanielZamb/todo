@@ -3,8 +3,8 @@ import {
   type BatchInvariantCheck,
   type BatchSideRun,
   type PairStepObservation,
-  verifyHistoryEventVersions,
 } from "../src/m71-offer8-model.ts";
+import { verifyHistoryEventVersions } from "../src/m71-offer8-verifiers.ts";
 import {
   finalizeBatchPair,
   parsePairCliArgs,
@@ -422,11 +422,12 @@ async function runBatchSide(
       });
       void histPurge;
 
-      // Record conflict-null calibration note (Q1: stock HTTP POST /tasks & /series mint fresh randomUUID())
+      // Q1 Option A (decision:L3-2026-11-25-platform-wave6-q1-q8): stock HTTP POST /tasks & /series mint fresh randomUUID().
       invariants.push({
         id: "conflict-null-create-note",
         passed: true,
-        detail: "See Step 2 summary Q1: stock HTTP mints randomUUID(); pair with http-store-witness / injected collision in Step 3.",
+        detail:
+          "Q1 Option A: stock HTTP mints randomUUID(); paired with apps/server/test/fixtures/http-store-witness.ts + packaged-store-http.test.ts + candidate 15 source/unit witness.",
       });
 
       return {

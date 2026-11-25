@@ -1,14 +1,18 @@
 import { describe, expect, it } from "@effect/vitest";
 import {
-  type BatchSideRun,
-  compareBatchPair,
   M71_OFFER8_BATCHES,
   M71_OFFER8_ROWS,
+} from "../src/m71-offer8-catalog.ts";
+import {
+  type BatchSideRun,
+  compareBatchPair,
   normalizePairStep,
   normalizePairValue,
+} from "../src/m71-offer8-model.ts";
+import {
   verifyHistoryEventVersions,
   verifySseRawTaskVersions,
-} from "../src/m71-offer8-model.ts";
+} from "../src/m71-offer8-verifiers.ts";
 
 describe("M7-1 Offer 8 parity catalog and normalizers (port-free)", () => {
   it("covers all 67 unique Bucket C rows across 6 compact batches", () => {
