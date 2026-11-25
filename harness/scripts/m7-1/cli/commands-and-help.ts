@@ -148,8 +148,9 @@ async function runSingleCommandProbe(
       cRes.exitCode !== rRes.exitCode ||
       (!spec.allowFailureParity && cRes.exitCode !== 0)
     ) {
+      const detail = rRes.stderr || cRes.stderr || rRes.stdout || cRes.stdout;
       throw new Error(
-        `Command ${slug} failed (c15=${cRes.exitCode}, rw=${rRes.exitCode}): ${rRes.stderr || cRes.stderr}`,
+        `Command ${slug} failed (c15=${cRes.exitCode}, rw=${rRes.exitCode}): ${detail}`,
       );
     }
     parseJsonStdout(cRes);

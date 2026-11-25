@@ -133,11 +133,13 @@ export async function withCliPairSession<T>(
       const sideHome = join(sideRoot, "home");
       const sideTmp = join(sideRoot, "tmp");
       const sideFiles = join(sideRoot, "files");
-      const database = join(root, side === "candidate" ? "c.db" : "r.db");
+      const sideDbDir = join(root, side === "candidate" ? "c" : "r");
+      const database = join(sideDbDir, side === "candidate" ? "c.db" : "r.db");
       assert.ok(
         Buffer.byteLength(`${database}.sock`) < 104,
         `Socket path exceeds AF_UNIX 104-byte limit: ${database}.sock`,
       );
+      mkdirSync(sideDbDir, { recursive: true, mode: 0o700 });
       mkdirSync(sideHome, { recursive: true, mode: 0o700 });
       mkdirSync(sideTmp, { recursive: true, mode: 0o700 });
       mkdirSync(sideFiles, { recursive: true, mode: 0o700 });
