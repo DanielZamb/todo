@@ -98,7 +98,10 @@ export interface SideHarnessContext {
         readonly body: unknown;
       }
   >;
-  readonly runCli: (argv: readonly string[], stdin?: string) => Promise<{
+  readonly runCli: (
+    argv: readonly string[],
+    stdin?: string,
+  ) => Promise<{
     readonly exitCode: number | null;
     readonly stdout: string;
     readonly stderr: string;
@@ -111,7 +114,10 @@ export interface SideHarnessContext {
     readonly stdout: string;
     readonly stderr: string;
   }>;
-  readonly initProfile: (name: string, withPassphrase?: boolean) => Promise<void>;
+  readonly initProfile: (
+    name: string,
+    withPassphrase?: boolean,
+  ) => Promise<void>;
   readonly signIn: (pass: string) => Promise<string>;
 }
 
@@ -206,10 +212,13 @@ export async function runIsolatedServerSide<T>(
     const profile = await proveIsolation(root, env, undefined, onGroupExit);
     const database = join(root, "todo.db");
     const serverEnv = { ...env, TODO_DB: database, TODO_PORT: "0" };
-    const server = startGroup([sandboxExec, "-f", profile, binaryPaths.server], {
-      cwd: root,
-      env: serverEnv,
-    });
+    const server = startGroup(
+      [sandboxExec, "-f", profile, binaryPaths.server],
+      {
+        cwd: root,
+        env: serverEnv,
+      },
+    );
     const pending = new PendingOperations();
     let result!: T;
 
@@ -409,7 +418,14 @@ export async function runIsolatedServerSide<T>(
 
         const initProfile = async (name: string, withPassphrase = false) => {
           const args = withPassphrase
-            ? ["init", "--profile", name, "--password-stdin", "--format", "json"]
+            ? [
+                "init",
+                "--profile",
+                name,
+                "--password-stdin",
+                "--format",
+                "json",
+              ]
             : ["init", "--profile", name, "--format", "json"];
           const initRes = await runCli(
             args,

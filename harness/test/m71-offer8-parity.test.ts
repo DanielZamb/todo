@@ -73,14 +73,28 @@ describe("M7-1 Offer 8 parity catalog and normalizers (port-free)", () => {
     expect(rawHistory).toEqual({
       event: {
         kind: "TaskEdited",
-        before: { id: "<uuid-1>", title: "Old", entity_version: 1, row_version: 1 },
-        after: { id: "<uuid-1>", title: "New", entity_version: 1, row_version: 2 },
+        before: {
+          id: "<uuid-1>",
+          title: "Old",
+          entity_version: 1,
+          row_version: 1,
+        },
+        after: {
+          id: "<uuid-1>",
+          title: "New",
+          entity_version: 1,
+          row_version: 2,
+        },
       },
     });
   });
 
   it("verifies all 10 raw History event snapshot locations and SSE version progression", () => {
-    const snap = (v: number) => ({ id: "t1", entity_version: 1, row_version: v });
+    const snap = (v: number) => ({
+      id: "t1",
+      entity_version: 1,
+      row_version: v,
+    });
     const historyCheck = verifyHistoryEventVersions([
       {
         event: {
@@ -136,7 +150,6 @@ describe("M7-1 Offer 8 parity catalog and normalizers (port-free)", () => {
           data: {
             event: {
               kind: "TaskEdited",
-              task_id: "t1",
               before: snap(1),
               after: snap(2),
             },
@@ -195,16 +208,19 @@ describe("M7-1 Offer 8 parity catalog and normalizers (port-free)", () => {
           stderr: "",
         },
       ],
-      invariants: [{ id: "health-matches-version", passed: true, detail: "ok" }],
+      invariants: [
+        { id: "health-matches-version", passed: true, detail: "ok" },
+      ],
     });
 
     const match = compareBatchPair(baseRun("candidate"), baseRun("rewrite"));
     expect(match.matched).toBe(true);
     expect(match.differences).toEqual([]);
 
+    const baseRewrite = baseRun("rewrite");
     const badStep: BatchSideRun = {
-      ...baseRun("rewrite"),
-      steps: [{ ...baseRun("rewrite").steps[0]!, status: 500 }],
+      ...baseRewrite,
+      steps: baseRewrite.steps.map((step) => ({ ...step, status: 500 })),
     };
     expect(compareBatchPair(baseRun("candidate"), badStep).matched).toBe(false);
 
@@ -212,8 +228,79 @@ describe("M7-1 Offer 8 parity catalog and normalizers (port-free)", () => {
       ...baseRun("rewrite"),
       invariants: [{ id: "bad", passed: false, detail: "failed check" }],
     };
-    expect(compareBatchPair(baseRun("candidate"), badInvariant).differences).toEqual([
+    expect(
+      compareBatchPair(baseRun("candidate"), badInvariant).differences,
+    ).toEqual([
       expect.objectContaining({ area: "invariant", id: "rewrite:bad" }),
     ]);
+  });
+
+  it("sorts renamed row_version as version, binds 32-hex ids/actors, masks lockout until and volatile query params", () => {
+    const mkSide = (
+      side: "candidate" | "rewrite",
+      hexId: string,
+      actorHex: string,
+      untilIso: string,
+      fp: string,
+      stamp: string,
+      seq: number,
+    ): BatchSideRun => ({
+      batchId: "batch2-reads-and-tasks-edges",
+      side,
+      steps: [
+        {
+          id: "live-key-order",
+          method: "DELETE",
+          path: `/profiles/work/tasks?dependency_fingerprint=${fp}&known_stamp=${stamp}&known_seq=${seq}`,
+          status: 200,
+          body: {
+            id: "11111111-1111-4111-8111-111111111111",
+            title: "Task",
+            ...(side === "candidate"
+              ? { entity_version: 1, row_version: 2 }
+              : { version: 2 }),
+            z_tail: true,
+          },
+        },
+        {
+          id: "auth-and-lock",
+          method: "POST",
+          path: "/auth/sessions",
+          status: 429,
+          body: {
+            id: hexId,
+            actor: actorHex,
+            digest64: "a".repeat(64),
+            message: `Sign-in is locked until ${untilIso}. Wait.`,
+          },
+        },
+      ],
+      sse: [],
+      cli: [],
+      invariants: [],
+    });
+
+    const res = compareBatchPair(
+      mkSide(
+        "candidate",
+        "8423af3b5ae53d111bec1461da01b72c",
+        "525c20c1d845bc572917896bb1bc92a1",
+        "2026-11-25T07:53:37.647Z",
+        "fp_aaa",
+        "st_aaa",
+        24,
+      ),
+      mkSide(
+        "rewrite",
+        "70ce54e845ad019161ad60a6bf5103bd",
+        "1590a1cf96b5e30209f386f312550a5c",
+        "2026-11-25T07:53:40.742Z",
+        "fp_bbb",
+        "st_bbb",
+        25,
+      ),
+    );
+    expect(res.matched).toBe(true);
+    expect(res.differences).toEqual([]);
   });
 });

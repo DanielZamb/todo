@@ -57,7 +57,9 @@ function buildSizedPng(targetBytes: number): Buffer {
   const iendChunk = pngChunk("IEND", Buffer.alloc(0));
   const minimal = Buffer.concat([sig, ihdrChunk, idatChunk, iendChunk]);
   if (targetBytes <= minimal.length) {
-    throw new Error(`PNG targetBytes ${targetBytes} < minimum ${minimal.length}`);
+    throw new Error(
+      `PNG targetBytes ${targetBytes} < minimum ${minimal.length}`,
+    );
   }
   const overhead = 12; // length(4) + "tEXt"(4) + crc(4)
   const padPayloadLen = targetBytes - minimal.length - overhead;
@@ -97,6 +99,7 @@ async function sendBodyLimit(
     readonly bodyPrefix: string;
   }>((resolve, reject) => {
     let settled = false;
+    let replied = false;
     const finish = (value: {
       readonly status: number;
       readonly responseBytes: number;
@@ -127,9 +130,11 @@ async function sendBodyLimit(
         method: "POST",
         path: `${url.pathname}${url.search}`,
         headers,
+        agent: false,
         timeout: 30_000,
       },
       (res) => {
+        replied = true;
         const chunks: Buffer[] = [];
         let responseBytes = 0;
         res.on("data", (chunk: Buffer) => {
@@ -138,7 +143,13 @@ async function sendBodyLimit(
             chunks.push(chunk);
           }
         });
-        res.on("end", () => {
+        res.once("error", (err) => {
+          if (!settled) {
+            settled = true;
+            reject(err);
+          }
+        });
+        res.once("end", () => {
           const hdrs: Record<string, string> = {};
           for (const [k, v] of Object.entries(res.headers)) {
             if (typeof v === "string") hdrs[k.toLowerCase()] = v;
@@ -150,35 +161,50 @@ async function sendBodyLimit(
             headers: hdrs,
             bodyPrefix: Buffer.concat(chunks).toString("utf8").slice(0, 1024),
           });
+          req.destroy();
         });
       },
     );
 
     req.on("error", (err: NodeJS.ErrnoException) => {
-      if (
-        (err.code === "EPIPE" || err.code === "ECONNRESET") &&
-        settled
-      ) {
-        return;
-      }
-      if (!settled && (err.code === "EPIPE" || err.code === "ECONNRESET")) {
-        // Response event arrives immediately or shortly after early close on oversize
-        return;
-      }
-      if (!settled) {
-        settled = true;
-        reject(err);
-      }
+      if (settled || replied) return;
+      if (err.code === "EPIPE" || err.code === "ECONNRESET") return;
+      settled = true;
+      reject(err);
     });
+    req.once("close", () => {
+      setImmediate(() => {
+        if (!settled && !replied) {
+          settled = true;
+          reject(
+            new Error(
+              `Socket closed without HTTP response (${task.framing} ${task.totalBytes})`,
+            ),
+          );
+        }
+      });
+    });
+    req.once("timeout", () => {
+      req.destroy(
+        new Error(
+          `Body limit request timed out (${task.framing} ${task.totalBytes})`,
+        ),
+      );
+    });
+
+    const prefix = Buffer.from('{"title":"boundary"}');
+    if (task.framing === "fixed" && task.totalBytes > 29_360_128) {
+      req.write(prefix);
+      return;
+    }
 
     const chunkSize = 65_536;
     const filler = Buffer.alloc(chunkSize, 0x20); // JSON whitespace
     let remaining = task.totalBytes;
-    const prefix = Buffer.from('{"title":"boundary"}');
     let sentPrefix = false;
     function writeExact() {
-      if (settled) return;
-      while (remaining > 0) {
+      if (settled || replied) return;
+      while (!replied && !settled && remaining > 0) {
         let slice: Buffer;
         if (!sentPrefix && remaining >= prefix.length) {
           sentPrefix = true;
@@ -194,7 +220,7 @@ async function sendBodyLimit(
           return;
         }
       }
-      req.end();
+      if (!replied && !settled) req.end();
     }
     writeExact();
   });

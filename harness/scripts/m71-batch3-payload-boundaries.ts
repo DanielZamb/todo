@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
 import { sandboxExec } from "../src/isolation.ts";
-import {
-  type BatchInvariantCheck,
-  type BatchSideRun,
-  type PairStepObservation,
+import type {
+  BatchInvariantCheck,
+  BatchSideRun,
+  PairStepObservation,
 } from "../src/m71-offer8-model.ts";
 import { type GroupEvidence, runGroupBytes } from "../src/process-group.ts";
 import {
@@ -124,7 +124,8 @@ async function runSide(
         });
         invariants.push({
           id: `body-over-limit-413-empty-${framing}`,
-          passed: Number(over.status) === 413 && Number(over.responseBytes) === 0,
+          passed:
+            Number(over.status) === 413 && Number(over.responseBytes) === 0,
           detail: `framing=${framing} status=${String(over.status)} bytes=${String(over.responseBytes)}`,
         });
       }
@@ -189,7 +190,7 @@ async function runSide(
       });
       invariants.push({
         id: "upload-over-20mib-refused",
-        passed: Number(overUp.status) === 400 || Number(overUp.status) === 413,
+        passed: Number(overUp.status) === 422,
         detail: `status=${String(overUp.status)}`,
       });
 
@@ -226,7 +227,19 @@ const signal = AbortSignal.timeout(120_000);
 const groups: { pgid: number; remaining: number; unreaped: number }[] = [];
 const ports: number[] = [];
 
-const candidate = await runSide("candidate", args.candidateDir, signal, groups, ports);
-const rewrite = await runSide("rewrite", args.rewriteDir, signal, groups, ports);
+const candidate = await runSide(
+  "candidate",
+  args.candidateDir,
+  signal,
+  groups,
+  ports,
+);
+const rewrite = await runSide(
+  "rewrite",
+  args.rewriteDir,
+  signal,
+  groups,
+  ports,
+);
 
 finalizeBatchPair(args, initialDigests, candidate, rewrite, groups, ports);

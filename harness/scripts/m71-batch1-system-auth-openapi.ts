@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
-import {
-  type BatchInvariantCheck,
-  type BatchSideRun,
-  type PairStepObservation,
+import type {
+  BatchInvariantCheck,
+  BatchSideRun,
+  PairStepObservation,
 } from "../src/m71-offer8-model.ts";
 import {
   finalizeBatchPair,
@@ -11,7 +11,9 @@ import {
 } from "./m71-pair-runtime.ts";
 
 const BATCH_ID = "batch1-system-auth-openapi";
-const { args, initialDigests } = parsePairCliArgs("m71-batch1-system-auth-openapi.ts");
+const { args, initialDigests } = parsePairCliArgs(
+  "m71-batch1-system-auth-openapi.ts",
+);
 
 async function runBatchSide(
   side: "candidate" | "rewrite",
@@ -157,9 +159,14 @@ async function runBatchSide(
       });
 
       // Valid passphrase must also be refused while locked out
-      const whileLocked = await ctx.request("/auth/sessions", "POST", undefined, {
-        passphrase: ctx.passphrase,
-      });
+      const whileLocked = await ctx.request(
+        "/auth/sessions",
+        "POST",
+        undefined,
+        {
+          passphrase: ctx.passphrase,
+        },
+      );
       steps.push({
         id: "signin-valid-while-locked",
         method: "POST",

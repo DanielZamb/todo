@@ -14263,6 +14263,18 @@
       "result": "green"
     }
   },
+  "cli.server.serve": {
+    "candidate": {
+      "scenario": "http-m71-profiler-and-server-cli",
+      "citation": "9b16fd9861e51a9e971bfa387e045a01d894cdad6896bc2498a375da7d03dd78 (harness/scripts/m71-batch6-profiler-server-cli.ts, candidate d9a9ef9a compiled)"
+    },
+    "rewrite": {
+      "scenario": "http-m71-profiler-and-server-cli",
+      "citation": "docs/units/M7-1-platform-ledger-part2.md + harness/scripts/m71-batch6-profiler-server-cli.ts (9b16fd9861e51a9e971bfa387e045a01d894cdad6896bc2498a375da7d03dd78, compiled rewrite vs d9a9ef9a matched: true)",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
   "cli.server.status": {
     "rewrite": {
       "scenario": "m6-7-todo-server-status",
@@ -14276,6 +14288,30 @@
       "scenario": "m6-7-todo-server-uninstall",
       "citation": "docs/units/M6-7-lifecycle.md + docs/units/M7-5-packaging.md + apps/server/test/packaged-server-lifecycle.test.ts + apps/server/test/packaged-cli-lifecycle.test.ts + docs/units/M7-1-platform-ledger-part1.md (decision:L3-2026-11-24-m71-platform-ledger-q1-q5 Q3 Option A): compiled fake-launchctl E2E verifies bootout when loaded, plist removal with DB/logs preserved, absent idempotency, and foreign-plist refusal.",
       "kind": "approved-difference",
+      "result": "green"
+    }
+  },
+  "cli.server.usage": {
+    "candidate": {
+      "scenario": "http-m71-profiler-and-server-cli",
+      "citation": "9b16fd9861e51a9e971bfa387e045a01d894cdad6896bc2498a375da7d03dd78 (harness/scripts/m71-batch6-profiler-server-cli.ts, candidate d9a9ef9a compiled)"
+    },
+    "rewrite": {
+      "scenario": "http-m71-profiler-and-server-cli",
+      "citation": "docs/units/M7-1-platform-ledger-part2.md + harness/scripts/m71-batch6-profiler-server-cli.ts (9b16fd9861e51a9e971bfa387e045a01d894cdad6896bc2498a375da7d03dd78, compiled rewrite vs d9a9ef9a matched: true)",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "cli.server.version": {
+    "candidate": {
+      "scenario": "http-m71-profiler-and-server-cli",
+      "citation": "9b16fd9861e51a9e971bfa387e045a01d894cdad6896bc2498a375da7d03dd78 (harness/scripts/m71-batch6-profiler-server-cli.ts, candidate d9a9ef9a compiled)"
+    },
+    "rewrite": {
+      "scenario": "http-m71-profiler-and-server-cli",
+      "citation": "docs/units/M7-1-platform-ledger-part2.md + harness/scripts/m71-batch6-profiler-server-cli.ts (9b16fd9861e51a9e971bfa387e045a01d894cdad6896bc2498a375da7d03dd78, compiled rewrite vs d9a9ef9a matched: true)",
+      "kind": "differential",
       "result": "green"
     }
   },
@@ -15147,6 +15183,42 @@
       "result": "green"
     }
   },
+  "http.conflict-null.create": {
+    "candidate": {
+      "scenario": "http-m71-reads-and-tasks-edges",
+      "citation": "ee989990df08820511d86a7827ffd49383827406b0dfe100899a81a864b15b5c (harness/scripts/m71-batch2-reads-tasks-edges.ts, candidate d9a9ef9a compiled + candidate 15 source/unit duplicate-ID conflict-null witness; decision:L3-2026-11-25-platform-wave6-q1-q8 Q1 Option A)"
+    },
+    "rewrite": {
+      "scenario": "http-m71-reads-and-tasks-edges",
+      "citation": "docs/units/M7-1-platform-ledger-part2.md + apps/server/test/fixtures/http-store-witness.ts + apps/server/test/packaged-store-http.test.ts + harness/scripts/m71-batch2-reads-tasks-edges.ts (ee989990df08820511d86a7827ffd49383827406b0dfe100899a81a864b15b5c, compiled create_conflict=409 & create_series_conflict=409 latest:null witness paired with candidate 15 source/unit witness; decision:L3-2026-11-25-platform-wave6-q1-q8 Q1 Option A)",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "http.conflict-null.createseries": {
+    "candidate": {
+      "scenario": "http-m71-reads-and-tasks-edges",
+      "citation": "ee989990df08820511d86a7827ffd49383827406b0dfe100899a81a864b15b5c (harness/scripts/m71-batch2-reads-tasks-edges.ts, candidate d9a9ef9a compiled + candidate 15 source/unit duplicate-ID conflict-null witness; decision:L3-2026-11-25-platform-wave6-q1-q8 Q1 Option A)"
+    },
+    "rewrite": {
+      "scenario": "http-m71-reads-and-tasks-edges",
+      "citation": "docs/units/M7-1-platform-ledger-part2.md + apps/server/test/fixtures/http-store-witness.ts + apps/server/test/packaged-store-http.test.ts + harness/scripts/m71-batch2-reads-tasks-edges.ts (ee989990df08820511d86a7827ffd49383827406b0dfe100899a81a864b15b5c, compiled create_conflict=409 & create_series_conflict=409 latest:null witness paired with candidate 15 source/unit witness; decision:L3-2026-11-25-platform-wave6-q1-q8 Q1 Option A)",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "http.dependency.no-op-version": {
+    "candidate": {
+      "scenario": "http-m71-reads-and-tasks-edges",
+      "citation": "ee989990df08820511d86a7827ffd49383827406b0dfe100899a81a864b15b5c (harness/scripts/m71-batch2-reads-tasks-edges.ts, candidate d9a9ef9a compiled)"
+    },
+    "rewrite": {
+      "scenario": "http-m71-reads-and-tasks-edges",
+      "citation": "docs/units/M7-1-platform-ledger-part2.md + harness/scripts/m71-batch2-reads-tasks-edges.ts (ee989990df08820511d86a7827ffd49383827406b0dfe100899a81a864b15b5c, compiled rewrite vs d9a9ef9a matched: true)",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
   "http.header.contract-major": {
     "rewrite": {
       "scenario": "http-contract-major-header",
@@ -15189,8 +15261,14 @@
   },
   "http.openapi.serving": {
     "candidate": {
-      "scenario": "ledger-c15-discovery",
-      "citation": "docs/units/M1-1.md#compiled-candidate-15, served-openapi"
+      "scenario": "http-m71-system-auth-openapi",
+      "citation": "56d559ecdc4ed386227c61a5195de0cab37afb4d63351a8fdb84b93e465d83cd (harness/scripts/m71-batch1-system-auth-openapi.ts, candidate d9a9ef9a compiled); prior c15 note (ledger-c15-discovery): docs/units/M1-1.md#compiled-candidate-15, served-openapi"
+    },
+    "rewrite": {
+      "scenario": "http-m71-system-auth-openapi",
+      "citation": "docs/units/M7-1-platform-ledger-part2.md + harness/scripts/m71-batch1-system-auth-openapi.ts (56d559ecdc4ed386227c61a5195de0cab37afb4d63351a8fdb84b93e465d83cd, compiled rewrite vs d9a9ef9a matched: true)",
+      "kind": "differential",
+      "result": "green"
     }
   },
   "http.openapi.tasks-delete.422.invalid-task": {
@@ -15203,8 +15281,14 @@
   },
   "http.operation.changes.stream": {
     "candidate": {
-      "scenario": "m1-9-http-task-core",
-      "citation": "docs/units/M1-9.md#http-and-stream, open-stream through close-stream, authenticated ready and six same-Profile committed Task operations"
+      "scenario": "http-m71-sse-events-and-scope",
+      "citation": "78ca6859b68bd319cd808cc0ed943345048aa05fa9efd8167da56d5b9fcd7768 (harness/scripts/m71-batch5-sse-events-scope-reminders.ts, candidate d9a9ef9a compiled); prior c15 note (m1-9-http-task-core): docs/units/M1-9.md#http-and-stream, open-stream through close-stream, authenticated ready and six same-Profile committed Task operations"
+    },
+    "rewrite": {
+      "scenario": "http-m71-sse-events-and-scope",
+      "citation": "docs/units/M7-1-platform-ledger-part2.md + harness/scripts/m71-batch5-sse-events-scope-reminders.ts (78ca6859b68bd319cd808cc0ed943345048aa05fa9efd8167da56d5b9fcd7768, compiled rewrite vs d9a9ef9a matched: true)",
+      "kind": "differential",
+      "result": "green"
     }
   },
   "http.operation.credentials.issuetoken": {
@@ -15287,6 +15371,78 @@
       "result": "green"
     }
   },
+  "http.operation.profiler.compare": {
+    "candidate": {
+      "scenario": "http-m71-profiler-and-server-cli",
+      "citation": "9b16fd9861e51a9e971bfa387e045a01d894cdad6896bc2498a375da7d03dd78 (harness/scripts/m71-batch6-profiler-server-cli.ts, candidate d9a9ef9a compiled)"
+    },
+    "rewrite": {
+      "scenario": "http-m71-profiler-and-server-cli",
+      "citation": "docs/units/M6-8c.md + docs/units/M7-1-platform-ledger-part2.md + harness/scripts/m71-batch6-profiler-server-cli.ts (9b16fd9861e51a9e971bfa387e045a01d894cdad6896bc2498a375da7d03dd78, compiled rewrite vs d9a9ef9a matched: true) + apps/server/test/packaged-profiler.test.ts (rewrite-only 503 ServiceUnavailable and loss_incomplete edges; decision:L3-2026-11-25-platform-wave6-q1-q8 Q2 Option A)",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "http.operation.profiler.export": {
+    "candidate": {
+      "scenario": "http-m71-profiler-and-server-cli",
+      "citation": "9b16fd9861e51a9e971bfa387e045a01d894cdad6896bc2498a375da7d03dd78 (harness/scripts/m71-batch6-profiler-server-cli.ts, candidate d9a9ef9a compiled)"
+    },
+    "rewrite": {
+      "scenario": "http-m71-profiler-and-server-cli",
+      "citation": "docs/units/M6-8c.md + docs/units/M7-1-platform-ledger-part2.md + harness/scripts/m71-batch6-profiler-server-cli.ts (9b16fd9861e51a9e971bfa387e045a01d894cdad6896bc2498a375da7d03dd78, compiled rewrite vs d9a9ef9a matched: true) + apps/server/test/packaged-profiler.test.ts (rewrite-only 503 ServiceUnavailable and loss_incomplete edges; decision:L3-2026-11-25-platform-wave6-q1-q8 Q2 Option A)",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "http.operation.profiler.ingest": {
+    "candidate": {
+      "scenario": "http-m71-profiler-and-server-cli",
+      "citation": "9b16fd9861e51a9e971bfa387e045a01d894cdad6896bc2498a375da7d03dd78 (harness/scripts/m71-batch6-profiler-server-cli.ts, candidate d9a9ef9a compiled)"
+    },
+    "rewrite": {
+      "scenario": "http-m71-profiler-and-server-cli",
+      "citation": "docs/units/M6-8c.md + docs/units/M7-1-platform-ledger-part2.md + harness/scripts/m71-batch6-profiler-server-cli.ts (9b16fd9861e51a9e971bfa387e045a01d894cdad6896bc2498a375da7d03dd78, compiled rewrite vs d9a9ef9a matched: true) + apps/server/test/packaged-profiler.test.ts (rewrite-only 503 ServiceUnavailable and loss_incomplete edges; decision:L3-2026-11-25-platform-wave6-q1-q8 Q2 Option A)",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "http.operation.profiler.runs": {
+    "candidate": {
+      "scenario": "http-m71-profiler-and-server-cli",
+      "citation": "9b16fd9861e51a9e971bfa387e045a01d894cdad6896bc2498a375da7d03dd78 (harness/scripts/m71-batch6-profiler-server-cli.ts, candidate d9a9ef9a compiled)"
+    },
+    "rewrite": {
+      "scenario": "http-m71-profiler-and-server-cli",
+      "citation": "docs/units/M6-8c.md + docs/units/M7-1-platform-ledger-part2.md + harness/scripts/m71-batch6-profiler-server-cli.ts (9b16fd9861e51a9e971bfa387e045a01d894cdad6896bc2498a375da7d03dd78, compiled rewrite vs d9a9ef9a matched: true) + apps/server/test/packaged-profiler.test.ts (rewrite-only 503 ServiceUnavailable and loss_incomplete edges; decision:L3-2026-11-25-platform-wave6-q1-q8 Q2 Option A)",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "http.operation.profiler.show": {
+    "candidate": {
+      "scenario": "http-m71-profiler-and-server-cli",
+      "citation": "9b16fd9861e51a9e971bfa387e045a01d894cdad6896bc2498a375da7d03dd78 (harness/scripts/m71-batch6-profiler-server-cli.ts, candidate d9a9ef9a compiled)"
+    },
+    "rewrite": {
+      "scenario": "http-m71-profiler-and-server-cli",
+      "citation": "docs/units/M6-8c.md + docs/units/M7-1-platform-ledger-part2.md + harness/scripts/m71-batch6-profiler-server-cli.ts (9b16fd9861e51a9e971bfa387e045a01d894cdad6896bc2498a375da7d03dd78, compiled rewrite vs d9a9ef9a matched: true) + apps/server/test/packaged-profiler.test.ts (rewrite-only 503 ServiceUnavailable and loss_incomplete edges; decision:L3-2026-11-25-platform-wave6-q1-q8 Q2 Option A)",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "http.operation.reads.catalog": {
+    "candidate": {
+      "scenario": "http-m71-reads-and-tasks-edges",
+      "citation": "ee989990df08820511d86a7827ffd49383827406b0dfe100899a81a864b15b5c (harness/scripts/m71-batch2-reads-tasks-edges.ts, candidate d9a9ef9a compiled)"
+    },
+    "rewrite": {
+      "scenario": "http-m71-reads-and-tasks-edges",
+      "citation": "docs/units/M7-1-platform-ledger-part2.md + harness/scripts/m71-batch2-reads-tasks-edges.ts (ee989990df08820511d86a7827ffd49383827406b0dfe100899a81a864b15b5c, compiled rewrite vs d9a9ef9a matched: true)",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
   "http.operation.reads.deleteprofile": {
     "candidate": {
       "scenario": "http-m65-delete",
@@ -15301,8 +15457,14 @@
   },
   "http.operation.reads.history": {
     "candidate": {
-      "scenario": "m1-9-http-task-core",
-      "citation": "docs/units/M1-9.md#http-and-stream, history, three lifecycle transitions, the stale Edit refusal and the recoverable Delete snapshot. Additional two-build evidence for five missing-Task refusals is in docs/units/M7-9-scenarios.md#stock-comparison. Dependency changes and Purge redaction remain open."
+      "scenario": "http-m71-reads-and-tasks-edges",
+      "citation": "ee989990df08820511d86a7827ffd49383827406b0dfe100899a81a864b15b5c (harness/scripts/m71-batch2-reads-tasks-edges.ts, candidate d9a9ef9a compiled); prior c15 note (m1-9-http-task-core): docs/units/M1-9.md#http-and-stream, history, three lifecycle transitions, the stale Edit refusal and the recoverable Delete snapshot. Additional two-build evidence for five missing-Task refusals is in docs/units/M7-9-scenarios.md#stock-comparison. Dependency changes and Purge redaction remain open."
+    },
+    "rewrite": {
+      "scenario": "http-m71-reads-and-tasks-edges",
+      "citation": "docs/units/M7-1-platform-ledger-part2.md + harness/scripts/m71-batch2-reads-tasks-edges.ts (ee989990df08820511d86a7827ffd49383827406b0dfe100899a81a864b15b5c, compiled rewrite vs d9a9ef9a matched: true)",
+      "kind": "differential",
+      "result": "green"
     }
   },
   "http.operation.reads.lookup": {
@@ -15361,6 +15523,102 @@
     "rewrite": {
       "scenario": "http-m51-catalog-views-ordinary",
       "citation": "docs/units/M5-1-scenarios.md#ordinary-stock-evidence, tags, exact alpha, empty and zeta records and counts 1, 0 and 1; the foreign Tag is excluded",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "http.operation.reads.view": {
+    "candidate": {
+      "scenario": "http-m71-reads-and-tasks-edges",
+      "citation": "ee989990df08820511d86a7827ffd49383827406b0dfe100899a81a864b15b5c (harness/scripts/m71-batch2-reads-tasks-edges.ts, candidate d9a9ef9a compiled)"
+    },
+    "rewrite": {
+      "scenario": "http-m71-reads-and-tasks-edges",
+      "citation": "docs/units/M7-1-platform-ledger-part2.md + harness/scripts/m71-batch2-reads-tasks-edges.ts (ee989990df08820511d86a7827ffd49383827406b0dfe100899a81a864b15b5c, compiled rewrite vs d9a9ef9a matched: true)",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "http.operation.signin.signin": {
+    "candidate": {
+      "scenario": "http-m71-system-auth-openapi",
+      "citation": "56d559ecdc4ed386227c61a5195de0cab37afb4d63351a8fdb84b93e465d83cd (harness/scripts/m71-batch1-system-auth-openapi.ts, candidate d9a9ef9a compiled)"
+    },
+    "rewrite": {
+      "scenario": "http-m71-system-auth-openapi",
+      "citation": "docs/units/M7-1-platform-ledger-part2.md + harness/scripts/m71-batch1-system-auth-openapi.ts (56d559ecdc4ed386227c61a5195de0cab37afb4d63351a8fdb84b93e465d83cd, compiled rewrite vs d9a9ef9a matched: true)",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "http.operation.snapshots.create": {
+    "candidate": {
+      "scenario": "http-m71-snapshots-and-reload",
+      "citation": "81c8c4d83513722bb572d0c44039c0c061b1e3197c6f0f0d0c69765e5665366c (harness/scripts/m71-batch4-snapshots-reload.ts, candidate d9a9ef9a compiled)"
+    },
+    "rewrite": {
+      "scenario": "http-m71-snapshots-and-reload",
+      "citation": "docs/units/M7-1-platform-ledger-part2.md + harness/scripts/m71-batch4-snapshots-reload.ts (81c8c4d83513722bb572d0c44039c0c061b1e3197c6f0f0d0c69765e5665366c, compiled rewrite vs d9a9ef9a matched: true)",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "http.operation.snapshots.list": {
+    "candidate": {
+      "scenario": "http-m71-snapshots-and-reload",
+      "citation": "81c8c4d83513722bb572d0c44039c0c061b1e3197c6f0f0d0c69765e5665366c (harness/scripts/m71-batch4-snapshots-reload.ts, candidate d9a9ef9a compiled)"
+    },
+    "rewrite": {
+      "scenario": "http-m71-snapshots-and-reload",
+      "citation": "docs/units/M7-1-platform-ledger-part2.md + harness/scripts/m71-batch4-snapshots-reload.ts (81c8c4d83513722bb572d0c44039c0c061b1e3197c6f0f0d0c69765e5665366c, compiled rewrite vs d9a9ef9a matched: true)",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "http.operation.snapshots.prune": {
+    "candidate": {
+      "scenario": "http-m71-snapshots-and-reload",
+      "citation": "81c8c4d83513722bb572d0c44039c0c061b1e3197c6f0f0d0c69765e5665366c (harness/scripts/m71-batch4-snapshots-reload.ts, candidate d9a9ef9a compiled)"
+    },
+    "rewrite": {
+      "scenario": "http-m71-snapshots-and-reload",
+      "citation": "docs/units/M7-1-platform-ledger-part2.md + harness/scripts/m71-batch4-snapshots-reload.ts (81c8c4d83513722bb572d0c44039c0c061b1e3197c6f0f0d0c69765e5665366c, compiled rewrite vs d9a9ef9a matched: true)",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "http.operation.snapshots.restore": {
+    "candidate": {
+      "scenario": "http-m71-snapshots-and-reload",
+      "citation": "81c8c4d83513722bb572d0c44039c0c061b1e3197c6f0f0d0c69765e5665366c (harness/scripts/m71-batch4-snapshots-reload.ts, candidate d9a9ef9a compiled)"
+    },
+    "rewrite": {
+      "scenario": "http-m71-snapshots-and-reload",
+      "citation": "docs/units/M7-1-platform-ledger-part2.md + harness/scripts/m71-batch4-snapshots-reload.ts (81c8c4d83513722bb572d0c44039c0c061b1e3197c6f0f0d0c69765e5665366c, compiled rewrite vs d9a9ef9a matched: true)",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "http.operation.snapshots.show": {
+    "candidate": {
+      "scenario": "http-m71-snapshots-and-reload",
+      "citation": "81c8c4d83513722bb572d0c44039c0c061b1e3197c6f0f0d0c69765e5665366c (harness/scripts/m71-batch4-snapshots-reload.ts, candidate d9a9ef9a compiled)"
+    },
+    "rewrite": {
+      "scenario": "http-m71-snapshots-and-reload",
+      "citation": "docs/units/M7-1-platform-ledger-part2.md + harness/scripts/m71-batch4-snapshots-reload.ts (81c8c4d83513722bb572d0c44039c0c061b1e3197c6f0f0d0c69765e5665366c, compiled rewrite vs d9a9ef9a matched: true)",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "http.operation.system.health": {
+    "candidate": {
+      "scenario": "http-m71-system-auth-openapi",
+      "citation": "56d559ecdc4ed386227c61a5195de0cab37afb4d63351a8fdb84b93e465d83cd (harness/scripts/m71-batch1-system-auth-openapi.ts, candidate d9a9ef9a compiled)"
+    },
+    "rewrite": {
+      "scenario": "http-m71-system-auth-openapi",
+      "citation": "docs/units/M7-1-platform-ledger-part2.md + harness/scripts/m71-batch1-system-auth-openapi.ts (56d559ecdc4ed386227c61a5195de0cab37afb4d63351a8fdb84b93e465d83cd, compiled rewrite vs d9a9ef9a matched: true)",
       "kind": "differential",
       "result": "green"
     }
@@ -15439,8 +15697,14 @@
   },
   "http.operation.tasks.create": {
     "candidate": {
-      "scenario": "m1-9-http-task-core",
-      "citation": "docs/units/M1-9.md#http-and-stream, create, plain Task 200 with open status at Version 1"
+      "scenario": "http-m71-reads-and-tasks-edges",
+      "citation": "ee989990df08820511d86a7827ffd49383827406b0dfe100899a81a864b15b5c (harness/scripts/m71-batch2-reads-tasks-edges.ts, candidate d9a9ef9a compiled); prior c15 note (m1-9-http-task-core): docs/units/M1-9.md#http-and-stream, create, plain Task 200 with open status at Version 1"
+    },
+    "rewrite": {
+      "scenario": "http-m71-reads-and-tasks-edges",
+      "citation": "docs/units/M7-1-platform-ledger-part2.md + harness/scripts/m71-batch2-reads-tasks-edges.ts (ee989990df08820511d86a7827ffd49383827406b0dfe100899a81a864b15b5c, compiled rewrite vs d9a9ef9a matched: true)",
+      "kind": "differential",
+      "result": "green"
     }
   },
   "http.operation.tasks.createseries": {
@@ -15457,8 +15721,14 @@
   },
   "http.operation.tasks.delete": {
     "candidate": {
-      "scenario": "m1-9-http-task-core",
-      "citation": "docs/units/M1-9.md#http-and-stream, delete and hidden, recoverable Delete 200 at Version 6 without Dependencies and ordinary Show 404"
+      "scenario": "http-m71-reads-and-tasks-edges",
+      "citation": "ee989990df08820511d86a7827ffd49383827406b0dfe100899a81a864b15b5c (harness/scripts/m71-batch2-reads-tasks-edges.ts, candidate d9a9ef9a compiled); prior c15 note (m1-9-http-task-core): docs/units/M1-9.md#http-and-stream, delete and hidden, recoverable Delete 200 at Version 6 without Dependencies and ordinary Show 404"
+    },
+    "rewrite": {
+      "scenario": "http-m71-reads-and-tasks-edges",
+      "citation": "docs/units/M7-1-platform-ledger-part2.md + harness/scripts/m71-batch2-reads-tasks-edges.ts (ee989990df08820511d86a7827ffd49383827406b0dfe100899a81a864b15b5c, compiled rewrite vs d9a9ef9a matched: true)",
+      "kind": "differential",
+      "result": "green"
     }
   },
   "http.operation.tasks.depend": {
@@ -15545,6 +15815,18 @@
       "result": "green"
     }
   },
+  "http.operation.tasks.list": {
+    "candidate": {
+      "scenario": "http-m71-reads-and-tasks-edges",
+      "citation": "ee989990df08820511d86a7827ffd49383827406b0dfe100899a81a864b15b5c (harness/scripts/m71-batch2-reads-tasks-edges.ts, candidate d9a9ef9a compiled)"
+    },
+    "rewrite": {
+      "scenario": "http-m71-reads-and-tasks-edges",
+      "citation": "docs/units/M7-1-platform-ledger-part2.md + harness/scripts/m71-batch2-reads-tasks-edges.ts (ee989990df08820511d86a7827ffd49383827406b0dfe100899a81a864b15b5c, compiled rewrite vs d9a9ef9a matched: true)",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
   "http.operation.tasks.move": {
     "candidate": {
       "scenario": "http-m63-transfer",
@@ -15571,8 +15853,14 @@
   },
   "http.operation.tasks.show": {
     "candidate": {
-      "scenario": "m1-9-http-task-core",
-      "citation": "docs/units/M1-9.md#http-and-stream, show and hidden, bound full Task id yields 200 before Delete and NotFound 404 after"
+      "scenario": "http-m71-reads-and-tasks-edges",
+      "citation": "ee989990df08820511d86a7827ffd49383827406b0dfe100899a81a864b15b5c (harness/scripts/m71-batch2-reads-tasks-edges.ts, candidate d9a9ef9a compiled); prior c15 note (m1-9-http-task-core): docs/units/M1-9.md#http-and-stream, show and hidden, bound full Task id yields 200 before Delete and NotFound 404 after"
+    },
+    "rewrite": {
+      "scenario": "http-m71-reads-and-tasks-edges",
+      "citation": "docs/units/M7-1-platform-ledger-part2.md + harness/scripts/m71-batch2-reads-tasks-edges.ts (ee989990df08820511d86a7827ffd49383827406b0dfe100899a81a864b15b5c, compiled rewrite vs d9a9ef9a matched: true)",
+      "kind": "differential",
+      "result": "green"
     }
   },
   "http.operation.tasks.skipoccurrence": {
@@ -15589,8 +15877,14 @@
   },
   "http.operation.tasks.transition": {
     "candidate": {
-      "scenario": "m1-9-http-task-core",
-      "citation": "docs/units/M1-9.md#http-and-stream, complete, reopen and cancel, ordinary Task at Versions 3, 4 and 5"
+      "scenario": "http-m71-reads-and-tasks-edges",
+      "citation": "ee989990df08820511d86a7827ffd49383827406b0dfe100899a81a864b15b5c (harness/scripts/m71-batch2-reads-tasks-edges.ts, candidate d9a9ef9a compiled); prior c15 note (m1-9-http-task-core): docs/units/M1-9.md#http-and-stream, complete, reopen and cancel, ordinary Task at Versions 3, 4 and 5"
+    },
+    "rewrite": {
+      "scenario": "http-m71-reads-and-tasks-edges",
+      "citation": "docs/units/M7-1-platform-ledger-part2.md + harness/scripts/m71-batch2-reads-tasks-edges.ts (ee989990df08820511d86a7827ffd49383827406b0dfe100899a81a864b15b5c, compiled rewrite vs d9a9ef9a matched: true)",
+      "kind": "differential",
+      "result": "green"
     }
   },
   "http.operation.tasks.undepend": {
@@ -15601,6 +15895,18 @@
     "rewrite": {
       "scenario": "http-m55-dependencies",
       "citation": "docs/units/M5-5-scenarios.md#paired-stock-results, removed deleted the direct edge at sequence 23, taking Blocker-early from Version 2 to 3. remove-noop repeated the removal at Version 3 with null sequence and empty warnings.",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "http.operation.tasks.uploadattachment": {
+    "candidate": {
+      "scenario": "http-m71-payload-boundaries",
+      "citation": "b3b82dc6d4ce479246e7542af7860cc91f231860738026d0f1896130549154c9 (harness/scripts/m71-batch3-payload-boundaries.ts, candidate d9a9ef9a compiled)"
+    },
+    "rewrite": {
+      "scenario": "http-m71-payload-boundaries",
+      "citation": "docs/units/M7-1-platform-ledger-part2.md + harness/scripts/m71-batch3-payload-boundaries.ts (b3b82dc6d4ce479246e7542af7860cc91f231860738026d0f1896130549154c9, compiled rewrite vs d9a9ef9a matched: true)",
       "kind": "differential",
       "result": "green"
     }
@@ -15637,6 +15943,18 @@
     "rewrite": {
       "scenario": "http-m51-catalog-views-ordinary",
       "citation": "docs/units/M5-1-scenarios.md#ordinary-stock-evidence, today-view, both Overdue and Scheduled today contain only the bound Task, and Due today is empty",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "http.request-body.limit": {
+    "candidate": {
+      "scenario": "http-m71-payload-boundaries",
+      "citation": "b3b82dc6d4ce479246e7542af7860cc91f231860738026d0f1896130549154c9 (harness/scripts/m71-batch3-payload-boundaries.ts, candidate d9a9ef9a compiled)"
+    },
+    "rewrite": {
+      "scenario": "http-m71-payload-boundaries",
+      "citation": "docs/units/M7-1-platform-ledger-part2.md + harness/scripts/m71-batch3-payload-boundaries.ts (b3b82dc6d4ce479246e7542af7860cc91f231860738026d0f1896130549154c9, compiled rewrite vs d9a9ef9a matched: true)",
       "kind": "differential",
       "result": "green"
     }
@@ -15747,20 +16065,122 @@
   },
   "http.task-version.reads-history.200.item.event.after": {
     "candidate": {
-      "scenario": "m1-9-http-task-core",
-      "citation": "docs/units/M1-9.md#http-and-stream, history, TaskEdited through TaskDeleted event.after snapshots, c15 entity_version 1 and literal then-current Versions"
+      "scenario": "http-m71-reads-and-tasks-edges",
+      "citation": "ee989990df08820511d86a7827ffd49383827406b0dfe100899a81a864b15b5c (harness/scripts/m71-batch2-reads-tasks-edges.ts, candidate d9a9ef9a compiled); prior c15 note (m1-9-http-task-core): docs/units/M1-9.md#http-and-stream, history, TaskEdited through TaskDeleted event.after snapshots, c15 entity_version 1 and literal then-current Versions"
+    },
+    "rewrite": {
+      "scenario": "http-m71-reads-and-tasks-edges",
+      "citation": "docs/units/M7-1-platform-ledger-part2.md + harness/scripts/m71-batch2-reads-tasks-edges.ts (ee989990df08820511d86a7827ffd49383827406b0dfe100899a81a864b15b5c, compiled rewrite vs d9a9ef9a matched: true)",
+      "kind": "differential",
+      "result": "green"
     }
   },
   "http.task-version.reads-history.200.item.event.before": {
     "candidate": {
-      "scenario": "m1-9-http-task-core",
-      "citation": "docs/units/M1-9.md#http-and-stream, history, TaskEdited through TaskDeleted event.before snapshots, c15 entity_version 1 and literal then-current Versions"
+      "scenario": "http-m71-reads-and-tasks-edges",
+      "citation": "ee989990df08820511d86a7827ffd49383827406b0dfe100899a81a864b15b5c (harness/scripts/m71-batch2-reads-tasks-edges.ts, candidate d9a9ef9a compiled); prior c15 note (m1-9-http-task-core): docs/units/M1-9.md#http-and-stream, history, TaskEdited through TaskDeleted event.before snapshots, c15 entity_version 1 and literal then-current Versions"
+    },
+    "rewrite": {
+      "scenario": "http-m71-reads-and-tasks-edges",
+      "citation": "docs/units/M7-1-platform-ledger-part2.md + harness/scripts/m71-batch2-reads-tasks-edges.ts (ee989990df08820511d86a7827ffd49383827406b0dfe100899a81a864b15b5c, compiled rewrite vs d9a9ef9a matched: true)",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "http.task-version.reads-history.200.item.event.details.witness.details.blockers.item": {
+    "candidate": {
+      "scenario": "http-m71-reads-and-tasks-edges",
+      "citation": "ee989990df08820511d86a7827ffd49383827406b0dfe100899a81a864b15b5c (harness/scripts/m71-batch2-reads-tasks-edges.ts, candidate d9a9ef9a compiled)"
+    },
+    "rewrite": {
+      "scenario": "http-m71-reads-and-tasks-edges",
+      "citation": "docs/units/M7-1-platform-ledger-part2.md + harness/scripts/m71-batch2-reads-tasks-edges.ts (ee989990df08820511d86a7827ffd49383827406b0dfe100899a81a864b15b5c, compiled rewrite vs d9a9ef9a matched: true)",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "http.task-version.reads-history.200.item.event.details.witness.details.done-dependents.item": {
+    "candidate": {
+      "scenario": "http-m71-reads-and-tasks-edges",
+      "citation": "ee989990df08820511d86a7827ffd49383827406b0dfe100899a81a864b15b5c (harness/scripts/m71-batch2-reads-tasks-edges.ts, candidate d9a9ef9a compiled)"
+    },
+    "rewrite": {
+      "scenario": "http-m71-reads-and-tasks-edges",
+      "citation": "docs/units/M7-1-platform-ledger-part2.md + harness/scripts/m71-batch2-reads-tasks-edges.ts (ee989990df08820511d86a7827ffd49383827406b0dfe100899a81a864b15b5c, compiled rewrite vs d9a9ef9a matched: true)",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "http.task-version.reads-history.200.item.event.next-occurrences.item": {
+    "candidate": {
+      "scenario": "http-m71-reads-and-tasks-edges",
+      "citation": "ee989990df08820511d86a7827ffd49383827406b0dfe100899a81a864b15b5c (harness/scripts/m71-batch2-reads-tasks-edges.ts, candidate d9a9ef9a compiled)"
+    },
+    "rewrite": {
+      "scenario": "http-m71-reads-and-tasks-edges",
+      "citation": "docs/units/M7-1-platform-ledger-part2.md + harness/scripts/m71-batch2-reads-tasks-edges.ts (ee989990df08820511d86a7827ffd49383827406b0dfe100899a81a864b15b5c, compiled rewrite vs d9a9ef9a matched: true)",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "http.task-version.reads-history.200.item.event.replay.tasks.item.after": {
+    "candidate": {
+      "scenario": "http-m71-reads-and-tasks-edges",
+      "citation": "ee989990df08820511d86a7827ffd49383827406b0dfe100899a81a864b15b5c (harness/scripts/m71-batch2-reads-tasks-edges.ts, candidate d9a9ef9a compiled)"
+    },
+    "rewrite": {
+      "scenario": "http-m71-reads-and-tasks-edges",
+      "citation": "docs/units/M7-1-platform-ledger-part2.md + harness/scripts/m71-batch2-reads-tasks-edges.ts (ee989990df08820511d86a7827ffd49383827406b0dfe100899a81a864b15b5c, compiled rewrite vs d9a9ef9a matched: true)",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "http.task-version.reads-history.200.item.event.replay.tasks.item.before": {
+    "candidate": {
+      "scenario": "http-m71-reads-and-tasks-edges",
+      "citation": "ee989990df08820511d86a7827ffd49383827406b0dfe100899a81a864b15b5c (harness/scripts/m71-batch2-reads-tasks-edges.ts, candidate d9a9ef9a compiled)"
+    },
+    "rewrite": {
+      "scenario": "http-m71-reads-and-tasks-edges",
+      "citation": "docs/units/M7-1-platform-ledger-part2.md + harness/scripts/m71-batch2-reads-tasks-edges.ts (ee989990df08820511d86a7827ffd49383827406b0dfe100899a81a864b15b5c, compiled rewrite vs d9a9ef9a matched: true)",
+      "kind": "differential",
+      "result": "green"
     }
   },
   "http.task-version.reads-history.200.item.event.task": {
     "candidate": {
-      "scenario": "m1-9-http-task-core",
-      "citation": "docs/units/M1-9.md#http-and-stream, history, TaskCreated snapshot at Version 1"
+      "scenario": "http-m71-reads-and-tasks-edges",
+      "citation": "ee989990df08820511d86a7827ffd49383827406b0dfe100899a81a864b15b5c (harness/scripts/m71-batch2-reads-tasks-edges.ts, candidate d9a9ef9a compiled); prior c15 note (m1-9-http-task-core): docs/units/M1-9.md#http-and-stream, history, TaskCreated snapshot at Version 1"
+    },
+    "rewrite": {
+      "scenario": "http-m71-reads-and-tasks-edges",
+      "citation": "docs/units/M7-1-platform-ledger-part2.md + harness/scripts/m71-batch2-reads-tasks-edges.ts (ee989990df08820511d86a7827ffd49383827406b0dfe100899a81a864b15b5c, compiled rewrite vs d9a9ef9a matched: true)",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "http.task-version.reads-history.200.item.event.tasks.item.after": {
+    "candidate": {
+      "scenario": "http-m71-reads-and-tasks-edges",
+      "citation": "ee989990df08820511d86a7827ffd49383827406b0dfe100899a81a864b15b5c (harness/scripts/m71-batch2-reads-tasks-edges.ts, candidate d9a9ef9a compiled)"
+    },
+    "rewrite": {
+      "scenario": "http-m71-reads-and-tasks-edges",
+      "citation": "docs/units/M7-1-platform-ledger-part2.md + harness/scripts/m71-batch2-reads-tasks-edges.ts (ee989990df08820511d86a7827ffd49383827406b0dfe100899a81a864b15b5c, compiled rewrite vs d9a9ef9a matched: true)",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "http.task-version.reads-history.200.item.event.tasks.item.before": {
+    "candidate": {
+      "scenario": "http-m71-reads-and-tasks-edges",
+      "citation": "ee989990df08820511d86a7827ffd49383827406b0dfe100899a81a864b15b5c (harness/scripts/m71-batch2-reads-tasks-edges.ts, candidate d9a9ef9a compiled)"
+    },
+    "rewrite": {
+      "scenario": "http-m71-reads-and-tasks-edges",
+      "citation": "docs/units/M7-1-platform-ledger-part2.md + harness/scripts/m71-batch2-reads-tasks-edges.ts (ee989990df08820511d86a7827ffd49383827406b0dfe100899a81a864b15b5c, compiled rewrite vs d9a9ef9a matched: true)",
+      "kind": "differential",
+      "result": "green"
     }
   },
   "http.task-version.reads-history.409.latest": {
@@ -16943,6 +17363,30 @@
       "result": "green"
     }
   },
+  "sse.event.attachmentadded": {
+    "candidate": {
+      "scenario": "http-m71-sse-events-and-scope",
+      "citation": "78ca6859b68bd319cd808cc0ed943345048aa05fa9efd8167da56d5b9fcd7768 (harness/scripts/m71-batch5-sse-events-scope-reminders.ts, candidate d9a9ef9a compiled)"
+    },
+    "rewrite": {
+      "scenario": "http-m71-sse-events-and-scope",
+      "citation": "docs/units/M7-1-platform-ledger-part2.md + harness/scripts/m71-batch5-sse-events-scope-reminders.ts (78ca6859b68bd319cd808cc0ed943345048aa05fa9efd8167da56d5b9fcd7768, compiled rewrite vs d9a9ef9a matched: true)",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "sse.event.attachmentremoved": {
+    "candidate": {
+      "scenario": "http-m71-sse-events-and-scope",
+      "citation": "78ca6859b68bd319cd808cc0ed943345048aa05fa9efd8167da56d5b9fcd7768 (harness/scripts/m71-batch5-sse-events-scope-reminders.ts, candidate d9a9ef9a compiled)"
+    },
+    "rewrite": {
+      "scenario": "http-m71-sse-events-and-scope",
+      "citation": "docs/units/M7-1-platform-ledger-part2.md + harness/scripts/m71-batch5-sse-events-scope-reminders.ts (78ca6859b68bd319cd808cc0ed943345048aa05fa9efd8167da56d5b9fcd7768, compiled rewrite vs d9a9ef9a matched: true)",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
   "sse.event.authchanged": {
     "candidate": {
       "scenario": "http-m65-sse-revoke",
@@ -16951,6 +17395,30 @@
     "rewrite": {
       "scenario": "http-m65-sse-revoke",
       "citation": "docs/units/M6-5-sse-revoke.md#http-m65-sse-revoke, sr-back-reader-1 and 2 and sr-back-owner-a-1 and 2 show AuthChanged with action issueToken and the credential id of the writer's and the reader's Tokens of m63-a (captured at the reader's stream, bound at the Owner's); both streams read exactly ids 3, 4 and 7 and the next write is id 8, so the issue of the Token of m63-b (5), the unscoped Token (6, no Profile) and the setup entries (1 and 2) are in neither stream; the Tokens are issued by the session setup before the first step and read as backlog replay, not issued by a step of the Scenario. Candidate 15 d9a9ef9a compiled, against the rewrite built offline from a fresh clone of this repository at 1450fe51 (line/surfaces 5549d9d8, main 7c0406ae): http-m65-sse-revoke matched twice on the rewrite built from the merged head 1450fe51: Oracle results 0867a6871f30e629acfddfb1aad8b3d6daa7873df8d277c02f1ab77028743e29 and 7abdd4531d7ad94bb0a02178947e44f5f5505b56523b195ccc719bbdb5f14a4e",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "sse.event.dependencyadded": {
+    "candidate": {
+      "scenario": "http-m71-sse-events-and-scope",
+      "citation": "78ca6859b68bd319cd808cc0ed943345048aa05fa9efd8167da56d5b9fcd7768 (harness/scripts/m71-batch5-sse-events-scope-reminders.ts, candidate d9a9ef9a compiled)"
+    },
+    "rewrite": {
+      "scenario": "http-m71-sse-events-and-scope",
+      "citation": "docs/units/M7-1-platform-ledger-part2.md + harness/scripts/m71-batch5-sse-events-scope-reminders.ts (78ca6859b68bd319cd808cc0ed943345048aa05fa9efd8167da56d5b9fcd7768, compiled rewrite vs d9a9ef9a matched: true)",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "sse.event.dependencyremoved": {
+    "candidate": {
+      "scenario": "http-m71-sse-events-and-scope",
+      "citation": "78ca6859b68bd319cd808cc0ed943345048aa05fa9efd8167da56d5b9fcd7768 (harness/scripts/m71-batch5-sse-events-scope-reminders.ts, candidate d9a9ef9a compiled)"
+    },
+    "rewrite": {
+      "scenario": "http-m71-sse-events-and-scope",
+      "citation": "docs/units/M7-1-platform-ledger-part2.md + harness/scripts/m71-batch5-sse-events-scope-reminders.ts (78ca6859b68bd319cd808cc0ed943345048aa05fa9efd8167da56d5b9fcd7768, compiled rewrite vs d9a9ef9a matched: true)",
       "kind": "differential",
       "result": "green"
     }
@@ -16967,40 +17435,136 @@
       "result": "green"
     }
   },
+  "sse.event.reminderfired": {
+    "candidate": {
+      "scenario": "http-m71-sse-reminders",
+      "citation": "78ca6859b68bd319cd808cc0ed943345048aa05fa9efd8167da56d5b9fcd7768 (harness/scripts/m71-batch5-sse-events-scope-reminders.ts, candidate d9a9ef9a compiled)"
+    },
+    "rewrite": {
+      "scenario": "http-m71-sse-reminders",
+      "citation": "docs/units/M7-1-platform-ledger-part2.md + harness/scripts/m71-batch5-sse-events-scope-reminders.ts (78ca6859b68bd319cd808cc0ed943345048aa05fa9efd8167da56d5b9fcd7768, compiled rewrite vs d9a9ef9a matched: true)",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
   "sse.event.taskcancelled": {
     "candidate": {
-      "scenario": "m1-9-http-task-core",
-      "citation": "docs/units/M1-9.md#http-and-stream, cancelled, non-recurring Task went open to cancelled, with empty next_occurrences"
+      "scenario": "http-m71-sse-events-and-scope",
+      "citation": "78ca6859b68bd319cd808cc0ed943345048aa05fa9efd8167da56d5b9fcd7768 (harness/scripts/m71-batch5-sse-events-scope-reminders.ts, candidate d9a9ef9a compiled); prior c15 note (m1-9-http-task-core): docs/units/M1-9.md#http-and-stream, cancelled, non-recurring Task went open to cancelled, with empty next_occurrences"
+    },
+    "rewrite": {
+      "scenario": "http-m71-sse-events-and-scope",
+      "citation": "docs/units/M7-1-platform-ledger-part2.md + harness/scripts/m71-batch5-sse-events-scope-reminders.ts (78ca6859b68bd319cd808cc0ed943345048aa05fa9efd8167da56d5b9fcd7768, compiled rewrite vs d9a9ef9a matched: true)",
+      "kind": "differential",
+      "result": "green"
     }
   },
   "sse.event.taskcompleted": {
     "candidate": {
-      "scenario": "m1-9-http-task-core",
-      "citation": "docs/units/M1-9.md#http-and-stream, completed, non-recurring Task went open to done, with empty next_occurrences"
+      "scenario": "http-m71-sse-events-and-scope",
+      "citation": "78ca6859b68bd319cd808cc0ed943345048aa05fa9efd8167da56d5b9fcd7768 (harness/scripts/m71-batch5-sse-events-scope-reminders.ts, candidate d9a9ef9a compiled); prior c15 note (m1-9-http-task-core): docs/units/M1-9.md#http-and-stream, completed, non-recurring Task went open to done, with empty next_occurrences"
+    },
+    "rewrite": {
+      "scenario": "http-m71-sse-events-and-scope",
+      "citation": "docs/units/M7-1-platform-ledger-part2.md + harness/scripts/m71-batch5-sse-events-scope-reminders.ts (78ca6859b68bd319cd808cc0ed943345048aa05fa9efd8167da56d5b9fcd7768, compiled rewrite vs d9a9ef9a matched: true)",
+      "kind": "differential",
+      "result": "green"
     }
   },
   "sse.event.taskcreated": {
     "candidate": {
-      "scenario": "m1-9-http-task-core",
-      "citation": "docs/units/M1-9.md#http-and-stream, created, ordinary v1 TaskCreated and snapshot Version 1"
+      "scenario": "http-m71-sse-events-and-scope",
+      "citation": "78ca6859b68bd319cd808cc0ed943345048aa05fa9efd8167da56d5b9fcd7768 (harness/scripts/m71-batch5-sse-events-scope-reminders.ts, candidate d9a9ef9a compiled); prior c15 note (m1-9-http-task-core): docs/units/M1-9.md#http-and-stream, created, ordinary v1 TaskCreated and snapshot Version 1"
+    },
+    "rewrite": {
+      "scenario": "http-m71-sse-events-and-scope",
+      "citation": "docs/units/M7-1-platform-ledger-part2.md + harness/scripts/m71-batch5-sse-events-scope-reminders.ts (78ca6859b68bd319cd808cc0ed943345048aa05fa9efd8167da56d5b9fcd7768, compiled rewrite vs d9a9ef9a matched: true)",
+      "kind": "differential",
+      "result": "green"
     }
   },
   "sse.event.taskdeleted": {
     "candidate": {
-      "scenario": "m1-9-http-task-core",
-      "citation": "docs/units/M1-9.md#http-and-stream, deleted, edge-free v1 TaskDeleted at Version 6 with bound tombstone time"
+      "scenario": "http-m71-sse-events-and-scope",
+      "citation": "78ca6859b68bd319cd808cc0ed943345048aa05fa9efd8167da56d5b9fcd7768 (harness/scripts/m71-batch5-sse-events-scope-reminders.ts, candidate d9a9ef9a compiled); prior c15 note (m1-9-http-task-core): docs/units/M1-9.md#http-and-stream, deleted, edge-free v1 TaskDeleted at Version 6 with bound tombstone time"
+    },
+    "rewrite": {
+      "scenario": "http-m71-sse-events-and-scope",
+      "citation": "docs/units/M7-1-platform-ledger-part2.md + harness/scripts/m71-batch5-sse-events-scope-reminders.ts (78ca6859b68bd319cd808cc0ed943345048aa05fa9efd8167da56d5b9fcd7768, compiled rewrite vs d9a9ef9a matched: true)",
+      "kind": "differential",
+      "result": "green"
     }
   },
   "sse.event.taskedited": {
     "candidate": {
-      "scenario": "m1-9-http-task-core",
-      "citation": "docs/units/M1-9.md#http-and-stream, edited, ordinary TaskEdited snapshots at Versions 1 and 2"
+      "scenario": "http-m71-sse-events-and-scope",
+      "citation": "78ca6859b68bd319cd808cc0ed943345048aa05fa9efd8167da56d5b9fcd7768 (harness/scripts/m71-batch5-sse-events-scope-reminders.ts, candidate d9a9ef9a compiled); prior c15 note (m1-9-http-task-core): docs/units/M1-9.md#http-and-stream, edited, ordinary TaskEdited snapshots at Versions 1 and 2"
+    },
+    "rewrite": {
+      "scenario": "http-m71-sse-events-and-scope",
+      "citation": "docs/units/M7-1-platform-ledger-part2.md + harness/scripts/m71-batch5-sse-events-scope-reminders.ts (78ca6859b68bd319cd808cc0ed943345048aa05fa9efd8167da56d5b9fcd7768, compiled rewrite vs d9a9ef9a matched: true)",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "sse.event.taskhistoryredacted": {
+    "candidate": {
+      "scenario": "http-m71-sse-events-and-scope",
+      "citation": "78ca6859b68bd319cd808cc0ed943345048aa05fa9efd8167da56d5b9fcd7768 (harness/scripts/m71-batch5-sse-events-scope-reminders.ts, candidate d9a9ef9a compiled)"
+    },
+    "rewrite": {
+      "scenario": "http-m71-sse-events-and-scope",
+      "citation": "docs/units/M7-1-platform-ledger-part2.md + harness/scripts/m71-batch5-sse-events-scope-reminders.ts (78ca6859b68bd319cd808cc0ed943345048aa05fa9efd8167da56d5b9fcd7768, compiled rewrite vs d9a9ef9a matched: true)",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "sse.event.taskmovedin": {
+    "candidate": {
+      "scenario": "http-m71-sse-events-and-scope",
+      "citation": "78ca6859b68bd319cd808cc0ed943345048aa05fa9efd8167da56d5b9fcd7768 (harness/scripts/m71-batch5-sse-events-scope-reminders.ts, candidate d9a9ef9a compiled)"
+    },
+    "rewrite": {
+      "scenario": "http-m71-sse-events-and-scope",
+      "citation": "docs/units/M7-1-platform-ledger-part2.md + harness/scripts/m71-batch5-sse-events-scope-reminders.ts (78ca6859b68bd319cd808cc0ed943345048aa05fa9efd8167da56d5b9fcd7768, compiled rewrite vs d9a9ef9a matched: true)",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "sse.event.taskmovedout": {
+    "candidate": {
+      "scenario": "http-m71-sse-events-and-scope",
+      "citation": "78ca6859b68bd319cd808cc0ed943345048aa05fa9efd8167da56d5b9fcd7768 (harness/scripts/m71-batch5-sse-events-scope-reminders.ts, candidate d9a9ef9a compiled)"
+    },
+    "rewrite": {
+      "scenario": "http-m71-sse-events-and-scope",
+      "citation": "docs/units/M7-1-platform-ledger-part2.md + harness/scripts/m71-batch5-sse-events-scope-reminders.ts (78ca6859b68bd319cd808cc0ed943345048aa05fa9efd8167da56d5b9fcd7768, compiled rewrite vs d9a9ef9a matched: true)",
+      "kind": "differential",
+      "result": "green"
     }
   },
   "sse.event.taskreopened": {
     "candidate": {
-      "scenario": "m1-9-http-task-core",
-      "citation": "docs/units/M1-9.md#http-and-stream, reopened, done to open at Version 4"
+      "scenario": "http-m71-sse-events-and-scope",
+      "citation": "78ca6859b68bd319cd808cc0ed943345048aa05fa9efd8167da56d5b9fcd7768 (harness/scripts/m71-batch5-sse-events-scope-reminders.ts, candidate d9a9ef9a compiled); prior c15 note (m1-9-http-task-core): docs/units/M1-9.md#http-and-stream, reopened, done to open at Version 4"
+    },
+    "rewrite": {
+      "scenario": "http-m71-sse-events-and-scope",
+      "citation": "docs/units/M7-1-platform-ledger-part2.md + harness/scripts/m71-batch5-sse-events-scope-reminders.ts (78ca6859b68bd319cd808cc0ed943345048aa05fa9efd8167da56d5b9fcd7768, compiled rewrite vs d9a9ef9a matched: true)",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "sse.event.taskreverted": {
+    "candidate": {
+      "scenario": "http-m71-sse-events-and-scope",
+      "citation": "78ca6859b68bd319cd808cc0ed943345048aa05fa9efd8167da56d5b9fcd7768 (harness/scripts/m71-batch5-sse-events-scope-reminders.ts, candidate d9a9ef9a compiled)"
+    },
+    "rewrite": {
+      "scenario": "http-m71-sse-events-and-scope",
+      "citation": "docs/units/M7-1-platform-ledger-part2.md + harness/scripts/m71-batch5-sse-events-scope-reminders.ts (78ca6859b68bd319cd808cc0ed943345048aa05fa9efd8167da56d5b9fcd7768, compiled rewrite vs d9a9ef9a matched: true)",
+      "kind": "differential",
+      "result": "green"
     }
   },
   "sse.frame.effect-stream-failure": {
@@ -17039,10 +17603,64 @@
       "result": "green"
     }
   },
+  "sse.frame.reload": {
+    "candidate": {
+      "scenario": "http-m71-snapshots-and-reload",
+      "citation": "81c8c4d83513722bb572d0c44039c0c061b1e3197c6f0f0d0c69765e5665366c (harness/scripts/m71-batch4-snapshots-reload.ts, candidate d9a9ef9a compiled)"
+    },
+    "rewrite": {
+      "scenario": "http-m71-snapshots-and-reload",
+      "citation": "docs/units/M7-1-platform-ledger-part2.md + harness/scripts/m71-batch4-snapshots-reload.ts (81c8c4d83513722bb572d0c44039c0c061b1e3197c6f0f0d0c69765e5665366c, compiled rewrite vs d9a9ef9a matched: true)",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
   "sse.raw-task-version": {
     "candidate": {
-      "scenario": "m1-9-http-task-core",
-      "citation": "docs/units/M1-9.md#http-and-stream, created through deleted, exact c15 Task and before/after snapshot fields; nested occurrence and replay paths are outside this capture"
+      "scenario": "http-m71-sse-events-and-scope",
+      "citation": "78ca6859b68bd319cd808cc0ed943345048aa05fa9efd8167da56d5b9fcd7768 (harness/scripts/m71-batch5-sse-events-scope-reminders.ts, candidate d9a9ef9a compiled); prior c15 note (m1-9-http-task-core): docs/units/M1-9.md#http-and-stream, created through deleted, exact c15 Task and before/after snapshot fields; nested occurrence and replay paths are outside this capture"
+    },
+    "rewrite": {
+      "scenario": "http-m71-sse-events-and-scope",
+      "citation": "docs/units/M7-1-platform-ledger-part2.md + harness/scripts/m71-batch5-sse-events-scope-reminders.ts (78ca6859b68bd319cd808cc0ed943345048aa05fa9efd8167da56d5b9fcd7768, compiled rewrite vs d9a9ef9a matched: true)",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "sse.replay.filtered-cursor": {
+    "candidate": {
+      "scenario": "http-m71-sse-events-and-scope",
+      "citation": "78ca6859b68bd319cd808cc0ed943345048aa05fa9efd8167da56d5b9fcd7768 (harness/scripts/m71-batch5-sse-events-scope-reminders.ts, candidate d9a9ef9a compiled)"
+    },
+    "rewrite": {
+      "scenario": "http-m71-sse-events-and-scope",
+      "citation": "docs/units/M7-1-platform-ledger-part2.md + harness/scripts/m71-batch5-sse-events-scope-reminders.ts (78ca6859b68bd319cd808cc0ed943345048aa05fa9efd8167da56d5b9fcd7768, compiled rewrite vs d9a9ef9a matched: true)",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "sse.replay.generation": {
+    "candidate": {
+      "scenario": "http-m71-snapshots-and-reload",
+      "citation": "81c8c4d83513722bb572d0c44039c0c061b1e3197c6f0f0d0c69765e5665366c (harness/scripts/m71-batch4-snapshots-reload.ts, candidate d9a9ef9a compiled)"
+    },
+    "rewrite": {
+      "scenario": "http-m71-snapshots-and-reload",
+      "citation": "docs/units/M7-1-platform-ledger-part2.md + harness/scripts/m71-batch4-snapshots-reload.ts (81c8c4d83513722bb572d0c44039c0c061b1e3197c6f0f0d0c69765e5665366c, compiled rewrite vs d9a9ef9a matched: true)",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "sse.replay.last-event-id": {
+    "candidate": {
+      "scenario": "http-m71-sse-events-and-scope",
+      "citation": "78ca6859b68bd319cd808cc0ed943345048aa05fa9efd8167da56d5b9fcd7768 (harness/scripts/m71-batch5-sse-events-scope-reminders.ts, candidate d9a9ef9a compiled)"
+    },
+    "rewrite": {
+      "scenario": "http-m71-sse-events-and-scope",
+      "citation": "docs/units/M7-1-platform-ledger-part2.md + harness/scripts/m71-batch5-sse-events-scope-reminders.ts (78ca6859b68bd319cd808cc0ed943345048aa05fa9efd8167da56d5b9fcd7768, compiled rewrite vs d9a9ef9a matched: true)",
+      "kind": "differential",
+      "result": "green"
     }
   },
   "sse.replay.stream-headers": {
@@ -17057,10 +17675,88 @@
       "result": "green"
     }
   },
+  "sse.replay.terminal": {
+    "candidate": {
+      "scenario": "http-m71-sse-events-and-scope",
+      "citation": "78ca6859b68bd319cd808cc0ed943345048aa05fa9efd8167da56d5b9fcd7768 (harness/scripts/m71-batch5-sse-events-scope-reminders.ts, candidate d9a9ef9a compiled)"
+    },
+    "rewrite": {
+      "scenario": "http-m71-sse-events-and-scope",
+      "citation": "docs/units/M7-1-platform-ledger-part2.md + harness/scripts/m71-batch5-sse-events-scope-reminders.ts (78ca6859b68bd319cd808cc0ed943345048aa05fa9efd8167da56d5b9fcd7768, compiled rewrite vs d9a9ef9a matched: true)",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "sse.scope.absent-profile": {
+    "candidate": {
+      "scenario": "http-m71-sse-events-and-scope",
+      "citation": "78ca6859b68bd319cd808cc0ed943345048aa05fa9efd8167da56d5b9fcd7768 (harness/scripts/m71-batch5-sse-events-scope-reminders.ts, candidate d9a9ef9a compiled)"
+    },
+    "rewrite": {
+      "scenario": "http-m71-sse-events-and-scope",
+      "citation": "docs/units/M7-1-platform-ledger-part2.md + harness/scripts/m71-batch5-sse-events-scope-reminders.ts (78ca6859b68bd319cd808cc0ed943345048aa05fa9efd8167da56d5b9fcd7768, compiled rewrite vs d9a9ef9a matched: true)",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "sse.scope.committed-only": {
+    "candidate": {
+      "scenario": "http-m71-sse-events-and-scope",
+      "citation": "78ca6859b68bd319cd808cc0ed943345048aa05fa9efd8167da56d5b9fcd7768 (harness/scripts/m71-batch5-sse-events-scope-reminders.ts, candidate d9a9ef9a compiled)"
+    },
+    "rewrite": {
+      "scenario": "http-m71-sse-events-and-scope",
+      "citation": "docs/units/M7-1-platform-ledger-part2.md + harness/scripts/m71-batch5-sse-events-scope-reminders.ts (78ca6859b68bd319cd808cc0ed943345048aa05fa9efd8167da56d5b9fcd7768, compiled rewrite vs d9a9ef9a matched: true)",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "sse.scope.null-profile": {
+    "candidate": {
+      "scenario": "http-m71-snapshots-and-reload",
+      "citation": "81c8c4d83513722bb572d0c44039c0c061b1e3197c6f0f0d0c69765e5665366c (harness/scripts/m71-batch4-snapshots-reload.ts, candidate d9a9ef9a compiled)"
+    },
+    "rewrite": {
+      "scenario": "http-m71-snapshots-and-reload",
+      "citation": "docs/units/M7-1-platform-ledger-part2.md + harness/scripts/m71-batch4-snapshots-reload.ts (81c8c4d83513722bb572d0c44039c0c061b1e3197c6f0f0d0c69765e5665366c, compiled rewrite vs d9a9ef9a matched: true)",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "sse.scope.purge-redaction": {
+    "candidate": {
+      "scenario": "http-m71-sse-events-and-scope",
+      "citation": "78ca6859b68bd319cd808cc0ed943345048aa05fa9efd8167da56d5b9fcd7768 (harness/scripts/m71-batch5-sse-events-scope-reminders.ts, candidate d9a9ef9a compiled)"
+    },
+    "rewrite": {
+      "scenario": "http-m71-sse-events-and-scope",
+      "citation": "docs/units/M7-1-platform-ledger-part2.md + harness/scripts/m71-batch5-sse-events-scope-reminders.ts (78ca6859b68bd319cd808cc0ed943345048aa05fa9efd8167da56d5b9fcd7768, compiled rewrite vs d9a9ef9a matched: true)",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
   "sse.scope.rejected-attempts": {
     "candidate": {
-      "scenario": "m1-9-http-task-core",
-      "citation": "docs/units/M1-9.md#http-and-stream, stale-edit, completed and history, rejected Task Edit appears in History between committed operations and is skipped by the next stream read"
+      "scenario": "http-m71-sse-events-and-scope",
+      "citation": "78ca6859b68bd319cd808cc0ed943345048aa05fa9efd8167da56d5b9fcd7768 (harness/scripts/m71-batch5-sse-events-scope-reminders.ts, candidate d9a9ef9a compiled); prior c15 note (m1-9-http-task-core): docs/units/M1-9.md#http-and-stream, stale-edit, completed and history, rejected Task Edit appears in History between committed operations and is skipped by the next stream read"
+    },
+    "rewrite": {
+      "scenario": "http-m71-sse-events-and-scope",
+      "citation": "docs/units/M7-1-platform-ledger-part2.md + harness/scripts/m71-batch5-sse-events-scope-reminders.ts (78ca6859b68bd319cd808cc0ed943345048aa05fa9efd8167da56d5b9fcd7768, compiled rewrite vs d9a9ef9a matched: true)",
+      "kind": "differential",
+      "result": "green"
+    }
+  },
+  "sse.scope.subscription": {
+    "candidate": {
+      "scenario": "http-m71-sse-events-and-scope",
+      "citation": "78ca6859b68bd319cd808cc0ed943345048aa05fa9efd8167da56d5b9fcd7768 (harness/scripts/m71-batch5-sse-events-scope-reminders.ts, candidate d9a9ef9a compiled)"
+    },
+    "rewrite": {
+      "scenario": "http-m71-sse-events-and-scope",
+      "citation": "docs/units/M7-1-platform-ledger-part2.md + harness/scripts/m71-batch5-sse-events-scope-reminders.ts (78ca6859b68bd319cd808cc0ed943345048aa05fa9efd8167da56d5b9fcd7768, compiled rewrite vs d9a9ef9a matched: true)",
+      "kind": "differential",
+      "result": "green"
     }
   }
 }

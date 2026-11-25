@@ -48,10 +48,7 @@ export const M71_OFFER8_BATCHES: readonly BatchDescriptor[] = [
     batchId: "batch3-payload-boundaries",
     scenarioId: "http-m71-payload-boundaries",
     scriptPath: "harness/scripts/m71-batch3-payload-boundaries.ts",
-    rows: [
-      "http.operation.tasks.uploadattachment",
-      "http.request-body.limit",
-    ],
+    rows: ["http.operation.tasks.uploadattachment", "http.request-body.limit"],
   },
   {
     batchId: "batch4-snapshots-and-reload",

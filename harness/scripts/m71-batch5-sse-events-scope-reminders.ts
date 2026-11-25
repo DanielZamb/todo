@@ -1,18 +1,20 @@
 import assert from "node:assert/strict";
-import {
-  type BatchInvariantCheck,
-  type BatchSideRun,
-  type PairStepObservation,
-  type SseFrameObservation,
-  type SseStreamObservation,
+import type {
+  BatchInvariantCheck,
+  BatchSideRun,
+  PairStepObservation,
+  SseFrameObservation,
+  SseStreamObservation,
 } from "../src/m71-offer8-model.ts";
 import { verifySseRawTaskVersions } from "../src/m71-offer8-verifiers.ts";
+import { runReminderFiredCheck } from "./m71-batch5-reminders.ts";
 import {
   buildSseObs,
   finalizeBatchPair,
   parsePairCliArgs,
   runIsolatedServerSide,
 } from "./m71-pair-runtime.ts";
+import { purgeTaskCrossSide } from "./m71-purge-helper.ts";
 
 const BATCH_ID = "batch5-sse-events-scope-reminders";
 const { args, initialDigests } = parsePairCliArgs(
@@ -62,14 +64,40 @@ async function runSide(
       for (const [id, path, bearer, hdrs] of [
         ["sse-unauth-401", "/profiles/work/events", undefined, {}],
         ["sse-wrong-profile-403", "/profiles/work/events", playRw, {}],
-        ["sse-bad-last-event-id-abc", "/profiles/work/events", owner, { "Last-Event-ID": "abc" }],
-        ["sse-bad-last-event-id-neg", "/profiles/work/events", owner, { "Last-Event-ID": "-1" }],
-        ["sse-bad-last-event-id-zero-pad", "/profiles/work/events", owner, { "Last-Event-ID": "01" }],
-        ["sse-bad-last-event-id-oversize", "/profiles/work/events", owner, { "Last-Event-ID": "99999999999999999999999999999" }],
+        [
+          "sse-bad-last-event-id-abc",
+          "/profiles/work/events",
+          owner,
+          { "Last-Event-ID": "abc" },
+        ],
+        [
+          "sse-bad-last-event-id-neg",
+          "/profiles/work/events",
+          owner,
+          { "Last-Event-ID": "-1" },
+        ],
+        [
+          "sse-bad-last-event-id-zero-pad",
+          "/profiles/work/events",
+          owner,
+          { "Last-Event-ID": "01" },
+        ],
+        [
+          "sse-bad-last-event-id-oversize",
+          "/profiles/work/events",
+          owner,
+          { "Last-Event-ID": "99999999999999999999999999999" },
+        ],
       ] as const) {
         const res = await ctx.openSse(path, bearer, hdrs);
         assert.equal(res.kind, "response");
-        steps.push({ id, method: "GET", path, status: res.status, body: res.body });
+        steps.push({
+          id,
+          method: "GET",
+          path,
+          status: res.status,
+          body: res.body,
+        });
       }
 
       // Absent profile opens empty SSE without leaking work ops
@@ -78,10 +106,10 @@ async function runSide(
       const absentReady = await absentOpen.stream.readNext();
       assert.equal(absentReady?.event, "ready");
 
-      // Open live work + play streams
+      // Open live work + play streams (use owner on play so deleting play tests terminal close cleanly)
       const workOpen = await ctx.openSse("/profiles/work/events", workRw);
       assert.equal(workOpen.kind, "stream");
-      const playOpen = await ctx.openSse("/profiles/play/events", playRw);
+      const playOpen = await ctx.openSse("/profiles/play/events", owner);
       assert.equal(playOpen.kind, "stream");
 
       assert.equal((await workOpen.stream.readNext())?.event, "ready");
@@ -91,20 +119,32 @@ async function runSide(
         id: "sse-handshake-headers",
         passed:
           workOpen.stream.headers["cache-control"] === "no-store" &&
-          (workOpen.stream.headers["content-type"] ?? "").startsWith("text/event-stream"),
+          (workOpen.stream.headers["content-type"] ?? "").startsWith(
+            "text/event-stream",
+          ),
         detail: JSON.stringify(workOpen.stream.headers),
       });
 
       // --- 2. Execute every SSE event kind on work + foreign/rejected noise ---
-      const baseRes = await ctx.request("/profiles/work/tasks", "POST", workRw, {
-        title: "Blocker base",
-      });
+      const baseRes = await ctx.request(
+        "/profiles/work/tasks",
+        "POST",
+        workRw,
+        {
+          title: "Blocker base",
+        },
+      );
       const baseId = (baseRes.body as { id: string }).id;
 
       // TaskCreated (plain) -> TaskEdited x2 -> verifySseRawTaskVersions
-      const targetRes = await ctx.request("/profiles/work/tasks", "POST", workRw, {
-        title: "SSE target",
-      });
+      const targetRes = await ctx.request(
+        "/profiles/work/tasks",
+        "POST",
+        workRw,
+        {
+          title: "SSE target",
+        },
+      );
       const targetId = (targetRes.body as { id: string }).id;
       await ctx.request(`/profiles/work/tasks/${targetId}`, "PATCH", workRw, {
         from_version: 1,
@@ -125,7 +165,9 @@ async function runSide(
           location: { kind: "link", url: "https://example.invalid/a" },
         },
       );
-      const attId = (attRes.body as { attachments?: { id: string }[] }).attachments?.[0]?.id ?? "";
+      const attId =
+        (attRes.body as { attachments?: { id: string }[] }).attachments?.[0]
+          ?.id ?? "";
       await ctx.request(
         `/profiles/work/tasks/${targetId}/attachments/label`,
         "POST",
@@ -140,24 +182,44 @@ async function runSide(
       );
 
       // DependencyAdded (initial via create + post-create depend + redundant/refused non-emission) + DependencyRemoved
-      const depInitRes = await ctx.request("/profiles/work/tasks", "POST", workRw, {
-        title: "With initial dep",
-        depends_on: [baseId],
-      });
+      const depInitRes = await ctx.request(
+        "/profiles/work/tasks",
+        "POST",
+        workRw,
+        {
+          title: "With initial dep",
+          depends_on: [baseId],
+        },
+      );
       assert.equal(depInitRes.status, 200);
-      await ctx.request(`/profiles/work/tasks/${targetId}/dependencies`, "POST", workRw, {
-        blocker_id: baseId,
-        from_version: 6,
-      });
+      await ctx.request(
+        `/profiles/work/tasks/${targetId}/dependencies`,
+        "POST",
+        workRw,
+        {
+          blocker_id: baseId,
+          from_version: 6,
+        },
+      );
       // Refused self-dependency + redundant dep (should NOT appear as SSE operation frames)
-      await ctx.request(`/profiles/work/tasks/${targetId}/dependencies`, "POST", workRw, {
-        blocker_id: targetId,
-        from_version: 7,
-      });
-      await ctx.request(`/profiles/work/tasks/${targetId}/dependencies`, "POST", workRw, {
-        blocker_id: baseId,
-        from_version: 7,
-      });
+      await ctx.request(
+        `/profiles/work/tasks/${targetId}/dependencies`,
+        "POST",
+        workRw,
+        {
+          blocker_id: targetId,
+          from_version: 7,
+        },
+      );
+      await ctx.request(
+        `/profiles/work/tasks/${targetId}/dependencies`,
+        "POST",
+        workRw,
+        {
+          blocker_id: baseId,
+          from_version: 7,
+        },
+      );
       await ctx.request(
         `/profiles/work/tasks/${targetId}/dependencies/remove`,
         "POST",
@@ -166,32 +228,65 @@ async function runSide(
       );
 
       // Foreign committed write on play + invalid rejected write on work
-      await ctx.request("/profiles/play/tasks", "POST", playRw, { title: "Play foreign task" });
-      await ctx.request("/profiles/work/tasks", "POST", workRw, { title: "   " });
+      await ctx.request("/profiles/play/tasks", "POST", playRw, {
+        title: "Play foreign task",
+      });
+      await ctx.request("/profiles/work/tasks", "POST", workRw, {
+        title: "   ",
+      });
 
       // Recurring TaskCompleted, TaskReopened, TaskCancelled
-      const recRes = await ctx.request("/profiles/work/series", "POST", workRw, {
-        task: { title: "Recurring SSE" },
-        recurrence: { dtstart: { kind: "date", date: "2026-06-01" }, rrule: "FREQ=DAILY", exdate: [] },
-      });
+      const recRes = await ctx.request(
+        "/profiles/work/series",
+        "POST",
+        workRw,
+        {
+          task: { title: "Recurring SSE" },
+          recurrence: {
+            dtstart: { kind: "date", date: "2026-06-01" },
+            rrule: "FREQ=DAILY",
+            exdate: [],
+          },
+        },
+      );
       const recId = (recRes.body as { id: string }).id;
-      await ctx.request(`/profiles/work/tasks/${recId}/transition`, "POST", workRw, {
-        from_version: 1,
-        action: "complete",
-      });
-      await ctx.request(`/profiles/work/tasks/${recId}/transition`, "POST", workRw, {
-        from_version: 2,
-        action: "reopen",
-      });
-      await ctx.request(`/profiles/work/tasks/${recId}/transition`, "POST", workRw, {
-        from_version: 3,
-        action: "cancel",
-      });
+      await ctx.request(
+        `/profiles/work/tasks/${recId}/transition`,
+        "POST",
+        workRw,
+        {
+          from_version: 1,
+          action: "complete",
+        },
+      );
+      await ctx.request(
+        `/profiles/work/tasks/${recId}/transition`,
+        "POST",
+        workRw,
+        {
+          from_version: 2,
+          action: "reopen",
+        },
+      );
+      await ctx.request(
+        `/profiles/work/tasks/${recId}/transition`,
+        "POST",
+        workRw,
+        {
+          from_version: 3,
+          action: "cancel",
+        },
+      );
 
       // TaskEdited revertable -> TaskReverted (and copy cross-profile -> copied_from + TaskMovedOut / TaskMovedIn)
-      const moveSeed = await ctx.request("/profiles/work/tasks", "POST", workRw, {
-        title: "Move candidate",
-      });
+      const moveSeed = await ctx.request(
+        "/profiles/work/tasks",
+        "POST",
+        workRw,
+        {
+          title: "Move candidate",
+        },
+      );
       const moveId = (moveSeed.body as { id: string }).id;
       await ctx.request(`/profiles/work/tasks/${moveId}/copy`, "POST", workRw, {
         from_version: 1,
@@ -202,62 +297,118 @@ async function runSide(
         destination_profile: "play",
       });
 
-      const revSeed = await ctx.request("/profiles/work/tasks", "POST", workRw, {
-        title: "Before revert SSE",
-      });
+      const revSeed = await ctx.request(
+        "/profiles/work/tasks",
+        "POST",
+        workRw,
+        {
+          title: "Before revert SSE",
+        },
+      );
       const revId = (revSeed.body as { id: string }).id;
-      const revEdit = await ctx.request(`/profiles/work/tasks/${revId}`, "PATCH", workRw, {
-        from_version: 1,
-        changes: { title: "Edited revert SSE" },
-      });
-      const revEditHist = await ctx.request(`/profiles/work/tasks/${revId}/history`, "GET", workRw);
+      const revEdit = await ctx.request(
+        `/profiles/work/tasks/${revId}`,
+        "PATCH",
+        workRw,
+        {
+          from_version: 1,
+          changes: { title: "Edited revert SSE" },
+        },
+      );
+      const revEditHist = await ctx.request(
+        `/profiles/work/tasks/${revId}/history`,
+        "GET",
+        workRw,
+      );
       const editSeq =
         (Array.isArray(revEditHist.body)
-          ? (revEditHist.body as { seq?: number; event?: { kind?: string } }[]).find(
-              (e) => e.event?.kind === "TaskEdited",
-            )?.seq
-          : undefined) ?? (revEdit.body as { operation_position?: { seq?: number } }).operation_position?.seq ?? 0;
-      await ctx.request(`/profiles/work/tasks/${revId}/revert`, "POST", workRw, {
-        from_version: 2,
-        seq: editSeq,
-      });
+          ? (
+              revEditHist.body as { seq?: number; event?: { kind?: string } }[]
+            ).find((e) => e.event?.kind === "TaskEdited")?.seq
+          : undefined) ??
+        (revEdit.body as { operation_position?: { seq?: number } })
+          .operation_position?.seq ??
+        0;
+      await ctx.request(
+        `/profiles/work/tasks/${revId}/revert`,
+        "POST",
+        workRw,
+        {
+          from_version: 2,
+          seq: editSeq,
+        },
+      );
 
-      // TaskDeleted + TaskPurged -> TaskHistoryRedacted
-      await ctx.request(`/profiles/work/tasks/${revId}?from_version=3`, "DELETE", workRw);
-      await ctx.request(`/profiles/work/tasks/${revId}/purge`, "POST", owner, {
-        from_version: 4,
-      });
+      // TaskDeleted + TaskPurged -> TaskHistoryRedacted (candidate CLI rm --force / rewrite POST purge)
+      await ctx.request(
+        `/profiles/work/tasks/${revId}?from_version=3`,
+        "DELETE",
+        workRw,
+      );
+      const purgeRes = await purgeTaskCrossSide(ctx, owner, "work", revId, 4);
+      assert.equal(purgeRes.status, 200);
 
       // Delivery fence
-      await ctx.request("/profiles/work/tasks", "POST", workRw, { title: "Fence work end" });
+      await ctx.request("/profiles/work/tasks", "POST", workRw, {
+        title: "Fence work end",
+      });
 
       const workBatch = await workOpen.stream.readUntil(
-        (f) => f.event === "operation" && JSON.stringify(f.data).includes("Fence work end"),
+        (f) =>
+          f.event === "operation" &&
+          JSON.stringify(f.data).includes("Fence work end"),
         128,
       );
       await workOpen.stream.close();
       await absentOpen.stream.close();
 
-      // Verify raw SSE TaskCreated + 2 edits + absence of foreign/rejected ops + purge redaction
+      // Verify raw SSE TaskCreated + 2 edits + absence of foreign/rejected/TaskPurged + reload on live stream
       const rawCheck = verifySseRawTaskVersions(workBatch.frames, targetId);
       const opKinds = new Set<string>();
       let sawRejectedLeak = false;
       let sawForeignLeak = false;
-      let sawRawPurgeLeak = false;
-      let sawRedacted = false;
+      let sawLiveTaskPurged = false;
       for (const f of workBatch.frames) {
         if (f.event !== "operation") continue;
-        const d = f.data as { kind?: string; event?: { kind?: string; original_kind?: string }; profile_id?: string };
+        const d = f.data as { event?: { kind?: string } };
         const s = JSON.stringify(f.data);
-        if (s.includes("TaskAttemptRejected") || s.includes("rejected")) sawRejectedLeak = true;
+        if (s.includes("TaskAttemptRejected") || s.includes("rejected"))
+          sawRejectedLeak = true;
         if (s.includes("Play foreign task")) sawForeignLeak = true;
-        if (d.event?.kind === "TaskPurged" || s.includes("Before revert SSE") || s.includes("Edited revert SSE")) {
+        if (d.event?.kind === "TaskPurged") sawLiveTaskPurged = true;
+        if (d.event?.kind) opKinds.add(d.event.kind);
+      }
+
+      // Fresh post-purge replay stream verifies TaskHistoryRedacted and absence of purged plaintext
+      const postPurgeConn = await ctx.openSse("/profiles/work/events", workRw);
+      assert.equal(postPurgeConn.kind, "stream");
+      const postPurgeReady = await postPurgeConn.stream.readNext();
+      assert.equal(postPurgeReady?.event, "ready");
+      const postPurgeGen =
+        (postPurgeReady?.data as { generation?: string } | undefined)
+          ?.generation ?? "initial";
+      const postPurgeData = await postPurgeConn.stream.readUntil(
+        (f) =>
+          f.event === "operation" &&
+          JSON.stringify(f.data).includes("Fence work end"),
+        128,
+      );
+      await postPurgeConn.stream.close();
+
+      let sawRawPurgeLeak = false;
+      let sawRedacted = false;
+      for (const f of postPurgeData.frames) {
+        if (f.event !== "operation") continue;
+        const d = f.data as { event?: { kind?: string } };
+        const s = JSON.stringify(f.data);
+        if (
+          d.event?.kind === "TaskPurged" ||
+          s.includes("Before revert SSE") ||
+          s.includes("Edited revert SSE")
+        ) {
           sawRawPurgeLeak = true;
         }
-        if (d.event?.kind === "TaskHistoryRedacted") {
-          sawRedacted = true;
-        }
-        if (d.event?.kind) opKinds.add(d.event.kind);
+        if (d.event?.kind === "TaskHistoryRedacted") sawRedacted = true;
       }
 
       invariants.push({
@@ -267,34 +418,64 @@ async function runSide(
       });
       invariants.push({
         id: "sse-scope-no-rejected-no-foreign-redacted-purge",
-        passed: !sawRejectedLeak && !sawForeignLeak && !sawRawPurgeLeak && sawRedacted,
-        detail: `rejectedLeak=${sawRejectedLeak} foreignLeak=${sawForeignLeak} rawPurgeLeak=${sawRawPurgeLeak} sawRedacted=${sawRedacted} kinds=[${[...opKinds].sort().join(",")}]`,
+        passed:
+          !sawRejectedLeak &&
+          !sawForeignLeak &&
+          !sawLiveTaskPurged &&
+          !sawRawPurgeLeak &&
+          sawRedacted,
+        detail: `rejected=${sawRejectedLeak} foreign=${sawForeignLeak} livePurged=${sawLiveTaskPurged} purgeLeak=${sawRawPurgeLeak} redacted=${sawRedacted} kinds=[${[...opKinds].sort().join(",")}]`,
       });
 
       sse.push(
-        buildSseObs("work-event-stream", workOpen.stream.status, workOpen.stream.headers, workBatch.frames, workBatch.ended),
+        buildSseObs(
+          "work-event-stream",
+          workOpen.stream.status,
+          workOpen.stream.headers,
+          workBatch.frames,
+          workBatch.ended,
+        ),
+      );
+      sse.push(
+        buildSseObs(
+          "post-purge-replay-stream",
+          postPurgeConn.stream.status,
+          postPurgeConn.stream.headers,
+          postPurgeData.frames,
+          postPurgeData.ended,
+        ),
       );
 
       // Replay from first operation id -> strictly increasing IDs, no duplicates
-      const firstOpId = workBatch.frames.find((f) => f.event === "operation")?.id;
+      const firstOpId = postPurgeData.frames.find(
+        (f) => f.event === "operation",
+      )?.id;
       if (firstOpId) {
         const replayConn = await ctx.openSse("/profiles/work/events", workRw, {
           "Last-Event-ID": firstOpId,
+          "X-Todo-Generation": postPurgeGen,
         });
         assert.equal(replayConn.kind, "stream");
         const replayData = await replayConn.stream.readUntil(
-          (f) => f.event === "operation" && JSON.stringify(f.data).includes("Fence work end"),
+          (f) =>
+            f.event === "operation" &&
+            JSON.stringify(f.data).includes("Fence work end"),
           128,
         );
         await replayConn.stream.close();
-        const replayOps = replayData.frames.filter((f) => f.event === "operation");
+        const replayOps = replayData.frames.filter(
+          (f) => f.event === "operation",
+        );
         const replayIds = replayOps.map((f) => Number(f.id));
         const strictlyIncreasing = replayIds.every(
           (id, idx) => idx === 0 || id > (replayIds[idx - 1] ?? -1),
         );
         invariants.push({
           id: "sse-replay-last-event-id-increasing",
-          passed: !replayIds.includes(Number(firstOpId)) && strictlyIncreasing && replayIds.length > 0,
+          passed:
+            !replayIds.includes(Number(firstOpId)) &&
+            strictlyIncreasing &&
+            replayIds.length > 0,
           detail: `firstId=${firstOpId} count=${replayIds.length} increasing=${strictlyIncreasing}`,
         });
       }
@@ -305,7 +486,9 @@ async function runSide(
         dry_run: false,
       });
       assert.equal(delPlay.status, 200);
-      await ctx.request("/profiles/work/tasks", "POST", workRw, { title: "After play delete" });
+      await ctx.request("/profiles/work/tasks", "POST", workRw, {
+        title: "After play delete",
+      });
       const playFrames: SseFrameObservation[] = [];
       let playEnded = false;
       for (let i = 0; i < 32; i++) {
@@ -323,69 +506,17 @@ async function runSide(
         detail: `frames=${playFrames.length} ended=${playEnded}`,
       });
       sse.push(
-        buildSseObs("play-terminal-stream", playOpen.stream.status, playOpen.stream.headers, playFrames, playEnded),
+        buildSseObs(
+          "play-terminal-stream",
+          playOpen.stream.status,
+          playOpen.stream.headers,
+          playFrames,
+          playEnded,
+        ),
       );
 
       // 4. Phase 5b: sse.event.reminderfired (instant ~2.5s vs date-only non-fire)
-      const remStreamOpen = await ctx.openSse("/profiles/work/events", owner, {}, 12_000);
-      assert.equal(remStreamOpen.kind, "stream");
-      assert.equal((await remStreamOpen.stream.readNext())?.event, "ready");
-      const drainBefore = await remStreamOpen.stream.readUntil(
-        (f) => f.event === "operation" && JSON.stringify(f.data).includes("After play delete"),
-        128,
-      );
-      void drainBefore;
-
-      const fireAt = new Date(Date.now() + 2_500).toISOString();
-      const instantTask = await ctx.request("/profiles/work/tasks", "POST", owner, {
-        title: "Reminder instant task",
-        due_at: { kind: "instant", utc: fireAt, time_zone: "UTC" },
-      });
-      const instantId = (instantTask.body as { id: string }).id;
-
-      const todayDate = new Date().toISOString().slice(0, 10);
-      const dateOnlyTask = await ctx.request("/profiles/work/tasks", "POST", owner, {
-        title: "Reminder date-only task",
-        due_at: { kind: "date", date: todayDate },
-      });
-      const dateOnlyId = (dateOnlyTask.body as { id: string }).id;
-
-      const remCollected = await remStreamOpen.stream.readUntil(
-        (f) => f.event === "ReminderFired",
-        32,
-      );
-      await remStreamOpen.stream.close();
-
-      const firedFrames = remCollected.frames.filter((f) => f.event === "ReminderFired");
-      const firedPayload = firedFrames[0]?.data as {
-        task_id?: string;
-        due_at?: unknown;
-        task_version?: number;
-        title?: string;
-      } | undefined;
-      const dateOnlyFired = remCollected.frames.some(
-        (f) => f.event === "ReminderFired" && JSON.stringify(f.data).includes(dateOnlyId),
-      );
-      invariants.push({
-        id: "sse-reminderfired-instant-only",
-        passed:
-          firedFrames.length >= 1 &&
-          firedPayload?.task_id === instantId &&
-          firedPayload?.title === "Reminder instant task" &&
-          firedPayload?.task_version === 1 &&
-          firedPayload?.due_at !== undefined &&
-          !dateOnlyFired,
-        detail: `fired=${firedFrames.length} task=${String(firedPayload?.task_id)} dateOnlyFired=${dateOnlyFired}`,
-      });
-      sse.push(
-        buildSseObs(
-          "reminder-stream",
-          remStreamOpen.stream.status,
-          remStreamOpen.stream.headers,
-          firedFrames,
-          remCollected.ended,
-        ),
-      );
+      await runReminderFiredCheck(ctx, owner, sse, invariants);
 
       return {
         batchId: BATCH_ID,
@@ -403,7 +534,19 @@ const signal = AbortSignal.timeout(120_000);
 const groups: { pgid: number; remaining: number; unreaped: number }[] = [];
 const ports: number[] = [];
 
-const candidate = await runSide("candidate", args.candidateDir, signal, groups, ports);
-const rewrite = await runSide("rewrite", args.rewriteDir, signal, groups, ports);
+const candidate = await runSide(
+  "candidate",
+  args.candidateDir,
+  signal,
+  groups,
+  ports,
+);
+const rewrite = await runSide(
+  "rewrite",
+  args.rewriteDir,
+  signal,
+  groups,
+  ports,
+);
 
 finalizeBatchPair(args, initialDigests, candidate, rewrite, groups, ports);

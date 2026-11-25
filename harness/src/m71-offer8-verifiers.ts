@@ -165,32 +165,45 @@ export function verifySseRawTaskVersions(
       isRecord(ev.task) &&
       ev.task.id === targetTaskId
     ) {
-      if (hasValidVersionSnapshot(ev.task, "sse.TaskCreated.task", failures, 1)) {
+      if (
+        hasValidVersionSnapshot(ev.task, "sse.TaskCreated.task", failures, 1)
+      ) {
         sawCreate = true;
       }
     }
     if (
       ev.kind === "TaskEdited" &&
-      ev.task_id === targetTaskId &&
       isRecord(ev.before) &&
-      isRecord(ev.after)
+      isRecord(ev.after) &&
+      (ev.task_id === targetTaskId || ev.before.id === targetTaskId)
     ) {
       const idx = editAfterVersions.length;
-      hasValidVersionSnapshot(
+      const beforeVer = idx < 2 ? idx + 1 : undefined;
+      const afterVer = idx < 2 ? idx + 2 : undefined;
+      const beforeOk = hasValidVersionSnapshot(
         ev.before,
         `sse.TaskEdited[${idx}].before`,
         failures,
-        idx + 1,
+        beforeVer,
+      );
+      const afterOk = hasValidVersionSnapshot(
+        ev.after,
+        `sse.TaskEdited[${idx}].after`,
+        failures,
+        afterVer,
       );
       if (
-        hasValidVersionSnapshot(
-          ev.after,
-          `sse.TaskEdited[${idx}].after`,
-          failures,
-          idx + 2,
-        )
+        beforeOk &&
+        afterOk &&
+        typeof ev.before.row_version === "number" &&
+        typeof ev.after.row_version === "number"
       ) {
-        editAfterVersions.push(idx + 2);
+        if (ev.after.row_version !== ev.before.row_version + 1) {
+          failures.push(
+            `sse.TaskEdited[${idx}]: expected sequential version increment`,
+          );
+        }
+        editAfterVersions.push(ev.after.row_version);
       }
     }
   }

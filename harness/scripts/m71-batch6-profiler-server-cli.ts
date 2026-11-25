@@ -4,6 +4,7 @@ import {
   type BatchInvariantCheck,
   type BatchSideRun,
   type CliCommandObservation,
+  isRecord,
   type PairStepObservation,
 } from "../src/m71-offer8-model.ts";
 import {
@@ -27,13 +28,12 @@ const COMPARISON = {
 } as const;
 
 function makeProfilerBatch(
-  side: "candidate" | "rewrite",
   runId: string,
   batchId: string,
   durationScale: number,
   extraRun: Record<string, unknown> = {},
 ) {
-  const buildId = side === "candidate" ? "d9a9ef9a" : "f5461cb6";
+  const buildId = "11111111";
   const contractId = "c".repeat(64);
   const actionId = randomUUID();
   return {
@@ -92,6 +92,64 @@ function makeProfilerBatch(
   };
 }
 
+function stripRunEngine(run: unknown): unknown {
+  if (!isRecord(run)) return run;
+  const { engine: _engine, ...rest } = run;
+  return rest;
+}
+
+function projectIngest(body: unknown): unknown {
+  if (!isRecord(body)) return body;
+  const { status: _status, ...rest } = body;
+  return rest;
+}
+
+function projectShow(body: unknown): unknown {
+  if (!isRecord(body)) return body;
+  const { status: _status, ...rest } = body;
+  return { ...rest, run: stripRunEngine(rest.run) };
+}
+
+function projectExport(body: unknown): unknown {
+  if (!isRecord(body)) return body;
+  const batches = Array.isArray(body.batches)
+    ? body.batches.map((b) =>
+        isRecord(b) ? { ...b, run: stripRunEngine(b.run) } : b,
+      )
+    : body.batches;
+  return { batches, hasNextCursor: body.next_cursor !== null };
+}
+
+function projectCompare200(body: unknown): unknown {
+  if (!isRecord(body)) return body;
+  const { status: _status, before, after, ...rest } = body;
+  return {
+    ...rest,
+    ...(before !== undefined ? { before: projectShow(before) } : {}),
+    ...(after !== undefined ? { after: projectShow(after) } : {}),
+  };
+}
+
+function projectErrorExit(body: unknown): unknown {
+  if (!isRecord(body)) return body;
+  return { exit_code: body.exit_code, exit_meaning: body.exit_meaning };
+}
+
+function hasSideRecordingStatus(
+  side: "candidate" | "rewrite",
+  body: unknown,
+): boolean {
+  if (!isRecord(body) || !isRecord(body.status)) return false;
+  const st = body.status;
+  return side === "rewrite"
+    ? typeof st.batches === "number" &&
+        isRecord(st.loss) &&
+        typeof st.loss.admission_bytes === "number"
+    : typeof st.segments === "number" &&
+        isRecord(st.loss) &&
+        typeof st.loss.corrupt_segments === "number";
+}
+
 async function runSide(
   side: "candidate" | "rewrite",
   binDir: string,
@@ -121,20 +179,27 @@ async function runSide(
       assert.equal(nonOwnerRes.status, 200);
       const nonOwner = (nonOwnerRes.body as { credential: string }).credential;
 
-      // --- 1. Profiler HTTP parity (ingest, runs, show, export, compare) ---
+      // --- 1. Profiler HTTP parity (ingest, runs, show, export, compare) + M6-8c rulings ---
       const dryRunId = randomUUID();
       const dryIngest = await ctx.request(
         "/diagnostics/profiler/ingest?dry_run=true",
         "POST",
         owner,
-        makeProfilerBatch(side, dryRunId, randomUUID(), 12),
+        makeProfilerBatch(dryRunId, randomUUID(), 12),
       );
+      invariants.push({
+        id: "profiler-ingest-dry-status-shape",
+        passed:
+          dryIngest.status === 200 &&
+          hasSideRecordingStatus(side, dryIngest.body),
+        detail: `status=${dryIngest.status}`,
+      });
       steps.push({
         id: "profiler-ingest-dry",
         method: "POST",
         path: "/diagnostics/profiler/ingest?dry_run=true",
         status: dryIngest.status,
-        body: dryIngest.body,
+        body: projectIngest(dryIngest.body),
       });
 
       const dryShow = await ctx.request(
@@ -142,42 +207,80 @@ async function runSide(
         "GET",
         owner,
       );
-      steps.push({
-        id: "profiler-dry-not-persisted-404",
-        method: "GET",
-        path: `/diagnostics/profiler/runs/${dryRunId}`,
-        status: dryShow.status,
-        body: dryShow.body,
+      const dryShowBody = isRecord(dryShow.body) ? dryShow.body : {};
+      invariants.push({
+        id: "profiler-dry-not-persisted-m68c-q1",
+        passed:
+          (side === "rewrite"
+            ? dryShow.status === 404 && dryShowBody._tag === "NotFound"
+            : dryShow.status === 400 && dryShowBody._tag === "BadRequest") &&
+          String(dryShowBody.message ?? "").includes(
+            "the run is missing or expired",
+          ),
+        detail: `status=${dryShow.status} tag=${String(dryShowBody._tag)}`,
       });
 
       const runBefore = randomUUID();
       const batchBefore = randomUUID();
+      const beforePayload = makeProfilerBatch(runBefore, batchBefore, 15);
       const ingestBefore = await ctx.request(
         "/diagnostics/profiler/ingest",
         "POST",
         owner,
-        makeProfilerBatch(side, runBefore, batchBefore, 15),
+        beforePayload,
       );
       steps.push({
         id: "profiler-ingest-before",
         method: "POST",
         path: "/diagnostics/profiler/ingest",
         status: ingestBefore.status,
-        body: ingestBefore.body,
+        body: projectIngest(ingestBefore.body),
       });
 
+      // Exact identical payload -> idempotent duplicate: true on both builds
       const ingestDup = await ctx.request(
         "/diagnostics/profiler/ingest",
         "POST",
         owner,
-        makeProfilerBatch(side, runBefore, batchBefore, 15),
+        beforePayload,
       );
       steps.push({
         id: "profiler-ingest-duplicate",
         method: "POST",
         path: "/diagnostics/profiler/ingest",
         status: ingestDup.status,
-        body: ingestDup.body,
+        body: projectIngest(ingestDup.body),
+      });
+
+      // Separate conflicting batch -> keeps runBefore complete for compare, proves M6-8c Q1 409 vs 400
+      const runConflict = randomUUID();
+      const batchConflict = randomUUID();
+      const conflictSeed = await ctx.request(
+        "/diagnostics/profiler/ingest",
+        "POST",
+        owner,
+        makeProfilerBatch(runConflict, batchConflict, 20),
+      );
+      assert.equal(conflictSeed.status, 200);
+      const ingestConflict = await ctx.request(
+        "/diagnostics/profiler/ingest",
+        "POST",
+        owner,
+        makeProfilerBatch(runConflict, batchConflict, 99),
+      );
+      const conflictBody = isRecord(ingestConflict.body)
+        ? ingestConflict.body
+        : {};
+      invariants.push({
+        id: "profiler-ingest-conflict-m68c-q1",
+        passed:
+          side === "rewrite"
+            ? ingestConflict.status === 409 &&
+              conflictBody._tag === "RecordingConflict" &&
+              conflictBody.reason === "batch_conflict"
+            : ingestConflict.status === 400 &&
+              conflictBody._tag === "BadRequest",
+        detail: `status=${ingestConflict.status} tag=${String(conflictBody._tag)} reason=${String(conflictBody.reason)}`,
       });
 
       const ingestBad = await ctx.request(
@@ -191,32 +294,46 @@ async function runSide(
         method: "POST",
         path: "/diagnostics/profiler/ingest",
         status: ingestBad.status,
-        body: ingestBad.body,
+        body: projectErrorExit(ingestBad.body),
       });
 
       const runAfter = randomUUID();
-      await ctx.request(
+      const ingestAfter = await ctx.request(
         "/diagnostics/profiler/ingest",
         "POST",
         owner,
-        makeProfilerBatch(side, runAfter, randomUUID(), 10),
+        makeProfilerBatch(runAfter, randomUUID(), 10),
       );
+      assert.equal(ingestAfter.status, 200);
 
       const runIncompatible = randomUUID();
-      await ctx.request(
+      const ingestIncomp = await ctx.request(
         "/diagnostics/profiler/ingest",
         "POST",
         owner,
-        makeProfilerBatch(side, runIncompatible, randomUUID(), 10, {
-          app: "electron",
+        makeProfilerBatch(runIncompatible, randomUUID(), 10, {
+          comparison: { ...COMPARISON, configuration: "debug" },
         }),
       );
+      assert.equal(ingestIncomp.status, 200);
 
-      const runsOwner = await ctx.request("/diagnostics/profiler/runs", "GET", owner);
-      const runsList = (runsOwner.body as { runs?: unknown[] }).runs ?? [];
+      const runsOwner = await ctx.request(
+        "/diagnostics/profiler/runs",
+        "GET",
+        owner,
+      );
+      const runsList =
+        (runsOwner.body as { runs?: { run?: { run_id?: string } }[] }).runs ??
+        [];
+      const seenRunIds = new Set(runsList.map((r) => r.run?.run_id));
       invariants.push({
         id: "profiler-runs-lists-ingested",
-        passed: runsOwner.status === 200 && runsList.length >= 3,
+        passed:
+          runsOwner.status === 200 &&
+          seenRunIds.has(runBefore) &&
+          seenRunIds.has(runConflict) &&
+          seenRunIds.has(runAfter) &&
+          seenRunIds.has(runIncompatible),
         detail: `status=${runsOwner.status} count=${runsList.length}`,
       });
 
@@ -225,12 +342,23 @@ async function runSide(
         "GET",
         nonOwner,
       );
+      const runsNoBody = isRecord(runsNonOwner.body) ? runsNonOwner.body : {};
+      invariants.push({
+        id: "profiler-runs-nonowner-m68c-q1",
+        passed:
+          runsNonOwner.status === 403 &&
+          (side === "rewrite"
+            ? runsNoBody._tag === "Forbidden" &&
+              runsNoBody.message === "owner_required"
+            : runsNoBody.code === "forbidden"),
+        detail: `status=${runsNonOwner.status}`,
+      });
       steps.push({
         id: "profiler-runs-nonowner-403",
         method: "GET",
         path: "/diagnostics/profiler/runs",
         status: runsNonOwner.status,
-        body: runsNonOwner.body,
+        body: projectErrorExit(runsNonOwner.body),
       });
 
       const showBefore = await ctx.request(
@@ -243,32 +371,32 @@ async function runSide(
         method: "GET",
         path: `/diagnostics/profiler/runs/${runBefore}`,
         status: showBefore.status,
-        body: showBefore.body,
+        body: projectShow(showBefore.body),
       });
 
       const exportPage = await ctx.request(
-        `/diagnostics/profiler/runs/${runBefore}/export?cursor=0`,
+        `/diagnostics/profiler/runs/${runBefore}/export`,
         "GET",
         owner,
       );
       steps.push({
         id: "profiler-export-page0",
         method: "GET",
-        path: `/diagnostics/profiler/runs/${runBefore}/export?cursor=0`,
+        path: `/diagnostics/profiler/runs/${runBefore}/export`,
         status: exportPage.status,
-        body: exportPage.body,
+        body: projectExport(exportPage.body),
       });
       const exportNonOwner = await ctx.request(
-        `/diagnostics/profiler/runs/${runBefore}/export?cursor=0`,
+        `/diagnostics/profiler/runs/${runBefore}/export`,
         "GET",
         nonOwner,
       );
       steps.push({
         id: "profiler-export-nonowner-403",
         method: "GET",
-        path: `/diagnostics/profiler/runs/${runBefore}/export?cursor=0`,
+        path: `/diagnostics/profiler/runs/${runBefore}/export`,
         status: exportNonOwner.status,
-        body: exportNonOwner.body,
+        body: projectErrorExit(exportNonOwner.body),
       });
 
       const compareOk = await ctx.request(
@@ -281,7 +409,7 @@ async function runSide(
         method: "GET",
         path: `/diagnostics/profiler/compare?before=${runBefore}&after=${runAfter}`,
         status: compareOk.status,
-        body: compareOk.body,
+        body: projectCompare200(compareOk.body),
       });
 
       const compareIncomp = await ctx.request(
@@ -294,7 +422,7 @@ async function runSide(
         method: "GET",
         path: `/diagnostics/profiler/compare?before=${runBefore}&after=${runIncompatible}`,
         status: compareIncomp.status,
-        body: compareIncomp.body,
+        body: projectErrorExit(compareIncomp.body),
       });
 
       // --- 2. Server CLI safe subset: cli.server.{version,usage,serve} (zero launchctl!) ---
@@ -328,17 +456,27 @@ async function runSide(
         ["server-usage-version-extra", ["--version", "extra"]],
       ] as const) {
         const res = await ctx.runServerBin(argv, { HOME: ctx.root });
+        const combined = `${res.stdout}\n${res.stderr}`;
+        const diag = combined.includes(
+          "Usage: todo-server [install|uninstall|status]",
+        )
+          ? "<usage>"
+          : combined.includes("Unexpected arguments")
+            ? "<unexpected>"
+            : combined;
         cli.push({
           id,
           argv,
           exitCode: res.exitCode,
-          stdout: res.stdout,
-          stderr: res.stderr.includes("Usage: todo-server") || res.stderr.includes("Unexpected arguments") ? "<usage-or-unexpected>" : res.stderr,
+          stdout: diag,
+          stderr: "",
         });
         invariants.push({
           id,
-          passed: (res.exitCode ?? 0) !== 0,
-          detail: `argv=${argv.join(" ")} exit=${res.exitCode} stderr=${res.stderr.slice(0, 120)}`,
+          passed:
+            (res.exitCode ?? 0) !== 0 &&
+            (diag === "<usage>" || diag === "<unexpected>"),
+          detail: `argv=${argv.join(" ")} exit=${res.exitCode} diag=${diag}`,
         });
       }
 
@@ -383,7 +521,19 @@ const signal = AbortSignal.timeout(120_000);
 const groups: { pgid: number; remaining: number; unreaped: number }[] = [];
 const ports: number[] = [];
 
-const candidate = await runSide("candidate", args.candidateDir, signal, groups, ports);
-const rewrite = await runSide("rewrite", args.rewriteDir, signal, groups, ports);
+const candidate = await runSide(
+  "candidate",
+  args.candidateDir,
+  signal,
+  groups,
+  ports,
+);
+const rewrite = await runSide(
+  "rewrite",
+  args.rewriteDir,
+  signal,
+  groups,
+  ports,
+);
 
 finalizeBatchPair(args, initialDigests, candidate, rewrite, groups, ports);
