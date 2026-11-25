@@ -1,12 +1,14 @@
 import { Database } from "bun:sqlite";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { lstatSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, resolve, sep } from "node:path";
-import { Task, type TaskId } from "@todo/domain";
+import { SnapshotManifest, Task, type TaskId } from "@todo/domain";
 import type { Event, TaskHistoryRedacted } from "@todo/domain/history";
 import { Schema } from "effect";
 import { hexKey } from "../attachments/purge-cleanup.ts";
+import { manifestName } from "../snapshots/files.ts";
 import { inspectJournal, journalPath } from "../snapshots/journal.ts";
 import { verifySnapshot } from "../snapshots/verify.ts";
+import { privateFile, privatePath } from "../sqlite/paths.ts";
 import {
   copyManagedAttachments,
   createAttachmentCollector,
@@ -37,6 +39,7 @@ import {
 import { verifyMigration } from "./verify.ts";
 
 const decodeTask = Schema.decodeUnknownSync(Task);
+const decodeManifest = Schema.decodeUnknownSync(SnapshotManifest);
 
 export function verifyMigratedStore(options: VerifyOptions): MigrationReceipt {
   const allowMissingAttachments = options.allowMissingAttachments ?? false;
@@ -78,7 +81,10 @@ export function verifyMigratedStore(options: VerifyOptions): MigrationReceipt {
       );
     }
     const targetJournalFile = journalPath(targetSnapshotsDir);
-    const journalDigest = existsSync(targetJournalFile)
+    const targetJournalStat = lstatSync(targetJournalFile, {
+      throwIfNoEntry: false,
+    });
+    const journalDigest = targetJournalStat?.isFile()
       ? sha256File(targetJournalFile, "verification_failed")
       : null;
 
@@ -261,31 +267,59 @@ export function verifyMigratedStore(options: VerifyOptions): MigrationReceipt {
 
     // Check baseline snapshot if present on disk
     let baselineSummary: MigrationReceipt["baseline_snapshot"] = null;
-    if (existsSync(targetSnapshotsDir)) {
+    const snapshotsStat = lstatSync(targetSnapshotsDir, {
+      throwIfNoEntry: false,
+    });
+    if (snapshotsStat) {
+      if (!snapshotsStat.isDirectory()) {
+        throw new MigrationRefusal(
+          "verification_failed",
+          `Target snapshots directory is not a regular directory: ${targetSnapshotsDir}`,
+          1,
+        );
+      }
+      privatePath(join(targetSnapshotsDir, "probe"));
       for (const name of readdirSync(targetSnapshotsDir)) {
-        if (!/^[a-f0-9-]{36}\.json$/u.test(name)) continue;
-        const manifest = JSON.parse(
-          readFileSync(join(targetSnapshotsDir, name), "utf8"),
-        ) as {
-          id: string;
-          reason: string;
-          schema_version: number;
-          seq: number;
-          size: number;
-          sha256: string;
-          path: string;
-          created_at: string;
-          task_counts: readonly {
-            profile: string;
-            name: string;
-            count: number;
-          }[];
-        };
+        if (!manifestName.test(name)) continue;
+        const manifestPath = join(targetSnapshotsDir, name);
+        if (!privateFile(manifestPath)) {
+          throw new MigrationRefusal(
+            "verification_failed",
+            `Target snapshot manifest disappeared: ${manifestPath}`,
+            1,
+          );
+        }
+        let manifest: SnapshotManifest;
+        try {
+          manifest = decodeManifest(
+            JSON.parse(readFileSync(manifestPath, "utf8")),
+          );
+        } catch (cause) {
+          throw new MigrationRefusal(
+            "verification_failed",
+            `Invalid target snapshot manifest ${name}: ${cause instanceof Error ? cause.message : String(cause)}`,
+            1,
+          );
+        }
+        if (name !== `${manifest.id}.json`) {
+          throw new MigrationRefusal(
+            "verification_failed",
+            `Target snapshot manifest ID does not match file name: ${name}`,
+            1,
+          );
+        }
         if (manifest.reason === "post-migration") {
-          verifySnapshot({
-            ...manifest,
-            path: join(targetSnapshotsDir, `${manifest.id}.sqlite`),
-          } as Parameters<typeof verifySnapshot>[0]);
+          const sqlitePath = privatePath(
+            join(targetSnapshotsDir, `${manifest.id}.sqlite`),
+          );
+          if (!privateFile(sqlitePath)) {
+            throw new MigrationRefusal(
+              "verification_failed",
+              `Baseline snapshot file is missing: ${sqlitePath}`,
+              1,
+            );
+          }
+          verifySnapshot({ ...manifest, path: sqlitePath });
           baselineSummary = {
             id: manifest.id,
             reason: manifest.reason,
@@ -293,7 +327,7 @@ export function verifyMigratedStore(options: VerifyOptions): MigrationReceipt {
             seq: manifest.seq,
             size: manifest.size,
             sha256: manifest.sha256,
-            path: join(targetSnapshotsDir, `${manifest.id}.sqlite`),
+            path: sqlitePath,
           };
           break;
         }

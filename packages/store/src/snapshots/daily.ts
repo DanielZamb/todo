@@ -1,7 +1,10 @@
-import { existsSync } from "node:fs";
 import { createOwnerSnapshot } from "../sqlite/owner-snapshot.ts";
 import type { Store } from "../sqlite/store.ts";
-import { loadManifests, snapshotDirectory } from "./files.ts";
+import {
+  existingSnapshotDirectory,
+  loadManifests,
+  snapshotDirectory,
+} from "./files.ts";
 import { pruneSnapshots } from "./prune.ts";
 
 /**
@@ -20,7 +23,7 @@ export function runDailySnapshot(store: Store, now: () => number) {
   const today = new Date(now()).toISOString().slice(0, 10);
   const directory = snapshotDirectory(store.databasePath);
   const taken =
-    existsSync(directory) &&
+    existingSnapshotDirectory(directory) &&
     loadManifests(directory).some(
       ({ value }) =>
         value.reason === "daily" && value.created_at.startsWith(today),

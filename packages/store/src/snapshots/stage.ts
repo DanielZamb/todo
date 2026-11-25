@@ -1,5 +1,12 @@
 import { randomUUID } from "node:crypto";
-import { chmodSync, constants, copyFileSync, rmSync } from "node:fs";
+import {
+  closeSync,
+  constants,
+  openSync,
+  readSync,
+  rmSync,
+  writeSync,
+} from "node:fs";
 import { join } from "node:path";
 import type { TaskId } from "@todo/domain";
 import {
@@ -19,6 +26,41 @@ export function removeStage(path: string) {
     rmSync(path + suffix, { force: true });
 }
 
+function copyPrivateFile(source: string, destination: string) {
+  const inFd = openSync(source, constants.O_RDONLY | constants.O_NOFOLLOW);
+  let outFd: number | undefined;
+  let completed = false;
+  try {
+    outFd = openSync(
+      destination,
+      constants.O_WRONLY |
+        constants.O_CREAT |
+        constants.O_EXCL |
+        constants.O_NOFOLLOW,
+      0o600,
+    );
+    const buffer = Buffer.allocUnsafe(64 * 1024);
+    for (
+      let read = readSync(inFd, buffer, 0, buffer.length, null);
+      read > 0;
+      read = readSync(inFd, buffer, 0, buffer.length, null)
+    ) {
+      let written = 0;
+      while (written < read) {
+        written += writeSync(outFd, buffer, written, read - written);
+      }
+    }
+    completed = true;
+  } finally {
+    try {
+      if (outFd !== undefined) closeSync(outFd);
+    } finally {
+      closeSync(inFd);
+      if (!completed && outFd !== undefined) removeStage(destination);
+    }
+  }
+}
+
 /**
  * Copies a Snapshot to a private stage and brings it to what a Restore
  * installs: the current schema, with every Purged id redacted and recorded,
@@ -32,8 +74,7 @@ export function prepareStage(input: {
   readonly cleanup: readonly CleanupRow[];
   readonly files: ManagedAttachments;
 }) {
-  copyFileSync(input.source, input.stage, constants.COPYFILE_EXCL);
-  chmodSync(input.stage, 0o600);
+  copyPrivateFile(input.source, input.stage);
   const purged = new Set(input.purged.map(hexKey));
   return maintainCopy(input.stage, (lease) => {
     let changed = redactHistoryMany(lease, input.purged, (task) =>

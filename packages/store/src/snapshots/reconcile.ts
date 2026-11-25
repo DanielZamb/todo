@@ -1,4 +1,5 @@
-import { existsSync } from "node:fs";
+import { randomUUID } from "node:crypto";
+import { lstatSync } from "node:fs";
 import {
   insertPurgedTasks,
   redactHistoryMany,
@@ -28,7 +29,8 @@ import { catchUpJournal, inspectJournal } from "./journal.ts";
  */
 export function reconcilePurgedIds(store: Store) {
   const directory = snapshotDirectory(store.databasePath);
-  const journal = existsSync(directory)
+  const dirEntry = lstatSync(directory, { throwIfNoEntry: false });
+  const journal = dirEntry?.isDirectory()
     ? inspectJournal(directory)
     : ({ kind: "ids", ids: [] } as const);
   const listed = journal.kind === "ids" ? journal.ids : [];
@@ -47,12 +49,18 @@ export function reconcilePurgedIds(store: Store) {
   if (missing.length > 0) {
     const files = attachmentFilesOf(store);
     withPurgeWriter(store, ({ writer, redact }) => {
-      redact(() =>
+      const redacted = redact(() =>
         redactHistoryMany(writer, missing, (task) =>
           queueTaskCleanup(writer, files, task),
         ),
       );
-      insertPurgedTasks(writer, missing);
+      const inserted = insertPurgedTasks(writer, missing);
+      if (redacted || inserted !== 0) {
+        writer.run(
+          "UPDATE store_state SET generation = generation + 1, public_generation = ? WHERE singleton = 1",
+          randomUUID(),
+        );
+      }
     });
     completePurgeCleanup(store);
   }

@@ -427,7 +427,7 @@ function acquire(options: StoreOptions, preview?: Uint8Array) {
       if (connection.migrated) migrations.add(store);
       attachments.set(
         store,
-        managedAttachments(path, process.env.TODO_ATTACHMENT_ROOT),
+        managedAttachments(connection.path, process.env.TODO_ATTACHMENT_ROOT),
       );
       previewImages.set(store, (check, allowed) =>
         store.readCut((lease) => {

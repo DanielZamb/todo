@@ -69,6 +69,30 @@ export function ensureSnapshotDirectory(databasePath: string) {
   return directory;
 }
 
+/**
+ * Checks whether an existing snapshots directory is a real private 0700
+ * directory without creating it or following symlinks.
+ */
+export function existingSnapshotDirectory(directory: string): boolean {
+  const entry = lstatSync(directory, { throwIfNoEntry: false });
+  if (!entry) return false;
+  if (!entry.isDirectory())
+    throw new SnapshotRefusal("invalid_snapshot", snapshotDirectoryMessage);
+  privatePath(join(directory, "probe"));
+  return true;
+}
+
+/** Rejects stray WAL, SHM, or rollback journal sidecars beside a Snapshot DB. */
+export function assertNoSnapshotSidecars(path: string) {
+  for (const suffix of ["-wal", "-shm", "-journal"]) {
+    if (lstatSync(path + suffix, { throwIfNoEntry: false }))
+      throw new SnapshotRefusal(
+        "invalid_snapshot",
+        "Snapshot has unexpected SQLite sidecars",
+      );
+  }
+}
+
 export function writeJson(path: string, value: unknown) {
   const temporary = `${path}.${randomUUID()}.tmp`;
   const fd = openSync(temporary, "wx", 0o600);
@@ -188,6 +212,11 @@ export function readManifest(directory: string, id: string) {
       "invalid_args",
       "Snapshot ID must be a UUID from snapshot list",
     );
+  if (!existingSnapshotDirectory(directory))
+    throw new SnapshotRefusal(
+      "not_found",
+      "Snapshot not found; run todo snapshot list",
+    );
   const manifest = join(directory, `${id}.json`);
   const entry = lstatSync(manifest, { throwIfNoEntry: false });
   if (!entry)
@@ -200,18 +229,23 @@ export function readManifest(directory: string, id: string) {
       "invalid_snapshot",
       "Snapshot must be a regular file",
     );
+  if (!privateFile(manifest)) throw new Error("Snapshot manifest disappeared");
   const value = decodeManifest(JSON.parse(readFileSync(manifest, "utf8")));
   if (value.id !== id)
     throw new SnapshotRefusal(
       "invalid_snapshot",
       "Snapshot manifest ID does not match",
     );
-  const database = join(directory, `${id}.sqlite`);
+  const database = privatePath(join(directory, `${id}.sqlite`));
   const data = lstatSync(database, { throwIfNoEntry: false });
-  if (data && (!data.isFile() || data.isSymbolicLink()))
-    throw new SnapshotRefusal(
-      "invalid_snapshot",
-      "Snapshot must be a regular file",
-    );
+  if (data) {
+    if (!data.isFile() || data.isSymbolicLink())
+      throw new SnapshotRefusal(
+        "invalid_snapshot",
+        "Snapshot must be a regular file",
+      );
+    if (!privateFile(database)) throw new Error("Snapshot file disappeared");
+  }
+  assertNoSnapshotSidecars(database);
   return { manifest, value: { ...value, path: database } };
 }

@@ -62,18 +62,33 @@ export async function appendImport(
 
   const payload = structuredClone(input);
   const hasWork = importHasWork(payload);
-  if (!dry_run)
-    createOwnerSnapshot(
-      store,
-      `before import ${payload.file_name ?? "request"}`,
-      now,
-    );
   if (access.kind === "profile_absent") {
     return hasWork
       ? ({ kind: "absent_profile_with_work" } as const)
       : importReport(clock(), dry_run, [], undefined);
   }
   const { generation, image, profile } = access;
+  if (!dry_run) {
+    const willCloseLiveTasks =
+      !hasWork &&
+      payload.close_missing === true &&
+      payload.close_missing_candidates === undefined &&
+      store
+        .readCut((reader) => readProfileTasks(reader, profile))
+        .value.some(
+          (task) =>
+            task.deleted_at === null &&
+            task.external_id !== null &&
+            task.external_id !== undefined &&
+            (task.status === "open" || task.status === "snoozed"),
+        );
+    if (hasWork || willCloseLiveTasks)
+      createOwnerSnapshot(
+        store,
+        `before import ${payload.file_name ?? "request"}`,
+        now,
+      );
+  }
 
   async function execute(target: Store) {
     const cut = target.readCut((reader) => ({
