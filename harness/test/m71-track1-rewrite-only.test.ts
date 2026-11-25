@@ -173,9 +173,18 @@ it("verifies live CLI Task/Error shapes use single version, defaults match ADR-0
   ).toBe(true);
 });
 
-it("verifies 3 approved-difference Electron rows are implemented and documents exact code gaps for the 3 blocked Electron native rows", () => {
+it("verifies 4 approved-difference Electron rows and cli.command.schema JSON Schema 2020-12 discovery are implemented, and documents exact code gaps for the 3 blocked Electron native rows", () => {
   const bridgeTs = readRepo("apps/electron/desktop/bridge.ts");
   expect(bridgeTs).toContain("Due now");
+
+  const openerTs = readRepo("apps/electron/desktop/desktop-shell-opener.ts");
+  expect(openerTs).toContain('OBSIDIAN_BUNDLE_ID = "md.obsidian"');
+  const shellPathsTs = readRepo("apps/electron/desktop/desktop-shell-paths.ts");
+  expect(shellPathsTs).toContain("openAttachment");
+  expect(shellPathsTs).toContain("revealAttachment");
+
+  const referenceTs = readRepo("apps/cli/src/reference.ts");
+  expect(referenceTs).toContain("https://json-schema.org/draft/2020-12/schema");
 
   const conflictMergeTs = readRepo("apps/electron/src/tasks/conflict-merge.ts");
   expect(conflictMergeTs).toContain('"rule"');
@@ -206,6 +215,21 @@ it("verifies 3 approved-difference Electron rows are implemented and documents e
     "electron.native.menu-settings",
     "electron.native.tray",
   ]);
+
+  const built = buildTrack1Evidence();
+  expect(built.totalTrack1).toBe(184);
+  expect(built.verifiedCount).toBe(181);
+  expect(built.blockedIds).toEqual([
+    "electron.native.cursor-persistence",
+    "electron.native.menu-settings",
+    "electron.native.tray",
+  ]);
+  expect(built.fragment["electron.native.attachment-open"]?.rewrite?.kind).toBe(
+    "approved-difference",
+  );
+  expect(built.fragment["cli.command.schema"]?.rewrite?.kind).toBe(
+    "approved-difference",
+  );
 });
 
 it("enforces ADR-0010, port-free isolation safety, line budgets (< 600), zero machine paths, and valid citations across M7-1 Track 1 artifacts", () => {

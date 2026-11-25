@@ -1,32 +1,32 @@
-# M7-1 Track 3 (147 Electron `parity` Rows) & M5-8 Wave 1 Oracle Sweep Runbook
+# M7-1 Track 3 (146 Electron `parity` Rows) & M5-8 Wave 1 Oracle Sweep Runbook
 
-**Branch:** `surfaces/wave6-m71-track3-electron-and-m58`  
-**Base commit:** `f5461cb68e5614d362c77e07fdf5cf0838cf0ddc`  
-**Status:** Rebased onto `f5461cb68` (`origin/main`) and port-free verified (`check-structure`, `pnpm typecheck`, `biome check`, `vitest`). Live port `14310` & Electron runs remain coordinator-owned.
+**Branch:** `surfaces/wave6-l3-batch1-ledger-and-m85`  
+**Base commit:** `07fdff010a4c68a8e638c277940b2a5c27ad0d8a` (with `decision:L3-2026-11-25-surfaces-wave6-esc-batch1` & `decision:L3-2026-11-25-surfaces-e1e1341a-help-and-schema`)  
+**Status:** Updated cleanly and port-free verified (`source-audit`, `track1-evidence-builder`, `merge-evidence --dry-run`, `check-structure`, `pnpm --filter @todo/harness typecheck`, `biome check`, `test:port-free`). Live port `14310` & Electron runs remain coordinator-owned. (Alongside Track 1 moving to **`181/184`** verified + `3` deferred to Wave 7 `107ff633` and Track 2 to **`1,077`** CLI parity rows.)
 
 ---
 
-## 1. Track 3 Ledger Totals (`harness/ledger/data/electron.tsv` @ `f5461cb68`)
+## 1. Track 3 Ledger Totals (`harness/ledger/data/electron.tsv`)
 
 | Category | Count | Details |
 | --- | ---: | --- |
 | Total `electron` rows in `electron.tsv` | **155** | Full Electron capability inventory |
-| `approved-difference` rows | **6** | `electron.native.{cursor-persistence, menu-settings, notification-show, tray}`, `electron.search.debounce`, `electron.series.rule-conflict` |
+| `approved-difference` rows | **7** | `electron.native.{attachment-open, cursor-persistence, menu-settings, notification-show, tray}`, `electron.search.debounce`, `electron.series.rule-conflict` |
 | `parity` already `green-rewrite` in `evidence.json` | **2** | `electron.editor.conflict`, `electron.editor.merge` |
-| **Non-green `parity` rows (Track 3 scope)** | **147** | `155 - 6 - 2 = 147`, 100% partitioned into Buckets A / B / C below |
+| **Non-green `parity` rows (Track 3 scope)** | **146** | `155 - 7 - 2 = 146`, 100% partitioned into Buckets A / B / C below |
 
 ### Bucket Summary
 
-| Bucket | Rows | Arm Status on `f5461cb68` | Coverage Owner / Artifact |
+| Bucket | Rows | Arm Status | Coverage Owner / Artifact |
 | --- | ---: | --- | --- |
 | **A** (`already-exercised`) | **63** | `11` paired c15+rewrite (`M7-8`); `52` rewrite-only (`1` `M4-8`, `51` `M6-9` Wave 2 + `P2-c2a76fe3`) | `candidate/journeys.ts`, `rewrite-task-history.ts`, `m6-9/run.ts`, `diagnostics-window.test.ts`, `M7-2` |
 | **B** (`programmatic batched`) | **64** | `64` rewrite-only batched scenarios (`6` cohesive batches) | `harness/scripts/electron/m7-1-track3/{partition,scenarios,evidence,run}.ts` |
-| **C** (`macOS-native / M8-5 / escalation`) | **20** | `20` `m85-source-reference` (`11` programmatic+M8-5, `9` M8-5 hands-on) | Main-process tests / M6-9 + M8-5 owner test account |
-| **Total Non-Green `parity`** | **147** | `11` paired, `116` rewrite-only, `20` `m85-source-reference` | **0** missing, **0** duplicates, **0** extra |
+| **C** (`macOS-native / M8-5 / Wave 7`) | **19** | `19` `m85-source-reference` (`12` implemented native rows [5 verified in `bucket-c-evidence.json`, 7 honest test/code gaps]; `7` held open for Wave 7 `107ff633`) | `bucket-c-evidence.json`, `docs/units/M8-5-checklist.md`, Wave 7 `107ff633` |
+| **Total Non-Green `parity`** | **146** | `11` paired, `116` rewrite-only, `19` `m85-source-reference` | **0** missing, **0** duplicates, **0** extra |
 
 ---
 
-## 2. Complete `147`-Row Partition
+## 2. Complete `146`-Row Partition
 
 ### 2.1 Bucket A — Existing Runners (`63` rows)
 
@@ -57,32 +57,51 @@
 | `m71-t3-dependencies-graph-drag` | 12 | `electron.dependency.{batch, drag, drag-alternatives, follow-up, graph-diagram, graph-list, graph-mermaid, graph-search, metadata, picker-refresh, picker-shortcut, refusals}` |
 | `m71-t3-live-sse-sync` | 5 | `electron.live.{external-write, manual-reconnect, offline-reconnect, reconnect-id, restore-boundary}` |
 
-### 2.3 Bucket C — `electron.native.*` Parity Audit (`20` rows)
+### 2.3 Bucket C — `electron.native.*` Parity Audit (`19` Rows = `12` Implemented Native + `7` Wave 7 `107ff633` Open)
 
-- **Programmatic + M8-5 Hands-On (`11` rows):**
-  `electron.native.{attachment-open, clipboard-copy, clipboard-paste, file-chooser, menu-diagnostics, navigation-guard, notification-click, notification-failure, notification-restore, safe-storage, snapshot-reveal}`
-- **M8-5 Hands-On Stock-Main Only (`9` rows):**
-  `electron.native.{menu-compact, menu-edit, menu-quick-add, menu-show, menu-theme, menu-view, menu-window, session-draft-persistence, window-lifecycle}`
+Per `decision:L3-2026-11-25-surfaces-wave6-esc-batch1`, `electron.native.attachment-open` moved to Track 1 (`approved-difference`), and the remaining `19` Bucket C rows split cleanly:
 
----
+#### Implemented Native `parity` Rows Audited Honestly (`12` Rows)
 
-## 3. Concrete L3 Escalation Candidates (`TRACK3_L3_ESCALATIONS`)
-
-| Escalation | Rows | Concrete Tension / Decision Needed |
+| Capability ID | Status (`bucket-c-evidence.json`) | Exact Audit Findings |
 | --- | --- | --- |
-| `L3-ESC-01` | All `20` `electron.native.*` parity rows | `policy = parity` requires `candidate.scenario === row.scenario` + `kind: "differential"` under `inventory.ts:116-120`, while RW-2 `expect` specifies `d9a9ef9a` source reference + M8-5 hands-on verification (verification host strips stock menus/`safeStorage`). Decide whether M8-5 source-reference citations satisfy `candidate` or stock-main rows move to `approved-difference`. |
-| `L3-ESC-02` | `electron.native.attachment-open` | RW-2 row 2 embeds an owner-approved addition absent in `d9a9ef9a`: `.md`/`.MD` attachments open in Obsidian (`md.obsidian`) when installed. Recommend reclassifying to `approved-difference` (matching `tray` and `notification-show`). |
-| `L3-ESC-03` | `electron.native.menu-{compact, edit, quick-add, show, theme, view, window}` | `P2-c2a76fe3` wired `Window > Diagnostics` (`Cmd/Ctrl+Shift+D`) in `app-menu.ts`; `electron.diagnostics.live-pause` uses `Cmd/Ctrl+Shift+L` in Diagnostics while `menu-theme` cites `Cmd/Ctrl+Shift+L` for appearance toggle in main. Clarify shortcut scoping and pre-M8-5 menu bar completeness. |
-| `L3-ESC-04` | `electron.native.session-draft-persistence` | RW-2 moved stock `state.json` cursor persistence (`cursor-persistence`) to `approved-difference`; confirm whether Quick add draft restart persistence stays `parity` or becomes `approved-difference`. |
-| `L3-ESC-05` | `electron.search.clear`, `electron.list.empty` | `apps/electron/src/search/task-search.tsx:376-388` already clears Search on `Escape` on `main`. Rendering both the toolbar `Clear search` button and the `EmptyState` `Clear search` CTA on zero search results matches `electron.list.empty` & `task-spotlight.test.tsx:183`; drivers should use scoped/indexed selection (or selective fixtures) rather than mutating `apps/electron/src/` (policy remains `parity`). |
+| `electron.native.menu-diagnostics` | **Verified (`5/12`)** | `apps/electron/desktop/{app-menu,diagnostics-window}.ts`; verified by `apps/electron/test/diagnostics-window.test.ts` + M8-5 (`docs/units/M8-5-checklist.md`) |
+| `electron.native.notification-click` | **Verified (`5/12`)** | `apps/electron/desktop/{notifications,main,ipc}.ts`; verified by `apps/electron/test/desktop-notifications.test.ts` + M8-5 (`docs/units/M8-5-checklist.md`) |
+| `electron.native.notification-failure` | **Verified (`5/12`)** | `apps/electron/desktop/notifications.ts`; verified by `apps/electron/test/desktop-notifications.test.ts` + M8-5 (`docs/units/M8-5-checklist.md`) |
+| `electron.native.notification-restore` | **Verified (`5/12`)** | `apps/electron/desktop/notifications.ts`; verified by `apps/electron/test/desktop-notifications.test.ts` + M8-5 (`docs/units/M8-5-checklist.md`) |
+| `electron.native.snapshot-reveal` | **Verified (`5/12`)** | `apps/electron/desktop/{desktop-shell-paths,ipc}.ts`; verified by `apps/electron/test/desktop-shell-paths.test.ts` + `docs/units/M6-9.md` + M8-5 (`docs/units/M8-5-checklist.md`) |
+| `electron.native.menu-edit` | Held (`test-only` gap) | `{ role: "editMenu" }` present in `app-menu.ts:41`; `diagnostics-window.test.ts` has `0` assertions checking `editMenu` |
+| `electron.native.menu-window` | Held (`test-only` gap) | `windowMenu` / `minimize` / `zoom` / `front` present in `app-menu.ts:28-32,43-47`; `diagnostics-window.test.ts` does not assert those roles |
+| `electron.native.navigation-guard` | Held (`test-only` gap) | `installBrowserPolicy` implemented in `browser-policy.ts:11-54`; `desktop.test.ts` tests `assetPolicy.allowRequest` only without exercising `installBrowserPolicy` handlers |
+| `electron.native.clipboard-copy` | Held (`partial-code-and-test` gap) | `ipc.ts:468-470` / `task-id.tsx` do not reject control chars or Task ids >128 UTF-16 units; `0` unit tests for `copyText` IPC or Mermaid/Task-id clipboard copy |
+| `electron.native.clipboard-paste` | Held (`partial-code-and-test` gap) | No desktop-main clipboard image IPC or explicit `onPaste` handler + passing unit test for image bytes/MIME handoff |
+| `electron.native.file-chooser` | Held (`partial-code-and-test` gap) | No `dialog.showOpenDialog` multi-file IPC (`FileInput` in `attachment-compose.tsx:228` is `maxFiles=1`); `0` unit tests covering multi-file selection + cancel -> empty list |
+| `electron.native.safe-storage` | Held (`partial-code-and-test` gap) | `credentials.ts` + `desktop.test.ts` cover availability/0o600/clear, but `decryptString` (`credentials.ts:58`) lacks corrupt-ciphertext restart recovery & unit test |
+
+#### Held Unimplemented for Wave 7 Task `107ff633` (`7` Rows)
+
+- `electron.native.{menu-compact, menu-quick-add, menu-show, menu-theme, menu-view, session-draft-persistence, window-lifecycle}` (`bucketCDisposition: "wave7-107ff633-open"`).
 
 ---
 
-## 4. `track3-evidence.json` Emitter Contract
+## 3. L3 Escalation Rulings & Remaining Items (`TRACK3_L3_ESCALATIONS`)
+
+| Escalation | Rows | Status / Decision Needed |
+| --- | --- | --- |
+| `L3-ESC-01` | All `19` Bucket C rows | **Ruled (`decision:L3-2026-11-25-surfaces-wave6-esc-batch1`):** `12` implemented native rows eligible for M7-1 closure via RW-2 `d9a9ef9a` source anchor in `candidate` + passing rewrite desktop-main test (`5/12` emitted in `bucket-c-evidence.json`, `7/12` held for Wave 6 follow-up tests/fixes); `7` held for Wave 7 Task `107ff633`. Real-OS verification tracked in `docs/units/M8-5-checklist.md`. |
+| `L3-ESC-02` | `electron.native.attachment-open` | **RESOLVED (`decision:L3-2026-11-25-surfaces-wave6-esc-batch1`):** Reclassified to `approved-difference` in `harness/ledger/data/electron.tsv:95` and moved to Track 1 (`track1-evidence.json` + M8-5 real-Obsidian check in `docs/units/M8-5-checklist.md`). |
+| `L3-ESC-03` | `electron.native.menu-{compact, quick-add, show, theme, view}` | **Deferred to Wave 7 `107ff633`:** `menu-edit` & `menu-window` implemented in `app-menu.ts`; remaining `5` stock macOS menu items and main vs Diagnostics `Cmd+Shift+L` scoping tracked in `107ff633` and `docs/units/M8-5-checklist.md`. |
+| `L3-ESC-04` | `electron.native.session-draft-persistence` | **Deferred to Wave 7 `107ff633`:** Stays `parity` (`state.json` per-Profile draft persistence on restart) under Wave 7 Task `107ff633` and `docs/units/M8-5-checklist.md`. |
+| `L3-ESC-05` | `electron.search.clear`, `electron.list.empty` | **Unchanged:** `apps/electron/src/search/task-search.tsx:376-388` already clears Search on `Escape` on `main`. Dual `Clear search` CTA on zero search results matches `electron.list.empty` & `task-spotlight.test.tsx:183`; drivers should use scoped/indexed selection (or selective fixtures) rather than mutating `apps/electron/src/` (policy remains `parity`). |
+
+---
+
+## 4. `track3-evidence.json` & `bucket-c-evidence.json` Emitter Contract
 
 `harness/scripts/electron/m7-1-track3/evidence.ts` emits sorted `electron.*`-keyed evidence fragments matching `harness/ledger/evidence.json` formatting and `merge-evidence.ts`:
 - Enforces `electron.*` namespace, `policy === "parity"`, non-empty citations, and `withEvidence(row, entry)` (`inventory.ts:112-121`).
 - Holds rewrite-only receipts in `pendingCandidateRows` instead of emitting invalid `rewrite`-only differential JSON; paired `candidateCitation` + `rewriteCitation` emit full `{ candidate, rewrite: { kind: "differential", result: "green" } }`.
+- `buildBucketCEvidenceFragment()` emits `harness/scripts/electron/m7-1-track3/bucket-c-evidence.json` (`5` verified native rows only, deriving `d9a9ef9a:<row.source>` directly from `electron.tsv`, leaving the `7` test/code gaps cleanly in `BUCKET_C_LACKING_TEST_GAPS`).
 
 ---
 
@@ -127,10 +146,13 @@ bun harness/scripts/recipe-oracle.ts <C15_BIN> <RW_BIN> <RECEIPT> <REPO>/harness
 
 ---
 
-## 6. Observed Port-Free Verification (`surfaces/wave6-m71-track3-electron-and-m58`)
+## 6. Observed Port-Free Verification (`surfaces/wave6-l3-batch1-ledger-and-m85`)
 
-- `pnpm exec biome check harness/scripts/electron/m7-1-track3 harness/test/m71-track3-electron.test.ts` — passed (`5` files checked, `0` errors)
-- `bun scripts/check-structure.ts` — passed (`9 workspaces, harness, 3014 tracked files`)
-- `pnpm typecheck` (`pnpm -r typecheck && tsc --noEmit -p tsconfig.scripts.json`) — passed (`0` errors)
-- `pnpm --filter @todo/harness test:port-free test/m71-track3-electron.test.ts test/port-free-membership.test.ts test/ledger.test.ts test/surface-coverage.test.ts` — passed (`4/4` files, `28/28` tests, including `m71-track3-electron.test.ts` `5/5`, `port-free-membership.test.ts` `3/3`, `ledger.test.ts` `14/14`, `surface-coverage.test.ts` `6/6`; note harness suites require Bun's `--bun` runtime per `harness/package.json` because `scenario-runner.ts` reaches `bun:sqlite` via `audit-steps.ts`)
-- `bun harness/scripts/electron/m7-1-track3/run.ts --audit` — exited `0` (`nonGreenParityRows: 147`, `classifiedRows: 147`, `missing: []`, `extra: []`, `duplicateIds: []`)
+- `bun harness/ledger/source-audit.ts --check` — exited `0` (clean pin, `0` missing/extra/altered/duplicate rows or bad anchors)
+- `bun harness/scripts/m7-1/track1-evidence-builder.ts --check` — exited `0` (`totalTrack1: 184`, `verifiedCount: 181`, `blockedIds: 3`, `mergedGreenRewriteCount: 416`)
+- `bun harness/scripts/m7-1/merge-evidence.ts --dry-run harness/scripts/m7-1/track1-evidence.json harness/scripts/electron/m7-1-track3/bucket-c-evidence.json` — exited `0` (`addedCount: 180`, `updatedCount: 6`, `totalEntries: 463`, `greenRewriteCount: 421`)
+- `bun harness/scripts/electron/m7-1-track3/run.ts --audit` — exited `0` (`nonGreenParityRows: 146`, `classifiedRows: 146`, `missing: []`, `extra: []`, `duplicateIds: []`, `bucketCounts: { A: 63, B: 64, C: 19 }`)
+- `pnpm exec biome check` — passed (`0` errors)
+- `bun scripts/check-structure.ts` — passed
+- `pnpm --filter @todo/harness typecheck` — passed (`0` errors)
+- `pnpm --filter @todo/harness test:port-free test/m71-track1-rewrite-only.test.ts test/m71-merge-evidence.test.ts test/m71-track3-electron.test.ts test/m71-cli-batches.test.ts test/ledger.test.ts test/port-free-membership.test.ts` — passed port-free (off port `14310`)

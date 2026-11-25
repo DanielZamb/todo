@@ -282,15 +282,15 @@ function createMockCliSide(
 }
 
 describe("m7-1 Track 2 CLI parity batches and P2 e1e1341a classifier", () => {
-  it("partitions 100% of all 1,078 non-green non-server CLI parity rows with zero gaps or duplicates", () => {
+  it("partitions 100% of all 1,077 non-green non-server CLI parity rows with zero gaps or duplicates", () => {
     const partition = loadTrack2Partition();
     verifyPartitionCompleteness(partition);
 
-    expect(partition.all.length).toBe(1078);
+    expect(partition.all.length).toBe(1077);
     expect(partition.counts).toEqual({
       "flag-matrix": 905,
       "argv-refusals": 77,
-      "commands-and-help": 45,
+      "commands-and-help": 44,
       "errors-and-exit": 41,
       "task-version-parity": 10,
     });
@@ -362,14 +362,14 @@ describe("m7-1 Track 2 CLI parity batches and P2 e1e1341a classifier", () => {
       ).toBe(0);
     }
     const allResults = reports.flatMap((r) => r.results);
-    expect(allResults).toHaveLength(1078);
+    expect(allResults).toHaveLength(1077);
 
     const fragment = buildTrack2EvidenceFragment(
       partition.all,
       allResults,
       (row, result) => `${result.batch} verified ${row.scenario}`,
     );
-    expect(Object.keys(fragment)).toHaveLength(1078);
+    expect(Object.keys(fragment)).toHaveLength(1077);
 
     const byId = new Map(partition.all.map((row) => [row.id, row]));
     for (const [id, entry] of Object.entries(fragment)) {
