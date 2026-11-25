@@ -34,7 +34,7 @@ import { createCursorCodec } from "../../src/feed/cursor.ts";
 import { viewClock } from "../../src/feed/view-clock.ts";
 import { todoRoutes } from "../../src/http/router.ts";
 import { httpSpans } from "../../src/http/tracing.ts";
-import { controlDatabase } from "./authority-provisioning.ts";
+import { controlDatabase } from "./control-database.ts";
 import { recordProfileDeletion } from "./profile-deletion-record.ts";
 
 const instant = Schema.decodeUnknownSync(Instant);

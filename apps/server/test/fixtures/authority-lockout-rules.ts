@@ -8,7 +8,7 @@ import {
   type Store,
 } from "@todo/store";
 import { Effect } from "effect";
-import { controlDatabase } from "./authority-provisioning.ts";
+import { controlDatabase } from "./control-database.ts";
 
 // Candidate 15's sign-in lockout, Token issue rules, refusal order and Session
 // rows, one case per argument, each on its own scratch database. Time moves only

@@ -1,4 +1,3 @@
-import { Database } from "bun:sqlite";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import {
@@ -23,13 +22,14 @@ import {
   provisioningPayloadLimit,
   provisioningSocketPath,
 } from "@todo/contract/provisioning";
-import { loadPackagedEngine, type StoreOptions } from "@todo/store";
+import type { StoreOptions } from "@todo/store";
 import { Effect } from "effect";
 import {
   matchesStagedSocket,
   stageCandidates,
 } from "../../src/provisioning/listener.ts";
 import { openAuthorityRuntime } from "../../src/provisioning/runtime.ts";
+import { controlDatabase } from "./control-database.ts";
 
 type Runtime = Effect.Success<ReturnType<typeof openAuthorityRuntime>>;
 export const walByteLimit = 64 * 1024 * 1024;
@@ -56,19 +56,6 @@ export const useRuntime = <A>(
       }),
     ),
   );
-
-export function controlDatabase(path: string, run: (db: Database) => void) {
-  loadPackagedEngine();
-  const db = new Database(path, { readwrite: true, strict: true });
-  try {
-    if (!("function" in db) || typeof db.function !== "function")
-      throw new Error("Expected SQLite to support the Writer guard");
-    db.function("domain_write_allowed", () => 1);
-    run(db);
-  } finally {
-    db.close(true);
-  }
-}
 
 function exchange(path: string, frame?: Uint8Array) {
   return new Promise<ProvisioningReply>((resolve, reject) => {

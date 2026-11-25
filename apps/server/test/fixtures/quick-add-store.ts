@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { Instant, Profile } from "@todo/domain";
 import { Schema } from "effect";
-import { controlDatabase } from "./authority-provisioning.ts";
+import { controlDatabase } from "./control-database.ts";
 import { profileDeletionEvent } from "./profile-deletion-record.ts";
 
 const [path, mode] = process.argv.slice(2);
